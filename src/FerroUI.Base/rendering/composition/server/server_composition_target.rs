@@ -612,10 +612,7 @@ impl ServerCompositionTarget {
                 self.begin_scene(render_bounds, pixel_size);
                 let dirty = self.dirty_rects.combined_rect().intersect_or_empty(render_bounds);
                 let rows = (dirty.top.floor() as i32 - 1, dirty.bottom.ceil() as i32 + 1);
-                layer.set_frame_dirty_rows(Some(rows));
-                let mut context = layer.create_drawing_context();
-                self.render_root_to_context_with_clip(&compositor, &mut *context, &root);
-                context.dispose();
+                self.render_root_to_layer(&compositor, &*layer, &root, Some(rows));
                 self.record_backdrop_regions();
                 self.layer_unpresented.set(true);
                 drawn_ahead = true;
@@ -724,10 +721,7 @@ impl ServerCompositionTarget {
                             // the antialiased edges at its border.
                             let dirty = self.dirty_rects.combined_rect().intersect_or_empty(render_bounds);
                             let rows = (dirty.top.floor() as i32 - 1, dirty.bottom.ceil() as i32 + 1);
-                            layer.set_frame_dirty_rows(Some(rows));
-                            let mut context = layer.create_drawing_context();
-                            self.render_root_to_context_with_clip(&compositor, &mut *context, &root);
-                            context.dispose();
+                            self.render_root_to_layer(&compositor, &*layer, &root, Some(rows));
                         } else if !drawn_ahead && self.has_pending_frame() {
                             layer.complete_pending_frame();
                             self.only_presented_held_frame.set(true);
@@ -930,6 +924,98 @@ impl ServerCompositionTarget {
                 started.elapsed().as_secs_f64() * 1000.0
             );
         }
+    }
+
+    fn render_root_to_layer(
+        &self,
+        compositor: &ServerCompositor,
+        layer: &dyn IDrawingContextLayerImpl,
+        root: &Rc<ServerCompositionVisual>,
+        dirty_rows: Option<(i32, i32)>,
+    ) {
+        let use_layer_clip = compositor.options().use_save_layer_root_clip.unwrap_or(false);
+        let scaling = self.scaling();
+        let pixel_size = self.pixel_size();
+        let bounds = LtrbRect::new(0.0, 0.0, pixel_size.width as f64, pixel_size.height as f64);
+        let apart = self.draws_rects_apart.get() && !self.dirty_rects.is_single_dirty_rect_tracker();
+        if apart {
+            let mut rects = self.separate_rects.borrow_mut();
+            self.dirty_rects.separate_rects(&mut rects);
+            if rects.len() > 1 && self.backdrop_in_dirty_area.get() {
+                let all = rects.iter().copied().reduce(|all, rect| all.union(rect)).unwrap_or_default();
+                rects.clear();
+                rects.push(all);
+            }
+        }
+        let mut counts = (0i32, 0i32);
+        let handled = {
+            let separate = apart.then(|| self.separate_rects.borrow());
+            layer.record_in_bands(dirty_rows, &mut |band_bounds, context| {
+                // Inflate the culling strip by 1 px vertically so antialiased fringes straddling a
+                // horizontal band seam are always recorded into both adjacent bands while pixel
+                // clips and clears stay bounded to `band_bounds`.
+                let band_cull = LtrbRect::new(
+                    band_bounds.left,
+                    (band_bounds.top - 1.0).max(bounds.top),
+                    band_bounds.right,
+                    (band_bounds.bottom + 1.0).min(bounds.bottom),
+                );
+                if let Some(rects) = separate.as_deref() {
+                    let transform = context.transform();
+                    for rect in rects.iter() {
+                        let clipped = rect.intersect_or_empty(band_bounds);
+                        if clipped.is_zero_size() {
+                            continue;
+                        }
+                        context.set_transform(transform);
+                        context.push_clip(clipped.to_rect());
+                        context.clear(Colors::TRANSPARENT);
+                        if use_layer_clip {
+                            context.push_layer(clipped.to_rect());
+                        }
+                        context.set_transform(Matrix::create_scale(scaling, scaling));
+                        let cull = bounds.intersect_or_empty(*rect).intersect_or_empty(band_cull);
+                        let (visited, rendered) = root.render(context, cull, None, true, false, false);
+                        counts = (counts.0 + visited, counts.1 + rendered);
+                        if use_layer_clip {
+                            context.pop_layer();
+                        }
+                        context.pop_clip();
+                    }
+                } else {
+                    let clipped = self.dirty_rects.combined_rect().intersect_or_empty(band_bounds);
+                    if clipped.is_zero_size() {
+                        return;
+                    }
+                    context.push_clip(clipped.to_rect());
+                    context.clear(Colors::TRANSPARENT);
+                    if use_layer_clip {
+                        context.push_layer(clipped.to_rect());
+                    }
+                    context.set_transform(Matrix::create_scale(scaling, scaling));
+                    let cull = bounds.intersect_or_empty(band_cull);
+                    let (visited, rendered) =
+                        root.render(context, cull, Some(self.dirty_rects.clone()), true, false, false);
+                    counts = (counts.0 + visited, counts.1 + rendered);
+                    if use_layer_clip {
+                        context.pop_layer();
+                    }
+                    context.pop_clip();
+                }
+            })
+        };
+        if handled {
+            self.visited_visuals.set(counts.0);
+            self.rendered_visuals.set(counts.1);
+            if let Some(events) = self.debug_events() {
+                events.set_rendered_visuals(counts.1);
+            }
+            return;
+        }
+        layer.set_frame_dirty_rows(dirty_rows);
+        let mut context = layer.create_drawing_context();
+        self.render_root_to_context_with_clip(compositor, &mut *context, root);
+        context.dispose();
     }
 
     fn render_root_to_context_with_clip(

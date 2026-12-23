@@ -58,12 +58,28 @@ mod desktop {
         #[cfg(target_os = "linux")]
         let builder = configure_wayland(builder);
         #[cfg(feature = "skia")]
-        let builder = match std::env::var("PERF_BANDS").ok().and_then(|value| value.trim().parse::<usize>().ok()) {
-            Some(bands) => builder.with(Rc::new(ferroui_skia::SkiaOptions {
-                frame_pipelining_bands: bands,
-                ..Default::default()
-            })),
-            None => builder,
+        let builder = {
+            let bands = std::env::var("PERF_BANDS").ok().and_then(|value| value.trim().parse::<usize>().ok());
+            let pipelining = std::env::var("PERF_PIPELINING").ok().and_then(|value| {
+                match value.trim().to_ascii_lowercase().as_str() {
+                    "on" => Some(ferroui_skia::SkiaFramePipelining::On),
+                    "off" => Some(ferroui_skia::SkiaFramePipelining::Off),
+                    "adaptive" => Some(ferroui_skia::SkiaFramePipelining::Adaptive),
+                    _ => None,
+                }
+            });
+            if bands.is_some() || pipelining.is_some() {
+                let mut options = ferroui_skia::SkiaOptions::default();
+                if let Some(bands) = bands {
+                    options.frame_pipelining_bands = bands;
+                }
+                if let Some(mode) = pipelining {
+                    options.frame_pipelining = mode;
+                }
+                builder.with(Rc::new(options))
+            } else {
+                builder
+            }
         };
         #[cfg(feature = "vello")]
         let builder = use_vello_of_the_environment(builder);

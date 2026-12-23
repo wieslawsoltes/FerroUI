@@ -111,6 +111,19 @@ pub trait ISkiaSurface {
         let _ = rows;
     }
 
+    /// Records a pipelined frame one band at a time (`IDrawingContextLayerImpl::record_in_bands`,
+    /// #1364), invoking `record` with `(left, top, right, bottom)` pixel bounds and a recorder
+    /// `CanvasSource` for each dirty band. Returns `true` when the surface handled the frame;
+    /// `false` falls back to `begin_recorded_frame` / direct drawing.
+    fn record_in_bands(
+        &self,
+        dirty_rows: Option<(i32, i32)>,
+        record: &mut dyn FnMut((i32, i32, i32, i32), CanvasSource),
+    ) -> bool {
+        let _ = (dirty_rows, record);
+        false
+    }
+
     /// Begins a frame that the drawing context records as a picture, which the surface draws
     /// by itself when the drawing context is disposed, instead of a frame drawn on the canvas
     /// of [`surface`](Self::surface). `None` (the default): the frame is drawn on that canvas,

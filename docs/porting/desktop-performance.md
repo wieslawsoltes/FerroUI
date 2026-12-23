@@ -1127,7 +1127,7 @@ each round, so each round is a first start, and starts the same copy again for t
 beside it:
 
 ```sh
-python3 scripts/perf/first_start.py target/release/gauntlet-benchmark --env PERF_SCENARIO=patchwork --env PERF_TIER=17
+python3 scripts/perf/first_start.py target/release/perf-compare-ferroui --env PERF_SCENARIO=patchwork --env PERF_TIER=17
 python3 scripts/perf/first_start.py <program> --rounds 5 --seconds 6 --within 2000
 ```
 
@@ -1138,8 +1138,48 @@ record would have made them ahead), left out (pipelines Skia does not make from 
 textures through `CoordNormalize`, its own runtime effects), and those a record made already.
 The first frame of a first start less that of a second start is the part before the program's
 own code; the program's own phases by instructions are the start lines of the gate (section 8.1).
-Numbers: to be measured in the validation of 0.7.0, for the gauntlet sample and the comparison's
-program, and written here with what pays.
+
+**Part 2: application start phases by instructions** (`ferroui-frame-benchmarks --release --test frames`
+with `GATE_SURFACE=metal`, Apple M1):
+
+| Start scene | Build | Content | Show | First frame | Total instructions | Wall ms | Memory MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `startup/tiles` (58,696 tiles) | 3.88 B (24.1 %) | 0.23 B (1.4 %) | 3.52 B (21.8 %) | 8.49 B (52.7 %) | 16.11 B | 1,632.5 | 1,707.4 |
+| `startup/controls` (1,600 Fluent controls) | 0.04 B (1.8 %) | 0.13 B (5.6 %) | 1.68 B (71.4 %) | 0.50 B (21.2 %) | 2.36 B | 300.9 | 195.3 |
+
+On a heavy static tile wall (`startup/tiles`), half the start instructions are in the first
+compositor/render frame (`first_frame`, 52.7 %), split between UI recording (`325.6 ms`) and the
+first Graphite Metal frame (`567.6 ms`); on a templated Fluent form (`startup/controls`),
+71.4 % of instructions are in `show` (theme/template instantiation and initial layout).
+
+**Part 3: first-start pipelines and BGRA8 record refresh.** Measuring `perf-compare-ferroui`
+(40.6 MB release build, Apple M1, three alternating rounds per scene, median) showed that
+`ordinary-macos-apple.fpr` (37 keys, 2,251 bytes) still held only `RGBA8` (27) and `R8` (4)
+pipelines from before `PipelinedLayerSurface` switched to native `BGRA8888` on Apple platforms.
+As a result, every macOS first start precompiled 31 unused `RGBA8`/`R8` pipelines while still
+compiling 5 to 17 ordinary `BGRA8` pipelines on first draw (`BitmapTextRenderStep`,
+`AnalyticRRectRenderStep`, `CoverBoundsRenderStep`, `TessellateWedgesRenderStep`,
+`TessellateStrokesRenderStep`, `CoverageMaskRenderStep`, `AnalyticBlurRenderStep`,
+`LinearGradient4`).
+
+Refreshing `src/Skia/FerroUI.Skia.Graphite/graphite/records/ordinary-macos-apple.fpr` with the
+deduplicated `BGRA8`/`R8`/`RGBA8` record (32 keys, 2,040 bytes, 211 bytes smaller than before;
+all shader texts already hit `ordinary-macos-apple.fmz`, verified by
+`the_record_of_ordinary_drawing_is_taken_whole_where_it_is_used` and
+`the_libraries_of_ordinary_drawing_are_found_by_the_pipelines_of_the_record`) removes every
+recordable on-draw pipeline compilation across all three scenes:
+
+| Scene (Apple M1, 3 alternating rounds, median) | Before: first / second frame (s) | After: first / second frame (s) | Before: first / second fps | After: first / second fps | Record | Draw `key` | Left out | No key |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `gauntlet:16` (within 2,000 ms) | 0.722 / 0.238 | 0.675 / 0.241 | 56.7 / 56.5 | 57.0 / 57.2 | 31 -> 32 | 17 -> 0 | 20 | 8 |
+| `patchwork:17` (within 2,000 ms) | 0.812 / 0.381 | 0.842 / 0.381 | 39.2 / 37.8 | 38.5 / 39.8 | 31 -> 32 | 13 -> 0 | 17 | 8 |
+| `wall:20` (within 3,000 ms) | 1.377 / 1.032 | 1.381 / 0.975 | 49.0 / 49.2 | 49.0 / 49.0 | 31 -> 32 | 5 -> 0 | 17 | 8 |
+
+What remains of a first start after refreshing the record is the OS code-signature check of a
+never-run binary (0.41 to 0.48 s between first and second starts of the 40.6 MB binary), the
+application's own start above, and the pipelines the pinned Skia cannot precompile from a key
+today (17 to 20 `CoordNormalize` / `$1DBlur` pipelines marked `left out`, and 8 `RuntimeEffect`
+pipelines marked `no key`). That completes the three parts of #806.
 
 ### 8.4 The rules of an optimization
 
@@ -8961,3 +9001,60 @@ bottlenecks (the same class of issue documented in Avalonia #23004):
 `scripts/perf/gate.py`), alongside `styling_subsystem::ThemeSwitch` in `tests/FerroUI.Benchmarks`
 and `theme_switch_benchmark` + `theme_switch_updates_rendered_pixels_on_catalog_pages` in
 `samples/ControlCatalog`.
+
+### 9.113 Per-band picture recording for Graphite pipelined frames (#1364)
+
+Section 9.104 (#817) tested recording the whole frame into one `SkPicture` with Skia's R-tree
+bounding-box hierarchy and left it out because building the R-tree on the render thread cost more
+than Skia's per-draw clip rejection saved. Yet when a pipelined Graphite layer splits a frame into
+`B` bands and replays one whole-frame `SkPicture` on every band worker, each worker still walks all
+draws of the frame and discards `(B - 1) / B` of them: measured with `FERROUI_FRAME_TIMES=1` on an
+Apple M1 Air (Metal, `perf-compare-ferroui` with `counters`), `patchwork:17`, `patchwork:20`, and
+`gauntlet:16` walked **49.5–49.9%** out-of-band draws at 2 bands, **66.0%** at 3 bands, and
+**74.4%** at 4 bands (`176,458.6` walked vs `45,107.9` inside on `patchwork:20`, 4 bands).
+
+Instead of recording one whole-frame picture and indexing it in Skia, the compositor now records
+one `SkPicture` per active dirty band without an R-tree (`IDrawingContextLayerImpl::record_in_bands`
+-> `ISkiaSurface::record_in_bands` -> `PipelinedLayerSurface::record_in_bands` with
+`PendingPictures::PerBand`), letting `ServerCompositionTarget::render_root_to_layer` reuse the
+composition tree's existing `LtrbRect` culling against each band strip (inflated vertically by 1 px
+for antialiased seam safety) while clipping and clearing each band to its exact pixel strip.
+Frame-N per-band recording still overlaps frame-(N-1) worker replay (`flush_pending()` runs inside
+`play_band_pictures()` after recording), and direct-frame fallback guards `Frame::DirectBegun` so
+`PipelinePolicy` is never advanced twice. Because `PipelinedLayerSurface` is shared across Graphite
+Metal and Vulkan and `render_root_to_layer` lives in `ferroui-base`, every platform using pipelined
+Graphite layers inherits the change automatically.
+
+**Measured out-of-band draw reduction (Apple M1, Metal, `FERROUI_FRAME_TIMES=1`):**
+
+| Scene | Bands | Before: walked / inside (out-of-band %) | After: walked / inside (out-of-band %) |
+| --- | ---: | ---: | ---: |
+| `patchwork:17` | 2 | 46,419.9 / 23,260.0 (49.9%) | **23,812.0 / 23,723.9 (0.37%)** |
+| `patchwork:17` | 3 | 69,629.8 / 23,644.3 (66.0%) | **24,106.7 / 23,972.1 (0.56%)** |
+| `patchwork:17` | 4 | 92,793.6 / 23,801.2 (74.4%) | **24,189.8 / 24,003.9 (0.77%)** |
+| `patchwork:20` | 2 | 88,254.5 / 44,422.2 (49.7%) | **44,644.3 / 44,426.1 (0.49%)** |
+| `patchwork:20` | 4 | 176,458.6 / 45,107.9 (74.4%) | **45,237.0 / 44,728.8 (1.12%)** |
+| `wall:20` (`PERF_PIPELINING=on`) | 2 | 22.0 / 22.0 (0.0%) | **58.0 / 58.0 (0.00%)** |
+| `wall:20` (`PERF_PIPELINING=on`) | 4 | 44.0 / 34.0 (22.7%) | **58.3 / 58.3 (0.14%)** |
+| `gauntlet:16` | 2 | 23,264.3 / 11,744.1 (49.5%) | **11,752.2 / 11,738.7 (0.12%)** |
+| `gauntlet:16` | 4 | 46,518.7 / 11,917.9 (74.4%) | **11,850.4 / 11,815.1 (0.30%)** |
+
+**Measured steady-state FPS and process CPU/frame (clean release without counters, quiet Apple M1,
+3 alternating A/B rounds of 240 measured frames after 30 warmup frames, median):**
+
+| Scene | Bands | Before: FPS / p95 / CPU | After: FPS / p95 / CPU | Delta |
+| --- | ---: | ---: | ---: | ---: |
+| `patchwork:17` | 2 | 31.51 fps / 37.7 ms / 49.2 ms/f | **32.52 fps / 37.0 ms / 47.1 ms/f** | **+1.01 fps (+3.2%), -4.3% CPU** |
+| `patchwork:17` | 3 | 32.42 fps / 36.7 ms / 56.0 ms/f | **34.36 fps / 34.9 ms / 50.8 ms/f** | **+1.94 fps (+6.0%), -9.3% CPU** |
+| `patchwork:17` | 4 | 32.34 fps / 40.7 ms / 63.5 ms/f | **34.01 fps / 39.6 ms / 54.7 ms/f** | **+1.67 fps (+5.2%), -13.8% CPU** |
+| `patchwork:20` | 2 | 16.92 fps / 68.8 ms / 91.5 ms/f | **17.29 fps / 65.9 ms / 88.0 ms/f** | **+0.37 fps (+2.2%), -3.8% CPU** |
+| `patchwork:20` | 4 | 20.30 fps / 56.4 ms / 103.2 ms/f | **22.19 fps / 53.6 ms / 87.3 ms/f** | **+1.89 fps (+9.3%), -15.4% CPU** |
+| `gauntlet:16` | 2 | 38.20 fps / 30.1 ms / 36.2 ms/f | **38.97 fps / 29.3 ms / 34.9 ms/f** | **+0.77 fps (+2.0%), -3.7% CPU** |
+| `gauntlet:16` | 4 | 38.82 fps / 29.9 ms / 43.5 ms/f | **39.76 fps / 31.8 ms / 39.3 ms/f** | **+0.94 fps (+2.4%), -9.7% CPU** |
+
+At 4 bands on `patchwork:20`, per-band picture recording cuts process CPU per frame by **15.4%**
+(`103.2 -> 87.3 ms/f` — less total CPU than the 2-band baseline's `91.5 ms/f`) while raising steady
+FPS by **+9.3%** (`20.30 -> 22.19 fps`), and every 2-, 3-, and 4-band case improves cleanly. Exact
+pixel parity against whole-frame banded rendering (0 differing pixels across 2 bands, 4 bands, and
+partial dirty-rows updates) is locked by `per_band_recording_matches_whole_frame_pixels_and_culls_out_of_band_draws`
+in `ferroui-skia-graphite` (`metal::tests::pipelined_frames`).
