@@ -61379,7 +61379,7 @@
     },
     {
       "id": "dotnet.events_of_ferroui.freed_with_its_subscription",
-      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
       "pattern": "FerroEvent\\.Heard, \\(void\\*\\)GCHandle\\.ToIntPtr\\(GCHandle\\.Alloc\\(handler\\)\\), FerroEvent\\.Released\\)",
       "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },

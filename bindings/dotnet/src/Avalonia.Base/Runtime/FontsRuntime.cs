@@ -58,7 +58,7 @@ namespace Avalonia.Media.Fonts
         private FerroOwned Made()
         {
             if (_asked is { } known) return known;
-            ulong filled, asked = FerroImports.FontCollection(Key.OriginalString, &filled, OwnAssemblies.Contains(GetType()) ? null : (void*)Animation.OwnTransitions.NumberOf(this));
+            ulong filled, asked = FerroImports.FontCollection(Key.OriginalString, &filled, OwnAssemblies.Contains(GetType()) ? 0 : (ulong)FerroElementBridge.TemplateId(this));
             if (asked == 0) throw new ArgumentException($"'{Key}' is no key of a collection of fonts.");
             _filled = new(filled);
             return _asked = new(asked);
@@ -69,15 +69,14 @@ namespace Avalonia.Media.Fonts
         {
             var (own, key) = ((fonts as FontCollectionBase)?.FerroHandle ?? 0, fonts.Key.OriginalString);
             var kept = KeptValues.Keep(fonts);
-            FerroNative.Check(FerroImports.FontCollectionAdd(own, key, (void*)Animation.OwnTransitions.NumberOf(fonts), &kept));
+            FerroNative.Check(FerroImports.FontCollectionAdd(own, key, (ulong)FerroElementBridge.TemplateId(fonts), &kept));
         }
 
         private static FontFamily Family(IFontCollection own, int index) => own[index];
 
         private static void Faces(IFontCollection own, string family, void* into)
         {
-            if (!own.TryGetFamilyTypefaces(family, out var found)) return;
-            fixed (FerroTypeface* faces = found.Select(static typeface => typeface.Sent).ToArray()) FerroImports.FontFacesGive(into, faces, found.Count);
+            if (own.TryGetFamilyTypefaces(family, out var found)) FerroImports.FontFacesGive(into, found.Select(static typeface => typeface.Sent).ToArray());
             GC.KeepAlive(found);
         }
 

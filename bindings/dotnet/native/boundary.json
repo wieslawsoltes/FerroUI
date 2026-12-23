@@ -170,7 +170,7 @@
     "controls": {
       "what": "the parts of the controls",
       "functions": [
-        "ferro_avalonia_animation_cancel", "ferro_avalonia_animation_frame", "ferro_avalonia_animation_run", "ferro_avalonia_animation_set",
+        "ferro_avalonia_address_take", "ferro_avalonia_animation_cancel", "ferro_avalonia_animation_frame", "ferro_avalonia_animation_run", "ferro_avalonia_animation_set",
         "ferro_avalonia_animation_setter", "ferro_avalonia_back_ease_in_out_ease", "ferro_avalonia_between", "ferro_avalonia_bounce_ease_in_ease",
         "ferro_avalonia_bounce_ease_in_out_ease", "ferro_avalonia_bounce_ease_out_ease",
         "ferro_avalonia_calendar_blackout_dates_collection_collection_changed", "ferro_avalonia_carousel_get_transition_axis",

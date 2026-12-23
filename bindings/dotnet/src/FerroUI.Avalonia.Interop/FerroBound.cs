@@ -66,17 +66,7 @@ public static unsafe partial class FerroBound
     }
 
     /// <summary>The address behind a handle, which is released.</summary>
-    public static Uri? AddressOf(ulong handle)
-    {
-        if (handle == 0) return null;
-        using var address = new Temporary(handle, null);
-        byte* room = stackalloc byte[256];
-        var text = new List<byte>(room, 256);
-        int status;
-        do status = FerroAbi.ferro_uri_ref_to_string(handle, text.Room, text.Size, text.Count); while (text.Grow(status));
-        FerroAbi.Check(status);
-        return new Uri(text.TakeText(), UriKind.RelativeOrAbsolute);
-    }
+    public static Uri? AddressOf(ulong handle) => handle == 0 ? null : new Uri(TakeAddress(handle), UriKind.RelativeOrAbsolute);
 
     public static T NotNull<T>(T value, [CallerArgumentExpression(nameof(value))] string? name = null) where T : class => value ?? throw new ArgumentNullException(name);
 
