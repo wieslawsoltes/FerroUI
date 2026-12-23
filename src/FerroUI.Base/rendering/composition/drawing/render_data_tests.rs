@@ -337,6 +337,29 @@ fn round_trip_preserves_text_options_and_glyph_runs() {
     }
 }
 
+/// One of them is in nearly every recording that is sent, and the other in that of every text.
+#[test]
+fn a_brush_and_a_glyph_run_are_sent_without_a_block() {
+    use crate::rendering::composition::transport::BatchObject;
+    let (brush, glyph_run) = (brush(), MockGlyphRunImpl::new(Rect::new(1.0, 2.0, 30.0, 12.0)));
+    let glyph_run: std::sync::Arc<dyn IGlyphRunImpl> = glyph_run;
+    let mut stream = RenderDataStream::new();
+    stream.draw_glyph_run(b(&brush), Some(glyph_run.clone()));
+
+    let mut data = BatchStreamData::new();
+    stream.serialize_to(&mut BatchStreamWriter::new(&mut data));
+
+    // The handles themselves: those of the brush and of the glyph run that were recorded.
+    let sent: Vec<BatchObject> = std::mem::take(&mut data.objects).into_iter().collect();
+    match sent.as_slice() {
+        [BatchObject::Brush(sent_brush), BatchObject::GlyphRun(sent_run)] => {
+            assert_eq!(brush.to_shared().expect("its shared form").reference_id(), sent_brush.reference_id());
+            assert!(std::sync::Arc::ptr_eq(&glyph_run, sent_run));
+        }
+        _ => panic!("the brush or the glyph run is sent another way"),
+    }
+}
+
 // --- recording --------------------------------------------------------------
 
 #[test]

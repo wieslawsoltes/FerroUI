@@ -342,7 +342,7 @@ impl RenderDataStream {
                     writer.write(TAG_BRUSH);
                     let shared = crate::media::shared_brush_of(&**v)
                         .unwrap_or_else(|| panic!("The brush is not compatible with composition"));
-                    writer.write_object(BatchObject::value(shared));
+                    writer.write_object(BatchObject::Brush(shared));
                 }
                 RenderDataResource::Pen(v) => {
                     writer.write(TAG_PEN);
@@ -352,7 +352,7 @@ impl RenderDataStream {
                 }
                 RenderDataResource::SharedBrush(v) => {
                     writer.write(TAG_BRUSH);
-                    writer.write_object(BatchObject::value(v.clone()));
+                    writer.write_object(BatchObject::Brush(v.clone()));
                 }
                 RenderDataResource::SharedPen(v) => {
                     writer.write(TAG_PEN);
@@ -368,7 +368,7 @@ impl RenderDataStream {
                 RenderDataResource::Geometry(_) => panic!("a geometry of render data is not sent by value"),
                 RenderDataResource::GlyphRun(v) => {
                     writer.write(TAG_GLYPH_RUN);
-                    writer.write_object(BatchObject::value(v.clone()));
+                    writer.write_object(BatchObject::GlyphRun(v.clone()));
                 }
                 RenderDataResource::Bitmap(v) => {
                     writer.write(TAG_BITMAP);
@@ -433,10 +433,16 @@ impl RenderDataStream {
         for _ in 0..resource_count {
             let resource = match reader.read::<u8>() {
                 TAG_NOT_SENT => RenderDataResource::NotSent,
-                TAG_BRUSH => RenderDataResource::SharedBrush(value(reader)),
+                TAG_BRUSH => match reader.read_object() {
+                    BatchObject::Brush(brush) => RenderDataResource::SharedBrush(brush),
+                    _ => panic!("the brush of a recording is missing from the batch"),
+                },
                 TAG_PEN => RenderDataResource::SharedPen(value(reader)),
                 TAG_GEOMETRY_IMPL => RenderDataResource::GeometryImpl(value(reader)),
-                TAG_GLYPH_RUN => RenderDataResource::GlyphRun(value(reader)),
+                TAG_GLYPH_RUN => match reader.read_object() {
+                    BatchObject::GlyphRun(glyph_run) => RenderDataResource::GlyphRun(glyph_run),
+                    _ => panic!("the glyph run of a recording is missing from the batch"),
+                },
                 TAG_BITMAP => RenderDataResource::Bitmap(value(reader)),
                 TAG_CUSTOM => RenderDataResource::CustomDrawOperation(value(reader)),
                 TAG_EFFECT => RenderDataResource::Effect(value(reader)),
