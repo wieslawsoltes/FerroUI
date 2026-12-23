@@ -124,6 +124,29 @@ impl Drop for AnswersOfElement {
     }
 }
 
+/// The host whose answers end with this: a host has it beside its resources and styles. An answer has the resource itself, which
+/// would otherwise be there until another resource changes.
+#[derive(Default)]
+pub(crate) struct AnswersOfHost(Cell<usize>);
+
+impl AnswersOfHost {
+    /// The host at `host` may be asked from now on.
+    pub fn begin(&self, host: usize) {
+        self.0.set(host);
+    }
+}
+
+impl Drop for AnswersOfHost {
+    fn drop(&mut self) {
+        let host = self.0.get();
+        if host != 0 {
+            // Dropped outside the borrow, as in `changed`; at the end of the thread there are none any more.
+            let before = ANSWERS.try_with(|answers| answers.try_borrow_mut().map(|mut answers| answers.remove(&host)));
+            drop(before);
+        }
+    }
+}
+
 fn count() {
     CHANGES.set(CHANGES.get().wrapping_add(1));
     #[cfg(feature = "language-binding")]
@@ -252,5 +275,30 @@ pub fn convert_for_target(value: Option<BoxedValue>, target: ValueType) -> Optio
     match ValueTypes::try_convert(value.as_ref(), target) {
         Some(converted) => converted,
         None => value,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::controls::ResourceKey;
+    use crate::{BoxedValue, StyledElement};
+    use std::rc::Rc;
+
+    #[test]
+    fn what_a_host_answered_ends_with_it() {
+        let key = ResourceKey::from("Model");
+        for ask_twice in [false, true] {
+            let host = StyledElement::new();
+            let model: BoxedValue = Rc::new(String::from("a model"));
+            let weak = Rc::downgrade(&model);
+            host.resources().add(key.clone(), Some(model));
+            for _ in 0..=usize::from(ask_twice) {
+                let found = host.try_get_resource_with_variance(&key, None).expect("the host has it");
+                drop(found);
+            }
+            assert!(weak.upgrade().is_some());
+            drop(host);
+            assert!(weak.upgrade().is_none(), "an answer keeps the resource of a host that is gone");
+        }
     }
 }
