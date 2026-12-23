@@ -3362,6 +3362,1626 @@
       "kind": "trait_method",
       "path": "ferroui_view::prelude::AttachedProps::xy_focus_is_focus_engaged",
       "reason": "Rust MVU builder extension trait method (`ferroui_view` DSL) for XYFocus.IsFocusEngaged (#2445); C ABI exposes the attached property directly via ferro_xy_focus_set_is_focus_engaged."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_physics::queries::raycast_shape",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: an optional result of the shape (f32, struct:ferroui_physics::Vec2) is not in this wave."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::QueryFilter",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::gpu::GpuDeviceInfo",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::gpu::GpuPhysicsContext",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::gpu::GpuParticleSolver",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::gpu::GpuRigidBodyRecord",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::gpu::GpuAabbRecord",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_physics::gpu::GpuReadbackError",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_physics::gpu::GpuReadbackStatus",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): an enumeration with data (a tagged union)."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_physics::gpu::shaders::WORKGROUP_SIZE",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_physics::gpu::shaders::GPU_GRID_BUCKETS",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_physics::gpu::shaders::PARTICLE_PHYSICS_WGSL",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_physics::gpu::shaders::RIGID_INTEGRATE_WGSL",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::ferroui::VisualBodyOptions",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::ferroui::VisualSyncStats",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::ferroui::VisualTreeSyncStats",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::ferroui::SpringVisualId",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::ferroui::DraggableVisual",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_physics::ferroui::start_ui_physics_timer",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `host`: no form for std::cell::RefCell yet."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::compositor::PhysicsKineticGlassEffect",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::compositor::PhysicsImpactRippleEffect",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::compositor::PhysicsEnergyFieldEffect",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_physics::compositor::PhysicsCompositorBehavior",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_physics::compositor::PhysicsShaderMode",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::compositor::CompositorPhysicsTelemetry",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_physics::compositor::CompositorPhysicsSimulation",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::broadphase::DynamicBvh::collect_pairs",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `out_pairs`: a sequence of values that are not plain."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::broadphase::DynamicBvh::collect_pairs_filtered",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `out_pairs`: a sequence of values that are not plain."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ParticleSystem::write_gpu_particles",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: a parameter of the shape &mut vec<struct:ferroui_physics::GpuParticle> is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ParticleSystem::try_write_gpu_particles",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: a parameter of the shape &mut vec<struct:ferroui_physics::GpuParticle> is not in this wave."
+    },
+    {
+      "kind": "assoc_const",
+      "path": "ferroui_physics::QueryFilter::ALL",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "assoc_const",
+      "path": "ferroui_physics::QueryFilter::SOLIDS",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::QueryFilter::with_collision_filter",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::QueryFilter::excluding",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::QueryFilter::excluding_bodies",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::QueryFilter::dynamic_only",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::QueryFilter::sensors_only",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::QueryFilter::matches",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: ferroui_physics::QueryFilter has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::Shape2D::as_polygon_vertices",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: no form for SmallVec<[Vec2;MAX_POLYGON_VERTICES]> yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ClothMesh::step",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `bodies`: a sequence of values that are not plain."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::SoftBody2D::step",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `bodies`: a sequence of values that are not plain."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::prelude::MagneticSnap::choose_anchor",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: an optional result of the shape (usize, struct:ferroui_physics::Vec2) is not in this wave."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::prelude::LayoutSpringGroup::new",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `initial_rects`: a sequence of values that are not plain."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::prelude::LayoutSpringGroup::set_targets",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `targets`: a sequence of values that are not plain."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::body_mut",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: an optional result of the shape &mut struct:ferroui_physics::RigidBody is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::joint_mut",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: an optional result of the shape &mut struct:ferroui_physics::Joint is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::raycast",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::raycast_all",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::raycast_all_into",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::raycast_visit",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::point_query",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::point_query_into",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::point_query_visit",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::aabb_query",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::aabb_query_into",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::aabb_query_visit",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::overlap_query",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::overlap_query_into",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::overlap_query_visit",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::shape_cast_filtered",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::PhysicsWorld::closest_point_filtered",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `filter`: ferroui_physics::QueryFilter is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuPhysicsContext::try_new",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuPhysicsContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuPhysicsContext::try_new_async",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuPhysicsContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuPhysicsContext::from_existing",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): parameter `device`: no form for wgpu::Device yet."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::try_new",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuParticleSolver is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::try_new_async",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuParticleSolver is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::with_context",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): parameter `ctx`: ferroui_physics::gpu::GpuPhysicsContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::try_with_context",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): parameter `ctx`: ferroui_physics::gpu::GpuPhysicsContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::device_info",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuDeviceInfo is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::particle_count",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::max_particle_count",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::max_obstacle_count",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::last_stats",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::context",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuPhysicsContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::particle_buffer",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: no form for wgpu::Buffer yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::upload_particles",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::try_upload_particles",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::step_gpu",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::request_readback_particles",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::readback_status",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuReadbackStatus is an enumeration with data (a tagged union)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::poll_readback_particles",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuReadbackStatus is an enumeration with data (a tagged union)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::cancel_readback",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::readback_particles",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuParticleSolver::step_and_readback",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::try_new",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuRigidBatchIntegrator is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::try_new_async",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuRigidBatchIntegrator is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::with_context",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): parameter `ctx`: ferroui_physics::gpu::GpuPhysicsContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::try_with_context",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): parameter `ctx`: ferroui_physics::gpu::GpuPhysicsContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::context",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuPhysicsContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::body_count",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::max_body_count",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::body_buffer",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: no form for wgpu::Buffer yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::aabb_buffer",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: no form for wgpu::Buffer yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::aabbs_valid",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::upload_bodies",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::step_gpu",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::request_readback_bodies",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::readback_status",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuReadbackStatus is an enumeration with data (a tagged union)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::poll_readback_bodies",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): result: ferroui_physics::gpu::GpuReadbackStatus is an enumeration with data (a tagged union)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::cancel_readback",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::readback_bodies",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::integrate_batch",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::gpu::GpuRigidBatchIntegrator::integrate_batch_into",
+      "reason": "Optional wgpu GPU compute physics API (`ferroui-physics` feature `gpu`, #1488): not generated yet: behind #[cfg(feature = \"gpu\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::ferroui::VisualBodyOptions::dynamic_card",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::ferroui::VisualBodyOptions::elastic_card",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::ferroui::VisualBodyOptions::static_collider",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::new",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::ferroui::VisualPhysicsHost is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::with_root",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::ferroui::VisualPhysicsHost is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::px_to_world",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::world_to_px",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::bound_count",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::last_stats",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::ferroui::VisualSyncStats is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::body_for_visual",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::visual_for_body",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::detach_visual",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::set_container_bounds",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::attach_visual",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `options`: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::try_attach_visual",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `options`: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::attach_visual_children",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `options`: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::attach_logical_children",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `options`: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::attach_logical_subtree",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `options`: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::sync_visuals",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `options`: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::sync_visual_children",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `options`: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::sync_logical_children",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `options`: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::sync_logical_subtree",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): parameter `options`: ferroui_physics::ferroui::VisualBodyOptions is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::enable_home_springs",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::disable_home_springs",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::apply_explosion_px",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::begin_pointer_drag_px",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::begin_body_drag_px",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::update_pointer_drag_px",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::end_pointer_drag",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::reset_all_to_rest",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::refresh_rest_layout",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualPhysicsHost::step_and_sync",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::ferroui::VisualSyncStats is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::new",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::ferroui::VisualSpringDriver is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::bound_count",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::active_count",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::detach",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::attach",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::set_offset_target",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::configure_magnetic_hover",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::update_pointer_in_parent",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::impulse_pop",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::impulse_shake",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::trigger_entrance",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::set_all_configs",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::VisualSpringDriver::step",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::ferroui::DraggableVisual::attach",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::ferroui::DraggableVisual is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::DraggableVisual::begin_drag",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::DraggableVisual::drag_to",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::DraggableVisual::end_drag",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::DraggableVisual::cancel_drag",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::DraggableVisual::detach",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::DraggableVisual::is_attached",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::ferroui::DraggableVisual::step",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_physics::compositor::PhysicsImpactRippleEffect::single",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::create",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::compositor::CompositorPhysicsSimulation is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::attach_to_compositor",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::compositor::CompositorPhysicsController is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::bind_visual",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::unbind_visual",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::clear_visuals",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::is_bound",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::bound_count",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::update_visual_layout",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::rebind_visual",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::set_arena_size",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::set_behavior",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::behavior",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::set_gravity",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::gravity",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::set_spring_config",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::spring_config",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::set_shader_intensity",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::shader_intensity",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::set_shader_distortion",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::shader_distortion",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::set_shader_mode",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::shader_mode",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::begin_drag",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::drag_by",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::end_drag",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::cancel_drag",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::trigger_ripple_at",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::trigger_impact",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::shockwave",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::snap_home",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::telemetry",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): result: ferroui_physics::compositor::CompositorPhysicsTelemetry is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_physics::compositor::CompositorPhysicsController::reset_visuals_to_identity",
+      "reason": "Optional FerroUI visual/compositor physics bridge (`ferroui-physics` feature `ferroui`, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_nodegraph::lace_item_inputs",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unsupported-closure-signature, #1488): not generated yet: a closure that takes &[data_enum:ferroui_nodegraph::Value]."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_nodegraph::topological_order",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: an error of the shape vec<struct:ferroui_nodegraph::NodeId> is not in this wave."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_nodegraph::EvalContext",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (opaque-struct-definition, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_nodegraph::NodeComponent::evaluate",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-opaque-struct, #1488): parameter `ctx`: ferroui_nodegraph::EvalContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_nodegraph::GRAPH_ARENA_WALL_TAG",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"physics\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_nodegraph::BodySpec",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (opaque-struct-definition, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_nodegraph::JointSpec",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-data-enum, #1488): an enumeration with data (a tagged union)."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_nodegraph::SoftBodySpec",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"physics\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_nodegraph::ClothSpec",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"physics\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_nodegraph::WorldConfigSpec",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"physics\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_nodegraph::CompiledPhysicsBlueprint",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (opaque-struct-definition, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_nodegraph::BuiltPhysicsScene",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (opaque-struct-definition, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_nodegraph::extract_physics_blueprint",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-opaque-struct, #1488): result: ferroui_nodegraph::CompiledPhysicsBlueprint is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_nodegraph::register_physics_nodes",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"physics\")]."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_nodegraph::PhysicsGraphTemplate",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"physics\")]."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_nodegraph::ActiveWireDrag",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (opaque-struct-definition, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_nodegraph::VisualGraphState",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (opaque-struct-definition, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_nodegraph::GraphEditorCommand",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-data-enum, #1488): an enumeration with data (a tagged union)."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_nodegraph::GraphEditorContext",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (opaque-struct-definition, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_nodegraph::node_graph_editor",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): parameter `graph`: no form for std::cell::RefCell yet."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_nodegraph::node_graph_editor_with_chrome",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): parameter `graph`: no form for std::cell::RefCell yet."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_nodegraph::build_node_visual",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-opaque-struct, #1488): parameter `state`: ferroui_nodegraph::VisualGraphState is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::Value::as_vec2",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: an optional result of the shape [f64; 2] is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::Value::as_vec3",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: an optional result of the shape [f64; 3] is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::Value::as_domain",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: an optional result of the shape (f64, f64) is not in this wave."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::DataTree::from_list",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-constructor-result, #1488): not generated yet: a sequence of data_enum:ferroui_nodegraph::Value is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::DataTree::insert_branch",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: a sequence of data_enum:ferroui_nodegraph::Value is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::DataTree::branches",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for IndexMap<DataPath, Vec<Value>> yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::DataTree::branches_mut",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for IndexMap<DataPath, Vec<Value>> yet."
+    },
+    {
+      "kind": "assoc_const",
+      "path": "ferroui_nodegraph::GraphExampleKind::ALL",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: view form only for plain and C-struct sequences."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::NodeGraph::incoming_wires",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (non-plain-sequence, #1488): result: a sequence of values that are not plain."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::NodeGraph::outgoing_wires",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (non-plain-sequence, #1488): result: a sequence of values that are not plain."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::NodeGraph::content_bounds",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: an optional result of the shape [f64; 4] is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::NodeGraph::group_bounds",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: an optional result of the shape [f64; 4] is not in this wave."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::EvalContext::new",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-opaque-struct, #1488): result: ferroui_nodegraph::EvalContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::EvalContext::input",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_nodegraph::EvalContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::EvalContext::set_output",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_nodegraph::EvalContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::EvalContext::set_output_single",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_nodegraph::EvalContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::EvalContext::warn",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_nodegraph::EvalContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::EvalContext::map_items",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_nodegraph::EvalContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphRuntime::input_bindings",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: a result of the shape iter<(&str, struct:ferroui_nodegraph::GraphPort)> is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphRuntime::output_bindings",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: a result of the shape iter<(&str, struct:ferroui_nodegraph::GraphPort)> is not in this wave."
+    },
+    {
+      "kind": "assoc_const",
+      "path": "ferroui_nodegraph::GraphCurveKind::ALL",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: view form only for plain and C-struct sequences."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::CompiledPhysicsBlueprint::build",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-opaque-struct, #1488): result: ferroui_nodegraph::BuiltPhysicsScene is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "assoc_const",
+      "path": "ferroui_nodegraph::PhysicsGraphTemplate::ALL",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"physics\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::PhysicsGraphTemplate::label",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"physics\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::PhysicsGraphTemplate::build",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"physics\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::VisualGraphState::new",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): parameter `graph`: no form for std::cell::RefCell yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::sync_camera_transform",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::invalidate_wires",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::notify_topology_changed",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::notify_history_restored",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::notify_selection_changed",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::reevaluate_and_notify",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::reevaluate_at",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::needs_clock_tick",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::copy_definition_to_clipboard",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::copy_selection_to_clipboard",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::paste_from_clipboard",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::viewport_size",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::insertion_point",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::open_search_at_pointer",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::open_find_at_pointer",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::select_all",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::cancel_interaction",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::release_pointer_capture",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::sync_all_node_positions",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::sync_measured_node_sizes",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::screen_to_canvas",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::fit_view",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::fit_selection",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::reset_zoom",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::zoom_at",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::port_screen_pos",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::find_snap_socket",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (wide-tuple, #1488): result: a tuple."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::VisualGraphState::finish_wire_drag",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::WireBackdropLayer::construct",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::WireBackdropLayer::new",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::WireBackdropLayer::bind",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-opaque-struct, #1488): parameter `state`: ferroui_nodegraph::VisualGraphState is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::canvas::GraphMinimap::construct",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::canvas::GraphMinimap::new",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::canvas::GraphMinimap::bind",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-opaque-struct, #1488): parameter `state`: ferroui_nodegraph::VisualGraphState is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::is_alive",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::execute",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-data-enum, #1488): parameter `command`: ferroui_nodegraph::GraphEditorCommand is an enumeration with data (a tagged union)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::can_execute",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-data-enum, #1488): parameter `command`: ferroui_nodegraph::GraphEditorCommand is an enumeration with data (a tagged union)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::is_checked",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (generic-or-cfg-data-enum, #1488): parameter `command`: ferroui_nodegraph::GraphEditorCommand is an enumeration with data (a tagged union)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::registry",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::add_component",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::open_component_search",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::selection_count",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::selection_has_nodes",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::selected_wire_count",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::selection_title",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::selection_summary",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::node_count",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::wire_count",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::status_text",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::available_size",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::properties_open",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::show_properties",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::toggle_properties",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphEditorContext::focus_canvas",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::GraphMapperControl::construct",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::GraphMapperControl::new",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphMapperControl::configure",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphMapperControl::set_curve",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphMapperControl::on_edit_started",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::GraphMapperControl::on_edit_completed",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::MdSliderControl::construct",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_nodegraph::MdSliderControl::new",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::MdSliderControl::configure",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::MdSliderControl::on_edit_started",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::MdSliderControl::on_edit_completed",
+      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_base::media::IPlatformTypeface::font_simulations",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for FontSimulations yet."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_base::rendering::composition::CompositionSimulationContext",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (opaque-struct-definition, #1488): an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_base::rendering::composition::ICompositionSimulation::step",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (generic-or-cfg-opaque-struct, #1488): parameter `ctx`: ferroui_base::rendering::composition::CompositionSimulationContext is an opaque struct: it needs a handle of its own."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::media::GlyphTypeface::font_simulations",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for FontSimulations yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::Compositor::register_simulation",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: interface parameter `impl super::ICompositionSimulation` is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::Compositor::register_boxed_simulation",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: owned Box<dyn ferroui_base::rendering::composition::ICompositionSimulation> parameter is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionSimulationContext::frame",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_base::rendering::composition::CompositionSimulationContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionSimulationContext::compositor",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_base::rendering::composition::CompositionSimulationContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionSimulationContext::apply",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_base::rendering::composition::CompositionSimulationContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionSimulationContext::apply_leased",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_base::rendering::composition::CompositionSimulationContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionSimulationContext::apply_composition",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_base::rendering::composition::CompositionSimulationContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionSimulationContext::apply_visual",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_base::rendering::composition::CompositionSimulationContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionSimulationContext::applied_updates",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_base::rendering::composition::CompositionSimulationContext has no C struct or opaque handle yet."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_base::rendering::composition::HarmonicWaveSimulation::new",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unlowered-constructor-result, #1488): not generated yet: a sequence of data_enum:ferroui_base::rendering::composition::SimulationTarget is not in this wave."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::HarmonicWaveSimulation::with_effect_driver",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unsupported-closure-signature, #1488): not generated yet: a closure that returns data_enum:ferroui_base::rendering::composition::SimulationEffectUpdate."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_printing::PageFont::simulations",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for FontSimulations yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_skia_core::SkiaTypeface::platform_simulations",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for FontSimulations yet."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vello::VelloFontFace::font_simulations",
+      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for FontSimulations yet."
     }
   ]
 }

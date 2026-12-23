@@ -249,7 +249,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1845,
+      "fileCount": 1848,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -297,7 +297,7 @@
     {
       "path": "src/FerroUI.CApi.Frameworks",
       "domain": "dataReactiveDi",
-      "fileCount": 149,
+      "fileCount": 155,
       "primaryLaw": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
     },
     {
@@ -805,6 +805,12 @@
       "primaryLaw": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"
     },
     {
+      "path": "src/FerroUI.NodeGraph",
+      "domain": "coreFramework",
+      "fileCount": 30,
+      "primaryLaw": "FerroLean.Src.FerroUINodeGraph.EvaluationAndRuntime.topological_order_acyclic_and_complete"
+    },
+    {
       "path": "src/FerroUI.OpenGL",
       "domain": "graphicsAndGpu",
       "fileCount": 56,
@@ -821,6 +827,12 @@
       "domain": "graphicsAndGpu",
       "fileCount": 3,
       "primaryLaw": "FerroLean.Src.FerroUIPdfiumSys.Root.pdfium_sys_fs_matrix_identity_preserves_point"
+    },
+    {
+      "path": "src/FerroUI.Physics",
+      "domain": "coreFramework",
+      "fileCount": 50,
+      "primaryLaw": "FerroLean.Src.FerroUIPhysics.CoreDynamics.body_handle_generational_aba_and_type_discriminants"
     },
     {
       "path": "src/FerroUI.Printing",
@@ -1219,5 +1231,5 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 187
+  "totalUnits": 193
 }
