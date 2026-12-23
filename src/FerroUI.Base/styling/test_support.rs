@@ -300,10 +300,10 @@ struct ResourceExpression {
 }
 
 impl ResourceExpression {
-    fn new(key: &'static str) -> Rc<Self> {
+    fn new(key: &'static str, priority: crate::data::BindingPriority) -> Rc<Self> {
         Rc::new_cyclic(|this: &std::rc::Weak<Self>| Self {
             this: this.clone(),
-            base: crate::data::core::UntypedBindingExpressionBase::new(this.clone(), crate::data::BindingPriority::LocalValue, None, false),
+            base: crate::data::core::UntypedBindingExpressionBase::new(this.clone(), priority, None, false),
             key,
             looked_up_at: Default::default(),
             follows: Default::default(),
@@ -312,8 +312,7 @@ impl ResourceExpression {
 
     fn publish(&self, element: &StyledElement) {
         self.looked_up_at.set(crate::controls::ResourcesChangedEventArgs::last_sequence_number());
-        let found = element.try_find_resource(&self.key.into(), element.actual_theme_variant().as_ref());
-        self.base.publish_value(crate::data::core::Publish::Value(found.unwrap_or_else(|| Some(FerroProperty::unset_value()))), None, false);
+        self.base.publish_value(crate::data::core::Publish::Value(look_up(self.key, element)), None, false);
     }
 }
 
@@ -327,6 +326,8 @@ impl crate::data::core::UntypedBindingExpression for ResourceExpression {
     }
 
     fn start_core(&self) {
+        // Whoever asks for the expression of a setter gets one; the style looks the resource up without it.
+        assert!(!super::engine::is_enabled() || self.base.priority() == crate::data::BindingPriority::Template, "a style looks the resource up without an expression");
         let Some(element) = self.base.try_get_target().and_then(|target| target.cast::<StyledElement>()) else { return };
         let (resources, theme) = (self.this.clone(), self.this.clone());
         let resources = element.add_resources_changed_handler(Rc::new(move |change| {
@@ -362,8 +363,7 @@ impl crate::data::BindingBase for ResourceBinding {
         _target_property: Option<&'static FerroProperty>,
         _anchor: Option<&Ref<FerroObject>>,
     ) -> Rc<dyn crate::data::BindingExpressionBase> {
-        assert!(!super::engine::is_enabled(), "a style looks the resource up without an expression");
-        ResourceExpression::new(self.0)
+        ResourceExpression::new(self.0, crate::data::BindingPriority::LocalValue)
     }
 
     fn is_resource_reference(&self) -> bool {
@@ -376,7 +376,30 @@ impl crate::data::BindingBase for ResourceBinding {
         _property: &'static FerroProperty,
         _found: &mut crate::data::ResourceFound,
     ) -> Option<Option<BoxedValue>> {
-        let found = target.try_find_resource(&self.0.into(), target.actual_theme_variant().as_ref());
-        Some(found.unwrap_or_else(|| Some(FerroProperty::unset_value())))
+        Some(look_up(self.0, target))
+    }
+}
+
+/// What the resource is at the element, or that it is unset.
+fn look_up(key: &'static str, element: &StyledElement) -> Option<BoxedValue> {
+    let found = element.try_find_resource(&key.into(), element.actual_theme_variant().as_ref());
+    found.unwrap_or_else(|| Some(FerroProperty::unset_value()))
+}
+
+/// A binding of a template that follows a resource, as `{DynamicResource key}` of a part does.
+pub struct TemplateResource(pub &'static str);
+
+impl crate::data::BindingBase for TemplateResource {
+    fn create_instance(
+        &self,
+        _target: &FerroObject,
+        _target_property: Option<&'static FerroProperty>,
+        _anchor: Option<&Ref<FerroObject>>,
+    ) -> Rc<dyn crate::data::BindingExpressionBase> {
+        ResourceExpression::new(self.0, crate::data::BindingPriority::Template)
+    }
+
+    fn is_resource_reference(&self) -> bool {
+        true
     }
 }
