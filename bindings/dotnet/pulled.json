@@ -1,5 +1,5 @@
 {
-  "lines": 21910,
+  "lines": 21971,
   "unexplained": 0,
   "kept": {
     "Avalonia.Controls/taken/FuncDataTemplate": "The two templates an application finds in static fields: functions of .NET that make a text for any object, whose `ToString` says it.",
@@ -252,6 +252,10 @@
     {
       "lines": 8,
       "because": "The setter of the sink tells FerroUI, whose events go to it"
+    },
+    {
+      "lines": 61,
+      "because": "The masked text box has the conventions of every culture, and the template of pages is compiled as it is"
     }
   ]
 }

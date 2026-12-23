@@ -1,17 +1,17 @@
 {
   "total": {
-    "lines": 8274,
+    "lines": 8379,
     "imports": 0,
-    "unsafe": 82
+    "unsafe": 83
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4837,
+      "lines": 4914,
       "imports": 0,
-      "unsafe": 48
+      "unsafe": 49
     },
     "Avalonia.Controls": {
-      "lines": 1328,
+      "lines": 1352,
       "imports": 0,
       "unsafe": 10
     },
@@ -51,7 +51,7 @@
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1444,
+      "lines": 1448,
       "imports": 0,
       "unsafe": 18
     }
@@ -160,6 +160,19 @@
         "unsafe": 82
       },
       "because": "What an event of the log of FerroUI is for a sink of .NET, and moved items named by their places"
+    },
+    {
+      "was": {
+        "lines": 8274,
+        "imports": 0,
+        "unsafe": 82
+      },
+      "is": {
+        "lines": 8379,
+        "imports": 0,
+        "unsafe": 83
+      },
+      "because": "What was only wrong in tests nobody could run before: a class of an application hears the properties FerroUI changes, a value and a data context are told with what was shown, and items keep their containers"
     }
   ]
 }

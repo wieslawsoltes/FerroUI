@@ -63,6 +63,18 @@ fn a_value_below_another_one_is_kept_and_shown_when_that_goes() {
 }
 
 #[test]
+fn a_value_nobody_asked_for_is_below_an_animation_at_once() {
+    let element = Layoutable::new();
+    let animation = given(&element, BindingPriority::Animation);
+    animation.there().expect("the store has the entry").give(boxed(30.0));
+    let values = given(&element, BindingPriority::Style);
+    for value in [10.0, 20.0] {
+        values.there().expect("the store has the entry").give(boxed(value));
+        assert_eq!((element.width(), element.get_base_value(Layoutable::width_property())), (30.0, Some(value)));
+    }
+}
+
+#[test]
 fn nothing_and_an_invalid_value_are_the_default() {
     let element = Layoutable::new();
     let values = given(&element, BindingPriority::Style);
