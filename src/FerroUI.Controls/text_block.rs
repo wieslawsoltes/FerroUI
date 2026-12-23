@@ -1845,36 +1845,50 @@ impl TextBlock {
             return false;
         };
 
-        let created_for = self.constraint.get();
-
-        // Whether the lines of the layout are the ones a layout created for the width of
-        // `constraint` would have (FerroUI deviation, desktop-performance.md, section 9.7):
-        // - a left-aligned layout that neither wraps nor trims has the same lines at any width;
-        // - every layout has its own lines at the width it was created for;
-        // - a left-aligned layout whose lines all fit the new width has the same lines when the
-        //   new width is not larger (wrapping and trimming are greedy: each line already ends at
-        //   the furthest point that fits the larger width, and that point still fits) or when it
-        //   was created without a width (no line was wrapped or trimmed for width).
         let left = self.layout_text_alignment.get() == TextAlignment::Left;
-        let width_independent = left
+        let whole_lines = left
             && self.text_wrapping() == TextWrapping::NoWrap
             && Rc::ptr_eq(&self.text_trimming(), &<dyn TextTrimming>::none());
-        // - a left-aligned layout has the same lines at any width inside its width hold (section
-        //   9.12): every line still fits, and no line can take the next line's first word.
-        let same_lines = width_independent
+        // Inlines without a control among them are laid out as a text is (section 9.27).
+        !self.has_embedded_controls()
+            && Self::holds_layout_for(&text_layout, self.constraint.get(), constraint, left, whole_lines, || {
+                self.is_unwrapped_and_untrimmed(&text_layout)
+            })
+    }
+
+    /// Whether `text_layout`, created for the constraint `created_for`, is the one a layout
+    /// created for `constraint` would be. `left`: its lines start at the left edge;
+    /// `whole_lines`: they do and are the whole paragraphs, neither wrapped nor trimmed at any
+    /// width; `untrimmed` tells whether they are at the width it was created for.
+    ///
+    /// The lines are the ones of a layout created for the new width in these cases (FerroUI
+    /// deviation, desktop-performance.md, section 9.7):
+    /// - a left-aligned layout that neither wraps nor trims has the same lines at any width;
+    /// - every layout has its own lines at the width it was created for;
+    /// - a left-aligned layout whose lines all fit the new width has the same lines when the
+    ///   new width is not larger (wrapping and trimming are greedy: each line already ends at
+    ///   the furthest point that fits the larger width, and that point still fits) or when it
+    ///   was created without a width (no line was wrapped or trimmed for width);
+    /// - a left-aligned layout has the same lines at any width inside its width hold (section
+    ///   9.12): every line still fits, and no line can take the next line's first word;
+    /// - a left-aligned layout that does not wrap and has no trimmed line has the same lines at
+    ///   any width they fit (section 9.27).
+    pub(crate) fn holds_layout_for(
+        text_layout: &TextLayout,
+        created_for: Size,
+        constraint: Size,
+        left: bool,
+        whole_lines: bool,
+        untrimmed: impl FnOnce() -> bool,
+    ) -> bool {
+        let same_lines = whole_lines
             || constraint.width == created_for.width
             || (left
                 && text_layout.width_including_trailing_whitespace() <= constraint.width
                 && (constraint.width <= created_for.width || created_for.width == f64::INFINITY))
             || (left && text_layout.holds_width(constraint.width))
-            // - a left-aligned layout that does not wrap and has no trimmed line has the same
-            //   lines at any width they fit (section 9.27).
-            || (left
-                && text_layout.width_including_trailing_whitespace() <= constraint.width
-                && self.is_unwrapped_and_untrimmed(&text_layout));
-        // Inlines without a control among them are laid out as a text is (section 9.27).
-        if self.has_embedded_controls()
-            || !same_lines
+            || (left && text_layout.width_including_trailing_whitespace() <= constraint.width && untrimmed());
+        if !same_lines
             || created_for.width.is_nan()
             || created_for.height.is_nan()
             || MathUtilities::is_zero(created_for.width)

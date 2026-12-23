@@ -4,7 +4,7 @@ use crate::{Border, Control, ControlImpl, TextBlock, TextBox, TextBoxTextInputMe
 use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
-use ferroui_base::layout::{LayoutableImpl, VerticalAlignment};
+use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt, VerticalAlignment};
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::text_formatting::{
     FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, LogicalDirection,
@@ -117,6 +117,9 @@ struct TextPresenterEditing {
     current_im_client: RefCell<Option<Weak<TextBoxTextInputMethodClient>>>,
     /// The subscription to the changes of the `FontFeatures` collection.
     font_features_subscription: RefCell<Option<Subscription>>,
+    /// Whether a measure was asked for since the layout was made: the next one makes a new layout,
+    /// for what changed without a property of the presenter.
+    layout_is_stale: Cell<bool>,
     /// While the layout is invalidated for a change of parts of the text or of their style: the
     /// paragraphs that stay as they are keep their shaped runs (`TextRunCache::retire`).
     keeps_paragraphs: Cell<bool>,
@@ -328,10 +331,14 @@ impl VisualImpl for TextPresenter {
 }
 
 impl LayoutableImpl for TextPresenter {
-    fn measure_override(this: &Self, available_size: Size) -> Size {
-        this.constraint.set(available_size);
+    fn on_measure_invalidated(this: &Self) {
+        this.editing.layout_is_stale.set(true);
 
-        this.dispose_text_layout();
+        Self::parent_on_measure_invalidated(this);
+    }
+
+    fn measure_override(this: &Self, available_size: Size) -> Size {
+        this.set_text_layout_constraint(available_size);
 
         this.invalidate_arrange();
 
@@ -360,11 +367,9 @@ impl LayoutableImpl for TextPresenter {
         // NOTE: It is important to check this against the actual final size
         // (excluding the trailing whitespace) to avoid text layout overflow.
         if !MathUtilities::are_close(this.constraint.get().width, final_width) {
-            this.constraint.set(Size::new(final_width.ceil(), f64::INFINITY));
+            this.set_text_layout_constraint(Size::new(final_width.ceil(), f64::INFINITY));
 
-            this.dispose_text_layout();
-
-            // Recreate the layout using the arranged width and update the caret
+            // The layout of the arranged width, and the caret updated
             // against exactly the same layout that will be rendered.
             let _ = this.text_layout();
             this.ensure_caret_bounds();
@@ -642,6 +647,7 @@ impl TextPresenter {
                 caret_bounds_changed: HandlerList::new(),
                 current_im_client: RefCell::new(None),
                 font_features_subscription: RefCell::new(None),
+                layout_is_stale: Cell::new(false),
                 keeps_paragraphs: Cell::new(false),
                 spelling_errors: RefCell::new(None),
             }),
@@ -868,6 +874,7 @@ impl TextPresenter {
             return text_layout.clone();
         }
 
+        self.editing.layout_is_stale.set(false);
         let text_layout = self.create_text_layout();
         *self.text_layout.borrow_mut() = Some(text_layout.clone());
 
@@ -1274,6 +1281,44 @@ impl TextPresenter {
         }
         self.dispose_text_layout();
         self.invalidate_visual();
+    }
+
+    /// Whether the layout can be the one a new measure or arrangement would make. A derived class
+    /// that makes the layout by itself makes a new one for each of them, and so does a
+    /// composition: what the input method client takes out of the text for it changes without a
+    /// property of the presenter.
+    fn may_keep_text_layout(&self) -> bool {
+        !self.editing.layout_is_stale.get()
+            && std::ptr::eq(self.get_type(), <TextPresenter as ferroui_base::StaticType>::TYPE)
+            && !self.with_value(Self::preedit_text_property(), |text| {
+                text.as_deref().is_some_and(|text| !text.is_empty())
+            })
+    }
+
+    /// Sets the constraint of the layout, and lets the layout go unless it is what a layout for
+    /// `constraint` would be, as a text block does (`TextBlock::holds_layout_for`): a text is
+    /// laid out once for the caret, the measure, the arrangement and the render that follow a
+    /// change of it. The caret is measured again in both cases.
+    fn set_text_layout_constraint(&self, constraint: Size) {
+        let created_for = self.constraint.replace(constraint);
+        let text_layout = self.text_layout.borrow().clone();
+        let holds = text_layout.is_some_and(|text_layout| {
+            let left = match self.text_alignment() {
+                TextAlignment::Left => true,
+                TextAlignment::Start => self.flow_direction() == FlowDirection::LeftToRight,
+                TextAlignment::End => self.flow_direction() == FlowDirection::RightToLeft,
+                _ => false,
+            };
+            let whole_lines = left && self.text_wrapping() == TextWrapping::NoWrap;
+            self.may_keep_text_layout()
+                && self.with_value(Self::text_paragraph_styles_property(), Option::is_none)
+                && TextBlock::holds_layout_for(&text_layout, created_for, constraint, left, whole_lines, || false)
+        });
+        if holds {
+            self.editing.caret_bounds_dirty.set(true);
+        } else {
+            self.dispose_text_layout();
+        }
     }
 
     fn invalidate_text_layout_keep_cache(&self) {
