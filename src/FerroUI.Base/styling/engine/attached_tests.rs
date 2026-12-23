@@ -1,7 +1,7 @@
 //! The rules of the elements of a subtree that enters a tree: what is known of one element is known of the next one like it, until something changes
 //! (`Plain`). Each case runs at both engines, and the one with a frame for each style, which asks every host for every element, is the judge.
 
-use crate::controls::{IResourceNode, ResourceKey, ResourceValue};
+use crate::controls::{IResourceNode, ResourceDictionary, ResourceKey, ResourceValue};
 use crate::layout::Layoutable;
 use crate::reactive::Subscription;
 use crate::styling::test_support::*;
@@ -156,6 +156,31 @@ fn a_theme_that_comes_while_a_subtree_is_attached() {
             widths(&items)
         });
     }
+}
+
+/// The theme of a kind is looked up for no variant, so in the dictionaries for the variants it is that of the default one, whatever variant an element
+/// or one above it asks for. This is why the walk may keep it for all elements below the last one with resources.
+#[test]
+fn the_theme_of_a_kind_is_the_same_for_every_variant() {
+    let seen = at_both(|| {
+        let (root, outer) = (root(), TestPanel::new());
+        for (variant, value) in [(ThemeVariant::default(), 5.0), (ThemeVariant::light(), 6.0), (ThemeVariant::dark(), 7.0)] {
+            let dictionary = ResourceDictionary::new();
+            dictionary.add(Class1::TYPE, Some(boxed(theme(value))));
+            root.resources().add_theme_dictionary(variant, &dictionary);
+        }
+        let items = [None, Some(ThemeVariant::light()), Some(ThemeVariant::dark())].map(|requested| {
+            let (panel, items) = panel(1);
+            if requested.is_some() {
+                panel.set_value(ThemeVariant::requested_theme_variant_property(), requested);
+            }
+            set_child(&outer, &panel);
+            items[0].clone()
+        });
+        set_child(&root, &outer);
+        widths(&items)
+    });
+    assert_eq!(seen, at_once(&[5.0; 3]));
 }
 
 #[test]
