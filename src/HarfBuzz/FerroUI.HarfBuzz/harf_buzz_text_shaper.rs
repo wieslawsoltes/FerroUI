@@ -411,25 +411,25 @@ impl PlainAsciiTable {
         table
     }
 
+    /// Writes the glyphs of `slice` into `glyphs`, which is empty. `false`, and nothing written,
+    /// for a text HarfBuzz has to shape.
     #[inline]
     fn try_shape(
         &mut self,
         typeface: &HarfBuzzTypeface,
         slice: &[u16],
-        text: &ReadOnlyMemory<u16>,
-        glyph_typeface: &Rc<GlyphTypeface>,
         font_rendering_em_size: f64,
         letter_spacing: f64,
-        bidi_level: i8,
         buffer: &mut hb::Buffer,
-    ) -> Option<Rc<ShapedBuffer>> {
+        glyphs: &mut Vec<GlyphInfo>,
+    ) -> bool {
         if !self.eligible {
-            return None;
+            return false;
         }
         for &unit in slice {
             let idx = (unit as usize).wrapping_sub(ASCII_FIRST);
             if idx >= ASCII_COUNT || self.singles[idx].complex {
-                return None;
+                return false;
             }
         }
         for pair in slice.windows(2) {
@@ -479,14 +479,13 @@ impl PlainAsciiTable {
                 self.pair_kern[slot] = kern;
             }
             if kern == PAIR_COMPLEX {
-                return None;
+                return false;
             }
         }
 
         let text_scale = font_rendering_em_size / self.scale_x as f64;
         let count = slice.len();
-        let shaped_buffer = ShapedBuffer::new(text.clone(), count, glyph_typeface.clone(), font_rendering_em_size, bidi_level);
-        for i in 0..count {
+        let glyph = |i: usize| {
             let a = (slice[i] as usize) - ASCII_FIRST;
             let s = self.singles[a];
             let kern = if i + 1 < count {
@@ -497,9 +496,10 @@ impl PlainAsciiTable {
             };
             let advance = (s.x_advance + kern) as f64 * text_scale + letter_spacing;
             let offset = Vector::new(s.x_offset as f64 * text_scale, -(s.y_offset as f64) * text_scale);
-            shaped_buffer.set(i, GlyphInfo::with_offset(s.glyph_id, i as i32, advance, offset));
-        }
-        Some(shaped_buffer)
+            GlyphInfo::with_offset(s.glyph_id, i as i32, advance, offset)
+        };
+        glyphs.extend((0..count).map(glyph));
+        true
     }
 }
 
@@ -637,36 +637,22 @@ impl HarfBuzzTextShaper {
             })
             .collect()
     }
-}
 
-impl ITextShaperImpl for HarfBuzzTextShaper {
-    fn shape_text(&self, text: &ReadOnlyMemory<u16>, options: &TextShaperOptions) -> Rc<ShapedBuffer> {
+    /// Shapes the `length` code units of `containing_text` from `start` on, at least one, into
+    /// `glyphs`, which is empty, and returns the concatenation flags of the glyphs when the
+    /// options ask for them.
+    fn shape(
+        harf_buzz_typeface: &HarfBuzzTypeface,
+        containing_text: &[u16],
+        start: usize,
+        length: usize,
+        options: &TextShaperOptions,
+        glyphs: &mut Vec<GlyphInfo>,
+    ) -> Option<Rc<[u8]>> {
         let glyph_typeface = options.glyph_typeface();
         let font_rendering_em_size = options.font_rendering_em_size();
         let bidi_level = options.bidi_level();
-
-        if text.is_empty() {
-            return ShapedBuffer::new(text.clone(), 0, glyph_typeface.clone(), font_rendering_em_size, bidi_level);
-        }
-
-        let text_shaper_typeface = glyph_typeface.text_shaper_typeface();
-        let Some(harf_buzz_typeface) = text_shaper_typeface.as_any().downcast_ref::<HarfBuzzTypeface>() else {
-            ferroui_base::refuse!(
-                NotSupported,
-                return ShapedBuffer::new(text.clone(), 0, glyph_typeface.clone(), font_rendering_em_size, bidi_level),
-                "The provided GlyphTypeface is not supported by this text shaper."
-            );
-        };
-
         let culture = options.culture();
-
-        // HarfBuzz needs the surrounding characters to correctly shape the
-        // text.
-        let (containing_text, start): (&[u16], usize) = match text.owner() {
-            Some(owner) => (owner, text.offset_in_owner()),
-            None => (text.span(), 0),
-        };
-        let length = text.len();
 
         STATE.with(|state| {
             let mut state = state.borrow_mut();
@@ -701,17 +687,15 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                     *plain_slot = Some(PlainAsciiTable::build(harf_buzz_typeface, language, buffer));
                 }
                 if let Some(table) = plain_slot.as_mut() {
-                    if let Some(fast) = table.try_shape(
+                    if table.try_shape(
                         harf_buzz_typeface,
                         slice,
-                        text,
-                        glyph_typeface,
                         font_rendering_em_size,
                         options.letter_spacing(),
-                        bidi_level,
                         buffer,
+                        glyphs,
                     ) {
-                        return fast;
+                        return None;
                     }
                 }
             }
@@ -746,17 +730,8 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                     && entry.language == language
                     && *entry.text == *slice
                 {
-                    let shaped_buffer = ShapedBuffer::new(
-                        text.clone(),
-                        entry.glyphs.len(),
-                        glyph_typeface.clone(),
-                        font_rendering_em_size,
-                        bidi_level,
-                    );
-                    for (index, &info) in entry.glyphs.iter().enumerate() {
-                        shaped_buffer.set(index, info);
-                    }
-                    return shaped_buffer;
+                    glyphs.extend_from_slice(&entry.glyphs);
+                    return None;
                 }
                 Some((slot, hash))
             } else {
@@ -806,9 +781,7 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
 
             let buffer_length = buffer.len();
 
-            let shaped_buffer =
-                ShapedBuffer::new(text.clone(), buffer_length, glyph_typeface.clone(), font_rendering_em_size, bidi_level);
-
+            glyphs.reserve_exact(buffer_length);
             let glyph_infos = buffer.glyph_infos();
             let glyph_positions = buffer.glyph_positions();
 
@@ -837,11 +810,11 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                     }
                 }
 
-                shaped_buffer.set(i, GlyphInfo::with_offset(glyph_index, glyph_cluster, glyph_advance, glyph_offset));
+                glyphs.push(GlyphInfo::with_offset(glyph_index, glyph_cluster, glyph_advance, glyph_offset));
             }
 
             if options.produce_concat_flags() {
-                let flags: Rc<[u8]> = glyph_infos
+                let flags = glyph_infos
                     .iter()
                     .map(|info| {
                         let flags = hb::glyph_flags(info);
@@ -855,8 +828,9 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                         byte
                     })
                     .collect();
-                shaped_buffer.set_concat_flags(flags);
-            } else if let Some((slot, hash)) = cache_slot {
+                return Some(flags);
+            }
+            if let Some((slot, hash)) = cache_slot {
                 let entry = &mut shape_cache[slot];
                 entry.hash = hash;
                 entry.typeface_id = typeface_id;
@@ -866,11 +840,70 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                 entry.language = language;
                 // Each a copy at its length, in one allocation.
                 entry.text = slice.into();
-                entry.glyphs = Box::from(&*shaped_buffer.glyph_infos());
+                entry.glyphs = Box::from(&**glyphs);
             }
-
-            shaped_buffer
+            None
         })
+    }
+}
+
+impl ITextShaperImpl for HarfBuzzTextShaper {
+    fn shape_text(&self, text: &ReadOnlyMemory<u16>, options: &TextShaperOptions) -> Rc<ShapedBuffer> {
+        let glyph_typeface = options.glyph_typeface();
+        let font_rendering_em_size = options.font_rendering_em_size();
+        let bidi_level = options.bidi_level();
+
+        if text.is_empty() {
+            return ShapedBuffer::new(text.clone(), 0, glyph_typeface.clone(), font_rendering_em_size, bidi_level);
+        }
+
+        let text_shaper_typeface = glyph_typeface.text_shaper_typeface();
+        let Some(harf_buzz_typeface) = text_shaper_typeface.as_any().downcast_ref::<HarfBuzzTypeface>() else {
+            ferroui_base::refuse!(
+                NotSupported,
+                return ShapedBuffer::new(text.clone(), 0, glyph_typeface.clone(), font_rendering_em_size, bidi_level),
+                "The provided GlyphTypeface is not supported by this text shaper."
+            );
+        };
+
+        // HarfBuzz needs the surrounding characters to correctly shape the
+        // text.
+        let (containing_text, start): (&[u16], usize) = match text.owner() {
+            Some(owner) => (owner, text.offset_in_owner()),
+            None => (text.span(), 0),
+        };
+
+        let mut glyphs = Vec::new();
+        let flags = Self::shape(harf_buzz_typeface, containing_text, start, text.len(), options, &mut glyphs);
+        let shaped_buffer =
+            ShapedBuffer::from_glyphs(text.clone(), glyphs, glyph_typeface.clone(), font_rendering_em_size, bidi_level);
+        if let Some(flags) = flags {
+            shaped_buffer.set_concat_flags(flags);
+        }
+        shaped_buffer
+    }
+
+    fn shape_ascii(&self, text: &[u8], options: &TextShaperOptions, glyphs: &mut Vec<GlyphInfo>) {
+        let text_shaper_typeface = options.glyph_typeface().text_shaper_typeface();
+        let Some(harf_buzz_typeface) = text_shaper_typeface.as_any().downcast_ref::<HarfBuzzTypeface>() else {
+            ferroui_base::refuse!(
+                NotSupported,
+                return,
+                "The provided GlyphTypeface is not supported by this text shaper."
+            );
+        };
+        let (mut short, long);
+        let units = if text.len() <= 128 {
+            short = [0u16; 128];
+            for (unit, &byte) in short.iter_mut().zip(text) {
+                *unit = u16::from(byte);
+            }
+            &short[..text.len()]
+        } else {
+            long = text.iter().map(|&byte| u16::from(byte)).collect::<Vec<u16>>();
+            &long
+        };
+        Self::shape(harf_buzz_typeface, units, 0, units.len(), options, glyphs);
     }
 
     fn create_typeface(&self, glyph_typeface: &GlyphTypeface) -> Rc<dyn ITextShaperTypeface> {

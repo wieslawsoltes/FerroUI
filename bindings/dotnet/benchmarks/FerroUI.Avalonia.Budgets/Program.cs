@@ -6,13 +6,14 @@ using Avalonia.Headless;
 using Avalonia.Themes.Fluent;
 using FerroUI.Avalonia.Budgets;
 
-// budgets [--write] [--detail] | lives | micro [--seconds N] [--write] | sample <file> | compare <ours> <official> <counts> | start <file> [--drawn [--inter]] | parts [--drawn [--inter]] | report <files> | compiled <folder> | types     all take --only <part of a name>
+// budgets [--write] [--detail] | lives | micro [--seconds N] [--write] [--size N] | sample <file> [--size N] | compare <ours> <official> <counts> | start <file> [--drawn [--inter]] | parts [--drawn [--inter]] | report <files> | compiled <folder> | types     all take --only <part of a name>
 #if HEARS
 using var heard = args is ["compiled", ..] ? new Compiled() : null;
 using var loaded = args is ["types", ..] ? new Loaded() : null;
 #endif
 string? Option(string name) => Array.IndexOf(args, name) is >= 0 and var at && at + 1 < args.Length ? args[at + 1] : null;
 bool Has(string name) => args.Contains(name);
+if (Option("--size") is { } size) Times.Size = int.Parse(size);
 string folder = Option("--files") ?? AppContext.BaseDirectory;
 
 long main = System.Diagnostics.Stopwatch.GetTimestamp();

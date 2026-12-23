@@ -351,6 +351,21 @@ crate::ferro_thread_local! {
     static HOOKS: Cell<Option<&'static Hooks>> = const { Cell::new(None) };
     /// The polls of the tasks that a call of [`go_on`] woke, while it wakes.
     static WOKEN: RefCell<Option<Vec<Turn>>> = const { RefCell::new(None) };
+    /// What the binding does after the handlers of the property whose change is raised now ([`after_handlers`]).
+    static AFTER_HANDLERS: Cell<Option<Handler>> = const { Cell::new(None) };
+}
+
+/// Has `tell` run after the handlers of the property whose change is raised now, and before those who listen to the object. Upstream the handlers a class
+/// adds to its properties are there before anybody else's, so who listens finds done what they do. It is the last thing a change handler of a class of
+/// the binding does, for a property that has handlers (`has_observers`).
+pub fn after_handlers(tell: fn(&FerroObject, &FerroPropertyChangedEventArgs<'_>)) {
+    AFTER_HANDLERS.with(|after| after.set(Some(tell)));
+}
+
+/// What [`after_handlers`] was given, once.
+#[inline]
+pub(crate) fn take_after_handlers(property: &'static FerroProperty) -> Option<Handler> {
+    if property.changed().has_observers() { AFTER_HANDLERS.with(Cell::take) } else { None }
 }
 
 /// Runs `wake`, and then within this call the tasks of the dispatcher of this thread it woke. A binding calls it where its own scheduler
@@ -502,7 +517,7 @@ pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty)
 
 /// The priority of the expression that gives a property its value, or of the setter of a style that gives it a resource.
 pub fn expression_priority(object: &FerroObject, property: &'static FerroProperty) -> Option<BindingPriority> {
-    object.get_expression(property).map(|expression| expression.priority())
+    object.values().expression(object, property, false).map(|expression| expression.priority())
 }
 
 /// What the answers for all objects of a class go by ([`InheritedHearing::of`]).

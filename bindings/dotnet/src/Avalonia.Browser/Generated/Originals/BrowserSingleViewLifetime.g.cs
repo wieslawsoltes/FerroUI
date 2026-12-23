@@ -3,9 +3,7 @@
 #pragma warning disable
 using System;
 using System.Diagnostics.CodeAnalysis;
-using Avalonia.Browser;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Avalonia;
 internal partial class BrowserSingleViewLifetime

@@ -348,8 +348,12 @@ impl_animated_server_object!(ServerCompositionVisualCollection, object);
 impl IServerObject for ServerCompositionVisualCollection {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
         self.props.deserialize_changes_core(self, reader, committed_at);
-        *self.typed.borrow_mut() = Rc::new(self.props.list().items::<ServerCompositionVisual>());
+        let now = Rc::new(self.props.list().items::<ServerCompositionVisual>());
+        let before = self.typed.replace(now.clone());
         self.read_table();
+        if let Some(compositor) = self.object.compositor() {
+            compositor.orders.children_changed(before, now);
+        }
     }
 
     fn dispose(&self) {

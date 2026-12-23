@@ -1,4 +1,3 @@
-#nullable enable
 using Avalonia.Animation;
 
 namespace Avalonia

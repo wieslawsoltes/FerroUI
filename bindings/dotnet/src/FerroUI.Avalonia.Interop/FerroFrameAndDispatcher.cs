@@ -45,21 +45,13 @@ public sealed unsafe partial class FerroSharedFrameBuffer(int initialCapacity = 
 }
 
 /// <summary>The events of FerroUI by their numbers, for a handler that gets the sender and the value.</summary>
-public static unsafe class FerroDispatcher
+public static partial class FerroDispatcher
 {
-    /// <summary>FerroUI has the handler until the subscription ends, with its object at the latest.</summary>
-    public static FerroEventSubscription Subscribe(ulong handle, long eventId, Action<ulong, long> handler)
-    {
-        FerroNative.EnsureUiInitialized();
-        long subscription = FerroNative.Api->Subscribe(handle, eventId, FerroEvent.Heard, (void*)GCHandle.ToIntPtr(GCHandle.Alloc(handler)), FerroEvent.Released);
-        return subscription > 0 ? new(subscription) : throw FerroNative.Failure((int)subscription)!;
-    }
-
     /// <summary>Ends a subscription. No other gets its number, so that it ends once. Any thread.</summary>
     internal static void Unsubscribe(long subscription)
     {
-        if (FerroNative.IsUiThread) FerroNative.Api->Unsubscribe(subscription);
-        else FerroNative.PostToUiThread(() => Unsubscribe(subscription));
+        if (FerroNative.IsUiThread) End(subscription);
+        else FerroNative.PostToUiThread(() => End(subscription));
     }
 }
 

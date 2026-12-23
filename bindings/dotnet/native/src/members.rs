@@ -22,7 +22,7 @@ use ferroui_base::media::{
 };
 use ferroui_base::platform::{IGeometryContext, IGeometryImpl, ITransformedGeometryImpl};
 use ferroui_base::utilities::number_format::try_parse_double_float;
-use ferroui_base::utilities::{CultureInfo, FormatError, SpanStringTokenizer};
+use ferroui_base::utilities::{CultureInfo, FormatError, SpanStringTokenizer, UriRef};
 use ferroui_base::Visual;
 use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE};
 use ferroui_capi_base::{enums, memory, opaque, FerroBaseColor, FerroBaseCue, FerroBaseFontWeight, FerroBaseGlyphMetrics, FerroBaseMatrix, FerroBasePoint, FerroBasePointerPointProperties, FerroBaseRect, FerroBaseSize, FerroSlice};
@@ -594,6 +594,21 @@ pub unsafe extern "C" fn ferro_avalonia_path_segment_to_string(object: FerroHand
         let out = unsafe { shim::text_out(buffer, capacity, length) }?;
         let segment = shim::object::<PathSegment>(object)?;
         out.set(&(original::<PathSegment>(&segment).to_string)(&segment))
+    })
+}
+
+/// The text of an address, whose handle is released once the text has room.
+///
+/// # Safety
+/// `buffer` has room for `capacity` bytes and `length` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_address_take(address: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::text_out(buffer, capacity, length) }?;
+        opaque::with::<UriRef, _>(address, |address| out.set(&address.to_string()))?;
+        opaque::ferro_opaque_release(address);
+        Ok(())
     })
 }
 

@@ -1,13 +1,13 @@
 //! Fonts of .NET: its assets, which FerroUI reads the fonts of a family from, and its collections. Each collection is one of FerroUI, which
 //! matches the families and reads the files.
 
-use crate::managed::for_call;
+use crate::managed::{for_call, template_numbered, ManagedTemplate};
 use crate::managed_media::{guarded, slice};
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::media::fonts::{FontCollectionBase, FontCollectionBaseImpl, FontCollectionKey, IFontCollection, IFontCollectionBase};
 use ferroui_base::media::{FontFamily, FontManager, FontStretch, FontStyle, FontVariationSettings, FontWeight, GlyphTypeface, Typeface};
 use ferroui_base::utilities::{Locale, UriRef};
-use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
+use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use ferroui_capi_base::{enums, opaque, FerroBaseFontCollectionKey};
 use std::any::Any;
 use std::cell::Cell;
@@ -175,37 +175,37 @@ pub unsafe extern "C" fn ferro_avalonia_font_faces_give(into: *mut c_void, faces
     unsafe { *into.cast::<Option<Vec<Typeface>>>() = Some(slice(faces, count).iter().map(FerroTypeface::typeface).collect()) };
 }
 
-/// A collection of .NET that answers itself, by its weak handle.
-#[derive(Clone, Copy)]
-struct Own(*mut c_void);
+/// A collection of .NET that answers itself: who has it knows its object, as a control does with a template.
+#[derive(Clone)]
+struct Own(Rc<ManagedTemplate>);
 
-// SAFETY of all calls: .NET gave the functions and the handle, and what they get lives through the call.
+// SAFETY of all calls: .NET gave the functions, the weak handle is no other object's while this has it, and what they get lives through the call.
 impl Own {
-    fn ask<R>(self, body: impl FnOnce(&FontCalls, *mut c_void) -> R) -> Option<R> {
-        for_call(CALLS.with(Cell::get)).map(|calls| body(&calls, self.0))
+    fn ask<R>(&self, body: impl FnOnce(&FontCalls, *mut c_void) -> R) -> Option<R> {
+        for_call(CALLS.with(Cell::get)).map(|calls| body(&calls, self.0.data))
     }
 
-    fn typeface(self, body: impl FnOnce(&FontCalls, *mut c_void) -> FerroHandle) -> Option<Rc<GlyphTypeface>> {
+    fn typeface(&self, body: impl FnOnce(&FontCalls, *mut c_void) -> FerroHandle) -> Option<Rc<GlyphTypeface>> {
         opaque::get_rc::<GlyphTypeface>(self.ask(body)?).ok()
     }
 
-    fn glyphs(self, family_name: &str, style: FontStyle, weight: FontWeight, stretch: FontStretch) -> Option<Rc<GlyphTypeface>> {
+    fn glyphs(&self, family_name: &str, style: FontStyle, weight: FontWeight, stretch: FontStretch) -> Option<Rc<GlyphTypeface>> {
         let (style, stretch) = (enums::font_style_to(style), enums::font_stretch_to(stretch));
         self.typeface(|calls, own| unsafe { (calls.glyphs)(own, family_name.as_ptr(), family_name.len() as i64, style, weight.0, stretch) })
     }
 
-    fn synthetic(self, typeface: &Rc<GlyphTypeface>, style: FontStyle, weight: FontWeight, stretch: FontStretch) -> Option<Rc<GlyphTypeface>> {
+    fn synthetic(&self, typeface: &Rc<GlyphTypeface>, style: FontStyle, weight: FontWeight, stretch: FontStretch) -> Option<Rc<GlyphTypeface>> {
         let (style, stretch) = (enums::font_style_to(style), enums::font_stretch_to(stretch));
         self.typeface(|calls, own| unsafe { (calls.synthetic)(own, opaque::insert_rc::<GlyphTypeface>(typeface.clone()), style, weight.0, stretch) })
     }
 
-    fn faces(self, family_name: &str) -> Option<Vec<Typeface>> {
+    fn faces(&self, family_name: &str) -> Option<Vec<Typeface>> {
         let mut faces: Option<Vec<Typeface>> = None;
         self.ask(|calls, own| unsafe { (calls.faces)(own, family_name.as_ptr(), family_name.len() as i64, (&raw mut faces).cast()) });
         faces
     }
 
-    fn from_platform(self, codepoint: i32, key: FontCollectionKey, family_name: Option<&str>, culture: Option<&Locale>) -> Option<Rc<GlyphTypeface>> {
+    fn from_platform(&self, codepoint: i32, key: FontCollectionKey, family_name: Option<&str>, culture: Option<&Locale>) -> Option<Rc<GlyphTypeface>> {
         let (key, culture) = (FerroBaseFontCollectionKey::from_rust(&key), culture.map(ToString::to_string));
         let ((family, family_length), (name, name_length)) = (given(family_name), given(culture.as_deref()));
         self.typeface(|calls, own| unsafe { (calls.from_platform)(own, codepoint, std::ptr::addr_of!(key).cast(), family, family_length, name, name_length) })
@@ -229,8 +229,8 @@ struct ManagedFontCollection {
 
 impl ManagedFontCollection {
     /// The object for what comes from outside the collection: what comes from the object itself is a call of its base class.
-    fn asked(&self) -> Option<Own> {
-        self.own.filter(|_| self.kept.is_some())
+    fn asked(&self) -> Option<&Own> {
+        self.own.as_ref().filter(|_| self.kept.is_some())
     }
 }
 
@@ -246,13 +246,13 @@ impl FontCollectionBaseImpl for ManagedFontCollection {
     fn try_match_character_from_platform(
         this: &Self, codepoint: i32, key: FontCollectionKey, family_name: Option<&str>, culture: Option<&Locale>,
     ) -> Option<Rc<GlyphTypeface>> {
-        this.own?.from_platform(codepoint, key, family_name, culture)
+        this.own.as_ref()?.from_platform(codepoint, key, family_name, culture)
     }
 
     fn try_create_synthetic_glyph_typeface(
         this: &Self, glyph_typeface: &Rc<GlyphTypeface>, style: FontStyle, weight: FontWeight, stretch: FontStretch,
     ) -> Option<Rc<GlyphTypeface>> {
-        match this.own {
+        match &this.own {
             Some(own) => own.synthetic(glyph_typeface, style, weight, stretch),
             None => FontCollectionBase::try_create_synthetic_glyph_typeface(this, glyph_typeface, style, weight, stretch),
         }
@@ -347,20 +347,20 @@ impl IFontCollection for ForeignFontCollection {
 }
 
 /// Makes a collection of fonts with a key (`fonts:App`). The handle of it as a collection that is asked, and in `filled` as one
-/// fonts are added to; `0` for a key that is no address. `own` is the weak handle of the object where its class is one of an application, which
-/// may find fonts itself, else null. UI thread only.
+/// fonts are added to; `0` for a key that is no address. `own` is the handle of the object ([`crate::managed::ferro_avalonia_template`]) where
+/// its class is one of an application, which may find fonts itself, else `0`. UI thread only.
 ///
 /// # Safety
-/// `key` has `key_length` bytes, `filled` is writable, and `own` is good as long as the object lives.
+/// `key` has `key_length` bytes, and `filled` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_collection(key: *const c_char, key_length: i64, filled: *mut FerroHandle, own: *mut c_void) -> FerroHandle {
+pub unsafe extern "C" fn ferro_avalonia_font_collection(key: *const c_char, key_length: i64, filled: *mut FerroHandle, own: FerroHandle) -> FerroHandle {
     // SAFETY: as the caller says.
     let key = std::str::from_utf8(unsafe { slice(key.cast(), key_length) }).ok().and_then(|key| UriRef::parse_absolute(key).ok());
     let Some(key) = key else {
         return 0;
     };
     guarded(0, || {
-        let made = Rc::new(ManagedFontCollection { base: Rc::new(FontCollectionBase::new()), key, own: (!own.is_null()).then_some(Own(own)), kept: None });
+        let made = Rc::new(ManagedFontCollection { base: Rc::new(FontCollectionBase::new()), key, own: template_numbered(own as i64).map(Own), kept: None });
         // SAFETY: as the caller says.
         unsafe { filled.write(opaque::insert_rc_dyn::<dyn IFontCollectionBase>(made.clone())) };
         opaque::insert_rc_dyn::<dyn IFontCollection>(made)
@@ -368,22 +368,23 @@ pub unsafe extern "C" fn ferro_avalonia_font_collection(key: *const c_char, key_
 }
 
 /// Gives the font manager a collection of .NET, whose object it keeps until the fonts are taken away: by its handle, or with `0` one that has nothing of
-/// FerroUI, by its key. UI thread only.
+/// FerroUI, by its key and the handle `own` of its object ([`crate::managed::ferro_avalonia_template`]). UI thread only.
 ///
 /// # Safety
-/// `key` has `key_length` bytes, `own` is the weak handle of the object, and `object` what .NET keeps it as.
+/// `key` has `key_length` bytes, and `object` is what .NET keeps the object as.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_collection_add(collection: FerroHandle, key: *const c_char, key_length: i64, own: *mut c_void, object: *const Form) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_font_collection_add(collection: FerroHandle, key: *const c_char, key_length: i64, own: FerroHandle, object: *const Form) -> FerroStatus {
     shim::run(|| {
         // SAFETY: as the caller says. The object is let go whatever comes after it.
         let (kept, key) = unsafe { (ManagedObject::new(*object), shim::text(key, key_length)?) };
         let fonts: Rc<dyn IFontCollection> = if collection == 0 {
             let key = UriRef::parse_absolute(key).map_err(|error| shim::failed_as(FERRO_INVALID_ARGUMENT, &error))?;
+            let own = template_numbered(own as i64).ok_or_else(|| shim::fault(FERRO_BAD_HANDLE, "the collection has no object"))?;
             Rc::new(ForeignFontCollection { own: Own(own), key, _kept: kept })
         } else {
             let known = opaque::get_rc_dyn::<dyn IFontCollection>(collection)?;
             match known.as_any().downcast_ref::<ManagedFontCollection>() {
-                Some(known) => Rc::new(ManagedFontCollection { base: known.base.clone(), key: known.key.clone(), own: known.own, kept: Some(kept) }),
+                Some(known) => Rc::new(ManagedFontCollection { base: known.base.clone(), key: known.key.clone(), own: known.own.clone(), kept: Some(kept) }),
                 None => known,
             }
         };

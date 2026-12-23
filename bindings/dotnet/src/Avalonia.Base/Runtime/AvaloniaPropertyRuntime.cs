@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
@@ -29,7 +28,6 @@ namespace Avalonia
 
         private long _ferroId = -1;
         private protected PropertyPlace _place;
-        /// <summary>Every property of .NET that has a number, at that number.</summary>
         internal static AvaloniaProperty?[] Numbered { get; private set; } = new AvaloniaProperty?[1024];
 
         /// <summary>The number of the property FerroUI has of this name for the class, 0 for none. That one an application or a library registers has the name of one
@@ -110,14 +108,6 @@ namespace Avalonia
             return true;
         }
 
-        /// <summary>The kind of the values, and for FerroUI the default, which is one FerroUI knows where it is no object.</summary>
-        private protected virtual uint KindOf(void* room) => 0;
-        /// <summary>Gives FerroUI the default a class of an application has, and has it ask this property what a value is coerced to for one that coerces.</summary>
-        private protected virtual void TellClass(Type type) { }
-
-        /// <summary>FerroUI gave an object another value.</summary>
-        internal virtual void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values) { }
-        internal virtual bool Coerce(AvaloniaObject target, nint value) => false;
         internal virtual void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer) => throw new InvalidOperationException($"{this} has no values in a store.");
 
         /// <summary>A value that is an object in the form FerroUI has it. <paramref name="holder"/> keeps it, unless it is a child.</summary>
@@ -150,13 +140,18 @@ namespace Avalonia
         /// <summary>What a property calls: the check of its values, or its getter and its setter.</summary>
         private protected Delegate? _first, _second;
 
-        /// <summary>What a class of this package has for a property of another one.</summary>
+        /// <summary>What a class of this package has for a property of another one, after what others said before it.</summary>
         private sealed class Row(Type of, object? value, uint says, Row? before)
         {
-            public readonly Type Of = of;
-            public readonly object? Default = value;
-            public readonly uint Says = says;
-            public readonly Row? Before = before;
+            public void Into(Dictionary<Type, AvaloniaPropertyMetadata> all, AvaloniaPropertyMetadata first, AvaloniaProperty property)
+            {
+                before?.Into(all, first, property);
+                AvaloniaPropertyMetadata? above = null;
+                for (var at = of; at != null && !all.TryGetValue(at, out above); at = at.BaseType) { }
+                var made = all[of] = property.MetadataOf(value, says, null);
+                made.Merge(above ?? first, property);
+                made.Freeze();
+            }
         }
 
         private Row? _rows;
@@ -186,6 +181,9 @@ namespace Avalonia
             return made;
         }
 
+        /// <summary>A property whose values need code of their own brings it (<c>brought</c> in bind.json): a program without such a property has none of it.</summary>
+        internal static T Brought<T, TCode>(ref TCode? place, TCode code, T property) where T : AvaloniaProperty where TCode : Delegate { place = code; return property; }
+
         /// <summary>Another class of this package has the property, too, with metadata of its own where <paramref name="says"/> is not 0.</summary>
         internal AvaloniaProperty OwnedBy(Type type, uint says = 0, object? value = null)
         {
@@ -194,7 +192,6 @@ namespace Avalonia
             return this;
         }
 
-        /// <summary>A class of this package has metadata of its own for the property.</summary>
         internal void HasIn(Type type, uint says, object? value)
         {
             lock (s_defaults)
@@ -216,22 +213,10 @@ namespace Avalonia
                 var all = new Dictionary<Type, AvaloniaPropertyMetadata>(ReferenceEqualityComparer.Instance);
                 var first = all[IsAttached ? typeof(AvaloniaObject) : OwnerType] = MetadataOf(_default, _says, null);
                 first.Freeze();
-                Add(_rows);
+                _rows?.Into(all, first, this);
                 (_metadata, _singleHostType, _singleMetadata) = (all, OwnerType, _rows is null ? first : null);
                 Volatile.Write(ref _known, first);
                 return first;
-
-                void Add(Row? row)
-                {
-                    if (row is null) return;
-                    Add(row.Before);
-                    AvaloniaPropertyMetadata? above = null;
-                    for (var at = row.Of; at != null && !all.TryGetValue(at, out above); at = at.BaseType) { }
-                    var made = MetadataOf(row.Default, row.Says, null);
-                    made.Merge(above ?? first, this);
-                    made.Freeze();
-                    all[row.Of] = made;
-                }
             }
         }
 
@@ -243,7 +228,6 @@ namespace Avalonia
         /// <summary>Whether every class has the default this package declares, which then takes no metadata.</summary>
         private protected bool HasOneDefault => _says != 0 && _rows is null && (_known is null || _singleMetadata is not null);
         private protected bool _isTaken;
-        private protected virtual void ForgetDefault() { }
         private protected abstract Type ValueType { get; }
 
         // ---- Metadata and defaults ---------------------------------------------------------------------------------------
@@ -251,7 +235,6 @@ namespace Avalonia
         /// <summary>The properties a class of an application gives another default: FerroUI has the one of its own class.</summary>
         private protected static readonly ConcurrentDictionary<Type, ConcurrentBag<AvaloniaProperty>> s_defaults = new();
 
-        /// <summary>A class got metadata, in place of <paramref name="before"/>.</summary>
         private void Overridden(Type type, AvaloniaPropertyMetadata before)
         {
             if (IsDirect) return;
@@ -288,7 +271,6 @@ namespace Avalonia
         /// <summary>Whether somebody in .NET hears the change, whichever object it is of.</summary>
         internal static bool IsTold(long answer) => (answer & 1L << 35) != 0;
 
-        /// <summary>Whether anything observes the changes of this property on every object.</summary>
         internal abstract bool HasChangedObservers { get; }
         /// <summary>What somebody hears of all elements: where they are. Few ask for it, and they go on for as long as the program.</summary>
         internal static FerroHooks HeardOfAll { get; private set; }
@@ -325,11 +307,10 @@ namespace Avalonia
             return FerroImports.Quiet((void*)target.NativeAddress, IsDirect ? null : _place.Slot.Address, _answers, _place.Slot.Kind, About | (NeedsSync && _place.Paired == 0 || IsHeardBy(target) ? 1u : 0));
         }
 
-        /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>
         private bool IsHeardBy(AvaloniaObject target) => target.HearsInApplication || target.OverridesMemberFor(this) || target.ReactsTo(Name);
 
         /// <summary>What a property gets for a value of any type: false for one that takes its value away, or none.</summary>
-        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "A conversion that is gone is one the value does not have.")]
+        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "A conversion that is gone is one the value does not have.")]
         private protected bool ShouldSet(AvaloniaObject target, object? value, out object? converted)
         {
             converted = null;
@@ -368,7 +349,6 @@ namespace Avalonia
             get => ValueKind<TValue>.Of == ValueKind<TValue>.Number ? sizeof(long) : Unsafe.SizeOf<TValue>();
         }
 
-        /// <summary>Writes a value that is no object in the form FerroUI keeps it.</summary>
         internal static void ToSlot(TValue value, void* room)
         {
             if (ValueKind<TValue>.Of != ValueKind<TValue>.Number) Unsafe.WriteUnaligned(room, value);
@@ -433,7 +413,6 @@ namespace Avalonia
             else target.ValueChanged(this, old, value, priority, (flags & 1) != 0, (flags & 4) != 0 || HasObjects && NeedsSync && target.IsInFerro((void*)(values + 32)));
         }
 
-        /// <summary>What .NET makes of a value FerroUI is about to take: whether it is another one.</summary>
         internal override bool Coerce(AvaloniaObject target, nint value)
         {
             var given = target.FromTold(this, (void*)value);
@@ -459,7 +438,6 @@ namespace Avalonia
             return Slot.Kind;
         }
 
-        /// <summary>What the property has of a value of a binding: its default where it does not take the value.</summary>
         internal TValue Allowed(AvaloniaObject owner, TValue value) => ValidateValue is not { } validate || validate(value) ? value : GetDefaultValue(owner);
 
         /// <summary>What a change is told with to those who do not keep it.</summary>

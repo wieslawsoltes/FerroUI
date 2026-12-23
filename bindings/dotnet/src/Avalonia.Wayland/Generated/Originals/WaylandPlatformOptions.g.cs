@@ -2,9 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using Avalonia.OpenGL;
 
 namespace Avalonia;
 public partial class WaylandPlatformOptions

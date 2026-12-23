@@ -1867,3 +1867,119 @@ popup_tests! {
     opening_again_releases_a_host_kept_by_a_close_transition,
     defer_close_outside_closing_does_nothing,
 }
+
+/// The platform a binding of another language has for a window makes the popups of that, too.
+#[cfg(feature = "language-binding")]
+mod platform_of_a_binding {
+    use super::*;
+    use crate::language_binding::{give_platform, given_platform, GivenPlatform, GivenPopup};
+    use crate::primitives::popup_positioning::PopupPositionerParameters;
+    use ferroui_base::input::Cursor;
+    use ferroui_base::platform::IOptionalFeatureProvider;
+    use std::any::{Any, TypeId};
+
+    /// What the platform of a test hears.
+    #[derive(Default)]
+    struct Told {
+        makes_none: Cell<bool>,
+        asked: Cell<usize>,
+        gone: Cell<usize>,
+        places: RefCell<Vec<PopupPositionerParameters>>,
+    }
+
+    struct Platform(Rc<Told>);
+
+    impl IOptionalFeatureProvider for Platform {
+        fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            None
+        }
+    }
+
+    impl GivenPlatform for Platform {
+        fn set_cursor(&self, _cursor: Option<&Cursor>, _element: Option<&Ref<InputElement>>) {}
+
+        fn create_popup(&self) -> Option<Box<dyn GivenPopup>> {
+            self.0.asked.set(self.0.asked.get() + 1);
+            (!self.0.makes_none.get()).then(|| Box::new(Made(Some(self.0.clone()))) as Box<dyn GivenPopup>)
+        }
+
+        fn place_popup(&self, parameters: &PopupPositionerParameters, window: Option<PixelPoint>) {
+            assert!(window.is_some());
+            self.0.places.borrow_mut().push(*parameters);
+        }
+
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+
+    struct Made(Option<Rc<Told>>);
+
+    impl GivenPopup for Made {
+        fn give_to(mut self: Box<Self>, root: &PopupRoot) {
+            give_platform(root, Rc::new(Platform(self.0.take().expect("it is given once"))));
+        }
+    }
+
+    impl Drop for Made {
+        fn drop(&mut self) {
+            if let Some(told) = &self.0 {
+                told.gone.set(told.gone.get() + 1);
+            }
+        }
+    }
+
+    fn opened(use_popup_host: bool, told: &Rc<Told>) -> (UnitTestApplicationScope, Ref<Window>, Ref<Popup>) {
+        let services = create_services(use_popup_host);
+        let popup = Popup::new();
+        let child = Border::new();
+        child.set_width(40.0);
+        child.set_height(20.0);
+        popup.set_child(child);
+        let window = prepared_window(Some(popup.clone().upcast()));
+        give_platform(&window, Rc::new(Platform(told.clone())));
+        popup.open();
+        (services, window, popup)
+    }
+
+    /// Each root has one of its own, and that hears where the popup is to be.
+    #[test]
+    fn makes_a_popup_for_each_root() {
+        let told = Rc::new(Told::default());
+        let (_services, _window, popup) = opened(false, &told);
+        let root = host_control(&popup).cast::<PopupRoot>().expect("a window of its own");
+        assert!(given_platform(&root).is_some());
+        assert_eq!((told.asked.get(), told.gone.get()), (1, 0));
+        root.update_layout();
+        let last = *told.places.borrow().last().expect("it is placed");
+        assert_eq!(last.size, Size::new(40.0, 20.0));
+
+        popup.close();
+        popup.open();
+        let again = host_control(&popup).cast::<PopupRoot>().expect("a window of its own");
+        assert!(again != root && given_platform(&again).is_some());
+        assert_eq!((told.asked.get(), told.gone.get()), (2, 0));
+    }
+
+    /// The popup is drawn in the window where the platform makes none, which can be another answer the next time.
+    #[test]
+    fn has_a_popup_drawn_in_the_window() {
+        let told = Rc::new(Told { makes_none: Cell::new(true), ..Told::default() });
+        let (_services, _window, popup) = opened(false, &told);
+        assert!(host_control(&popup).is::<OverlayPopupHost>());
+        popup.close();
+        told.makes_none.set(false);
+        popup.open();
+        assert!(host_control(&popup).is::<PopupRoot>());
+        assert_eq!((told.asked.get(), told.gone.get()), (2, 0));
+    }
+
+    /// One that FerroUI's own platform has no window for goes at once.
+    #[test]
+    fn hears_that_nobody_wants_its_popup() {
+        let told = Rc::new(Told::default());
+        let (_services, _window, popup) = opened(true, &told);
+        assert!(host_control(&popup).is::<OverlayPopupHost>());
+        assert_eq!((told.asked.get(), told.gone.get()), (1, 1));
+    }
+}

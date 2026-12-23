@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using Avalonia.Controls.Utils;
-using Avalonia.Data;
 
 namespace Avalonia.Controls.Primitives
 {

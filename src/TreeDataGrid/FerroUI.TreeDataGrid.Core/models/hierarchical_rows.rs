@@ -12,7 +12,12 @@ use crate::{IndexPath, TreeDataGridItemsSourceView};
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
+use std::ops::Range;
 use std::rc::{Rc, Weak};
+
+/// How far apart the numbers of the rows are. A row that comes between two others takes half of
+/// what is between them, so all are numbered again after 32 rows that each came beside the last.
+const ORDER_STEP: u64 = 1 << 32;
 
 type RootRows<M> = SortableRowsBase<M, Rc<HierarchicalRow<M>>>;
 
@@ -38,6 +43,9 @@ pub struct HierarchicalRows<M: TreeModel> {
     comparison: RefCell<Option<Comparison<M>>>,
     ignore_collection_changes: Cell<bool>,
     changed: RowsChangedEvent,
+    /// The rows a search has looked at, for the tests.
+    #[cfg(test)]
+    pub(crate) rows_looked_at: Cell<usize>,
 }
 
 impl<M: TreeModel> HierarchicalRows<M> {
@@ -57,6 +65,8 @@ impl<M: TreeModel> HierarchicalRows<M> {
             comparison: RefCell::new(comparison.clone()),
             ignore_collection_changes: Cell::new(false),
             changed: RowsChangedEvent::default(),
+            #[cfg(test)]
+            rows_looked_at: Cell::new(0),
         });
         let owner = Rc::downgrade(&this);
         let roots = RootRows::new(items, comparison, move |model_index, model| {
@@ -77,7 +87,7 @@ impl<M: TreeModel> HierarchicalRows<M> {
                 let new_items: Vec<RowRef> = e.new_items.iter().map(|r| r.clone() as RowRef).collect();
                 let old_items: Vec<RowRef> = e.old_items.iter().map(|r| r.clone() as RowRef).collect();
                 owner.on_collection_changed(
-                    &IndexPath::UNSELECTED,
+                    None,
                     &RowsChangedArgs {
                         action: e.action,
                         new_items: &new_items,
@@ -146,10 +156,10 @@ impl<M: TreeModel> HierarchicalRows<M> {
         }
     }
 
-    /// The row of `rows` (in their order) whose model index is `model_index`; the rows are read
-    /// through their list rather than copied.
+    /// The row of `rows` whose model index is `model_index`.
     fn find_row(rows: &RootRows<M>, model_index: i32) -> Option<Rc<HierarchicalRow<M>>> {
-        (0..rows.count()).map(|i| rows.get(i)).find(|row| row.model_index() == model_index)
+        rows.get_or_create_rows();
+        rows.row_of_model(model_index)
     }
 
     /// Expands or collapses the rows below `row` (all rows: `None`) by `predicate`, with one reset
@@ -243,11 +253,7 @@ impl<M: TreeModel> HierarchicalRows<M> {
         if *model_index == IndexPath::UNSELECTED {
             return -1;
         }
-        self.flattened_rows
-            .borrow()
-            .iter()
-            .position(|row| Self::typed(row).has_model_index_path(model_index))
-            .map_or(-1, |i| i as i32)
+        self.index_of_path(model_index).map_or(-1, |i| i as i32)
     }
 
     /// The row index of the model at `model_index`, searched from `from_row_index`; `Some(-1)` for
@@ -256,8 +262,69 @@ impl<M: TreeModel> HierarchicalRows<M> {
         if model_index.count() == 0 {
             return Some(-1);
         }
+        self.index_of_path(model_index).filter(|&i| i >= from_row_index).map(|i| i as i32)
+    }
+
+    /// The index of the row shown for the model at `path`: down the levels to the row, and from the
+    /// row to its place.
+    fn index_of_path(&self, path: &IndexPath) -> Option<usize> {
+        let mut rows = self.roots();
+        let last = path.count() - 1;
+        for level in 0..=last {
+            // While a level changes, what is shown is not yet what the level has. A listener that
+            // asks then hears of the first row shown that has the path.
+            if rows.is_changing() || self.ignore_collection_changes.get() {
+                return self.flattened_rows.borrow().iter().position(|row| self.look_at(row).has_model_index_path(path));
+            }
+            let row = rows.row_of_model(path.get(level))?;
+            if level == last {
+                return self.index_of_row(&row);
+            }
+            rows = row.expanded_child_rows()?;
+        }
+        None
+    }
+
+    /// The place of `row` among the rows shown, if it is one of them.
+    fn index_of_row(&self, row: &HierarchicalRow<M>) -> Option<usize> {
         let rows = self.flattened_rows.borrow();
-        (from_row_index..rows.len()).find(|&i| Self::typed(&rows[i]).has_model_index_path(model_index)).map(|i| i as i32)
+        let index = rows.partition_point(|shown| self.look_at(shown).order() < row.order());
+        rows.get(index).filter(|shown| std::ptr::eq(Self::typed(shown), row)).map(|_| index)
+    }
+
+    /// The row a search compares.
+    #[inline]
+    fn look_at<'a>(&self, row: &'a RowRef) -> &'a HierarchicalRow<M> {
+        #[cfg(test)]
+        self.rows_looked_at.set(self.rows_looked_at.get() + 1);
+        Self::typed(row)
+    }
+
+    /// Gives the rows of `places`, which are new, numbers between those of the row before them and
+    /// of the row after them; all rows new ones when there are not enough.
+    fn number_rows(&self, places: Range<usize>) {
+        let rows = self.flattened_rows.borrow();
+        let order_at = |place: usize| Self::typed(&rows[place]).order();
+        let before = places.start.checked_sub(1).map(order_at);
+        let after = (places.end < rows.len()).then(|| order_at(places.end));
+        let parts = places.len() as u64 + 1;
+        let room = parts * ORDER_STEP;
+        let (first, step) = match (before, after) {
+            (Some(before), Some(after)) => (before, (after - before) / parts),
+            (Some(before), None) => (before, (u64::MAX - before).min(room) / parts),
+            (None, Some(after)) => (after - after.min(room), after.min(room) / parts),
+            (None, None) => (u64::MAX / 2, ORDER_STEP),
+        };
+        if step == 0 {
+            let all = 0..rows.len();
+            drop(rows);
+            return self.number_rows(all);
+        }
+        let mut order = first;
+        for row in &rows[places] {
+            order += step;
+            Self::typed(row).set_order(order);
+        }
     }
 
     fn initialize_rows(&self) {
@@ -265,6 +332,7 @@ impl<M: TreeModel> HierarchicalRows<M> {
         Self::collect_child_rows(&self.roots(), &mut rows);
         self.flattened_indents.borrow_mut().splice(0..0, rows.iter().map(|row| row.indent()));
         self.rows_mut().splice(0..0, rows.into_iter().map(|row| row as RowRef));
+        self.number_rows(0..self.count());
     }
 
     /// The rows `AddRowsAndDescendants` inserts for `row`: the row and the rows of its expanded
@@ -330,6 +398,7 @@ impl<M: TreeModel> HierarchicalRows<M> {
         let count = rows.len();
         self.flattened_indents.borrow_mut().splice(index..index, rows.iter().map(|row| row.indent()));
         self.rows_mut().splice(index..index, rows.into_iter().map(|row| row as RowRef));
+        self.number_rows(index..index + count);
         if self.changed.has_handlers() {
             let snapshot = self.flattened_rows.borrow().clone();
             self.changed.raise(&RowsChangedArgs {
@@ -359,17 +428,28 @@ impl<M: TreeModel> HierarchicalRows<M> {
         }
     }
 
-    fn advance(&self, row_index: usize, mut count: i32) -> usize {
-        let mut i = row_index;
-        while count > 0 {
-            let row = self.flattened_rows.borrow()[i].clone();
-            match Self::typed(&row).children_count() {
-                Some(children) if children > 0 => i = self.advance(i + 1, children as i32),
-                _ => i += 1,
-            }
-            count -= 1;
+    /// Where the rows go that are now at `index` among `siblings`, whose other rows are shown from
+    /// `first`: before the sibling after them, or behind the one before them and what it shows.
+    fn index_for(&self, siblings: &RootRows<M>, index: i32, count: usize, first: usize) -> usize {
+        let index = index as usize;
+        let place_of = |sibling: usize| siblings.try_get(sibling).and_then(|row| self.index_of_row(&row));
+        place_of(index + count)
+            .or_else(|| index.checked_sub(1).and_then(place_of).map(|place| self.end_of_row(place)))
+            .unwrap_or(first)
+    }
+
+    /// The places of `rows`, which follow each other among their siblings, and of what they show.
+    fn places_of(&self, rows: &[RowRef]) -> Range<usize> {
+        let place_of = |row: Option<&RowRef>| self.index_of_row(Self::typed(row?));
+        match (place_of(rows.first()), place_of(rows.last())) {
+            (Some(first), Some(last)) => first..self.end_of_row(last),
+            _ => 0..0,
         }
-        i
+    }
+
+    /// The place after the row at `place` and what it shows.
+    fn end_of_row(&self, place: usize) -> usize {
+        place + 1 + self.get_descendent_row_count(place as i32)
     }
 
     fn get_descendent_row_count(&self, row_index: i32) -> usize {
@@ -389,49 +469,38 @@ impl<M: TreeModel> HierarchicalRows<M> {
         items.iter().filter_map(as_hierarchical_row::<M>).collect()
     }
 
-    fn on_collection_changed(&self, parent_index: &IndexPath, e: &RowsChangedArgs<'_>) {
+    /// The children of `parent`, or the roots, have changed.
+    fn on_collection_changed(&self, parent: Option<&HierarchicalRow<M>>, e: &RowsChangedArgs<'_>) {
         if self.ignore_collection_changes.get() {
             return;
         }
-        let Some(parent_row_index) = self.try_get_row_index(parent_index, 0) else {
-            return;
+        let parent_row_index = match parent.map(|parent| self.index_of_row(parent)) {
+            None => -1,
+            Some(Some(index)) => index as i32,
+            Some(None) => return,
         };
         let first = (parent_row_index + 1) as usize;
+        let siblings = match parent {
+            None => Some(self.roots()),
+            Some(parent) => parent.expanded_child_rows(),
+        };
+        let add = |items: &[RowRef]| {
+            let index = siblings.as_ref().map_or(first, |rows| self.index_for(rows, e.new_starting_index, items.len(), first));
+            self.add(index, Self::typed_rows(items));
+        };
+        let remove = |places: Range<usize>| self.remove(places.start, places.len());
         match e.action {
-            NotifyCollectionChangedAction::Add => {
-                let insert = self.advance(first, e.new_starting_index);
-                self.add(insert, Self::typed_rows(e.new_items));
-            }
-            NotifyCollectionChangedAction::Remove => {
-                let start = self.advance(first, e.old_starting_index);
-                let end = self.advance(start, e.old_items.len() as i32);
-                self.remove(start, end - start);
-            }
-            NotifyCollectionChangedAction::Replace => {
-                let start = self.advance(first, e.old_starting_index);
-                let end = self.advance(start, e.old_items.len() as i32);
-                self.remove(start, end - start);
-                self.add(start, Self::typed_rows(e.new_items));
-            }
-            NotifyCollectionChangedAction::Move => {
-                let from_start = self.advance(first, e.old_starting_index);
-                let from_end = self.advance(from_start, e.old_items.len() as i32);
-                self.remove(from_start, from_end - from_start);
-                let to = self.advance(first, e.new_starting_index);
-                self.add(to, Self::typed_rows(e.new_items));
+            NotifyCollectionChangedAction::Add => add(e.new_items),
+            NotifyCollectionChangedAction::Remove => remove(self.places_of(e.old_items)),
+            NotifyCollectionChangedAction::Replace | NotifyCollectionChangedAction::Move => {
+                remove(self.places_of(e.old_items));
+                add(e.new_items);
             }
             NotifyCollectionChangedAction::Reset => {
-                let children = if parent_row_index >= 0 {
-                    let parent = Self::typed(&self.flattened_rows.borrow()[parent_row_index as usize]).this();
-                    parent.expanded_child_rows()
-                } else {
-                    Some(self.roots())
-                };
-                let count = self.get_descendent_row_count(parent_row_index);
-                self.remove(first, count);
-                if let Some(children) = children {
+                self.remove(first, self.get_descendent_row_count(parent_row_index));
+                if let Some(siblings) = &siblings {
                     let mut rows = Vec::new();
-                    Self::collect_child_rows(&children, &mut rows);
+                    Self::collect_child_rows(siblings, &mut rows);
                     self.insert_rows(first, rows);
                 }
             }
@@ -490,7 +559,7 @@ impl<M: TreeModel> IExpanderRowController<M> for HierarchicalRows<M> {
             return;
         }
         match row.as_any().downcast_ref::<HierarchicalRow<M>>() {
-            Some(row) => self.on_collection_changed(&row.model_index_path(), e),
+            Some(row) => self.on_collection_changed(Some(row), e),
             None => panic!("Unexpected row type."),
         }
     }

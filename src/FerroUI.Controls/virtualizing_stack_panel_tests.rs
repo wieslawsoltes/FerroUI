@@ -14,7 +14,7 @@ use crate::test_support::{string_of, test_scope, TestRoot, TestScope};
 use crate::{
     Border, Button, Canvas, CanvasImpl, ContentControl, Control, ControlImpl, Decorator, IItemsList, ItemsChangedEventArgs,
     ItemsChangedHandler, ItemsControl, ItemsControlImpl, ItemsSource, LayoutTransformControl, ListBox, ListBoxItem, Panel,
-    PanelImpl, ScrollViewer, TextBlock, VirtualizingPanelImpl, VirtualizingStackPanel,
+    PanelImpl, ScrollViewer, StackPanel, TextBlock, VirtualizingPanelImpl, VirtualizingStackPanel,
 };
 use ferroui_base::collections::FerroList;
 use ferroui_base::data::core::Value;
@@ -543,6 +543,20 @@ fn create_root(child: Option<Ref<Control>>, client_size: Option<Size>, styles: &
     }
 
     root
+}
+
+/// A list of `count` texts in a window of 300 by 400, with the scroll viewer around it and its items: what `layout_work_tests` counts.
+#[cfg(feature = "perf-counters")]
+pub(crate) fn list_of_texts(count: usize) -> (Ref<TestRoot>, Ref<ScrollViewer>, Rc<FerroList<String>>) {
+    let items = Rc::new(FerroList::from_items((0..count).map(|x| format!("Item {x}"))));
+    let source: ItemsSource = items.clone().into();
+    let list = create_unrooted_target(|o| {
+        o.items = Some(source);
+        o.item_template = Some(None);
+    });
+    let root = create_root(Some(list.items_control.clone().upcast()), Some(Size::new(300.0, 400.0)), &[]);
+    root.execute_initial_layout_pass();
+    (root, list.scroll, items)
 }
 
 fn create_is_visible_binding_style() -> Ref<Style> {
@@ -3709,4 +3723,195 @@ fn recycled_containers_release_framework_assigned_data_context_and_cap_pool() {
         weak
     };
     assert!(payload_weak.upgrade().is_none(), "cleared item payload must be dropped deterministically");
+}
+
+// --- the work of a scrolled list ----------------------------------------------------------
+
+/// A step of a scrolled list that brings no item into view and lets none leave neither measures
+/// nor arranges the panel: what is done follows the items that come and go, not the steps.
+#[test]
+fn a_step_that_brings_in_no_item_does_not_measure_the_panel() {
+    let _app = app();
+    for count in [100, 10_000] {
+        let t = create_target(|o| {
+            o.items = Some(ItemsSource::from_values((0..count).map(|x| format!("Item {x}"))));
+            o.panel = Some(CountingPanel::new().upcast());
+        });
+        let panel = t.counting_panel();
+        panel.measured.set(0);
+        panel.arranged.set(0);
+
+        for y in 1..=100 {
+            t.scroll.set_offset(Vector::new(0.0, y as f64));
+            layout(&t.target);
+            let shown = (y as f64 / 10.0).floor() as i32..((y + 100) as f64 / 10.0).ceil() as i32;
+            assert_eq!(shown.collect::<Vec<_>>(), get_realized_indexes(&t.target, &t.items_control), "at {y}");
+        }
+
+        // Ten items came and ten left, each in a step of its own.
+        assert_eq!((20, 20), (panel.measured.get(), panel.arranged.get()), "{count} items");
+    }
+}
+
+/// Two lists of items of varying heights are changed and scrolled alike, one of which measures for
+/// every viewport: after each step both have the same elements at the same places, and the same
+/// extent and offset.
+#[test]
+fn a_viewport_that_needs_no_measure_leaves_the_panel_as_a_measure_would() {
+    let _app = app();
+    for seed in 0..4 {
+        let (always, measures_of_always) = states_of_a_changed_list(seed, true, VirtualizingStackPanel::measure_every_viewport);
+        let (once, measures) = states_of_a_changed_list(seed, true, |_| {});
+        for (step, (always, once)) in always.iter().zip(&once).enumerate() {
+            assert_eq!(always, once, "seed {seed}, step {step}");
+        }
+        assert!(measures < measures_of_always, "{measures} measures and {measures_of_always}");
+    }
+}
+
+/// The same with a list that recycles all it has when its anchor is not realized, and with no
+/// focus, which only the list that keeps the element keeps.
+#[test]
+fn elements_that_stay_in_view_are_where_new_ones_would_be() {
+    let _app = app();
+    for seed in 0..8 {
+        let (all, _) = states_of_a_changed_list(seed, false, VirtualizingStackPanel::recycle_without_realized_anchor);
+        let (kept, _) = states_of_a_changed_list(seed, false, |_| {});
+        for (step, (all, kept)) in all.iter().zip(&kept).enumerate() {
+            assert_eq!(all, kept, "seed {seed}, step {step}");
+        }
+    }
+}
+
+/// An item that comes into view is the only one a container is prepared for, wherever the others
+/// of the list go.
+#[test]
+fn the_items_that_stay_in_view_keep_their_containers() {
+    let _app = app();
+    for count in [100, 10_000] {
+        let items = Rc::new(FerroList::from_items((0..count).map(|x| format!("Item {x}"))));
+        let t = create_target(|o| o.items = Some(items.clone().into()));
+        let changed = Rc::new(Cell::new((0, 0)));
+        let (prepared, cleared) = (changed.clone(), changed.clone());
+        t.items_control.container_prepared(move |_| prepared.set((prepared.get().0 + 1, prepared.get().1))).detach();
+        t.items_control.container_clearing(move |_| cleared.set((cleared.get().0, cleared.get().1 + 1))).detach();
+        let changes_of = |step: &dyn Fn(), first: i32, offset: f64| {
+            changed.set((0, 0));
+            step();
+            layout(&t.target);
+            assert_eq!(range(first, 10), get_realized_indexes(&t.target, &t.items_control), "{count} items");
+            assert_eq!(Vector::new(0.0, offset), t.scroll.offset(), "{count} items");
+            changed.get()
+        };
+
+        let scroll = |offset: f64| t.scroll.set_offset(Vector::new(0.0, offset));
+        assert_eq!((10, 10), changes_of(&|| scroll(500.0), 50, 500.0), "a jump");
+        assert_eq!((1, 1), changes_of(&|| items.insert(5, "New".to_string()), 50, 500.0), "an insertion above");
+        assert_eq!((3, 3), changes_of(&|| items.insert_range(5, ["A", "B", "C"].map(String::from)), 50, 500.0));
+        assert_eq!((1, 1), changes_of(&|| t.items_control.scroll_into_view(60), 51, 510.0), "the next one");
+        assert_eq!((1, 1), changes_of(&|| t.items_control.scroll_into_view(50), 50, 500.0), "the one before");
+        assert_eq!((4, 4), changes_of(&|| t.items_control.scroll_into_view(63), 54, 540.0), "one near it");
+        assert_eq!((10, 10), changes_of(&|| t.items_control.scroll_into_view(90), 81, 810.0), "one far away");
+    }
+}
+
+/// An element that was realized before it was in view, and came into view without a measure, is an anchor
+/// too: what grows above a list of one item, in the scroll viewer around both, leaves the item where it
+/// is on the screen.
+#[test]
+fn what_grows_above_a_list_of_one_item_does_not_move_the_item_on_the_screen() {
+    let _app = app();
+    for measures_every_viewport in [true, false] {
+        let panel = VirtualizingStackPanel::new();
+        if measures_every_viewport {
+            panel.measure_every_viewport();
+        }
+        let of_list = panel.clone();
+        let items_panel: Rc<dyn ITemplateOf<Option<Ref<Panel>>>> =
+            FuncTemplate::new(move || Some(of_list.clone().upcast::<Panel>()));
+        let item: BoxedValue = ItemWithHeight::with_height(0, 500.0);
+        let list = ItemsControl::new();
+        list.set_items_panel(items_panel);
+        list.set_item_template(Some(canvas_with_height_template()));
+        list.set_items_source(Some(Rc::new(FerroList::from_items([Some(item)])).into()));
+
+        let header = Canvas::new();
+        header.set_height(50.0);
+        let content = StackPanel::new();
+        content.children().add(header.clone());
+        content.children().add(list);
+        let scroll = ScrollViewer::new();
+        scroll.set_template(Some(scroll_viewer_template()));
+        scroll.set_content(Some(Control::boxed(content)));
+        let root = create_themed_root(scroll.clone().upcast());
+        root.set_client_size(Size::new(100.0, 100.0));
+        root.execute_initial_layout_pass();
+
+        scroll.set_offset(Vector::new(0.0, 100.0));
+        layout(&panel);
+        header.set_height(80.0);
+        layout(&panel);
+
+        assert_eq!(130.0, scroll.offset().y, "measured for every viewport: {measures_every_viewport}");
+    }
+}
+
+/// What a list shows after each of 400 steps, and how often its panel was measured.
+fn states_of_a_changed_list(
+    seed: u32,
+    has_focus: bool,
+    prepare: impl FnOnce(&VirtualizingStackPanel),
+) -> (Vec<String>, i32) {
+    let item = |index: i32, height: u32| -> Option<BoxedValue> {
+        let item: BoxedValue = ItemWithHeight::with_height(index, height as f64);
+        Some(item)
+    };
+    let mut random = seed;
+    let mut next = move |below: u32| {
+        random = random.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (random >> 8) % below
+    };
+
+    let items = Rc::new(FerroList::from_items((0..60).map(|i| item(i, 5 + next(30)))));
+    let t = create_target(|o| {
+        o.items = Some(items.clone().into());
+        o.item_template = Some(Some(canvas_with_height_template()));
+        o.panel = Some(CountingPanel::new().upcast());
+    });
+    prepare(&t.target);
+
+    let states = (0..400)
+        .map(|step| {
+            let (change, by, at, height) = (next(40), next(17) as f64, next(50) as i32, 5 + next(40));
+            let offset = t.scroll.offset().y;
+            match change {
+                0 => items.insert(at as usize, item(1000 + step, height)),
+                1 => items.remove_at(at as usize % items.count()),
+                2 => t.scroll.scroll_to_end(),
+                3 => t.scroll.scroll_to_home(),
+                4 => t.items_control.scroll_into_view(at),
+                5 | 6 if has_focus => {
+                    if let Some(element) = realized_containers(&t.target).get(by as usize % 3) {
+                        element.set_focusable(true);
+                        element.focus();
+                    }
+                }
+                _ if (step / 100) % 2 == 0 => t.scroll.set_offset(Vector::new(0.0, offset + by)),
+                _ => t.scroll.set_offset(Vector::new(0.0, offset - by)),
+            }
+            layout(&t.target);
+
+            let elements: Vec<_> = realized_containers(&t.target)
+                .iter()
+                .map(|x| (t.items_control.index_from_container(x), x.bounds(), x.is_keyboard_focus_within()))
+                .collect();
+            format!(
+                "change {change}: {elements:?} in {:?}, extent {:?}, offset {:?}",
+                t.target.bounds(),
+                t.scroll.extent(),
+                t.scroll.offset()
+            )
+        })
+        .collect();
+    (states, t.counting_panel().measured.get())
 }

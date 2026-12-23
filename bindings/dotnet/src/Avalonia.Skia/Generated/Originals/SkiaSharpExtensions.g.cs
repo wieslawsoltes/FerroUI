@@ -3,8 +3,6 @@
 #pragma warning disable
 using System;
 using System.Diagnostics.CodeAnalysis;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using SkiaSharp;
 

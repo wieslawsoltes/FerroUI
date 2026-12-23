@@ -245,8 +245,6 @@ namespace Avalonia.Media.TextFormatting
             FerroNative.Check(FerroImports.TextJustify(FerroHandle));
             _isMeasured = false;
         }
-
-        public override void Dispose() => _ferro.Release();
     }
 
     public partial class ShapedTextRun

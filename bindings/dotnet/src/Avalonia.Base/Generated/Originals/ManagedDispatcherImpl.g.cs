@@ -4,7 +4,6 @@
 using System;
 using System.Diagnostics;
 using System.Threading;
-using Avalonia.Metadata;
 using Avalonia.Threading;
 
 namespace Avalonia.Controls.Platform;

@@ -530,6 +530,45 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_timer(jobs: *const Jobs, timer: i64
     })
 }
 
+/// The timers of the UI thread for a test that does not wait for them, in the order they were started, each with the number .NET has for it: one below 0 for
+/// a timer of FerroUI. Those that draw are for none.
+fn timers_of_tests() -> impl Iterator<Item = (i64, Rc<DispatcherTimer>)> {
+    let of_dotnet: HashMap<_, _> = TIMERS.with_borrow(|timers| timers.iter().map(|(number, known)| (Rc::as_ptr(&known.timer), *number)).collect());
+    let all = Dispatcher::timers_for_unit_tests().into_iter().filter(|timer| timer.priority() != DispatcherPriority::UI_THREAD_RENDER);
+    all.map(move |timer| (of_dotnet.get(&Rc::as_ptr(&timer)).copied().unwrap_or_else(|| -(Rc::as_ptr(&timer) as i64)), timer))
+}
+
+/// A timer that runs on the UI thread.
+#[repr(C)]
+pub struct RunningTimer {
+    /// 0 for none.
+    pub number: i64,
+    /// The time between two ticks in units of 100 nanoseconds.
+    pub ticks: i64,
+}
+
+/// The timer at a place among those that run on the UI thread, in the order they were started, for the tests of an application. A timer of FerroUI, as that of
+/// a press that is held or of a tool tip, has a number below 0. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_timer_at(place: i32) -> RunningTimer {
+    let found = usize::try_from(place).ok().and_then(|place| timers_of_tests().nth(place));
+    found.map_or(RunningTimer { number: 0, ticks: 0 }, |(number, timer)| RunningTimer { number, ticks: (timer.interval().as_nanos() / 100) as i64 })
+}
+
+/// Has the timer with a number of [`ferro_avalonia_timer_at`] tick now, whatever time it has left, and runs the jobs of both sides. One that does not run any
+/// more is none. The thread of the dispatcher only.
+///
+/// # Safety
+/// `jobs` is of [`ferro_avalonia_jobs_new`], and not freed.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_jobs_fire(jobs: *const Jobs, timer: i64) -> FerroStatus {
+    crate::changes::take_first!();
+    // SAFETY: by the contract of this function.
+    let jobs = unsafe { &*jobs };
+    let found = timers_of_tests().find(|(number, _)| *number == timer);
+    found.map_or(FERRO_INVALID_ARGUMENT, |(_, timer)| jobs.run(None, |_| Dispatcher::force_fire_timer_for_unit_tests(&timer)))
+}
+
 /// Calls `function` once with `token`: with the time of the next frame of the window `top_level`, or with `is_end` when the dialog it is
 /// shown as ends, both on the UI thread only; or with 0 for the window as a job at normal priority, from any thread.
 #[no_mangle]
@@ -673,6 +712,39 @@ pub(crate) mod tests {
                 ferro_avalonia_jobs_free(jobs);
             }
         }
+    }
+
+    pub(crate) fn a_test_finds_the_timers_of_both_sides_and_has_them_tick() {
+        Dispatcher::ui_thread().run_jobs(None);
+        ASKED.with_borrow_mut(Vec::clear);
+        let ticks = Rc::new(std::cell::Cell::new(0));
+        let own = DispatcherTimer::with_priority(DispatcherPriority::INPUT);
+        own.set_interval(Duration::from_secs(3600));
+        let counted = ticks.clone();
+        own.tick(move |timer| {
+            counted.set(counted.get() + 1);
+            timer.stop();
+        })
+        .detach();
+        let there = || -> Vec<_> { (0..).map(|place| ferro_avalonia_timer_at(place)).take_while(|timer| timer.number != 0).map(|timer| (timer.number.signum(), timer.ticks)).collect() };
+        let before = there().len();
+        own.start();
+        // SAFETY: the function lives as long as the process, and the jobs are freed at the end.
+        unsafe {
+            let places = ferro_avalonia_jobs_new(std::ptr::null_mut(), note, 0, std::ptr::null());
+            assert_eq!(ferro_avalonia_jobs_timer(places.jobs, 7, DispatcherPriority::NORMAL.value(), 36_000_000_000), FERRO_OK);
+            assert_eq!(there()[before..], [(-1, 36_000_000_000), (1, 36_000_000_000)]);
+            let number = ferro_avalonia_timer_at(before as i32).number;
+            assert_eq!(ferro_avalonia_jobs_fire(places.jobs, number), FERRO_OK);
+            assert_eq!((ticks.get(), ASKED.with_borrow(|asked| asked.contains(&(FERRO_ASK_TICK, 7)))), (1, false));
+            // It has ended.
+            assert_eq!(ferro_avalonia_jobs_fire(places.jobs, number), FERRO_INVALID_ARGUMENT);
+            assert_eq!(ferro_avalonia_jobs_fire(places.jobs, 7), FERRO_OK);
+            assert!(ASKED.with_borrow(|asked| asked.contains(&(FERRO_ASK_TICK, 7))));
+            ferro_avalonia_jobs_timer(places.jobs, 7, DispatcherPriority::NORMAL.value(), -1);
+            ferro_avalonia_jobs_free(places.jobs);
+        }
+        assert_eq!(there().len(), before);
     }
 
     pub(crate) fn a_platform_of_dotnet_is_asked_and_calls() {

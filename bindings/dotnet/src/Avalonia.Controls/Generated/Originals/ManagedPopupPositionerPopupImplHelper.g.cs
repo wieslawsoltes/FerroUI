@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Avalonia.Metadata;
 using Avalonia.Platform;
 
 namespace Avalonia.Controls.Primitives.PopupPositioning

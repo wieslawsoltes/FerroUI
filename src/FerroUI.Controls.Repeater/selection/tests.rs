@@ -907,6 +907,42 @@ fn select_all_flat_does_not_read_source_items() {
     assert_eq!(source.reads.get(), 1);
 }
 
+// FerroUI addition: whether a group is selected is known from the ranges and the groups below it,
+// so a change of a source of items does not ask for the state of each of them.
+#[test]
+fn a_change_of_the_source_does_not_ask_for_every_item() {
+    for count in [100, 10_000] {
+        let items = FerroList::from_items(0..count);
+        let groups = FerroList::from_items([ItemsSource::from(Rc::new(items.clone()))]);
+        let sources = [Rc::new(items.clone()).into(), Rc::new(groups).into()];
+        for (source, is_grouped) in sources.into_iter().zip([false, true]) {
+            let model = SelectionModel::new();
+            model.set_source(Some(source));
+            model.select_all().unwrap();
+            let is_all_selected = || {
+                if is_grouped {
+                    return model.is_selected(0) == Some(true);
+                }
+                model.selected_indices().count() == items.count()
+            };
+            assert!(is_all_selected());
+
+            super::selection_node::ITEMS_ASKED.set(0);
+            items.insert(count as usize / 2, -1);
+            assert!(!is_all_selected());
+            items.remove_at(count as usize / 2);
+            assert!(is_all_selected());
+            items.remove_at(0);
+            items.add(0);
+            assert!(!is_all_selected());
+            items.remove_at(items.count() - 1);
+            items.insert(0, 0);
+            let asked = super::selection_node::ITEMS_ASKED.get();
+            assert!(asked <= 24, "{asked} of {count}");
+        }
+    }
+}
+
 // FerroUI addition: subscriptions must neither leak the model nor keep discarded child sources alive.
 #[test]
 fn collection_subscriptions_are_revoked_when_model_is_dropped() {

@@ -939,12 +939,10 @@ impl GlyphRun {
     }
 
     fn create_glyph_run_impl(&self) -> std::sync::Arc<dyn IGlyphRunImpl> {
-        let before = crate::refusal::count();
-        let platform_impl = {
+        let (platform_impl, kept) = {
             let list = self.glyph_infos.borrow();
             let glyph_infos = list.borrow();
-
-            render_interface().create_glyph_run(
+            Self::create_platform_impl(
                 &self.glyph_typeface,
                 self.font_rendering_em_size(),
                 &glyph_infos,
@@ -952,11 +950,25 @@ impl GlyphRun {
             )
         };
 
-        if !crate::refusal::since(before) {
+        if kept {
             *self.platform_impl.borrow_mut() = Some(platform_impl.clone());
         }
 
         platform_impl
+    }
+
+    /// The platform implementation of a glyph run of these glyphs, and whether it can be kept:
+    /// not the one of a call that was refused.
+    pub(crate) fn create_platform_impl(
+        glyph_typeface: &Rc<GlyphTypeface>,
+        font_rendering_em_size: f64,
+        glyph_infos: &[GlyphInfo],
+        baseline_origin: Point,
+    ) -> (std::sync::Arc<dyn IGlyphRunImpl>, bool) {
+        let before = crate::refusal::count();
+        let platform_impl =
+            render_interface().create_glyph_run(glyph_typeface, font_rendering_em_size, glyph_infos, baseline_origin);
+        (platform_impl, !crate::refusal::since(before))
     }
 
     /// Releases the platform resources of the run.

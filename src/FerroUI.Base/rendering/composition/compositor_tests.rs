@@ -26,6 +26,11 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
+mod clip_shapes;
+mod left_out;
+#[path = "full_frame_render_tests.rs"]
+mod full_frame_render_tests;
+
 /// A visual that fills its bounds with its background, like a border.
 #[repr(C)]
 pub(crate) struct TestBorder {
@@ -732,6 +737,64 @@ fn hit_test_should_not_find_invisible_controls_at_point() {
     s.canvas.add(&border);
 
     s.assert_hit_test(500.0, 500.0, None, &[]);
+}
+
+/// As above, for one that was drawn before it, or what is around it, was hidden: in a short list and in one that is passed over in blocks.
+#[test]
+fn hit_test_should_not_find_controls_hidden_after_they_were_drawn() {
+    for count in [1, 40] {
+        let s = CompositorCanvas::new();
+        let parent = TestBorder::filled(400.0, 400.0, 200.0, 200.0);
+        let tiles: Vec<_> = (0..count).map(|_| TestBorder::filled(50.0, 50.0, 100.0, 100.0)).collect();
+        tiles.iter().for_each(|tile| parent.add(tile));
+        s.canvas.add(&parent);
+        let last = &tiles[count - 1];
+        s.assert_hit_test_first(500.0, 500.0, None, Some(last));
+
+        last.set_is_visible(false);
+        s.assert_hit_test_first(500.0, 500.0, None, Some(if count == 1 { &parent } else { &tiles[count - 2] }));
+        let below: Vec<_> = tiles[..count - 1].iter().rev().chain([&parent]).collect();
+        s.assert_hit_test(500.0, 500.0, None, &below);
+
+        parent.set_is_visible(false);
+        s.assert_hit_test(500.0, 500.0, None, &[]);
+        s.assert_hit_test_first(500.0, 500.0, None, None);
+
+        last.set_is_visible(true);
+        parent.set_is_visible(true);
+        s.assert_hit_test_first(500.0, 500.0, None, Some(last));
+    }
+}
+
+/// A filter may change the tree and have frames drawn: the hit test goes on in the list there is then.
+#[test]
+fn a_filter_that_changes_the_tree_does_not_stop_a_hit_test() {
+    for count in [20usize, 45, 3000] {
+        let s = CompositorCanvas::new();
+        // Shown by one composition visual, however many they are.
+        let tiles: Vec<_> = (0..count).map(|_| TestBorder::filled(10.0, 10.0, 20.0, 20.0)).collect();
+        for tile in &tiles {
+            s.canvas.visual_children().add(tile.clone().upcast());
+        }
+        s.renderer.recalculate_children(&s.canvas);
+        s.run_jobs();
+        let calls = Cell::new(0);
+        let filter = |visual: &Visual| {
+            if std::ptr::eq(visual, &*s.root as &Visual) || std::ptr::eq(visual, &*s.canvas as &Visual) {
+                return true;
+            }
+            calls.set(calls.get() + 1);
+            if calls.get() == 2 {
+                s.canvas.visual_children().remove_range(3, count - 3);
+                s.renderer.recalculate_children(&s.canvas);
+                s.run_jobs();
+            }
+            false
+        };
+        assert!(s.renderer.hit_test(Point::new(15.0, 15.0), &s.root, Some(&filter)).is_empty());
+        assert_eq!(calls.get(), 2 + 3, "{count}");
+        s.assert_hit_test_first(15.0, 15.0, None, Some(&tiles[2]));
+    }
 }
 
 #[test]
@@ -2069,6 +2132,9 @@ mod composition_winui_visual_tests;
 
 #[path = "composition_shape_tests.rs"]
 mod composition_shape_tests;
+
+#[path = "tree_history_tests.rs"]
+mod tree_history_tests;
 // The tests of the WinUI layer and redirect visuals, the nine-grid and mask
 // brushes and the remaining visual members use the fixture of this module.
 #[path = "composition_winui_layer_tests.rs"]
@@ -3983,7 +4049,10 @@ fn an_item_is_clipped_to_the_size_of_a_visual_that_clips_to_its_bounds() {
     assert_eq!(None, inner_item.clip());
     assert_eq!(0, inner_item.scope());
     assert_eq!(1, server_items(&s, &s.root)[0].below());
-    assert_eq!(0, server_items(&s, &s.root)[1].scope());
+    let inner_there = server_items(&s, &s.root)[1].clone();
+    assert_eq!(0, inner_there.scope());
+    assert_eq!((5.0, 2.0), inner_there.place_in_clip());
+    assert_eq!((35.0, 52.0), inner_there.offset());
     s.assert_hit_test(27.0, 47.0, None, &[]);
     s.assert_hit_test(36.0, 53.0, None, &[&inner, &border]);
     // Of the drawing below what the clip leaves is hit.
@@ -4220,7 +4289,8 @@ fn assert_items_are_told(s: &CompositorCanvas, visual: &Visual, step: &str) {
     let here: Vec<_> = (0..list.count()).filter_map(|index| list.item_at(index)).collect();
     let there = server_items(s, visual);
     let of_here: Vec<_> = here.iter().map(|item| (item.offset(), item.clip(), item.below(), item.scope())).collect();
-    let of_there: Vec<_> = there.iter().map(|item| (item.offset(), item.clip(), item.below(), item.scope())).collect();
+    let of_there: Vec<_> =
+        there.iter().map(|item| (item.place_in_clip(), item.clip(), item.below(), item.scope())).collect();
     assert_eq!(of_here, of_there, "{step}");
     for (item, there_item) in here.iter().zip(&there) {
         let (mut x, mut y, mut at) = (0.0, 0.0, item.element());
@@ -4231,6 +4301,7 @@ fn assert_items_are_told(s: &CompositorCanvas, visual: &Visual, step: &str) {
         let position = item.position();
         assert!((position.0 - x).abs() < 1e-9 && (position.1 - y).abs() < 1e-9, "{step}: {position:?}, laid out at {x}, {y}");
         assert_eq!(position, there_item.position(&there), "{step}");
+        assert_eq!(position, there_item.offset(), "{step}");
     }
 }
 
@@ -4479,6 +4550,48 @@ fn a_geometry_hits_the_items_whose_bounds_it_meets() {
     s.run_jobs();
     assert!(hit(5.0, 10.0, 10.0, 10.0).is_empty());
     assert_eq!(visuals(&[&second]), hit(5.0, 45.0, 10.0, 10.0));
+}
+
+/// Two visuals with composition visuals that change places are drawn in the other order, though neither changed itself.
+#[test]
+fn two_child_visuals_that_change_places_are_drawn_again() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let first = TestBorder::layer(40.0, 60.0, 20.0, 10.0);
+    let second = TestBorder::layer(40.0, 60.0, 20.0, 10.0);
+    second.set_background(Some(Brushes::blue()));
+    s.canvas.add(&first);
+    s.canvas.add(&second);
+    log.clear();
+    s.run_jobs();
+    assert_eq!(vec!["Red", "Blue"], drawn(&log));
+    for (from, to, order, top) in [(0, 1, ["Blue", "Red"], &first), (1, 0, ["Red", "Blue"], &second)] {
+        log.clear();
+        s.canvas.visual_children().move_item(from, to);
+        s.assert_hit_test_first(45.0, 65.0, None, Some(top));
+        assert_eq!(order.to_vec(), drawn(&log), "from {from} to {to}");
+    }
+}
+
+/// A visual with a composition visual goes below an item in the frame in which another one leaves: as many items are below the first child visual
+/// as were, and it is another one.
+#[test]
+fn a_child_visual_that_passes_an_item_while_another_one_leaves_is_drawn_again() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let leaving = TestBorder::layer(400.0, 600.0, 20.0, 10.0);
+    let item = TestBorder::filled(40.0, 60.0, 20.0, 10.0);
+    let layer = TestBorder::layer(40.0, 60.0, 20.0, 10.0);
+    layer.set_background(Some(Brushes::blue()));
+    for border in [&leaving, &item, &layer] {
+        s.canvas.add(border);
+    }
+    s.assert_hit_test_first(45.0, 65.0, None, Some(&layer));
+    log.clear();
+    s.canvas.visual_children().remove(&leaving.clone().upcast());
+    s.canvas.visual_children().move_item(1, 0);
+    s.assert_hit_test_first(45.0, 65.0, None, Some(&item));
+    assert_eq!(vec!["Blue", "Red"], drawn(&log));
 }
 
 #[test]
@@ -4784,6 +4897,49 @@ fn the_place_of_an_item_is_kept_for_the_visuals_above_it_until_one_of_them_chang
 
     // The renderer keeps nothing between its passes: the visuals it kept would stay alive.
     assert_eq!(0, s.renderer.kept_item_placements());
+}
+
+/// The questions a visual has for its place, and those of the visuals beside it, are one search, and the answers are those of the tree after each change (section 9.135).
+#[test]
+fn the_places_of_the_visuals_below_one_parent_are_found_with_one_search() {
+    let s = CompositorCanvas::new();
+    let groups: Vec<_> = (0..4)
+        .map(|index| {
+            let group = TestBorder::new();
+            group.set_bounds(Rect::new(20.0 * f64::from(index), 10.0, 20.0, 20.0));
+            let children: Vec<_> = (0..8).map(|child| TestBorder::filled(f64::from(child), 1.0, 5.0, 5.0)).collect();
+            children.iter().for_each(|child| group.add(child));
+            s.canvas.add(&group);
+            (group, children)
+        })
+        .collect();
+    s.run_jobs();
+    let root: Ref<Visual> = s.root.clone().upcast();
+    let mut kept = crate::visual::CompositionItemPlacements::default();
+    let mut ask = |x: f64| {
+        let before = kept.searches;
+        for (index, (_, children)) in groups.iter().enumerate() {
+            let left = if index == 0 { x } else { 20.0 * index as f64 };
+            for (child, visual) in children.iter().enumerate() {
+                for _ in 0..3 {
+                    assert_eq!(Some((root.clone(), (left + child as f64, 11.0))), place_of(visual, &mut kept));
+                }
+            }
+        }
+        kept.searches - before
+    };
+    assert_eq!(groups.len(), ask(0.0));
+    // The group that was asked for last moves, and the first one.
+    groups[3].0.set_bounds(Rect::new(61.0, 10.0, 20.0, 20.0));
+    groups[3].0.set_bounds(Rect::new(60.0, 10.0, 20.0, 20.0));
+    groups[0].0.set_bounds(Rect::new(3.0, 10.0, 20.0, 20.0));
+    assert_eq!(groups.len(), ask(3.0));
+    // The parent that was asked for last gets a composition visual: what is below it is told from there.
+    let (group, children) = &groups[3];
+    group.set_opacity(0.5);
+    s.run_jobs();
+    let holder: Ref<Visual> = group.clone().upcast();
+    assert_eq!(Some((holder, (2.0, 1.0))), place_of(&children[2], &mut kept));
 }
 
 /// Emptying the map writes to all the room it has: it has an end, and the places are the same (section 9.129).
@@ -5290,7 +5446,8 @@ fn assert_shows_what_is_below(s: &CompositorCanvas, holder: &Visual) {
         assert!(Rc::ptr_eq(item, &listed), "the item {index} is another one");
         assert_eq!(index as u32, item.index());
         let there = &on_server[index];
-        assert_eq!((item.offset(), item.clip()), (there.offset(), there.clip()), "the item {index}");
+        assert_eq!((item.offset(), item.clip()), (there.place_in_clip(), there.clip()), "the item {index}");
+        assert_eq!(item.position(), there.offset(), "where the item {index} is");
         assert_eq!((item.below(), item.scope()), (there.below(), there.scope()), "the clips around the item {index}");
         // The nearest item before it that says it cuts it.
         let around = (0..index).rev().find(|&around| around + items[around].below() as usize >= index);
@@ -5356,6 +5513,11 @@ fn composition_work_of_children_that_change_places() {
     assert_listed(0, listed(&|| children.move_item(5, 0)));
     assert_order(&[5, 0, 2, 1, 3, 4]);
     assert_listed(0, listed(&|| children.move_range(0, 2, 4)));
+    assert_order(&[2, 1, 3, 5, 0, 4]);
+    // More of them than the places they move on by: the first of them is before its old place.
+    assert_listed(0, listed(&|| children.move_range(2, 3, 3)));
+    assert_order(&[2, 3, 5, 0, 1, 4]);
+    assert_listed(0, listed(&|| children.move_range(1, 3, 4)));
     assert_order(&[2, 1, 3, 5, 0, 4]);
     assert_listed(0, listed(&|| {
         children.move_item(0, 1);
@@ -5430,7 +5592,14 @@ fn what_is_shown_is_what_is_below_after_any_moves() {
                 let count = children.count();
                 match next(&mut seed, 16) {
                     0..=8 if count > 1 => children.move_item(next(&mut seed, count), next(&mut seed, count)),
-                    9 | 10 if count > 2 => children.move_range(next(&mut seed, count - 1), 2, next(&mut seed, 2) * (count - 1)),
+                    9 | 10 if count > 2 => {
+                        let from = next(&mut seed, count - 1);
+                        let (moved, to) = (1 + next(&mut seed, count - from), next(&mut seed, count));
+                        // Towards the end the place is that of the last of them, which has the others before it.
+                        if to <= from || to + 1 >= moved {
+                            children.move_range(from, moved, to);
+                        }
+                    }
                     11 => changed.set_clip_to_bounds(!changed.clip_to_bounds()),
                     12 => changed.set_background(if next(&mut seed, 2) == 0 { None } else { Some(Brushes::blue()) }),
                     13 => changed.set_bounds(Rect::new(next(&mut seed, 60) as f64, 3.0, 40.0, 30.0)),
@@ -5448,6 +5617,356 @@ fn what_is_shown_is_what_is_below_after_any_moves() {
                 if shown.is_attached_to_visual_tree() && shown.has_composition_visual() {
                     assert_shows_what_is_below(&s, shown);
                 }
+            }
+        }
+    }
+}
+
+/// Children that come to a long panel, leave it or show something else are the ones that are listed again: the list keeps what the others show
+/// (section 9.134, not from upstream).
+#[test]
+fn composition_work_of_children_that_come_and_leave_is_theirs() {
+    use crate::visual::{LISTED_CHILDREN, LISTED_FOR_TESTS};
+
+    const CHILDREN: usize = 40 * LISTED_CHILDREN;
+    let s = CompositorCanvas::new();
+    let panel = TestBorder::new();
+    panel.set_bounds(Rect::new(0.0, 0.0, 400.0, 100.0));
+    let tile = |index: usize| TestBorder::filled((index % 100) as f64 * 4.0, (index / 100) as f64 * 4.0, 3.0, 3.0);
+    let tiles: Vec<_> = (0..CHILDREN).map(tile).collect();
+    let children = panel.visual_children();
+    children.add_range(tiles.iter().map(|tile| tile.clone().upcast()));
+    s.canvas.add(&panel);
+    s.run_jobs();
+    let items: Vec<_> = tiles.iter().map(|tile| item_of(tile)).collect();
+
+    // How many visuals are looked at to list what a change changed.
+    let of_change = |change: &dyn Fn()| {
+        LISTED_FOR_TESTS.set(0);
+        change();
+        s.run_jobs();
+        let listed = LISTED_FOR_TESTS.get();
+        assert_shows_what_is_below(&s, &panel);
+        listed
+    };
+
+    // One that comes in the middle, one that leaves, one that leaves and comes back at the end.
+    let new = tile(7);
+    assert!(of_change(&|| children.insert(CHILDREN / 2, new.clone().upcast())) <= 1);
+    assert!(of_change(&|| assert!(children.remove(&tiles[3].clone().upcast()))) <= 1);
+    assert!(of_change(&|| {
+        children.remove(&tiles[5].clone().upcast());
+        children.add(tiles[5].clone().upcast());
+    }) <= 2);
+    // One that draws from now on, one that draws no more, one that gets something below it.
+    assert!(of_change(&|| tiles[9].set_background(None)) <= 1);
+    assert!(of_change(&|| tiles[9].set_background(Some(Brushes::blue()))) <= 1);
+    let below = TestBorder::filled(1.0, 1.0, 1.0, 1.0);
+    assert!(of_change(&|| tiles[11].visual_children().add(below.clone().upcast())) <= 2);
+    assert!(of_change(&|| tiles[11].set_clip_to_bounds(true)) <= 2);
+    // Many of them: the first ones to the end, in one frame.
+    assert!(of_change(&|| {
+        for tile in &tiles[20..60] {
+            children.remove(&tile.clone().upcast());
+            children.add(tile.clone().upcast());
+        }
+    }) <= 40);
+    // The drawings of all that stayed are the ones they were, and those that came back have theirs.
+    for (index, (tile, item)) in tiles.iter().zip(&items).enumerate().filter(|(index, _)| ![3, 9].contains(index)) {
+        assert!(Rc::ptr_eq(item, &item_of(tile)), "the item of the tile {index} is another one");
+    }
+    // One that gets a composition visual is an entry of another kind: all is listed.
+    tiles[100].composition_visual().expect("in a tree");
+    s.run_jobs();
+    assert_shows_what_is_below(&s, &panel);
+    // What comes around it is painted before it or after it.
+    assert!(of_change(&|| {
+        let at = children.index_of(&tiles[100].clone().upcast()).expect("a child");
+        children.insert(at, tile(300).upcast());
+        children.insert(at + 2, tile(301).upcast());
+        children.add(tile(302).upcast());
+        children.insert(0, tile(303).upcast());
+    }) <= 4);
+}
+
+/// A hidden visual lets go of a drawing that holds a brush, and the list it was in keeps what the others show (section 9.134).
+#[test]
+fn a_hidden_visual_that_lets_its_drawing_go_leaves_the_rest_of_the_list() {
+    use crate::visual::{LISTED_CHILDREN, LISTED_FOR_TESTS};
+
+    let s = CompositorCanvas::new();
+    let geometry = RectangleGeometry::with_rect(Rect::new(0.0, 0.0, 10.0, 10.0));
+    let brush = DrawingBrush::with_drawing(&rectangle_drawing(Brushes::red(), &geometry));
+    let tiles: Vec<_> = (0..10 * LISTED_CHILDREN)
+        .map(|index| TestBorder::filled((index % 40) as f64 * 5.0, (index / 40) as f64 * 5.0, 4.0, 4.0))
+        .collect();
+    tiles.iter().for_each(|tile| s.canvas.add(tile));
+    let hidden = &tiles[70];
+    hidden.set_background(Some((&brush).into()));
+    s.run_jobs();
+    assert!(item_of(hidden).data().is_some_and(|data| data.has_retained_resources()));
+
+    LISTED_FOR_TESTS.set(0);
+    hidden.set_is_visible(false);
+    hidden.invalidate_visual();
+    s.run_jobs();
+    assert!(LISTED_FOR_TESTS.get() <= 1);
+    assert!(hidden.composition_item().is_none());
+    assert_shows_what_is_below(&s, &s.root);
+}
+
+/// A list whose items change in every frame has the room for them from the frame before, and gives it back when far fewer change.
+#[test]
+fn the_room_for_changed_items_is_kept_while_as_many_change() {
+    const TILES: usize = 300;
+    let s = CompositorCanvas::new();
+    let tiles: Vec<_> = (0..TILES).map(|index| TestBorder::filled((index % 40) as f64 * 5.0, (index / 40) as f64 * 5.0, 4.0, 4.0)).collect();
+    tiles.iter().for_each(|tile| s.canvas.add(tile));
+    s.run_jobs();
+    let holder = item_of(&tiles[0]).holder().expect("in a list");
+    let room = || holder.draw_items().expect("a list").room_for_changes();
+    let recolor = |count: usize, brush: Rc<dyn IBrush>| {
+        tiles[..count].iter().for_each(|tile| tile.set_background(Some(brush.clone())));
+        s.run_jobs();
+        room()
+    };
+
+    let first = recolor(TILES, Brushes::blue());
+    assert!((TILES..=4 * TILES).contains(&first), "room for {first}");
+    // As many, and somewhat fewer: nothing grows.
+    assert_eq!(first, recolor(TILES, Brushes::red()));
+    assert_eq!(first, recolor(TILES / 2, Brushes::blue()));
+    // One: the room is given back.
+    assert!(recolor(1, Brushes::red()) <= 4);
+    assert_shows_what_is_below(&s, &s.root);
+}
+
+/// The children that are to be listed again are found in a long panel by no more than two walks over it, however many they are and in which order
+/// they changed, also where nothing says where they are: a row that draws nothing itself gets something below it (section 9.134).
+#[test]
+fn children_that_change_in_a_long_panel_are_found_together() {
+    use crate::visual::{LISTED_FOR_TESTS, SEARCHED_FOR_TESTS};
+
+    const ROWS: usize = 3000;
+    const CHANGED: usize = ROWS / 5;
+    let s = CompositorCanvas::new();
+    let panel = TestBorder::new();
+    panel.set_bounds(Rect::new(0.0, 0.0, 400.0, 100.0));
+    let rows: Vec<_> = (0..ROWS).map(|_| TestBorder::new()).collect();
+    for (index, row) in rows.iter().enumerate() {
+        row.set_bounds(Rect::new((index % 100) as f64 * 4.0, (index / 100) as f64 * 3.0, 3.0, 3.0));
+    }
+    panel.visual_children().add_range(rows.iter().map(|row| row.clone().upcast()));
+    s.canvas.add(&panel);
+    s.run_jobs();
+
+    let add_below = |changed: &mut dyn Iterator<Item = usize>| {
+        SEARCHED_FOR_TESTS.set(0);
+        LISTED_FOR_TESTS.set(0);
+        for row in changed {
+            rows[row].visual_children().add(TestBorder::filled(0.0, 0.0, 2.0, 2.0).upcast());
+        }
+        s.run_jobs();
+        assert!(LISTED_FOR_TESTS.get() < ROWS, "the whole list was made again");
+        assert!(SEARCHED_FOR_TESTS.get() <= 2 * ROWS, "{} looks", SEARCHED_FOR_TESTS.get());
+        assert_shows_what_is_below(&s, &panel);
+    };
+    // From the first to the last one, from the last to the first one, and in no order at all.
+    add_below(&mut (0..CHANGED).map(|index| index * 5));
+    add_below(&mut (0..CHANGED).rev().map(|index| index * 5));
+    add_below(&mut (0..CHANGED).map(|index| index * 1001 % ROWS));
+}
+
+/// A hidden visual that clips from now on, or does not any more, is listed again like one that is seen: the list has an item for a clip, and what
+/// else changes in it is put where the list says it is (section 9.134).
+#[test]
+fn a_clip_that_begins_or_ends_below_a_hidden_visual_is_listed() {
+    let s = CompositorCanvas::new();
+    // Neither of the two draws: the inner one has an item while it clips.
+    let (hidden, clips) = (TestBorder::new(), TestBorder::new());
+    hidden.set_bounds(Rect::new(0.0, 0.0, 40.0, 40.0));
+    clips.set_bounds(Rect::new(5.0, 5.0, 10.0, 10.0));
+    clips.visual_children().add(TestBorder::filled(5.0, 5.0, 20.0, 20.0).upcast());
+    hidden.visual_children().add(clips.clone().upcast());
+    s.canvas.add(&hidden);
+    for index in 0..3 {
+        s.canvas.add(&TestBorder::filled(f64::from(index) * 10.0, 50.0, 15.0, 15.0));
+    }
+    s.run_jobs();
+    hidden.set_is_visible(false);
+    s.run_jobs();
+
+    for is_clipping in [true, false, true] {
+        clips.set_clip_to_bounds(is_clipping);
+        // Another change of the same list, which is not made anew for it.
+        s.canvas.visual_children().move_item(1, 3);
+        s.run_jobs();
+        assert_eq!(is_clipping, clips.composition_item().is_some());
+        assert_shows_what_is_below(&s, &s.root);
+    }
+    hidden.set_is_visible(true);
+    s.run_jobs();
+    assert_eq!(Some((10.0, 10.0)), item_of(&clips).clip());
+    assert_shows_what_is_below(&s, &s.root);
+}
+
+/// Any children that come, leave, return and change what they show, in long panels and in short ones: what is shown is what is below.
+#[test]
+fn what_is_shown_is_what_is_below_after_children_come_and_leave() {
+    use crate::visual::LISTED_CHILDREN;
+
+    fn next(seed: &mut u64, below: usize) -> usize {
+        *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (*seed >> 33) as usize % below
+    }
+    fn border(seed: &mut u64) -> Ref<TestBorder> {
+        let border = TestBorder::new();
+        border.set_bounds(Rect::new(next(seed, 300) as f64, next(seed, 90) as f64, 5.0 + next(seed, 20) as f64, 8.0));
+        if next(seed, 4) != 0 {
+            border.set_background(Some(Brushes::red()));
+        }
+        border.set_clip_to_bounds(next(seed, 5) == 0);
+        for _ in 0..next(seed, 4).saturating_sub(1) {
+            border.visual_children().add(TestBorder::filled(1.0, next(seed, 5) as f64, 4.0, 4.0).upcast());
+        }
+        border
+    }
+
+    for seed in 1..=40u64 {
+        let mut seed = seed;
+        let s = CompositorCanvas::new();
+        // Two panels, so that children go from one list to another; the second one is a part of the list of the root in some of the rounds.
+        let counts = [2 * LISTED_CHILDREN, [LISTED_CHILDREN / 4, 2 * LISTED_CHILDREN][next(&mut seed, 2)]];
+        let panels = counts.map(|count| {
+            let panel = TestBorder::new();
+            panel.set_bounds(Rect::new(0.0, 0.0, 400.0, 100.0));
+            (0..count).for_each(|_| panel.visual_children().add(border(&mut seed).upcast()));
+            s.canvas.add(&panel);
+            panel
+        });
+        s.run_jobs();
+        let mut out: Vec<Ref<Visual>> = Vec::new();
+        for _ in 0..60 {
+            for _ in 0..1 + next(&mut seed, 6) {
+                let children = panels[next(&mut seed, 2)].visual_children();
+                let count = children.count();
+                if count == 0 {
+                    continue;
+                }
+                let at = next(&mut seed, count);
+                let child = children.get(at);
+                match next(&mut seed, 20) {
+                    0..=2 => {
+                        children.remove_at(at);
+                        out.push(child);
+                    }
+                    3..=5 if !out.is_empty() => {
+                        let child = out.swap_remove(next(&mut seed, out.len()));
+                        children.insert(at, child);
+                    }
+                    6 | 7 => children.insert(at, border(&mut seed).upcast()),
+                    8 => {
+                        children.remove_at(at);
+                        children.add(child);
+                    }
+                    9 => {
+                        children.remove_at(at);
+                        panels[next(&mut seed, 2)].visual_children().insert(0, child);
+                    }
+                    10 => {
+                        let (moved, to) = (1 + next(&mut seed, (count - at).min(6)), next(&mut seed, count));
+                        // Towards the end the place is that of the last of them, which has the others before it.
+                        if to <= at || to + 1 >= moved {
+                            children.move_range(at, moved, to);
+                        }
+                    }
+                    11 => child.set_clip_to_bounds(!child.clip_to_bounds()),
+                    12 => {
+                        let child = child.downcast_ref::<TestBorder>().expect("a border");
+                        child.set_background(if next(&mut seed, 2) == 0 { None } else { Some(Brushes::blue()) });
+                    }
+                    13 => child.visual_children().add(TestBorder::filled(2.0, 2.0, 3.0, 3.0).upcast()),
+                    14 if child.visual_children().count() != 0 => child.visual_children().remove_at(0),
+                    15 if next(&mut seed, 6) == 0 => drop(child.composition_visual()),
+                    16 if next(&mut seed, 6) == 0 => child.set_opacity(0.5),
+                    17 => child.set_is_visible(!child.is_visible()),
+                    18 if next(&mut seed, 20) == 0 => child.set_z_index(1),
+                    // A frame between two changes of others: some have several before one frame.
+                    19 => s.run_jobs(),
+                    _ => {}
+                }
+            }
+            s.run_jobs();
+            for shown in panels.iter().map(|panel| -> &Visual { panel }).chain([&*s.root as &Visual]) {
+                if shown.has_composition_visual() {
+                    assert_shows_what_is_below(&s, shown);
+                }
+            }
+        }
+    }
+}
+
+/// Lists that change again before the render thread has read what changed of them, in several commits, and lists that are gone by then: an
+/// item is told by where it is in the list of the server, which is that of the last commit (section 9.145).
+#[test]
+fn what_is_shown_is_what_is_below_after_commits_that_are_read_together() {
+    use crate::visual::LISTED_CHILDREN;
+
+    for seed in 1..=30u64 {
+        let mut seed = seed;
+        let mut next = |below: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % below
+        };
+        let tile = |at: usize| TestBorder::filled((at % 80) as f64 * 5.0, (at % 13) as f64 * 5.0, 7.0, 7.0);
+        let s = CompositorCanvas::new();
+        let panels = [0, 1].map(|panel| {
+            let shown = TestBorder::new();
+            shown.set_bounds(Rect::new(0.0, 100.0 * f64::from(panel), 400.0, 100.0));
+            (0..2 * LISTED_CHILDREN).for_each(|at| shown.visual_children().add(tile(at).upcast()));
+            s.canvas.add(&shown);
+            shown
+        });
+        s.run_jobs();
+        for _ in 0..40 {
+            for _ in 0..1 + next(3) {
+                for _ in 0..1 + next(6) {
+                    let children = panels[next(2)].visual_children();
+                    let count = children.count();
+                    if count == 0 {
+                        continue;
+                    }
+                    let at = next(count);
+                    let child = children.get(at);
+                    match next(7) {
+                        0 => children.move_item(at, next(count)),
+                        1 => {
+                            children.remove_at(at);
+                            children.add(child);
+                        }
+                        2 => {
+                            children.remove_at(at);
+                            panels[next(2)].visual_children().insert(0, child);
+                        }
+                        3 if count > LISTED_CHILDREN => children.remove_at(at),
+                        4 => children.insert(at, tile(next(80)).upcast()),
+                        5 => child.set_clip_to_bounds(!child.clip_to_bounds()),
+                        _ => child.set_bounds(Rect::new(next(300) as f64, next(90) as f64, 9.0, 5.0)),
+                    }
+                }
+                // What was to be told of the list of a panel that leaves goes with it.
+                if next(8) == 0 {
+                    let panel = &panels[next(2)];
+                    match panel.is_attached_to_visual_tree() {
+                        true => s.canvas.remove(panel),
+                        false => s.canvas.add(panel),
+                    };
+                }
+                drop(s.compositor.commit());
+            }
+            s.run_jobs();
+            for panel in panels.iter().filter(|panel| panel.is_attached_to_visual_tree() && panel.has_composition_visual()) {
+                assert_shows_what_is_below(&s, panel);
             }
         }
     }

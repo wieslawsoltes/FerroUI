@@ -63,7 +63,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.hsv_to_argb_hue_wrap_and_alpha_opaque" "coreFramework" "src/FerroUI.NodeGraph/src/stdlib.rs" "L1579-L1603" "hsv_to_argb packs clamped 8-bit RGB channels with full opaque alpha 0xFF.",
   LawEntry.mk "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.analysis_statistics_bounds_min_le_max" "coreFramework" "src/FerroUI.NodeGraph/src/analysis_nodes.rs" "L40-L150" "Ordered statistical domain bounds satisfy min <= max and non-negative span.",
   LawEntry.mk "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.text_nodes_substring_slice_in_bounds" "coreFramework" "src/FerroUI.NodeGraph/src/text_nodes.rs" "L48-L160" "Clamped text node substring range always satisfies start <= end <= len.",
-  LawEntry.mk "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.physics_nodes_arena_wall_tag_and_spec_discriminants" "coreFramework" "src/FerroUI.NodeGraph/src/physics_nodes.rs" "L15-L100" "GRAPH_ARENA_WALL_TAG is non-zero, JointSpec discriminants are distinct, and substeps >= 1."
+  LawEntry.mk "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.physics_nodes_arena_wall_tag_and_spec_discriminants" "coreFramework" "src/FerroUI.NodeGraph/src/physics_nodes.rs" "L15-L100" "GRAPH_ARENA_WALL_TAG is non-zero, JointSpec discriminants are distinct, and substeps >= 1.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.RenderingHostFrames.full_frame_target_bypasses_layer_and_forces_full_redraw" "coreFramework" "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs" "L570-L712" "Full-frame render targets bypass the retained layer when direct/unrotated/no-overlay and always force full-viewport redraw.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.RenderingHostFrames.render_target_full_frame_and_try_blit_layer_defaults" "coreFramework" "src/FerroUI.Base/platform/i_render_target.rs" "L118-L136" "Default IRenderTarget::prefers_full_frame_rendering = false preserves incremental retained-layer behavior."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart08

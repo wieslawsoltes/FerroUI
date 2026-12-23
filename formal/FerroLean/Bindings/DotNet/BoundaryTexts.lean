@@ -53,7 +53,7 @@ def about : Area → String
   | .commandRing => "What a drawing draws waits as records in a buffer and goes with one call. Nothing else waits there."
   | .frames => "A whole tree can be described as records in a buffer of .NET. FerroUI compares it with what is there and changes only the difference."
   | .culture => "The conventions for numbers and dates of .NET are sent once, and again when the user changes them."
-  | .popups => "FerroUI opens, places and closes what is shown beside its place in the tree, and tells .NET. Who waits for the end of a dialog hears it once, after what the dialog itself does. A window can have a platform in .NET, which FerroUI asks for its cursor, its decorations, its insets and its input pane."
+  | .popups => "FerroUI opens, places and closes what is shown beside its place in the tree, and tells .NET. Who waits for the end of a dialog hears it once, after what the dialog itself does. A window can have a platform in .NET, which FerroUI asks for its cursor, its decorations, its insets, its input pane and its popups."
   | .changes => "What .NET wrote without a call has an effect on the layout or the drawing. It is noted in the record, and the record in a list, which FerroUI takes before it looks."
 
 /-- What is still open, beside the rules that are broken. -/

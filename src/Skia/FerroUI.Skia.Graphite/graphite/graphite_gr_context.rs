@@ -36,6 +36,30 @@ pub(crate) const DEFERRED_CLEANUP_INTERVAL: u64 = 120;
 /// How long a resource has to be unused before the periodic cleanup frees it.
 const DEFERRED_CLEANUP_AGE_MS: i64 = 1_500;
 
+/// The flushes after an image was freed that ask Graphite for the memory: the GPU may still draw with
+/// the image during the first of them.
+const PURGE_FLUSHES: u8 = 4;
+/// How many flushes without an upload end a run of images that replace each other (a video, an
+/// animated bitmap, the pictures of a list that scrolls).
+const UPLOADS_PAUSE: u64 = 4;
+/// How long a resource stays while images replace each other, in milliseconds: long enough for the
+/// next image of the size to take the texture and the upload buffer of one before it, also when only
+/// the pictures of an animated bitmap, ten a second, make frames. What no image takes is freed.
+const REPLACED_IMAGE_AGE_MS: i64 = 250;
+
+/// How long, in milliseconds, a resource has to be unused to be freed by flush number `flush`, one of
+/// those after an image was freed. No time when no image came for the one that went (a page that was
+/// closed): its memory is given back at once. While images are uploaded, the one that went makes room
+/// for the next, and to free everything then has every frame make the texture, the upload buffers and
+/// all else again that the frame before it had.
+pub(crate) fn purge_age_ms(flush: u64, last_upload_flush: u64) -> i64 {
+    if flush.saturating_sub(last_upload_flush) < UPLOADS_PAUSE {
+        REPLACED_IMAGE_AGE_MS
+    } else {
+        0
+    }
+}
+
 /// The submit info of a flush: a frame boundary with the frame's id (`fMarkBoundary`,
 /// `fFrameID`), so that Graphite knows where a frame ends. skia-safe has no setter, so the
 /// native fields are set through `skia-bindings`, as for `fRequireOrderedRecordings`
@@ -58,7 +82,7 @@ fn frame_submit_info(frame_id: u64) -> graphite::SubmitInfo {
 
 /// The budgeted bytes and the budget of the context and of the recorder (`currentBudgetedBytes`,
 /// `maxBudgetedBytes`, which skia-safe does not have), for the memory diagnostics (#1909).
-#[cfg(ferro_memory_diagnostics)]
+#[cfg(any(ferro_memory_diagnostics, all(test, target_os = "macos", feature = "metal")))]
 fn budgets(context: &graphite::Context, recorder: &graphite::Recorder) -> [u64; 4] {
     // SAFETY: `RefHandle` is `repr(transparent)` over the pointer to the native object, which both
     // handles own and which is alive for the calls; the context is behind its lock and the
@@ -408,7 +432,8 @@ struct GraphiteState {
     last_retired_generation: u64,
     /// Scratch buffer reused when draining retired image unique IDs.
     retired_scratch: Vec<u32>,
-    /// Remaining flushes to poll async completion and purge unlocked resources after evictions.
+    /// Remaining flushes to poll async completion and purge unlocked resources after evictions; it
+    /// stands still while images replace each other ([`purge_age_ms`]).
     purge_countdown: u8,
     recorder: graphite::Recorder,
     context: Arc<SharedContext>,
@@ -803,6 +828,13 @@ impl GraphiteGrContext {
         let _ = state.context.lock().submit(None);
     }
 
+    /// The bytes in the caches of the context and of the recorder, each followed by its budget (for the
+    /// Metal tests).
+    #[cfg(all(test, target_os = "macos", feature = "metal"))]
+    pub(crate) fn budgets_for_tests(&self) -> [u64; 4] {
+        self.with_state(|state| budgets(&state.context.lock(), &state.recorder))
+    }
+
     /// Chooses how the band threads, when they are made, insert (for the tests; #1363).
     #[cfg(all(test, any(all(target_os = "macos", feature = "metal"), feature = "vulkan")))]
     pub(crate) fn set_band_insert_for_tests(&self, mode: super::pipelined_layer::BandInsert) {
@@ -1015,14 +1047,17 @@ impl GraphiteGrContext {
             // Keep polling async GPU completion for the next few flushes AND schedule an idle
             // background cleanup poll so Metal/Vulkan textures freed by the just-submitted command
             // buffer are purged even if zero subsequent frames arrive.
-            state.purge_countdown = state.purge_countdown.max(4);
+            state.purge_countdown = PURGE_FLUSHES;
             schedule_idle_context_cleanup(Arc::downgrade(&state.context));
         }
         if state.purge_countdown > 0 {
-            state.purge_countdown -= 1;
+            let age = purge_age_ms(flush, state.last_upload_flush);
+            if age == 0 {
+                state.purge_countdown -= 1;
+            }
             let mut context = state.context.lock();
             check_async_work_completion(&mut context);
-            perform_deferred_cleanup_ms(&mut context, &mut state.recorder, 0);
+            perform_deferred_cleanup_ms(&mut context, &mut state.recorder, age);
         }
     }
 
@@ -1205,7 +1240,7 @@ impl GraphiteGrContext {
         if state.uploaded_image_bytes > state.max_gpu_bytes {
             let freed = Self::evict_uploaded_images_over_budget(state, Some(current_flush));
             if freed > 0 {
-                state.purge_countdown = state.purge_countdown.max(4);
+                state.purge_countdown = PURGE_FLUSHES;
             }
         }
 
@@ -1368,7 +1403,7 @@ impl GraphiteGrContext {
         if state.uploaded_image_bytes > state.max_gpu_bytes {
             let freed = Self::evict_uploaded_images_over_budget(state, Some(current_flush));
             if freed > 0 {
-                state.purge_countdown = state.purge_countdown.max(4);
+                state.purge_countdown = PURGE_FLUSHES;
             }
         }
         (final_tex, true)
@@ -1456,7 +1491,7 @@ impl ISkiaGrContext for GraphiteGrContext {
         if freed > 0 {
             check_async_work_completion(&mut context);
             perform_deferred_cleanup_ms(&mut context, &mut state.recorder, 0);
-            state.purge_countdown = state.purge_countdown.max(4);
+            state.purge_countdown = PURGE_FLUSHES;
         }
     }
 
@@ -1605,6 +1640,17 @@ mod schedule_tests {
         // At least one sweep in every interval: a released image goes within that many flushes.
         assert!(swept.windows(2).all(|pair| pair[1] - pair[0] == UPLOADED_IMAGE_SWEEP_INTERVAL));
         assert!(!swept.is_empty());
+    }
+
+    #[test]
+    fn what_a_freed_image_leaves_stays_only_while_images_are_uploaded() {
+        // A frame that replaced its image, and the frames just after it.
+        for since in 0..UPLOADS_PAUSE {
+            assert_eq!(REPLACED_IMAGE_AGE_MS, purge_age_ms(100 + since, 100));
+        }
+        // An image was freed and none came: everything goes.
+        assert_eq!(0, purge_age_ms(100 + UPLOADS_PAUSE, 100));
+        assert_eq!(0, purge_age_ms(100_000, 100));
     }
 
     #[test]

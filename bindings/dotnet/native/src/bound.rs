@@ -2584,6 +2584,7 @@ static TABLE: [Bound; 1793] = [
     Bound(ferroui_capi_base::ferro_style_selector as *const ()),
     Bound(ferroui_capi_base::ferro_style_set_selector as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_apply_styling as *const ()),
+    Bound(ferroui_capi_base::ferro_styled_element_initialize_if_needed as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_name as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_set_name as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_styles as *const ()),
@@ -2756,7 +2757,6 @@ static TABLE: [Bound; 1793] = [
     Bound(ferroui_capi_base::ferro_unicode_range_value_equals as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_value_hash as *const ()),
     Bound(ferroui_capi_base::ferro_uri_ref_parse as *const ()),
-    Bound(ferroui_capi_base::ferro_uri_ref_to_string as *const ()),
     Bound(ferroui_capi_controls::ferro_user_control_automation_peer_new as *const ()),
     Bound(ferroui_capi_base::ferro_vector3_d_parse as *const ()),
     Bound(ferroui_capi_base::ferro_vector_parse as *const ()),
@@ -3486,7 +3486,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 13218510997154112177;
+pub const FINGERPRINT: u64 = 17557468115543283682;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

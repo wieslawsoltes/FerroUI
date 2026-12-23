@@ -2641,8 +2641,8 @@ FerroStatus ferro_animation_clock_manual(bool enabled);
 FerroStatus ferro_animation_clock_advance(double seconds);
 
 // Makes the manual clock the clock of an element and its descendants (`attach`), or gives them
-// their own again: their transitions and the animations of their styles follow it too. UI thread
-// only.
+// their own again: their transitions and the animations of their styles follow it too. The object
+// 0 stands for all elements that have no clock of their own. UI thread only.
 FerroStatus ferro_animation_clock_attach(FerroHandle object, bool attach);
 
 // Makes the changes of `property` of the element `object` animate instead of jumping: over

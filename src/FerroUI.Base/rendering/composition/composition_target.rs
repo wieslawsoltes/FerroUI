@@ -395,7 +395,7 @@ impl CompositionTarget {
         input: &H::Input,
         filters: HitFilters<'_>,
     ) -> Option<IntersectionResult> {
-        if item.is_departed() || !item.has_data() || !Self::is_in_clips_around::<H>(item, first, input) {
+        if !item.can_be_hit() || !Self::is_in_clips_around::<H>(item, first, input) {
             return None;
         }
         let (x, y) = item.position();

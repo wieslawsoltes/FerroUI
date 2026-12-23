@@ -3,9 +3,7 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Text;
-using Avalonia.Utilities;
 
 namespace Avalonia.Logging
 {

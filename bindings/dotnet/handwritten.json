@@ -1,19 +1,19 @@
 {
   "total": {
-    "lines": 8378,
+    "lines": 8057,
     "imports": 0,
-    "unsafe": 83
+    "unsafe": 82
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4913,
+      "lines": 4721,
       "imports": 0,
-      "unsafe": 49
+      "unsafe": 48
     },
     "Avalonia.Controls": {
-      "lines": 1352,
+      "lines": 1387,
       "imports": 0,
-      "unsafe": 10
+      "unsafe": 11
     },
     "Avalonia.DesignerSupport": {
       "lines": 19,
@@ -41,19 +41,19 @@
       "unsafe": 3
     },
     "FerroUI.Avalonia.Backends": {
-      "lines": 38,
+      "lines": 36,
       "imports": 0,
       "unsafe": 0
     },
     "FerroUI.Avalonia.Crates": {
-      "lines": 71,
+      "lines": 25,
       "imports": 0,
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1448,
+      "lines": 1332,
       "imports": 0,
-      "unsafe": 18
+      "unsafe": 17
     }
   },
   "reasons": [
@@ -173,6 +173,19 @@
         "unsafe": 83
       },
       "because": "What was only wrong in tests nobody could run before: a class of an application hears the properties FerroUI changes, a value and a data context are told with what was shown, and items keep their containers"
+    },
+    {
+      "was": {
+        "lines": 8265,
+        "imports": 0,
+        "unsafe": 83
+      },
+      "is": {
+        "lines": 8267,
+        "imports": 0,
+        "unsafe": 83
+      },
+      "because": "FerroSharedSignals keeps its public shape, a listed requirement of the package (MR-01): 2 lines"
     }
   ]
 }

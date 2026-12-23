@@ -35,16 +35,130 @@ struct ObserverEntry {
     count: u32,
 }
 
+impl ObserverEntry {
+    fn is_live(&self) -> bool {
+        self.observer.strong_count() > 0
+    }
+}
+
+/// The observers of a render resource, each once, with how often it was added.
+///
+/// A drawing has one, the visual or the item that shows it, and there is a drawing for every element that draws: the one
+/// needs no block of memory. A brush of the application has every drawing that uses it.
+#[derive(Default)]
+#[allow(clippy::box_collection)] // Few resources have a list, and each has room for what stands here.
+enum Observers {
+    #[default]
+    None,
+    /// The fields of an [`ObserverEntry`], which fit beside the tag of the variants here.
+    One { observer: Weak<dyn IServerRenderResourceObserver>, count: u32 },
+    Many(Box<Vec<ObserverEntry>>),
+}
+
+/// No larger than the list alone.
+const _: () = assert!(size_of::<Observers>() <= size_of::<Weak<dyn IServerRenderResourceObserver>>() + 8);
+
+type LiveObservers = SmallVec<[Rc<dyn IServerRenderResourceObserver>; 4]>;
+
+impl Observers {
+    fn add(&mut self, observer: &Rc<dyn IServerRenderResourceObserver>) {
+        match self {
+            Observers::One { observer: own, count } if same_observer(own, observer) => *count += 1,
+            Observers::One { observer: own, count } if own.strong_count() > 0 => {
+                let first = ObserverEntry { observer: own.clone(), count: *count };
+                let second = ObserverEntry { observer: Rc::downgrade(observer), count: 1 };
+                *self = Observers::Many(Box::new(vec![first, second]));
+            }
+            Observers::None | Observers::One { .. } => {
+                *self = Observers::One { observer: Rc::downgrade(observer), count: 1 };
+            }
+            Observers::Many(entries) => match entries.iter_mut().find(|e| same_observer(&e.observer, observer)) {
+                Some(entry) => entry.count += 1,
+                None => {
+                    if entries.len() == entries.capacity() {
+                        // Those that were dropped since make room first, and when that is not half of it there is more:
+                        // the list follows the observers there are, however many come and go before it is walked.
+                        entries.retain(ObserverEntry::is_live);
+                        if entries.len() > entries.capacity() / 2 {
+                            entries.reserve(entries.len());
+                        }
+                    }
+                    entries.push(ObserverEntry { observer: Rc::downgrade(observer), count: 1 });
+                }
+            },
+        }
+    }
+
+    fn remove(&mut self, observer: &Rc<dyn IServerRenderResourceObserver>) {
+        match self {
+            Observers::None => {}
+            Observers::One { observer: own, count } => {
+                if same_observer(own, observer) {
+                    *count -= 1;
+                    if *count == 0 {
+                        *self = Observers::None;
+                    }
+                }
+            }
+            Observers::Many(entries) => {
+                if let Some(index) = entries.iter().position(|e| same_observer(&e.observer, observer)) {
+                    entries[index].count -= 1;
+                    if entries[index].count == 0 {
+                        entries.swap_remove(index);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The observers that were not dropped; the others are let go of.
+    fn live(&mut self) -> LiveObservers {
+        match self {
+            Observers::None => LiveObservers::new(),
+            Observers::One { observer, .. } => {
+                let live: LiveObservers = observer.upgrade().into_iter().collect();
+                if live.is_empty() {
+                    *self = Observers::None;
+                }
+                live
+            }
+            Observers::Many(entries) => {
+                entries.retain(ObserverEntry::is_live);
+                entries.iter().filter_map(|e| e.observer.upgrade()).collect()
+            }
+        }
+    }
+
+    /// How many are not dropped.
+    fn live_count(&self) -> usize {
+        match self {
+            Observers::None => 0,
+            Observers::One { observer, .. } => usize::from(observer.strong_count() > 0),
+            Observers::Many(entries) => entries.iter().filter(|e| e.is_live()).count(),
+        }
+    }
+
+    /// How many are held, with those that were dropped since the last look.
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        match self {
+            Observers::None => 0,
+            Observers::One { .. } => 1,
+            Observers::Many(entries) => entries.len(),
+        }
+    }
+}
+
 /// The shared implementation of render resources: change coalescing and
 /// the reference-counted observer list.
 ///
 /// Observers are held weakly; a dropped observer is pruned the next time
-/// the list is walked.
+/// the list is walked, or when it has no room for another one.
 #[derive(Default)]
 pub struct ServerRenderResourceCore {
     pending_invalidation: Cell<bool>,
     disposed: Cell<bool>,
-    observers: RefCell<Vec<ObserverEntry>>,
+    observers: RefCell<Observers>,
 }
 
 fn same_observer(a: &Weak<dyn IServerRenderResourceObserver>, b: &Rc<dyn IServerRenderResourceObserver>) -> bool {
@@ -154,7 +268,7 @@ impl ServerRenderResourceCore {
 
     pub fn dispose(&self) {
         self.disposed.set(true);
-        self.observers.borrow_mut().clear();
+        *self.observers.borrow_mut() = Observers::None;
     }
 
     pub fn dependency_queued_invalidate(&self, host: &dyn IServerRenderResourceHost) {
@@ -168,24 +282,14 @@ impl ServerRenderResourceCore {
         if self.disposed.get() {
             return;
         }
-        let mut observers = self.observers.borrow_mut();
-        match observers.iter_mut().find(|e| same_observer(&e.observer, observer)) {
-            Some(entry) => entry.count += 1,
-            None => observers.push(ObserverEntry { observer: Rc::downgrade(observer), count: 1 }),
-        }
+        self.observers.borrow_mut().add(observer);
     }
 
     pub fn remove_observer(&self, observer: &Rc<dyn IServerRenderResourceObserver>) {
         if self.disposed.get() {
             return;
         }
-        let mut observers = self.observers.borrow_mut();
-        if let Some(index) = observers.iter().position(|e| same_observer(&e.observer, observer)) {
-            observers[index].count -= 1;
-            if observers[index].count == 0 {
-                observers.swap_remove(index);
-            }
-        }
+        self.observers.borrow_mut().remove(observer);
     }
 
     pub fn queued_invalidate(&self, this: &dyn IServerRenderResource) {
@@ -193,11 +297,7 @@ impl ServerRenderResourceCore {
         // The observers are copied out, since one may change the list while it is told; a
         // resource has one or two, so the copy stays off the heap (FerroUI addition,
         // desktop-performance.md, section 9.31).
-        let observers: SmallVec<[Rc<dyn IServerRenderResourceObserver>; 4]> = {
-            let mut observers = self.observers.borrow_mut();
-            observers.retain(|e| e.observer.strong_count() > 0);
-            observers.iter().filter_map(|e| e.observer.upgrade()).collect()
-        };
+        let observers = self.observers.borrow_mut().live();
         for observer in observers {
             observer.dependency_queued_invalidate(this);
         }
@@ -205,7 +305,7 @@ impl ServerRenderResourceCore {
 
     /// The number of distinct live observers.
     pub fn observer_count(&self) -> usize {
-        self.observers.borrow().iter().filter(|e| e.observer.strong_count() > 0).count()
+        self.observers.borrow().live_count()
     }
 }
 
@@ -617,6 +717,63 @@ mod tests {
 
         resource.queued_invalidate();
         assert_eq!((first.told.get(), late.told.get()), (2, 1));
+    }
+
+    /// What a drawing does that is read again while its brushes are told: it leaves the resource and comes back, alone or
+    /// among others, and is told once each time.
+    #[test]
+    fn an_observer_may_leave_and_come_back_while_it_is_told() {
+        for count in [1, 2, 7] {
+            let resource = Resource::default();
+            let observers: Vec<_> = (0..count).map(|_| observer()).collect();
+            for (observer, handle) in &observers {
+                resource.add_observer(handle);
+                let own = Rc::downgrade(handle);
+                *observer.action.borrow_mut() = Some(Box::new(move |sender| {
+                    let own = own.upgrade().expect("the observer that is told");
+                    sender.remove_observer(&own);
+                    sender.add_observer(&own);
+                }));
+            }
+            for round in 1..=3 {
+                resource.queued_invalidate();
+                assert_eq!(told(&observers), vec![round; count]);
+                assert_eq!((resource.core.observer_count(), resource.core.observers.borrow().len()), (count, count));
+            }
+            for (_, handle) in &observers {
+                resource.remove_observer(handle);
+            }
+            assert_eq!(resource.core.observer_count(), 0);
+        }
+    }
+
+    /// A drawing stays while its item is made anew: one observer needs no block, whether it is the first or takes the
+    /// place of one that was removed or dropped, and of those that were dropped no more is kept than of those there are.
+    #[test]
+    fn what_a_resource_keeps_follows_the_observers_it_has() {
+        let resource = Resource::default();
+        for _ in 0..10 {
+            let (_, removed) = observer();
+            resource.add_observer(&removed);
+            resource.remove_observer(&removed);
+            resource.add_observer(&observer().1);
+            assert!(matches!(&*resource.core.observers.borrow(), Observers::One { count: 1, .. }));
+        }
+        resource.queued_invalidate();
+        assert!(matches!(&*resource.core.observers.borrow(), Observers::None));
+
+        let kept: Vec<_> = (0..40).map(|_| observer()).collect();
+        for (_, handle) in &kept {
+            resource.add_observer(handle);
+        }
+        for _ in 0..10_000 {
+            resource.add_observer(&observer().1);
+        }
+        assert!(resource.core.observers.borrow().len() <= 4 * kept.len());
+        assert_eq!(resource.core.observer_count(), kept.len());
+        resource.queued_invalidate();
+        assert_eq!(told(&kept), vec![1; kept.len()]);
+        assert_eq!(resource.core.observers.borrow().len(), kept.len());
     }
 
     #[test]

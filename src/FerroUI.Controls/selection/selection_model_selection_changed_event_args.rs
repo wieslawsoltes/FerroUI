@@ -97,7 +97,6 @@ pub struct SelectionModelSelectionChangedEventArgsOf<T: PropertyValue> {
     deselected: ChangedSide<T>,
     selected: ChangedSide<T>,
     /// Whether the items that left were given, which are not those of the source any more.
-    #[cfg(feature = "language-binding")]
     has_gone: bool,
 }
 
@@ -112,7 +111,6 @@ impl<T: PropertyValue> SelectionModelSelectionChangedEventArgsOf<T> {
             list.map_or_else(OnceCell::new, OnceCell::from)
         }
         Self {
-            #[cfg(feature = "language-binding")]
             has_gone: deselected_items.is_some(),
             untyped_deselected_items: OnceCell::new(),
             untyped_selected_items: OnceCell::new(),
@@ -154,13 +152,19 @@ impl<T: PropertyValue> SelectionModelSelectionChangedEventArgsOf<T> {
         self.selected_items.get_or_init(|| self.selected.items()).clone()
     }
 
-    /// Visits the indexes that were added to the selection, or those that were removed from it, without a list of them.
-    pub(crate) fn visit_indexes(&self, is_selected: bool, visit: &mut dyn FnMut(i32)) {
+    /// Visits the ranges of indexes that were added to the selection, or those that were removed from it.
+    pub(crate) fn visit_ranges(&self, is_selected: bool, visit: &mut dyn FnMut(IndexRange)) {
         let (list, side) = if is_selected { (&self.selected_indexes, &self.selected) } else { (&self.deselected_indexes, &self.deselected) };
-        match list.get() {
-            Some(list) => list.iter().for_each(visit),
-            None => side.visit(visit),
+        match (&side.ranges, list.get()) {
+            (Some(ranges), _) => ranges.as_slice().iter().copied().for_each(visit),
+            (None, Some(given)) => given.iter().map(IndexRange::from_index).for_each(visit),
+            (None, None) => {}
         }
+    }
+
+    /// Whether the items that were removed from the selection left the source.
+    pub(crate) fn has_gone(&self) -> bool {
+        self.has_gone
     }
 
     /// The items that were added to the selection, or those that were removed from it, as they are now.

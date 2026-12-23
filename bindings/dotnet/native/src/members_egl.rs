@@ -18,7 +18,8 @@ use ferroui_capi_base::memory::FerroSlice;
 use ferroui_capi_base::{enums, opaque, FerroBasePlatformGraphicsDrmFormat};
 use ferroui_opengl::egl::{DmaBufImports, EglConfigInfo, EglConfigProbeCallback, EglCurrent, EglDisplayUtils, EglInterface};
 use ferroui_opengl::features::{ExternalObjectImportError, ExternalObjectImports, ImportedImage};
-use ferroui_opengl::{GetProcAddress, GlBasicInfoInterface, GlProfileType, OpenGlError};
+use ferroui_opengl::gl_consts::{GL_COMPILE_STATUS, GL_LINK_STATUS};
+use ferroui_opengl::{log_of_failure, GetProcAddress, GlBasicInfoInterface, GlProfileType, OpenGlError};
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI32, Ordering};
@@ -165,6 +166,65 @@ pub unsafe extern "C" fn ferro_avalonia_gl_extensions(
     }
     // SAFETY: the caller's.
     unsafe { give(names, out) }
+}
+
+/// Compiles a shader with its source, or links a program where there is no function that takes a source, by the functions of OpenGL .NET has found for the
+/// context that is current: `out` gets nothing where that succeeded, and the log with a zero after it where it failed. The thread of the context.
+///
+/// # Safety
+/// With `shader_source`, which is `glShaderSource`, the next three are `glCompileShader`, `glGetShaderiv` and `glGetShaderInfoLog`, and without it, where it is
+/// 0, `glLinkProgram`, `glGetProgramiv` and `glGetProgramInfoLog`, each of the context that is current. `source` has `source_length` bytes of UTF-8, or is
+/// null; `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_gl_make(
+    shader_source: isize,
+    make: isize,
+    value_of: isize,
+    log_of: isize,
+    made: i32,
+    source: *const c_char,
+    source_length: i64,
+    out: *mut FerroSlice,
+) -> FerroStatus {
+    let mut said = Vec::new();
+    let status = shim::run(|| {
+        let missing = || shim::fault(FERRO_INVALID_ARGUMENT, "a function of OpenGL is missing");
+        // SAFETY: the caller's, for the four: a function of OpenGL has this signature by its specification, and no address is no function.
+        let (shader_source, make, value_of, log_of) = unsafe {
+            (
+                std::mem::transmute::<isize, Option<unsafe extern "system" fn(i32, i32, *const *const c_char, *const i32)>>(shader_source),
+                std::mem::transmute::<isize, Option<unsafe extern "system" fn(i32)>>(make).ok_or_else(missing)?,
+                std::mem::transmute::<isize, Option<unsafe extern "system" fn(i32, i32, *mut i32)>>(value_of).ok_or_else(missing)?,
+                std::mem::transmute::<isize, Option<unsafe extern "system" fn(i32, i32, *mut i32, *mut c_void)>>(log_of).ok_or_else(missing)?,
+            )
+        };
+        if let Some(shader_source) = shader_source {
+            let (text, length) = if source.is_null() { (c"".as_ptr(), 0) } else { (source, source_length as i32) };
+            // SAFETY: one text with its length, both of which outlive the call.
+            unsafe { shader_source(made, 1, &text, &length) };
+        }
+        // SAFETY: the caller's.
+        unsafe { make(made) };
+        let (status, unknown_length) = if shader_source.is_some() { (GL_COMPILE_STATUS, 4096) } else { (GL_LINK_STATUS, 0) };
+        let log = log_of_failure(
+            status,
+            unknown_length,
+            // SAFETY: there is a place for the one value written.
+            |name, value| unsafe { value_of(made, name, value) },
+            // SAFETY: the buffer has the length that is passed, the most OpenGL writes.
+            |log, length| unsafe { log_of(made, log.len() as i32, length, log.as_mut_ptr().cast()) },
+        );
+        if let Some(log) = log {
+            said = log.into_bytes();
+            said.push(0);
+        }
+        Ok(())
+    });
+    if status < 0 {
+        return status;
+    }
+    // SAFETY: the caller's.
+    unsafe { give(said, out) }
 }
 
 /// Gives what the exception for an error of OpenGL, or of EGL, says: the function that failed, and the name and the number of the error. Any thread.

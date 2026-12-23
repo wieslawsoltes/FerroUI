@@ -76,11 +76,44 @@ pub struct StyledElement {
     templated_parent_theme_applied: Cell<bool>,
     implicit_theme_known: Cell<bool>,
     is_initialized: Cell<bool>,
-    /// True when this element has been removed from a logical children
-    /// collection and not added back since. Avoids a costly quadratic
-    /// `contains` check when attaching to the logical tree.
-    removed_from_logical_parent: Cell<bool>,
+    /// The collections of logical children the element is in. Avoids a costly quadratic
+    /// `contains` check when attaching to the logical tree and when a child is added.
+    logical_collections: LogicalCollections,
     _answers: crate::controls::shared_lookups::AnswersOfElement,
+}
+
+/// In how many collections of logical children an element is, and in the highest bit whether it has
+/// been removed from one and not added to one since. A collection that went with its owner is
+/// counted still, so what has no count is in none.
+struct LogicalCollections(Cell<u8>);
+
+impl LogicalCollections {
+    const REMOVED: u8 = 1 << 7;
+    /// As many or more: the count stays there for good.
+    const MANY: u8 = Self::REMOVED - 1;
+
+    fn count(&self) -> u8 {
+        self.0.get() & Self::MANY
+    }
+
+    fn count_added(&self) {
+        if self.count() < Self::MANY {
+            self.0.set(self.0.get() + 1);
+        }
+    }
+
+    fn set_added(&self) {
+        self.0.set(self.count());
+    }
+
+    fn set_removed(&self) {
+        let count = self.count();
+        self.0.set(Self::REMOVED | if count < Self::MANY { count.saturating_sub(1) } else { count });
+    }
+
+    fn is_removed(&self) -> bool {
+        self.0.get() & Self::REMOVED != 0
+    }
 }
 
 /// What few styled elements have (`StyledElement::rare`): the events few elements have a
@@ -418,7 +451,7 @@ impl StyledElement {
         data_context_updating: Cell::new(0),
         implicit_theme_known: Cell::new(false),
         is_initialized: Cell::new(false),
-        removed_from_logical_parent: Cell::new(false),
+        logical_collections: LogicalCollections(Cell::new(0)),
         _answers: crate::controls::shared_lookups::AnswersOfElement,
     });
 
@@ -846,6 +879,14 @@ impl StyledElement {
         self.logical_children.get().map_or(0, FerroList::count)
     }
 
+    /// Whether the element may be among the logical children of another. `false` is certain: it
+    /// was never added to any, or was removed from all. `true` is not: a parent that is gone did
+    /// not remove its children, so one that may be a child is searched among them.
+    #[doc(hidden)]
+    pub fn may_be_logical_child(&self) -> bool {
+        self.logical_collections.count() > 0
+    }
+
     /// A snapshot of the logical children, without creating the collection: `None` for an element
     /// that never had one.
     ///
@@ -929,7 +970,7 @@ impl StyledElement {
             if self.apply_known_styles() {
                 return Ok(true);
             }
-            if self.has_no_rules() {
+            if self.has_no_rules(None) {
                 self.set_applied();
                 return Ok(true);
             }
@@ -1017,7 +1058,7 @@ impl StyledElement {
         match (&old, &parent) {
             (_, Some(parent)) if self.place.hears_resources() => parent.hear_resources(),
             // It may be in the list of that one still.
-            (Some(old), None) if !self.removed_from_logical_parent.get() => old.hear_resources(),
+            (Some(old), None) if !self.logical_collections.is_removed() => old.hear_resources(),
             _ => {}
         }
 
@@ -1258,7 +1299,7 @@ impl StyledElement {
             // enumerating a snapshot of the collection.
             for child in children.snapshot().iter() {
                 let attached_to_root = child.logical_root().is_some_and(|r| r == *e.root());
-                if !attached_to_root && (child.parent().is_some() || !child.removed_from_logical_parent.get()) {
+                if !attached_to_root && (child.parent().is_some() || !child.logical_collections.is_removed()) {
                     child.on_attached_to_logical_tree_with_ctx(e, ctx);
                 }
             }
@@ -1278,10 +1319,6 @@ impl StyledElement {
             return Ok(true);
         }
         let has_own_styles = self.is_styles_initialized() && self.styles().has_any_rules();
-        if !has_own_styles && self.has_no_rules() {
-            self.set_applied();
-            return Ok(true);
-        }
         if !has_own_styles
             && !ctx.has_hosts()
             && !self.templated_parent.is_some()
@@ -1289,6 +1326,10 @@ impl StyledElement {
             && self.implicit_theme_known.get()
             && self.implicit_theme.get().is_none()
         {
+            self.set_applied();
+            return Ok(true);
+        }
+        if !has_own_styles && self.has_no_rules(Some(ctx)) {
             self.set_applied();
             return Ok(true);
         }
@@ -1362,8 +1403,12 @@ impl StyledElement {
     }
 
     fn set_logical_parent_of(&self, children: &[Ref<StyledElement>]) {
+        // A handler that hears of the first of them may remove another one.
         for child in children {
-            child.removed_from_logical_parent.set(false);
+            child.logical_collections.count_added();
+        }
+        for child in children {
+            child.logical_collections.set_added();
             if child.parent().is_none() {
                 child.set_parent(self.to_ref());
             } else {
@@ -1404,7 +1449,7 @@ impl StyledElement {
     fn clear_logical_parent_of(&self, children: &[Ref<StyledElement>]) {
         let this = self.to_ref();
         for child in children {
-            child.removed_from_logical_parent.set(true);
+            child.logical_collections.set_removed();
             if child.parent().is_some_and(|p| p == this) {
                 child.set_parent(None);
             }
@@ -1490,8 +1535,9 @@ impl StyledElement {
     }
 
     /// Whether nothing of what is not applied yet has a rule for the element: it has no theme, no templated parent and no
-    /// styles of its own, and the hosts above it gave the last element like it nothing. Nothing else is asked then.
-    fn has_no_rules(&self) -> bool {
+    /// styles of its own, and the hosts above it gave the last element like it nothing. Nothing else is asked then. `attached`: the subtree it is
+    /// attached with, which knows what is above it.
+    fn has_no_rules(&self, attached: Option<&AttachStylingContext>) -> bool {
         if !engine::is_enabled() || self.templated_parent.is_some() || self.rare.get().is_some_and(|rare| rare.styles.get().is_some()) {
             return false;
         }
@@ -1499,11 +1545,25 @@ impl StyledElement {
             return false;
         }
         #[cfg(feature = "language-binding")]
-        return engine::has_nothing(self, &self.surroundings().lists_for(self.style_key())) == Some(true);
+        {
+            let _ = attached;
+            engine::has_nothing(self, &self.surroundings().lists_for(self.style_key())) == Some(true)
+        }
         #[cfg(not(feature = "language-binding"))]
         {
-            let Some(above) = self.parent().and_then(|parent| parent.style_scope()) else { return false };
-            engine::has_nothing_in(self, above) == Some(true)
+            let known = attached.and_then(|attached| attached.scope_above(self));
+            let Some(above) = known.or_else(|| self.scope_above()) else { return false };
+            engine::has_nothing_in(self, above, attached.map(|attached| &attached.nothing)) == Some(true)
+        }
+    }
+
+    /// The scope of the styles above the element, which are those at its styling parent: for the content of a control that is the presenter, and not
+    /// the control, its logical parent. `None` where it is not known.
+    #[cfg(not(feature = "language-binding"))]
+    fn scope_above(&self) -> Option<u32> {
+        match self.styling_parent() {
+            Some(StyleHostRef::Element(parent)) => parent.style_scope(),
+            _ => None,
         }
     }
 
@@ -1534,7 +1594,7 @@ impl StyledElement {
             lists.reverse();
             engine::scope_of(&lists)?
         } else {
-            self.parent()?.style_scope()?
+            self.scope_above()?
         };
         let own = self.rare.get().and_then(|rare| rare.styles.get()).filter(|styles| styles.count() > 0);
         let scope = match own {
@@ -2113,6 +2173,18 @@ impl AttachStylingContext {
 struct AttachStylingContext {
     style_hosts: Vec<StyleHostRef>,
     implicit_themes: rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>,
+    /// The element whose children are attached now, by its address, and the scope of its styles: the children ask neither.
+    parent: Option<(*const FerroObject, u32)>,
+    /// The last kind of element without a rule: the next ones are mostly like it.
+    nothing: Cell<Option<engine::Nothing>>,
+}
+
+/// What a level of a subtree has beside the one above it, to be put back after it.
+#[cfg(not(feature = "language-binding"))]
+struct Level {
+    is_host: bool,
+    themes: Option<rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>>,
+    parent: Option<(*const FerroObject, u32)>,
 }
 
 #[cfg(not(feature = "language-binding"))]
@@ -2132,22 +2204,35 @@ impl AttachStylingContext {
         self.implicit_themes.entry(key).or_insert_with(|| element.find_implicit_theme()).clone()
     }
 
-    /// Whether the element is a host of rules, and the themes above it where it has resources itself.
-    fn go_below(&mut self, element: &StyledElement, has_own_resources: bool) -> (bool, Option<rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>>) {
+    /// The scope above `element`, if the element whose children are attached now is its styling parent and no host has got or lost its styles since.
+    #[inline]
+    fn scope_above(&self, element: &StyledElement) -> Option<u32> {
+        let (parent, scope) = self.parent?;
+        // SAFETY: the walk is in the call of that element for its children (`go_below`, `come_back`), so it is alive.
+        (element.is_inheritance_parent(unsafe { &*parent }) && engine::is_scope(scope)).then_some(scope)
+    }
+
+    fn go_below(&mut self, element: &StyledElement, has_own_resources: bool) -> Level {
         let is_host = element.is_styles_initialized() && element.styles().has_any_rules();
         if is_host {
             self.style_hosts.push(StyleHostRef::Element(element.to_ref()));
         }
-        (is_host, has_own_resources.then(|| std::mem::take(&mut self.implicit_themes)))
+        let scope = if engine::is_enabled() { element.style_scope() } else { None };
+        Level {
+            is_host,
+            themes: has_own_resources.then(|| std::mem::take(&mut self.implicit_themes)),
+            parent: std::mem::replace(&mut self.parent, scope.map(|scope| (std::ptr::from_ref::<FerroObject>(crate::Upcast::upcast(element)), scope))),
+        }
     }
 
-    fn come_back(&mut self, (is_host, themes): (bool, Option<rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>>)) {
-        if let Some(themes) = themes {
+    fn come_back(&mut self, above: Level) {
+        if let Some(themes) = above.themes {
             self.implicit_themes = themes;
         }
-        if is_host {
+        if above.is_host {
             self.style_hosts.pop();
         }
+        self.parent = above.parent;
     }
 
     fn for_parent_of(element: &StyledElement) -> Self {
@@ -2160,6 +2245,6 @@ impl AttachStylingContext {
             current = host.styling_parent();
         }
         style_hosts.reverse();
-        Self { style_hosts, implicit_themes: rustc_hash::FxHashMap::default() }
+        Self { style_hosts, implicit_themes: rustc_hash::FxHashMap::default(), parent: None, nothing: Cell::new(None) }
     }
 }

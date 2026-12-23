@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Avalonia.Data.Converters;
 
 namespace Avalonia.Controls.Converters;
 public partial class StringFormatConverter

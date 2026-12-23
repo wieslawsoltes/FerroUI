@@ -846,7 +846,9 @@ const AT_ONCE: usize = 64;
 /// Makes `count` objects of FerroUI for objects of .NET whose class is `class`, and writes where they are to `made`: how many there
 /// are, no more than [`AT_ONCE`], fewer for a failure, and one of what may not wait until .NET asks for it; the status of the failure where there is none. The record of one has a weak `GCHandle` nobody uses, where there is
 /// one, else .NET writes one there. The object of a class
-/// that can not be made is one of the nearest class above it that can. UI thread only.
+/// that can not be made is one of the nearest class above it that can. Those with a weak handle, the first ones, are in the list of the elements the
+/// collector is asked about, and .NET adds the others ([`ferro_avalonia_elements_made`](crate::managed_collected::ferro_avalonia_elements_made)).
+/// UI thread only.
 ///
 /// # Safety
 /// `class` is a type this module gave; `made` has room for `count`.
@@ -919,7 +921,8 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             }
             ready += 1;
         });
-        crate::managed_released::give_unused(made);
+        let known = crate::managed_released::give_unused(made);
+        crate::managed_collected::add_made(&made[..known]);
         if is_application {
             // SAFETY: the handles keep the objects.
             made.iter().for_each(|one| crate::managed_resources::begin(unsafe { &*one.object }));
@@ -930,19 +933,6 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
         (0, status) => status,
         _ => ready,
     }
-}
-
-/// An element has all its first values: it is initialized, as by the end of its markup. UI thread only.
-///
-/// # Safety
-/// `object` is the address of an object.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_initialized(object: *const FerroObject) -> FerroStatus {
-    crate::changes::take_first!();
-    // SAFETY: the caller's.
-    let object = unsafe { &*object };
-    let Some(element) = object.downcast_ref::<StyledElement>() else { return FERRO_TYPE_MISMATCH };
-    status_of(|| element.initialize_if_needed())
 }
 
 /// Forgets the .NET objects of some elements, for each its handle and the weak `GCHandle` of its object: called when .NET releases the handles, which it
@@ -1274,7 +1264,8 @@ pub extern "C" fn ferro_avalonia_layout_events(handle: FerroHandle, event: i32, 
 
 // ---- the templates ------------------------------------------------------------------------------
 
-/// A template of .NET: of a control, of data (`managed_content.rs`), or of a part of a control.
+/// A template of .NET: of a control, of data (`managed_content.rs`), or of a part of a control. Also another object an application writes and FerroUI asks: an
+/// easing, a transition between pages, a collection of fonts.
 pub(crate) struct ManagedTemplate {
     pub(crate) data: *mut c_void,
     /// A data template that takes the control it built before, as it said when it was last asked.
@@ -1480,8 +1471,8 @@ impl ITemplateOf<Option<Ref<Panel>>> for PartTemplate {
     }
 }
 
-/// A handle of a template of .NET, whose weak `GCHandle` is `data`: for a property that has one, until .NET releases it. The controls
-/// that have the template then keep it, and the weak handle is used again when none does. UI thread only.
+/// A handle of a template of .NET or of another object FerroUI asks (an easing, a transition between pages, a collection of fonts), whose weak `GCHandle` is `data`:
+/// for a property that has one, until .NET releases it. The controls that have it then keep it, and the weak handle is used again when none does. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_template(data: *mut c_void) -> FerroHandle {
     TEMPLATES.with(|templates| templates.set(templates.get() + 1));

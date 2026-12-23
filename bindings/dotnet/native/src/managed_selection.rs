@@ -168,6 +168,7 @@ pub(crate) fn listen() {
             },
             item: || Rc::new(ItemBinding),
             bound: |target, property, from| bound(target, property, from, property),
+            command_source: crate::managed_interfaces::command_source,
         });
     }
 }

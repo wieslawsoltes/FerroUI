@@ -47,6 +47,7 @@ mod text_bounds;
 mod text_characters;
 mod text_collapsing_properties;
 mod text_ellipsis_helper;
+mod plain_text_line;
 mod prepared_paragraph;
 mod text_end_of_line;
 mod text_end_of_paragraph;
@@ -78,6 +79,8 @@ mod text_trailing_word_ellipsis;
 mod unshaped_text_run;
 mod wrapping_text_line_break;
 
+#[cfg(test)]
+mod plain_text_line_tests;
 #[cfg(test)]
 mod prepared_paragraph_tests;
 #[cfg(test)]
@@ -122,8 +125,8 @@ pub use generic_text_paragraph_properties::GenericTextParagraphProperties;
 pub use generic_text_run_properties::GenericTextRunProperties;
 pub use glyph_info::GlyphInfo;
 pub use i_text_drawing_sink::ITextDrawingSink;
-pub use i_text_source::ITextSource;
-pub use formatted_text_source::FormattedTextSource;
+pub use i_text_source::{ITextSource, SourceText};
+pub use formatted_text_source::{FormattedTextSource, LastStyleRun};
 pub use font_family_line_metrics::FontFamilyLineMetrics;
 // Internal upstream; public so the Skia unit tests reach it.
 pub use formatting_object_pool::{FormattingObjectPool, ListPool, RentedList};
@@ -162,7 +165,7 @@ pub use text_run::{TextRun, DEFAULT_TEXT_SOURCE_LENGTH};
 pub use text_run_bounds::TextRunBounds;
 pub use text_run_cache::TextRunCache;
 #[allow(unused_imports)] // used by tests
-pub(crate) use text_run_cache::{CachedShapingResult, TextRunCacheLayout};
+pub(crate) use text_run_cache::{CachedShapingResult, LaidOutText, TextRunCacheLayout};
 pub use text_run_properties::TextRunProperties;
 pub use text_shaper::TextShaper;
 pub use text_shaper_options::TextShaperOptions;

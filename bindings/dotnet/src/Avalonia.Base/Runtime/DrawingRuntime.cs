@@ -127,12 +127,4 @@ namespace Avalonia.Media
             }
         }
     }
-
-    /// <summary>The glyphs of a run as they were, for any thread.</summary>
-    internal sealed class ImmutableGlyphRunReference(ulong picture) : IImmutableGlyphRunReference, IFerroOwned
-    {
-        private readonly FerroOwned _picture = new(picture);
-        public ulong FerroHandle => _picture.Handle;
-        public void Dispose() => _picture.Release();
-    }
 }

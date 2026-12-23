@@ -1,12 +1,17 @@
 use std::rc::Rc;
 
+use crate::ferro_locator::FrequentService;
 use crate::media::text_formatting::text_formatter_impl::TextFormatterImpl;
 use crate::media::text_formatting::{
     ITextSource, ShapedTextRun, TextLine, TextLineBreak, TextParagraphProperties, TextRun, TextRunCache, TextShaper,
     TextShaperOptions,
 };
 use crate::media::FlowDirection;
-use crate::{FerroLocator, LocatorExtensions};
+use crate::FerroLocator;
+
+crate::ferro_thread_local! {
+    static CURRENT: FrequentService<dyn TextFormatter> = const { FrequentService::new() };
+}
 
 /// Represents a base class for text formatting.
 pub trait TextFormatter: 'static {
@@ -64,7 +69,7 @@ pub trait TextFormatter: 'static {
 impl dyn TextFormatter {
     /// Gets the current `TextFormatter` service.
     pub fn current() -> Rc<dyn TextFormatter> {
-        if let Some(current) = FerroLocator::current().get_service::<dyn TextFormatter>() {
+        if let Some(current) = CURRENT.with(FrequentService::get) {
             return current;
         }
 

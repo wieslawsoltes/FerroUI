@@ -2,10 +2,11 @@
 //! status alone: the text of an older failure is none of theirs.
 
 use crate::managed_media::give;
+use crate::store::FERRO_AVALONIA_OUT_OF_RANGE;
 use ferroui_base::language_binding::log_message;
 use ferroui_capi::{
     ferro_clear_error, ferro_last_error, ferro_last_error_code, last_error_is_range, shim, FerroStatus, FERRO_BAD_HANDLE, FERRO_BUFFER_TOO_SMALL, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
-    FERRO_INVALID_UTF8, FERRO_INVALID_VALUE, FERRO_NOT_FOUND, FERRO_NOT_INITIALIZED, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_READ_ONLY,
+    FERRO_INVALID_UTF8, FERRO_INVALID_VALUE, FERRO_NOT_FOUND, FERRO_NOT_INITIALIZED, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_PANIC, FERRO_READ_ONLY,
     FERRO_TYPE_MISMATCH, FERRO_WRONG_THREAD,
 };
 use ferroui_capi_base::FerroSlice;
@@ -16,8 +17,8 @@ use std::fmt::Display;
 ferroui_base::ferro_thread_local! {
     /// The text given last, which lives until the next.
     static GIVEN: RefCell<CString> = RefCell::new(CString::default());
-    /// Whether that says of an argument that it lies outside of what is taken.
-    static IS_RANGE: Cell<bool> = const { Cell::new(false) };
+    /// The status that is for ([`kind_of`]).
+    static KIND: Cell<FerroStatus> = const { Cell::new(FERRO_OK) };
 }
 
 /// What a status says by itself.
@@ -40,28 +41,43 @@ fn text_of(status: FerroStatus) -> &'static CStr {
     }
 }
 
+/// What says that FerroUI refused with a panic: an object cannot do now what it was asked.
+const REFUSED: &str = "the framework panicked: ";
+
+/// What a failure is for .NET, and its text: an argument that lies outside of what is taken has a status of its own, and what FerroUI refuses with a panic
+/// is the state of an object.
+pub(crate) fn kind_of(status: FerroStatus, text: &str, is_range: bool) -> (FerroStatus, &str) {
+    match (status, text.strip_prefix(REFUSED)) {
+        (FERRO_PANIC, Some(refused)) => (FERRO_INVALID_STATE, refused),
+        (FERRO_INVALID_ARGUMENT, _) if is_range || text.ends_with("is out of range") => (FERRO_AVALONIA_OUT_OF_RANGE, text),
+        _ => (status, text),
+    }
+}
+
 /// The text of the status a call of this thread just returned, as UTF-8 with a NUL at the end: what the call recorded, once, or what the status
 /// says where it recorded nothing. It is valid until the next call on the thread. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_error_text(status: FerroStatus) -> *const c_char {
-    let is_recorded = ferro_last_error_code() == status;
-    IS_RANGE.set(is_recorded && last_error_is_range());
-    if !is_recorded {
+    KIND.set(status);
+    if ferro_last_error_code() != status {
         return text_of(status).as_ptr();
     }
     // SAFETY: the text of the library ends with a NUL, and lives until it is cleared below.
-    let recorded = unsafe { CStr::from_ptr(ferro_last_error()) }.to_owned();
+    let recorded = unsafe { CStr::from_ptr(ferro_last_error()) }.to_string_lossy();
+    let (kind, text) = kind_of(status, &recorded, last_error_is_range());
+    KIND.set(kind);
+    let text = CString::new(text).unwrap_or_default();
     ferro_clear_error();
     GIVEN.with(|given| {
-        *given.borrow_mut() = recorded;
+        *given.borrow_mut() = text;
         given.borrow().as_ptr()
     })
 }
 
-/// Whether the text given last says of an argument that it lies outside of what is taken. Any thread.
+/// The status the text given last is for, where .NET has an error of its own for what it says. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_error_is_range() -> bool {
-    IS_RANGE.get()
+pub extern "C" fn ferro_avalonia_error_kind() -> FerroStatus {
+    KIND.get()
 }
 
 /// The text of a message for a log, whose bytes are the caller's (`ferro_slice_release`): the area, the template with the values in the places it has for them, and the
@@ -103,5 +119,11 @@ pub(crate) mod tests {
         assert_eq!(text(FERRO_BAD_HANDLE), text_of(FERRO_BAD_HANDLE).to_str().unwrap());
         assert_eq!(text(FERRO_NOT_FOUND), "Nobody has it.");
         assert_eq!(text(FERRO_NOT_FOUND), text_of(FERRO_NOT_FOUND).to_str().unwrap());
+        assert_eq!(ferro_avalonia_error_kind(), FERRO_NOT_FOUND);
+        // .NET has errors of its own for a place outside of a list and for what an object cannot do now.
+        shim::run(|| Err(shim::failed_as(FERRO_INVALID_ARGUMENT, &"The index is out of range")));
+        assert_eq!((text(FERRO_INVALID_ARGUMENT), ferro_avalonia_error_kind()), ("The index is out of range", FERRO_AVALONIA_OUT_OF_RANGE));
+        shim::run(|| Err(shim::failed_as(FERRO_PANIC, &"the framework panicked: The window is closed.")));
+        assert_eq!((text(FERRO_PANIC), ferro_avalonia_error_kind()), ("The window is closed.", FERRO_INVALID_STATE));
     }
 }

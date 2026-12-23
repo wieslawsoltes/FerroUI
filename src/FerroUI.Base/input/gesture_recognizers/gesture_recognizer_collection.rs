@@ -58,11 +58,9 @@ impl GestureRecognizerCollection {
         recognizer.set_templated_parent(input_element.templated_parent());
 
         let weak = recognizer.downgrade();
-        input_element.property_changed(move |e| {
-            if e.property() == StyledElement::templated_parent_property().as_property() {
-                if let Some(recognizer) = weak.upgrade() {
-                    recognizer.set_templated_parent(e.get_new_value::<Option<Ref<FerroObject>>>());
-                }
+        input_element.property_changed_for(StyledElement::templated_parent_property().as_property().id(), move |e| {
+            if let Some(recognizer) = weak.upgrade() {
+                recognizer.set_templated_parent(e.get_new_value::<Option<Ref<FerroObject>>>());
             }
         }).detach();
     }

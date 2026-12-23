@@ -33476,6 +33476,22 @@ pub unsafe extern "C" fn ferro_controls_remove(this: FerroHandle, item: FerroHan
     })
 }
 
+/// Calls `ferroui_controls::Controls::index_of` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_controls_index_of(this: FerroHandle, item: FerroHandle, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let item = shim::object::<::ferroui_controls::Control>(item)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::Controls, _>(this, |receiver| {
+            let result = ::ferroui_controls::Controls::index_of(receiver, &item);
+            match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::Controls::set` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_controls_set(this: FerroHandle, index: i64, item: FerroHandle) -> FerroStatus {

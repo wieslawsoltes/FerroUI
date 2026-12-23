@@ -1,12 +1,14 @@
 //! What is drawn again when the items of a list change places: every pixel whose picture is another one, and not the items
 //! between those that moved.
 
+use super::super::child_order::ChildOrder;
 use super::super::{
     BatchQueue, IServerObject, ReadbackIndices, ServerCompositionDrawListVisual, ServerObjectId, VisualReadback,
 };
 use super::*;
 use crate::media::BoxShadows;
 use crate::rendering::composition::drawing::RenderDataStream;
+use crate::rendering::composition::item_runs::{write_item, ItemRuns, ToldItem};
 use crate::rendering::composition::transport::{BatchStreamData, BatchStreamWriter};
 use crate::rendering::composition::CompositionOptions;
 use std::sync::Arc;
@@ -29,6 +31,13 @@ struct Tile {
     is_child_visual: bool,
 }
 
+impl Tile {
+    fn bounds(&self) -> LtrbRect {
+        let ((x, y), (width, height)) = (self.at, self.size);
+        LtrbRect::new(x.into(), y.into(), (x + width).into(), (y + height).into())
+    }
+}
+
 /// An item as the UI thread has it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Item {
@@ -42,13 +51,52 @@ struct Item {
     below: u32,
 }
 
-/// The child visuals that are painted before the item `index` of `tiles`.
-fn children_before(tiles: &[Tile], index: usize) -> Vec<u32> {
-    let children = tiles.iter().filter(|tile| tile.is_child_visual).zip(list(tiles).1);
-    let mut before: Vec<u32> =
-        children.filter(|(_, position)| *position as usize <= index).map(|(child, _)| child.id).collect();
-    before.sort_unstable();
-    before
+/// An item with the drawing it has on the server.
+struct ToldAs {
+    item: Item,
+    drawing: Option<ServerObjectId>,
+}
+
+impl ScopedItem for ToldAs {
+    fn below(&self) -> u32 {
+        self.item.below
+    }
+
+    fn scope(&self) -> u32 {
+        unreachable!("the server finds the scopes itself")
+    }
+}
+
+impl ToldItem for ToldAs {
+    fn drawing(&self) -> Option<ServerObjectId> {
+        self.drawing
+    }
+
+    fn place(&self) -> (f64, f64) {
+        (f64::from(self.item.offset.0), f64::from(self.item.offset.1))
+    }
+
+    fn own_clip(&self) -> Option<ItemClip> {
+        let size = (f64::from(self.item.size.0), f64::from(self.item.size.1));
+        self.item.clips.then_some(ItemClip { size, corners: CornerRadius::default() })
+    }
+
+    fn is_shown(&self) -> bool {
+        self.item.visible
+    }
+}
+
+impl Item {
+    /// What the server is told of the item, which was `old`.
+    fn changes(&self, old: &Item, is_redrawn: bool) -> u8 {
+        let bit = |is_other: bool, bit: u8| if is_other { bit } else { 0 };
+        bit(self.draws != old.draws, DRAW_ITEM_CONTENT)
+            | bit(is_redrawn, DRAW_ITEM_REDRAWN)
+            | bit(self.offset != old.offset, DRAW_ITEM_OFFSET)
+            | bit((self.clips, self.size) != (old.clips, old.size), DRAW_ITEM_CLIP)
+            | bit(self.visible != old.visible, DRAW_ITEM_VISIBLE)
+            | bit(self.below != old.below, DRAW_ITEM_BELOW)
+    }
 }
 
 /// The items of `tiles` and the positions of the child visuals.
@@ -139,8 +187,39 @@ impl Scene {
     /// [`apply`](Self::apply), and the rectangles that are drawn again in the frame after it.
     fn send(&self, before: &[Item], now: &[Item], positions: &[u32], around: usize, redrawn: &[u32]) -> Vec<LtrbRect> {
         self.apply(before, now, positions, around, redrawn);
+        self.settle(&[], &[]);
+        self.drain(&[])
+    }
+
+    /// The end of a batch in which the child visuals are those of `now` and were those of `before`, and the bounds of the child visuals that are drawn
+    /// again themselves.
+    fn settle(&self, before: &[Tile], now: &[Tile]) -> Vec<LtrbRect> {
+        let child_visuals = |tiles: &[Tile]| -> Vec<Tile> { tiles.iter().filter(|tile| tile.is_child_visual).cloned().collect() };
+        let (before, now) = (child_visuals(before), child_visuals(now));
+        let order = ChildOrder::between(&before, &now, |tile| tile.id as usize);
+        self.items.settle_order(order.as_ref());
+        let Some(order) = order else { return Vec::new() };
+        let ids = |tiles: &[Tile]| tiles.iter().map(|tile| tile.id).collect::<Vec<u32>>();
+        let (ids_before, ids) = (ids(&before), ids(&now));
+        // Each that stays is one that was there, in the order there was, and the others are found nowhere.
+        let stay: Vec<(u32, u32)> = (0..order.count()).map(|place| order.numbers(place)).collect();
+        assert!(stay.iter().all(|(before, now)| ids_before[*before as usize] == ids[*now as usize]));
+        assert!(stay.windows(2).all(|two| two[0].0 < two[1].0 && two[0].1 < two[1].1));
+        assert_eq!(ids.iter().filter(|id| ids_before.contains(id)).count(), stay.len() + order.moved.len());
+        for before in 0..=ids_before.len() as u32 {
+            let now = stay.iter().find(|stays| stays.0 == before).map(|stays| stays.1);
+            assert_eq!(now, order.number_now(before));
+        }
+        let left = before.iter().filter(|tile| !ids.contains(&tile.id));
+        let came = now.iter().filter(|tile| !ids_before.contains(&tile.id));
+        left.chain(came).chain(order.moved.iter().map(|index| &now[*index as usize])).map(Tile::bounds).collect()
+    }
+
+    /// The rectangles that are drawn again in the next frame, with the child visuals of `tiles`.
+    fn drain(&self, tiles: &[Tile]) -> Vec<LtrbRect> {
+        let children: Vec<_> = tiles.iter().filter(|tile| tile.is_child_visual).map(Tile::bounds).collect();
         let mut rects = Vec::new();
-        self.items.drain_dirty_rects(&mut |rect| rects.push(rect));
+        self.items.drain_dirty_rects(&|child| children.get(child).copied(), &mut |rect| rects.push(rect));
         rects
     }
 
@@ -155,36 +234,27 @@ impl Scene {
 
         let mut data = BatchStreamData::new();
         let mut writer = BatchStreamWriter::new(&mut data);
-        let added = &now[first..now.len() - last];
-        writer.write(first as u32);
-        writer.write((before.len() - first - last) as u32);
-        writer.write(added.len() as u32);
-        for item in added {
-            writer.write_server_object(item.draws.then(|| self.drawing(item.id, item.size)));
-            writer.write(f64::from(item.offset.0));
-            writer.write(f64::from(item.offset.1));
-            writer.write(u8::from(item.clips));
-            if item.clips {
-                writer.write(f64::from(item.size.0));
-                writer.write(f64::from(item.size.1));
-            }
-            writer.write(match (item.visible, redrawn.contains(&item.id)) {
-                (false, _) => 0_u8,
-                (true, false) => 1,
-                (true, true) => 2,
-            });
-            writer.write(item.below);
-        }
+        let mut runs = ItemRuns::of(before.len());
+        let place = |item: &Item| before.iter().position(|old| old.id == item.id);
+        runs.replace([(first..before.len() - last, now[first..now.len() - last].iter().map(place))]);
+        let write = |item: &Item, bits: u8, writer: &mut BatchStreamWriter<'_>| {
+            let drawing = item.draws.then(|| self.drawing(item.id, item.size));
+            write_item(&ToldAs { item: *item, drawing }, bits, writer);
+        };
+        runs.write(&mut writer, |new, writer| now[new].iter().for_each(|item| write(item, WHOLE_ITEM, writer)));
         writer.write(1_u8);
         writer.write(positions.len() as u32);
         positions.iter().for_each(|position| writer.write(*position));
-        let updated: Vec<usize> = (0..now.len())
-            .filter(|index| !(first..now.len() - last).contains(index) && redrawn.contains(&now[*index].id))
-            .collect();
+        let changes = |(index, item): (usize, &Item)| {
+            let bits = item.changes(&before[place(item)?], redrawn.contains(&item.id));
+            (bits != 0).then_some((index, bits))
+        };
+        let updated: Vec<(usize, u8)> = now.iter().enumerate().filter_map(changes).collect();
         writer.write(updated.len() as u32);
-        for index in updated {
+        for (index, bits) in updated {
             writer.write(index as u32);
-            writer.write(DRAW_ITEM_REDRAWN);
+            writer.write(bits);
+            write(&now[index], bits, &mut writer);
         }
         self.items.deserialize(&self.visual, &mut BatchStreamReader::new(&mut data));
     }
@@ -255,7 +325,7 @@ fn what_is_between_two_moves_is_not_drawn_again() {
 #[test]
 fn what_an_item_moves_past_is_not_drawn_again() {
     let scene = Scene::new();
-    // Without fills: a clip that nothing is drawn with is known by what it cuts.
+    // Without fills: a clip that nothing is drawn with stays as well.
     let mut tiles: Vec<Tile> = wall().into_iter().map(|tile| Tile { fills: tile.id % 8 == 0, ..tile }).collect();
     let (mut before, positions) = list(&tiles);
     scene.send(&[], &before, &positions, 0, &[]);
@@ -326,6 +396,8 @@ fn every_pixel_that_changed_is_drawn_again() {
         scene.send(&[], &items, &positions, 0, &[]);
         // What the last frame showed, and what was drawn again since.
         let (mut shown, mut redrawn): (Vec<Tile>, Vec<u32>) = (tiles.clone(), Vec::new());
+        // The child visuals that came, left or moved among each other since: each is drawn again itself.
+        let mut other_children: Vec<LtrbRect> = Vec::new();
         // Tiles that left the list and may come back.
         let mut away: Vec<Tile> = Vec::new();
 
@@ -371,23 +443,13 @@ fn every_pixel_that_changed_is_drawn_again() {
                 }
             }
             let ((before, _), (now, positions)) = (list(&tiles), list(&new));
-            // An item with the place it had, but with other child visuals before it, is not in the batch.
-            let stays = |old: usize, now: usize| children_before(&tiles, old) == children_before(&new, now);
-            let same = before.iter().zip(&now).take_while(|(old, new)| old == new).count();
-            let same_end = before.iter().rev().zip(now.iter().rev()).take_while(|(old, new)| old == new).count();
-            let same_end = same_end.min(before.len().min(now.len()) - same);
-            if !(0..same).all(|index| stays(index, index))
-                || !(1..=same_end).all(|back| stays(before.len() - back, now.len() - back))
-            {
-                continue;
-            }
-
             let around = next(&mut seed, 4) * next(&mut seed, 3);
             let old_items = scene.items.items();
             scene.apply(&before, &now, &positions, around, &now_redrawn);
             let items = scene.items.items();
             kept += items.iter().filter(|item| old_items.iter().any(|old| Rc::ptr_eq(old, item))).count();
             redrawn.extend(now_redrawn);
+            other_children.extend(scene.settle(&tiles, &new));
             (tiles, away) = (new, left);
             // What the list has is what one that is read at once has.
             let fresh = Scene::new();
@@ -403,27 +465,14 @@ fn every_pixel_that_changed_is_drawn_again() {
                 continue;
             }
 
-            let mut rects = Vec::new();
-            scene.items.drain_dirty_rects(&mut |rect| rects.push(rect));
-            // What the items have to do with: a child visual that comes, goes or passes another one is not told here, but
-            // each item that it passes is.
-            let child_visuals = |tiles: &[Tile]| -> Vec<u32> {
-                tiles.iter().filter(|tile| tile.is_child_visual).map(|tile| tile.id).collect()
-            };
-            let (old_children, new_children) = (child_visuals(&shown), child_visuals(&tiles));
-            let with = |ids: &[u32], child: Option<u32>| -> Vec<u32> {
-                let is_child = |id: &u32| old_children.contains(id) || new_children.contains(id);
-                ids.iter().copied().filter(|id| !is_child(id) || Some(*id) == child).collect()
-            };
-            let (old_picture, new_picture, is_covered) = (picture(&shown), picture(&tiles), covered(&rects));
-            for (index, (old, new)) in old_picture.iter().zip(&new_picture).enumerate() {
-                let stayed = old.iter().filter(|id| old_children.contains(id) && new.contains(id)).copied();
-                let mut with_each = std::iter::once(None).chain(stayed.map(Some));
-                let is_other = with_each.any(|child| with(old, child) != with(new, child))
-                    || new.iter().any(|id| redrawn.contains(id));
+            let rects = scene.drain(&tiles);
+            let is_covered = covered(&[rects.as_slice(), &other_children].concat());
+            for (index, (old, new)) in picture(&shown).iter().zip(&picture(&tiles)).enumerate() {
+                let is_other = old != new || new.iter().any(|id| redrawn.contains(id));
                 assert!(!is_other || is_covered[index], "pixel {index}: {old:?} is {new:?}, not in {rects:?}");
                 drawn_again += usize::from(!is_other && is_covered[index]);
             }
+            other_children.clear();
             shown = tiles.clone();
             redrawn.clear();
         }
@@ -432,17 +481,133 @@ fn every_pixel_that_changed_is_drawn_again() {
     assert!(drawn_again != 0);
 }
 
-/// The fewest are taken for moved.
+/// An item and a child visual change places, and neither is another one: what both of them cover is drawn again, and nothing else.
+#[test]
+fn what_an_item_and_a_child_visual_that_change_places_cover_is_drawn_again() {
+    let tile = |id: u32, at, is_child_visual| Tile {
+        id,
+        at,
+        size: (10, 10),
+        clips: false,
+        fills: true,
+        visible: true,
+        parts: Vec::new(),
+        is_child_visual,
+    };
+    let (other, item, child) = (tile(1, (30, 30), false), tile(2, (4, 4), false), tile(3, (8, 6), true));
+    let both = LtrbRect::new(8.0, 6.0, 14.0, 14.0);
+    let orders = [
+        // The number of items before the child visual is another one, and the list is the same.
+        [vec![&other, &item, &child], vec![&other, &child, &item]],
+        [vec![&child, &item, &other], vec![&item, &child, &other]],
+        // As many items as before, one of them another one.
+        [vec![&other, &child, &item], vec![&item, &child]],
+    ];
+    for [before, now] in orders.map(|order| order.map(|tiles| tiles.into_iter().cloned().collect::<Vec<Tile>>())) {
+        let scene = Scene::new();
+        let ((items_before, positions_before), (items, positions)) = (list(&before), list(&now));
+        scene.apply(&[], &items_before, &positions_before, 0, &[]);
+        scene.settle(&[], &before);
+        scene.drain(&before);
+        scene.apply(&items_before, &items, &positions, 0, &[]);
+        assert!(scene.settle(&before, &now).is_empty());
+        let mut rects = scene.drain(&now);
+        // The one that is gone.
+        rects.retain(|rect| *rect != other.bounds());
+        assert_eq!(vec![both], rects, "{before:?} to {now:?}");
+        assert!(scene.drain(&now).is_empty());
+    }
+}
+
+/// A child visual that leaves gives those after it other numbers, and one of them that passes an item in the same batch is found all the same. A second
+/// batch before the frame gives them other numbers again.
+#[test]
+fn a_child_visual_that_passes_an_item_is_known_when_others_come_and_go() {
+    let tile = |id: u32, at: i32, is_child_visual| Tile {
+        id,
+        at: (at, 4),
+        size: (6, 6),
+        clips: false,
+        fills: true,
+        visible: true,
+        parts: Vec::new(),
+        is_child_visual,
+    };
+    let (first, second, third) = (tile(1, 0, true), tile(2, 20, true), tile(3, 40, true));
+    let (item, over) = (tile(4, 23, false), tile(5, 40, false));
+    let lists = [
+        vec![&first, &over, &item, &second, &third],
+        vec![&over, &second, &item, &third],
+        vec![&first, &over, &second, &item, &third],
+    ]
+    .map(|tiles| tiles.into_iter().cloned().collect::<Vec<Tile>>());
+    let scene = Scene::new();
+    let (mut before, mut before_items) = (Vec::new(), Vec::new());
+    for now in lists {
+        let (items, positions) = list(&now);
+        scene.apply(&before_items, &items, &positions, 0, &[]);
+        let drawn_again = scene.settle(&before, &now);
+        if before.is_empty() {
+            scene.drain(&now);
+        } else {
+            assert_eq!(vec![first.bounds()], drawn_again);
+        }
+        (before, before_items) = (now, items);
+    }
+    assert_eq!(vec![LtrbRect::new(23.0, 4.0, 26.0, 10.0)], scene.drain(&before));
+}
+
+/// An item that comes or goes before many child visuals gives each of them another place in the list, and none of them passes an item.
+#[test]
+fn a_child_visual_with_another_number_of_items_before_it_passes_none_of_those_that_stay() {
+    let mut tiles = wall();
+    (0..5).for_each(|at| tiles[at * 7 + 3].is_child_visual = true);
+    let scene = Scene::new();
+    let (mut before, positions) = list(&tiles);
+    scene.apply(&[], &before, &positions, 0, &[]);
+    scene.settle(&[], &tiles);
+    scene.drain(&tiles);
+    // The last of them is a child visual.
+    for from in [0, 20, 36, 9] {
+        let left = tiles.clone();
+        let gone = tiles.remove(from).bounds();
+        let (now, positions) = list(&tiles);
+        scene.apply(&before, &now, &positions, 0, &[]);
+        assert_eq!(usize::from(left[from].is_child_visual), scene.settle(&left, &tiles).len());
+        before = now;
+        for rect in scene.drain(&tiles) {
+            assert!(gone.contains_rect(rect), "{rect:?} is drawn again as {gone:?} is gone");
+        }
+    }
+}
+
+/// The runs with the fewest items are taken for moved.
 #[test]
 fn the_items_that_moved_are_the_fewest_there_can_be() {
-    const NEW: u32 = NEW_ITEM;
+    /// The runs of a list whose items come from the places `items`.
+    fn runs_of(items: &[Option<usize>]) -> Vec<ItemRun> {
+        let mut data = BatchStreamData::new();
+        let mut runs = ItemRuns::of(1000);
+        // With one before it and one after it that is not next to any of them.
+        runs.replace([(0..1000, [Some(999)].into_iter().chain(items.iter().copied()).chain([Some(998)]))]);
+        runs.write(&mut BatchStreamWriter::new(&mut data), |_, _| {});
+        let runs = read_runs(&mut BatchStreamReader::new(&mut data), |_| {}).1;
+        runs[1..runs.len() - 1].to_vec()
+    }
+    let row = |start: usize, count: usize| (start..start + count).map(Some);
+    let find_moved = |runs: &[ItemRun]| find_moved(runs.len(), |index| runs[index].kept().map(|kept| (kept.start, kept.len())));
+
     assert!(find_moved(&[]).is_empty());
-    assert!(find_moved(&[NEW, 0, 3, NEW, 4, 9]).is_empty());
-    assert_eq!(vec![true, false, false, false], find_moved(&[3, 0, 1, 2]));
-    assert_eq!(vec![false, false, false, true], find_moved(&[1, 2, 3, 0]));
-    let moved = |found: &[u32]| find_moved(found).iter().filter(|moved| **moved).count();
-    assert_eq!(1, moved(&[1, 0]));
-    assert_eq!(2, moved(&[1, 0, 2, 3, 5, 4]));
+    assert!(find_moved(&runs_of(&[None, Some(0), Some(3), None, Some(4), Some(9)])).is_empty());
+    // One item that goes to the start, or to the end, past a run of many.
+    let to_start: Vec<_> = row(500, 1).chain(row(3, 300)).collect();
+    assert_eq!(vec![true, false], find_moved(&runs_of(&to_start)));
+    let to_end: Vec<_> = row(3, 300).chain(row(1, 1)).collect();
+    assert_eq!(vec![false, true], find_moved(&runs_of(&to_end)));
+    // Two short ones together are more than one that is longer than each of them.
+    let two: Vec<_> = row(100, 3).chain(row(10, 2)).chain([None]).chain(row(20, 2)).collect();
+    assert_eq!(vec![true, false, true, false], find_moved(&runs_of(&two)));
+
     // Every order of six: as many as a search over every choice of those that stay finds.
     let mut order = [0, 1, 2, 3, 4, 5];
     fn each(order: &mut [u32; 6], from: usize, visit: &mut dyn FnMut(&[u32; 6])) {
@@ -455,15 +620,22 @@ fn the_items_that_moved_are_the_fewest_there_can_be() {
             order.swap(from, at);
         }
     }
-    each(&mut order, 0, &mut |order| {
-        let longest = (0..64_u32).filter(|stay| {
-            let row: Vec<u32> = (0..6).filter(|at| stay >> at & 1 != 0).map(|at| order[at]).collect();
-            row.windows(2).all(|two| two[0] < two[1])
+    // With one to three items in each.
+    for lengths in (0..3_usize.pow(6)).step_by(61) {
+        let length = |run: u32| 1 + lengths / 3_usize.pow(run) % 3;
+        each(&mut order, 0, &mut |order| {
+            let items: Vec<_> = order.iter().flat_map(|run| row(*run as usize * 10, length(*run))).collect();
+            let runs = runs_of(&items);
+            assert_eq!(6, runs.len());
+            let most = (0..64_u32).filter_map(|stay| {
+                let stay: Vec<u32> = (0..6).filter(|at| stay >> at & 1 != 0).map(|at| order[at]).collect();
+                let rises = stay.windows(2).all(|two| two[0] < two[1]);
+                rises.then(|| stay.iter().map(|run| length(*run)).sum::<usize>())
+            });
+            let moved = find_moved(&runs);
+            let stay: Vec<usize> = (0..6).filter(|at| !moved.get(*at).unwrap_or(&false)).collect();
+            assert!(stay.windows(2).all(|two| order[two[0]] < order[two[1]]));
+            assert_eq!(most.max(), Some(stay.iter().map(|at| runs[*at].len()).sum()), "{order:?} of {lengths}");
         });
-        let longest = longest.map(u32::count_ones).max().unwrap() as usize;
-        assert_eq!(6 - longest, moved(order), "{order:?}");
-        let moved = find_moved(order);
-        let row: Vec<u32> = (0..6).filter(|at| !moved.get(*at).unwrap_or(&false)).map(|at| order[at]).collect();
-        assert!(row.windows(2).all(|two| two[0] < two[1]));
-    });
+    }
 }

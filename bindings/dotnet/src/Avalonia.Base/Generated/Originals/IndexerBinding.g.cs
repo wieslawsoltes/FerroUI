@@ -2,8 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using Avalonia.Data.Core;
-using Avalonia.Diagnostics;
 
 namespace Avalonia.Data
 {
