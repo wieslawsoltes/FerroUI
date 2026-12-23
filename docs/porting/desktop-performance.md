@@ -601,16 +601,28 @@ is over its tolerance is measured again, alternately and only its scenes and cla
 side has 5 rounds of it (`CONFIRM_ROUNDS`; `--max-rounds`, default 9, is the end in any case), and
 fails when the rounds of the two sides lie apart: the lower quartile of the candidate above the
 upper quartile of the base. One round in which the system took memory back, or drew three frames
-more, then neither fails the gate nor hides a loss. A time that decides (below) is measured again
-as long as its change is smaller than the spread of its rounds.
+more, then neither fails the gate nor hides a loss.
 
-Counts decide, and times do not. The gate judges the instructions of each thread and of each part
-of a start, the frames that were drawn, and the memory. Where the instructions are counted, a time
-over its tolerance is printed as `slower (time alone)` and fails nothing: main against main has
-five to twenty such lines in every run, and lines that failed a gate on their time alone were equal in
-six runs after it. A time decides only where nothing else is measured: the window and the browser
-suite, the C ABI, and a system that does not count instructions. What no count sees (the memory
-caches, a contended lock, the GPU) shows as a remark, and is worth a look when it repeats.
+Counts decide first: the instructions of each thread and of each part of a start, the frames that
+were drawn, and the memory. What no count sees is a loss all the same: work of the GPU, a lock that
+another thread holds, a memory cache that misses, a thread that waits. Only the time shows it, so a
+time of a scene is judged as a count is, and against its own scatter besides. With the instructions
+of the base it fails the gate as `REGRESSED (time)` when four things hold: it is over its tolerance
+and more than 10 % over the base (`TIME_TOLERANCE`), each side has its 5 rounds, those rounds lie
+apart, and the medians lie further apart than the scatter of the scene, which is the widest two
+rounds of one and the same program in that very run. The tail percentiles, the worst window, the
+drift ratio and the spike rate are judged the same way. What does not pass all four is printed as
+`slower (time alone)` and fails nothing. The scatter is taken from the run and not from a table
+because it is that of the machine at that hour: the rounds of one build lie 4 to 9 % apart on a
+quiet machine (the median of the scenes) and 12 to 37 % on a busy one. A wait of 15 % of a frame of
+`gauntlet/16` is therefore found on a quiet machine and is a remark on a busy one, and one round
+that took twice its time hides a smaller loss in the four others: a remark that comes back is
+worth a run on a quiet machine. The times alone of stored rounds of main, dealt to two sides in turns a thousand
+times, had about ten remarks a gate; 13 % of the gates failed a time where only four different rounds a side
+were at hand, and 4 in a thousand among the five scenes with five and more.
+Where nothing is counted (the window and the browser suite, the C ABI, a system that does not count
+instructions) a time decides by its median, and is measured again as long as its change is smaller
+than the spread of its rounds.
 
 Two things end a run sooner than its rounds. A micro-benchmark that takes more instructions, or a
 scaling pair over its limit, in the first round and in those that confirm it takes them in every
@@ -665,7 +677,7 @@ What it measures:
   sequential `timeline_ms` of `[bucket_mean_ms, bucket_max_ms]`). Because averages alone miss
   periodic cache/atlas flushes and progressive over-time drops (such as `patchwork/17`),
   `scripts/perf/gate.py` shows the tail percentiles, the worst rolling window, the drift ratio and
-  the spike rate beside the mean (remarks, as all times of a scene that is counted), prints shared-scale terminal sparklines, embeds Mermaid
+  the spike rate beside the mean (each confirmed as every time of a scene that is counted), prints shared-scale terminal sparklines, embeds Mermaid
   `xychart-beta` over-time graphs in `--markdown`, and writes a standalone multi-panel SVG when
   `--graph <path.svg>` is passed. Set `GATE_SAMPLES_JSON=<path>` to dump raw per-frame
   wall/UI/render timings when pinpointing the exact frame index of a spike. Alone:
@@ -831,7 +843,8 @@ more than 5 %. The verdicts of a benchmark with the count:
   (`styling_subsystem::SelectorMatch.none`, measured by the gate at +10.7 % for a change that
   touched no styling code, retired 0.95 % fewer instructions).
 
-The first two fail the gate, the third is a remark. A benchmark that took less time with the
+The first two fail the gate, the third is a remark. A frame scene has a fourth, `REGRESSED (time)`,
+which fails it: the instructions are the same and five rounds confirm the time. A benchmark that took less time with the
 instructions of the base is `faster (time alone)`: a quieter round, or memory and code that lie better, and not
 less work.
 
@@ -865,7 +878,7 @@ disk. A scene of the start prints the instructions of its build, of the taking o
 of its show and of its first frame, and their sum (`build_instructions`,
 `content_instructions`, `show_instructions`, `first_frame_instructions`,
 `startup_instructions`, of every thread of the process); a frame scene prints those of its
-build and its show. Each is a metric of its own, and the times beside them are remarks: the
+build and its show. Each is a metric of its own, beside the times: the
 content has no time of its own, and in the sum of a start of nine billion instructions it took
 twice as many (213 and 384 million) without a line that said so. Three starts of one build: `startup/tiles` 20.735, 20.740 and 20.754 billion
 instructions from the build to the first frame (0.09 %) with 1,655 to 1,790 ms (8 %);
@@ -896,9 +909,10 @@ the measurement resolves nothing (0.05 ms a frame, 2 ns an operation):
 | Instructions of a frame on the UI thread and on the render thread | 1 % whatever `--tolerance` is | a build counted twice differs by up to 0.6 % on the render thread and by up to 2,449 instructions on the UI thread, whose frames take a hundred thousand in the small scenes (floor 3,000) |
 | Instructions of a frame, all threads | 2 % whatever `--tolerance` is | the same with the workers |
 | The pointer alone | 10 % whatever `--tolerance` is | the difference of two counts has the noise of both (floor 5,000, and 1 % of the scene) |
-| Instructions of a part of a start | 3 % whatever `--tolerance` is | counted once a run; two runs differ by up to 1.3 % (floor 50,000) |
+| Instructions of a part of a start | 3 % whatever `--tolerance` is | counted once a run; two runs differ by up to 1.3 %, a few by more, so it has to rise by more than its scatter as well (floor 50,000) |
 | Frames drawn, or left out | 1 % | one frame more or less is no change (floor 1.5 frames) |
-| Memory after the frames of a scene (`frames_mb`) | 2 | two runs differ by up to 1.7 % (floor 2 MB) |
+| Memory after the frames of a scene (`frames_mb`) | 2 % whatever `--tolerance` is | the rounds of a build differ by 0.2 to 0.4 % (the median of the scenes); a few scenes have two sizes, so it has to rise by more than its scatter as well (floor 2 MB) |
+| A time of a scene with the instructions of the base | 10 %, or the factor of the time where that is more | the scatter of the scene in the same run decides beside it |
 | Growth of the memory in those frames, and in the second half of them | 6; 12 | what the system takes back and gives again moves it; what is kept of every frame doubles it (floors 2 and 1.5 MB) |
 | UI thread and wall time of a frame | 1 | hundreds of frames of a deterministic CPU workload |
 | Render thread time of a frame | 1.5 | it runs beside the UI thread and moves with core placement and glyph cache state |
