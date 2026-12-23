@@ -639,7 +639,9 @@ fn run(kind: Kind, seed: u64, changes: &[Change]) -> Result<(), String> {
 fn history(kind: Kind, random: &mut Random, frames: usize) -> Vec<Change> {
     let mut changes = Vec::new();
     for _ in 0..frames {
-        for _ in 0..1 + random.below(4) {
+        // Mostly a few changes, and now and then so many that most of what a visual shows is another one.
+        let count = if random.below(8) == 0 { 10 + random.below(30) } else { 1 + random.below(4) };
+        for _ in 0..count {
             let (a, b, c, d) = (random.number(), random.number(), random.number(), random.number());
             changes.push(match random.below(32) {
                 0..=2 => Change::Place(a, random.small(), random.small()),

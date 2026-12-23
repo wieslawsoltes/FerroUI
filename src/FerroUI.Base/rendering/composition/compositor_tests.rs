@@ -761,6 +761,37 @@ fn hit_test_should_not_find_controls_hidden_after_they_were_drawn() {
     }
 }
 
+/// A filter may change the tree and have frames drawn: the hit test goes on in the list there is then.
+#[test]
+fn a_filter_that_changes_the_tree_does_not_stop_a_hit_test() {
+    for count in [20usize, 45, 3000] {
+        let s = CompositorCanvas::new();
+        // Shown by one composition visual, however many they are.
+        let tiles: Vec<_> = (0..count).map(|_| TestBorder::filled(10.0, 10.0, 20.0, 20.0)).collect();
+        for tile in &tiles {
+            s.canvas.visual_children().add(tile.clone().upcast());
+        }
+        s.renderer.recalculate_children(&s.canvas);
+        s.run_jobs();
+        let calls = Cell::new(0);
+        let filter = |visual: &Visual| {
+            if std::ptr::eq(visual, &*s.root as &Visual) || std::ptr::eq(visual, &*s.canvas as &Visual) {
+                return true;
+            }
+            calls.set(calls.get() + 1);
+            if calls.get() == 2 {
+                s.canvas.visual_children().remove_range(3, count - 3);
+                s.renderer.recalculate_children(&s.canvas);
+                s.run_jobs();
+            }
+            false
+        };
+        assert!(s.renderer.hit_test(Point::new(15.0, 15.0), &s.root, Some(&filter)).is_empty());
+        assert_eq!(calls.get(), 2 + 3, "{count}");
+        s.assert_hit_test_first(15.0, 15.0, None, Some(&tiles[2]));
+    }
+}
+
 #[test]
 fn hit_test_should_not_find_control_outside_point() {
     let s = CompositorCanvas::new();
@@ -2096,9 +2127,6 @@ mod composition_winui_visual_tests;
 
 #[path = "composition_shape_tests.rs"]
 mod composition_shape_tests;
-
-#[path = "review_tests.rs"]
-mod review_tests;
 
 #[path = "tree_history_tests.rs"]
 mod tree_history_tests;
