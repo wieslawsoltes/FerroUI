@@ -383,6 +383,7 @@ mod tests {
             assets_of_dotnet_are_read();
             managed_raw::tests::the_input_of_a_platform_of_dotnet_takes_the_way_of_the_window();
             managed_hits::tests::a_window_has_the_tester_it_was_given();
+            managed_resources::tests::an_application_begins_with_tool_tips_of_its_own();
         }
     }
 
