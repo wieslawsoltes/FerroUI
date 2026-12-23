@@ -9698,3 +9698,16 @@ back that did not help or is no longer needed.
 This lowers the time of a frame, not its instructions: the shapes across the row where two bands meet are drawn by both, one line of 200 tiles in `moves`.
 `the_rows_a_late_frame_changes_are_drawn_by_more_than_one_band` counts what each band draws: 4,000 tiles in one band before, 2,000 and 2,200 in two after.
 `the_rows_of_late_frames_are_drawn_in_bands_of_their_own_and_show_the_same` compares the bytes on Metal.
+
+**The window is filled with the layer.** The layer was drawn onto the window as an image that replaces its pixels. Graphite begins a render pass without the
+pixels of its target only for a paint that floods it; an image is a rectangle to it, whatever it covers. A tile-based GPU therefore read the whole window
+into its tiles in every frame, 16.8 MB at 2,560 by 1,640 pixels, before each of these pixels was replaced. The layer is the shader of a paint that fills
+the canvas now (`PipelinedLayerSurface::blit_replacing`): the same step with the same shading. `a_target_the_layer_replaces_is_not_read` counts the passes on
+Metal and what each loads (`metal/tests/device_work.rs`), and `a_replaced_window_shows_the_layer_to_the_byte` compares the window with a clear and a blit.
+
+**An image that replaces another takes its texture and upload buffer.** When an uploaded image was freed, the next four flushes freed every resource that was
+not in use at that moment. A video, an animated bitmap or a list whose pictures scroll frees an image in every frame, so every frame made the texture, the
+upload buffer and all else again that the frame before had. While images are uploaded, what a freed image leaves stays for 250 ms now; when none was
+uploaded for four flushes everything is freed at once, as before. The budget of the caches holds all the time:
+`pictures_of_changing_size_stay_under_the_budget_of_the_caches` holds them against it with 200 pictures of changing size, and
+`an_image_that_replaces_another_takes_the_texture_and_the_buffer_it_had` counts what is made on Metal.
