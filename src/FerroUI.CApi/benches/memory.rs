@@ -139,7 +139,7 @@ fn elements(scene: &Scene, report: &mut Report, kind: &str) {
 /// Rows a list or a table makes for its items.
 fn rows(scene: &Scene, report: &mut Report, kind: &str) {
     let rows = Rows::new(kind);
-    scene.host.set_child(&rows.control());
+    scene.host.set_child(rows.control());
     scene.lay_out();
     rows.show(Some(scene::items(kind, 20)));
     scene.settle();

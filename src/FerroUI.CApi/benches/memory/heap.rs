@@ -91,7 +91,7 @@ fn frames() -> [usize; DEPTH] {
     // SAFETY: reads the frame pointer register and nothing else.
     unsafe { std::arch::asm!("mov {}, x29", out(reg) record, options(nomem, nostack, preserves_flags)) };
     for frame in &mut frames {
-        if record.is_null() || record as usize % std::mem::align_of::<usize>() != 0 {
+        if record.is_null() || !(record as usize).is_multiple_of(std::mem::align_of::<usize>()) {
             break;
         }
         // SAFETY: every function of this platform that calls another one has a frame record, and their chain ends in a
