@@ -24,7 +24,9 @@ const HELD: u8 = 1 << 1;
 const WAITS: u8 = 1 << 2;
 
 /// The .NET object of an object, and what the two sides tell each other of it. .NET has the same struct (`FerroRecord`).
-#[repr(C, align(64))]
+/// On 64-bit systems it is a line of the memory of the processor.
+#[repr(C)]
+#[cfg_attr(target_pointer_width = "64", repr(align(64)))]
 pub struct Record {
     pub object: Cell<*const FerroObject>,
     /// The weak `GCHandle` of the object of .NET.
@@ -55,6 +57,9 @@ pub struct Record {
     pub heard: AtomicU64,
 }
 
+// .NET steps from one record to the next by the size of its fields.
+const _: () = assert!(size_of::<Record>() == offset_of!(Record, heard) + size_of::<u64>());
+#[cfg(target_pointer_width = "64")]
 const _: () = {
     assert!(size_of::<Record>() == 64 && offset_of!(Record, object) == 0 && offset_of!(Record, data) == 8);
     assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28 && offset_of!(Record, watch_high) == 36 && offset_of!(Record, marks) == 48 && offset_of!(Record, has_left) == 49 && offset_of!(Record, class) == 50 && offset_of!(Record, heard_high) == 52 && offset_of!(Record, heard) == 56);

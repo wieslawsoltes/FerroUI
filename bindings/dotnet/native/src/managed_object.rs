@@ -58,7 +58,7 @@ pub enum Beside {
 pub struct ManagedObject(Option<NonNull<Place>>);
 
 // In a slot: a pointer, null for none.
-const _: () = assert!(size_of::<ManagedObject>() == 8 && offset_of!(Place, form) == 0 && offset_of!(Place, count) == 16 && offset_of!(Place, extras) == 20 && offset_of!(Place, beside) == 24);
+const _: () = assert!(size_of::<ManagedObject>() == size_of::<usize>() && offset_of!(Place, form) == 0 && offset_of!(Place, count) == 16 && offset_of!(Place, extras) == 20 && offset_of!(Place, beside) == 24);
 
 ferroui_base::styled_value!(ManagedObject);
 

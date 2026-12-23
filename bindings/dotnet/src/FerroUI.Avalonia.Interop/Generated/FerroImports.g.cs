@@ -920,7 +920,7 @@ public unsafe partial struct Answers
 }
 
 /// <summary>The .NET object of an object, and what the two sides tell each other of it. .NET has the same
-/// struct (<c>FerroRecord</c>).</summary>
+/// struct (<c>FerroRecord</c>). On 64-bit systems it is a line of the memory of the processor.</summary>
 public unsafe partial struct FerroRecord
 {
     public void* Object;

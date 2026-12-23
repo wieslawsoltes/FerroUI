@@ -26,6 +26,10 @@ const CAPACITY: usize = 1020;
 /// The UTF-16 units of the texts that wait at most: a place in them and a length have 16 bits each.
 const TEXTS: usize = 0xffff;
 
+/// The records of a list, which begin at the same place where a pointer has 32 bits (`RECORDS` in `shared.rs`).
+#[repr(C, align(8))]
+struct Noted([Cell<*const Record>; CAPACITY]);
+
 /// The records of the objects with an effect that is not taken yet: .NET adds one behind the last.
 #[repr(C)]
 pub struct Changes {
@@ -39,7 +43,7 @@ pub struct Changes {
     pub text_time: Cell<u32>,
     /// 1 while a job that takes the list waits for its turn: .NET asks for none then ([`ferro_avalonia_changes_wait`]).
     pub is_awaited: Cell<u32>,
-    records: [Cell<*const Record>; CAPACITY],
+    records: Noted,
     /// Objects whose record went with something that is not given yet. .NET does not know of them.
     left: RefCell<Vec<(Ref<FerroObject>, u32)>>,
 }
@@ -67,7 +71,7 @@ pub extern "C" fn ferro_avalonia_changes() -> *const Changes {
                 text_room: TEXTS as u32,
                 text_time: Cell::new(0),
                 is_awaited: Cell::new(0),
-                records: [const { Cell::new(std::ptr::null()) }; CAPACITY],
+                records: Noted([const { Cell::new(std::ptr::null()) }; CAPACITY]),
                 left: RefCell::default(),
             }))
         });
@@ -320,7 +324,7 @@ pub(crate) fn take() {
         let Some(place) = changes.count.get().checked_sub(1) else { break };
         changes.count.set(place);
         // SAFETY: a record lives as long as the process, and .NET writes no other address.
-        let record = unsafe { &*changes.records[place as usize % CAPACITY].get() };
+        let record = unsafe { &*changes.records.0[place as usize % CAPACITY].get() };
         let noted = record.dirty.replace(0);
         if noted != 0 {
             if let Some(object) = record.object() {
