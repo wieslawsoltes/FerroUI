@@ -1185,7 +1185,12 @@ impl ValueStore {
                     Some(existing) => {
                         if priority <= existing.base_priority() {
                             if self.changes_in_place(&existing, property, entry, priority) {
+                                // One that the next look replaces is that still: this was none.
+                                let is_replaced = existing.changes_by_a_look();
                                 existing.set_and_raise(owner, entry, priority);
+                                if is_replaced {
+                                    existing.came_without_a_look();
+                                }
                             } else {
                                 self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
                             }

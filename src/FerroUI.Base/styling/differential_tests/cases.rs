@@ -199,11 +199,10 @@ fn a_missing_resource_of_a_template_waits_under_a_stronger_rule() {
 #[test]
 fn a_rule_that_comes_before_a_missing_resource_of_a_template_is_told_once() {
     in_each_engine(|of| {
-        of.style(None, &[(other(), 11)]);
         of.part.classes().add("one");
         of.attach();
         of.follows(plain(), "first");
-        of.is(plain(), 3, Unset, &["DiffOther 4 to 11 Style"]);
+        of.is(plain(), 3, Unset, &[]);
         of.style(Some("one"), &[(plain(), 10)]);
         of.part.apply_styling();
         of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
@@ -472,6 +471,27 @@ fn the_trace_of_a_value_says_whether_a_rule_under_a_local_value_is_on() {
         assert_eq!(state(), "Overridden");
         of.part.classes().remove("one");
         assert_eq!(state(), "Inactive");
+    });
+}
+
+/// A value of a weaker entry that took over from one set by code gives way at the next look, also where its resource changed since.
+#[test]
+fn a_value_that_the_next_look_replaces_is_replaced_after_its_resource_changed() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13)]);
+        of.follows(plain(), "first");
+        give(&of.part, plain(), 300, false);
+        of.attach();
+        of.is(plain(), 300, Template, &["DiffPlain 3 to 300 Template"]);
+        of.part.set_current_value(plain(), 60);
+        resource(&resources, "first", 1001);
+        resource(&resources, "first", 1002);
+        of.is(plain(), 1002, Template, &["DiffPlain 300 to 60 Template", "DiffPlain 60 to 1001 Template", "DiffPlain 1001 to 1002 Template"]);
+        of.part.classes().add("one");
+        let told = ["DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 1002 to 300 Template"];
+        of.is(plain(), 300, Template, &told);
     });
 }
 
