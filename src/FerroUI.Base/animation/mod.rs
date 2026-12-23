@@ -59,6 +59,7 @@ pub use animator_key_frame::{AnimatorFactory, AnimatorKeyFrame};
 pub use animator_transition_observable::AnimatorTransitionObservable;
 pub use clock::Clock;
 pub use clock_base::ClockBase;
+pub(crate) use clock_base::ClockTime;
 pub use composite_page_transition::CompositePageTransition;
 pub use cross_fade::CrossFade;
 pub use cue::Cue;

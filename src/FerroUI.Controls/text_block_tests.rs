@@ -2137,3 +2137,39 @@ fn shape_stroke_color_change_skips_measure_but_presence_change_invalidates_measu
     rect.set_stroke(None);
     assert!(!rect.is_measure_valid(), "Some -> None stroke change must invalidate measure");
 }
+
+#[test]
+fn the_runs_of_inlines_do_not_depend_on_the_order_they_are_asked_in() {
+    use crate::text_block::InlinesTextSource;
+    use ferroui_base::media::text_formatting::{
+        GenericTextRunProperties, ITextSource, TextCharacters, TextRun, TextRunProperties,
+    };
+    use ferroui_base::media::Typeface;
+    use ferroui_base::utilities::{ReadOnlyMemory, ValueSpan};
+
+    let _scope = test_scope();
+    let style = |size: f64| -> Rc<dyn TextRunProperties> {
+        Rc::new(GenericTextRunProperties::with_font_size(Typeface::default(), size))
+    };
+    let characters = |text: &str, size: f64| -> Rc<dyn TextRun> {
+        Rc::new(TextCharacters::new(ReadOnlyMemory::<u16>::from_str(text), style(size)))
+    };
+    let runs = Rc::new(vec![characters("one two", 12.0), characters("", 12.0), characters("three\nfour", 14.0)]);
+    let overrides: Rc<[ValueSpan<Rc<dyn TextRunProperties>>]> =
+        Rc::from([ValueSpan::new(2, 3, style(20.0)), ValueSpan::new(9, 4, style(30.0))]);
+    let length = 17;
+    let of = |source: &InlinesTextSource, at: i32| {
+        source.get_text_run(at).map(|run| {
+            (run.length(), run.text().to_string_lossy(), run.properties().map(|run| run.font_rendering_em_size()))
+        })
+    };
+    let source = || InlinesTextSource::new(runs.clone(), Some(overrides.clone()));
+    let forward = source();
+    let backward = source();
+    let last = (0..=length).rev().map(|at| of(&backward, at)).collect::<Vec<_>>();
+    for at in 0..=length {
+        let alone = of(&source(), at);
+        assert_eq!(of(&forward, at), alone, "{at}");
+        assert_eq!(last[(length - at) as usize], alone, "{at}");
+    }
+}

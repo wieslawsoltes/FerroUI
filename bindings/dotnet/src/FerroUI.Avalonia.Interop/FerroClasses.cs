@@ -101,9 +101,10 @@ public static unsafe class FerroClasses
             fixed (FerroMade* first = _ready)
             {
                 made = FerroImports.Make((void*)type, count, first);
-                for (int i = 0; i < made; i++)
-                    if (first[i].Record->Data == null) first[i].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
-                FerroElements.Add(first, made);
+                // The first ones have a weak handle, and FerroUI knows of them.
+                int known = made;
+                while (known > 0 && first[known - 1].Record->Data == null) first[--known].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
+                if (known < made) FerroImports.ElementsMade(first + known, made - known);
             }
             if (made != count) Array.Resize(ref _ready, Math.Max(made, 0));
             if (made < 0) FerroNative.Check(made);

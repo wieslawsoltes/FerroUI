@@ -66,6 +66,14 @@ fn common_suffix(a: &[u16], b: &[u16], limit: usize) -> usize {
     limit - left + a[..left].iter().rev().zip(b[..left].iter().rev()).take_while(|(x, y)| x == y).count()
 }
 
+/// The lengths of the common start and of the common end of `old`, a text before an edit, and
+/// `new`, the text after it. What is between them in each is the changed range.
+pub(super) fn common_ends(old: &[u16], new: &[u16]) -> (usize, usize) {
+    let prefix = common_prefix(old, new);
+    let suffix = common_suffix(&old[prefix..], &new[prefix..], old.len().min(new.len()) - prefix);
+    (prefix, suffix)
+}
+
 /// `new_text` shaped with `options`, from `old`, the shaping of the text before an edit with the
 /// same options: the glyphs a shaping of the whole of `new_text` gives, with their concatenation
 /// flags. `None` when the edit cannot keep glyphs of `old`: a right-to-left shaping, a text that is
@@ -91,9 +99,7 @@ pub(crate) fn shape_edited(
     }
 
     // The changed range: old [prefix, old_length - suffix), new [prefix, new_length - suffix).
-    let common = old_length.min(new_length);
-    let prefix = common_prefix(a, b);
-    let suffix = common_suffix(&a[prefix..], &b[prefix..], common - prefix);
+    let (prefix, suffix) = common_ends(a, b);
     let shift = new_length as isize - old_length as isize;
     let cluster = |glyph: usize| old_glyphs[glyph].glyph_cluster as usize;
 

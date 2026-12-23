@@ -7,8 +7,8 @@ use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl, LayoutableImplExt, VerticalAlignment};
 use ferroui_base::media::text_formatting::{
-    FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, TextCharacters,
-    TextEndOfParagraph, TextLayout, TextLineImpl, TextParagraphProperties, TextRun, TextRunCache,
+    GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, LastStyleRun, SourceText,
+    TextCharacters, TextEndOfParagraph, TextLayout, TextLineImpl, TextParagraphProperties, TextRun, TextRunCache,
     TextRunProperties,
 };
 use ferroui_base::media::{
@@ -572,7 +572,7 @@ impl TextBlockImpl for TextBlock {
                 max_size.width
             };
 
-            return TextLayout::shared_plain(
+            let text_layout = TextLayout::shared_plain(
                 text,
                 || Rc::new(SimpleTextSource::new(this.utf16_text(text), default_properties)),
                 &paragraph_properties,
@@ -580,8 +580,13 @@ impl TextBlockImpl for TextBlock {
                 cache_max_width,
                 max_size.height,
                 this.max_lines(),
-                text_run_cache,
+                text_run_cache.clone(),
             );
+            if let Some(text_run_cache) = text_run_cache.filter(|_| text_layout.is_shared()) {
+                // A long text before this one leaves nothing behind with a layout that was there.
+                text_run_cache.release_retired();
+            }
+            return text_layout;
         }
 
         let text_run_cache = this.text_run_cache();
@@ -1840,36 +1845,50 @@ impl TextBlock {
             return false;
         };
 
-        let created_for = self.constraint.get();
-
-        // Whether the lines of the layout are the ones a layout created for the width of
-        // `constraint` would have (FerroUI deviation, desktop-performance.md, section 9.7):
-        // - a left-aligned layout that neither wraps nor trims has the same lines at any width;
-        // - every layout has its own lines at the width it was created for;
-        // - a left-aligned layout whose lines all fit the new width has the same lines when the
-        //   new width is not larger (wrapping and trimming are greedy: each line already ends at
-        //   the furthest point that fits the larger width, and that point still fits) or when it
-        //   was created without a width (no line was wrapped or trimmed for width).
         let left = self.layout_text_alignment.get() == TextAlignment::Left;
-        let width_independent = left
+        let whole_lines = left
             && self.text_wrapping() == TextWrapping::NoWrap
             && Rc::ptr_eq(&self.text_trimming(), &<dyn TextTrimming>::none());
-        // - a left-aligned layout has the same lines at any width inside its width hold (section
-        //   9.12): every line still fits, and no line can take the next line's first word.
-        let same_lines = width_independent
+        // Inlines without a control among them are laid out as a text is (section 9.27).
+        !self.has_embedded_controls()
+            && Self::holds_layout_for(&text_layout, self.constraint.get(), constraint, left, whole_lines, || {
+                self.is_unwrapped_and_untrimmed(&text_layout)
+            })
+    }
+
+    /// Whether `text_layout`, created for the constraint `created_for`, is the one a layout
+    /// created for `constraint` would be. `left`: its lines start at the left edge;
+    /// `whole_lines`: they do and are the whole paragraphs, neither wrapped nor trimmed at any
+    /// width; `untrimmed` tells whether they are at the width it was created for.
+    ///
+    /// The lines are the ones of a layout created for the new width in these cases (FerroUI
+    /// deviation, desktop-performance.md, section 9.7):
+    /// - a left-aligned layout that neither wraps nor trims has the same lines at any width;
+    /// - every layout has its own lines at the width it was created for;
+    /// - a left-aligned layout whose lines all fit the new width has the same lines when the
+    ///   new width is not larger (wrapping and trimming are greedy: each line already ends at
+    ///   the furthest point that fits the larger width, and that point still fits) or when it
+    ///   was created without a width (no line was wrapped or trimmed for width);
+    /// - a left-aligned layout has the same lines at any width inside its width hold (section
+    ///   9.12): every line still fits, and no line can take the next line's first word;
+    /// - a left-aligned layout that does not wrap and has no trimmed line has the same lines at
+    ///   any width they fit (section 9.27).
+    pub(crate) fn holds_layout_for(
+        text_layout: &TextLayout,
+        created_for: Size,
+        constraint: Size,
+        left: bool,
+        whole_lines: bool,
+        untrimmed: impl FnOnce() -> bool,
+    ) -> bool {
+        let same_lines = whole_lines
             || constraint.width == created_for.width
             || (left
                 && text_layout.width_including_trailing_whitespace() <= constraint.width
                 && (constraint.width <= created_for.width || created_for.width == f64::INFINITY))
             || (left && text_layout.holds_width(constraint.width))
-            // - a left-aligned layout that does not wrap and has no trimmed line has the same
-            //   lines at any width they fit (section 9.27).
-            || (left
-                && text_layout.width_including_trailing_whitespace() <= constraint.width
-                && self.is_unwrapped_and_untrimmed(&text_layout));
-        // Inlines without a control among them are laid out as a text is (section 9.27).
-        if self.has_embedded_controls()
-            || !same_lines
+            || (left && text_layout.width_including_trailing_whitespace() <= constraint.width && untrimmed());
+        if !same_lines
             || created_for.width.is_nan()
             || created_for.height.is_nan()
             || MathUtilities::is_zero(created_for.width)
@@ -2066,6 +2085,15 @@ impl ITextSource for SimpleTextSource {
 
         Some(Rc::new(TextCharacters::new(run_text, self.default_properties.clone())))
     }
+
+    fn source_text(&self) -> Option<SourceText> {
+        Some(SourceText {
+            text: self.text.clone(),
+            default_properties: self.default_properties.clone(),
+            overrides: None,
+            ends_paragraph: true,
+        })
+    }
 }
 
 /// A text source of the text runs of inlines, with optional run property
@@ -2074,6 +2102,10 @@ impl ITextSource for SimpleTextSource {
 pub struct InlinesTextSource {
     text_runs: Rc<Vec<Rc<dyn TextRun>>>,
     text_modifier: Option<Rc<[ValueSpan<Rc<dyn TextRunProperties>>]>>,
+    /// The run that was asked for last and the position it starts at: a formatter that asks for
+    /// the runs from the start of the text to its end goes over them once.
+    last_run: Cell<(usize, i32)>,
+    last_style_run: LastStyleRun,
 }
 
 impl InlinesTextSource {
@@ -2081,7 +2113,7 @@ impl InlinesTextSource {
         text_runs: Rc<Vec<Rc<dyn TextRun>>>,
         text_modifier: Option<Rc<[ValueSpan<Rc<dyn TextRunProperties>>]>>,
     ) -> Self {
-        Self { text_runs, text_modifier }
+        Self { text_runs, text_modifier, last_run: Cell::default(), last_style_run: LastStyleRun::default() }
     }
 
     /// Rebinds page-local objects while retaining the logical formatting spans.
@@ -2097,9 +2129,12 @@ impl InlinesTextSource {
 
 impl ITextSource for InlinesTextSource {
     fn get_text_run(&self, text_source_index: i32) -> Option<Rc<dyn TextRun>> {
-        let mut current_position = 0;
+        let (mut first_run, mut current_position) = self.last_run.get();
+        if text_source_index < current_position {
+            (first_run, current_position) = (0, 0);
+        }
 
-        for text_run in self.text_runs.iter() {
+        for (index, text_run) in self.text_runs.iter().enumerate().skip(first_run) {
             if text_run.length() == 0 {
                 continue;
             }
@@ -2110,12 +2145,14 @@ impl ITextSource for InlinesTextSource {
                 continue;
             }
 
+            self.last_run.set((index, current_position));
+
             if let Some(text_characters) = text_run.downcast_ref::<TextCharacters>() {
                 let skip = (text_source_index - current_position).max(0) as usize;
 
                 let text = text_run.text().slice_from(skip);
 
-                let text_style_run = FormattedTextSource::create_text_style_run(
+                let text_style_run = self.last_style_run.next(
                     text.span(),
                     text_source_index,
                     text_characters.run_properties(),

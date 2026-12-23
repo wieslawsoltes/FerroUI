@@ -607,7 +607,7 @@ def csharp_asks(table: dict, name: str) -> list:
 
 
 # The numbers the room of a call has (`ROOM` in `managed_input.rs`).
-ROOM = 9
+ROOM = 13
 
 # The values a member takes (`given`) and answers with (`answers`) that lie in the room of its call, each at a number of its own: the type in Rust, the
 # type in .NET, how many numbers it has, and how .NET reads and writes it at `{0}` where that is no plain value of the type (`Laid` in `managed_input.rs`).

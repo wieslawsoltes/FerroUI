@@ -29,6 +29,9 @@ pub(crate) const FLAG_MEASURING: u8 = 1 << 3;
 pub(crate) const FLAG_ARRANGE_MOVED_ONLY: u8 = 1 << 4;
 pub(crate) const FLAG_ATTACHING: u8 = 1 << 5;
 pub(crate) const FLAG_HAS_VIEWPORT_LISTENER: u8 = 1 << 6;
+/// In the byte of an element, which has nothing of the listeners: it is on the way to the root the
+/// layout manager keeps (`LayoutManager::way`).
+pub(crate) const FLAG_ON_WAY: u8 = 1 << 6;
 /// The measure that has begun applies the styles of the element.
 pub(crate) const FLAG_STYLING: u8 = 1 << 7;
 

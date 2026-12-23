@@ -853,12 +853,9 @@ impl UntypedBindingExpression for BindingExpression {
             if let (Some(target), Some(property)) = (self.base.try_get_target(), self.base.target_property()) {
                 if self.update_source_trigger() == UpdateSourceTrigger::PropertyChanged {
                     let weak = self.this.clone();
-                    let id = property.id();
-                    let subscription = target.property_changed(move |e| {
-                        if e.property().id() == id {
-                            if let Some(this) = weak.upgrade() {
-                                this.on_target_property_changed(e);
-                            }
+                    let subscription = target.property_changed_for(property.id(), move |e| {
+                        if let Some(this) = weak.upgrade() {
+                            this.on_target_property_changed(e);
                         }
                     }).detach();
                     self.target_subscription.replace(Some(Subscription::new(subscription)));

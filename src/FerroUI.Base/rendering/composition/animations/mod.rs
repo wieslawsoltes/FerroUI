@@ -22,6 +22,7 @@ mod subchannel_animation_instance;
 pub use animation_controller::{AnimationController, AnimationControllerProgressBehavior};
 pub(crate) use animation_controller::PreparedAnimation;
 pub use animation_instance_base::AnimationInstanceBase;
+pub(crate) use animation_instance_base::ClockPlace;
 pub use composition_animation::{CompositionAnimation, InitialValueExpressionCollection};
 pub use composition_animation_group::CompositionAnimationGroup;
 pub use composition_easing_function::{
@@ -72,3 +73,5 @@ mod composition_easing_function_tests;
 mod natural_motion_animation_tests;
 #[cfg(test)]
 mod animation_controller_tests;
+#[cfg(test)]
+mod clock_tests;

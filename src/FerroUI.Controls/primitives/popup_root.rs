@@ -292,6 +292,8 @@ impl PopupRoot {
 
         self.needs_update.set(false);
         let positioner = self.platform_impl().and_then(|platform_impl| platform_impl.popup_positioner());
+        #[cfg(feature = "language-binding")]
+        let positioner = positioner.map(|own| crate::language_binding::popup_positioner(self, own));
         if let (Some(positioner), Some(parent_top_level)) = (positioner, self.parent_top_level()) {
             positioner.update_request(
                 &parent_top_level,

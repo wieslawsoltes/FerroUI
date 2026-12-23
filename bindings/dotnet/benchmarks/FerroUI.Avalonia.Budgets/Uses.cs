@@ -3,10 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Data.Converters;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -25,8 +29,58 @@ internal static partial class Operations
         return new(() => { for (int i = 0; i < n / 10; i++) { s_value++; once(); window.UpdateLayout(); } }, Close(window));
     }
 
+    /// <summary>What an application has in its window: a list of rows with a box, a name and a value, and beside it what the model has as well. <c>Turn</c> is
+    /// one frame of it: the pointer moves over the rows, ten values the rows show change in the model, and the layout runs. In every fourth frame the wheel
+    /// turns the list by a notch or back, in the next one a character is typed, then a button is pressed, and then another row is chosen.</summary>
+    private static Case Frame(int n)
+    {
+        var models = Enumerable.Range(0, 1000).Select(static i => new Model { Name = $"row {i}", Size = i % 100 }).ToArray();
+        var rows = new ListBox
+        {
+            ItemsSource = models,
+            ItemTemplate = new FuncDataTemplate<Model>(static (_, _) => new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children =
+                {
+                    new CheckBox { [!Visual.IsVisibleProperty] = new Binding("Size") { Converter = s_isLarge } },
+                    new TextBlock { Width = 120, [!TextBlock.TextProperty] = new Binding("Name") },
+                    new ProgressBar { Width = 80, [!RangeBase.ValueProperty] = new Binding("Size") },
+                },
+            }, supportsRecycling: true),
+        };
+        var name = new TextBox { [!TextBox.TextProperty] = new Binding("Name") { Mode = BindingMode.TwoWay } };
+        var button = new Button { Content = "Press" };
+        button.Click += static (_, _) => s_sink++;
+        var side = new StackPanel { Width = 200, Children = { button, name, new Slider { Maximum = 100, [!RangeBase.ValueProperty] = new Binding("Size") }, new TextBlock { [!TextBlock.TextProperty] = new Binding("Name") } } };
+        DockPanel.SetDock(side, Dock.Right);
+        var window = new Window { Width = 800, Height = 600, DataContext = new Model(), Content = new DockPanel { Children = { side, rows } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        name.Focus();
+        var press = button.TranslatePoint(new Point(5, 5), window)!.Value;
+        void Turn()
+        {
+            int at = s_value++;
+            window.MouseMove(new Point(100 + at % 50, 50 + at * 7 % 500));
+            for (int i = 0; i < 10; i++) models[(at + 2 * i) % 20].Size = (at + i) % 100;
+            switch (at % 4)
+            {
+                case 0: window.MouseWheel(new Point(100, 300), new Vector(0, at % 8 == 0 ? -1 : 1)); break;
+                case 1: if (at % 80 == 1) name.Clear(); window.KeyTextInput("a"); break;
+                case 2: window.MouseDown(press, MouseButton.Left); window.MouseUp(press, MouseButton.Left); name.Focus(); break;
+                default: rows.SelectedIndex = at / 4 % 20; break;
+            }
+            window.UpdateLayout();
+        }
+        return new(() => { for (int i = 0; i < n / 10; i++) Turn(); }, Close(window));
+    }
+
+    private static readonly FuncValueConverter<double, bool> s_isLarge = new(static size => size > 50);
+
     private static readonly Operation[] s_uses =
     [
+        new("use: a frame of an application", Frame, .1),
         new("use: a character typed into a text of the model", static n => Use(n, new TextBox { Width = 200, [!TextBox.TextProperty] = new Binding("Name") { Mode = BindingMode.TwoWay } }, static (window, box, _) =>
         {
             box.Focus();

@@ -563,8 +563,9 @@ pub(crate) trait StyledCodec {
     fn get_value_boxed(&'static self, o: &FerroObject) -> BoxedValue;
     /// The value of the property, lent to `f` without a box.
     fn with_value(&'static self, o: &FerroObject, f: &mut dyn FnMut(&dyn AnyValue));
-    /// The local value from a box of a value of the value type (the value of a binding).
-    fn set_local_boxed(&'static self, o: &FerroObject, value: BoxedValue);
+    /// The local value from what `give` writes into an `Option` of the storage type, or else gives in a box of a value of
+    /// the value type (the value of a binding); whether it gave one.
+    fn set_local_given(&'static self, o: &FerroObject, give: &mut dyn FnMut(&mut dyn Any) -> Option<BoxedValue>) -> bool;
     /// A new effective value of the property on `o`.
     fn create_effective_value(&'static self, o: &FerroObject) -> Rc<dyn EffectiveValueDyn>;
     /// Coerces the default value of the property on `o`.
@@ -595,6 +596,14 @@ pub(crate) trait StyledCodec {
     fn enable_data_validation(&'static self, owner: &FerroObject) -> Option<bool>;
     /// The parts of `value` if it is a `BindingValue` of the value type.
     fn binding_parts<'a>(&'static self, value: &'a dyn Any) -> Option<BindingParts<'a>>;
+}
+
+impl dyn StyledCodec {
+    /// The local value from a box of a value of the value type.
+    pub(crate) fn set_local_boxed(&'static self, o: &FerroObject, value: BoxedValue) {
+        let mut value = Some(value);
+        self.set_local_given(o, &mut |_| value.take());
+    }
 }
 
 /// A stored value the store hands out as one of any type.
@@ -641,13 +650,16 @@ impl<S: StyledValue> StyledCodec for StoredProperty<S> {
         self.lend(&o.values().get_stored_value(o, self), f)
     }
 
-    fn set_local_boxed(&'static self, o: &FerroObject, value: BoxedValue) {
-        // Decided when the function is compiled: a value that is kept as it is moves out of a box
-        // nobody else holds.
-        let value = if S::SHARED_STORAGE { self.stored_of(value.as_any()) } else { take_boxed_value::<S>(value) };
-        if let Some(value) = value {
-            o.values().set_local_stored_value(o, self, value);
+    fn set_local_given(&'static self, o: &FerroObject, give: &mut dyn FnMut(&mut dyn Any) -> Option<BoxedValue>) -> bool {
+        let mut given: Option<S> = None;
+        if let Some(value) = give(&mut given) {
+            // Decided when the function is compiled: a value that is kept as it is moves out of a box
+            // nobody else holds.
+            given = if S::SHARED_STORAGE { self.stored_of(value.as_any()) } else { take_boxed_value::<S>(value) };
         }
+        let Some(value) = given else { return false };
+        o.values().set_local_stored_value(o, self, value);
+        true
     }
 
     fn create_effective_value(&'static self, o: &FerroObject) -> Rc<dyn EffectiveValueDyn> {

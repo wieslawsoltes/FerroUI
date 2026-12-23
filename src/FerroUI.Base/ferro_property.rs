@@ -474,7 +474,7 @@ pub struct PropertyChangedObservable {
     /// Change routes: for a class of the objects that changed, the handlers that are for it, in their order. Made the
     /// first time an object of the class changes and kept until a handler comes or goes. An addition (FerroUI, a
     /// deviation of cost only): the reference asks every handler whether the object is of its class.
-    routes: RefCell<smallvec::SmallVec<[(&'static crate::TypeInfo, Rc<[Rc<ChangedHandler>]>); 4]>>,
+    routes: ByClass<Rc<[Rc<ChangedHandler>]>>,
     /// Who hears a change of the property that reaches an object from an ancestor: kept for a
     /// property that inherits only.
     hearing: Option<Box<Hearing>>,
@@ -483,16 +483,45 @@ pub struct PropertyChangedObservable {
     effects: RefCell<Vec<(u64, Option<&'static TypeIdentity>, u8)>>,
     /// What a change does to the objects of a class, `None` where somebody hears it: kept as the routes are.
     #[cfg(feature = "language-binding")]
-    settled: RefCell<smallvec::SmallVec<[(&'static crate::TypeInfo, Option<Settled>); 4]>>,
+    settled: ByClass<Option<Settled>>,
     /// The change handlers of a class that do something with a change (`language_binding::find_layers`), for the classes whose objects had one that is
     /// not settled.
     #[cfg(feature = "language-binding")]
-    layers: RefCell<Vec<KnownLayers>>,
+    layers: ByClass<Option<Rc<[crate::language_binding::Handler]>>>,
 }
 
-/// A class, and its handlers that react to a property.
-#[cfg(feature = "language-binding")]
-type KnownLayers = (&'static crate::TypeInfo, Option<Rc<[crate::language_binding::Handler]>>);
+/// What a property knows by class, in the order of the addresses of the classes: an application changes a property as the bounds of an element on
+/// objects of a hundred classes, and each change looks for its class.
+struct ByClass<T>(RefCell<Vec<(&'static TypeInfo, T)>>);
+
+impl<T: Clone> ByClass<T> {
+    const fn new() -> Self {
+        Self(RefCell::new(Vec::new()))
+    }
+
+    #[inline]
+    fn place(known: &[(&'static TypeInfo, T)], class: &'static TypeInfo) -> Result<usize, usize> {
+        known.binary_search_by_key(&std::ptr::from_ref(class).addr(), |(class, _)| std::ptr::from_ref(*class).addr())
+    }
+
+    #[inline]
+    fn get(&self, class: &'static TypeInfo) -> Option<T> {
+        let known = self.0.borrow();
+        Self::place(&known, class).ok().map(|at| known[at].1.clone())
+    }
+
+    fn keep(&self, class: &'static TypeInfo, value: T) {
+        let mut known = self.0.borrow_mut();
+        match Self::place(&known, class) {
+            Ok(at) => known[at].1 = value,
+            Err(at) => known.insert(at, (class, value)),
+        }
+    }
+
+    fn clear(&self) {
+        self.0.borrow_mut().clear();
+    }
+}
 
 /// All that a change of a property does to an object of a class that does not hear it.
 #[cfg(feature = "language-binding")]
@@ -826,14 +855,14 @@ impl PropertyChangedObservable {
         Self {
             handlers: HandlerList::new(),
             targets: RefCell::new(smallvec::SmallVec::new()),
-            routes: RefCell::new(smallvec::SmallVec::new()),
+            routes: ByClass::new(),
             hearing: inherits.then(|| Box::new(Hearing::new())),
             #[cfg(feature = "language-binding")]
             effects: RefCell::new(Vec::new()),
             #[cfg(feature = "language-binding")]
-            settled: RefCell::new(smallvec::SmallVec::new()),
+            settled: ByClass::new(),
             #[cfg(feature = "language-binding")]
-            layers: RefCell::new(Vec::new()),
+            layers: ByClass::new(),
         }
     }
 
@@ -876,24 +905,24 @@ impl PropertyChangedObservable {
     ) -> Subscription {
         let token = self.handlers.add(handler);
         self.targets.borrow_mut().push((token, target));
-        self.routes.borrow_mut().clear();
+        self.routes.clear();
         if let Some(hearing) = &self.hearing {
             hearing.handler_added(token, target, question);
         }
         #[cfg(feature = "language-binding")]
         {
             self.effects.borrow_mut().push((token, target, 0));
-            self.settled.borrow_mut().clear();
+            self.settled.clear();
             crate::language_binding::advance_hearing();
         }
         Subscription::new(Disposable::create(move || {
             self.handlers.remove(token);
             self.targets.borrow_mut().retain(|(candidate, _)| *candidate != token);
-            self.routes.borrow_mut().clear();
+            self.routes.clear();
             #[cfg(feature = "language-binding")]
             {
                 self.effects.borrow_mut().retain(|(candidate, _, _)| *candidate != token);
-                self.settled.borrow_mut().clear();
+                self.settled.clear();
                 crate::language_binding::advance_hearing();
             }
             if let Some(hearing) = &self.hearing {
@@ -951,7 +980,7 @@ impl PropertyChangedObservable {
         #[cfg(feature = "language-binding")]
         if let Some(last) = self.effects.borrow_mut().last_mut() {
             last.2 = effect;
-            self.settled.borrow_mut().clear();
+            self.settled.clear();
         }
         #[cfg(not(feature = "language-binding"))]
         let _ = effect;
@@ -1007,22 +1036,16 @@ impl PropertyChangedObservable {
     #[cfg(feature = "language-binding")]
     #[inline]
     pub(crate) fn settled_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<Settled> {
-        let known = self.settled.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, settled)| *settled);
-        known.unwrap_or_else(|| self.find_settled_on(class, property, is_own))
+        self.settled.get(class).unwrap_or_else(|| self.find_settled_on(class, property, is_own))
     }
 
     /// The change handlers of a class that do something with a change of `property`, whose observers these are (`language_binding::find_layers`).
     #[cfg(feature = "language-binding")]
     #[inline]
     pub(crate) fn layers_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<Rc<[crate::language_binding::Handler]>> {
-        let known = self.layers.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, layers)| layers.clone());
-        known.unwrap_or_else(|| {
+        self.layers.get(class).unwrap_or_else(|| {
             let found = crate::language_binding::find_layers(class, property, is_own);
-            let mut layers = self.layers.borrow_mut();
-            if layers.len() >= 32 {
-                layers.clear();
-            }
-            layers.push((class, found.clone()));
+            self.layers.keep(class, found.clone());
             found
         })
     }
@@ -1031,11 +1054,7 @@ impl PropertyChangedObservable {
     #[cold]
     fn find_settled_on(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<Settled> {
         let found = crate::language_binding::find_settled(class, property, is_own);
-        let mut settled = self.settled.borrow_mut();
-        if settled.len() >= 32 {
-            settled.clear();
-        }
-        settled.push((class, found));
+        self.settled.keep(class, found);
         found
     }
 
@@ -1071,8 +1090,7 @@ impl PropertyChangedObservable {
         }
         crate::perf_count!(PropertyChangesWithPropertyHandlers);
         let class = e.sender().get_type();
-        let known = self.routes.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, route)| route.clone());
-        let route = known.unwrap_or_else(|| self.route_of(class));
+        let route = self.routes.get(class).unwrap_or_else(|| self.route_of(class));
         for handler in route.iter() {
             handler.run(e);
         }
@@ -1093,11 +1111,7 @@ impl PropertyChangedObservable {
                 .map(|(_, handler)| handler.clone())
                 .collect()
         };
-        let mut routes = self.routes.borrow_mut();
-        if routes.len() >= 32 {
-            routes.clear();
-        }
-        routes.push((class, route.clone()));
+        self.routes.keep(class, route.clone());
         route
     }
 }

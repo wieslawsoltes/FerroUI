@@ -1,6 +1,6 @@
 use super::window_layout_arena::{
     FLAG_ARRANGE_MOVED_ONLY, FLAG_ARRANGE_VALID, FLAG_ATTACHING, FLAG_MEASURE_VALID, FLAG_MEASURING,
-    FLAG_STYLING, FLAG_SUBTREE_MEASURE_INVALID,
+    FLAG_ON_WAY, FLAG_STYLING, FLAG_SUBTREE_MEASURE_INVALID,
 };
 use super::{EffectiveViewportChangedEventArgs, ILayoutManager, LayoutHelper, MinMax};
 use crate::reactive::{Disposable, Subscription};
@@ -991,6 +991,23 @@ impl Layoutable {
         self.queue_places[queue].set([low, middle, high]);
     }
 
+    /// Whether the element is visible, in a tree, and has all the flags `valid`.
+    #[inline]
+    pub(super) fn is_laid_out(&self, valid: u8) -> bool {
+        self.layout_flags.get() & valid == valid && self.is_visible() && self.is_attached_to_visual_tree()
+    }
+
+    /// Whether the element is on the way to the root the layout manager keeps.
+    #[inline]
+    pub(super) fn is_on_way(&self) -> bool {
+        self.has_flag(FLAG_ON_WAY)
+    }
+
+    #[inline]
+    pub(super) fn set_is_on_way(&self, value: bool) {
+        self.set_flag(FLAG_ON_WAY, value);
+    }
+
     /// Whether the control's layout measure is valid.
     #[inline(always)]
     pub fn is_measure_valid(&self) -> bool {
@@ -1266,7 +1283,6 @@ impl Layoutable {
     /// Has the layout manager of the tree the element is in measure or arrange it, and the renderer draw it again.
     fn ask_for_layout(&self, asked: Option<Asked>) {
         let Some(source) = self.presentation_source() else { return };
-        #[cfg(feature = "language-binding")]
         if let Some((manager, renderer)) = source.layout_and_renderer() {
             // The element is in the tree of this manager.
             crate::threading::Dispatcher::verify_ui_access();

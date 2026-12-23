@@ -23,6 +23,8 @@ mod above;
 mod compile;
 #[cfg(feature = "language-binding")]
 pub(crate) mod found;
+#[cfg(test)]
+mod attached_tests;
 #[cfg(all(test, feature = "language-binding"))]
 mod found_tests;
 #[cfg(all(test, feature = "language-binding"))]
@@ -40,7 +42,7 @@ use super::{
     ChildSelector, ContainerQuery, ControlTheme, DescendantSelector, IStyle, Selector, SelectorMatch, SelectorMatchResult, SetterValue, Style, StyleBase, StyleCandidates,
     StyleHostRef, Styles,
 };
-use crate::controls::Classes;
+use crate::controls::{ClassChange, Classes, IClassesChangedListener};
 use crate::data::BindingPriority;
 use crate::property_store::{FramePriority, FrameType};
 use crate::{FerroObject, Ref, StyledElement, TypeInfo, WeakRef};
@@ -308,16 +310,46 @@ fn scope_lists(scope: u32) -> SmallVec<[u32; 6]> {
     })
 }
 
-/// [`has_nothing`] for an element of `scope`.
+/// A kind of element that has no rule in a scope, and when that was found.
 #[cfg(not(feature = "language-binding"))]
-pub(crate) fn has_nothing_in(element: &StyledElement, scope: u32) -> Option<bool> {
-    has_nothing(element, &scope_lists(scope))
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Nothing {
+    facts: Facts,
+    scope: u32,
+    changes: u32,
+    generation: (u32, u32),
+}
+
+/// [`has_nothing`] for an element of `scope`. `last`: the last kind of element for which no list had a rule, which is compared before the lists are
+/// looked up, and written.
+#[cfg(not(feature = "language-binding"))]
+pub(crate) fn has_nothing_in(element: &StyledElement, scope: u32, last: Option<&Cell<Option<Nothing>>>) -> Option<bool> {
+    let facts = facts(element);
+    let kind = last.map(|last| (last, Nothing { facts, scope, changes: CHANGES.with(Cell::get), generation: generation() }));
+    if kind.as_ref().is_some_and(|(last, kind)| last.get().as_ref() == Some(kind)) && !HAS_FOREIGN.with(Cell::get) {
+        return Some(true);
+    }
+    let asks = SCOPES.with(|scopes| {
+        let scopes = scopes.borrow();
+        Asks::of_lists(facts, 0, 0, &scopes.all[(scope - scopes.first) as usize])
+    })?;
+    let list = last_found(&asks)?;
+    if let Some((last, kind)) = kind.filter(|_| list.items.is_empty()) {
+        last.set(Some(kind));
+        return Some(true);
+    }
+    list_has_nothing(element, &list)
 }
 
 /// Whether an element without a theme, a templated parent and styles of its own has no rule at all, where the hosts above it have the lists with these
 /// numbers: what the last of its kind found says so. `None` where that is not known.
+#[cfg(feature = "language-binding")]
 pub(crate) fn has_nothing(element: &StyledElement, lists: &[u32]) -> Option<bool> {
-    let list = last_found(&Asks::of_lists(facts(element), 0, 0, lists)?)?;
+    list_has_nothing(element, &last_found(&Asks::of_lists(facts(element), 0, 0, lists)?)?)
+}
+
+/// [`has_nothing`] of a list that was found.
+fn list_has_nothing(element: &StyledElement, list: &Rc<RuleList>) -> Option<bool> {
     if list.items.is_empty() {
         return Some(true);
     }
@@ -338,7 +370,7 @@ pub(crate) fn has_nothing(element: &StyledElement, lists: &[u32]) -> Option<bool
         // The styling of the element comes next and takes what was resolved here (`resolve_kept`).
         RESOLVED.with(|resolved| {
             *resolved.borrow_mut() =
-                Some(Resolved { element: element.to_ref().downgrade(), list: Rc::downgrade(&list), generation: generation(), found, activated });
+                Some(Resolved { element: element.to_ref().downgrade(), list: Rc::downgrade(list), generation: generation(), found, activated });
         });
     }
     Some(nothing)
@@ -430,6 +462,9 @@ struct Engine {
 crate::ferro_thread_local! {
     static ENGINE: RefCell<Engine> = RefCell::new(Engine::default());
     static LAST: RefCell<Last> = RefCell::new(Last::default());
+    /// How often the lists of an element were looked up.
+    #[cfg(test)]
+    static LOOKS: Cell<u32> = const { Cell::new(0) };
     #[cfg(not(feature = "language-binding"))]
     static SCOPES: RefCell<Scopes> = RefCell::new(Scopes::default());
     /// Some style says nothing of its changes: the engine looks at it each time.
@@ -592,6 +627,8 @@ fn forget_last_of(lists: &[u32]) {
 /// The lists for what an element asks, when they were asked for since the last change.
 #[inline]
 fn last_found(asks: &Asks) -> Option<Rc<RuleList>> {
+    #[cfg(test)]
+    LOOKS.set(LOOKS.get() + 1);
     LAST.with(|last| {
         let last = last.borrow();
         let (known, list) = last.places.get(asks.place())?.as_ref()?;
@@ -1284,14 +1321,82 @@ pub(crate) fn without_styles(set: &Rc<StyleSet>, styles: &[Ref<StyleBase>]) -> O
     with_engine(|engine| engine.set_of(rules, set.class))
 }
 
+/// Has a change of the classes of a templated parent restyle a part of its template.
+pub(crate) struct ParentClasses {
+    element: WeakRef<FerroObject>,
+    classes: Classes,
+    token: Cell<u64>,
+    /// For an element that became a part of another control: the kinds of rules it had before, a bit for each, go on asking the control they came with.
+    former: Option<Box<(u8, Rc<ParentClasses>)>>,
+}
+
+impl ParentClasses {
+    fn new(element: WeakRef<FerroObject>, classes: Classes, former: Option<Box<(u8, Rc<ParentClasses>)>>) -> Rc<Self> {
+        let made = Rc::new(Self { element, classes, token: Cell::new(0), former });
+        made.token.set(made.classes.add_changed_listener(made.clone()));
+        made
+    }
+
+    /// What listens for an element with the rules of `set`: `before`, where it is the same. `kept`: the kinds of rules that it had before, a bit for each.
+    pub fn for_element(element: &StyledElement, set: &StyleSet, before: Option<Rc<Self>>, kept: u8) -> Option<Rc<Self>> {
+        let parent = element.templated_parent().and_then(|parent| parent.cast::<StyledElement>());
+        let now = parent.as_ref().map(|parent| parent.classes());
+        let Some(before) = before else { return Some(Self::new(element.to_weak(), now?, None)) };
+        let is_former = now.as_ref().is_some_and(|now| !now.ptr_eq(&before.classes));
+        if !is_former && before.former.as_ref().is_none_or(|former| former.0 & !kept == 0) {
+            return Some(before);
+        }
+        let asks = |rule: &&Rc<Rule>| {
+            let mut asks = false;
+            rule.when.iter().for_each(|when| when.tests(&mut |is_parent, _| asks |= is_parent));
+            asks && kept >> rule.type_ as u8 & 1 != 0
+        };
+        let kinds = set.rules.iter().filter(asks).fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8);
+        let classes = now.unwrap_or_else(|| before.classes.clone());
+        let former = if is_former { Some((kinds, before.clone())) } else { before.former.as_ref().map(|former| (former.0 & kinds, former.1.clone())) };
+        let former = former.filter(|(kinds, _)| *kinds != 0).map(Box::new);
+        if !is_former || former.is_none() {
+            before.stop_alone();
+        }
+        Some(Self::new(element.to_weak(), classes, former))
+    }
+
+    /// The classes that a rule of the element asks.
+    fn of(&self, rule: &Rule) -> &Classes {
+        match self.former.as_deref() {
+            Some((kinds, former)) if kinds >> rule.type_ as u8 & 1 != 0 => former.of(rule),
+            _ => &self.classes,
+        }
+    }
+
+    fn stop_alone(&self) {
+        self.classes.remove_listener(self.token.get());
+    }
+
+    pub fn stop(&self) {
+        self.stop_alone();
+        if let Some(former) = self.former.as_deref() {
+            former.1.stop();
+        }
+    }
+}
+
+impl IClassesChangedListener for ParentClasses {
+    fn changed(&self, change: &ClassChange<'_>) {
+        if let Some(element) = self.element.upgrade() {
+            element.values().parent_classes_changed(&element, change);
+        }
+    }
+}
+
 /// The state of an element in a set, by its classes, those of the templated parent the set was applied with, and what
 /// its activators say, a bit for each open rule.
-pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&Classes>, open: SmallVec<[u64; 1]>) -> StateRef {
+pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&ParentClasses>, open: SmallVec<[u64; 1]>) -> StateRef {
     let own = owner.downcast_ref::<StyledElement>().and_then(StyledElement::classes_if_created);
     let parent = parent.filter(|_| set.asks_parent());
     let mut key = Key { open, ..Key::default() };
-    let mut is_twice = false;
-    for (is_parent, classes) in [(false, own), (true, parent)] {
+    let mut is_twice = parent.is_some_and(|parent| parent.former.is_some());
+    for (is_parent, classes) in [(false, own), (true, parent.map(|parent| &parent.classes))] {
         if let Some(classes) = classes {
             let (mask, has_twice) = classes.mask();
             is_twice |= has_twice;
@@ -1301,8 +1406,8 @@ pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&Cla
     let state = if !is_twice {
         set.state(key)
     } else {
-        set.state_by_tests(&key.open, &|is_parent, test: &ClassTest| {
-            let classes = if is_parent { parent } else { own };
+        set.state_by_tests(&key.open, &|rule, is_parent, test: &ClassTest| {
+            let classes = if is_parent { parent.map(|parent| parent.of(rule)) } else { own };
             classes.is_some_and(|classes| StyleClassActivator::are_classes_matching(&classes.snapshot(), &test.names))
         })
     };

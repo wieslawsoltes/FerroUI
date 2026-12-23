@@ -1,6 +1,6 @@
 use crate::animation::{IClock, SignedDuration};
 use crate::reactive::{SingleSubscriberObservableBase, IDisposable, IObservable, IObserver, ObservableError, Subscription};
-use crate::utilities::MathUtilities;
+use crate::utilities::{HandlerList, MathUtilities};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -18,7 +18,8 @@ pub struct TransitionInstance {
     base_clock: Rc<dyn IClock>,
     /// The time of the clock at the first tick after the transition began.
     first_tick: Cell<Option<SignedDuration>>,
-    is_running: Cell<bool>,
+    /// The number of its row while it runs, 0 while it does not.
+    row: Cell<u64>,
 }
 
 /// The running transitions on one clock: one subscription to the clock for all of them. Each row holds its instance
@@ -26,7 +27,7 @@ pub struct TransitionInstance {
 /// kept.
 struct ClockRows {
     clock: Rc<dyn IClock>,
-    rows: RefCell<Vec<Rc<TransitionInstance>>>,
+    rows: HandlerList<TransitionInstance>,
     subscription: RefCell<Option<Subscription>>,
     /// The last row went: the subscription ends at the next tick, as the clock of a transition did.
     is_ending: Cell<bool>,
@@ -47,16 +48,14 @@ impl IObserver<SignedDuration> for RowsObserver {
 
     fn on_error(&self, error: ObservableError) {
         let Some(rows) = self.0.upgrade() else { return };
-        let all = rows.rows.borrow().clone();
-        for instance in all {
+        for (_, instance) in rows.rows.snapshot().iter() {
             instance.core.publish_error(error.clone(), || instance.unsubscribed());
         }
     }
 
     fn on_completed(&self) {
         let Some(rows) = self.0.upgrade() else { return };
-        let all = rows.rows.borrow().clone();
-        for instance in all {
+        for (_, instance) in rows.rows.snapshot().iter() {
             instance.core.publish_completed(|| instance.unsubscribed());
         }
     }
@@ -72,7 +71,7 @@ impl ClockRows {
         }
         let rows = Rc::new(ClockRows {
             clock: clock.clone(),
-            rows: RefCell::new(Vec::new()),
+            rows: HandlerList::default(),
             subscription: RefCell::new(None),
             is_ending: Cell::new(false),
         });
@@ -84,9 +83,8 @@ impl ClockRows {
 
     /// A tick of the clock: each row that was there when it began goes on, in the order the rows came.
     fn tick(self: &Rc<Self>, time: SignedDuration) {
-        let all = self.rows.borrow().clone();
-        for instance in all {
-            if !instance.is_running.get() {
+        for (_, instance) in self.rows.snapshot().iter() {
+            if instance.row.get() == 0 {
                 continue;
             }
             let elapsed = match instance.first_tick.get() {
@@ -98,7 +96,7 @@ impl ClockRows {
             };
             instance.timer_tick(elapsed);
         }
-        if self.rows.borrow().is_empty() && self.is_ending.get() {
+        if self.rows.is_empty() && self.is_ending.get() {
             let subscription = self.subscription.borrow_mut().take();
             TABLE.with(|table| table.borrow_mut().retain(|rows| !Rc::ptr_eq(rows, self)));
             if let Some(subscription) = subscription {
@@ -107,10 +105,9 @@ impl ClockRows {
         }
     }
 
-    fn remove(&self, instance: &TransitionInstance) {
-        let mut rows = self.rows.borrow_mut();
-        rows.retain(|row| !std::ptr::eq(Rc::as_ptr(row), instance));
-        if rows.is_empty() {
+    fn remove(&self, row: u64) {
+        self.rows.remove(row);
+        if self.rows.is_empty() {
             self.is_ending.set(true);
         }
     }
@@ -127,7 +124,7 @@ impl TransitionInstance {
             duration,
             base_clock: clock,
             first_tick: Cell::new(None),
-            is_running: Cell::new(false),
+            row: Cell::new(0),
         })
     }
 
@@ -168,12 +165,13 @@ impl TransitionInstance {
     }
 
     fn unsubscribed(&self) {
-        if !self.is_running.replace(false) {
+        let row = self.row.replace(0);
+        if row == 0 {
             return;
         }
         let rows = TABLE.with(|table| table.borrow().iter().find(|rows| Rc::ptr_eq(&rows.clock, &self.base_clock)).cloned());
         if let Some(rows) = rows {
-            rows.remove(self);
+            rows.remove(row);
         }
     }
 
@@ -181,8 +179,7 @@ impl TransitionInstance {
         let Some(this) = self.this.upgrade() else { return };
         let rows = ClockRows::of(&self.base_clock);
         self.first_tick.set(None);
-        self.is_running.set(true);
-        rows.rows.borrow_mut().push(this);
+        self.row.set(rows.rows.add(this));
         self.core.publish_next(0.0);
     }
 }

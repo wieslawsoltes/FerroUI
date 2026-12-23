@@ -106,11 +106,7 @@ impl UntypedBindingExpression for IndexerBindingExpression {
         if matches!(self.mode, BindingMode::TwoWay | BindingMode::OneWayToSource) {
             if let (Some(target), Some(target_property)) = (self.target.upgrade(), self.target_property) {
                 let weak = self.this.clone();
-                let id = target_property.id();
-                let subscription = target.property_changed(move |e| {
-                    if e.property().id() != id {
-                        return;
-                    }
+                let subscription = target.property_changed_for(target_property.id(), move |e| {
                     let Some(this) = weak.upgrade() else { return };
                     if let Some(source) = this.source.upgrade() {
                         source.set_value_untyped(this.source_property, e.new_value(), BindingPriority::LocalValue);
@@ -123,12 +119,9 @@ impl UntypedBindingExpression for IndexerBindingExpression {
         if self.mode != BindingMode::OneWayToSource {
             if let Some(source) = self.source.upgrade() {
                 let weak = self.this.clone();
-                let id = self.source_property.id();
-                let subscription = source.property_changed(move |e| {
-                    if e.property().id() == id {
-                        if let Some(this) = weak.upgrade() {
-                            this.publish_source_value();
-                        }
+                let subscription = source.property_changed_for(self.source_property.id(), move |_| {
+                    if let Some(this) = weak.upgrade() {
+                        this.publish_source_value();
                     }
                 }).detach();
                 self.source_subscription.replace(Some(Subscription::new(subscription)));

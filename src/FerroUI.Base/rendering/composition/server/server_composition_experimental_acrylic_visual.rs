@@ -1,7 +1,8 @@
 use super::{IServerVisualContent, ServerCompositionDrawListVisual, ServerCompositionVisual, ServerVisualRenderContext};
 use crate::platform::LtrbRect;
 use crate::rendering::composition::generated::{
-    ServerCompositionExperimentalAcrylicVisualHooks, ServerCompositionExperimentalAcrylicVisualProps,
+    CompositionExperimentalAcrylicVisualChangedFields, ServerCompositionExperimentalAcrylicVisualHooks,
+    ServerCompositionExperimentalAcrylicVisualProps,
 };
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::platform::IDrawingContextImpl;
@@ -32,6 +33,13 @@ impl ServerCompositionExperimentalAcrylicVisualHooks for ServerCompositionVisual
         match self.content_as::<ServerCompositionExperimentalAcrylicVisual>() {
             Some(content) => content.draw_list.deserialize_changes_core(self, reader, committed_at),
             None => ServerCompositionVisual::base_deserialize_changes_core(self, reader, committed_at),
+        }
+    }
+
+    // The rectangle is drawn with both, and what is under the visual is cut by its corners.
+    fn on_fields_deserialized(&self, changed: CompositionExperimentalAcrylicVisualChangedFields) {
+        if !changed.is_empty() {
+            self.invalidate_content();
         }
     }
 }

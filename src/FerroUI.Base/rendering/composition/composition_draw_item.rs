@@ -25,7 +25,9 @@ use super::CompositionVisual;
 use crate::platform::LtrbRect;
 use crate::utilities::OptionCell;
 use crate::{CornerRadius, Ref, Visual, WeakRef};
+use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
+use std::ops::Range;
 use std::rc::{Rc, Weak};
 
 /// What the server is told of an item: one of the `DRAW_ITEM_*` bits each.
@@ -368,6 +370,41 @@ pub(crate) enum CompositionEntry {
     Item(Ref<Visual>, Rc<CompositionDrawItem>),
 }
 
+/// Items that take the place of a range of a list.
+pub(crate) struct ReplacedItems {
+    pub(crate) range: Range<usize>,
+    pub(crate) items: Vec<Rc<CompositionDrawItem>>,
+    /// How many child visuals are painted before `items`.
+    pub(crate) children_before: usize,
+}
+
+impl ReplacedItems {
+    /// Leaves out what `current`, the list of `holder`, has at the same place, at both ends. Whether anything is left.
+    fn leave_out_what_stays(&mut self, current: &[Rc<CompositionDrawItem>], holder: &CompositionVisual) -> bool {
+        let stays = |(old, new): &(&Rc<CompositionDrawItem>, &Rc<CompositionDrawItem>)| {
+            Rc::ptr_eq(old, new) && new.is_held_by(holder)
+        };
+        let old = &current[self.range.clone()];
+        let first = old.iter().zip(&self.items).take_while(stays).count();
+        let rest = old.len().min(self.items.len()) - first;
+        let last = old.iter().rev().zip(self.items.iter().rev()).take(rest).take_while(stays).count();
+        self.items.truncate(self.items.len() - last);
+        self.items.drain(..first);
+        self.range = self.range.start + first..self.range.end - last;
+        !self.range.is_empty() || !self.items.is_empty()
+    }
+}
+
+/// What is another one below the visual whose composition visual has a list than when the list was made, where that is known (section
+/// 9.134): the rest of the list stays.
+#[derive(Default)]
+pub(crate) struct NotedChanges {
+    /// The visual children that came, or have something else to show, themselves or below them; each with about where it is among the children.
+    pub(crate) children: Vec<(WeakRef<Visual>, usize)>,
+    /// The items whose visuals left, and where they are in the list.
+    pub(crate) left: Vec<(Rc<CompositionDrawItem>, usize)>,
+}
+
 /// Where the list of the server and the one here differ: they have the same `first` items at the start and the same `last` items at the end.
 #[derive(Clone, Copy)]
 struct Replaced {
@@ -399,6 +436,8 @@ pub(crate) struct DrawItemList {
     positions_changed: Cell<bool>,
     /// An item cuts another number of the items after it than when the scopes were placed.
     scopes_changed: Cell<bool>,
+    /// What of the list is to be made anew, where that is not all of it.
+    noted: OptionCell<Box<NotedChanges>>,
     /// The items the server has that changed.
     updated: RefCell<Vec<Rc<CompositionDrawItem>>>,
     /// Where the items draw, once a hit test asked for it: a list of fewer than [`BLOCK`] items
@@ -569,6 +608,37 @@ impl DrawItemList {
         self.child_positions.borrow().get(child).map_or(count, |position| (*position as usize).min(count))
     }
 
+    /// Notes that a visual child of the visual of the list came, or shows something else, and about where it is among the children.
+    pub(crate) fn note_child(&self, child: &Ref<Visual>, near: usize) {
+        self.note(|noted| noted.children.push((child.downgrade(), near)));
+    }
+
+    /// Notes that the visual of `item`, which is in the list, left its tree.
+    pub(crate) fn note_left(&self, item: &Rc<CompositionDrawItem>) {
+        self.note(|noted| noted.left.push((item.clone(), item.index.get() as usize)));
+    }
+
+    fn note(&self, add: impl FnOnce(&mut NotedChanges)) {
+        let mut noted = self.noted.take().unwrap_or_default();
+        add(&mut noted);
+        self.noted.set(Some(noted));
+    }
+
+    /// What was noted since the list was made; nothing is noted from here on.
+    pub(crate) fn take_noted(&self) -> Option<Box<NotedChanges>> {
+        self.noted.take()
+    }
+
+    /// How many children are noted.
+    pub(crate) fn noted_children(&self) -> usize {
+        self.noted.with(|noted| noted.map_or(0, |noted| noted.children.len()))
+    }
+
+    /// How many child visuals are painted before the item at `index`.
+    pub(crate) fn children_before(&self, index: usize) -> usize {
+        self.child_positions.borrow().partition_point(|position| *position as usize <= index)
+    }
+
     /// Makes `items` the items of `holder`, and `positions` where its child visuals are among
     /// them. Returns whether the server has to be told.
     pub(super) fn set(
@@ -577,50 +647,123 @@ impl DrawItemList {
         items: Vec<Rc<CompositionDrawItem>>,
         positions: Vec<u32>,
     ) -> bool {
-        let mut changed = false;
-        // The items at the start of the list that stay, and those at its end.
-        let (count, kept, kept_last) = {
-            let current = self.items.borrow();
-            let stays = |(old, new): &(&Rc<CompositionDrawItem>, &Rc<CompositionDrawItem>)| {
-                Rc::ptr_eq(old, new) && new.is_held_by(holder)
-            };
-            let kept = current.iter().zip(&items).take_while(stays).count();
-            let rest = current.len().min(items.len()) - kept;
-            (current.len(), kept, current.iter().rev().zip(items.iter().rev()).take(rest).take_while(stays).count())
-        };
-        if count != items.len() || kept != count {
-            self.note_replaced(count, kept, kept_last, items.len());
-            let old = std::mem::replace(&mut *self.items.borrow_mut(), items);
-            for item in &old {
-                if item.is_held_by(holder) {
-                    item.index.set(NO_INDEX);
-                }
-            }
-            for (index, item) in self.items.borrow().iter().enumerate() {
-                if !item.is_held_by(holder) {
-                    item.holder.set(Some(holder.this.clone()));
-                    item.pending.set(item.pending.get() | FRESH);
-                }
-                item.index.set(index as u32);
-            }
-            for item in &old {
-                if item.index.get() == NO_INDEX && item.is_held_by(holder) {
-                    item.holder.set(None);
-                }
-            }
-            self.invalidate_hit_bounds_from(kept);
-            changed = true;
-        }
-        // The items that stay at the start have their scopes, unless one of them cuts another number of items.
+        self.noted.set(None);
+        let changed = self.replace(holder, vec![ReplacedItems { range: 0..self.count(), items, children_before: 0 }]);
+        self.set_child_positions(positions) || changed
+    }
+
+    /// Has other items in ranges of the list of `holder`, which are in the order of the list and apart from one another, and leaves the rest of
+    /// it as it is. The child visuals are the ones they were, `children` of them. Returns whether the server has to be told.
+    pub(super) fn set_ranges(&self, holder: &CompositionVisual, edits: Vec<ReplacedItems>, children: usize) -> bool {
         let count = self.count();
-        let from = if self.scopes_changed.replace(false) { 0 } else { kept };
-        self.place_scopes(from, count);
-        if *self.child_positions.borrow() != positions {
+        let mut positions = self.child_positions.borrow().clone();
+        // One without an entry is after every item, which may be before some of the new ones.
+        positions.resize(children, count as u32);
+        let mut before = edits.iter().peekable();
+        let mut more = 0isize;
+        for (child, position) in positions.iter_mut().enumerate() {
+            while let Some(edit) = before.next_if(|edit| edit.children_before <= child) {
+                more += edit.items.len() as isize - edit.range.len() as isize;
+            }
+            *position = (*position as isize + more) as u32;
+        }
+        let changed = self.replace(holder, edits);
+        let count = self.count();
+        while positions.last().is_some_and(|position| *position as usize == count) {
+            positions.pop();
+        }
+        self.set_child_positions(positions) || changed
+    }
+
+    fn set_child_positions(&self, positions: Vec<u32>) -> bool {
+        let changed = *self.child_positions.borrow() != positions;
+        if changed {
             *self.child_positions.borrow_mut() = positions;
             self.positions_changed.set(true);
-            changed = true;
         }
         changed
+    }
+
+    /// Puts the items of `edits` into the list, each in the place of its range, which is what whole children of the visual of `holder` show.
+    /// Whether that changed the list.
+    fn replace(&self, holder: &CompositionVisual, mut edits: Vec<ReplacedItems>) -> bool {
+        let before = self.count();
+        edits.retain_mut(|edit| edit.leave_out_what_stays(&self.items.borrow(), holder));
+        let ends = edits.first().zip(edits.last()).map(|(first, last)| (first.range.start, before - last.range.end));
+        let mut unplaced: SmallVec<[Range<usize>; 2]> = SmallVec::new();
+        if let Some((first, last)) = ends {
+            for item in edits.iter().flat_map(|edit| &edit.items).filter(|item| !item.is_held_by(holder)) {
+                item.holder.set(Some(holder.this.clone()));
+                item.pending.set(item.pending.get() | FRESH);
+            }
+            let left = self.exchange(edits, &mut unplaced);
+            for item in left.iter().filter(|item| item.is_held_by(holder)) {
+                item.index.set(NO_INDEX);
+            }
+            let items = self.items.borrow();
+            // Those after the last range are where they were when the list is as long as it was.
+            let end = if items.len() == before { before - last } else { items.len() };
+            for (index, item) in items.iter().enumerate().take(end).skip(first) {
+                item.index.set(index as u32);
+            }
+            for item in left.iter().filter(|item| item.index.get() == NO_INDEX && item.is_held_by(holder)) {
+                item.holder.set(None);
+            }
+            drop(items);
+            self.note_replaced(before, first, last, self.count());
+            if self.count() == before {
+                self.invalidate_hit_bounds_of(first, end);
+            } else {
+                self.invalidate_hit_bounds_from(first);
+            }
+        }
+        // An item that stays may cut another number of the items after it.
+        if self.scopes_changed.replace(false) {
+            self.place_scopes(0, self.count());
+        } else {
+            unplaced.into_iter().for_each(|items| self.place_scopes(items.start, items.end));
+        }
+        ends.is_some()
+    }
+
+    /// Exchanges the items in the ranges of `edits`, and returns the ones that were there. `unplaced` gets the ranges of the items now whose
+    /// clips may be others: the new ones, what they cut, and what the ones before cut.
+    fn exchange(
+        &self,
+        mut edits: Vec<ReplacedItems>,
+        unplaced: &mut SmallVec<[Range<usize>; 2]>,
+    ) -> Vec<Rc<CompositionDrawItem>> {
+        let mut items = self.items.borrow_mut();
+        let mut start = 0;
+        let mut end_before = 0;
+        for edit in &edits {
+            // How far the clips among `cutting` reach after the last of them.
+            let reach = |cutting: &[Rc<CompositionDrawItem>]| {
+                let reach = |(index, item): (usize, &Rc<CompositionDrawItem>)| (index + 1 + item.below() as usize).saturating_sub(cutting.len());
+                cutting.iter().enumerate().map(reach).max().unwrap_or(0)
+            };
+            start += edit.range.start - end_before;
+            let end = start + edit.items.len();
+            unplaced.push(start..end + reach(&edit.items).max(reach(&items[edit.range.clone()])));
+            (start, end_before) = (end, edit.range.end);
+        }
+        if let [edit] = &mut edits[..] {
+            return items.splice(edit.range.clone(), edit.items.drain(..)).collect();
+        }
+        let more = edits.iter().map(|edit| edit.items.len()).sum::<usize>();
+        let mut left = Vec::with_capacity(edits.iter().map(|edit| edit.range.len()).sum());
+        let before = std::mem::take(&mut *items);
+        items.reserve(before.len() + more);
+        let mut before = before.into_iter();
+        let mut at = 0;
+        for mut edit in edits {
+            items.extend(before.by_ref().take(edit.range.start - at));
+            left.extend(before.by_ref().take(edit.range.len()));
+            items.append(&mut edit.items);
+            at = edit.range.end;
+        }
+        items.extend(before);
+        left
     }
 
     /// Has `items` be in the places they have together in the list, in another order: they are what is under some neighbours of the visual tree.
