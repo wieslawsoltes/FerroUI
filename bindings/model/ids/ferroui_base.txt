@@ -11615,3 +11615,5 @@
 11614	constructor ferroui_base::rendering::composition::SimulationVisualLease::new
 11615	method ferroui_base::rendering::composition::SimulationVisualLease::apply
 11616	method ferroui_base::rendering::composition::SimulationVisualLease::release
+11617	trait_method ferroui_base::platform::IDrawingContextImpl::try_blit_layer
+11618	trait_method ferroui_base::platform::IRenderTarget::prefers_full_frame_rendering

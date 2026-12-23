@@ -1,9 +1,9 @@
 {
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
-  "crate_count": 186,
-  "total_public_types": 12628,
-  "total_public_functions": 70296,
+  "crate_count": 187,
+  "total_public_types": 12704,
+  "total_public_functions": 70928,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -13,7 +13,7 @@
     "fonts": 3,
     "framework": 14,
     "media-and-text": 42,
-    "other": 30,
+    "other": 31,
     "rendering-backend": 10,
     "theme": 5,
     "tooling-and-diagnostics": 17,
@@ -23,7 +23,7 @@
     "FerroUI.Avalonia": 14,
     "FerroUI.Avalonia.Backends": 15,
     "FerroUI.Avalonia.Controls.ColorPicker": 1,
-    "FerroUI.Avalonia.Crates": 140,
+    "FerroUI.Avalonia.Crates": 141,
     "FerroUI.Avalonia.Desktop": 6,
     "FerroUI.Avalonia.Fonts.Inter": 3,
     "FerroUI.Avalonia.Headless": 2,
@@ -741,8 +741,8 @@
         "type-tables",
         "ui-profiling"
       ],
-      "rs_files": 1773,
-      "source_lines": 481052,
+      "rs_files": 1774,
+      "source_lines": 481275,
       "public_type_count": 2496,
       "public_fn_count": 5276,
       "sample_types": [
@@ -1398,9 +1398,9 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 6,
-      "source_lines": 149197,
+      "source_lines": 149882,
       "public_type_count": 163,
-      "public_fn_count": 10195,
+      "public_fn_count": 10244,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -1671,6 +1671,8 @@
         "markup-xaml-winui",
         "mcp",
         "motion",
+        "nodegraph",
+        "physics",
         "pretext",
         "protranslate",
         "protranslate-core",
@@ -1703,10 +1705,10 @@
         "xaml-interactions-responsive",
         "xaml-interactivity"
       ],
-      "rs_files": 100,
-      "source_lines": 75202,
-      "public_type_count": 59,
-      "public_fn_count": 5282,
+      "rs_files": 104,
+      "source_lines": 83330,
+      "public_type_count": 91,
+      "public_fn_count": 5801,
       "sample_types": [
         "FerroDependencyInjectionServiceProviderOptions",
         "FerroDynamicDataBindingOptions",
@@ -1737,17 +1739,17 @@
         "FerroMotionScrollEvaluation",
         "FerroMotionScrollThreshold",
         "FerroMotionThresholdPair",
-        "FerroPretextLayoutCursor",
-        "FerroPretextLayoutLineRange",
-        "FerroPretextLayoutResult",
-        "FerroPretextLineStats",
-        "FerroPretextPrepareOptions",
-        "FerroPretextPrepareProfile",
-        "FerroPretextPreparedLineChunk",
-        "FerroPretextRichInlineCursor",
-        "FerroPretextRichInlineFragmentRange",
-        "FerroPretextRichInlineStats",
-        "FerroProtranslateCoreTranslationCacheOptions"
+        "FerroNodegraphEvalReport",
+        "FerroNodegraphGraphPort",
+        "FerroNodegraphGroupId",
+        "FerroNodegraphNodeId",
+        "FerroNodegraphParamModifier",
+        "FerroNodegraphWire",
+        "FerroNodegraphWireId",
+        "FerroPhysicsAabb2",
+        "FerroPhysicsCharacterMoveResult",
+        "FerroPhysicsCollisionFilter",
+        "FerroPhysicsContactPoint"
       ],
       "sample_functions": [
         "aggregate_type_from",
@@ -1758,10 +1760,14 @@
         "ai_model_list_source_to",
         "ai_provider_from",
         "ai_provider_to",
+        "align_mode_from",
+        "align_mode_to",
         "async_action_mode_from",
         "async_action_mode_to",
         "binding_direction_from",
         "binding_direction_to",
+        "body_type_from",
+        "body_type_to",
         "brotli_status_from",
         "brotli_status_to",
         "builder_format_type_from",
@@ -1769,11 +1775,7 @@
         "change_reason_from",
         "change_reason_to",
         "change_size_from",
-        "change_size_to",
-        "change_type_from",
-        "change_type_to",
-        "combinator_query_type_from",
-        "combinator_query_type_to"
+        "change_size_to"
       ]
     },
     {
@@ -1785,7 +1787,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 13,
-      "source_lines": 12950,
+      "source_lines": 12970,
       "public_type_count": 27,
       "public_fn_count": 98,
       "sample_types": [
@@ -1921,9 +1923,9 @@
         "x11"
       ],
       "rs_files": 130,
-      "source_lines": 123310,
+      "source_lines": 123406,
       "public_type_count": 188,
-      "public_fn_count": 8691,
+      "public_fn_count": 8697,
       "sample_types": [
         "FerroAndroidAndroidBackEvent",
         "FerroAndroidRangeInfo",
@@ -7491,7 +7493,7 @@
         "physics"
       ],
       "rs_files": 28,
-      "source_lines": 21353,
+      "source_lines": 21355,
       "public_type_count": 60,
       "public_fn_count": 205,
       "sample_types": [
@@ -7756,7 +7758,7 @@
         "simd"
       ],
       "rs_files": 46,
-      "source_lines": 27832,
+      "source_lines": 27878,
       "public_type_count": 90,
       "public_fn_count": 386,
       "sample_types": [
@@ -9244,7 +9246,7 @@
         "vulkan-interop"
       ],
       "rs_files": 11,
-      "source_lines": 721,
+      "source_lines": 720,
       "public_type_count": 4,
       "public_fn_count": 15,
       "sample_types": [
@@ -9287,10 +9289,10 @@
         "outline-text",
         "printing"
       ],
-      "rs_files": 67,
-      "source_lines": 23160,
+      "rs_files": 69,
+      "source_lines": 23840,
       "public_type_count": 65,
-      "public_fn_count": 179,
+      "public_fn_count": 185,
       "sample_types": [
         "CanvasSource",
         "CombinedGeometryImpl",
@@ -9345,6 +9347,8 @@
         "count",
         "create_closed_path",
         "create_drawing_context",
+        "create_export_drawing_context",
+        "create_export_drawing_context_with_bounds",
         "create_non_affined_snapshot",
         "create_sk_font",
         "create_stroked_path",
@@ -9355,9 +9359,7 @@
         "drawable_image",
         "effective_frame_pipelining_bands",
         "effective_gpu_backend",
-        "effective_inactive_caps",
-        "end_flush_and_collect_evictions",
-        "failure_reports"
+        "effective_inactive_caps"
       ]
     },
     {
@@ -9549,6 +9551,90 @@
         "loads",
         "lock",
         "make_surface"
+      ]
+    },
+    {
+      "name": "ferroui-skia-svg",
+      "pascal_name": "FerroUISkiaSvg",
+      "path": "src/Skia/FerroUI.Skia.Svg",
+      "description": "Layered, deterministic SVG export with UI semantics and inspection views through FerroUI's Skia backend",
+      "category": "other",
+      "nuget_package": "FerroUI.Avalonia.Crates",
+      "features": [
+        "default",
+        "media3d"
+      ],
+      "rs_files": 22,
+      "source_lines": 11789,
+      "public_type_count": 44,
+      "public_fn_count": 52,
+      "sample_types": [
+        "InspectionStyle",
+        "OptimizedSvg",
+        "RecordingAudit",
+        "SvgApplicationExtensions",
+        "SvgCutaway",
+        "SvgCutawayMode",
+        "SvgDiagnostic",
+        "SvgDocument",
+        "SvgDrawingContext",
+        "SvgError",
+        "SvgExplodedView",
+        "SvgExportOptions",
+        "SvgExportReport",
+        "SvgFidelity",
+        "SvgInspection",
+        "SvgLayer",
+        "SvgLayerFilter",
+        "SvgLayerId",
+        "SvgLayerOptions",
+        "SvgOutput",
+        "SvgPlatform",
+        "SvgPlatformRenderInterface",
+        "SvgRenderTarget",
+        "SvgSemanticAccessibility",
+        "SvgSemanticAccessibilityMode",
+        "SvgSemanticCaptureOptions",
+        "SvgSemanticCustomizer",
+        "SvgSemanticExportMode",
+        "SvgSemanticExportOptions",
+        "SvgSemanticGridPlacement",
+        "SvgSemanticLayout",
+        "SvgSemanticNode",
+        "SvgSemanticSource",
+        "SvgSemanticState",
+        "SvgSemanticTree",
+        "SvgSemanticValue",
+        "SvgSurface",
+        "SvgSurfaceFrame",
+        "SvgTextMode",
+        "SvgUnits"
+      ],
+      "sample_functions": [
+        "all",
+        "approximate_recording_bytes",
+        "as_bytes",
+        "as_str",
+        "audit",
+        "bounds",
+        "capture_visual_semantics",
+        "clear_export_cache",
+        "clear_layer_semantics",
+        "compact",
+        "export",
+        "export_last",
+        "finish",
+        "fragment",
+        "frame_count",
+        "id",
+        "initialize",
+        "initialize_with_options",
+        "is_empty",
+        "layer_semantics",
+        "layers",
+        "len",
+        "matches",
+        "metadata"
       ]
     },
     {
@@ -11742,5 +11828,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "21e266d86709425a"
+  "catalog_fingerprint": "3811a2f4244d3887"
 }

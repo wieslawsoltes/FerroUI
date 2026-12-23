@@ -5859,6 +5859,10 @@ FerroStatus ferro_i_drawing_context_impl_create_layer(FerroHandle this, FerroBas
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_drawing_context_impl_create_temporary_layer(FerroHandle this, FerroBasePixelSize size, FerroHandle* out);
 
+// Calls `ferroui_base::platform::IDrawingContextImpl::try_blit_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_drawing_context_impl_try_blit_layer(FerroHandle this, FerroHandle layer, bool* out);
+
 // Calls `ferroui_base::platform::IDrawingContextImpl::prefers_bounded_effect_targets`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_drawing_context_impl_prefers_bounded_effect_targets(FerroHandle this, bool* out);
@@ -6286,6 +6290,10 @@ FerroStatus ferro_i_partial_presentation_feature_succeeded(FerroHandle this);
 // Calls `ferroui_base::platform::IRenderTarget::properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_properties(FerroHandle this, FerroBaseRenderTargetProperties* out);
+
+// Calls `ferroui_base::platform::IRenderTarget::prefers_full_frame_rendering`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_render_target_prefers_full_frame_rendering(FerroHandle this, bool* out);
 
 // Calls `ferroui_base::platform::IRenderTarget::supports_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

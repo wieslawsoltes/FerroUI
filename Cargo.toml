@@ -9,6 +9,7 @@ resolver = "2"
 exclude = ["external/rust-skia-bindings", "tests/FerroUI.TreeDataGrid.GpuiComparison", "tests/FerroUI.Text.Comparison", "benchmarks/comparison", "benchmarks/gui-bench", "benchmarks/image-virtualization-bench", "third_party"]
 members = [
     "src/Windows/FerroUI.Direct2D",
+    "src/Skia/FerroUI.Skia.Svg",
     "tests/FerroUI.ResourceBenchmarks",
     "src/FerroUI.Media.Camera.Windows",
     "src/FerroUI.Media.Video.Windows",
@@ -549,6 +550,7 @@ ferroui-skia-core = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Ski
 ferroui-skia-graphite = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Graphite", default-features = false }
 ferroui-skia-dawn = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Dawn" }
 ferroui-skia-ganesh = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Ganesh", default-features = false }
+ferroui-skia-svg = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Svg" }
 ferroui-vello = { version = "=0.7.0-preview.1", path = "src/Vello/FerroUI.Vello" }
 ferroui-progpu = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU" }
 ferroui-progpu-rust = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU.Rust" }
