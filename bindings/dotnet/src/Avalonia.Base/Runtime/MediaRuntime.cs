@@ -99,15 +99,8 @@ namespace Avalonia.Media
         private static MediaParts Of(AvaloniaObject owner, AvaloniaProperty? property)
             => CollectionsMarshal.GetValueRefOrAddDefault(s_all.GetOrCreateValue(owner), property?.Id ?? -1, out _) ??= new(owner, property);
 
-        /// <summary>A property has collections for its values.</summary>
-        internal static T Bring<T>(T property) where T : AvaloniaProperty
-        {
-            AvaloniaObject.GivesParts = Give;
-            return property;
-        }
-
         /// <summary>Gives an object its collection, or another one; false for a value that is none.</summary>
-        private static bool Give(AvaloniaObject owner, AvaloniaProperty property, object? old, object? value)
+        internal static bool Give(AvaloniaObject owner, AvaloniaProperty property, object? old, object? value)
         {
             if (!AreNumbers(value) && (owner is StyledElement || (value ?? old) is not INotifyCollectionChanged or IFerroOwned)) return false;
             var own = Of(owner, property);

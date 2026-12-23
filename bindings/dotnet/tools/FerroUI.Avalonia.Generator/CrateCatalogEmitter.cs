@@ -113,8 +113,11 @@ internal static class CrateCatalogEmitter
         sb.AppendLine("    }");
         sb.AppendLine("}");
         sb.AppendLine();
+        sb.AppendLine("/// <summary>The crates of FerroUI, with their public types and functions, and objects of all types FerroUI has registered.</summary>");
         sb.AppendLine("public static partial class FerroWorkspace");
         sb.AppendLine("{");
+        sb.AppendLine($"    public const int TotalCrates = {crateCount}, TotalPublicTypes = {totalTypes}, TotalPublicFunctions = {totalFns};");
+        sb.AppendLine($"    public const string CatalogFingerprint = \"{fingerprint}\";");
         var known = propNames.ToDictionary(static one => one.Elem.GetProperty("name").GetString()!, static one => one.Prop, StringComparer.Ordinal);
         foreach (var group in root.GetProperty("groups").EnumerateObject())
             sb.AppendLine($"    public static IReadOnlyList<FerroCrateDescriptor> {group.Name} => field ??= [{string.Join(", ", group.Value.EnumerateArray().Select(one => "FerroCratesCatalog." + known[one.GetString()!]))}];");
