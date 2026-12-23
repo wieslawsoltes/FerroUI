@@ -138,7 +138,7 @@ pub unsafe extern "C" fn ferro_avalonia_top_level_hit_tester(window: FerroHandle
     })
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "headless", feature = "skia"))]
 pub(crate) mod tests {
     use super::*;
     use ferroui_capi::{handle_of, FERRO_OK};
@@ -150,7 +150,6 @@ pub(crate) mod tests {
     }
 
     /// What is at a place of a window is what a tester of .NET says as long as the window has it. Needs the UI thread and a platform of windows.
-    #[cfg(all(feature = "headless", feature = "skia"))]
     pub(crate) fn a_window_has_the_tester_it_was_given() {
         let (window, button) = (Window::new(), Button::new());
         let (of, mut found) = (handle_of(window.clone().upcast()).unwrap(), handle_of(button.clone().upcast()).unwrap());

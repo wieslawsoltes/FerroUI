@@ -2,7 +2,7 @@
   # FerroLean.Src.FerroUIBase.ItemScopes
 
   Which drawing items the clip of another item cuts
-  (`src/FerroUI.Base/rendering/composition/item_scopes.rs`; desktop-performance.md, section 9.114).
+  (`src/FerroUI.Base/rendering/composition/item_scopes.rs`; desktop-performance.md, section 9.115).
 
   The items of a composition visual are the visual tree below it, each visual before what is under it. An item that
   clips says how many items are under its visual, and nothing else is said. `place_scopes` goes over the items once and

@@ -153,4 +153,22 @@ theorem visual_opacity_and_visibility_cull_sound (visible : Bool) (op : Nat) :
     visualShouldCull true 1000 = false := by
   cases visible <;> simp [visualShouldCull]
 
+/-- Per-band picture recording vertical cull inflation (`server_composition_target.rs:923-988`, #1364):
+    inflating a band strip `[top, bottom)` vertically by 1 px (`[top - 1, bottom + 1)`) over-approximates
+    the exact band bounds so every pixel in the band and every draw intersecting the band is preserved
+    (zero false-negative culling across band seams). -/
+def bandCullRect (band : IRect) : IRect :=
+  ⟨band.l, band.t - 1, band.r, band.b + 1⟩
+
+def rectIntersects (a b : IRect) : Prop :=
+  a.l < b.r ∧ b.l < a.r ∧ a.t < b.b ∧ b.t < a.b
+
+theorem per_band_cull_overapproximates_band_bounds (band draw : IRect) (x y : Int) :
+    (rectContainsPt band x y → rectContainsPt (bandCullRect band) x y) ∧
+    (rectIntersects draw band → rectIntersects draw (bandCullRect band)) := by
+  rcases band with ⟨bl, bt, br, bb⟩
+  rcases draw with ⟨dl, dt, dr, db⟩
+  simp only [rectContainsPt, rectIntersects, bandCullRect]
+  constructor <;> intro h <;> omega
+
 end FerroLean.Performance.RenderingDirtyRectsAndCullingPerf

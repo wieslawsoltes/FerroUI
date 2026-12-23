@@ -261,6 +261,24 @@ pub trait IDrawingContextLayerImpl: IBitmapImpl {
         let _ = rows;
     }
 
+    /// Records a frame one band at a time when the layer pipelines its frames across multiple
+    /// bands (#1364), so each band worker replays only the commands that touch its rows without
+    /// building a picture R-tree on the render thread.
+    ///
+    /// `dirty_rows` bounds the rows the frame can change (as in [`set_frame_dirty_rows`]).
+    /// `draw_band` is invoked once per dirty band with that band's pixel rectangle and a drawing
+    /// context recording into that band's picture. Returns `true` when the layer handled the
+    /// frame; `false` (the default) tells the caller to fall back to [`set_frame_dirty_rows`]
+    /// and [`create_drawing_context`].
+    fn record_in_bands(
+        &self,
+        dirty_rows: Option<(i32, i32)>,
+        draw_band: &mut dyn FnMut(crate::platform::LtrbRect, &mut dyn IDrawingContextImpl),
+    ) -> bool {
+        let _ = (dirty_rows, draw_band);
+        false
+    }
+
     /// Whether the layer's contents have been lost.
     fn is_corrupted(&self) -> bool;
 

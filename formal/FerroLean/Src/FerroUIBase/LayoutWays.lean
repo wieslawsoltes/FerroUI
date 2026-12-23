@@ -2,7 +2,7 @@
   # FerroLean.Src.FerroUIBase.LayoutWays
 
   The way from an element to the root, gone once for the elements beside each other
-  (`src/FerroUI.Base/layout/layout_manager.rs`, `WayUp`; desktop-performance.md, section 9.118).
+  (`src/FerroUI.Base/layout/layout_manager.rs`, `WayUp`; desktop-performance.md, section 9.119).
 
   Before the layout manager lays out an element of its queue it goes to the root, and lays out what is invalid there.
   Where nothing is, it keeps the element it began at with a count, and does not go for the next element with the same
