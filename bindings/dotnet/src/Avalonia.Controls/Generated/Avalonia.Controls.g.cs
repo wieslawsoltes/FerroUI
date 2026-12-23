@@ -7124,10 +7124,12 @@ namespace Avalonia.Controls.Selection
         public SelectionModel(global::System.Collections.Generic.IEnumerable<T>? source) { Source = source; }
         public int AnchorIndex { get => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.AnchorIndex); set => Do(global::FerroUI.Avalonia.Interop.FerroSelect.SetAnchorIndex, value); }
         public int Count { get => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.Count); }
+        public int SelectedIndex { get => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.SelectedIndex); set => Do(global::FerroUI.Avalonia.Interop.FerroSelect.SetSelectedIndex, value); }
         public bool SingleSelect { get => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.SingleSelect) != 0; set => Do(global::FerroUI.Avalonia.Interop.FerroSelect.SetSingleSelect, value ? 1 : 0); }
         public event global::System.EventHandler? LostSelection;
         public event global::System.EventHandler<global::Avalonia.Controls.Selection.SelectionModelSelectionChangedEventArgs<T>>? SelectionChanged;
         public event global::System.EventHandler? SourceReset;
+        public global::Avalonia.Controls.Selection.SelectionModel<T>.BatchUpdateOperation BatchUpdate() => new global::Avalonia.Controls.Selection.SelectionModel<T>.BatchUpdateOperation(this);
         public void BeginBatchUpdate() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.BeginBatchUpdate);
         public void Clear() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.Clear);
         public void Deselect(int index) => Do(global::FerroUI.Avalonia.Interop.FerroSelect.Deselect, index);
