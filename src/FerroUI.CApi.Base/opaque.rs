@@ -1066,7 +1066,8 @@ pub extern "C" fn ferro_opaque_release(handle: FerroHandle) -> FerroStatus {
         if is_any_thread(handle) {
             return release_any_thread(handle);
         }
-        let is_mine = OPAQUES.with_borrow(|table| table.split(handle).is_some());
+        // At the end of a thread its table may be gone before the last one who has a handle: the value went with it.
+        let is_mine = OPAQUES.try_with(|table| table.borrow().split(handle).is_some()).unwrap_or(false);
         if !is_mine && is_opaque(handle) {
             give_back(handle);
             return Ok(());
@@ -1092,6 +1093,32 @@ mod tests {
         })
         .join()
         .expect("the thread of the table");
+    }
+
+    #[test]
+    fn a_handle_may_be_released_at_the_end_of_its_thread() {
+        static FAULTS: AtomicU32 = AtomicU32::new(0);
+        struct Keeps(std::cell::Cell<FerroHandle>);
+        impl Drop for Keeps {
+            fn drop(&mut self) {
+                if ferro_opaque_release(self.0.get()) != ferroui_capi::FERRO_OK {
+                    FAULTS.fetch_add(1, Ordering::Relaxed);
+                }
+            }
+        }
+        // One is there before the table of the thread and one after it: whatever the order they go in, one goes after the table.
+        ferroui_base::ferro_thread_local! {
+            static BEFORE: Keeps = const { Keeps(std::cell::Cell::new(0)) };
+            static AFTER: Keeps = const { Keeps(std::cell::Cell::new(0)) };
+        }
+        std::thread::spawn(|| {
+            BEFORE.with(|_| ());
+            BEFORE.with(|keeps| keeps.0.set(insert(String::from("before"))));
+            AFTER.with(|keeps| keeps.0.set(insert(String::from("after"))));
+        })
+        .join()
+        .expect("the thread of the table");
+        assert_eq!(FAULTS.load(Ordering::Relaxed), 0);
     }
 
     #[test]

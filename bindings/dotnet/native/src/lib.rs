@@ -298,6 +298,7 @@ mod tests {
         class_parts::all();
         slots::all_kinds();
         messages_name_types_as_the_original_does();
+        options::tests::options_of_net_are_what_ferroui_starts_with();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();
