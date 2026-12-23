@@ -29,6 +29,7 @@ use ferroui_base::{
     VisualTreeAttachmentEventArgs, WeakRef,
 };
 use ferroui_base::cell::RefCell;
+use smallvec::SmallVec;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -68,6 +69,8 @@ struct VirtualizingStackPanelState {
     focused_index: Cell<i32>,
     realizing_element: RefCell<Option<Ref<Control>>>,
     realizing_index: Cell<i32>,
+    /// Whether an item was its own container (`indexes_with_container`).
+    has_own_containers: Cell<bool>,
     buffer_factor: Cell<f64>,
 
     has_reached_start: Cell<bool>,
@@ -847,6 +850,7 @@ impl VirtualizingStackPanel {
                 focused_index: Cell::new(-1),
                 realizing_element: RefCell::new(None),
                 realizing_index: Cell::new(-1),
+                has_own_containers: Cell::new(false),
                 buffer_factor: Cell::new(0.0),
                 has_reached_start: Cell::new(false),
                 has_reached_end: Cell::new(false),
@@ -876,6 +880,23 @@ impl VirtualizingStackPanel {
         for element in &elements {
             self.unregister_anchor_candidate(element);
         }
+    }
+
+    /// The indexes of the items that have a container (`container_from_index`), in order: the
+    /// realized ones, and the item that is focused, scrolled to or realized now. `None` once an
+    /// item was its own container, which it stays outside the view.
+    pub(crate) fn indexes_with_container(&self) -> Option<SmallVec<[i32; 32]>> {
+        if self.state.has_own_containers.get() {
+            return None;
+        }
+        let single = [&self.state.scroll_to_index, &self.state.focused_index, &self.state.realizing_index];
+        let mut indexes: SmallVec<[i32; 32]> = single.into_iter().map(Cell::get).filter(|&index| index >= 0).collect();
+        if let Some(realized) = self.realized_elements.borrow().as_ref().filter(|realized| realized.count() > 0) {
+            indexes.extend(realized.first_index()..=realized.last_index());
+        }
+        indexes.sort_unstable();
+        indexes.dedup();
+        Some(indexes)
     }
 
     /// Measures for every viewport from now on, as upstream does (`is_measured_for`).
@@ -1651,6 +1672,7 @@ impl VirtualizingStackPanel {
         let is_new = !control_item.is_set(Self::recycle_key_property().as_property());
         if is_new {
             generator.prepare_item_container(&control_item, item, index);
+            self.state.has_own_containers.set(true);
             self.add_internal_child(&control_item);
             control_item.set_value(Self::recycle_key_property(), Some(Self::item_is_its_own_container()));
             generator.item_container_prepared(&control_item, item, index);

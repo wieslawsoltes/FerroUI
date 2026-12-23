@@ -230,6 +230,12 @@ impl<T: Clone> FerroList<T> {
         !self.0.collection_changed.is_empty() || self.0.untyped_collection_changed.has_handlers()
     }
 
+    /// How many are subscribed to changes, typed and untyped.
+    #[doc(hidden)]
+    pub fn collection_changed_handler_count(&self) -> usize {
+        self.0.collection_changed.len() + self.0.untyped_collection_changed.handler_count()
+    }
+
     /// The number of items in the list.
     #[inline]
     pub fn count(&self) -> usize {

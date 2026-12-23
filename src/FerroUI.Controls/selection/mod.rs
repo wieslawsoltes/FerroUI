@@ -34,6 +34,7 @@ mod internal_selection_model;
 mod read_only_selection_list_base;
 mod selected_indexes;
 mod selected_items;
+mod selected_places;
 mod selection_model;
 mod selection_model_indexes_changed_event_args;
 mod selection_model_selection_changed_event_args;
