@@ -18909,6 +18909,21 @@ pub extern "C" fn ferro_text_line_dispose(this: FerroHandle) -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::TextLine::move_by` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_line_move_by(this: FerroHandle, offset: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_mut_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextLine::move_by(receiver, offset);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::TextParagraphProperties::flow_direction` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_paragraph_properties_flow_direction(this: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -40835,6 +40850,20 @@ pub extern "C" fn ferro_i_renderer_recalculate_children(this: FerroHandle, visua
         let visual = shim::object::<::ferroui_base::Visual>(visual)?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::IRenderer, _>(this, |receiver| {
             ::ferroui_base::rendering::IRenderer::recalculate_children(receiver, &visual);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::IRenderer::composition_visual_given_out` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_renderer_composition_visual_given_out(this: FerroHandle, visual: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let visual = shim::object::<::ferroui_base::Visual>(visual)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::IRenderer, _>(this, |receiver| {
+            ::ferroui_base::rendering::IRenderer::composition_visual_given_out(receiver, &visual);
             Ok(())
         })?;
         Ok(())
@@ -126032,6 +126061,18 @@ pub extern "C" fn ferro_server_composition_visual_on_cache_mode_state_changed(th
     shim::run(|| {
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionVisual, _>(this, |receiver| {
             ::ferroui_base::rendering::composition::server::ServerCompositionVisual::on_cache_mode_state_changed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::clip_shape_changed` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_clip_shape_changed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionVisual, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::server::ServerCompositionVisual::clip_shape_changed(receiver);
             Ok(())
         })?;
         Ok(())

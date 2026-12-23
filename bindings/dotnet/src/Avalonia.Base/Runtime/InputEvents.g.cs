@@ -98,7 +98,7 @@ namespace Avalonia
         {
             add
             {
-                HearTrees();
+                RequestHooks(FerroHooks.Trees);
                 Extra.Initialized += value;
             }
             remove
@@ -112,7 +112,7 @@ namespace Avalonia
         {
             add
             {
-                HearTrees();
+                RequestHooks(FerroHooks.Trees);
                 Extra.AttachedToLogicalTree += value;
             }
             remove
@@ -126,7 +126,7 @@ namespace Avalonia
         {
             add
             {
-                HearTrees();
+                RequestHooks(FerroHooks.Trees);
                 Extra.DetachedFromLogicalTree += value;
             }
             remove
@@ -191,7 +191,7 @@ namespace Avalonia
         {
             add
             {
-                HearTrees();
+                RequestHooks(FerroHooks.Trees);
                 Extra.AttachedToVisualTree += value;
             }
             remove
@@ -205,7 +205,7 @@ namespace Avalonia
         {
             add
             {
-                HearTrees();
+                RequestHooks(FerroHooks.Trees);
                 Extra.DetachedFromVisualTree += value;
             }
             remove

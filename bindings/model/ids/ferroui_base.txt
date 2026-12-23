@@ -12737,3 +12737,6 @@
 12736	method ferroui_base::rendering::composition::SimulationId::value_hash
 12737	trait_method ferroui_base::rendering::IRenderer::children_reordered
 12738	trait_method ferroui_base::rendering::composition::server::IServerVisualContent::draws_by_size
+12739	trait_method ferroui_base::media::text_formatting::TextLine::move_by
+12740	trait_method ferroui_base::rendering::IRenderer::composition_visual_given_out
+12741	method ferroui_base::rendering::composition::server::ServerCompositionVisual::clip_shape_changed

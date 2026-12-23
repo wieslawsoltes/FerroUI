@@ -1912,8 +1912,8 @@ extern fn ferro_animation_clock_manual(enabled: bool) -> int32
 // of the new time. [`FERRO_INVALID_STATE`] while the manual clock is off. UI thread only.
 extern fn ferro_animation_clock_advance(seconds: float) -> int32
 // Makes the manual clock the clock of an element and its descendants (`attach`), or gives them
-// their own again: their transitions and the animations of their styles follow it too. UI
-// thread only.
+// their own again: their transitions and the animations of their styles follow it too. The
+// object 0 stands for all elements that have no clock of their own. UI thread only.
 extern fn ferro_animation_clock_attach(object: int, attach: bool) -> int32
 // Makes the changes of `property` of the element `object` animate instead of jumping: over
 // `duration` seconds after `delay`, with the easing `easing` (as

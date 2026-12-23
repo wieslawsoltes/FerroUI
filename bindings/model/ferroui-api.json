@@ -229,7 +229,7 @@
       "type": "bool"
      }
     ],
-    "doc": "Makes the manual clock the clock of an element and its descendants (`attach`), or gives them their own again: their transitions and the animations of their styles follow it too. UI thread only."
+    "doc": "Makes the manual clock the clock of an element and its descendants (`attach`), or gives them their own again: their transitions and the animations of their styles follow it too. The object 0 stands for all elements that have no clock of their own. UI thread only."
    },
    {
     "name": "ferro_transition_add",
@@ -71692,7 +71692,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -1132326367201595999,
+ "model_fingerprint": 7798961512398100753,
  "generated_areas": [
   {
    "name": "base",
@@ -72385,6 +72385,7 @@
     "ferro_text_line_get_backspace_caret_character_hit_by_value",
     "ferro_text_line_get_text_bounds",
     "ferro_text_line_dispose",
+    "ferro_text_line_move_by",
     "ferro_text_paragraph_properties_flow_direction",
     "ferro_text_paragraph_properties_text_alignment",
     "ferro_text_paragraph_properties_line_height",
@@ -73977,6 +73978,7 @@
     "ferro_i_renderer_add_dirty_for_layout",
     "ferro_i_renderer_add_dirty_properties",
     "ferro_i_renderer_recalculate_children",
+    "ferro_i_renderer_composition_visual_given_out",
     "ferro_i_renderer_children_reordered",
     "ferro_i_renderer_resized",
     "ferro_i_renderer_paint",
@@ -80587,6 +80589,7 @@
     "ferro_server_composition_visual_render_options",
     "ferro_server_composition_visual_text_options",
     "ferro_server_composition_visual_on_cache_mode_state_changed",
+    "ferro_server_composition_visual_clip_shape_changed",
     "ferro_server_composition_visual_ancestor_transform_subscriber_count",
     "ferro_server_composition_visual_adorner_helper_enqueue_for_adorner_update",
     "ferro_server_composition_visual_update_adorner",
@@ -85446,6 +85449,7 @@
     "ferro_controls_add",
     "ferro_controls_insert",
     "ferro_controls_remove",
+    "ferro_controls_index_of",
     "ferro_controls_set",
     "ferro_credential_manager_is_supported",
     "ferro_decorator_new",
