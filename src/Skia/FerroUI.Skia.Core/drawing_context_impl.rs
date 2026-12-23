@@ -861,6 +861,9 @@ impl DrawingContextImpl {
     /// What the stroke of a shape within `bounds` can touch. `corner` is how many times half its thickness a stroke
     /// reaches beyond the shape. The pixel around it is for a stroke thinner than one, which is drawn as wide.
     fn stroke_reach(&mut self, bounds: Rect, pen: &dyn IPen, corner: f64) -> Reach {
+        if !self.canvas.asks_for_pixels() {
+            return Reach::unknown(!self.effect_stack.is_empty());
+        }
         let bounds = bounds.inflate(pen.thickness().abs() / 2.0 * corner);
         self.canvas.reach(!self.effect_stack.is_empty(), bounds, 1.0)
     }
@@ -868,6 +871,9 @@ impl DrawingContextImpl {
     /// What a path can touch when it is filled, or stroked with `pen`: its bounds are those of its points, and
     /// its joins may be as long as the miter limit.
     fn path_reach(&mut self, path: &sk::Path, pen: Option<&dyn IPen>) -> Reach {
+        if !self.canvas.asks_for_pixels() {
+            return Reach::unknown(!self.effect_stack.is_empty());
+        }
         let bounds = path.bounds();
         let bounds = Rect::new(
             f64::from(bounds.left),
@@ -2242,7 +2248,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // Hinting and baseline alignment nothing asked for follow the transform to the device (#2217):
         // the context's transform and its DPI scale.
         // The resolved options are the key of the run's blob cache.
-        let [m11, m12, m21, m22] = self.canvas.device().linear();
+        let [m11, m12, m21, m22] = self.canvas.linear();
         let effective_text_options = effective_text_options.for_device_transform(m11, m12, m21, m22);
 
         self.canvas.draw_text(
