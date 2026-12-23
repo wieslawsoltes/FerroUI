@@ -146,6 +146,12 @@ jobs:
             echo "" >> "$GITHUB_STEP_SUMMARY"
             head -n 35 formal/build/PROOF_COVERAGE.md >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Install Linux font/system headers for ferroui-automation differential tests
+        run: |
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libfontconfig1-dev libfreetype6-dev libgl1-mesa-dev libegl1-mesa-dev libx11-dev libxkbcommon-dev libwayland-dev
       - name: Run live Rust <-> Lean 4 Oracle & Conformance differential tests
         env:
           FERROUI_REQUIRE_LEAN_ORACLE: '1'
