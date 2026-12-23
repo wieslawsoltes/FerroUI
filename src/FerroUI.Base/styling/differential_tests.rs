@@ -96,6 +96,8 @@ struct World {
     reactions: Vec<(usize, usize, usize, usize)>,
     depth: Cell<usize>,
     steps: Cell<usize>,
+    /// So many changes were told in the step.
+    told: Cell<usize>,
     templates: Templates,
     resources: Resources,
 }
@@ -385,6 +387,7 @@ impl World {
             reactions: Vec::new(),
             depth: Cell::new(0),
             steps: Cell::new(0),
+            told: Cell::new(0),
             templates,
             resources,
         };
@@ -456,6 +459,10 @@ impl World {
         } else {
             format!("{:?} {:?}", change.get_old_value::<i32>(), change.get_new_value::<i32>())
         };
+        // A rule that is on for a value and gives another one, with a weaker one that gives the first, never comes to an end, in none of the ways: such a
+        // history says nothing after that.
+        self.told.set(self.told.get() + 1);
+        assert!(self.told.get() < 1000, "a value that never settles");
         // What a handler reads of the others while this one is told.
         self.say(format!("  {at}.{property}: {values} {:?} sees {}", change.priority(), self.values(&element)));
         if self.depth.get() > 1 {
@@ -528,6 +535,7 @@ impl World {
 
     fn step(self: &Rc<Self>, root: &Ref<TestRoot>) {
         self.steps.set(self.steps.get() + 1);
+        self.told.set(0);
         let count = self.elements.borrow().len();
         let at = self.below(count);
         let element = self.elements.borrow()[at].clone();
@@ -741,8 +749,13 @@ fn seeds() -> std::ops::Range<u64> {
     seeds.unwrap_or(1..400)
 }
 
-fn assert_no_seed_differs(compare: impl Fn(u64) -> Result<(), String>) {
-    let wrong: Vec<String> = seeds().filter_map(|seed| compare(seed).err()).collect();
+fn assert_no_seed_differs(compare: impl Fn(u64) -> Result<(), String> + Send) {
+    // Values that depend on each other are told within each other, which takes more than the stack of a test.
+    let all = move || seeds().filter_map(|seed| compare(seed).err()).collect();
+    let wrong: Vec<String> = std::thread::scope(|scope| {
+        let thread = std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(scope, all).expect("a thread");
+        thread.join().unwrap_or_else(|error| std::panic::resume_unwind(error))
+    });
     assert!(wrong.is_empty(), "{} seeds differ:\n{}", wrong.len(), wrong.iter().take(4).cloned().collect::<Vec<_>>().join("\n\n"));
 }
 

@@ -41,7 +41,8 @@ impl Dispatcher {
     pub fn beside(impl_: Rc<dyn IDispatcherImpl>) -> Arc<Dispatcher> {
         let dispatcher = Self::unregistered();
         let ended: Vec<_> = BESIDE.with_borrow_mut(|all| {
-            let ended = all.extract_if(.., |(of, _)| of.strong_count() == 0).collect();
+            // One that another thread closed keeps itself with what it has on this one.
+            let ended = all.extract_if(.., |(of, _)| of.upgrade().is_none_or(|of| of.lock().has_shutdown_finished)).collect();
             all.push((Arc::downgrade(&dispatcher), Rc::new(DispatcherLocal::new(dispatcher.id))));
             ended
         });
@@ -62,6 +63,9 @@ impl Dispatcher {
     /// Ends a dispatcher made by [`beside`](Self::beside): its turns and timers are dropped, and it hears nothing of its platform any more. Any thread.
     pub fn close_beside(&self) {
         self.abandon();
+        // The schedules of its tasks keep it.
+        let schedules = self.try_local().map(|local| std::mem::take(&mut *local.schedules.borrow_mut()));
+        drop(schedules);
     }
 
     pub(crate) fn local_beside(id: u64) -> Option<Rc<DispatcherLocal>> {

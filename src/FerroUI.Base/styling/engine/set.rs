@@ -134,8 +134,8 @@ pub(crate) struct StyleSet {
     /// When the kinds of rules came, two bits for each: those of a lower number are told of a change of classes first.
     /// And the order in which the rules are told, where it is not from the strongest down.
     pub batches: u8,
-    /// The classes of the element alone, all of which have a bit, decide which rules are on, and no look goes by what the element has: where a
-    /// change of them leads is the same for every element in a state ([`StyleState::turn`]).
+    /// The classes of the element alone, all of which have a bit, decide which rules are on: where a change of them leads is the same for every
+    /// element in a state ([`StyleState::turn`]), but for one that holds a value of a property of `uncertain`.
     #[cfg(feature = "language-binding")]
     pub goes_by_own: bool,
     /// The classes of the element alone decide which rules are on, and nothing runs at an element beside its values: no animations, and nobody who
@@ -351,7 +351,7 @@ impl StyleSet {
             #[cfg(feature = "language-binding")]
             is_plain: parent == 0 && high.is_empty() && open.is_empty() && !animated,
             #[cfg(feature = "language-binding")]
-            goes_by_own: own != 0 && parent == 0 && high.is_empty() && open.is_empty() && uncertain.is_empty() && !animated,
+            goes_by_own: own != 0 && parent == 0 && high.is_empty() && open.is_empty() && !animated,
             kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
             batches,
             told_order,

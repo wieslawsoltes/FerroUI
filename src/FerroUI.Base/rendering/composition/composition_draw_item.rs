@@ -79,8 +79,8 @@ pub(crate) struct CompositionDrawItem {
     holder: OptionCell<Weak<CompositionVisual>>,
     /// Where the item is in the list of its holder.
     index: Cell<u32>,
-    /// The nearest item of the list whose clip cuts this one ([`NO_SCOPE`]).
-    scope: Cell<u32>,
+    /// How many items before this one the nearest one is whose clip cuts it, 0 for none: a clip cuts 32 items at most.
+    scope: Cell<u8>,
     /// What changed since the server was told: `DRAW_ITEM_*`, `FRESH` and `COLLECTED`.
     pending: Cell<u8>,
     flags: Cell<u8>,
@@ -100,7 +100,7 @@ impl CompositionDrawItem {
             clip: OptionCell::new(),
             holder: OptionCell::new(),
             index: Cell::new(NO_INDEX),
-            scope: Cell::new(NO_SCOPE),
+            scope: Cell::new(0),
             pending: Cell::new(0),
             flags: Cell::new(0),
         };
@@ -310,7 +310,10 @@ impl ScopedItem for CompositionDrawItem {
     }
 
     fn scope(&self) -> u32 {
-        self.scope.get()
+        match self.scope.get() {
+            0 => NO_SCOPE,
+            back => self.index.get() - u32::from(back),
+        }
     }
 }
 
@@ -476,7 +479,10 @@ impl DrawItemList {
         }
         if self.scopes_changed.replace(false) {
             let items = self.items.borrow();
-            place_scopes(&items, 0, items.len(), |_, item, scope| item.scope.set(scope));
+            place_scopes(&items, 0, items.len(), |index, item, scope| {
+                let back = if scope == NO_SCOPE { 0 } else { index as u32 - scope };
+                item.scope.set(u8::try_from(back).expect("the clip of an item cuts few of the next items"));
+            });
         }
         if *self.child_positions.borrow() != positions {
             *self.child_positions.borrow_mut() = positions;

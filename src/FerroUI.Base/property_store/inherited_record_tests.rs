@@ -74,7 +74,7 @@ fn what_is_told_from_a_record_is_what_changed() {
         (seed % below as u64) as usize
     };
     let (mut records, mut heard) = (0, 0);
-    for _ in 0..40 {
+    for _ in 0..80 {
         let objects: Vec<Ref<Visual>> = (0..OBJECTS).map(|_| Visual::new()).collect();
         objects.iter().enumerate().for_each(|(at, object)| object.set_record_number(at as u32 % 3 + 1));
         let mut model = Model::default();

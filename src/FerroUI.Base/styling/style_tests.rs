@@ -2192,7 +2192,7 @@ fn a_resource_of_a_style_follows_the_theme_variant_of_an_ancestor() {
     }
     let follows = Setter::new_binding_base(Class1::double_property(), Rc::new(ResourceBinding("themed")));
     root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), [follows]));
-    let (panel, element) = (TestPanel::new(), Class1::new());
+    let (panel, element) = (Class3::new(), Class1::new());
     set_child(&root, &panel);
     set_child(&panel, &element);
     assert_eq!(element.double(), 1.0);

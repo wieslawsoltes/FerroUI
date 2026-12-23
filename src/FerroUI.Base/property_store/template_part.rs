@@ -446,8 +446,8 @@ impl ValueStore {
 
     /// The owner has another templated parent. `frame` has the entries among which the items have their places.
     pub(super) fn template_follows(&self, owner: &FerroObject, frame: Option<&Rc<dyn ValueFrame>>) {
-        if self.template_link().is_some() {
-            // It followed one before.
+        if self.template_link().is_some() || frame.is_some_and(|frame| self.is_told_late(frame)) {
+            // It followed one before, or is not told in the order of the list.
             self.write_out_template(owner);
         } else if let Some(parent) = templated_parent_of(owner).filter(|_| self.has_template_part()) {
             self.rare.change_template(|| PartBox::new(0), PartBox::fit);
@@ -483,6 +483,23 @@ impl ValueStore {
             entry.templated_parent_changed();
             at += 1;
         }
+    }
+
+    /// Whether an entry that follows the templated parent has its place before an item that follows the same property: the list listens first for all of its
+    /// items.
+    fn is_told_late(&self, frame: &Rc<dyn ValueFrame>) -> bool {
+        let source_of = |entry: Rc<dyn IValueEntry>| {
+            let expression = entry.as_binding_expression()?;
+            expression.as_any().downcast_ref::<TemplateBindingExpression>()?.source().map(|source| source.id())
+        };
+        let of_entries = || (0..frame.base().entry_count()).filter_map(|at| Some((at, source_of(frame.base().get_entry(at))?)));
+        let is_late = |part: Part<'_>| {
+            of_entries().any(|(entry, source)| {
+                let mut items = (0..part.len()).map(|at| part.shape().item(at));
+                items.any(|item| item.at as usize > entry && item.source.is_some_and(|of| of.id() == source))
+            })
+        };
+        self.with_template(is_late).unwrap_or(false)
     }
 
     fn listen_to_templated_parent(&self, owner: &FerroObject, parent: &Ref<FerroObject>) {

@@ -290,6 +290,68 @@ pub fn boxed<T: PartialEq + 'static>(value: T) -> BoxedValue {
     Rc::new(value)
 }
 
+/// The expression of a resource, as the reference has it: from its start it follows the resources and the theme variant of its target.
+struct ResourceExpression {
+    this: std::rc::Weak<ResourceExpression>,
+    base: crate::data::core::UntypedBindingExpressionBase,
+    key: &'static str,
+    looked_up_at: std::cell::Cell<i32>,
+    follows: std::cell::Cell<Option<(WeakRef<StyledElement>, u64, u64)>>,
+}
+
+impl ResourceExpression {
+    fn new(key: &'static str) -> Rc<Self> {
+        Rc::new_cyclic(|this: &std::rc::Weak<Self>| Self {
+            this: this.clone(),
+            base: crate::data::core::UntypedBindingExpressionBase::new(this.clone(), crate::data::BindingPriority::LocalValue, None, false),
+            key,
+            looked_up_at: Default::default(),
+            follows: Default::default(),
+        })
+    }
+
+    fn publish(&self, element: &StyledElement) {
+        self.looked_up_at.set(crate::controls::ResourcesChangedEventArgs::last_sequence_number());
+        let found = element.try_find_resource(&self.key.into(), element.actual_theme_variant().as_ref());
+        self.base.publish_value(crate::data::core::Publish::Value(found.unwrap_or_else(|| Some(FerroProperty::unset_value()))), None, false);
+    }
+}
+
+impl crate::data::core::UntypedBindingExpression for ResourceExpression {
+    fn base(&self) -> &crate::data::core::UntypedBindingExpressionBase {
+        &self.base
+    }
+
+    fn description(&self) -> String {
+        format!("DynamicResource {}", self.key)
+    }
+
+    fn start_core(&self) {
+        let Some(element) = self.base.try_get_target().and_then(|target| target.cast::<StyledElement>()) else { return };
+        let (resources, theme) = (self.this.clone(), self.this.clone());
+        let resources = element.add_resources_changed_handler(Rc::new(move |change| {
+            let Some(this) = resources.upgrade().filter(|this| change.is_newer_than(this.looked_up_at.get())) else { return };
+            this.base.try_get_target().and_then(|target| target.cast::<StyledElement>()).iter().for_each(|element| this.publish(element));
+        }));
+        let theme = element.add_actual_theme_variant_changed_handler(Rc::new(move || {
+            let Some(this) = theme.upgrade().filter(|this| this.base.is_running()) else { return };
+            this.base.try_get_target().and_then(|target| target.cast::<StyledElement>()).iter().for_each(|element| this.publish(element));
+        }));
+        self.follows.set(Some((element.downgrade(), resources, theme)));
+        self.publish(&element);
+    }
+
+    fn stop_core(&self) {
+        let Some((element, resources, theme)) = self.follows.take() else { return };
+        if let Some(element) = element.upgrade() {
+            element.remove_resources_changed_handler(resources);
+            element.remove_actual_theme_variant_changed_handler(theme);
+        }
+    }
+}
+
+crate::impl_untyped_binding_expression!(ResourceExpression);
+
 /// A binding that only looks a resource up, as `{DynamicResource key}` of a setter does.
 pub struct ResourceBinding(pub &'static str);
 
@@ -300,7 +362,8 @@ impl crate::data::BindingBase for ResourceBinding {
         _target_property: Option<&'static FerroProperty>,
         _anchor: Option<&Ref<FerroObject>>,
     ) -> Rc<dyn crate::data::BindingExpressionBase> {
-        panic!("a style looks the resource up without an expression")
+        assert!(!super::engine::is_enabled(), "a style looks the resource up without an expression");
+        ResourceExpression::new(self.0)
     }
 
     fn is_resource_reference(&self) -> bool {

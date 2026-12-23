@@ -3,7 +3,7 @@
 use crate::data::BindingPriority;
 use crate::language_binding::GivenValues;
 use crate::layout::Layoutable;
-use crate::{refusal, BoxedValue, FerroObject, FerroProperty, Ref, Upcast};
+use crate::{BoxedValue, FerroObject, FerroProperty, Ref, Upcast};
 use std::rc::Rc;
 
 fn width() -> &'static FerroProperty {
@@ -103,9 +103,8 @@ fn an_entry_goes_with_its_object() {
 fn local_values_have_no_entry() {
     let element = Layoutable::new();
     let object: &FerroObject = (*element).upcast();
-    let before = refusal::count();
-    assert!(GivenValues::new(object, width(), BindingPriority::LocalValue).is_none());
-    assert!(refusal::since(before), "the caller hears of it");
-    drop(refusal::take(before));
+    // It is refused, which is a panic where no binding takes refusals.
+    let given = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| GivenValues::new(object, width(), BindingPriority::LocalValue).is_none()));
+    assert!(given.is_err(), "the caller hears of it");
     assert!(!element.is_set(width()));
 }

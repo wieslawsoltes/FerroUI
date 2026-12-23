@@ -35,10 +35,12 @@ fn a_style_that_comes_later_is_for_the_element() {
         assert_eq!("of the root", target.foo());
         let style = foo_style(Selectors::of_type::<Class1>(), "of the host");
         host.styles().add(style.clone());
+        target.apply_styling();
         assert_eq!("of the host", target.foo());
         host.styles().remove(style);
         assert_eq!("of the root", target.foo());
         host.styles().add(foo_style(Selectors::is::<StyledElement>(), "of a base class"));
+        target.apply_styling();
         assert_eq!("of a base class", target.foo());
     });
 }
@@ -48,6 +50,7 @@ fn styles_for_a_class_or_a_name_are_for_the_element_when_the_type_is() {
     with_both_engines(|| {
         let (_root, host, target) = below_a_host();
         host.styles().add(foo_style(Selectors::of_type::<Class1>().class("on"), "on"));
+        target.apply_styling();
         assert_eq!("of the root", target.foo());
         target.classes().add("on");
         assert_eq!("on", target.foo());
@@ -74,6 +77,7 @@ fn a_collection_in_the_collection_and_a_style_in_a_style_are_looked_into() {
         let inner = Styles::new();
         inner.add(foo_style(Selectors::of_type::<Class1>(), "inside"));
         host.styles().add(inner.clone());
+        target.apply_styling();
         assert_eq!("inside", target.foo());
         host.styles().remove(inner);
         assert_eq!("of the root", target.foo());
@@ -82,6 +86,7 @@ fn a_collection_in_the_collection_and_a_style_in_a_style_are_looked_into() {
         let outer = Style::with_selector(Selectors::of_type::<TestPanel>());
         outer.children().add(foo_style(Selectors::nesting(None).child().of_type::<Class1>(), "nested"));
         host.styles().add(outer);
+        target.apply_styling();
         assert_eq!("nested", target.foo());
     });
 }

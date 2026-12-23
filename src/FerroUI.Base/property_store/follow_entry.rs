@@ -127,6 +127,12 @@ impl Followed {
         &self.sources
     }
 
+    fn stop_listening(&self) {
+        if let (Some(source), first @ 1..) = (self.source.upgrade(), self.first.take()) {
+            source.remove_property_changed_handlers(first, self.sources.len() as u32);
+        }
+    }
+
     pub fn source_changed(&self, property: &FerroProperty) {
         let mut next = 0;
         loop {
@@ -146,23 +152,23 @@ impl Followed {
 }
 
 impl IDisposable for Followed {
+    /// Ends one entry after the other, as bindings that are disposed in their order: what one tells may change the source, which the others follow
+    /// until it is their turn.
     fn dispose(&self) {
-        let mut entries = std::mem::take(&mut *self.entries.borrow_mut());
-        if let (Some(source), first @ 1..) = (self.source.upgrade(), self.first.take()) {
-            source.remove_property_changed_handlers(first, self.sources.len() as u32);
-        }
-        entries.dedup_by(|(_, entry), (_, before)| Rc::ptr_eq(entry, before));
-        for (_, entry) in entries {
+        loop {
+            let mut entries = self.entries.borrow_mut();
+            let Some((_, entry)) = entries.first().cloned() else { break };
+            entries.retain(|(_, other)| !Rc::ptr_eq(other, &entry));
+            drop(entries);
             entry.dispose();
         }
+        self.stop_listening();
     }
 }
 
 impl Drop for Followed {
     fn drop(&mut self) {
-        if let (Some(source), first @ 1..) = (self.source.upgrade(), self.first.take()) {
-            source.remove_property_changed_handlers(first, self.sources.len() as u32);
-        }
+        self.stop_listening();
     }
 }
 

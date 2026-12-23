@@ -91,6 +91,21 @@ impl ElementPropertyBindingExpression {
         self.base.publish_value(Publish::Value(Some(FerroProperty::unset_value())), Some(error), false);
     }
 
+    /// The element does not live any more. The scope says that there is none once it is complete: until then the target keeps the value it has.
+    #[cold]
+    fn source_is_gone(&self, name_scope: &dyn INameScope) {
+        let search = name_scope.find_async(&self.name);
+        if search.is_completed() {
+            return self.publish_error("Value is null.");
+        }
+        let this = self.this.clone();
+        search.on_completed(move || {
+            if let Some(this) = this.upgrade().filter(|this| this.base.is_running()) {
+                this.publish_error("Value is null.");
+            }
+        });
+    }
+
     fn stop_listening(&self) {
         if let (Some(token), Some(source)) = (self.token.take(), self.source.upgrade()) {
             source.remove_property_changed_handler(token);
@@ -117,10 +132,8 @@ impl UntypedBindingExpression for ElementPropertyBindingExpression {
     }
 
     fn start_core(&self) {
-        if self.name_scope.strong_count() == 0 {
-            return self.publish_error("NameScope not found.");
-        }
-        let Some(source) = self.source.upgrade() else { return self.publish_error("Value is null.") };
+        let Some(name_scope) = self.name_scope.upgrade() else { return self.publish_error("NameScope not found.") };
+        let Some(source) = self.source.upgrade() else { return self.source_is_gone(&*name_scope) };
         self.token.set(Some(source.add_property_listener(self.property, self.this.clone())));
         self.publish(&source);
     }

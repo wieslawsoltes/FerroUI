@@ -268,7 +268,7 @@ fn a_change_nobody_hears_has_its_effects_without_being_raised() {
     };
     // Without a binding every change is raised.
     set(1.0);
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, property| { ASKED.set(ASKED.get() + u32::from(!property.is_direct())); false }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     set(2.0);
     assert_eq!(ASKED.get(), 1);
     // Whoever listens is told, and the binding is asked once for every change, whoever else hears it.
@@ -605,10 +605,10 @@ fn values_cleared_over_styles_are_those_of_an_engine_that_looks() {
     assert_eq!(differs, None, "{:?}", differs.map(|at| (&looks[at], &shares[at])));
 }
 
-/// Hooks of a binding nobody of which hears anything, that counts what it is asked.
+/// Hooks of a binding nobody of which hears anything, that counts what it is asked: not what a measure says of its result, which is a direct property.
 fn count_questions() -> impl Fn() -> u32 {
     crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, property| { ASKED.with(|asked| asked.set(asked.get() + u32::from(!property.is_direct()))); false }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     ASKED.with(|asked| asked.set(0));
     || ASKED.with(|asked| asked.replace(0))
 }
@@ -1067,10 +1067,11 @@ fn the_trees_are_read_where_they_are() {
         (chance >> 33) as usize % below.max(1)
     };
     let mut all: Vec<Ref<InputElement>> = (0..24).map(|_| InputElement::new()).collect();
-    let is_above = |one: &Ref<InputElement>, other: &Ref<InputElement>| {
-        let mut at = Some(other.clone().upcast::<Visual>());
-        std::iter::from_fn(|| at.take().inspect(|visual| at = visual.visual_parent())).any(|visual| visual == one.clone().upcast::<Visual>())
-    };
+    // In one of the two trees: an element that left the visual tree is still below its logical parent.
+    fn is_above(one: &Ref<InputElement>, other: &crate::StyledElement) -> bool {
+        let visual = other.downcast_ref::<Visual>().and_then(Visual::visual_parent).map(|above| above.upcast::<crate::StyledElement>());
+        std::ptr::addr_eq(other, &**one) || visual.into_iter().chain(other.parent()).any(|above| is_above(one, &above))
+    }
     for step in 0..6000 {
         let (parent, child) = (all[next(all.len())].clone(), all[next(all.len())].clone());
         let list = parent.visual_children();

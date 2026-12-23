@@ -1616,8 +1616,9 @@ fn a_composition_brush_as_opacity_mask_stays_the_one_of_its_compositor() {
     assert_eq!(1, masks(), "{:?}", log.entries());
 
     // One of another compositor is refused, and the mask stays.
+    let other_loop = ManualRenderLoop::new();
     let foreign = Compositor::with_scheduler(
-        ManualRenderLoop::new(),
+        other_loop.clone(),
         None,
         true,
         &MediaContext::instance().scheduler(),
@@ -1629,6 +1630,9 @@ fn a_composition_brush_as_opacity_mask_stays_the_one_of_its_compositor() {
     let visual = ElementComposition::get_element_visual(&border).expect("the visual has one on the compositor");
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| visual.set_opacity_mask(Some(other))));
     assert!(result.is_err());
+    s.run_jobs();
+    // No frame begins before every compositor of the thread has drawn the last one.
+    other_loop.tick();
     s.run_jobs();
     assert_eq!(color(), Colors::BLUE);
 

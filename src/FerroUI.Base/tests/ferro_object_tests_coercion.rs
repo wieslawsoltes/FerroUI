@@ -498,7 +498,10 @@ fn coercion_of_a_class_is_that_of_the_class() {
     coerced.set_value(property, 20);
     below.set_value(property, 20);
     assert_eq!((one.get_value(property), coerced.get_value(property), below.get_value(property)), (20, 10, 10));
-    assert!(one.values().has_inline_slot(plain) && !coerced.values().has_inline_slot(plain) && !below.values().has_inline_slot(plain));
+    // The number of the property fits in a slot, but where a process has more properties than any application: all tests together.
+    let has_slots = plain.id() < u16::MAX as u32;
+    assert_eq!(one.values().has_inline_slot(plain), has_slots);
+    assert!(!coerced.values().has_inline_slot(plain) && !below.values().has_inline_slot(plain));
     // Asked to, a value that nobody coerces stays.
     one.coerce_value(plain);
     assert_eq!(one.get_value(property), 20);

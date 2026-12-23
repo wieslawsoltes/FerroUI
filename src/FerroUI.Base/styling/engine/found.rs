@@ -12,7 +12,7 @@
 //! listen from then on. Mostly that is the order of a look, and nothing is written down. An element whose classes turned since, or whose template or local
 //! value hid one of the setters, has the state of a set that knows the order ([`History`]), which it shares with those that came the same way.
 
-use super::set::{is_on, set_on, Edge, EntryKind, On, RuleEntry, StateRef, StyleSet, StyleState};
+use super::set::{is_on, set_on, Edge, EntryKind, On, Rule, RuleEntry, StateRef, StyleSet, StyleState};
 use crate::controls::resource_preview;
 use crate::controls::shared_lookups::{version, Looked};
 use crate::data::{BindingBase, ResourceFound};
@@ -68,6 +68,7 @@ impl Resource {
 }
 
 /// The value a setter of a resource gives all elements that found it.
+#[derive(Clone)]
 pub(crate) struct FoundEntry {
     property: &'static FerroProperty,
     pub value: BoxedValue,
@@ -193,6 +194,11 @@ impl StyleSet {
             return None;
         }
         self.resource(rule, place).and_then(|(at, _)| self.found_at(at))
+    }
+
+    /// Whether each element keeps what the setters find.
+    pub fn is_alone(&self) -> bool {
+        matches!(self.found, Some(Found::Alone(_)))
     }
 
     /// Whether the elements share what they found.
@@ -341,6 +347,40 @@ impl StyleState {
         StateRef::new(&set, state)
     }
 
+    /// The setter of a rule, for a set that has the rule too, and what it gives, where it gives its property the value.
+    pub fn gives(&self, rule: &Rc<Rule>, place: u32) -> Option<(&Resource, &Rc<FoundEntry>)> {
+        let set = self.set();
+        let rule = set.rules.iter().position(|other| Rc::ptr_eq(other, rule))?;
+        let (at, resource) = set.resource(rule as u32, place)?;
+        is_on(&self.follows.0, at).then_some(())?;
+        Some((resource, set.found_at(at)?))
+    }
+
+    /// Whether a setter gave the element of this state a value that it goes on with: not one that is to be asked anew.
+    pub fn was_told(&self, resource: &Resource) -> bool {
+        let Some(history) = self.set().history() else { return true };
+        self.set().resource(resource.rule, resource.place).is_some_and(|(at, _)| is_on(&history.has, at))
+    }
+
+    /// The rule and the place of the setter of a resource that has this entry and gives its property the value.
+    pub fn giver_of(&self, entry: &Rc<dyn IValueEntry>) -> Option<(&Rc<Rule>, u32, &Rc<FoundEntry>)> {
+        let resource = &self.set().resources[self.giver(entry.property().id())? as usize];
+        let found = self.set().found_entry(resource.rule, resource.place).filter(|found| std::ptr::addr_eq(Rc::as_ptr(found), Rc::as_ptr(entry)))?;
+        Some((&self.set().rules[resource.rule as usize], resource.place, found))
+    }
+
+    /// The setters that give their property the value, in the order in which they first did, and what they give.
+    pub fn givers(&self) -> Vec<(&Resource, Gave)> {
+        let set = self.set();
+        let gave = |at: u32| {
+            let resource = &set.resources[at as usize];
+            let found = set.found_at(at as usize)?;
+            let gave = Gave { rule: set.rules[resource.rule as usize].clone(), place: resource.place, value: found.value.clone(), entry: found.clone() };
+            is_on(&self.follows.0, at as usize).then_some((resource, gave))
+        };
+        self.told_in(set).into_iter().filter_map(gave).collect()
+    }
+
     /// All resources of the state were looked for, for the elements `looked` says.
     fn was_looked_for(&self, looked: &Rc<Looked>) {
         let is_known = self.looked.borrow().as_ref().is_some_and(|known| Rc::ptr_eq(known, looked));
@@ -367,18 +407,26 @@ impl StyleState {
 
     /// The state `to` as an element has it that goes there from here: it knows which setters of resources gave the element a value, and in which order.
     /// `edge`: what tells the change of classes that leads there; none for other rules, which are told by a look at every property. `is_covered`: something
-    /// of the element is before all rules for some property. `is_hidden`: whether it is for the property of a setter.
-    pub fn reached(from: Option<&StyleState>, to: StateRef, edge: Option<&Edge>, is_covered: impl FnOnce(u64) -> bool, is_hidden: impl Fn(&Resource) -> bool) -> StateRef {
+    /// of the element is before all rules for some property. `is_hidden`: whether it is for the property of a setter. `by_looks`: a look follows, which says
+    /// of each setter when it gives its value ([`with_told`](Self::with_told)).
+    pub fn reached(
+        from: Option<&StyleState>,
+        to: StateRef,
+        edge: Option<&Edge>,
+        by_looks: bool,
+        is_covered: impl FnOnce(u64) -> bool,
+        is_hidden: impl Fn(&Resource) -> bool,
+    ) -> StateRef {
         if !to.set().has_found() {
             return to;
         }
         let from = from.filter(|from| from.set().has_found());
         let is_known = match (from, edge) {
-            (None, None) => {
+            (None, None) if to.set().history().is_none() => {
                 let mut all = to.set().resources.iter().enumerate().filter(|(at, _)| is_on(&to.follows.0, *at));
                 !is_covered(to.follows.1) || !all.any(|(_, resource)| is_hidden(resource))
             }
-            (None, Some(_)) => false,
+            (None, _) => false,
             // The rules are as they were, and all that give a value were told before.
             (Some(from), None) => std::ptr::eq(from.set().layout(), to.set().layout()) && from.set().history().is_none() && from.follows.0 == to.follows.0,
             (Some(from), Some(_)) => from.keeps_order(&to),
@@ -386,8 +434,20 @@ impl StyleState {
         if is_known {
             return to;
         }
-        let mut told = from.map_or(Vec::new(), |from| from.told_in(to.set()));
+        // One that kept them by itself brings the order along.
+        let mut told = match from {
+            Some(from) => from.told_in(to.set()),
+            None => to.set().history().map_or(Vec::new(), |history| history.told.to_vec()),
+        };
+        // With other rules a setter that gives nothing begins anew when it is asked again.
+        if let Some(from) = from.filter(|from| !std::ptr::eq(from.set().layout(), to.set().layout())) {
+            told.retain(|at| {
+                let resource = &to.set().resources[*at as usize];
+                from.gives(&to.set().rules[resource.rule as usize], resource.place).is_some()
+            });
+        }
         let next: Vec<u32> = match edge {
+            _ if by_looks => Vec::new(),
             Some(edge) => edge.changes.iter().filter_map(|change| to.giver(change.property.id())).collect(),
             None => to.followed(),
         };
@@ -411,15 +471,32 @@ impl StyleState {
         Some(self.told_as(&told))
     }
 
-    /// The state for an element whose rules of some kinds, a bit for each, went and came back: what their setters give is told anew.
-    pub fn without_told(&self, kinds: u8) -> Option<StateRef> {
+    /// The state for an element on its way here from `from` that was not told yet what gives the properties of which `waits` is true.
+    pub fn without_waiting(&self, from: Option<&StyleState>, waits: impl Fn(&FerroProperty) -> bool) -> Option<StateRef> {
+        if !self.set().has_found() {
+            return None;
+        }
+        let set = self.set();
+        let known = from.filter(|from| from.set().has_found()).map_or(Vec::new(), |from| from.told_in(set));
+        let mut told = self.told_in(set);
+        let before = told.len();
+        told.retain(|at| known.contains(at) || !waits(set.resources[*at as usize].property));
+        (told.len() != before).then(|| self.told_as(&told))
+    }
+
+    /// The state for an element whose rules of some kinds, a bit for each, went and came back: what their setters give is told anew. So is what a setter
+    /// gives where the element notes something else as what gives the property its value (`is_idle`), as a weaker value that came later.
+    pub fn without_told(&self, kinds: u8, is_idle: impl Fn(&Rc<FoundEntry>) -> bool) -> Option<StateRef> {
         if !self.set().has_found() {
             return None;
         }
         let set = self.set();
         let mut told = self.told_in(set);
         let before = told.len();
-        told.retain(|at| kinds >> set.rules[set.resources[*at as usize].rule as usize].type_ as u8 & 1 == 0);
+        told.retain(|at| {
+            let stays = kinds >> set.rules[set.resources[*at as usize].rule as usize].type_ as u8 & 1 == 0;
+            stays && !set.found_at(*at as usize).is_some_and(|found| is_on(&self.follows.0, *at as usize) && is_idle(found))
+        });
         (told.len() != before).then(|| self.told_as(&told))
     }
 }
@@ -491,6 +568,57 @@ pub(super) fn complete(state: StateRef, owner: &FerroObject) -> StateRef {
         asked.push(Asked { looked, set: Rc::downgrade(&found), state: next });
     }
     result
+}
+
+/// What a setter of a rule found in the resources for an element that has it still.
+pub(crate) struct Gave {
+    pub rule: Rc<Rule>,
+    /// Its place in the rule.
+    pub place: u32,
+    pub value: BoxedValue,
+    /// What gives the element the value.
+    pub entry: Rc<dyn IValueEntry>,
+}
+
+/// `state`, as an element has it that comes there with other rules from one where the setters gave it what `known` says: the setter of a rule that stays
+/// gives that until the element is told of a change of the resources, as the expression of the reference goes on. An element that leaves its tree loses the
+/// styles from there first, and is told of the resources then.
+pub(crate) fn kept_from(state: StateRef, known: impl Fn(&Rc<Rule>, u32) -> Option<BoxedValue>) -> StateRef {
+    if !state.set().has_found() {
+        return state;
+    }
+    let set = state.set_rc();
+    let mut is_other = false;
+    let wanted = set.resources.iter().enumerate().map(|(at, resource)| {
+        let Some(now) = set.found_at(at) else { return Wanted::Nothing };
+        match known(&set.rules[resource.rule as usize], resource.place) {
+            Some(value) if !is_same(&value, &now.value) => {
+                is_other = true;
+                Wanted::Value(value)
+            }
+            _ => Wanted::Known(now.clone()),
+        }
+    });
+    let wanted = wanted.collect();
+    if !is_other {
+        return state;
+    }
+    let found = set.base().having(wanted);
+    let state = found.state_with(state.on.clone());
+    StateRef::new(&found, state)
+}
+
+/// `state`, as an element has it that kept what its setters found by itself, in this order.
+pub(crate) fn shared_from(state: StateRef, gave: &[Gave]) -> StateRef {
+    if !state.set().has_found() {
+        return state;
+    }
+    let state = kept_from(state, |rule, place| gave.iter().find(|gave| gave.place == place && Rc::ptr_eq(&gave.rule, rule)).map(|gave| gave.value.clone()));
+    let set = state.set_rc();
+    let number = |gave: &Gave| set.resources.iter().position(|resource| resource.place == gave.place && Rc::ptr_eq(&set.rules[resource.rule as usize], &gave.rule));
+    // Those that give their first value here follow when the element is there.
+    let told: Vec<u32> = gave.iter().filter_map(number).map(|at| at as u32).collect();
+    state.told_as(&told)
 }
 
 /// The state with the same rules on, and the resources the element finds now, `None` where that is the one it has.

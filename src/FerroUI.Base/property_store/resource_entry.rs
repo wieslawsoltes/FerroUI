@@ -29,7 +29,7 @@ pub(crate) struct ResourceEntry {
     priority: BindingPriority,
     is_theme_invariant: Cell<bool>,
     /// The resource is not there: the expression of the original publishes the unset value.
-    is_unset: Cell<bool>,
+    is_unset: Cell<Option<bool>>,
 }
 
 // An element without a language binding has one for each setter of its theme that names a resource (docs/porting/desktop-performance.md, section 9.119).
@@ -55,11 +55,26 @@ impl ResourceEntry {
             looked_up_at: Cell::new(looked_up_at),
             priority,
             is_theme_invariant: Cell::new(false),
-            is_unset: Cell::new(false),
+            is_unset: Cell::new(None),
         };
         made.set_found(found);
         made.set_value(element, value);
         Some(Rc::new(made))
+    }
+
+    /// The entry of a setter that gave the element `value` before: it is looked up with the next change of the resources.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn with_value(property: &'static FerroProperty, binding: Rc<dyn BindingBase>, priority: BindingPriority, value: BoxedValue) -> Rc<Self> {
+        Rc::new(Self {
+            property,
+            binding,
+            value: { let cell = OptionCell::new(); cell.set(Some(value)); cell },
+            host: OptionCell::new(),
+            looked_up_at: Cell::new(ResourcesChangedEventArgs::last_sequence_number().wrapping_sub(1)),
+            priority,
+            is_theme_invariant: Cell::new(false),
+            is_unset: Cell::new(None),
+        })
     }
 
     fn set_found(&self, found: ResourceFound) {
@@ -69,7 +84,7 @@ impl ResourceEntry {
 
     fn set_value(&self, element: &StyledElement, value: Option<BoxedValue>) {
         let is_unset = value.as_ref().is_some_and(|value| value.is::<UnsetValueType>());
-        self.is_unset.set(is_unset);
+        self.is_unset.set(Some(is_unset));
         self.value.set(if is_unset { Some(self.property.routes().route_get_default_value(element.get_type())) } else { value });
     }
 
@@ -94,10 +109,11 @@ impl ResourceEntry {
         let value = (*self.binding).resolve_resource(element, self.property, &mut found);
         self.set_found(found);
         let Some(value) = value else { return };
-        let is_same = if value.as_ref().is_some_and(|value| value.is::<UnsetValueType>()) {
-            self.is_unset.get()
-        } else {
-            !self.is_unset.get() && ValueTypes::identity_equals(value.as_ref(), self.value.get().as_ref())
+        let is_value = |value: Option<&BoxedValue>| ValueTypes::identity_equals(value, self.value.get().as_ref());
+        let is_same = match (value.as_ref().is_some_and(|value| value.is::<UnsetValueType>()), self.is_unset.get()) {
+            (true, None) => is_value(Some(&self.property.routes().route_get_default_value(element.get_type()))),
+            (true, Some(was_unset)) => was_unset,
+            (false, was_unset) => was_unset != Some(true) && is_value(value.as_ref()),
         };
         if is_same {
             return;

@@ -200,8 +200,8 @@ struct ValueStoreRareExt {
 // Bit layout of `ValueStore::packed`:
 //   bits  0..4  : inline_len (0..=8)
 //   bits  4..16 : inherited_value_count (0..=4095)
-//   bits 16..20 : is_evaluating (0..=15)
-//   bits 20..24 : styling (0..=15)
+//   bit  16     : is_evaluating (an evaluation in another one leaves it as it was, however deep handlers go)
+//   bits 17..24 : styling (0..=127)
 //   bit  24     : reevaluation_pending
 //   bit  25     : reads_templated_parent
 //   bit  26     : has_rare_effective_values
@@ -214,10 +214,9 @@ struct ValueStoreRareExt {
 const INLINE_LEN_MASK: u64 = 0x0F;
 const INHERITED_COUNT_SHIFT: u32 = 4;
 const INHERITED_COUNT_MASK: u64 = 0xFFF;
-const IS_EVALUATING_SHIFT: u32 = 16;
-const IS_EVALUATING_MASK: u64 = 0x0F;
-const STYLING_SHIFT: u32 = 20;
-const STYLING_MASK: u64 = 0x0F;
+const FLAG_IS_EVALUATING: u64 = 1 << 16;
+const STYLING_SHIFT: u32 = 17;
+const STYLING_MASK: u64 = 0x7F;
 const FLAG_REEVALUATION_PENDING: u64 = 1 << 24;
 const FLAG_READS_TEMPLATED_PARENT: u64 = 1 << 25;
 const FLAG_HAS_RARE_VALUES: u64 = 1 << 26;
@@ -372,17 +371,12 @@ impl ValueStore {
             .set((p & !(INHERITED_COUNT_MASK << INHERITED_COUNT_SHIFT)) | ((count as u64) << INHERITED_COUNT_SHIFT));
     }
 
+    /// The store evaluates values until the guard is dropped.
     #[inline(always)]
-    fn is_evaluating_count(&self) -> u32 {
-        ((self.packed.get() >> IS_EVALUATING_SHIFT) & IS_EVALUATING_MASK) as u32
-    }
-
-    #[inline(always)]
-    fn set_is_evaluating_count(&self, count: u32) {
-        debug_assert!(count as u64 <= IS_EVALUATING_MASK);
-        let p = self.packed.get();
-        self.packed
-            .set((p & !(IS_EVALUATING_MASK << IS_EVALUATING_SHIFT)) | ((count as u64) << IS_EVALUATING_SHIFT));
+    fn evaluate(&self) -> EvaluatingGuard<'_> {
+        let is_nested = self.is_evaluating();
+        self.set_flag(FLAG_IS_EVALUATING, true);
+        EvaluatingGuard { store: self, is_nested }
     }
 
     #[inline(always)]
@@ -774,7 +768,7 @@ impl ValueStore {
     }
 
     pub fn is_evaluating(&self) -> bool {
-        self.is_evaluating_count() > 0
+        self.flag(FLAG_IS_EVALUATING)
     }
 
     pub fn frames(&self) -> Vec<Rc<dyn ValueFrame>> {
@@ -1165,6 +1159,8 @@ impl ValueStore {
                 // Lower-precedence frames cannot override an inline LocalValue slot.
             } else {
                 match self.get_or_promote_effective_value(owner, property) {
+                    // A value set over that of a rule that is off by now.
+                    Some(existing) if existing.is_overriden_current_value() && self.has_style() && self.waits_for_its_rule(entry) => {}
                     Some(existing) => {
                         if priority <= existing.base_priority() {
                             // Fast path: when `entry` is already the active winning entry at this
@@ -2152,6 +2148,9 @@ impl ValueStore {
         entry: &Rc<dyn IValueEntry>,
         priority: BindingPriority,
     ) {
+        if self.has_style() && self.waits_for_its_rule(entry) {
+            return;
+        }
         let effective = self.create_and_add_effective_value(owner, property);
         effective.set_and_raise(owner, entry, priority);
         if self.has_style() && !self.is_given_by_a_look(property, entry) {
@@ -2448,6 +2447,10 @@ impl ValueStore {
                 }
             }
         }
+        // What the template gave until now has its places among the entries of the frame before this one.
+        if priority == BindingPriority::Template && self.has_template_part() && self.template_frame().is_some() {
+            self.write_out_template(owner);
+        }
         let result = ImmediateValueFrame::new(priority);
         self.insert_frame(owner, result.clone());
         result
@@ -2733,8 +2736,7 @@ impl ValueStore {
         changed_value_entry: Option<&Rc<dyn IValueEntry>>,
         ignore_local_value: bool,
     ) {
-        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
-        let _guard = EvaluatingGuard(self);
+        let _guard = self.evaluate();
 
         if self.styling_count() == 0 && self.has_template_part() && self.is_of_template(property.id()) {
             self.write_out_template(owner);
@@ -2828,8 +2830,7 @@ impl ValueStore {
     }
 
     fn reevaluate_effective_values(&self, owner: &FerroObject, changed_value_entry: Option<&Rc<dyn IValueEntry>>) {
-        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
-        let _guard = EvaluatingGuard(self);
+        let _guard = self.evaluate();
 
         'restart: loop {
             if self.styling_count() > 0 {
@@ -3150,7 +3151,10 @@ impl ValueStore {
     }
 }
 
-struct EvaluatingGuard<'a>(&'a ValueStore);
+struct EvaluatingGuard<'a> {
+    store: &'a ValueStore,
+    is_nested: bool,
+}
 
 #[cold]
 #[inline(never)]
@@ -3215,7 +3219,9 @@ impl Drop for LocalBindingInitializationGuard {
 
 impl Drop for EvaluatingGuard<'_> {
     fn drop(&mut self) {
-        self.0.set_is_evaluating_count(self.0.is_evaluating_count() - 1);
+        if !self.is_nested {
+            self.store.set_flag(FLAG_IS_EVALUATING, false);
+        }
     }
 }
 

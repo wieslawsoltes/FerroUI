@@ -387,6 +387,17 @@ impl dyn EffectiveValueDyn {
         self.state().base_value_entry.get()
     }
 
+    /// Puts `next` in the place of `entry`, which gives the same.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn give_instead(&self, entry: &Rc<dyn IValueEntry>, next: Rc<dyn IValueEntry>) {
+        let state = self.state();
+        for giver in [&state.value_entry, &state.base_value_entry] {
+            if giver.get().is_some_and(|giver| std::ptr::addr_eq(Rc::as_ptr(&giver), Rc::as_ptr(entry))) {
+                giver.set(Some(next.clone()));
+            }
+        }
+    }
+
     pub(crate) fn is_overriden_current_value(&self) -> bool {
         self.state().is_overriden_current_value.get()
     }
