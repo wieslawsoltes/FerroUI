@@ -34,6 +34,8 @@ pub(crate) const DRAW_ITEM_CLIP: u8 = 8;
 pub(crate) const DRAW_ITEM_VISIBLE: u8 = 16;
 /// What an update of an item carries: its clip cuts another number of the items after it.
 pub(crate) const DRAW_ITEM_BELOW: u8 = 32;
+/// What an update of an item carries: where the items after it that its clip cuts are now (section 9.130).
+pub(crate) const DRAW_ITEM_PLACES_BELOW: u8 = 64;
 
 /// The rectangles of removed items that are kept apart; the ones after them are united with
 /// the last.
@@ -463,6 +465,18 @@ impl ServerDrawItems {
             if bits & DRAW_ITEM_BELOW != 0 {
                 item.set_below(reader.read::<u32>());
             }
+            if bits & DRAW_ITEM_PLACES_BELOW != 0 {
+                let below = reader.read::<u32>() as usize;
+                let items = self.items.borrow();
+                for item in &items[index + 1..index + 1 + below] {
+                    item.read_offset(reader);
+                    item.clip.with(|clip| clip.into_iter().for_each(|clip| clip.stamp.set(0)));
+                    item.dirty.set(true);
+                    item.changed.note();
+                }
+                // They are of one range, or of two that follow each other.
+                self.item_changed(index + below);
+            }
             if bits & (DRAW_ITEM_OFFSET | DRAW_ITEM_CLIP | DRAW_ITEM_BELOW) != 0 && (cut != 0 || item.clip.is_some()) {
                 clips.push(index..index + 1 + cut.max(item.below()) as usize);
             }
@@ -579,20 +593,50 @@ impl ServerDrawItems {
             .filter(|&range| Self::take_changed(&self.ranges, range));
         for range in changed {
             let start = range * RANGE;
-            for item in &items[start..(start + RANGE).min(items.len())] {
+            for index in start..(start + RANGE).min(items.len()) {
+                let item = &items[index];
                 if !item.dirty.get() {
+                    continue;
+                }
+                // What moves with its clip is one thing that moved (section 9.130).
+                let end = (index + 1 + item.below() as usize).min(items.len());
+                if end - index > 1 && Self::drain_moved_together(&items, index..end, add) {
                     continue;
                 }
                 let bounds = item.bounds(&items);
                 item.dirty.set(false);
-                if let Some(old) = item.announced.replace(bounds) {
-                    add(old);
-                }
-                if let Some(bounds) = bounds {
-                    add(bounds);
-                }
+                let old = item.announced.replace(bounds);
+                old.into_iter().for_each(&mut *add);
+                bounds.filter(|_| bounds != old).into_iter().for_each(&mut *add);
             }
         }
+    }
+
+    /// For the items of `range`, one with a clip and those it cuts: when all of them changed, and so did where they
+    /// are together, tells `add` where they were together and where they are, as for a visual that moves with what is
+    /// under it, and has them forget the change. `false` when they are to be told one by one.
+    fn drain_moved_together(items: &[Rc<ServerDrawItem>], range: Range<usize>, add: &mut dyn FnMut(LtrbRect)) -> bool {
+        let together = &items[range];
+        if !together.iter().all(|item| item.dirty.get()) {
+            return false;
+        }
+        let (mut old, mut new) = (None, None);
+        let mut now: SmallVec<[Option<LtrbRect>; 33]> = SmallVec::new();
+        for item in together {
+            let bounds = item.bounds(items);
+            old = LtrbRect::full_union(old, item.announced.get());
+            new = LtrbRect::full_union(new, bounds);
+            now.push(bounds);
+        }
+        if old == new {
+            return false;
+        }
+        for (item, bounds) in together.iter().zip(now) {
+            item.dirty.set(false);
+            item.announced.set(bounds);
+        }
+        old.into_iter().chain(new).for_each(add);
+        true
     }
 
     fn position(&self, child: usize, count: usize) -> usize {

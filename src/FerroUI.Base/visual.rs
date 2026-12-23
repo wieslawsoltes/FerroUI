@@ -2105,7 +2105,8 @@ impl Visual {
     /// `origin` is where the parent of the visual is in the nearest visual above that has a
     /// composition visual ([`elided_origin`](Self::elided_origin)): the walk down the visuals
     /// that moved carries it, so no visual walks up for it (section 9.47).
-    fn synchronize_composition_offset(&self, origin: (f64, f64)) {
+    /// `leader` is an item above that moved with it, if one tells where it is ([`CompositionDrawItem::lead`]).
+    fn synchronize_composition_offset(&self, origin: (f64, f64), leader: Option<&Rc<CompositionDrawItem>>) {
         let bounds = self.bounds();
         let offset = (origin.0 + bounds.x, origin.1 + bounds.y);
         debug_assert!(
@@ -2117,8 +2118,8 @@ impl Visual {
             if comp.offset() != offset {
                 comp.set_offset(offset);
             }
-        } else if let Some(item) = self.composition_item.get() {
-            item.set_offset(offset);
+        } else {
+            self.composition_item.with(|item| item.into_iter().for_each(|item| item.follow(leader, offset)));
         }
     }
 
@@ -2131,6 +2132,7 @@ impl Visual {
     fn synchronize_composition_offsets_below(
         &self,
         origin: (f64, f64),
+        leader: Option<&Rc<CompositionDrawItem>>,
         visuals_left: &mut u32,
         nodes_left: &mut u32,
     ) -> bool {
@@ -2148,7 +2150,7 @@ impl Visual {
                     return false;
                 }
                 *visuals_left -= 1;
-                child.synchronize_composition_offset(origin);
+                child.synchronize_composition_offset(origin, leader);
             }
             if !has_composition_visual && child.elided_state.get() & ELIDED_OFFSET_THROUGH != 0 {
                 // As `elided_origin` adds them: nothing for a visual out of the tree.
@@ -2158,7 +2160,7 @@ impl Visual {
                 } else {
                     (0.0, 0.0)
                 };
-                if !child.synchronize_composition_offsets_below(below, visuals_left, nodes_left) {
+                if !child.synchronize_composition_offsets_below(below, leader, visuals_left, nodes_left) {
                     return false;
                 }
             }
@@ -2177,7 +2179,7 @@ impl Visual {
         self.elided_state.set(state & !ELIDED_OFFSET_MASK);
         if state & ELIDED_OFFSET_THROUGH != 0 {
             let (mut visuals, mut nodes) = (u32::MAX, u32::MAX);
-            self.synchronize_composition_offsets_below(self.elided_origin(true), &mut visuals, &mut nodes);
+            self.synchronize_composition_offsets_below(self.elided_origin(true), None, &mut visuals, &mut nodes);
         }
     }
 
@@ -2203,7 +2205,9 @@ impl Visual {
         };
         debug_assert!(origin == self.elided_origin(false), "the origin kept for a visual is not the one a walk gives");
         let (mut visuals, mut nodes) = (ELIDED_MOVE_VISUALS, ELIDED_MOVE_NODES);
-        self.synchronize_composition_offsets_below(origin, &mut visuals, &mut nodes)
+        // What the clip of the visual cuts moves with it: its item says so once for all of it (section 9.130).
+        let leader = self.composition_item.get().filter(CompositionDrawItem::lead);
+        self.synchronize_composition_offsets_below(origin, leader.as_ref(), &mut visuals, &mut nodes)
     }
 
     /// Where the visual is in the nearest visual above it that has a composition visual:

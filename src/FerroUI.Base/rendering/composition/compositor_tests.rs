@@ -4051,7 +4051,8 @@ fn the_clips_of_visuals_that_draw_nothing_are_items_inside_one_another() {
         Rect::new(110.0, 110.0, 20.0, 20.0),
         Rect::new(102.0, 102.0, 28.0, 4.0),
     ];
-    s.assert_rects(&[&cut_drawings[..], &[yellow.bounds()]].concat());
+    // What is new in a clip is new as one thing (section 9.130).
+    s.assert_rects(&[cut_drawings[0], yellow.bounds()]);
 
     for visual in [&outer, &inner] {
         assert!(!visual.has_composition_visual());
@@ -4082,12 +4083,7 @@ fn the_clips_of_visuals_that_draw_nothing_are_items_inside_one_another() {
     // A clip of another size draws what it cuts again, and nothing else.
     outer.set_bounds(Rect::new(100.0, 100.0, 40.0, 30.0));
     log.clear();
-    let less_cut = [
-        Rect::new(100.0, 100.0, 40.0, 30.0),
-        Rect::new(110.0, 110.0, 30.0, 20.0),
-        Rect::new(102.0, 102.0, 38.0, 4.0),
-    ];
-    s.assert_rects(&[cut_drawings, less_cut].concat());
+    s.assert_rects(&[cut_drawings[0], Rect::new(100.0, 100.0, 40.0, 30.0)]);
     assert!(!rectangles(&log).contains(&"Yellow".to_string()));
     s.assert_hit_test(135.0, 125.0, None, &[&blue, &red]);
     s.events.rects.borrow_mut().clear();
@@ -4213,6 +4209,132 @@ fn a_visual_that_clips_more_than_a_few_drawings_has_a_composition_visual() {
     assert_eq!(40, item_elements(&row).len());
     s.assert_hit_test(92.0, 202.0, None, &[&cells[9]]);
     s.assert_hit_test(97.0, 202.0, None, &[]);
+}
+
+/// The items of the server side of the composition visual of `visual` are where those of the visual are, in the same clips.
+fn assert_items_are_told(s: &CompositorCanvas, visual: &Visual, step: &str) {
+    s.run_jobs();
+    let holder = own_visual(visual);
+    let list = holder.draw_items().expect("items");
+    let here: Vec<_> = (0..list.count()).filter_map(|index| list.item_at(index)).collect();
+    let there = server_items(s, visual);
+    let of_here: Vec<_> = here.iter().map(|item| (item.offset(), item.clip(), item.below(), item.scope())).collect();
+    let of_there: Vec<_> = there.iter().map(|item| (item.offset(), item.clip(), item.below(), item.scope())).collect();
+    assert_eq!(of_here, of_there, "{step}");
+}
+
+/// Section 9.130: a clip that moves with what it cuts is told as one change, and draws again where it was and where it is.
+#[test]
+fn a_clip_moves_with_what_it_cuts_as_one_thing() {
+    let s = CompositorCanvas::new();
+    let red = colored(Rect::new(5.0, 5.0, 10.0, 10.0), Brushes::red());
+    let blue = colored(Rect::new(2.0, 2.0, 30.0, 5.0), Brushes::blue());
+    let inner = clipping(Rect::new(20.0, 10.0, 15.0, 15.0), &[&blue]);
+    let tile = clipping(Rect::new(100.0, 100.0, 40.0, 30.0), &[&red, &inner]);
+    tile.set_background(Some(Brushes::green()));
+    let after = colored(Rect::new(0.0, 0.0, 10.0, 10.0), Brushes::yellow());
+    s.canvas.add(&tile);
+    s.canvas.add(&after);
+    s.assert_rects(&[tile.bounds(), after.bounds()]);
+    assert_eq!(visuals(&[&tile, &red, &inner, &blue, &after]), item_elements(&s.root));
+
+    for step in 1..4 {
+        let old = tile.bounds();
+        tile.set_bounds(Rect::new(100.0 + 30.5 * f64::from(step), 100.0, 40.0, 30.0));
+        s.assert_rects(&[old, tile.bounds()]);
+        assert_items_are_told(&s, &s.root, "moved");
+    }
+    s.assert_hit_test(220.0, 115.0, None, &[&blue, &tile]);
+    s.assert_hit_test(130.0, 115.0, None, &[]);
+
+    // The clip inside another moves alone, and what it does not cut stays.
+    inner.set_bounds(Rect::new(20.0, 12.0, 15.0, 15.0));
+    s.assert_rects(&[Rect::new(213.5, 112.0, 13.0, 5.0), Rect::new(213.5, 114.0, 13.0, 5.0)]);
+    assert_items_are_told(&s, &s.root, "the inner one moved");
+
+    // With one of them somewhere else in the same pass.
+    tile.set_bounds(Rect::new(10.0, 40.0, 40.0, 30.0));
+    blue.set_bounds(Rect::new(4.0, 2.0, 30.0, 5.0));
+    assert_items_are_told(&s, &s.root, "one of them moved too");
+
+    // With another list in the same pass: the places are told one by one then.
+    let more = colored(Rect::new(1.0, 1.0, 3.0, 3.0), Brushes::black());
+    tile.set_bounds(Rect::new(20.0, 40.0, 40.0, 30.0));
+    tile.add(&more);
+    assert_items_are_told(&s, &s.root, "one more");
+    tile.set_bounds(Rect::new(30.0, 40.0, 40.0, 30.0));
+    tile.remove(&red);
+    assert_items_are_told(&s, &s.root, "one less");
+    tile.set_bounds(Rect::new(40.0, 40.0, 40.0, 30.0));
+    tile.set_clip_to_bounds(false);
+    assert_items_are_told(&s, &s.root, "without its clip");
+    tile.set_bounds(Rect::new(50.0, 40.0, 40.0, 30.0));
+    tile.set_clip_to_bounds(true);
+    assert_items_are_told(&s, &s.root, "with its clip");
+    tile.set_bounds(Rect::new(60.0, 40.0, 40.0, 30.0));
+    tile.set_background(None);
+    assert_items_are_told(&s, &s.root, "without its drawing");
+    tile.set_bounds(Rect::new(70.0, 40.0, 40.0, 30.0));
+    inner.set_opacity(0.5);
+    assert_items_are_told(&s, &s.root, "around a composition visual");
+}
+
+/// The same for changes in any order, several of them in a pass.
+#[test]
+fn the_places_of_what_clips_cut_are_told_after_any_changes() {
+    for seed in 0..60u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+        let mut next = |below: usize| {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (state >> 33) as usize % below
+        };
+        let s = CompositorCanvas::new();
+        let place = |next: &mut dyn FnMut(usize) -> usize, size: f64| {
+            Rect::new(next(200) as f64 * 0.75, next(200) as f64 * 0.75, size, size)
+        };
+        let leaves: Vec<_> = (0..12).map(|_| colored(place(&mut next, 9.0), Brushes::red())).collect();
+        let inner: Vec<_> = (0..4).map(|_| clipping(place(&mut next, 30.0), &[])).collect();
+        let outer: Vec<_> = (0..3).map(|_| clipping(place(&mut next, 60.0), &[])).collect();
+        let mut above: Vec<Option<Ref<TestBorder>>> = vec![None; leaves.len() + inner.len()];
+        for tile in &outer {
+            s.canvas.add(tile);
+        }
+        let moving: Vec<_> = leaves.iter().chain(&inner).cloned().collect();
+        for step in 0..40 {
+            for _ in 0..=next(4) {
+                match next(8) {
+                    0..=2 => outer[next(outer.len())].set_bounds(place(&mut next, 60.0)),
+                    3 => inner[next(inner.len())].set_bounds(place(&mut next, 30.0)),
+                    4 => leaves[next(leaves.len())].set_bounds(place(&mut next, 9.0)),
+                    5 => {
+                        // Under another visual, or under none.
+                        let index = next(moving.len());
+                        if let Some(old) = above[index].take() {
+                            old.remove(&moving[index]);
+                        }
+                        let parents: Vec<_> = if index < leaves.len() { outer.iter().chain(&inner).collect() } else { outer.iter().collect() };
+                        let to = next(parents.len() + 1);
+                        if let Some(parent) = parents.get(to) {
+                            parent.add(&moving[index]);
+                            above[index] = Some((*parent).clone());
+                        }
+                    }
+                    6 => {
+                        let clip = &inner[next(inner.len())];
+                        clip.set_clip_to_bounds(!clip.clip_to_bounds());
+                    }
+                    _ => {
+                        let tile = &outer[next(outer.len())];
+                        tile.set_background(if next(2) == 0 { None } else { Some(Brushes::green()) });
+                    }
+                }
+            }
+            s.run_jobs();
+            if own_visual(&s.root).draw_items().is_some_and(|list| list.count() != 0) {
+                assert_items_are_told(&s, &s.root, &format!("seed {seed}, step {step}"));
+            }
+        }
+    }
 }
 
 /// The clips and what they cut come back as they were with a visual that left its tree and
