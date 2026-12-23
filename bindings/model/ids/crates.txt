@@ -142,3 +142,5 @@
 141	ferroboard_core
 142	ferroboard_core_ferro
 143	ferroboard_controls
+144	ferroui_physics
+145	ferroui_nodegraph

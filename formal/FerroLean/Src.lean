@@ -98,10 +98,12 @@ import FerroLean.Src.FerroUIMicroCom
 import FerroLean.Src.FerroUIMotion
 import FerroLean.Src.FerroUIMotionEditor
 import FerroLean.Src.FerroUINative
-import FerroLean.Src.FerroUIPrinting
+import FerroLean.Src.FerroUINodeGraph
 import FerroLean.Src.FerroUIOpenGL
 import FerroLean.Src.FerroUIOspreyNative
 import FerroLean.Src.FerroUIPdfiumSys
+import FerroLean.Src.FerroUIPhysics
+import FerroLean.Src.FerroUIPrinting
 import FerroLean.Src.FerroUIReactive
 import FerroLean.Src.FerroUIReactiveTesting
 import FerroLean.Src.FerroUIReactiveUI

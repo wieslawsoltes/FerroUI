@@ -278,7 +278,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1845,
+      "fileCount": 1849,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -326,7 +326,7 @@
     {
       "path": "src/FerroUI.CApi.Frameworks",
       "domain": "dataReactiveDi",
-      "fileCount": 149,
+      "fileCount": 155,
       "primaryLaw": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
     },
     {
@@ -834,6 +834,12 @@
       "primaryLaw": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"
     },
     {
+      "path": "src/FerroUI.NodeGraph",
+      "domain": "coreFramework",
+      "fileCount": 30,
+      "primaryLaw": "FerroLean.Src.FerroUINodeGraph.EvaluationAndRuntime.topological_order_acyclic_and_complete"
+    },
+    {
       "path": "src/FerroUI.OpenGL",
       "domain": "graphicsAndGpu",
       "fileCount": 56,
@@ -850,6 +856,12 @@
       "domain": "graphicsAndGpu",
       "fileCount": 3,
       "primaryLaw": "FerroLean.Src.FerroUIPdfiumSys.Root.pdfium_sys_fs_matrix_identity_preserves_point"
+    },
+    {
+      "path": "src/FerroUI.Physics",
+      "domain": "coreFramework",
+      "fileCount": 50,
+      "primaryLaw": "FerroLean.Src.FerroUIPhysics.CoreDynamics.body_handle_generational_aba_and_type_discriminants"
     },
     {
       "path": "src/FerroUI.Printing",
@@ -1142,7 +1154,7 @@
     {
       "path": "src/Skia/FerroUI.Skia.Core",
       "domain": "graphicsAndGpu",
-      "fileCount": 113,
+      "fileCount": 115,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"
     },
     {
@@ -1162,6 +1174,12 @@
       "domain": "graphicsAndGpu",
       "fileCount": 32,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"
+    },
+    {
+      "path": "src/Skia/FerroUI.Skia.Svg",
+      "domain": "graphicsAndGpu",
+      "fileCount": 29,
+      "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaSvg.CoreExport.svg_export_fidelity_route_and_exploded_offset_linear"
     },
     {
       "path": "src/StaticViewLocator/FerroUI.StaticViewLocator",
@@ -1248,5 +1266,5 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 187
+  "totalUnits": 193
 }

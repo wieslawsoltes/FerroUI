@@ -25,7 +25,8 @@ mod skia_application_extensions;
 mod skia_platform;
 
 pub use ferroui_skia_core::{
-    try_get_drawable_bitmap, try_get_geometry_impl, typeface_simulator_of, CanvasSource,
+    is_bitmap_cpu_readable, try_get_drawable_bitmap, try_get_geometry_impl, typeface_simulator_of,
+    CanvasSource,
     CombinedGeometryImpl, CreateInfo, DrawingContextImpl, EllipseGeometryImpl, FontManagerImpl,
     FramebufferRenderTarget, GeometryGroupImpl, GeometryImpl, GeometryImplBase, GlyphRunImpl,
     IDrawableBitmapImpl, ISkiaApiLease, ISkiaApiLeaseFeature, ISkiaPlatformGraphicsApiLease,
@@ -55,7 +56,6 @@ pub use ferroui_skia_dawn::SkiaDawnApplicationExtensions;
 pub use ferroui_skia_ganesh::SkiaGaneshApplicationExtensions;
 
 pub use graphite_metal_ownership::graphite_metal_ownership_fixed;
-
 /// Adds precompiled Metal shader libraries to the process table (no-op when Graphite Metal is not
 /// compiled into this build).
 pub fn register_metal_libraries(table: &'static [u8]) {
@@ -68,7 +68,6 @@ pub fn register_metal_libraries(table: &'static [u8]) {
         let _ = table;
     }
 }
-
 pub use platform_render_interface::PlatformRenderInterface;
 pub use skia_application_extensions::SkiaApplicationExtensions;
 pub use skia_platform::SkiaPlatform;

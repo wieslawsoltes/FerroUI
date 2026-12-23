@@ -313,7 +313,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIControls.Printing.controls_managed_system_dialogs_preference_contract" "controlsAndThemes" "src/FerroUI.Controls/platform/dialogs/managed_system_dialogs_preference.rs" "L1-L40" "managed_system_dialogs_preference.rs: module exports and slice bounds invariant.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.PlatformMenu.context_request_anchor_precedence" "controlsAndThemes" "src/FerroUI.Controls/menu_request.rs" "L28-L34" "context_request_anchor selects pointer position over placement rect over fallback.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.PlatformMenu.platform_menu_open_dismiss_lifecycle" "controlsAndThemes" "src/FerroUI.Controls/platform_menu.rs" "L36-L54" "PlatformMenu open/dismiss lifecycle supersedes active menus cleanly and makes repeat dismiss idempotent.",
-  LawEntry.mk "FerroLean.Src.FerroUIControls.Upstream122.table_view_row_automation_peer_contract" "controlsAndThemes" "src/FerroUI.Controls/automation/peers/table_view_row_automation_peer.rs" "L16-L21" "table_view_row_automation_peer.rs: upstream 12.2.0 module bounds invariant is bounded and idempotent."
+  LawEntry.mk "FerroLean.Src.FerroUIControls.Upstream122.table_view_row_automation_peer_contract" "controlsAndThemes" "src/FerroUI.Controls/automation/peers/table_view_row_automation_peer.rs" "L16-L21" "table_view_row_automation_peer.rs: upstream 12.2.0 module bounds invariant is bounded and idempotent.",
+  LawEntry.mk "FerroLean.Components.FerroRibbon.FerroRibbon.Controls.ribbon_keytip_escape_final_scope_preserves_teardown_focus" "controlsAndThemes" "components/FerroRibbon/src/FerroRibbon/controls/ribbon_keyboard.rs" "L586-L594" "Keeping final KeyTip scope active on depth <= 1 lets hide_key_tips restore document focus and emit exit notification while depth > 1 pops cleanly."
 ]
 
 end FerroLean.Registry.ControlsAndThemesPart08

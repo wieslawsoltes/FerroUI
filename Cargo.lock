@@ -2057,6 +2057,8 @@ dependencies = [
  "ferroui-markup-xaml-winui",
  "ferroui-mcp",
  "ferroui-motion",
+ "ferroui-nodegraph",
+ "ferroui-physics",
  "ferroui-pretext",
  "ferroui-protranslate",
  "ferroui-protranslate-core",
@@ -3682,6 +3684,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-nodegraph"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-physics",
+ "ferroui-view",
+ "indexmap",
+ "rustc-hash 2.1.3",
+ "smallvec",
+]
+
+[[package]]
 name = "ferroui-opengl"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3707,6 +3723,18 @@ dependencies = [
 [[package]]
 name = "ferroui-pdfium-sys"
 version = "0.7.0-preview.1"
+
+[[package]]
+name = "ferroui-physics"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "naga 30.0.1",
+ "rustc-hash 2.1.3",
+ "smallvec",
+ "web-time",
+ "wgpu 30.0.1",
+]
 
 [[package]]
 name = "ferroui-pretext"
@@ -4146,6 +4174,21 @@ dependencies = [
  "ferroui-skia-core",
  "ferroui-vulkan",
  "skia-bindings",
+ "skia-safe",
+]
+
+[[package]]
+name = "ferroui-skia-svg"
+version = "0.7.0-preview.1"
+dependencies = [
+ "base64 0.22.1",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-fonts-inter",
+ "ferroui-harfbuzz",
+ "ferroui-skia",
+ "flate2",
+ "roxmltree 0.20.0",
  "skia-safe",
 ]
 
@@ -4768,6 +4811,25 @@ name = "float-cmp"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "98de4bbd547a563b716d8dfa9aad1cb19bfab00f4fa09a6a4ed21dbcf44ce9c4"
+
+[[package]]
+name = "flux-relay"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-desktop",
+ "ferroui-direct2d",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-native",
+ "ferroui-physics",
+ "ferroui-quartz",
+ "ferroui-skia",
+ "ferroui-themes-winui",
+ "ferroui-view",
+]
 
 [[package]]
 name = "fnv"
@@ -6977,6 +7039,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "67eabc2ef2a60eb7faa00097bd1ffdb5bd28e62bf39990626a582201b7a754e5"
 dependencies = [
  "siphasher",
+]
+
+[[package]]
+name = "physics-sandbox"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroribbon",
+ "ferroribbon-core",
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-desktop",
+ "ferroui-direct2d",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-native",
+ "ferroui-nodegraph",
+ "ferroui-physics",
+ "ferroui-quartz",
+ "ferroui-skia",
+ "ferroui-themes-winui",
+ "ferroui-view",
+ "flux-relay",
 ]
 
 [[package]]
@@ -9648,6 +9733,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "web-time"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a6580f308b1fad9207618087a65c04e7a10bc77e02c8e84e9b00dd4b12fa0bb"
+dependencies = [
+ "js-sys",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "webpki-roots"
 version = "0.26.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9715,6 +9810,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "js-sys",
  "log",
+ "naga 30.0.1",
  "portable-atomic",
  "profiling",
  "raw-window-handle",

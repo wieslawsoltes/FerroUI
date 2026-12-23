@@ -175,6 +175,10 @@ FerroStatus ferro_geometry_impl_is_fill_same_as_stroke(FerroHandle this, bool* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_skia_graphite_metal_ownership_fixed(bool* out, bool* present);
 
+// Calls `ferroui_skia::is_bitmap_cpu_readable`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_skia_is_bitmap_cpu_readable(FerroHandle bitmap, bool* out, bool* present);
+
 // Calls `ferroui_skia::ISkiaApiLeaseFeature::lease`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_api_lease_feature_lease(FerroHandle this, FerroHandle* out);
@@ -278,6 +282,10 @@ FerroStatus ferro_combined_geometry_impl_try_create(int32_t combine_mode, FerroH
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drawing_context_impl_gr_context(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_skia::DrawingContextImpl::intermediate_surface_dpi`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drawing_context_impl_intermediate_surface_dpi(FerroHandle this, FerroBaseVector* out);
+
 // Calls `ferroui_skia::DrawingContextImpl::render_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drawing_context_impl_render_options(FerroHandle this, FerroHandle* out);
@@ -293,6 +301,10 @@ FerroStatus ferro_drawing_context_impl_text_options(FerroHandle this, FerroBaseT
 // Calls `ferroui_skia::DrawingContextImpl::set_text_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drawing_context_impl_set_text_options(FerroHandle this, FerroBaseTextOptions value);
+
+// Calls `ferroui_skia::DrawingContextImpl::try_push_custom_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drawing_context_impl_try_push_custom_effect(FerroHandle this, bool has_clip_rect, FerroBaseRect clip_rect, FerroHandle effect, bool* out);
 
 // Calls `ferroui_skia::EllipseGeometryImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -326,6 +338,10 @@ FerroStatus ferro_geometry_impl_base_invalidate_caches(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_glyph_run_impl_new(FerroHandle glyph_typeface, double font_rendering_em_size, const FerroBaseGlyphInfo* glyph_infos, int64_t glyph_infos_count, FerroBasePoint baseline_origin, FerroHandle* out);
 
+// Calls `ferroui_skia::GlyphRunImpl::has_vector_outlines`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_glyph_run_impl_has_vector_outlines(FerroHandle this, bool* out);
+
 // Calls `ferroui_skia::LineGeometryImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_line_geometry_impl_new(FerroBasePoint p1, FerroBasePoint p2, FerroHandle* out);
@@ -337,6 +353,14 @@ FerroStatus ferro_picture_render_target_new(FerroHandle gpu, FerroHandle gr_cont
 // Calls `ferroui_skia::PictureRenderTarget::create_drawing_context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_picture_render_target_create_drawing_context(FerroHandle this, FerroBaseSize size, bool scale_to_dpi, FerroHandle* out);
+
+// Calls `ferroui_skia::PictureRenderTarget::create_export_drawing_context`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_picture_render_target_create_export_drawing_context(FerroHandle this, FerroBaseSize size, bool scale_to_dpi, FerroHandle* out);
+
+// Calls `ferroui_skia::PictureRenderTarget::create_export_drawing_context_with_bounds`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_picture_render_target_create_export_drawing_context_with_bounds(FerroHandle this, FerroBaseRect bounds, bool scale_to_dpi, FerroHandle* out);
 
 // Calls `ferroui_skia::PictureRenderTarget::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

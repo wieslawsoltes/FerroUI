@@ -74,7 +74,7 @@ pub use geometry_impl::{try_get_geometry_impl, GeometryImpl, GeometryImplBase};
 pub use glyph_run_impl::GlyphRunImpl;
 #[cfg(feature = "outline-text")]
 pub use glyph_run_impl::{set_text_as_outlines, text_as_outlines};
-pub use i_drawable_bitmap_impl::{try_get_drawable_bitmap, IDrawableBitmapImpl};
+pub use i_drawable_bitmap_impl::{is_bitmap_cpu_readable, try_get_drawable_bitmap, IDrawableBitmapImpl};
 pub use i_skia_api_lease_feature::{ISkiaApiLease, ISkiaApiLeaseFeature, ISkiaPlatformGraphicsApiLease};
 pub use immutable_bitmap::ImmutableBitmap;
 pub use line_geometry_impl::LineGeometryImpl;
@@ -137,6 +137,8 @@ mod composition_effect_tests;
 mod coverage_clip_tests;
 #[cfg(test)]
 mod layer_effect_tests;
+#[cfg(test)]
+mod native_lease_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

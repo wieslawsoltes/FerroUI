@@ -1946,6 +1946,10 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_RENDER_CONTEXT_STATE_LOST 0
 #define FERRO_BASE_RENDER_CONTEXT_STATE_CREATED 1
 
+/* The members of `ferroui_base::rendering::composition::SimulationStepResult`. */
+#define FERRO_BASE_SIMULATION_STEP_RESULT_ACTIVE 0
+#define FERRO_BASE_SIMULATION_STEP_RESULT_IDLE 1
+
 /* The members of `ferroui_base::rendering::composition::animations::AnimationDelayBehavior`. */
 #define FERRO_BASE_ANIMATION_DELAY_BEHAVIOR_SET_INITIAL_VALUE_AFTER_DELAY 0
 #define FERRO_BASE_ANIMATION_DELAY_BEHAVIOR_SET_INITIAL_VALUE_BEFORE_DELAY 1
@@ -5855,6 +5859,10 @@ FerroStatus ferro_i_drawing_context_impl_create_layer(FerroHandle this, FerroBas
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_drawing_context_impl_create_temporary_layer(FerroHandle this, FerroBasePixelSize size, FerroHandle* out);
 
+// Calls `ferroui_base::platform::IDrawingContextImpl::try_blit_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_drawing_context_impl_try_blit_layer(FerroHandle this, FerroHandle layer, bool* out);
+
 // Calls `ferroui_base::platform::IDrawingContextImpl::prefers_bounded_effect_targets`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_drawing_context_impl_prefers_bounded_effect_targets(FerroHandle this, bool* out);
@@ -6282,6 +6290,10 @@ FerroStatus ferro_i_partial_presentation_feature_succeeded(FerroHandle this);
 // Calls `ferroui_base::platform::IRenderTarget::properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_properties(FerroHandle this, FerroBaseRenderTargetProperties* out);
+
+// Calls `ferroui_base::platform::IRenderTarget::prefers_full_frame_rendering`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_render_target_prefers_full_frame_rendering(FerroHandle this, bool* out);
 
 // Calls `ferroui_base::platform::IRenderTarget::supports_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -11304,6 +11316,22 @@ FerroStatus ferro_i_compositor_serializable_try_get_server(FerroHandle this, Fer
 // Calls `ferroui_base::rendering::composition::ICompositorSerializable::prepare_serialization`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_compositor_serializable_prepare_serialization(FerroHandle this, FerroHandle c);
+
+// Calls `ferroui_base::rendering::composition::ICompositionSimulation::mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_composition_simulation_mode(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::ICompositionSimulation::name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_composition_simulation_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::rendering::composition::ICompositionSimulation::on_attached`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_composition_simulation_on_attached(FerroHandle this, FerroHandle compositor);
+
+// Calls `ferroui_base::rendering::composition::ICompositionSimulation::on_detached`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_composition_simulation_on_detached(FerroHandle this);
 
 // Calls `ferroui_base::rendering::scene3d::scenes_not_drawn`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -39374,6 +39402,22 @@ FerroStatus ferro_compositor_new(FerroHandle gpu, bool use_ui_thread_for_synchro
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compositor_platform_graphics(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::rendering::composition::Compositor::simulation_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_simulation_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_base::rendering::composition::Compositor::active_simulation_modes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_active_simulation_modes(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::rendering::composition::Compositor::wake_simulations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_wake_simulations(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::Compositor::step_simulations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_step_simulations(FerroHandle this, double dt_seconds, int32_t* out);
+
 // Calls `ferroui_base::rendering::composition::Compositor::render_loop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compositor_render_loop(FerroHandle this, FerroHandle* out);
@@ -39509,6 +39553,154 @@ FerroStatus ferro_matrix_utils_to_matrix4x4(FerroBaseMatrix matrix, FerroBaseMat
 // Calls `ferroui_base::rendering::composition::MatrixUtils::to_matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_utils_to_matrix(FerroBaseMatrix4x4 matrix44, FerroBaseMatrix* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationId::raw`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_id_raw(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationMode::label`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_mode_label(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_new(FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_translation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_with_translation(FerroHandle this, double x, double y, double z, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_translation_2d`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_with_translation_2d(FerroHandle this, double x, double y, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_offset`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_with_offset(FerroHandle this, double x, double y, double z, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_rotation_angle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_with_rotation_angle(FerroHandle this, float radians, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_with_scale(FerroHandle this, double sx, double sy, double sz, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_scale_2d`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_with_scale_2d(FerroHandle this, double sx, double sy, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_center_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_with_center_point(FerroHandle this, double x, double y, double z, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_opacity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_with_opacity(FerroHandle this, float opacity, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_with_effect(FerroHandle this, FerroHandle effect, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::without_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_without_effect(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::apply_to_composition_visual`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_apply_to_composition_visual(FerroHandle this, FerroHandle target_);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::apply_to_visual`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_patch_apply_to_visual(FerroHandle this, FerroHandle visual, bool* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationTarget::composition`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_target_composition(FerroHandle visual, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationTarget::visual`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_target_visual(FerroHandle visual, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationTarget::composition_visual`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_target_composition_visual(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationTarget::size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_target_size(FerroHandle this, FerroBaseVector* out, bool* present);
+
+// Calls `ferroui_base::rendering::composition::SimulationTarget::apply`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_target_apply(FerroHandle this, FerroHandle patch, bool* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationTarget::reset_to_identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_target_reset_to_identity(FerroHandle this, bool clear_effect);
+
+// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_simulation_handle_id(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_simulation_handle_mode(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::is_registered`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_simulation_handle_is_registered(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::is_paused`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_simulation_handle_is_paused(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::pause`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_simulation_handle_pause(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::resume`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_simulation_handle_resume(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::set_paused`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_simulation_handle_set_paused(FerroHandle this, bool paused);
+
+// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::wake`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_simulation_handle_wake(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::unregister`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_simulation_handle_unregister(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::detach`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_simulation_handle_detach(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::HarmonicWaveSimulation::with_amplitudes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_harmonic_wave_simulation_with_amplitudes(FerroHandle this, double amplitude_x, double amplitude_y, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::HarmonicWaveSimulation::with_tilt_and_pulse`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_harmonic_wave_simulation_with_tilt_and_pulse(FerroHandle this, float tilt_radians, double pulse_scale, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::HarmonicWaveSimulation::with_frequency`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_harmonic_wave_simulation_with_frequency(FerroHandle this, double frequency_hz, double phase_step, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualLease::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_lease_new(FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualLease::apply`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_lease_apply(FerroHandle this, FerroHandle target_, FerroHandle patch, bool* out);
+
+// Calls `ferroui_base::rendering::composition::SimulationVisualLease::release`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simulation_visual_lease_release(FerroHandle this);
 
 // Calls `ferroui_base::rendering::scene3d::Scene3DBounds::corners`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

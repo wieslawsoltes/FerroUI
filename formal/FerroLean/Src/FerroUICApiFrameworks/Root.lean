@@ -2,18 +2,18 @@
   # FerroLean.Src.FerroUICApiFrameworks.Root
 
   Formal invariants for `src/FerroUI.CApi.Frameworks/` (#2101):
-  - `lib.rs`: 49 feature-gated framework areas with strict pay-for-use `+0 B` isolation.
+  - `lib.rs`: 51 feature-gated framework areas with strict pay-for-use `+0 B` isolation.
   - Zero-selection default feature set adds `0` symbols to core applications.
 -/
 
 namespace FerroLean.Src.FerroUICApiFrameworks.Root
 
 /-- Total count of opt-in pay-for-use framework areas exposed by `FerroUI.CApi.Frameworks`. -/
-def frameworksAreaCount : Nat := 49
+def frameworksAreaCount : Nat := 51
 
 /-- With zero opt-in areas selected, the core library adds exactly 0 symbols. -/
 theorem capi_frameworks_lib_pay_for_use_isolation (coreOnlySyms : Nat) :
-    coreOnlySyms + 0 = coreOnlySyms ∧ frameworksAreaCount = 49 := by
+    coreOnlySyms + 0 = coreOnlySyms ∧ frameworksAreaCount = 51 := by
   unfold frameworksAreaCount
   omega
 

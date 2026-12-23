@@ -677,6 +677,30 @@ private def handleLine (line : String) : String :=
     | .full => "full"
     | .toWidth w => s!"width {w}"
     | .toHeight h => s!"height {h}"
+  | ["phys_workgroups", count, maxG] =>
+    match FerroLean.Src.FerroUIPhysics.GpuAndBridge.gpuWorkgroups
+      (count.toNat?.getD 0) (maxG.toNat?.getD 0) with
+    | some g => toString g
+    | none => "none"
+  | ["phys_simd_partition", n, lanes] =>
+    let nv := n.toNat?.getD 0
+    let lv := lanes.toNat?.getD 4
+    let v := FerroLean.Src.FerroUIPhysics.CoreDynamics.simdVectorizedCount nv lv
+    let t := FerroLean.Src.FerroUIPhysics.CoreDynamics.simdTailCount nv lv
+    s!"{v} {t}"
+  | ["ng_lacing_len", a, b] =>
+    toString (FerroLean.Src.FerroUINodeGraph.CoreModel.longestListLen
+      (a.toNat?.getD 0) (b.toNat?.getD 0))
+  | ["ng_can_align_distribute", sel] =>
+    let sc := sel.toNat?.getD 0
+    let a := FerroLean.Src.FerroUINodeGraph.EditorCommandsAndHost.canAlign sc
+    let d := FerroLean.Src.FerroUINodeGraph.EditorCommandsAndHost.canDistribute sc
+    s!"{if a then 1 else 0} {if d then 1 else 0}"
+  | ["skia_svg_fidelity_route", hasErr, needsRas, fid] =>
+    toString (FerroLean.Src.Skia.FerroUISkiaSvg.CoreExport.svgFidelityRoute
+      (hasErr == "1") (needsRas == "1") (fid.toNat?.getD 0))
+  | ["skia_svg_semantic_node_id", layerId, key] =>
+    FerroLean.Src.Skia.FerroUISkiaSvg.HostAndSemantics.svgSemanticNodeId layerId key
   | ["auto_standards_count"] =>
     let e := FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.allW3cErrorCodes.length
     let x := FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.allExecuteExtensions.length

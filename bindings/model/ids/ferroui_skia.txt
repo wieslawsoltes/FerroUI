@@ -158,3 +158,9 @@
 157	method ferroui_skia::SkiaOptions::effective_gpu_backend
 158	static_method ferroui_skia::SkiaPlatform::is_graphite_available
 159	static_method ferroui_skia::SkiaPlatform::is_ganesh_available
+160	function ferroui_skia::is_bitmap_cpu_readable
+161	method ferroui_skia::DrawingContextImpl::intermediate_surface_dpi
+162	method ferroui_skia::DrawingContextImpl::try_push_custom_effect
+163	method ferroui_skia::GlyphRunImpl::has_vector_outlines
+164	method ferroui_skia::PictureRenderTarget::create_export_drawing_context
+165	method ferroui_skia::PictureRenderTarget::create_export_drawing_context_with_bounds

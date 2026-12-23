@@ -48,6 +48,8 @@ all-frameworks = [
     "themes-material",
     "themes-macos",
     "motion",
+    "physics",
+    "nodegraph",
     "inspect",
     "diagnostics",
     "devtools",
@@ -98,6 +100,8 @@ themes-winui = ["dep:ferroui-themes-winui", "dep:ferroui-capi-controls", "dep:fe
 themes-material = ["dep:ferroui-themes-material", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dialogs", "markup-xaml", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-camera-controls", "ferroui-capi-controls-extra/media-video-controls"]
 themes-macos = ["dep:ferroui-themes-macos", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dialogs", "markup-xaml", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-camera-controls", "ferroui-capi-controls-extra/media-video-controls"]
 motion = ["dep:ferroui-motion"]
+physics = ["dep:ferroui-physics"]
+nodegraph = ["dep:ferroui-nodegraph"]
 inspect = ["dep:ferroui-inspect", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup", "markup-xaml"]
 diagnostics = ["dep:ferroui-diagnostics", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup", "markup-xaml", "themes-winui", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/color-picker", "ferroui-capi-controls-extra/treedatagrid-core", "ferroui-capi-controls-extra/treedatagrid", "dep:ferroui-treedatagrid-core", "dep:ferroui-controls-treedatagrid"]
 devtools = ["dep:ferroui-devtools", "dep:ferroui-capi-controls", "dep:ferroui-controls", "inspect"]
@@ -157,6 +161,8 @@ ferroui-themes-winui = { workspace = true, optional = true }
 ferroui-themes-material = { workspace = true, optional = true }
 ferroui-themes-macos = { workspace = true, optional = true }
 ferroui-motion = { workspace = true, optional = true }
+ferroui-physics = { workspace = true, optional = true }
+ferroui-nodegraph = { workspace = true, optional = true }
 ferroui-inspect = { workspace = true, optional = true }
 ferroui-diagnostics = { workspace = true, optional = true }
 ferroui-devtools = { workspace = true, optional = true }
