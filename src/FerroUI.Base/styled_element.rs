@@ -76,11 +76,44 @@ pub struct StyledElement {
     templated_parent_theme_applied: Cell<bool>,
     implicit_theme_known: Cell<bool>,
     is_initialized: Cell<bool>,
-    /// True when this element has been removed from a logical children
-    /// collection and not added back since. Avoids a costly quadratic
-    /// `contains` check when attaching to the logical tree.
-    removed_from_logical_parent: Cell<bool>,
+    /// The collections of logical children the element is in. Avoids a costly quadratic
+    /// `contains` check when attaching to the logical tree and when a child is added.
+    logical_collections: LogicalCollections,
     _answers: crate::controls::shared_lookups::AnswersOfElement,
+}
+
+/// In how many collections of logical children an element is, and in the highest bit whether it has
+/// been removed from one and not added to one since. A collection that went with its owner is
+/// counted still, so what has no count is in none.
+struct LogicalCollections(Cell<u8>);
+
+impl LogicalCollections {
+    const REMOVED: u8 = 1 << 7;
+    /// As many or more: the count stays there for good.
+    const MANY: u8 = Self::REMOVED - 1;
+
+    fn count(&self) -> u8 {
+        self.0.get() & Self::MANY
+    }
+
+    fn count_added(&self) {
+        if self.count() < Self::MANY {
+            self.0.set(self.0.get() + 1);
+        }
+    }
+
+    fn set_added(&self) {
+        self.0.set(self.count());
+    }
+
+    fn set_removed(&self) {
+        let count = self.count();
+        self.0.set(Self::REMOVED | if count < Self::MANY { count.saturating_sub(1) } else { count });
+    }
+
+    fn is_removed(&self) -> bool {
+        self.0.get() & Self::REMOVED != 0
+    }
 }
 
 /// What few styled elements have (`StyledElement::rare`): the events few elements have a
@@ -418,7 +451,7 @@ impl StyledElement {
         data_context_updating: Cell::new(0),
         implicit_theme_known: Cell::new(false),
         is_initialized: Cell::new(false),
-        removed_from_logical_parent: Cell::new(false),
+        logical_collections: LogicalCollections(Cell::new(0)),
         _answers: crate::controls::shared_lookups::AnswersOfElement,
     });
 
@@ -846,6 +879,14 @@ impl StyledElement {
         self.logical_children.get().map_or(0, FerroList::count)
     }
 
+    /// Whether the element may be among the logical children of another. `false` is certain: it
+    /// was never added to any, or was removed from all. `true` is not: a parent that is gone did
+    /// not remove its children, so one that may be a child is searched among them.
+    #[doc(hidden)]
+    pub fn may_be_logical_child(&self) -> bool {
+        self.logical_collections.count() > 0
+    }
+
     /// A snapshot of the logical children, without creating the collection: `None` for an element
     /// that never had one.
     ///
@@ -1017,7 +1058,7 @@ impl StyledElement {
         match (&old, &parent) {
             (_, Some(parent)) if self.place.hears_resources() => parent.hear_resources(),
             // It may be in the list of that one still.
-            (Some(old), None) if !self.removed_from_logical_parent.get() => old.hear_resources(),
+            (Some(old), None) if !self.logical_collections.is_removed() => old.hear_resources(),
             _ => {}
         }
 
@@ -1258,7 +1299,7 @@ impl StyledElement {
             // enumerating a snapshot of the collection.
             for child in children.snapshot().iter() {
                 let attached_to_root = child.logical_root().is_some_and(|r| r == *e.root());
-                if !attached_to_root && (child.parent().is_some() || !child.removed_from_logical_parent.get()) {
+                if !attached_to_root && (child.parent().is_some() || !child.logical_collections.is_removed()) {
                     child.on_attached_to_logical_tree_with_ctx(e, ctx);
                 }
             }
@@ -1362,8 +1403,12 @@ impl StyledElement {
     }
 
     fn set_logical_parent_of(&self, children: &[Ref<StyledElement>]) {
+        // A handler that hears of the first of them may remove another one.
         for child in children {
-            child.removed_from_logical_parent.set(false);
+            child.logical_collections.count_added();
+        }
+        for child in children {
+            child.logical_collections.set_added();
             if child.parent().is_none() {
                 child.set_parent(self.to_ref());
             } else {
@@ -1404,7 +1449,7 @@ impl StyledElement {
     fn clear_logical_parent_of(&self, children: &[Ref<StyledElement>]) {
         let this = self.to_ref();
         for child in children {
-            child.removed_from_logical_parent.set(true);
+            child.logical_collections.set_removed();
             if child.parent().is_some_and(|p| p == this) {
                 child.set_parent(None);
             }

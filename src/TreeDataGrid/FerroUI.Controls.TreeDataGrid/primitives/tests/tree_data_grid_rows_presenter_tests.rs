@@ -1356,6 +1356,34 @@ fn brings_next_item_into_view() {
     assert_row_indexes(&t.target, 1, 10);
 }
 
+/// Not upstream: the row that comes into view is the only one that is realized, wherever the
+/// others of the grid go.
+#[test]
+fn rows_that_stay_in_view_are_kept() {
+    let _app = start_app();
+    for item_count in [100, 10_000] {
+        let t = create_target_with(Options { item_count, ..Options::default() });
+        t.scroll.set_offset(Vector::new(0.0, 500.0));
+        layout(&t.target);
+
+        let kept_by = |step: &dyn Fn(), first: i32| {
+            let before = rows_by_item(&t.target);
+            step();
+            layout(&t.target);
+            assert_row_indexes(&t.target, first, 10);
+            assert_eq!(Vector::new(0.0, first as f64 * 10.0), t.scroll.offset());
+            assert_realized_rows_are_consistent(&t.target, &t.items);
+            let after = rows_by_item(&t.target);
+            before.iter().filter(|(item, row)| after.iter().any(|(i, r)| Rc::ptr_eq(i, item) && r == row)).count()
+        };
+        assert_eq!(9, kept_by(&|| t.items.insert(5, RowModel::new(-1, "New")), 50));
+        assert_eq!(9, kept_by(&|| t.items.remove_at(5), 50));
+        assert_eq!(9, kept_by(&|| drop(t.target.bring_into_view(60, None)), 51));
+        assert_eq!(9, kept_by(&|| drop(t.target.bring_into_view(50, None)), 50));
+        assert_eq!(0, kept_by(&|| drop(t.target.bring_into_view(90, None)), 81));
+    }
+}
+
 #[test]
 fn bring_into_view_rejects_invalid_indexes_without_changing_viewport() {
     let _app = start_app();

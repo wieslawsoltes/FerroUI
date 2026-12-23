@@ -88,6 +88,9 @@ struct VirtualizingStackPanelState {
     /// Measures for every viewport, for the test that compares the two.
     #[cfg(test)]
     measures_every_viewport: Cell<bool>,
+    /// Recycles all that is realized when the anchor is not, for the test that compares the two.
+    #[cfg(test)]
+    needs_realized_anchor: Cell<bool>,
 }
 
 /// The space a panel keeps around one item for what it draws there itself (#1258).
@@ -176,6 +179,7 @@ struct MeasureViewport {
     measured_v: f64,
     realized_end_u: f64,
     last_index: i32,
+    anchor_is_realized: bool,
     viewport_is_disjunct: bool,
 }
 
@@ -261,6 +265,14 @@ impl LayoutableImpl for VirtualizingStackPanel {
         // - Horizontal layouts: U = horizontal, V = vertical
         // - Vertical layouts: U = vertical, V = horizontal
         let mut viewport = this.calculate_measure_viewport(orientation, item_count, &realized_elements);
+
+        // An anchor that is not realized is placed by an estimate, and the scrolling does not
+        // follow the elements to the places that gives them.
+        if !viewport.anchor_is_realized {
+            for element in realized_elements.elements().iter().flatten() {
+                this.unregister_anchor_candidate(element);
+            }
+        }
 
         // If the viewport is disjunct then we can recycle everything.
         if viewport.viewport_is_disjunct {
@@ -861,6 +873,8 @@ impl VirtualizingStackPanel {
                 item_spacing: RefCell::new(None),
                 #[cfg(test)]
                 measures_every_viewport: Cell::new(false),
+                #[cfg(test)]
+                needs_realized_anchor: Cell::new(false),
             }),
             measure_elements: RefCell::new(None),
             realized_elements: RefCell::new(None),
@@ -903,6 +917,12 @@ impl VirtualizingStackPanel {
     #[cfg(test)]
     pub(crate) fn measure_every_viewport(&self) {
         self.state.measures_every_viewport.set(true);
+    }
+
+    /// Recycles all that is realized from now on when the anchor is not, as upstream does.
+    #[cfg(test)]
+    pub(crate) fn recycle_without_realized_anchor(&self) {
+        self.state.needs_realized_anchor.set(true);
     }
 
     /// Sets what keeps space around the items, and lays them out again.
@@ -1198,15 +1218,28 @@ impl VirtualizingStackPanel {
                 self.get_or_estimate_anchor_element_for_viewport(viewport_start, viewport_end, item_count);
         }
 
-        // Check if the anchor element is not within the currently realized
-        // elements.
-        let disjunct = anchor_index < realized_elements.first_index() || anchor_index > realized_elements.last_index();
+        // Check if none of the currently realized elements will be in the viewport: neither the
+        // anchor element nor one the elements after it, or before it, reach. Upstream looks at the
+        // anchor alone, and an item inserted above the viewport, or a scroll to the item beside
+        // it, recycles a page to realize one element.
+        let (first, last) = (realized_elements.first_index(), realized_elements.last_index());
+        let anchor_is_realized = anchor_index >= first && anchor_index <= last;
+        let estimate = self.state.last_estimated_element_size_u.get();
+        let reaches_realized = if anchor_index < first {
+            (first - anchor_index) as f64 * estimate < viewport_end - anchor_u
+        } else {
+            (anchor_index - last - 1) as f64 * estimate < anchor_u - viewport_start
+        };
+        #[cfg(test)]
+        let reaches_realized = reaches_realized && !self.state.needs_realized_anchor.get();
+        let disjunct = !anchor_is_realized && !reaches_realized;
 
         MeasureViewport {
             anchor_index,
             anchor_u,
             viewport_u_start: viewport_start,
             viewport_u_end: viewport_end,
+            anchor_is_realized,
             viewport_is_disjunct: disjunct,
             ..MeasureViewport::default()
         }
