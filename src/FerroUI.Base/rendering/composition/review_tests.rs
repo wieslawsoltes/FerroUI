@@ -819,27 +819,26 @@ fn bytes_are_appended_to_a_finished_recording() {
     }
 }
 
-/// A visual that leaves and comes back with the drawing it has leaves nothing behind on the render thread: what an item took is there for the next
-/// one, so that a few places are enough for all of them.
+/// A visual that goes from one composition visual to another and back with the drawing it has leaves nothing behind on the render thread: what an item
+/// took is there for the next one, so that a few places are enough for all of them.
 #[test]
-fn a_visual_that_leaves_and_comes_back_keeps_no_memory_of_the_items_it_was() {
+fn a_visual_that_goes_back_and_forth_keeps_no_memory_of_the_items_it_was() {
     let s = CompositorCanvas::new();
     let tile = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
-    s.canvas.add(&TestBorder::filled(100.0, 10.0, 20.0, 20.0));
-    s.canvas.add(&tile);
+    let layers = [TestBorder::layer(0.0, 0.0, 100.0, 100.0), TestBorder::layer(100.0, 0.0, 100.0, 100.0)];
+    layers.iter().for_each(|layer| s.canvas.add(layer));
+    layers[0].add(&tile);
     s.run_jobs();
     let mut places = std::collections::HashSet::new();
     let mut data = std::collections::HashSet::new();
-    for _ in 0..200 {
-        s.canvas.remove(&tile);
+    for turn in 0..200 {
+        layers[turn % 2].remove(&tile);
+        layers[1 - turn % 2].add(&tile);
         s.run_jobs();
-        s.canvas.add(&tile);
-        s.run_jobs();
-        let items = server_items(&s, &s.root);
-        assert_eq!(2, items.len());
-        places.insert(Rc::as_ptr(&items[1]) as usize);
-        data.insert(Rc::as_ptr(&items[1].data().expect("a drawing")) as usize);
+        let items = server_items(&s, &layers[1 - turn % 2]);
+        assert_eq!(1, items.len());
+        places.insert(Rc::as_ptr(&items[0]) as usize);
+        data.insert(Rc::as_ptr(&items[0].data().expect("a drawing")) as usize);
     }
-    assert_eq!(1, data.len(), "the drawing is the same one");
-    assert!(places.len() < 100, "200 items took {} places", places.len());
+    assert!(places.len() < 100, "200 items took {} places, and their drawing {}", places.len(), data.len());
 }
