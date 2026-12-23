@@ -1489,6 +1489,15 @@ impl ValueStore {
         at(first).is_some_and(|first| at(second).is_none_or(|second| first < second))
     }
 
+    /// Whether the element goes to another state now and was not told yet what that changes for a property.
+    pub(super) fn waits_to_be_told(&self, id: u32) -> bool {
+        self.flag(FLAG_STYLE_GOING)
+            && self.going().is_some_and(|going| {
+                let edge = going.edge();
+                edge.changes.iter().skip(going.told.get()).any(|change| change.property.id() == id)
+            })
+    }
+
     /// Whether a frame of the element has an entry for the property.
     pub(super) fn frames_give(&self, property: &FerroProperty) -> bool {
         self.rare.get().is_some_and(|rare| rare.frames.borrow().iter().any(|frame| frame.base().contains(property)))

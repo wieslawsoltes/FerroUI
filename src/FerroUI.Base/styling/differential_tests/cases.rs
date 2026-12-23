@@ -514,6 +514,29 @@ fn values_of_a_template_are_told_in_order_where_a_rule_gives_none() {
     });
 }
 
+/// A handler changes the source of a weaker value while the rule over it is about to be told: the property goes to the value of the rule at once.
+#[test]
+fn a_source_that_a_handler_changes_does_not_come_before_the_rule_that_is_told_next() {
+    in_each_engine(|of| {
+        let source = LightweightSubject::<i32>::new();
+        let _binding = of.part.bind(plain(), Rc::new(source.clone()), Template);
+        source.on_next(20);
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.attach();
+        let handler = source.clone();
+        of.part
+            .property_changed(move |change| {
+                if change.property().id() == other().as_property().id() {
+                    handler.on_next(30);
+                }
+            })
+            .detach();
+        of.is(plain(), 20, Template, &["DiffPlain 3 to 20 Template"]);
+        of.part.classes().add("one");
+        of.is(plain(), 10, StyleTrigger, &["DiffOther 4 to 11 StyleTrigger", "DiffPlain 20 to 10 StyleTrigger"]);
+    });
+}
+
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
 /// that one until they go.
 #[test]

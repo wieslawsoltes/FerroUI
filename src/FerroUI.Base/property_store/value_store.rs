@@ -2195,7 +2195,8 @@ impl ValueStore {
     /// frame is looked at, as none of the others changed. An animation does this with every tick, but where a look finds more
     /// than its new value: another strongest entry, an explicit coercion, or the coercion of the base value, which is asked
     /// again. Below the animations the new value always counts: also over a value that was set over it, whether the style of
-    /// `entry` is on or not, and before a stronger entry of its priority that the last look passed over.
+    /// `entry` is on or not, and before a stronger entry of its priority that the last look passed over. Not where a look at
+    /// every property is on its way to this one.
     fn changes_in_place(
         &self,
         existing: &EffectiveValueRef,
@@ -2208,6 +2209,7 @@ impl ValueStore {
             && existing.priority() == priority
             && (is_base || priority == BindingPriority::Animation && !property.has_coercion() && !existing.changes_by_a_look())
             && existing.is_given_by(entry)
+            && !self.waits_to_be_told(property.id())
             && entry.has_value()
     }
 
