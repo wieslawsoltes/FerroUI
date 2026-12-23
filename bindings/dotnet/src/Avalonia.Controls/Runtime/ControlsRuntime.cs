@@ -179,9 +179,30 @@ namespace Avalonia.Controls
         /// <summary>The platform of the window, none once it closed.</summary>
         public Avalonia.Platform.ITopLevelImpl? PlatformImpl { get; private set; }
 
+        /// <summary>The popups the platform of a window made that are open: nobody else may know one.</summary>
+        private static readonly HashSet<TopLevel> s_popups = new();
+        /// <summary>The one the platform of this window made last, until it is said whose it is.</summary>
+        private Avalonia.Platform.IPopupImpl? _popupOfPlatform;
+
+        /// <summary>A popup of the platform is that of a root FerroUI made, whose size stays the one it has there; one without a root goes.</summary>
+        private void GivePopup(Primitives.PopupRoot? root)
+        {
+            if (_popupOfPlatform is not { } popup) return;
+            _popupOfPlatform = null;
+            if (root is null) { popup.Dispose(); return; }
+            TopLevel window = root;
+            (window.PlatformImpl, var size) = (popup, window.ClientSize);
+            s_popups.Add(window);
+            Avalonia.Platform.ITopLevelImpl.HeardByTopLevel(popup, window);
+            Avalonia.Platform.IWindowBaseImpl.HeardByWindowBase(popup, root);
+            window.ClientSize = size;
+        }
+
         internal override void ElementClosed()
         {
+            var popup = s_popups.Remove(this) ? PlatformImpl : null;
             PlatformImpl = null;
+            popup?.Dispose();
             OnClosed(EventArgs.Empty);
         }
         public static TopLevel? GetTopLevel(Visual? visual) => visual as TopLevel ?? visual?.VisualRoot as TopLevel ?? visual?.FindAncestorOfType<TopLevel>();

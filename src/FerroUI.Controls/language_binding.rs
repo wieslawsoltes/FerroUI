@@ -17,8 +17,8 @@ use crate::application_lifetimes::ClassicDesktopStyleApplicationLifetime;
 use crate::notifications::{NotificationCard, WindowNotificationManager};
 use crate::platform::PlatformRequestedDrawnDecoration;
 use crate::presenters::ScrollContentPresenter;
-use crate::primitives::popup_positioning::IManagedPopupPositionerPopup;
-use crate::primitives::{OverlayPopupHost, SelectingItemsControl};
+use crate::primitives::popup_positioning::{IManagedPopupPositionerPopup, IPopupPositioner, PopupPositionerParameters};
+use crate::primitives::{OverlayPopupHost, PopupRoot, SelectingItemsControl};
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
 use crate::{Carousel, ContentControl, Control, DefinitionBase, Design, Grid, ItemsSource, PreviewTarget, ScrollViewer, SelectionMode, TabbedPage, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::animation::SlideAxis;
@@ -402,8 +402,43 @@ pub trait GivenPlatform: ferroui_base::platform::IOptionalFeatureProvider {
         None
     }
 
+    /// Makes a popup of the platform, which is asked for each one. `None` where it makes none for the window: the popup is drawn in that.
+    fn create_popup(&self) -> Option<Box<dyn GivenPopup>>;
+
+    /// Has the platform of a popup place it, whenever FerroUI's own places it. `window` is where the window is on the screens that the place is in.
+    fn place_popup(&self, parameters: &PopupPositionerParameters, window: Option<PixelPoint>);
+
     /// The platform as the binding knows it.
     fn as_any(&self) -> &dyn std::any::Any;
+}
+
+/// A popup the platform of a binding made. It goes with this value, unless a root got it: FerroUI's own platform has no window for it then.
+pub trait GivenPopup {
+    /// The popup is the platform of `root`, and goes when that closes.
+    fn give_to(self: Box<Self>, root: &PopupRoot);
+}
+
+/// The positioner of a popup that has a platform of a binding.
+struct BothPositioners {
+    own: Rc<dyn IPopupPositioner>,
+    given: Rc<dyn GivenPlatform>,
+    window: Option<Ref<TopLevel>>,
+}
+
+impl IPopupPositioner for BothPositioners {
+    fn update(&self, parameters: PopupPositionerParameters) {
+        self.own.update(parameters);
+        let window = self.window.as_ref().and_then(|window| window.platform_impl());
+        self.given.place_popup(&parameters, window.map(|platform| platform.point_to_screen(Point::default())));
+    }
+}
+
+/// What places the popup of a root: beside FerroUI's own positioner the one of the platform a binding has for it.
+pub(crate) fn popup_positioner(root: &PopupRoot, own: Rc<dyn IPopupPositioner>) -> Rc<dyn IPopupPositioner> {
+    match root.given_platform() {
+        Some(given) => Rc::new(BothPositioners { own, given: given.clone(), window: root.parent_top_level() }),
+        None => own,
+    }
 }
 
 /// Gives a window the platform a binding has for it; the first one stays.

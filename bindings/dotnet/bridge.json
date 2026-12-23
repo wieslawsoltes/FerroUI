@@ -1507,6 +1507,27 @@
       "answers": "Point"
     },
     {
+      "class": "TopLevel",
+      "slot": "platform_create_popup",
+      "name": "PlatformCreatePopup",
+      "told": "(_popupOfPlatform = PlatformImpl?.CreatePopup()) is not null",
+      "answers": "bool"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_give_popup",
+      "name": "PlatformGivePopup",
+      "told": "GivePopup(root as Primitives.PopupRoot)",
+      "given": "root: Control?"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_place_popup",
+      "name": "PlatformPlacePopup",
+      "told": "(PlatformImpl as global::Avalonia.Platform.IPopupImpl)?.PopupPositioner?.Update(new() { Size = size, Deflate = deflate, AnchorRectangle = anchor, Offset = offset, Anchor = (Primitives.PopupPositioning.PopupAnchor)(how & 15), Gravity = (Primitives.PopupPositioning.PopupGravity)(how >> 4 & 15), ConstraintAdjustment = (Primitives.PopupPositioning.PopupPositionerConstraintAdjustment)(how >> 8) })",
+      "given": "size: Size, deflate: Thickness, anchor: Rect, offset: Point, how: i32"
+    },
+    {
       "class": "Panel",
       "slot": "child_index_changed",
       "name": "ChildIndexChanged",

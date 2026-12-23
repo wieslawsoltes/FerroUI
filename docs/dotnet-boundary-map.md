@@ -602,13 +602,13 @@ The conventions for numbers and dates of .NET are sent once, and again when the 
 
 ### Popups
 
-FerroUI opens, places and closes what is shown beside its place in the tree, and tells .NET. Who waits for the end of a dialog hears it once, after what the dialog itself does. A window can have a platform in .NET, which FerroUI asks for its cursor, its decorations, its insets and its input pane.
+FerroUI opens, places and closes what is shown beside its place in the tree, and tells .NET. Who waits for the end of a dialog hears it once, after what the dialog itself does. A window can have a platform in .NET, which FerroUI asks for its cursor, its decorations, its insets, its input pane and its popups.
 
 - **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** .NET; FerroUI has a weak handle.
 - **Form:** told when they open and close.
-- **Laws:** [`the_end_calls_everybody_once`](../formal/FerroLean/Bindings/DotNet/DialogEnds.lean), [`who_asks_late_is_called_at_once`](../formal/FerroLean/Bindings/DotNet/DialogEnds.lean), [`one_place_loses_who_waits`](../formal/FerroLean/Bindings/DotNet/DialogEnds.lean), [`the_first_platform_stays`](../formal/FerroLean/Bindings/DotNet/WindowPlatforms.lean), [`without_insets_nobody_hears`](../formal/FerroLean/Bindings/DotNet/WindowPlatforms.lean), [`nothing_holds_the_window`](../formal/FerroLean/Bindings/DotNet/WindowPlatforms.lean).
+- **Laws:** [`the_end_calls_everybody_once`](../formal/FerroLean/Bindings/DotNet/DialogEnds.lean), [`who_asks_late_is_called_at_once`](../formal/FerroLean/Bindings/DotNet/DialogEnds.lean), [`one_place_loses_who_waits`](../formal/FerroLean/Bindings/DotNet/DialogEnds.lean), [`the_first_platform_stays`](../formal/FerroLean/Bindings/DotNet/WindowPlatforms.lean), [`without_insets_nobody_hears`](../formal/FerroLean/Bindings/DotNet/WindowPlatforms.lean), [`nothing_holds_the_window`](../formal/FerroLean/Bindings/DotNet/WindowPlatforms.lean), [`a_popup_goes_once`](../formal/FerroLean/Bindings/DotNet/WindowPlatforms.lean).
 - **Code:** [`connect_popup`](../bindings/dotnet/native/src/managed_popups.rs), [`ferro_avalonia_layer`](../bindings/dotnet/native/src/managed_popups.rs), [`FlyoutBase`](../bindings/dotnet/src/Avalonia.Controls/Runtime/ScrollBarAndFlyoutRuntime.cs), [`NetPlatform`](../bindings/dotnet/native/src/members_windows.rs).
-- **Tests:** [`TestPopupsOpen`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestLayers`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/ServiceTests.cs), [`TestPlatformOfAnApplication`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs).
+- **Tests:** [`TestPopupsOpen`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestLayers`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/ServiceTests.cs), [`TestPlatformOfAnApplication`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestPopupsOfAPlatform`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs).
 - **Source contracts:** `dotnet.popups.told_when_it_opens`, `dotnet.popups.who_waits_comes_after_who_is_there`, `dotnet.popups.the_first_platform_stays` in [contracts.json](../formal/contracts.json).
 
 ## Lifetimes

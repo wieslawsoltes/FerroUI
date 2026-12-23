@@ -215,9 +215,10 @@ def placesOf : Area → Places
       tests := ["TestConverters"], contracts := ["sent_as_a_whole"] }
   | .popups => {
       code := [native "managed_popups" "connect_popup", native "managed_popups" "ferro_avalonia_layer", controls "ScrollBarAndFlyout" "FlyoutBase", native "members_windows" "NetPlatform"]
-      tests := ["TestPopupsOpen", "TestLayers", "TestPlatformOfAnApplication"]
+      tests := ["TestPopupsOpen", "TestLayers", "TestPlatformOfAnApplication", "TestPopupsOfAPlatform"]
       laws := [``DialogEnds.the_end_calls_everybody_once, ``DialogEnds.who_asks_late_is_called_at_once, ``DialogEnds.one_place_loses_who_waits,
-        ``WindowPlatforms.the_first_platform_stays, ``WindowPlatforms.without_insets_nobody_hears, ``WindowPlatforms.nothing_holds_the_window]
+        ``WindowPlatforms.the_first_platform_stays, ``WindowPlatforms.without_insets_nobody_hears, ``WindowPlatforms.nothing_holds_the_window,
+        ``WindowPlatforms.a_popup_goes_once]
       contracts := ["told_when_it_opens", "who_waits_comes_after_who_is_there", "the_first_platform_stays"] }
   | .changes => {
       code := [interop "Generated/FerroSharedCode.g" "FerroChanges", native "changes" "take", native "changes" "take_noted", native "changes" "leave", ⟨"src/FerroUI.Base/language_binding.rs", "look"⟩]

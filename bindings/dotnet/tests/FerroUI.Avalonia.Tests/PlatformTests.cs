@@ -9,6 +9,7 @@ using Avalonia.Controls.Embedding;
 using Avalonia.Controls.Embedding.Offscreen;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -199,6 +200,83 @@ internal static partial class Program
         platform.Pane.Say(InputPaneState.Closed, default);
         Settle();
         Assert(Math.Abs(filled.Bounds.Height - height) < 0.01, $"And gives it back, got {filled.Bounds.Height} of {height}");
+    }
+
+    /// <summary>A popup of the platform of an application: it keeps where it was told to be.</summary>
+    internal class OwnPopupPlatform : DispatchProxy, IPopupPositioner
+    {
+        public readonly List<PopupPositionerParameters> Places = new();
+        public int Gone;
+
+        protected override object? Invoke(MethodInfo? method, object?[]? given)
+        {
+            if (method!.Name == "Dispose") Gone++;
+            var answer = method.ReturnType;
+            return method.Name == "get_PopupPositioner" ? this : answer.IsValueType && answer != typeof(void) ? Activator.CreateInstance(answer) : null;
+        }
+
+        public void Update(PopupPositionerParameters parameters) => Places.Add(parameters);
+    }
+
+    /// <summary>A window whose platform makes popups of its own, or none.</summary>
+    internal class PopupWindowPlatform : OwnWindowPlatform
+    {
+        public readonly List<IPopupImpl> Made = new();
+        public bool MakesNone;
+
+        protected override object? Invoke(MethodInfo? method, object?[]? given)
+        {
+            if (method!.Name != "CreatePopup") return method.Name == "get_NeedsManagedDecorations" ? false : base.Invoke(method, given);
+            if (MakesNone) return null;
+            Made.Add(DispatchProxy.Create<IPopupImpl, OwnPopupPlatform>());
+            return Made[^1];
+        }
+    }
+
+    /// <summary>The platform of a window is asked for each popup: the root has the very one it made, which hears where to be, once for each place, and goes with
+    /// the root.</summary>
+    private static void TestPopupsOfAPlatform()
+    {
+        var platform = DispatchProxy.Create<IWindowImpl, PopupWindowPlatform>();
+        var known = (PopupWindowPlatform)(object)platform;
+        var target = new Border { Width = 50, Height = 20, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Left, VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Top };
+        var child = new Border { Width = 40, Height = 30 };
+        var popup = new Popup { PlacementTarget = target, Placement = PlacementMode.Bottom, Child = child };
+        var window = new Window(platform) { Width = 200, Height = 200, Content = new Panel { Children = { target, popup } } };
+        void Settle() { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
+        static OwnPopupPlatform Of(IPopupImpl made) => (OwnPopupPlatform)(object)made;
+        window.Show();
+        Settle();
+
+        popup.IsOpen = true;
+        Settle();
+        Assert(known.Made.Count == 1 && TopLevel.GetTopLevel(child) is PopupRoot { PlatformImpl: { } first } && ReferenceEquals(first, known.Made[0]), $"The root has the popup the platform made, of {known.Made.Count}");
+        var places = Of(known.Made[0]).Places;
+        Assert(places.Count > 0 && places[^1] is { Size: { Width: 40, Height: 30 }, AnchorRectangle: { Width: 50, Height: 20 }, Anchor: PopupAnchor.Bottom, Gravity: PopupGravity.Bottom }, $"It hears where to be, got {(places.Count > 0 ? places[^1] : null)}");
+        Assert(TopLevel.GetTopLevel(child)!.ClientSize == new Size(40, 30), $"The size of the root stays, got {TopLevel.GetTopLevel(child)!.ClientSize}");
+        int count = places.Count;
+        for (int i = 0; i < 3; i++) { target.InvalidateMeasure(); window.UpdateLayout(); Settle(); }
+        Assert(places.Count == count, $"The same place is not said again, got {places.Count - count} more");
+        target.Margin = new Thickness(10, 5, 0, 0);
+        Settle();
+        Assert(places.Count == count + 1 && places[^1].AnchorRectangle.Position == new Point(10, 5), $"It follows its target, got {places.Count - count} more, the last {places[^1]}");
+
+        popup.IsOpen = false;
+        Settle();
+        Assert(Of(known.Made[0]).Gone == 1 && known.Made.Count == 1, $"It goes once with the root, got {Of(known.Made[0]).Gone}");
+        popup.IsOpen = true;
+        Settle();
+        Assert(known.Made.Count == 2 && ReferenceEquals((TopLevel.GetTopLevel(child) as PopupRoot)?.PlatformImpl, known.Made[1]) && Of(known.Made[1]).Places.Count > 0, $"The next one is another, of {known.Made.Count}");
+        popup.IsOpen = false;
+        Settle();
+        Assert(Of(known.Made[0]).Gone == 1 && Of(known.Made[1]).Gone == 1, $"Each goes once, got {Of(known.Made[0]).Gone} and {Of(known.Made[1]).Gone}");
+
+        known.MakesNone = true;
+        popup.IsOpen = true;
+        Settle();
+        Assert(child.FindAncestorOfType<OverlayPopupHost>() is not null && TopLevel.GetTopLevel(child) == window, $"Without one it is drawn in the window, got {TopLevel.GetTopLevel(child)}");
+        window.Close();
+        Assert(known.Made.Count == 2, $"and none is made, got {known.Made.Count}");
     }
 
     /// <summary>The platform of an application knows where its window is; one that is closed is nowhere.</summary>
