@@ -373,6 +373,8 @@ mod tests {
         answers.keep(301, |_| i64::MIN | ALWAYS);
         answers.keep(302, |_| i64::MIN | ALWAYS | TOLD);
         assert_eq!([3, 4, 300, 301, 302].map(|class| answers.is_only_kept_by(class)), [false, false, false, true, false]);
+        answers.keep(303, |_| i64::MIN | TOLD | OF_CLASS);
+        assert_eq!([3, 4, 300, 301, 303].map(|class| answers.concerns(class)), [Some(false), None, Some(false), Some(true), Some(true)]);
         assert_eq!((seen(answers, 3), seen(answers, 300)), (Some(1 << 33), Some(1 << 33 | TOLD)));
         assert!(!answers.is_unheard_by(300) && !answers.is_unheard_by(301));
         // An object of no class .NET told has none.

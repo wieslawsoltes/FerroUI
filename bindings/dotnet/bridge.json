@@ -1486,9 +1486,8 @@
       "class": "Visual",
       "slot": "concerns",
       "name": "Concerns",
-      "told": "AvaloniaProperty.OfNumber(number).IsHeardBy(this)",
-      "given": "number: i32",
-      "answers": "bool"
+      "told": "AvaloniaProperty.OfNumber(number).AnswerFor(this, 0)",
+      "given": "number: i32"
     },
     {
       "class": "InputElement",

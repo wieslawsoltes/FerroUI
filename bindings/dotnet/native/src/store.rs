@@ -1077,8 +1077,11 @@ fn is_for_listeners(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'
         known.get(property.id() as usize).filter(|known| known.number != 0 && known.own.is_none()).and_then(|known| Some((known.number, known.answers?)))
     });
     let Some((number, answers)) = known.filter(|(_, answers)| answers.is_listened_to() || record.is_heard(property.id())) else { return false };
-    // .NET says it of a class with the first value it writes there. Where FerroUI is first, it asks.
-    let ask = || this.downcast_ref::<Visual>().and_then(|_| asked_with(this, MEMBER_VISUAL_CONCERNS, (number,)));
+    // .NET answers for a class with the first value it writes there. Where FerroUI is first, it has the answer made, once.
+    let ask = || {
+        let _: Option<()> = this.downcast_ref::<Visual>().and_then(|_| asked_with(this, MEMBER_VISUAL_CONCERNS, (number,)));
+        answers.concerns(record.class())
+    };
     !answers.concerns(record.class()).or_else(ask).unwrap_or(true)
 }
 
