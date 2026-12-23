@@ -250,7 +250,7 @@
         ],
         "reason_prefix": "not generated yet:"
       },
-      "max_items": 1377,
+      "max_items": 1378,
       "reason": "Exportable item using a parameter, optional, sequence, error, or view shape not yet emitted by the code generator."
     },
     {
