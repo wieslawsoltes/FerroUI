@@ -69,7 +69,7 @@ private def fcbChunk2 : List CodebaseUnit := [
 
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"⟩,
-  ⟨"src/FerroUI.Base", .coreFramework, 1845, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
+  ⟨"src/FerroUI.Base", .coreFramework, 1848, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
   ⟨"src/FerroUI.CApi", .dataReactiveDi, 99, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
@@ -77,7 +77,7 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.CApi.Base", .dataReactiveDi, 8, "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"⟩,
   ⟨"src/FerroUI.CApi.Controls", .dataReactiveDi, 6, "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"⟩,
   ⟨"src/FerroUI.CApi.Controls.Extra", .dataReactiveDi, 103, "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"⟩,
-  ⟨"src/FerroUI.CApi.Frameworks", .dataReactiveDi, 149, "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"⟩,
+  ⟨"src/FerroUI.CApi.Frameworks", .dataReactiveDi, 155, "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"⟩,
   ⟨"src/FerroUI.CApi.Platform", .dataReactiveDi, 194, "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"⟩,
   ⟨"src/FerroUI.Controls", .controlsAndThemes, 1248, "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"⟩,
   ⟨"src/FerroUI.Controls.Charts", .controlsAndThemes, 29, "FerroLean.Src.FerroUIControlsCharts.Root.controls_charts_axis_valid_implies_pos_span"⟩,
@@ -177,12 +177,14 @@ private def fcbChunk8 : List CodebaseUnit := [
   ⟨"src/FerroUI.Motion", .coreFramework, 20, "FerroLean.Src.FerroUIMotion.Root.motion_loop_total_iterations_pos_and_saturating"⟩,
   ⟨"src/FerroUI.Motion.Editor", .designerAndDevTools, 7, "FerroLean.Src.FerroUIMotionEditor.Root.motion_editor_timeline_rows_disjoint_and_inverse"⟩,
   ⟨"src/FerroUI.Native", .platformOs, 77, "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"⟩,
+  ⟨"src/FerroUI.NodeGraph", .coreFramework, 30, "FerroLean.Src.FerroUINodeGraph.EvaluationAndRuntime.topological_order_acyclic_and_complete"⟩,
   ⟨"src/FerroUI.OpenGL", .graphicsAndGpu, 56, "FerroLean.Src.FerroUIOpenGL.RootPart01.opengl_swapchain_never_reuses_broken"⟩,
   ⟨"src/FerroUI.OspreyNative", .platformOs, 17, "FerroLean.Src.FerroUIOspreyNative.Root.osprey_placement_respects_zoom_cap"⟩
 ]
 
 private def fcbChunk9 : List CodebaseUnit := [
   ⟨"src/FerroUI.Pdfium.Sys", .graphicsAndGpu, 3, "FerroLean.Src.FerroUIPdfiumSys.Root.pdfium_sys_fs_matrix_identity_preserves_point"⟩,
+  ⟨"src/FerroUI.Physics", .coreFramework, 50, "FerroLean.Src.FerroUIPhysics.CoreDynamics.body_handle_generational_aba_and_type_discriminants"⟩,
   ⟨"src/FerroUI.Printing", .coreFramework, 62, "FerroLean.Src.FerroUIPrinting.RootFilesPart01.assets_module_exports_contract"⟩,
   ⟨"src/FerroUI.Reactive", .dataReactiveDi, 170, "FerroLean.Src.FerroUIReactive.Disposables.rx_refcount_disposes_on_last_release"⟩,
   ⟨"src/FerroUI.Reactive.Testing", .dataReactiveDi, 1, "FerroLean.Src.FerroUIReactiveTesting.Root.reactive_testing_due_time_strict_forward_progress"⟩,
@@ -439,8 +441,8 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (191 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 191 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (193 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 193 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

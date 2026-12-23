@@ -2,14 +2,14 @@
   # FerroLean.Src.FerroUICApiFrameworks.Include
 
   Formal header invariants for `src/FerroUI.CApi.Frameworks/include/ferroui_*.h`:
-  All 49 framework-crate C headers have distinct area slot IDs (`0..48`),
+  All 51 framework-crate C headers have distinct area slot IDs (`0..50`),
   fail-closed handle `0` guard, and bounded enum discriminant mapping.
 -/
 
 namespace FerroLean.Src.FerroUICApiFrameworks.Include
 
 def frameworksHeaderValid (slot : Nat) : Bool :=
-  decide (slot < 49)
+  decide (slot < 51)
 
 def frameworksHandleNonZero (h : Nat) : Bool :=
   decide (h ≠ 0)
@@ -163,5 +163,11 @@ theorem capi_frameworks_header_xaml_interactions_responsive_contract :
 
 theorem capi_frameworks_header_xaml_interactivity_contract :
     frameworksHeaderValid 48 = true ∧ frameworksHandleNonZero 0 = false ∧ frameworksEnumInRange (-1) 1 = false := by decide
+
+theorem capi_frameworks_header_nodegraph_contract :
+    frameworksHeaderValid 49 = true ∧ frameworksHandleNonZero 0 = false ∧ frameworksEnumInRange (-1) 8 = false := by decide
+
+theorem capi_frameworks_header_physics_contract :
+    frameworksHeaderValid 50 = true ∧ frameworksHandleNonZero 0 = false ∧ frameworksEnumInRange (-1) 5 = false := by decide
 
 end FerroLean.Src.FerroUICApiFrameworks.Include
