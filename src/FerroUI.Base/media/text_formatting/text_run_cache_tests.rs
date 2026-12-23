@@ -799,11 +799,11 @@ mod edits {
         let line = text.find('\n').unwrap() as i32 + 1;
 
         assert_eq!(calls(None), 40);
-        // Within the first paragraph: before, in and after the selection.
-        assert_eq!(calls(selection(3, 7)), 3);
-        assert_eq!(calls(selection(3, 9)), 3);
+        // Within the first paragraph: what differs in the brush alone is shaped in one piece.
+        assert_eq!(calls(selection(3, 7)), 1);
+        assert_eq!(calls(selection(3, 9)), 1);
         // Up to the second one, which is in it from its start to its end.
-        assert_eq!(calls(selection(3, line)), 2);
+        assert_eq!(calls(selection(3, line)), 1);
         assert_eq!(calls(selection(3, 2 * line)), 1);
         assert_eq!(calls(selection(3, 2 * line)), 0);
         // The whole text, and none again.
@@ -834,7 +834,8 @@ mod edits {
         assert_eq!(calls(&of(colored(&brush(0xFF000000), 12.0), FlowDirection::LeftToRight)), 0);
         assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 12.0), FlowDirection::LeftToRight)), 20);
         assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::LeftToRight)), 20);
-        assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::RightToLeft)), 20);
+        // From right to left the end of each line but the last has a level, and a run, of its own.
+        assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::RightToLeft)), 20 + 19);
         assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::RightToLeft)), 0);
         cache.dispose();
     }
