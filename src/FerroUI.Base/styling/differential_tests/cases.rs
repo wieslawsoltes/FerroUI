@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::controls::ResourceDictionary;
+use crate::layout::Layoutable;
 use crate::reactive::{Disposable, IObserver, Observable};
 
 /// A control below a root, with a part of its template that says what it is told.
@@ -637,6 +638,31 @@ fn a_binding_without_a_value_leaves_the_property_to_the_place_of_the_weaker_rule
         of.told.take();
         of.part.classes().remove("one");
         of.is(plain(), 30, data::BindingPriority::Style, &["DiffOther 11 to 20 Style", "DiffPlain 10 to 30 Style"]);
+    });
+}
+
+/// A handler that reads a value whose change is told after its own reads the one from before, and the layout does not keep that one.
+#[test]
+fn a_size_that_a_handler_read_before_its_change_was_told_is_the_new_one_after() {
+    in_each_engine(|of| {
+        let element = Layoutable::new();
+        let sizes = [Layoutable::min_width_property(), Layoutable::min_height_property(), Layoutable::max_width_property()];
+        let setters = sizes.into_iter().zip([40.0, 8.0, 90.0]).map(|(property, value)| Setter::new(property, value));
+        of.root.styles().add(Style::with_setters(Selectors::of_type::<Layoutable>().class("on"), setters));
+        let now = |element: &Layoutable| [element.min_width(), element.min_height(), element.max_width()];
+        let seen: Rc<RefCell<Vec<[f64; 3]>>> = Rc::default();
+        for property in sizes {
+            let (log, weak) = (seen.clone(), element.downgrade());
+            element.property_changed_for(property.as_property().id(), move |_| log.borrow_mut().push(now(&weak.upgrade().unwrap()))).detach();
+        }
+        of.root.logical_children().add(element.clone().upcast::<StyledElement>());
+        element.apply_styling();
+        element.classes().add("on");
+        assert_eq!(now(&element), [40.0, 8.0, 90.0]);
+        assert_eq!(seen.take(), [[40.0, 0.0, f64::INFINITY], [40.0, 8.0, f64::INFINITY], [40.0, 8.0, 90.0]]);
+        element.classes().remove("on");
+        assert_eq!(now(&element), [0.0, 0.0, f64::INFINITY]);
+        assert_eq!(seen.take().last(), Some(&[0.0, 0.0, f64::INFINITY]));
     });
 }
 

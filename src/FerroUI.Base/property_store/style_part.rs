@@ -1285,7 +1285,7 @@ impl ValueStore {
                     let _ = change;
                     #[cfg(feature = "language-binding")]
                     if let Some((quiet, effects)) = quiet.as_ref().and_then(|(quiet, own)| Some((quiet, quiet.effects_but(next - 1, *own)?))) {
-                        going.told.set(next);
+                        self.tells_up_to(&going, next);
                         quiet.follow(owner, next - 1, change);
                         waiting_effects |= effects;
                         continue;
@@ -1297,7 +1297,7 @@ impl ValueStore {
             if waiting_effects != 0 {
                 crate::language_binding::apply_effects(owner, std::mem::take(&mut waiting_effects));
             }
-            going.told.set(next);
+            self.tells_up_to(&going, next);
             going.at.set(place);
             let Some(change) = edge.changes.get(index) else {
                 let property = unasked[index - edge.changes.len()].1;
@@ -1347,6 +1347,14 @@ impl ValueStore {
                 }
             }
         }
+    }
+
+    /// The changes before the one with the number `next` count as told: their properties have the new values from now on. A handler of another one may have read
+    /// the value from before, and the layout and the drawing keep what they read of an element until its generation is another one (`HotValue`).
+    #[inline]
+    fn tells_up_to(&self, going: &Going, next: usize) {
+        going.told.set(next);
+        self.advance_value_generation();
     }
 
     /// Whether a frame of the element gives a value that nobody asked for yet.
