@@ -20,6 +20,7 @@ pub struct DrawingLog(
     std::sync::Arc<std::sync::atomic::AtomicBool>,
     std::sync::Arc<std::sync::Mutex<Option<EntryHook>>>,
     std::sync::Arc<std::sync::atomic::AtomicBool>,
+    std::sync::Arc<std::sync::atomic::AtomicBool>,
 );
 
 /// What [`DrawingLog::on_entry`] runs, and the start of the entries it runs
@@ -67,6 +68,16 @@ impl DrawingLog {
 
     pub(crate) fn targets_clip_regions_per_draw(&self) -> bool {
         self.5.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// Makes the mock render targets that record to this log answer that one more dirty rectangle
+    /// costs them only the walk for it (`IRenderTarget::draws_rects_freely`).
+    pub fn draw_rects_freely(&self, freely: bool) {
+        self.6.store(freely, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    pub(crate) fn targets_draw_rects_freely(&self) -> bool {
+        self.6.load(std::sync::atomic::Ordering::SeqCst)
     }
 
     /// Makes the mock render targets that record to this log answer that

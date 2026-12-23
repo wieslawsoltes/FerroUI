@@ -300,6 +300,10 @@ perf_counters! {
     RenderFramesDrawn => "render: frames drawn",
     /// `ServerCompositionTarget::render_frame`: the pixels of the bounds of the dirty region.
     RenderDirtyBoundsPixels => "render: pixels of the dirty bounds",
+    /// `ServerCompositionTarget`: the walks of the scene, one for each rectangle a frame is drawn in.
+    RenderWalks => "render: walks of the scene",
+    /// `ServerCompositionTarget`: the pixels of the rectangles of these walks.
+    RenderWalkPixels => "render: pixels of the rectangles drawn",
     /// `ServerCompositionTarget::render_frame`: the pixels of the target.
     RenderTargetPixels => "render: pixels of the target",
     /// The update pass (`UpdateContext::pre_subgraph`): a visual was visited.

@@ -20,6 +20,13 @@ struct SurfaceState {
     conversion_shim: Option<Rc<PixelFormatConversionShim>>,
 }
 
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// Where a test has the frames drawn one changed rectangle at a time, as those of a GPU target
+    /// are: how many frames were.
+    pub(crate) static RECTS_APART_FOR_TESTS: Cell<Option<usize>> = const { Cell::new(None) };
+}
+
 /// Skia render target that renders to a framebuffer surface. No GPU
 /// acceleration available.
 pub struct FramebufferRenderTarget {
@@ -207,6 +214,18 @@ impl IRenderTarget for FramebufferRenderTarget {
         disposables.push(Box::new(move || framebuffer.dispose()));
 
         (Box::new(DrawingContextImpl::new(create_info, disposables)), properties)
+    }
+
+    #[cfg(test)]
+    fn clips_regions_per_draw(&self) -> bool {
+        let frames = RECTS_APART_FOR_TESTS.get().map(|frames| frames + 1);
+        RECTS_APART_FOR_TESTS.set(frames);
+        frames.is_some()
+    }
+
+    #[cfg(test)]
+    fn draws_rects_freely(&self) -> bool {
+        RECTS_APART_FOR_TESTS.get().is_some()
     }
 
     fn platform_render_target_state(&self) -> PlatformRenderTargetState {
