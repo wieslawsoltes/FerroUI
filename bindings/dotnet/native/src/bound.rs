@@ -67,7 +67,6 @@ static TABLE: [Bound; 1793] = [
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_exit as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_i_setup_application_lifetime_before_app_init as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_new as *const ()),
-    Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_set_args as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_shutdown_requested as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_start_core as *const ()),
@@ -2584,6 +2583,7 @@ static TABLE: [Bound; 1793] = [
     Bound(ferroui_capi_base::ferro_style_selector as *const ()),
     Bound(ferroui_capi_base::ferro_style_set_selector as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_apply_styling as *const ()),
+    Bound(ferroui_capi_base::ferro_styled_element_initialize_if_needed as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_name as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_set_name as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_styles as *const ()),
@@ -3486,7 +3486,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 13218510997154112177;
+pub const FINGERPRINT: u64 = 7196024703088174333;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
