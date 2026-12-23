@@ -23,9 +23,9 @@ use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingMode;
 use ferroui_base::input::navigation::XYFocusHelpers;
 use ferroui_base::input::{
-    FocusChangedEventArgs, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers,
-    MouseButton, NavigationMethod, PointerCaptureLostEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
-    PointerWheelEventArgs,
+    FocusChangedEventArgs, InputElement, InputElementImpl, InputElementImplExt, Key, KeyDeviceType, KeyEventArgs,
+    KeyModifiers, MouseButton, NavigationMethod, PointerCaptureLostEventArgs, PointerPressedEventArgs,
+    PointerReleasedEventArgs, PointerWheelEventArgs,
 };
 use ferroui_base::interactivity::{Interactive, InteractiveImpl, RoutingStrategies};
 use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
@@ -130,6 +130,7 @@ pub struct CalendarDatePicker {
     ignore_button_click: Cell<bool>,
     is_flyout_open: Cell<bool>,
     is_pressed: Cell<bool>,
+    open_focus_method: Cell<NavigationMethod>,
 
     blackout_dates: RefCell<Option<CalendarBlackoutDatesCollection>>,
 
@@ -369,6 +370,20 @@ impl InputElementImpl for CalendarDatePicker {
         this.set_selected_date_from_text();
     }
 
+    fn on_key_down(this: &Self, e: &KeyEventArgs) {
+        Self::parent_on_key_down(this, e);
+        if e.handled() || !this.is_effectively_enabled() || this.is_drop_down_open() {
+            return;
+        }
+        if e.key == Key::Enter && matches!(e.key_device_type, KeyDeviceType::Gamepad | KeyDeviceType::Remote) {
+            this.toggle_pop_up_with_method(NavigationMethod::Directional);
+            e.set_handled(true);
+        } else if e.key == Key::Down && e.key_modifiers.contains(KeyModifiers::CONTROL) {
+            this.toggle_pop_up_with_method(NavigationMethod::Directional);
+            e.set_handled(true);
+        }
+    }
+
     fn on_key_up(this: &Self, e: &KeyEventArgs) {
         let key = e.key;
 
@@ -391,7 +406,7 @@ impl InputElementImpl for CalendarDatePicker {
                 e.set_handled(true);
 
                 if !this.ignore_button_click.get() {
-                    this.toggle_pop_up();
+                    this.toggle_pop_up_with_method(NavigationMethod::Directional);
                 } else {
                     this.ignore_button_click.set(false);
                 }
@@ -753,6 +768,7 @@ impl CalendarDatePicker {
             ignore_button_click: Cell::new(false),
             is_flyout_open: Cell::new(false),
             is_pressed: Cell::new(false),
+            open_focus_method: Cell::new(NavigationMethod::Unspecified),
             blackout_dates: RefCell::new(None),
             calendar_closed: HandlerList::new(),
             calendar_opened: HandlerList::new(),
@@ -1158,12 +1174,13 @@ impl CalendarDatePicker {
             && sender.to_ref().cast::<Calendar>().is_some_and(|calendar| calendar.display_mode() == CalendarMode::Month)
             && (e.key == Key::Enter || e.key == Key::Space || e.key == Key::Escape)
         {
-            self.focus();
+            self.focus_with(NavigationMethod::Directional, KeyModifiers::NONE);
             self.set_current_value(Self::is_drop_down_open_property(), false);
 
             if e.key == Key::Escape {
                 self.set_current_value(Self::selected_date_property(), self.on_open_selected_date.get());
             }
+            e.set_handled(true);
         }
     }
 
@@ -1232,16 +1249,21 @@ impl CalendarDatePicker {
     }
 
     fn toggle_pop_up(&self) {
+        self.toggle_pop_up_with_method(NavigationMethod::Unspecified);
+    }
+
+    fn toggle_pop_up_with_method(&self, method: NavigationMethod) {
         if self.is_drop_down_open() {
-            self.focus();
+            self.focus_with(method, KeyModifiers::NONE);
             self.set_current_value(Self::is_drop_down_open_property(), false);
         } else {
             self.set_selected_date_from_text();
             if self.try_show_platform_picker() {
                 return;
             }
+            self.open_focus_method.set(method);
             self.set_current_value(Self::is_drop_down_open_property(), true);
-            self.calendar().expect("the date picker has a calendar").focus();
+            self.calendar().expect("the date picker has a calendar").focus_with(method, KeyModifiers::NONE);
         }
     }
 
@@ -1288,7 +1310,8 @@ impl CalendarDatePicker {
             self.is_flyout_open.set(pop_up.is_open());
 
             // Focus only lands once the popup is open.
-            calendar.focus();
+            let method = self.open_focus_method.replace(NavigationMethod::Unspecified);
+            calendar.focus_with(method, KeyModifiers::NONE);
 
             self.update_pseudo_classes();
             calendar.reset_states();
@@ -1410,11 +1433,17 @@ impl CalendarDatePicker {
         match e.key {
             Key::Enter => {
                 self.set_selected_date_from_text();
+                if matches!(e.key_device_type, KeyDeviceType::Gamepad | KeyDeviceType::Remote)
+                    && self.is_effectively_enabled()
+                    && !self.is_drop_down_open()
+                {
+                    self.toggle_pop_up_with_method(NavigationMethod::Directional);
+                }
                 true
             }
             Key::Down => {
                 if e.key_modifiers.contains(KeyModifiers::CONTROL) {
-                    self.toggle_pop_up();
+                    self.toggle_pop_up_with_method(NavigationMethod::Directional);
                     return true;
                 }
                 false

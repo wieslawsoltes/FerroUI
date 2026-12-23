@@ -325,7 +325,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart03.media_font_simulations_bitflags_pairwise_disjoint" "coreFramework" "src/FerroUI.Base/media/font_simulations.rs" "L9-L13" "font_simulations.rs: 2 extracted bitflag masks are pairwise disjoint (m_i &&& m_j = 0) and pairwise distinct.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart03.media_font_source_identifier_font_source_identifier_type_contract" "coreFramework" "src/FerroUI.Base/media/font_source_identifier.rs" "L6-L15" "font_source_identifier.rs (`FontSourceIdentifier` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart03.media_font_stretch_font_stretch_discriminants_valid" "coreFramework" "src/FerroUI.Base/media/font_stretch.rs" "L9-L23" "font_stretch.rs (`FontStretch`): 9 enum discriminants are pairwise distinct and clamping raw tags into [1, 9] is bounded & idempotent.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart03.media_font_style_font_style_discriminants_valid" "coreFramework" "src/FerroUI.Base/media/font_style.rs" "L9-L17" "font_style.rs (`FontStyle`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart03.media_font_style_font_style_discriminants_valid" "coreFramework" "src/FerroUI.Base/media/font_style.rs" "L9-L17" "font_style.rs (`FontStyle`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.InputFilesPart03.keyboard_device_pointer_refocus_clears_focus_visible" "Base/Input" "src/FerroUI.Base/input/keyboard_device.rs" "L183-L194" "Pointer refocus on an already-focused element clears :focus-visible idempotently while preserving non-pointer same-element focus state (#2446)."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart02

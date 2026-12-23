@@ -183,6 +183,24 @@ impl KeyboardDevice {
         let focused_element = self.focused_element();
 
         if element == focused_element.as_ref() {
+            if let Some(el) = element {
+                match method {
+                    NavigationMethod::Pointer => {
+                        el.clear_focus_visible();
+                    }
+                    NavigationMethod::Tab | NavigationMethod::Directional => {
+                        if el.set_focus_visible() {
+                            let mut got_focus = FocusChangedEventArgs::new(InputElement::got_focus_event());
+                            got_focus.old_focused_element = focused_element.clone();
+                            got_focus.new_focused_element = Some(el.clone());
+                            got_focus.navigation_method = method;
+                            got_focus.key_modifiers = key_modifiers;
+                            el.raise_event(&got_focus);
+                        }
+                    }
+                    NavigationMethod::Unspecified => {}
+                }
+            }
             return;
         }
         let initial_generation = self.focus_generation.get();

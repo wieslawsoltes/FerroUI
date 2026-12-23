@@ -242,4 +242,22 @@ theorem xy_focus_right_cone_symmetry_and_override_bubble
   simp [xyHorizontalConeSpan, xyFocusBubbleChoice]
   omega
 
+/-- Same-element refocus in `KeyboardDevice::set_focused_element_with` (`keyboard_device.rs`,
+    `input_element.rs`, #2446): pointer refocus clears `:focus-visible`, keyboard/gamepad
+    (`Tab` / `Directional`) refocus promotes `:focus-visible`, and `Unspecified` preserves it. -/
+def focusVisibleAfterSameElementRefocus (wasFocusVisible isPointer isDirectionalOrTab : Bool) : Bool :=
+  if isPointer then false
+  else if isDirectionalOrTab then true
+  else wasFocusVisible
+
+theorem keyboard_device_pointer_refocus_clears_focus_visible (wasFocusVisible : Bool) :
+    focusVisibleAfterSameElementRefocus wasFocusVisible true false = false ∧
+    focusVisibleAfterSameElementRefocus wasFocusVisible false true = true ∧
+    focusVisibleAfterSameElementRefocus wasFocusVisible false false = wasFocusVisible ∧
+    focusVisibleAfterSameElementRefocus
+      (focusVisibleAfterSameElementRefocus wasFocusVisible true false) true false = false ∧
+    focusVisibleAfterSameElementRefocus
+      (focusVisibleAfterSameElementRefocus wasFocusVisible false true) false true = true := by
+  cases wasFocusVisible <;> simp [focusVisibleAfterSameElementRefocus]
+
 end FerroLean.Src.FerroUIBase.InputFilesPart03

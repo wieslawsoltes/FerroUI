@@ -15,7 +15,7 @@ use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, Ref, StyledElementImpl, StyledProperty, VisualImpl,
 };
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 const PICKER_CONTAINER_NAME: &str = "PART_PickerContainer";
 const ACCEPT_BUTTON_NAME: &str = "PART_AcceptButton";
@@ -69,6 +69,8 @@ struct TemplateItems {
 pub struct TimePickerPresenter {
     base: PickerPresenterBase,
     template_items: RefCell<Option<TemplateItems>>,
+    pending_focus_method: Cell<NavigationMethod>,
+    closed_via_keyboard: Cell<bool>,
 }
 
 ferro_class!(TimePickerPresenter: PickerPresenterBase);
@@ -217,28 +219,42 @@ impl TemplatedControlImpl for TimePickerPresenter {
 
 impl InputElementImpl for TimePickerPresenter {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
-        match e.key {
-            Key::Escape => {
-                this.on_dismiss();
-                e.set_handled(true);
-            }
-            Key::Tab => {
-                let focus_manager = FocusManager::get_focus_manager(this);
-                if let Some(focus) = focus_manager.and_then(|focus_manager| focus_manager.get_focused_element()) {
-                    let direction =
-                        e.key.to_navigation_direction(e.key_modifiers).unwrap_or(NavigationDirection::Next);
-                    let next_focus = KeyboardNavigationHandler::get_next(&focus, direction);
-                    if let Some(next_focus) = next_focus {
-                        next_focus.focus_with(NavigationMethod::Tab, KeyModifiers::NONE);
-                    }
+        if !e.handled() {
+            match e.key {
+                Key::Escape => {
+                    this.closed_via_keyboard.set(true);
+                    this.on_dismiss();
                     e.set_handled(true);
                 }
+                Key::Tab => {
+                    let focus_manager = FocusManager::get_focus_manager(this);
+                    if let Some(focus) = focus_manager.and_then(|focus_manager| focus_manager.get_focused_element()) {
+                        let direction =
+                            e.key.to_navigation_direction(e.key_modifiers).unwrap_or(NavigationDirection::Next);
+                        let next_focus = KeyboardNavigationHandler::get_next(&focus, direction);
+                        if let Some(next_focus) = next_focus {
+                            next_focus.focus_with(NavigationMethod::Tab, KeyModifiers::NONE);
+                        }
+                        e.set_handled(true);
+                    }
+                }
+                Key::Left => {
+                    if this.move_selector_focus(false) {
+                        e.set_handled(true);
+                    }
+                }
+                Key::Right => {
+                    if this.move_selector_focus(true) {
+                        e.set_handled(true);
+                    }
+                }
+                Key::Enter => {
+                    this.closed_via_keyboard.set(true);
+                    this.on_confirmed();
+                    e.set_handled(true);
+                }
+                _ => {}
             }
-            Key::Enter => {
-                this.on_confirmed();
-                e.set_handled(true);
-            }
-            _ => {}
         }
         Self::parent_on_key_down(this, e);
     }
@@ -312,7 +328,12 @@ impl TimePickerPresenter {
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: PickerPresenterBase::construct(), template_items: RefCell::new(None) }
+        Self {
+            base: PickerPresenterBase::construct(),
+            template_items: RefCell::new(None),
+            pending_focus_method: Cell::new(NavigationMethod::Unspecified),
+            closed_via_keyboard: Cell::new(false),
+        }
     }
 
     pub fn new() -> Ref<Self> {
@@ -414,13 +435,67 @@ impl TimePickerPresenter {
         items.period_selector.set_selected_value(if hr >= 12 { 1 } else { 0 });
 
         self.set_grid(&items);
-        items.hour_selector.focus_with(NavigationMethod::Unspecified, KeyModifiers::NONE);
+        let _ = items.hour_selector.focus_with(self.pending_focus_method.get(), KeyModifiers::NONE);
+    }
+
+    pub(super) fn set_pending_focus_method(&self, method: NavigationMethod) {
+        self.pending_focus_method.set(method);
+    }
+
+    pub(super) fn take_closed_via_keyboard(&self) -> bool {
+        self.closed_via_keyboard.replace(false)
+    }
+
+    fn ordered_visible_selectors(&self, items: &TemplateItems) -> Vec<Ref<DateTimePickerPanel>> {
+        let mut selectors = vec![items.hour_selector.clone(), items.minute_selector.clone()];
+        if self.use_seconds() {
+            if let Some(second_selector) = &items.second_selector {
+                if items.second_host.as_ref().is_none_or(|host| host.is_visible()) {
+                    selectors.push(second_selector.clone());
+                }
+            }
+        }
+        if self.clock_identifier() != "24HourClock" && items.period_host.is_visible() {
+            selectors.push(items.period_selector.clone());
+        }
+        selectors
+    }
+
+    fn move_selector_focus(&self, forward: bool) -> bool {
+        let Some(items) = self.template_items.borrow().clone() else {
+            return false;
+        };
+        let selectors = self.ordered_visible_selectors(&items);
+        if selectors.is_empty() {
+            return false;
+        }
+        let Some(focused) = FocusManager::get_focus_manager(self).and_then(|fm| fm.get_focused_element()) else {
+            return false;
+        };
+        let current = selectors.iter().position(|selector| {
+            selector.ptr_eq(&focused) || selector.is_visual_ancestor_of(&focused)
+        });
+        let Some(index) = current else {
+            return false;
+        };
+        let next = if forward {
+            (index + 1 < selectors.len()).then_some(index + 1)
+        } else {
+            index.checked_sub(1)
+        };
+        if let Some(next_index) = next {
+            selectors[next_index].focus_with(NavigationMethod::Directional, KeyModifiers::NONE);
+        }
+        true
     }
 
     /// Focuses the first selector, once the popup is open.
-    pub(super) fn focus_first_selector(&self) {
-        if let Some(items) = &*self.template_items.borrow() {
-            items.hour_selector.focus_with(NavigationMethod::Unspecified, KeyModifiers::NONE);
+    pub(super) fn focus_first_selector(&self, method: NavigationMethod) -> bool {
+        self.pending_focus_method.set(method);
+        if let Some(items) = self.template_items.borrow().clone() {
+            items.hour_selector.focus_with(method, KeyModifiers::NONE)
+        } else {
+            false
         }
     }
 

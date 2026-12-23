@@ -9,8 +9,8 @@ use crate::{Application, Control, PlacementMode};
 use ferroui_base::controls::Classes;
 use ferroui_base::input::raw::{IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType};
 use ferroui_base::input::{
-    ContextRequestedEventArgs, InputElement, InputManager, KeyEventArgs, KeyboardNavigationHandler,
-    NavigationDirection,
+    ContextRequestedEventArgs, InputElement, InputManager, KeyEventArgs, KeyModifiers, KeyboardNavigationHandler,
+    NavigationDirection, NavigationMethod,
 };
 use ferroui_base::interactivity::{Interactive, RoutedEventArgs, RoutedEventHandlerToken};
 use ferroui_base::layout::{LayoutHelper, Layoutable};
@@ -320,6 +320,13 @@ impl PopupFlyoutBase {
         if !this.accepts_show(generation, &lifetime) {
             return true;
         }
+        let open_focus_visible = placement_target.classes().contains(":focus-visible")
+            || ferroui_base::input::FocusManager::get_focus_manager(placement_target)
+                .and_then(|fm| fm.get_focused_element())
+                .is_some_and(|el| el.classes().contains(":focus-visible"));
+        let open_method =
+            if open_focus_visible && !show_at_pointer { NavigationMethod::Directional } else { NavigationMethod::Unspecified };
+
         let popup = this.popup();
         this.set_target(placement_target);
         if !this.accepts_show(generation, &lifetime) {
@@ -407,7 +414,7 @@ impl PopupFlyoutBase {
                 // Try and focus content inside Flyout
                 if let Some(child) = popup.child() {
                     if child.focusable() {
-                        child.focus();
+                        child.focus_with(open_method, KeyModifiers::NONE);
                     } else {
                         let next_focus =
                             KeyboardNavigationHandler::get_next(&child.upcast(), NavigationDirection::Next);
@@ -415,7 +422,7 @@ impl PopupFlyoutBase {
                             return true;
                         }
                         if let Some(next_focus) = next_focus {
-                            next_focus.focus();
+                            next_focus.focus_with(open_method, KeyModifiers::NONE);
                         }
                     }
                 }
