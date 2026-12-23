@@ -123,8 +123,6 @@ namespace Avalonia.Controls.Selection
             }
         }
 
-        private protected virtual void OnSourceChanging(ItemsSourceView<T>? items) { }
-
         /// <summary>Has FerroUI select among other items. Those from before are known until it says that it does.</summary>
         private protected virtual void PassSource() => Do(FerroSelect.SetSource, _next.Source is null ? 0 : 1);
 

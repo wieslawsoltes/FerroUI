@@ -42,6 +42,8 @@ namespace Avalonia
         private protected virtual void OnElementWritten() { }
         /// <summary>A property changed that no class hears: an event of its own tells it.</summary>
         private protected virtual void OnChangedForHearers(AvaloniaProperty property) { }
+        /// <summary>Calls the member an event of FerroUI is for, which the class overrides.</summary>
+        internal virtual void CallInputMember(FerroInput kind, RoutedEventArgs e) { }
         /// <summary>What a class of this package does with a change where the same class of the original
         /// does not override <c>OnPropertyChanged</c>: a subclass compiled against that calls past such an
         /// override.</summary>
@@ -76,5 +78,14 @@ namespace Avalonia
         /// <summary>What .NET makes of a value FerroUI is about to take: whether it is another
         /// one.</summary>
         internal virtual bool Coerce(AvaloniaObject target, nint value) => false;
+    }
+}
+
+namespace Avalonia.Input
+{
+    partial class InputElement
+    {
+        /// <summary>What a class of an application does by an event.</summary>
+        internal virtual bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => false;
     }
 }

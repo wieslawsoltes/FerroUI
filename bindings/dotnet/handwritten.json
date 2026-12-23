@@ -1,17 +1,17 @@
 {
   "total": {
-    "lines": 8041,
+    "lines": 8028,
     "imports": 0,
     "unsafe": 80
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4789,
+      "lines": 4780,
       "imports": 0,
       "unsafe": 48
     },
     "Avalonia.Controls": {
-      "lines": 1355,
+      "lines": 1351,
       "imports": 0,
       "unsafe": 10
     },
