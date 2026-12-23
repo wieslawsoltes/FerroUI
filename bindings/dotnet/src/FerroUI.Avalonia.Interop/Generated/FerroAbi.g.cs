@@ -7,10 +7,10 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 13218510997154112177UL;
+        internal const ulong Fingerprint = 17557468115543283682UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
-        internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
+        internal static void Check(int status) => FerroNative.Check(status);
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
@@ -25,7 +25,6 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
         internal static int ferro_dispatcher_ui_thread(ulong* @out) => IsLinked ? Linked.ferro_dispatcher_ui_thread(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[860])(@out);
         internal static int ferro_opaque_release(ulong handle) => IsLinked ? Linked.ferro_opaque_release(handle) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[1329])(handle);
         internal static int ferro_slice_release(long token) => IsLinked ? Linked.ferro_slice_release(token) : ((delegate* unmanaged[Cdecl]<long, int>)s_table[1555])(token);
-        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => IsLinked ? Linked.ferro_uri_ref_to_string(@this, buffer, capacity, length) : ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[1748])(@this, buffer, capacity, length);
 
         private static class Linked
         {
@@ -39,7 +38,6 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_dispatcher_ui_thread(ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_opaque_release(ulong handle);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_slice_release(long token);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length);
         }
     }
 }
