@@ -255,6 +255,30 @@ fn a_handler_does_not_end_the_values_of_a_template_when_the_last_rules_go() {
     });
 }
 
+/// A handler that writes a value while the value of a template is told leaves that one the strongest: a weaker one of the template has no turn behind it.
+#[test]
+fn a_handler_does_not_have_the_weaker_value_of_a_template_win() {
+    in_each_engine(|of| {
+        give(&of.part, plain(), 30, false);
+        give(&of.part, plain(), 40, false);
+        of.style(Some("one"), &[(plain(), 10), (other(), 11)]);
+        of.part.classes().add("one");
+        of.attach();
+        let told = ["DiffPlain 3 to 30 Template", "DiffPlain 30 to 40 Template", "DiffPlain 40 to 10 StyleTrigger", "DiffOther 4 to 11 StyleTrigger"];
+        of.is(plain(), 10, StyleTrigger, &told);
+        let part = of.part.to_weak();
+        of.part
+            .property_changed(move |change| {
+                if let Some(part) = part.upgrade().filter(|_| change.property().id() == plain().as_property().id()) {
+                    part.set_value(coerced(), 20);
+                }
+            })
+            .detach();
+        of.part.classes().remove("one");
+        of.is(plain(), 40, Template, &["DiffPlain 10 to 40 Template", "DiffCoerced 2 to 20 LocalValue", "DiffOther 11 to 4 Unset"]);
+    });
+}
+
 /// The expression of a setter that follows a resource is one the element has: it is the same for each question, and who ends it has the property keep its
 /// value until a look at every property asks it, and from that one to the next.
 #[test]

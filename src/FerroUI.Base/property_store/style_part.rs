@@ -209,8 +209,9 @@ struct Going {
     from: Option<StateRef>,
     turned: bool,
     told: Cell<usize>,
-    /// The place of the change that is told.
+    /// The place of the change that is told, and the number of its property.
     at: Cell<Place>,
+    tells: Cell<u32>,
     /// What has met the rules so far, once a handler changed the state on the way.
     met: RefCell<Option<Rc<Met>>>,
     /// The frames and the set when it began: with others every look begins anew.
@@ -219,7 +220,7 @@ struct Going {
 
 impl Going {
     fn new(owner: &ValueStore, edge: Rc<Edge>, from: Option<StateRef>, turned: bool) -> Self {
-        Self { owner, edge: RefCell::new(edge), from, turned, told: Cell::new(0), at: Cell::new(Place::Here), met: RefCell::default(), frames: Cell::new(owner.change_of_frames()) }
+        Self { owner, edge: RefCell::new(edge), from, turned, told: Cell::new(0), at: Cell::new(Place::Here), tells: Cell::new(u32::MAX), met: RefCell::default(), frames: Cell::new(owner.change_of_frames()) }
     }
 
     fn edge(&self) -> Rc<Edge> {
@@ -1302,6 +1303,7 @@ impl ValueStore {
                 if self.rare.state().is_some_and(|state| self.given_by_frames(&state, Place::Lost(0), property).is_empty()) {
                     continue;
                 }
+                going.tells.set(property.id());
                 let known = self.get_or_promote_effective_value(owner, property);
                 if known.is_none() && self.keep_stronger_winner(owner, property, place) {
                     continue;
@@ -1325,6 +1327,7 @@ impl ValueStore {
                     waiting.insert(at, (later, index));
                 }
                 None => {
+                    going.tells.set(change.property.id());
                     self.tell(owner, change);
                     if self.was_diverted(owner, &going, change.property, place) {
                         // Each value that follows a resource is told by itself, whatever a handler of another one does.
@@ -1523,7 +1526,7 @@ impl ValueStore {
         // Told by the look at every property, not by the look at one before it.
         let is_of_all = told > edge.all_from || edge.all_from == 0 || place != Place::Here;
         if is_of_all {
-            self.wait_for_look(owner, state, place);
+            self.wait_for_look(owner, state, place, going.tells.get());
             if !going.turned {
                 for rule in 0..state.set().rules.len() {
                     let is_new = !from_rules(&going.from, &state.set().rules[rule]);
@@ -1610,11 +1613,12 @@ impl ValueStore {
         }
     }
 
-    /// The values that a look at all did not come to yet, beyond `place`, are evaluated anew when it does.
-    fn wait_for_look(&self, owner: &FerroObject, state: &StateRef, place: Place) {
+    /// The values that a look at all did not come to yet, beyond `place`, are evaluated anew when it does. Not that of the property number `tells`, whose
+    /// change is told just now: it has its value from the strongest that gives one, also where that is a frame, and a weaker one has no turn any more.
+    fn wait_for_look(&self, owner: &FerroObject, state: &StateRef, place: Place, tells: u32) {
         let Some(rare) = self.rare.get() else { return };
         let values: Vec<(u32, EffectiveValueRef)> = rare.effective_values.borrow().clone();
-        for (id, value) in values.iter() {
+        for (id, value) in values.iter().filter(|(id, _)| *id != tells) {
             let at = state.on_for(*id).map(|(rule, entry)| (rule, entry, Place::of(state, rule, entry))).find(|(rule, entry, at)| {
                 // One that the look came to and that has no value did not give it.
                 *at > place || self.rule_entry(owner, state, *rule, *entry).is_some_and(|entry| entry.has_value())
