@@ -3645,6 +3645,56 @@ fn arrow_key_should_focus_element() {
 }
 
 #[test]
+fn xy_focus_right_vision_cone_is_symmetric_with_left() {
+    use crate::input::navigation::XYFocusAlgorithms;
+    use crate::Rect;
+
+    let origin = Rect::new(200.0, 200.0, 60.0, 40.0);
+    // Candidate 40px horizontally away and shifted 30px upward: inside an outward 45-degree cone
+    // from origin.top (dy=30 <= dx=40), both to the Left and symmetrically to the Right (#2447).
+    let left_upper = Rect::new(100.0, 130.0, 60.0, 40.0);
+    let right_upper = Rect::new(300.0, 130.0, 60.0, 40.0);
+    let left_ok = XYFocusAlgorithms::should_candidate_be_considered_for_ranking(
+        origin,
+        left_upper,
+        500.0,
+        NavigationDirection::Left,
+        Rect::default(),
+        false,
+    );
+    let right_ok = XYFocusAlgorithms::should_candidate_be_considered_for_ranking(
+        origin,
+        right_upper,
+        500.0,
+        NavigationDirection::Right,
+        Rect::default(),
+        false,
+    );
+    assert!(left_ok, "upper-left candidate within 45 deg of origin top is in Left cone");
+    assert_eq!(left_ok, right_ok, "Right vision cone must mirror Left vision cone");
+}
+
+#[test]
+fn xy_focus_ancestor_override_fires_when_spatial_search_returns_none() {
+    let keyboard = real_focus();
+    let current = button("current").at(20.0, 500.0, 100.0, 40.0);
+    let pane = TestControl::new("pane").at(0.0, 0.0, 150.0, 600.0).with_children(&[&current]);
+    // Target is far above and outside the 45-degree Right cone of `current`, so spatial search
+    // yields None, yet `pane`'s XYFocus.Right override must still route focus to `target` (#2447).
+    let target = button("target").at(200.0, 20.0, 80.0, 32.0);
+    let outer = TestControl::new("outer").at(0.0, 0.0, 600.0, 600.0).with_children(&[&pane, &target]);
+    let root = TestRoot::with_child(&outer);
+    XYFocus::set_navigation_modes(&root.root, XYFocusNavigationModes::ENABLED);
+    XYFocus::set_right(&pane, Some(target.clone().upcast()));
+    let handler = KeyboardNavigationHandler::new();
+    handler.set_owner(&element(&root.root));
+
+    current.focus();
+    assert!(key_down(&keyboard, &root, Key::Right, RawInputModifiers::NONE));
+    assert!(target.is_focused(), "ancestor XYFocus.Right override fires even when spatial candidate is None");
+}
+
+#[test]
 #[should_panic(expected = "owner has already been set")]
 fn keyboard_navigation_handler_owner_can_only_be_set_once() {
     let root = TestRoot::new();

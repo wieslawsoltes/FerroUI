@@ -20,10 +20,11 @@ use crate::pages::{HomePage, SectionPage, SettingsPage};
 use crate::view_models::MainWindowViewModel;
 use crate::{register_types, App, MainView};
 use ferroui_base::animation::SignedDuration;
-use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
+use ferroui_base::input::raw::{RawKeyEventArgs, RawKeyEventType, RawPointerEventArgs, RawPointerEventType};
 use ferroui_base::input::{
-    IInputDevice, IInputRoot, IKeyboardDevice, IKeyboardNavigationHandler, InputElement, KeyboardDevice,
-    KeyboardNavigationHandler, MouseDevice, Pointer, PointerType, RawInputModifiers,
+    IInputDevice, IInputRoot, IKeyboardDevice, IKeyboardNavigationHandler, InputElement, Key, KeyDeviceType,
+    KeyModifiers, KeyboardDevice, KeyboardNavigationHandler, MouseDevice, NavigationMethod, PhysicalKey, Pointer,
+    PointerType, RawInputModifiers,
 };
 use ferroui_base::logging::LogEventLevel;
 use ferroui_base::metadata::from_markup_value;
@@ -273,6 +274,41 @@ impl Shell {
         self.pointer_down(position);
         self.pointer_up(position);
         self.settle();
+    }
+
+    fn key(&self, key: Key, physical: PhysicalKey, device_type: KeyDeviceType, modifiers: RawInputModifiers) {
+        let input =
+            ferroui_controls::platform::ITopLevelImpl::input(&*self.window_impl).expect("the window handles input");
+        let device: Rc<dyn IInputDevice> = self.keyboard.clone();
+        self.timestamp.set(self.timestamp.get() + 16);
+        input(Rc::new(RawKeyEventArgs::new(
+            device.clone(),
+            self.timestamp.get(),
+            self.input_root(),
+            RawKeyEventType::KeyDown,
+            key,
+            modifiers,
+            physical,
+            None,
+            device_type,
+        )));
+        self.timestamp.set(self.timestamp.get() + 16);
+        input(Rc::new(RawKeyEventArgs::new(
+            device,
+            self.timestamp.get(),
+            self.input_root(),
+            RawKeyEventType::KeyUp,
+            key,
+            modifiers,
+            physical,
+            None,
+            device_type,
+        )));
+        self.settle();
+    }
+
+    fn focused_element(&self) -> Option<Ref<InputElement>> {
+        self.window.focus_manager().get_focused_element()
     }
 
     /// Whether the element under `position` is `visual` or one of its descendants.
@@ -1437,4 +1473,148 @@ fn the_wheel_over_an_item_of_the_repeater_page_scrolls_every_notch() {
         point = Point::new(point.x + if notch % 2 == 0 { 1.0 } else { -1.0 }, point.y);
         shell.pointer_move(point);
     }
+}
+
+/// Issue #2447: pressing gamepad Right from the ContentDialog pane item enters the page
+/// (focusing `Show dialog`) even though nothing on the page is horizontally level with the
+/// pane item, and does not stay in the pane or jump to the title-bar search box; keyboard
+/// Right on a leaf pane item remains unchanged.
+#[test]
+fn gamepad_right_from_content_dialog_pane_item_enters_the_page() {
+    let shell = Shell::start(1400.0, 900.0);
+    assert_eq!(NavigationViewDisplayMode::Expanded, shell.navigation_view().display_mode());
+    let item = shell
+        .view_model
+        .home_sections()
+        .iter()
+        .flat_map(|section| items(section))
+        .find(|item| item.header() == "ContentDialog")
+        .expect("the ContentDialog page");
+    let page = shell.show(&item);
+
+    // Focus the ContentDialog NavigationViewItem in the left pane.
+    let navigation = shell.navigation_view();
+    let pane_item = navigation
+        .container_from_menu_item(&navigation.selected_item())
+        .expect("the selected ContentDialog pane item");
+    assert!(pane_item.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    assert!(
+        shell.focused_element().is_some_and(|el| el.ptr_eq(&pane_item.clone().upcast::<InputElement>())),
+        "ContentDialog pane item is focused before pressing Right"
+    );
+
+    // Keyboard Right on a leaf pane item must not trigger gamepad XYFocus navigation.
+    shell.key(Key::Right, PhysicalKey::ArrowRight, KeyDeviceType::Keyboard, RawInputModifiers::NONE);
+    assert!(
+        shell.focused_element().is_some_and(|el| el.ptr_eq(&pane_item.clone().upcast::<InputElement>())),
+        "keyboard Right leaves leaf pane item unchanged"
+    );
+
+    // Gamepad Right enters the ContentDialog page rather than staying put or jumping to SearchBox.
+    shell.key(Key::Right, PhysicalKey::ArrowRight, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let focused = shell.focused_element().expect("focus moved into ContentDialog page");
+    assert!(
+        page.is_visual_ancestor_of(&focused),
+        "expected focus inside ContentDialog page, got {:?} ({})",
+        focused.name(),
+        focused.get_type().name(),
+    );
+    assert!(focused.classes().contains(":focus-visible"), "entered page control shows :focus-visible");
+
+    // Gamepad Left returns from the page back to the pane.
+    shell.key(Key::Left, PhysicalKey::ArrowLeft, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let back_in_pane = shell.focused_element().expect("focus returned to the pane");
+    assert!(
+        !page.is_visual_ancestor_of(&back_in_pane) && navigation.is_visual_ancestor_of(&back_in_pane),
+        "expected focus back in the NavigationView pane, got {:?} ({})",
+        back_in_pane.name(),
+        back_in_pane.get_type().name(),
+    );
+}
+
+/// Issue #2447: pressing gamepad Down from a first-row card on the Home page reaches the card
+/// below it rather than jumping to a title-bar button.
+#[test]
+fn gamepad_down_from_first_row_home_card_reaches_card_below() {
+    let shell = Shell::start(1400.0, 900.0);
+    let page = shell.page();
+    let sections = descendants::<SectionControl>(&page);
+    assert!(!sections.is_empty(), "HomePage shows sections");
+
+    let first_section_cards = cards(&sections[0]);
+    assert!(first_section_cards.len() >= 2, "first Home section has multiple cards");
+    let first_card = &first_section_cards[0];
+    let first_bounds = shell.bounds_of(first_card);
+    assert!(first_card.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+
+    shell.key(Key::Down, PhysicalKey::ArrowDown, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let after_down = shell.focused_element().expect("a card below is focused after gamepad Down");
+    assert!(
+        page.is_visual_ancestor_of(&after_down),
+        "gamepad Down from a first-row Home card must stay inside HomePage (not jump to TitleBar), got {:?} ({})",
+        after_down.name(),
+        after_down.get_type().name(),
+    );
+    let next_bounds = shell.bounds_of(&after_down);
+    assert!(
+        next_bounds.top() >= first_bounds.bottom() - 1.0,
+        "expected a card below {:?}, got {:?}",
+        first_bounds,
+        next_bounds,
+    );
+    assert!(
+        after_down.cast::<Button>().is_some(),
+        "expected a Home card Button, got {}",
+        after_down.get_type().name(),
+    );
+}
+
+/// Issue #2447: pressing gamepad Down from the last row of controls on ColorPicker stays in
+/// the page instead of jumping sideways into the NavigationView pane.
+#[test]
+fn gamepad_down_from_last_row_of_color_picker_stays_in_page() {
+    let shell = Shell::start(1400.0, 900.0);
+    assert_eq!(NavigationViewDisplayMode::Expanded, shell.navigation_view().display_mode());
+    let item = shell
+        .view_model
+        .home_sections()
+        .iter()
+        .flat_map(|section| items(section))
+        .find(|item| item.header() == "ColorPicker")
+        .expect("the ColorPicker page");
+    let page = shell.show(&item);
+
+    // Scroll to the bottom of ColorPickerPage so the last row is visible and find its bottom-most
+    // focusable control.
+    if let Some(scroller) = descendants::<ScrollViewer>(&page).into_iter().next() {
+        let max_y = (scroller.extent().height - scroller.viewport().height).max(0.0);
+        scroller.set_offset(ferroui_base::Vector::new(0.0, max_y));
+        shell.settle();
+    }
+
+    let bottom_control = descendants::<InputElement>(&page)
+        .into_iter()
+        .filter(|el| el.focusable() && el.is_effectively_visible() && el.is_effectively_enabled())
+        .max_by(|a, b| {
+            let ay = shell.bounds_of(a).bottom();
+            let by = shell.bounds_of(b).bottom();
+            ay.partial_cmp(&by).unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .expect("a bottom-most focusable control on ColorPickerPage");
+
+    assert!(bottom_control.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+
+    // Press gamepad Down from the last row: focus must remain inside ColorPickerPage (not move
+    // into a NavigationViewItem in the left pane).
+    shell.key(Key::Down, PhysicalKey::ArrowDown, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let after_down = shell.focused_element().expect("focus stays on a control");
+    assert!(
+        page.is_visual_ancestor_of(&after_down),
+        "gamepad Down from last row of ColorPicker must stay in the page (not jump to pane), got {:?} ({})",
+        after_down.name(),
+        after_down.get_type().name(),
+    );
 }

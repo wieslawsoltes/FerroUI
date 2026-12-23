@@ -5,6 +5,7 @@
 use crate::automation::peers::{AutomationPeer, ControlAutomationPeer, NavigationViewAutomationPeer};
 use crate::automation::{AutomationProperties, SelectionPatternIdentifiers};
 use crate::items_source::{reference_equals, ItemsSource};
+use crate::modal_surfaces;
 use crate::navigation::NavigationTransitionInfo;
 use crate::navigation_view_events::*;
 use crate::navigation_view_pane_shadow::{PaneShadow, PANE_OVERLAY_SHADOW_DEPTH};
@@ -23,8 +24,10 @@ use crate::{
 use ferroui_base::controls::ResourceKey;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::BindingPriority;
+use ferroui_base::input::navigation::{XYFocus, XYFocusHelpers};
 use ferroui_base::input::{
-    InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers, NavigationMethod,
+    FocusChangedEventArgs, FocusManager, InputElement, InputElementImpl, InputElementImplExt, Key, KeyDeviceType,
+    KeyEventArgs, KeyModifiers, NavigationDirection, NavigationMethod,
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken};
 use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt};
@@ -36,8 +39,9 @@ use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, DirectProperty,
-    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Ref, Size,
-    StyledElement, StyledElementImpl, StyledProperty, StyledPropertyOptions, Thickness, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
+    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref,
+    Size, StyledElement, StyledElementImpl, StyledProperty, StyledPropertyOptions, Thickness, VisualImpl,
+    VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -69,6 +73,8 @@ struct AppliedTheme {
 #[derive(Clone, Default)]
 struct Parts {
     split: Option<Ref<SplitView>>,
+    pane_content_grid: Option<Ref<InputElement>>,
+    content_grid: Option<Ref<InputElement>>,
     toggle: Option<Ref<Button>>,
     back: Option<Ref<Button>>,
     close: Option<Ref<Button>>,
@@ -198,6 +204,9 @@ pub struct NavigationView {
     pane_shadow: PaneShadow,
     /// The changes of the window's title bar (`OnTitleBarMetricsChanged`, `OnTitleBarIsVisibleChanged`).
     title_bar: RefCell<Option<Subscription>>,
+    /// Last focused element inside the content region, used when gamepad/remote focus enters the
+    /// page from the pane and nothing in the page is horizontally level with the pane item (#2447).
+    last_content_focus: RefCell<Option<WeakRef<InputElement>>>,
     pending_invocation: RefCell<Option<Ref<NavigationViewItemBase>>>,
     pending_selection: Cell<bool>,
     pending_selection_revision: Cell<u64>,
@@ -536,6 +545,7 @@ impl NavigationView {
             indicator_layout: RefCell::new(None),
             pane_shadow: PaneShadow::default(),
             title_bar: RefCell::new(None),
+            last_content_focus: RefCell::new(None),
             pending_invocation: RefCell::new(None),
             pending_selection: Cell::new(false),
             pending_selection_revision: Cell::new(0),
@@ -1031,6 +1041,18 @@ impl LayoutableImpl for NavigationView {
 }
 
 impl InputElementImpl for NavigationView {
+    fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
+        Self::parent_on_got_focus(this, e);
+        let Some(source) = e.source().and_then(|s| s.cast::<InputElement>()) else {
+            return;
+        };
+        if let Some(content_root) = this.content_region_root() {
+            if content_root.ptr_eq(&source) || content_root.is_visual_ancestor_of(&source) {
+                *this.last_content_focus.borrow_mut() = Some(source.downgrade());
+            }
+        }
+    }
+
     fn on_key_down(this: &Self, args: &KeyEventArgs) {
         Self::parent_on_key_down(this, args);
         if args.handled() {
@@ -1056,6 +1078,17 @@ impl InputElementImpl for NavigationView {
             && this.try_close_pane()
         {
             args.set_handled(true);
+            return;
+        }
+        // Gamepad/remote regional XYFocus between the pane and page content (#2447).
+        if matches!(args.key_device_type, KeyDeviceType::Gamepad | KeyDeviceType::Remote)
+            && args.key_modifiers.is_empty()
+        {
+            if let Some(direction) = args.key.to_navigation_direction(KeyModifiers::NONE) {
+                if !direction.is_tab() && this.handle_gamepad_directional_navigation(direction, args) {
+                    args.set_handled(true);
+                }
+            }
         }
     }
 }
@@ -1068,6 +1101,8 @@ impl TemplatedControlImpl for NavigationView {
         let scope = args.name_scope();
         let mut parts = Parts {
             split: scope.find_as("RootSplitView"),
+            pane_content_grid: scope.find_as("PaneContentGrid"),
+            content_grid: scope.find_as("ContentGrid"),
             toggle: scope.find_as("TogglePaneButton"),
             back: scope.find_as("NavigationViewBackButton"),
             close: scope.find_as("NavigationViewCloseButton"),
@@ -2233,6 +2268,337 @@ impl NavigationView {
         };
         if let Some(target) = target {
             args.set_handled(target.container.focus_with(NavigationMethod::Directional, args.key_modifiers));
+        }
+    }
+
+    fn pane_region_root(&self) -> Option<Ref<InputElement>> {
+        let parts = self.parts.borrow();
+        if self.is_top_navigation_view() {
+            return parts.top_grid.clone().map(|g| g.upcast());
+        }
+        parts.pane_content_grid.clone().or_else(|| {
+            parts
+                .split
+                .as_ref()
+                .and_then(|split| split.pane())
+                .and_then(|pane| ValueTypes::as_object(&*pane).and_then(|obj| obj.cast::<InputElement>()))
+        })
+    }
+
+    fn content_region_root(&self) -> Option<Ref<InputElement>> {
+        let parts = self.parts.borrow();
+        parts.content_grid.clone().or_else(|| {
+            parts
+                .split
+                .as_ref()
+                .and_then(|split| split.content())
+                .and_then(|content| ValueTypes::as_object(&*content).and_then(|obj| obj.cast::<InputElement>()))
+        })
+    }
+
+    fn region_bounds(&self, region: &Ref<InputElement>) -> Rect {
+        let Some(root) = region.visual_root() else {
+            return Rect::default();
+        };
+        let Some(origin) = region.translate_point(Point::new(0.0, 0.0), &root) else {
+            return Rect::default();
+        };
+        let size = region.bounds().size();
+        Rect::new(origin.x, origin.y, size.width, size.height)
+    }
+
+    fn find_first_xy_focusable_in(
+        root: &Ref<InputElement>,
+        device: KeyDeviceType,
+    ) -> Option<Ref<InputElement>> {
+        fn walk(node: &InputElement, device: KeyDeviceType) -> Option<Ref<InputElement>> {
+            if !node.is_visible() || !node.is_enabled() {
+                return None;
+            }
+            if node.focusable()
+                && node.is_effectively_visible()
+                && node.is_effectively_enabled()
+                && XYFocusHelpers::is_allowed_xy_navigation_mode(node, Some(device))
+            {
+                return Some(node.to_ref());
+            }
+            let children = node.visual_children_snapshot()?;
+            for child in children.iter() {
+                if let Some(child_el) = child.cast::<InputElement>() {
+                    if let Some(found) = walk(&child_el, device) {
+                        return Some(found);
+                    }
+                }
+            }
+            None
+        }
+
+        let children = root.visual_children_snapshot()?;
+        for child in children.iter() {
+            if let Some(child_el) = child.cast::<InputElement>() {
+                if let Some(found) = walk(&child_el, device) {
+                    return Some(found);
+                }
+            }
+        }
+        None
+    }
+
+    fn valid_last_content_focus(
+        &self,
+        content_root: &Ref<InputElement>,
+        device: KeyDeviceType,
+    ) -> Option<Ref<InputElement>> {
+        let candidate = self.last_content_focus.borrow().as_ref().and_then(WeakRef::upgrade)?;
+        if (content_root.ptr_eq(&candidate) || content_root.is_visual_ancestor_of(&candidate))
+            && FocusManager::can_focus(&candidate)
+            && XYFocusHelpers::is_allowed_xy_navigation_mode(&candidate, Some(device))
+        {
+            Some(candidate)
+        } else {
+            None
+        }
+    }
+
+    fn selected_pane_item_in(
+        &self,
+        pane_root: &Ref<InputElement>,
+        device: KeyDeviceType,
+    ) -> Option<Ref<InputElement>> {
+        let container = self.container_from_menu_item(&self.selected_item())?;
+        let element: Ref<InputElement> = container.upcast();
+        if (pane_root.ptr_eq(&element) || pane_root.is_visual_ancestor_of(&element))
+            && FocusManager::can_focus(&element)
+            && XYFocusHelpers::is_allowed_xy_navigation_mode(&element, Some(device))
+        {
+            Some(element)
+        } else {
+            None
+        }
+    }
+
+    fn find_content_entry_target(
+        &self,
+        direction: NavigationDirection,
+        focused: &Ref<InputElement>,
+        content_root: &Ref<InputElement>,
+        device: KeyDeviceType,
+    ) -> Option<Ref<InputElement>> {
+        XYFocus::find_directional_focus_in(direction, focused, Some(content_root), Rect::default(), false, Some(device))
+            .or_else(|| self.valid_last_content_focus(content_root, device))
+            .or_else(|| {
+                XYFocus::find_directional_focus_in(
+                    direction,
+                    focused,
+                    Some(content_root),
+                    Rect::default(),
+                    true,
+                    Some(device),
+                )
+            })
+            .or_else(|| Self::find_first_xy_focusable_in(content_root, device))
+    }
+
+    fn find_pane_entry_target(
+        &self,
+        direction: NavigationDirection,
+        focused: &Ref<InputElement>,
+        pane_root: &Ref<InputElement>,
+        device: KeyDeviceType,
+    ) -> Option<Ref<InputElement>> {
+        XYFocus::find_directional_focus_in(direction, focused, Some(pane_root), Rect::default(), false, Some(device))
+            .or_else(|| self.selected_pane_item_in(pane_root, device))
+            .or_else(|| {
+                XYFocus::find_directional_focus_in(
+                    direction,
+                    focused,
+                    Some(pane_root),
+                    Rect::default(),
+                    true,
+                    Some(device),
+                )
+            })
+            .or_else(|| Self::find_first_xy_focusable_in(pane_root, device))
+    }
+
+    /// Region-aware gamepad/remote XYFocus between the pane and page content (#2447):
+    /// - Entering the page from the pane succeeds even when nothing in the page is aligned with
+    ///   the pane item (using spatial alignment, last page focus, cone-free nearest, or first focusable).
+    /// - Up/Down stay inside the active region (page or pane) and never jump sideways into the other
+    ///   region or up into the title bar while the page has a target in that direction; at the bottom
+    ///   of a region, Down stays put.
+    fn handle_gamepad_directional_navigation(
+        &self,
+        direction: NavigationDirection,
+        args: &KeyEventArgs,
+    ) -> bool {
+        let Some(focus) = FocusManager::get_focus_manager(self) else {
+            return false;
+        };
+        let Some(focused) = focus.get_focused_element() else {
+            return false;
+        };
+        let device = args.key_device_type;
+        if !XYFocusHelpers::is_allowed_xy_navigation_mode(&focused, Some(device))
+            || modal_surfaces::has_open_surface_for(&focused)
+        {
+            return false;
+        }
+
+        let Some(pane_root) = self.pane_region_root() else {
+            return false;
+        };
+        let Some(content_root) = self.content_region_root() else {
+            return false;
+        };
+
+        let in_pane = pane_root.ptr_eq(&focused) || pane_root.is_visual_ancestor_of(&focused);
+        let in_content = !in_pane && (content_root.ptr_eq(&focused) || content_root.is_visual_ancestor_of(&focused));
+        if !in_pane && !in_content {
+            return false;
+        }
+
+        let focus_target = |target: Option<Ref<InputElement>>| -> bool {
+            target.is_some_and(|next| next.focus_with(NavigationMethod::Directional, args.key_modifiers))
+        };
+
+        if self.is_top_navigation_view() {
+            if in_pane && direction == NavigationDirection::Down {
+                if let Some(next) = XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    Some(&pane_root),
+                    Rect::default(),
+                    false,
+                    Some(device),
+                ) {
+                    return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+                }
+                return focus_target(self.find_content_entry_target(direction, &focused, &content_root, device));
+            }
+            if in_content {
+                if let Some(next) = XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    Some(&content_root),
+                    Rect::default(),
+                    false,
+                    Some(device),
+                ) {
+                    return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+                }
+                return match direction {
+                    NavigationDirection::Up => {
+                        focus_target(self.find_pane_entry_target(direction, &focused, &pane_root, device))
+                    }
+                    NavigationDirection::Down | NavigationDirection::Left | NavigationDirection::Right => true,
+                    _ => false,
+                };
+            }
+            return false;
+        }
+
+        let rtl = self.flow_direction() == FlowDirection::RightToLeft;
+        let to_content = if rtl { NavigationDirection::Left } else { NavigationDirection::Right };
+        let to_pane = if rtl { NavigationDirection::Right } else { NavigationDirection::Left };
+
+        if in_pane {
+            if direction == to_content {
+                if let Some(next) = XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    Some(&pane_root),
+                    Rect::default(),
+                    false,
+                    Some(device),
+                ) {
+                    return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+                }
+                return focus_target(self.find_content_entry_target(direction, &focused, &content_root, device));
+            }
+            if direction == NavigationDirection::Down {
+                if let Some(next) = XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    Some(&pane_root),
+                    Rect::default(),
+                    false,
+                    Some(device),
+                ) {
+                    return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+                }
+                // At the bottom of the pane, stay put rather than jumping sideways into the page.
+                return true;
+            }
+            if direction == NavigationDirection::Up {
+                if let Some(next) = XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    Some(&pane_root),
+                    Rect::default(),
+                    false,
+                    Some(device),
+                ) {
+                    return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+                }
+                // At the top of the pane, allow moving up to controls above the pane (e.g. TitleBar)
+                // while excluding the content region to the side.
+                let content_bounds = self.region_bounds(&content_root);
+                let _ = focus_target(XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    None,
+                    content_bounds,
+                    false,
+                    Some(device),
+                ));
+                return true;
+            }
+            return false;
+        }
+
+        // Focus is inside `content_root`.
+        if let Some(next) = XYFocus::find_directional_focus_in(
+            direction,
+            &focused,
+            Some(&content_root),
+            Rect::default(),
+            false,
+            Some(device),
+        ) {
+            return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+        }
+
+        match direction {
+            NavigationDirection::Down => {
+                // With no target below in the page, Down stays put; Left is the way to the pane.
+                true
+            }
+            NavigationDirection::Up => {
+                // At the top of the page, allow moving up to chrome above the page (e.g. TitleBar / SearchBox)
+                // while excluding the left pane so Up never jumps sideways into pane items.
+                let pane_bounds = self.region_bounds(&pane_root);
+                let _ = focus_target(XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    None,
+                    pane_bounds,
+                    false,
+                    Some(device),
+                ));
+                true
+            }
+            d if d == to_pane => {
+                if self.is_pane_visible()
+                    && (self.is_pane_open() || self.display_mode() == NavigationViewDisplayMode::Compact)
+                {
+                    focus_target(self.find_pane_entry_target(direction, &focused, &pane_root, device))
+                } else {
+                    true
+                }
+            }
+            d if d == to_content => true,
+            _ => false,
         }
     }
 

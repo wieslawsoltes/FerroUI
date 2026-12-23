@@ -30,6 +30,11 @@ pub(crate) fn close(surface: &Ref<InputElement>) {
     });
 }
 
+/// Whether an open modal surface currently exists in `element`'s visual root.
+pub(crate) fn has_open_surface_for(element: &Ref<InputElement>) -> bool {
+    surface_for(element).is_some()
+}
+
 /// The surface that bounds gamepad and remote navigation from `element`: the topmost open surface
 /// of its window that contains it, else the topmost open surface of its window.
 fn surface_for(element: &Ref<InputElement>) -> Option<Ref<InputElement>> {

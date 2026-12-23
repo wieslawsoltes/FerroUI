@@ -274,16 +274,17 @@ impl XYFocusAlgorithms {
             origin_bottom = Vector::new(bounds.right() + 1.0, origin_bottom.y);
 
             // We have two angles. Find a point (for each angle) on the line
-            // and rotate based on the direction
+            // and rotate based on the direction (y grows downward, so +CONE_ANGLE
+            // fans downward from origin_bottom and -CONE_ANGLE fans upward from origin_top).
             let rotation: f64 = 0.0;
             let sides = [
                 Vector::new(
-                    origin_top.x + max_distance * (rotation + CONE_ANGLE).cos(),
-                    origin_top.y + max_distance * (rotation + CONE_ANGLE).sin(),
+                    origin_bottom.x + max_distance * (rotation + CONE_ANGLE).cos(),
+                    origin_bottom.y + max_distance * (rotation + CONE_ANGLE).sin(),
                 ),
                 Vector::new(
-                    origin_bottom.x + max_distance * (rotation - CONE_ANGLE).cos(),
-                    origin_bottom.y + max_distance * (rotation - CONE_ANGLE).sin(),
+                    origin_top.x + max_distance * (rotation - CONE_ANGLE).cos(),
+                    origin_top.y + max_distance * (rotation - CONE_ANGLE).sin(),
                 ),
             ];
 
