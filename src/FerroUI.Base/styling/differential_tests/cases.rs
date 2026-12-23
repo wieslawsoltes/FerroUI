@@ -272,3 +272,36 @@ fn a_current_value_hears_the_resource_of_its_rule_that_is_off() {
         of.is(plain(), 1001, StyleTrigger, &["DiffPlain 60 to 1001 StyleTrigger"]);
     });
 }
+
+/// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
+/// that one until they go.
+#[test]
+fn a_part_of_another_control_asks_the_classes_of_that_one() {
+    in_each_engine(|of| {
+        let of_parent = |class: &str| Selectors::of_type::<Class2>().class(class).template().of_type::<Class1>();
+        of.root.styles().add(Style::with_setters(of_parent("c"), [Setter::new(other(), 10)]));
+        let theme = ControlTheme::for_type::<Class2>();
+        let of_theme = Selectors::nesting(None).class("a").template().of_type::<Class1>();
+        theme.children().add(Style::with_setters(of_theme, [Setter::new(plain(), 20)]));
+        of.control.set_theme(theme);
+        of.control.classes().add("a");
+        let next = Class2::new();
+        next.classes().add("c");
+        of.root.logical_children().add(next.clone().upcast::<StyledElement>());
+        of.attach();
+        of.is(plain(), 20, StyleTrigger, &["DiffPlain 3 to 20 StyleTrigger"]);
+        of.part.set_templated_parent(next.clone().upcast::<FerroObject>());
+        of.is(other(), 4, Unset, &[]);
+        of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
+        of.attach();
+        of.is(other(), 10, StyleTrigger, &["DiffOther 4 to 10 StyleTrigger"]);
+        next.classes().remove("c");
+        of.is(other(), 4, Unset, &["DiffOther 10 to 4 Unset"]);
+        of.control.classes().add("c");
+        of.is(other(), 4, Unset, &[]);
+        of.control.classes().remove("a");
+        of.is(plain(), 3, Unset, &["DiffPlain 20 to 3 Unset"]);
+        next.classes().add("a");
+        of.is(plain(), 3, Unset, &[]);
+    });
+}

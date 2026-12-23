@@ -269,6 +269,9 @@ animated rules, and the values it looked up by key.
   that names a resource, as who has it may update or end it, and where a value is set over that of such a
   setter (`set_current_value`): a look may give the property the value of a weaker setter then, which hears
   its resource from that moment.
+- **The classes of the templated parent** (`ParentClasses`) are those of the control the rules came with. A
+  part that is given to another control asks the former one for the rules it had, until they are applied
+  anew, and the new one for those that come.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
   when the element gets its rules and when the rule turns. Where several are told together, those of
   styles that always hold come first, in the order of the document, then the others from the strongest

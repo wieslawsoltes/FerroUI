@@ -10,11 +10,13 @@
 //! those before and the old value of those after (`Going`).
 
 use super::*;
-use crate::controls::{ClassChange, Classes, IClassesChangedListener};
+use crate::controls::ClassChange;
+#[cfg(feature = "language-binding")]
+use crate::controls::Classes;
 use crate::property_store::resource_entry::ResourceEntry;
 use crate::property_store::{BoxedBindingEntry, SetterBindingEntry, ValueFrameBase};
 use crate::styling::activators::{IStyleActivator, IStyleActivatorSink};
-use crate::styling::engine::{self, is_on, set_on, Activated, Edge, EntryKind, On, Place, StateRef, StyleSet, StyleState, Winner};
+use crate::styling::engine::{self, is_on, set_on, Activated, Edge, EntryKind, On, ParentClasses, Place, StateRef, StyleSet, StyleState, Winner};
 use crate::styling::{PropertySetterTemplateInstance, SetterValue, StyleBase};
 use crate::StyledElement;
 use std::rc::Rc;
@@ -136,21 +138,6 @@ impl ValueFrame for EntryFrame {
     }
 }
 
-/// Has a change of the classes of a templated parent restyle a part of its template.
-pub(super) struct ParentClasses {
-    element: WeakRef<FerroObject>,
-    classes: Classes,
-    token: Cell<u64>,
-}
-
-impl IClassesChangedListener for ParentClasses {
-    fn changed(&self, change: &ClassChange<'_>) {
-        if let Some(element) = self.element.upgrade() {
-            element.values().style_changed(&element, None, Some(change));
-        }
-    }
-}
-
 impl StyleExtra {
     fn of(set: Rc<StyleSet>) -> Self {
         Self { set, entries: Vec::new(), runs: None }
@@ -202,7 +189,7 @@ impl StyleExtra {
 impl Runs {
     fn stop_listening(&mut self) {
         if let Some(parent) = self.parent.take() {
-            parent.classes.remove_listener(parent.token.get());
+            parent.stop();
         }
     }
 }
@@ -569,7 +556,7 @@ impl ValueStore {
             }
         }
         let parent = self.parent_classes();
-        let state = set.map(|set| engine::state(&set, owner, parent.as_ref(), self.open_rules(&set)));
+        let state = set.map(|set| engine::state(&set, owner, parent.as_deref(), self.open_rules(&set)));
         #[cfg(feature = "language-binding")]
         let state = state.map(|state| self.with_found(owner, state, removed, &gave));
         #[cfg(feature = "language-binding")]
@@ -630,9 +617,14 @@ impl ValueStore {
         bits
     }
 
-    fn parent_classes(&self) -> Option<Classes> {
+    fn parent_classes(&self) -> Option<Rc<ParentClasses>> {
         let extra = self.rare.get()?.style_extra.borrow();
-        extra.as_ref()?.runs.as_ref()?.parent.as_ref().map(|parent| parent.classes.clone())
+        extra.as_ref()?.runs.as_ref()?.parent.clone()
+    }
+
+    /// The classes changed that a rule asks of the templated parent.
+    pub(crate) fn parent_classes_changed(&self, owner: &FerroObject, change: &ClassChange<'_>) {
+        self.style_changed(owner, None, Some(change));
     }
 
     /// Makes what the element keeps beside its state fit the set: the entries of rules that stay go with them, those of
@@ -671,6 +663,8 @@ impl ValueStore {
         let mut ended = Vec::new();
         let mut ended_animations: Vec<RuleAnimations> = Vec::new();
         let mut before = extra.as_mut().and_then(|extra| extra.runs.take()).map_or_else(Runs::default, |runs| *runs);
+        // The kinds of rules that stay.
+        let kept = extra.as_ref().map_or(0, |extra| extra.set.kinds & !removed);
         let next = needs.map(|set| {
             let layout = set.layout_rc();
             let entries = extra.as_mut().map_or_else(Vec::new, |extra| {
@@ -679,7 +673,7 @@ impl ValueStore {
                 std::mem::take(&mut extra.entries)
             });
             #[cfg_attr(not(feature = "language-binding"), allow(unused_mut))]
-            let mut runs = runs(set).then(|| Box::new(self.runs_of(owner, set, &mut before, removed, activated, &mut ended_animations)));
+            let mut runs = runs(set).then(|| Box::new(self.runs_of(owner, set, &mut before, removed, kept, activated, &mut ended_animations)));
             #[cfg(feature = "language-binding")]
             runs.iter_mut().for_each(|runs| runs.keeps_found = keeps_found);
             StyleExtra { set: layout, entries, runs }
@@ -698,7 +692,7 @@ impl ValueStore {
     }
 
     /// What runs at the element with a set, made of what ran `before`, from which it takes what goes on.
-    fn runs_of(&self, owner: &FerroObject, set: &Rc<StyleSet>, before: &mut Runs, removed: u8, activated: Vec<Activated>, ended: &mut Vec<RuleAnimations>) -> Runs {
+    fn runs_of(&self, owner: &FerroObject, set: &Rc<StyleSet>, before: &mut Runs, removed: u8, kept: u8, activated: Vec<Activated>, ended: &mut Vec<RuleAnimations>) -> Runs {
         let element = owner.downcast_ref::<StyledElement>();
         let mut runs = Runs::default();
         for running in std::mem::take(&mut before.animations) {
@@ -715,13 +709,7 @@ impl ValueStore {
             runs.animations.sort_by_key(|running| set.rules.iter().position(|rule| Rc::ptr_eq(rule, &running.rule)));
         }
         if set.asks_parent() {
-            runs.parent = before.parent.take().or_else(|| {
-                let parent = element?.templated_parent()?.cast::<StyledElement>()?;
-                let classes = parent.classes();
-                let listener = Rc::new(ParentClasses { element: owner.to_weak(), classes: classes.clone(), token: Cell::new(0) });
-                listener.token.set(classes.add_changed_listener(listener.clone()));
-                Some(listener)
-            });
+            runs.parent = element.and_then(|element| ParentClasses::for_element(element, set, before.parent.take(), kept));
         }
         if !set.open.is_empty() {
             let mut known = std::mem::take(&mut before.activators);
@@ -1100,7 +1088,7 @@ impl ValueStore {
                 return;
             }
         }
-        let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_ref(), self.open_rules(state.set()));
+        let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_deref(), self.open_rules(state.set()));
         #[cfg(feature = "language-binding")]
         if let Some(own) = Self::own_classes(owner).filter(|_| state.set().goes_by_own) {
             state.remember_turn(own, &next);
