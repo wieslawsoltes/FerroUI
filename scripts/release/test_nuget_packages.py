@@ -37,10 +37,13 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
             "FerroUI.Avalonia.Native",
             "FerroUI.Avalonia.Native.Runtime",
             "FerroUI.Avalonia.Native.linux-x64",
+            "FerroUI.Avalonia.Native.android-arm",
+            "FerroUI.Avalonia.Native.Vello.android-arm",
             "FerroUI.Avalonia.Native.browser-wasm",
             "FerroUI.Avalonia.Native.Headless",
             "FerroUI.Avalonia.Native.Headless.linux-x64",
             "FerroUI.SkiaSharp.Native",
+            "FerroUI.SkiaSharp.Native.android-arm",
             "FerroUI.SkiaSharp.Native.osx-arm64",
         ):
             self.assertIn(required, all_ids)

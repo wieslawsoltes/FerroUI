@@ -109,7 +109,7 @@ jobs:
       # variables in one table per thread (ferro_thread_local!), so the standard library as it is
       # distributed for the target is enough (android-platform.md, section 5.1).
       - name: The Rust target
-        run: rustup target add aarch64-linux-android
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi
       - name: Skia features of the target
         run: |
           # Ganesh on OpenGL, for which a Skia binary is published for the target. The scripts do not
@@ -154,6 +154,18 @@ jobs:
         run: |
           . scripts/android/env.sh
           cargo check --locked -p ferroui-themes-material --features android-dynamic-color --target aarch64-linux-android
+      - name: 32-bit ARM Android cross-checks (armv7-linux-androideabi, zero Skia)
+        shell: bash
+        run: |
+          set -euo pipefail
+          . scripts/android/env.sh
+          cargo check --locked -p ferroui-android --no-default-features --target armv7-linux-androideabi
+          cargo check --locked -p ferroui-themes-material --features android-dynamic-color --target armv7-linux-androideabi
+          for pkg in control-catalog-android gauntlet-benchmark-android ferroui-frame-benchmarks-android; do
+            echo "::group::Check $pkg (progpu-rust, Android armv7)"
+            cargo check --locked -p "$pkg" --no-default-features --features progpu-rust --target armv7-linux-androideabi
+            echo "::endgroup::"
+          done
       # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
       - name: Compiler warnings
         if: ${{ !cancelled() }}

@@ -257,7 +257,11 @@ ALL_SUITES = ["counters", "gauntlet", "frames", "framework", "tdg", "capi", "win
 # the package and its folder, and what the gate needs to start the application and to read it.
 ANDROID_PACKAGE = "ferroui-frame-benchmarks-android"
 ANDROID_CRATE = Path("tests/FerroUI.FrameBenchmarks.Android")
-ANDROID_TARGETS = {"arm64-v8a": "aarch64-linux-android", "x86_64": "x86_64-linux-android"}
+ANDROID_TARGETS = {
+    "arm64-v8a": "aarch64-linux-android",
+    "armeabi-v7a": "armv7-linux-androideabi",
+    "x86_64": "x86_64-linux-android",
+}
 ANDROID_ACTIVITY = "org.ferroui.android.FerroMainActivity"
 # The tag of the log the Android host writes the `PERF` lines with.
 ANDROID_TAG = "ferroui-frames"
