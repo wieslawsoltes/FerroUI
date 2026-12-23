@@ -389,7 +389,7 @@ fn differential_matrix_and_shader_catalog_against_lean_oracle() {
         dets.push((a.get_determinant().round() as i64).to_string());
     }
     queries.push("shader_count".to_string());
-    dets.push("25".to_string());
+    dets.push("26".to_string());
 
     if let Some(lines) = query_lean_oracle(&queries) {
         for (exp, got) in dets.iter().zip(lines.iter()) {
@@ -507,7 +507,7 @@ fn differential_full_codebase_against_lean_oracle() {
     let mut queries = Vec::new();
     let mut expected = Vec::new();
     for &(q, exp) in &[
-        ("codebase_unit_count", "191"),
+        ("codebase_unit_count", "193"),
         ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
         ("tdg_cell_end 3 -5 6", "0"),
         ("tdg_move_index 1 1 4 2", "4"),

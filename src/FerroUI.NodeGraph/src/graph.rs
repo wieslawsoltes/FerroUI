@@ -205,6 +205,7 @@ impl NodeGraph {
     /// Records a completed move after its live preview, leaving canceled and round-trip
     /// gestures out of history. The snapshot contains the original positions, not the
     /// already-previewed final positions; transient evaluation caches are excluded.
+    #[cfg(any(feature = "ferroui", test))]
     pub(crate) fn record_move(&mut self, originals: &[(NodeId, [f64; 2])]) -> bool {
         if !originals.iter().any(|(id, original)| {
             self.nodes
@@ -226,6 +227,7 @@ impl NodeGraph {
 
     /// Commits a live widget gesture only if its final value differs from its start.
     /// Dropping or canceling a preview never consumes the redo branch.
+    #[cfg(feature = "ferroui")]
     pub(crate) fn record_widget(&mut self, id: NodeId, original: ParamWidget) -> bool {
         if self
             .nodes

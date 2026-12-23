@@ -236,14 +236,21 @@ impl Ribbon {
             self.keyboard.focus_target.replace(Some(target.upcast()));
         }
     }
-    fn restore_focus_after_key_tips(&self, before: &InputElement, target: &Control) -> bool {
+    fn restore_focus_after_key_tips(
+        &self,
+        before: &InputElement,
+        target: &Control,
+        opener: Option<&Control>,
+    ) -> bool {
         if self.is_key_tip_mode() || before.visual_root().is_none() {
             return false;
         }
         TopLevel::get_top_level(Some(self))
             .and_then(|window| window.focus_manager().get_focused_element())
             .is_some_and(|focused| {
-                focused.ptr_eq(&target.to_ref())
+                let on_keytip_host = focused.ptr_eq(&target.to_ref())
+                    || opener.is_some_and(|opener| focused.ptr_eq(&opener.to_ref()));
+                on_keytip_host
                     && before.focus_with(NavigationMethod::Unspecified, KeyModifiers::NONE)
             })
     }
@@ -258,7 +265,7 @@ impl Ribbon {
             let Some(root) = ribbon.upgrade().filter(|root| !root.is_key_tip_mode()) else {
                 return;
             };
-            if root.restore_focus_after_key_tips(&before, &target) {
+            if root.restore_focus_after_key_tips(&before, &target, None) {
                 return;
             }
             let Some((flyout, _)) = popup.filter(|(flyout, opening)| {
@@ -272,19 +279,22 @@ impl Ribbon {
             };
 
             // The flyout owns focus until it closes. If its native teardown
-            // returns to the temporary KeyTip header, restore the original
-            // element after the application's Closed handlers have run.
+            // returns to the temporary KeyTip header or the flyout's ribbon
+            // placement target, restore the original element after the
+            // application's Closed handlers have run.
             let before = before.downgrade();
             let target = target.downgrade();
+            let opener = flyout.popup().placement_target().map(|t| t.downgrade());
             let subscription = Rc::new(RefCell::new(None));
             let once = subscription.clone();
             let weak_popup = flyout.popup().downgrade();
             subscription.replace(Some(flyout.closed(move || {
                 drop(once.take());
-                let (ribbon, before, target, popup) = (
+                let (ribbon, before, target, opener, popup) = (
                     ribbon.clone(),
                     before.clone(),
                     target.clone(),
+                    opener.clone(),
                     weak_popup.clone(),
                 );
                 post(move || {
@@ -294,7 +304,8 @@ impl Ribbon {
                             .upgrade()
                             .is_some_and(|popup| popup.opening_sequence().is_some())
                     {
-                        root.restore_focus_after_key_tips(&before, &target);
+                        let opener = opener.as_ref().and_then(|o| o.upgrade());
+                        root.restore_focus_after_key_tips(&before, &target, opener.as_deref());
                     }
                 });
             })));

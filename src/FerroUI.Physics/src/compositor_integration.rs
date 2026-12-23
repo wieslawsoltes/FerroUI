@@ -3,8 +3,7 @@
 //! physics-driven GPU WGSL/SkSL custom shader effects.
 //!
 //! # Highlights
-//! - **[`CompositorPhysicsSimulation`]**: implements
-//!   [`ICompositionSimulation`](ferroui_base::rendering::composition::ICompositionSimulation)
+//! - **[`CompositorPhysicsSimulation`]**: implements [`ICompositionSimulation`]
 //!   so physics runs natively on FerroUI's `Compositor` frame loop with zero
 //!   `DispatcherTimer` overhead, zero UI-thread layout passes, zero draw-list
 //!   re-recordings, and `O(1)` collision-to-visual dispatch.
