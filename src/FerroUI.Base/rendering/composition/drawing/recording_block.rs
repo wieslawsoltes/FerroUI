@@ -5,8 +5,8 @@
 //! memory which is freed as a whole would keep all of it for the one that stays, and a window whose drawings change would grow with every frame
 //! (docs/performance-review.md, "Memory that grew with the frames").
 //!
-//! A thread keeps the blocks it freed last, up to [`KEPT_BYTES`], for the next recordings: one that is made again takes the block of the one before,
-//! and nothing is asked of the allocator.
+//! A recording that takes the place of one as long is written into its block. For the others a thread keeps the blocks it freed last, up to
+//! [`KEPT_BYTES`], so the drawings of a frame take those of the frame before and nothing is asked of the allocator.
 
 use super::render_op_arena::{RenderOpArenaStats, MAX_SLICE_BYTES};
 use crate::utilities::RESTING_BUFFER_BYTES;
@@ -53,11 +53,10 @@ impl RecordingBlock {
         Self { start, steps }
     }
 
-    /// A block with a copy of `bytes`, whose length is as for [`new`](Self::new).
-    pub(super) fn copy_of(bytes: &[u8]) -> Self {
-        let mut block = Self::new(bytes.len());
-        block.bytes_mut()[..bytes.len()].copy_from_slice(bytes);
-        block
+    /// Whether [`new`](Self::new) gives a block of this size for `length` bytes, so that another recording can be written into this one.
+    #[inline]
+    pub(super) fn is_for(&self, length: usize) -> bool {
+        length.div_ceil(STEP) == self.steps as usize
     }
 
     /// The bytes of the recording, and those up to the next [`STEP`].
@@ -187,6 +186,12 @@ pub(super) fn stats() -> RenderOpArenaStats {
 mod tests {
     use super::*;
 
+    fn block_of(bytes: &[u8]) -> RecordingBlock {
+        let mut block = RecordingBlock::new(bytes.len());
+        block.bytes_mut()[..bytes.len()].copy_from_slice(bytes);
+        block
+    }
+
     fn freed_bytes() -> usize {
         // SAFETY: the only reference, for the length of the call.
         BLOCKS.with(|blocks| unsafe { (*blocks.get()).freed_bytes })
@@ -200,7 +205,7 @@ mod tests {
         let mut blocks: Vec<Option<(Vec<u8>, RecordingBlock)>> = Vec::new();
         for index in 0..4_000 {
             let bytes = bytes(index);
-            let block = RecordingBlock::copy_of(&bytes);
+            let block = block_of(&bytes);
             if index % 3 == 0 && index > 64 {
                 blocks[index - 64] = None;
             }
@@ -246,7 +251,7 @@ mod tests {
         struct Moved(Vec<RecordingBlock>);
         // SAFETY: the blocks are used by one thread at a time.
         unsafe impl Send for Moved {}
-        let moved = Moved((0..500).map(|index| RecordingBlock::copy_of(&[index as u8; 60])).collect());
+        let moved = Moved((0..500).map(|index| block_of(&[index as u8; 60])).collect());
         std::thread::spawn(move || {
             let Moved(blocks) = { moved };
             for (index, block) in blocks.iter().enumerate() {

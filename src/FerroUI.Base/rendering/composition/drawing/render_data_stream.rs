@@ -84,10 +84,11 @@ impl RenderDataStream {
         self.writer.seal_into_arena();
     }
 
-    /// Keeps the recorded opcodes in a block of their length and returns the
-    /// freed scratch buffer for direct handoff to a recycled stream.
-    pub(crate) fn seal_into_arena_taking_scratch(&mut self) -> Option<Vec<u8>> {
-        self.writer.seal_into_arena_taking_scratch()
+    /// Keeps the recorded opcodes in a block of their length, in that of the stream
+    /// this one replaces where it is as long, and returns the freed scratch buffer
+    /// for direct handoff to a recycled stream.
+    pub(crate) fn seal_in_place_of(&mut self, replaced: &mut RenderDataStream) -> Option<Vec<u8>> {
+        self.writer.seal_into_arena_taking_scratch(Some(&mut replaced.writer))
     }
 
     /// The resource table of the stream.
@@ -459,6 +460,8 @@ impl RenderDataStream {
         let byte_count = reader.read::<i32>();
         if byte_count > 0 {
             reader.read_bytes(self.writer.reserve_exact_in_arena(byte_count as usize));
+        } else {
+            self.writer.dispose();
         }
     }
 
