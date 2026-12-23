@@ -13281,6 +13281,16 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_base::input::XYFocus>::navigation_modes_property(), value)
     }
 
+    /// Sets the attached [`XYFocus::is_focus_engagement_enabled_property`](ferroui_base::input::XYFocus::is_focus_engagement_enabled_property).
+    fn xy_focus_is_focus_engagement_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_base::input::XYFocus>::is_focus_engagement_enabled_property(), value)
+    }
+
+    /// Sets the attached [`XYFocus::is_focus_engaged_property`](ferroui_base::input::XYFocus::is_focus_engaged_property).
+    fn xy_focus_is_focus_engaged<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_base::input::XYFocus>::is_focus_engaged_property(), value)
+    }
+
     /// Sets the attached [`XamlAmbientLight::is_target_property`](ferroui_controls::media::XamlAmbientLight::is_target_property).
     fn xaml_ambient_light_is_target<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::media::XamlAmbientLight>::is_target_property(), value)

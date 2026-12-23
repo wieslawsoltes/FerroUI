@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -2557767658648850763;
+pub(crate) const API_FINGERPRINT: i64 = -2090864511611357860;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 545] = [
@@ -557,7 +557,7 @@ pub(crate) static TYPE_NAMES: [&str; 545] = [
 ];
 
 /// The number of properties in the API model.
-pub(crate) const PROPERTY_COUNT: usize = 1180;
+pub(crate) const PROPERTY_COUNT: usize = 1182;
 
 /// The properties, by property ID (`Owner.Name` for an attached one), packed as newline-separated
 /// names (no pointer table or relocations).
@@ -1741,7 +1741,9 @@ pub(crate) const PROPERTY_NAMES_PACKED: &str = concat!(
     "BackdropEffectBoundsSource\n",
     "BackdropEffectCache\n",
     "FontVariations\n",
-    "TextElement.FontVariations",
+    "TextElement.FontVariations\n",
+    "XYFocus.IsFocusEngaged\n",
+    "XYFocus.IsFocusEngagementEnabled",
 );
 
 /// The number of routed events in the API model.

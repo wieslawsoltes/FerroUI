@@ -348,11 +348,25 @@ impl BenchSurface {
 /// browser is.
 pub(super) struct RasterSurface {
     frames: std::sync::Arc<std::sync::atomic::AtomicU32>,
+    capture_enabled: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    last_frame: std::sync::Arc<Mutex<Option<(PixelSize, Vec<u8>)>>>,
 }
 
 impl RasterSurface {
     pub(super) fn new() -> std::sync::Arc<Self> {
-        std::sync::Arc::new(Self { frames: std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0)) })
+        std::sync::Arc::new(Self {
+            frames: std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0)),
+            capture_enabled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            last_frame: std::sync::Arc::new(Mutex::new(None)),
+        })
+    }
+
+    pub(super) fn set_capture_enabled(&self, enabled: bool) {
+        self.capture_enabled.store(enabled, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    pub(super) fn snapshot_rgba(&self) -> Option<(PixelSize, Vec<u8>)> {
+        self.last_frame.lock().unwrap().clone()
     }
 }
 
@@ -368,7 +382,12 @@ impl IPlatformRenderSurface for RasterSurface {
 
 impl IFramebufferPlatformSurface for RasterSurface {
     fn create_framebuffer_render_target(&self) -> Rc<dyn IFramebufferRenderTarget> {
-        Rc::new(RasterTarget { framebuffer: RefCell::new(None), frames: self.frames.clone() })
+        Rc::new(RasterTarget {
+            framebuffer: RefCell::new(None),
+            frames: self.frames.clone(),
+            capture_enabled: self.capture_enabled.clone(),
+            last_frame: self.last_frame.clone(),
+        })
     }
 }
 
@@ -380,6 +399,8 @@ impl IFramebufferPlatformSurface for RasterSurface {
 struct RasterTarget {
     framebuffer: RefCell<Option<Rc<RetainedFramebuffer>>>,
     frames: std::sync::Arc<std::sync::atomic::AtomicU32>,
+    capture_enabled: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    last_frame: std::sync::Arc<Mutex<Option<(PixelSize, Vec<u8>)>>>,
 }
 
 impl IPlatformRenderSurfaceRenderTarget for RasterTarget {}
@@ -392,8 +413,16 @@ impl IFramebufferRenderTarget for RasterTarget {
         let framebuffer =
             framebuffer.get_or_insert_with(|| RetainedFramebuffer::new(size, PixelFormats::RGBA8888, AlphaFormat::Premul));
         let frames = self.frames.clone();
-        let locked = framebuffer.lock(Vector::new(96.0 * scaling, 96.0 * scaling), move |_| {
+        let capture_enabled = self.capture_enabled.clone();
+        let last_frame = self.last_frame.clone();
+        let locked = framebuffer.lock(Vector::new(96.0 * scaling, 96.0 * scaling), move |fb| {
             frames.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if capture_enabled.load(std::sync::atomic::Ordering::SeqCst) {
+                let len = (fb.row_bytes() as usize) * (fb.size().height as usize);
+                // SAFETY: `fb` is alive inside its own blit callback before dispose.
+                let bytes = unsafe { std::slice::from_raw_parts(fb.address(), len) }.to_vec();
+                *last_frame.lock().unwrap() = Some((fb.size(), bytes));
+            }
         });
         (locked, FramebufferLockProperties::default())
     }

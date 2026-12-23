@@ -281,6 +281,7 @@ impl CalendarItem {
             let token = self.attach_click(&button, Self::header_button_click);
             *self.header_button.borrow_mut() = Some((button.clone(), token));
             button.set_focusable(false);
+            button.set_is_tab_stop(false);
         }
     }
 
@@ -308,6 +309,7 @@ impl CalendarItem {
             let token = self.attach_click(&button, Self::next_button_click);
             *self.next_button.borrow_mut() = Some((button.clone(), token));
             button.set_focusable(false);
+            button.set_is_tab_stop(false);
         }
     }
 
@@ -335,6 +337,7 @@ impl CalendarItem {
             let token = self.attach_click(&button, Self::previous_button_click);
             *self.previous_button.borrow_mut() = Some((button.clone(), token));
             button.set_focusable(false);
+            button.set_is_tab_stop(false);
         }
     }
 

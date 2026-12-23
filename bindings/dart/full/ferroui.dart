@@ -467,7 +467,7 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -2557767658648850763;
+const int _apiFingerprint = -2090864511611357860;
 const int _selectionFingerprint = 0;
 
 final _ferroEventValue =
@@ -4047,6 +4047,8 @@ abstract final class FerroProps {
   static const int backdropEffectCache = 1178;
   static const int fontVariations = 1179;
   static const int textElementFontVariations = 1180;
+  static const int xyFocusIsFocusEngaged = 1181;
+  static const int xyFocusIsFocusEngagementEnabled = 1182;
 }
 
 abstract final class FerroEvents {
@@ -13100,7 +13102,9 @@ extension type RichEditBox._(int handle) implements TemplatedControl {
   /// AcceptsReturn.
   bool get acceptsReturn => _getBool(handle, 2);
   set acceptsReturn(bool value) => _setBool(handle, 2, value);
-  /// AcceptsTab.
+  /// AcceptsTab. Defines the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert a
+  /// tab or adjust list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard
+  /// focus out of the editor.
   bool get acceptsTab => _getBool(handle, 3);
   set acceptsTab(bool value) => _setBool(handle, 3, value);
   /// BoldState.

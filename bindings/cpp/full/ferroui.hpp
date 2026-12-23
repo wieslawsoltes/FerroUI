@@ -241,7 +241,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -2557767658648850763;
+inline constexpr std::int64_t api_fingerprint = -2090864511611357860;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 namespace detail {
@@ -4525,6 +4525,8 @@ inline constexpr std::int64_t backdrop_effect_bounds_source = 1177;
 inline constexpr std::int64_t backdrop_effect_cache = 1178;
 inline constexpr std::int64_t font_variations = 1179;
 inline constexpr std::int64_t text_element_font_variations = 1180;
+inline constexpr std::int64_t xy_focus_is_focus_engaged = 1181;
+inline constexpr std::int64_t xy_focus_is_focus_engagement_enabled = 1182;
 }  // namespace props
 
 namespace events {
@@ -15200,7 +15202,9 @@ public:
     /// AcceptsReturn.
     bool accepts_return() const { return detail::get_bool(this->handle(), 2); }
     Self& accepts_return(bool value_) { detail::check(ferro_set_bool(this->handle(), 2, value_)); return this->self(); }
-    /// AcceptsTab.
+    /// AcceptsTab. Defines the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert a
+    /// tab or adjust list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard focus
+    /// out of the editor.
     bool accepts_tab() const { return detail::get_bool(this->handle(), 3); }
     Self& accepts_tab(bool value_) { detail::check(ferro_set_bool(this->handle(), 3, value_)); return this->self(); }
     /// BoldState.

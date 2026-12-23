@@ -2,8 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = -2557767658648850763
-const selectionFingerprint int64 = 451800134412617823
+const apiFingerprint int64 = -2090864511611357860
+const selectionFingerprint int64 = -5344083564235523175
 
 // BackdropEffectBoundsSource: Specifies which bounds of a visual its backdrop effect is
 // limited to (`Visual::backdrop_effect`).

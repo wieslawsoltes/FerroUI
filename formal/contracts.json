@@ -64741,6 +64741,24 @@
       "file": "src/FerroUI.Themes.Fluent/color_palette_resources.rs",
       "law": "FerroLean.Bindings.DotNet.SharedAnswers.what_is_read_is_what_is_answered",
       "pattern": "ferroui_base::controls::resource_answers_changed\\(\\);"
+    },
+    {
+      "id": "capi.xy_focus_engagement_property_ids",
+      "file": "src/FerroUI.CApi/api_ids.rs",
+      "law": "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection",
+      "pattern": "\"XYFocus\\.IsFocusEngagementEnabled\""
+    },
+    {
+      "id": "capi_base.xy_focus_engagement_exports",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "pub extern \"C\" fn ferro_xy_focus_set_is_focus_engagement_enabled\\("
+    },
+    {
+      "id": "view.xy_focus_engagement_attached_builders",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "law": "FerroLean.Src.FerroUIView.Behavior.scope_target_name_priority_and_unique_fallback",
+      "pattern": "fn xy_focus_is_focus_engagement_enabled<M>\\("
     }
   ]
 }

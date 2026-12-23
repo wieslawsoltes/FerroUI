@@ -1346,6 +1346,8 @@ pub fn property_accessors() -> Vec<(&'static ::ferroui_base::FerroProperty, &'st
         (::ferroui_base::Registrable::as_registered_property(::ferroui_base::input::KeyboardNavigation::tab_once_active_element_property()), "ferroui_base::input::KeyboardNavigation::tab_once_active_element_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_base::input::XYFocus::down_navigation_strategy_property()), "ferroui_base::input::XYFocus::down_navigation_strategy_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_base::input::XYFocus::down_property()), "ferroui_base::input::XYFocus::down_property"),
+        (::ferroui_base::Registrable::as_registered_property(::ferroui_base::input::XYFocus::is_focus_engaged_property()), "ferroui_base::input::XYFocus::is_focus_engaged_property"),
+        (::ferroui_base::Registrable::as_registered_property(::ferroui_base::input::XYFocus::is_focus_engagement_enabled_property()), "ferroui_base::input::XYFocus::is_focus_engagement_enabled_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_base::input::XYFocus::left_navigation_strategy_property()), "ferroui_base::input::XYFocus::left_navigation_strategy_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_base::input::XYFocus::left_property()), "ferroui_base::input::XYFocus::left_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_base::input::XYFocus::navigation_modes_property()), "ferroui_base::input::XYFocus::navigation_modes_property"),

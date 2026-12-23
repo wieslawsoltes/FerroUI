@@ -2443,6 +2443,7 @@ impl NavigationView {
         let device = args.key_device_type;
         if !XYFocusHelpers::is_allowed_xy_navigation_mode(&focused, Some(device))
             || modal_surfaces::has_open_surface_for(&focused)
+            || XYFocus::find_engaged_control(&focused).is_some()
         {
             return false;
         }

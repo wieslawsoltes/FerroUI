@@ -180,4 +180,66 @@ theorem navigation_view_gamepad_region_and_items_control_focus_guards
   cases xyModeAllowed <;>
     simp [itemsControlStepsContainer, navViewContentDownChoice, navViewPaneToContentEntry]
 
+/-- Dialog, picker, and `NavigationPage` focus-visibility propagation and column stepping
+    (`content_dialog.rs`, `combo_box.rs`, `date_picker.rs`, `time_picker.rs`,
+    `calendar_date_picker.rs`, `navigation_page.rs`, #2446):
+    - Opening via keyboard/gamepad (or from a `:focus-visible` trigger) preserves directional
+      `:focus-visible` focus, whereas pointer opening (`false, false`) keeps `:focus-visible` off.
+    - Closing via keyboard/gamepad (or from a `:focus-visible` control) restores `:focus-visible`,
+      whereas pointer-only closing keeps `:focus-visible` off.
+    - Stepping Left/Right across `count > 0` visible picker columns stays strictly in `[0, count)`.
+    - `NavigationPage` back-key pop only fires when `stackDepth > 1` and no modal surface is open. -/
+def focusVisibleOnOpen (openedViaKeyboard triggerFocusVisible : Bool) : Bool :=
+  openedViaKeyboard || triggerFocusVisible
+
+def focusVisibleOnClose (closedViaKeyboard focusedHasFocusVisible : Bool) : Bool :=
+  closedViaKeyboard || focusedHasFocusVisible
+
+def pickerColumnStep (idx count : Nat) (forward : Bool) : Nat :=
+  if forward then
+    if idx + 1 < count then idx + 1 else idx
+  else
+    if idx > 0 then idx - 1 else idx
+
+def navPagePopBackAllowed (stackDepth : Nat) (hasOpenModalSurface : Bool) : Bool :=
+  decide (stackDepth > 1) && !hasOpenModalSurface
+
+theorem dialog_picker_navigation_focus_visibility_and_column_bounds
+    (idx count : Nat) (hidx : idx < count) (forward : Bool) (depth : Nat) :
+    focusVisibleOnOpen true false = true ∧
+    focusVisibleOnOpen false true = true ∧
+    focusVisibleOnOpen false false = false ∧
+    focusVisibleOnClose true false = true ∧
+    focusVisibleOnClose false true = true ∧
+    focusVisibleOnClose false false = false ∧
+    pickerColumnStep idx count forward < count ∧
+    navPagePopBackAllowed 1 false = false ∧
+    navPagePopBackAllowed depth true = false ∧
+    navPagePopBackAllowed 2 false = true := by
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, ?_, rfl⟩
+  · cases forward <;> simp [pickerColumnStep] <;> split <;> omega
+  · simp [navPagePopBackAllowed]
+
+/-- Focus engagement arrow/tab gating for `Calendar`, `RichEditBox`, `TextBox`, `NumberBox`,
+    `Slider`, and `GridSplitter` (#2445):
+    - A control handles arrow keys directly on keyboard or when engaged, and passes them to
+      XYFocus when disengaged under gamepad/remote input.
+    - `RichEditBox` / `TextBox` with `AcceptsTab=true` still leaves on `Ctrl+Tab` / `Ctrl+Shift+Tab`. -/
+def engagedControlHandlesArrow (isGamepadOrRemote engagementEnabled xyAllowed engaged : Bool) : Bool :=
+  !(isGamepadOrRemote && engagementEnabled && xyAllowed && !engaged)
+
+def textEditorInsertsTab (acceptsTab hasCtrlAltOrMeta : Bool) : Bool :=
+  acceptsTab && !hasCtrlAltOrMeta
+
+/-- `src/FerroUI.Controls/calendar/calendar.rs` + `rich_edit_box.rs` + `number_box.rs` (#2445):
+    disengaged gamepad/remote arrows pass through, engaged or keyboard arrows are handled
+    directly, and `Ctrl+Tab` exits `AcceptsTab=true` editors. -/
+theorem controls_focus_engagement_and_ctrl_tab_exit (engaged acceptsTab : Bool) :
+    engagedControlHandlesArrow true true true false = false ∧
+    engagedControlHandlesArrow true true true true = true ∧
+    engagedControlHandlesArrow false true true engaged = true ∧
+    textEditorInsertsTab acceptsTab true = false ∧
+    textEditorInsertsTab true false = true := by
+  cases engaged <;> cases acceptsTab <;> simp [engagedControlHandlesArrow, textEditorInsertsTab]
+
 end FerroLean.Src.FerroUIControls.RootPart03

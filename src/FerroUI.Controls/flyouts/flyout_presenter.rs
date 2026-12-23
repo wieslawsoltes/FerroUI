@@ -1,6 +1,8 @@
 use crate::primitives::{Popup, TemplatedControlImpl};
 use crate::{ContentControl, ContentControlImpl, ControlImpl};
-use ferroui_base::input::{InputElementImpl, InputElementImplExt, Key, KeyEventArgs};
+use ferroui_base::input::{
+    FocusManager, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers, NavigationMethod,
+};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::{
@@ -40,6 +42,11 @@ impl InputElementImpl for FlyoutPresenter {
             }
 
             if let Some(host) = host {
+                if let Some(target) = host.placement_target() {
+                    if FocusManager::can_focus(&target) {
+                        target.focus_with(NavigationMethod::Directional, KeyModifiers::NONE);
+                    }
+                }
                 host.set_is_open(false);
                 e.set_handled(true);
             }

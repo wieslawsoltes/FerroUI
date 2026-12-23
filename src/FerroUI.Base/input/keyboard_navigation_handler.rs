@@ -69,7 +69,10 @@ impl KeyboardNavigationHandler {
                 // We don't have a start element, so use tab navigation to
                 // find the first one.
                 None => TabNavigation::get_next_tab(element_or_owner, true),
-                Some(element) => XYFocus::try_directional_focus(direction, element, owner, None, key_device_type),
+                Some(element) => {
+                    let engaged = XYFocus::find_engaged_control(element);
+                    XYFocus::try_directional_focus(direction, element, owner, engaged.as_ref(), key_device_type)
+                }
             },
             _ => crate::refuse!(Argument, return None, "The navigation direction {direction:?} is not supported."),
         };

@@ -89,10 +89,10 @@
 88	method ferroui_vulkan::VulkanPlatformSpecificOptions::khr_surface_factory
 89	constructor ferroui_vulkan::VulkanPlatformGraphics::new
 90	static_method ferroui_vulkan::VulkanPlatformGraphics::try_create
-91	trait_method ferroui_vulkan::IVulkanContextExternalObjectsFeature::get_synchronization_capabilities
-92	method ferroui_vulkan::VulkanError::to_string
-93	method ferroui_vulkan::Version::to_string
-94	function ferroui_vulkan::create_khr_render_target
-95	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_before_present
-96	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_after_present
-97	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_present_aborted
+91	function ferroui_vulkan::create_khr_render_target
+92	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_before_present
+93	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_after_present
+94	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_present_aborted
+95	trait_method ferroui_vulkan::IVulkanContextExternalObjectsFeature::get_synchronization_capabilities
+96	method ferroui_vulkan::VulkanError::to_string
+97	method ferroui_vulkan::Version::to_string

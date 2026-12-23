@@ -119,6 +119,11 @@ impl TemplatedControlImpl for CalendarButton {
 }
 
 impl CalendarButton {
+    fn static_constructor() {
+        ferroui_base::input::InputElement::focusable_property().override_default_value::<CalendarButton>(false);
+        ferroui_base::input::InputElement::is_tab_stop_property().override_default_value::<CalendarButton>(false);
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     #[ferroui_base::constructor]
     pub fn construct() -> Self {

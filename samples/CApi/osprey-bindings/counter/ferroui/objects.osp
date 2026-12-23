@@ -39,7 +39,8 @@ fn acceptsReturn(object, value) = {
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getAcceptsReturn(object) = ferro_get_bool_or(object: object, property: 2, fallback: false)
 // acceptsTab(object: int, value: bool) -> int: sets AcceptsTab (RichEditBox, TextBox). Defines
-// the `AcceptsTab` property.
+// the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert a tab or adjust list
+// indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard focus out of the editor.
 fn acceptsTab(object, value) = {
     let _ = ferro_set_bool(object: object, property: 3, value: value)
     object
