@@ -9733,3 +9733,13 @@ missed: it stayed blank, or an old picture stayed on the screen.
 
 What a pass brings in is recorded in a second pass for the same frame; a frame that brings nothing in has one pass as before. The tests are in
 `compositor_tests/left_out.rs`.
+
+### 9.139 The segments of a path are read where they are
+
+The bounds of a stroked line are computed from its segments, for every line that changed in a frame. `skia_safe::path::Iter` gives each segment with a new list
+of its points, so a line of 32 points made 32 blocks and gave them back (the scene `lines` has 600 such lines). A path of lines alone has one point for each move
+and each line, in their order, and the bounds read the points and the verbs of the path itself. What walks through curves as well (the closed version of an
+outline, the path data for printing) takes the segments of `Path::iter`, which are places in the path, too (`for_each_segment`).
+
+`path_segments_tests.rs` compares the segments with those of the library and the bounds with those of the outline it makes, for paths of random contours, and
+counts blocks: a line of 400 segments makes no more than one of four. Its counter is the allocator of all tests of the crate.
