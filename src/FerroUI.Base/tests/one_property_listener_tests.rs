@@ -61,7 +61,7 @@ fn bindings_to_and_from_an_object_hear_their_property() {
     let follower = TargetClass::new();
     follower.bind_binding(
         TargetClass::double_property(),
-        &*IndexerBinding::new(target.clone().upcast(), TargetClass::double_property(), BindingMode::TwoWay),
+        &IndexerBinding::new(target.clone().upcast(), TargetClass::double_property(), BindingMode::TwoWay),
     );
     for object in [&source, &target, &follower] {
         assert!(hears(object, TargetClass::double_property()));

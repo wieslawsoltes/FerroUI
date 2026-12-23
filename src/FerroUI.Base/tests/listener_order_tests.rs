@@ -125,11 +125,11 @@ fn a_binding_an_observable_and_a_selector_are_told_in_their_turn() {
     set_child(&root, &item);
     item.apply_styling();
     handler(&item, "third", Some(double.id()));
-    other.bind_binding(double, &*IndexerBinding::new(item.clone().upcast(), double, BindingMode::OneWay));
+    other.bind_binding(double, &IndexerBinding::new(item.clone().upcast(), double, BindingMode::OneWay));
     handler(&other, "follower", Some(double.id()));
     handler(&item, "fourth", Some(double.id()));
     let tell = tells("source");
-    data.property_changed().add(Rc::new(move |_: &str| tell()));
+    data.property_changed.add(Rc::new(move |_: &str| tell()));
 
     item.set_current_value(double, 5.0);
     assert_eq!((data.double_value(), other.double(), item.foo()), (5.0, 5.0, "five".to_string()));
