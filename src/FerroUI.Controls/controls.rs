@@ -46,7 +46,18 @@ impl Controls {
     /// Removes a control (of any class) from the collection. Returns true if
     /// it was present.
     pub fn remove(&self, item: impl IntoRef<Control>) -> bool {
-        self.list.remove(&item.into_ref())
+        match self.index_of(&item.into_ref()) {
+            Some(index) => {
+                self.list.remove_at(index);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The index of a control in the collection, which has every control once.
+    pub fn index_of(&self, item: &Ref<Control>) -> Option<usize> {
+        self.list.index_of_distinct(item)
     }
 
     /// Replaces the control at `index`.

@@ -15,7 +15,8 @@ use crate::templates::{
 };
 use crate::{
     Canvas, ContainerClearingEventArgs, ContainerIndexChangedEventArgs, ContainerPreparedEventArgs, ContentControl,
-    Control, ControlImpl, ItemCollection, ItemsSourceView, Panel, StackPanel, TextBlock, VirtualizingPanel, WrapPanel,
+    Control, ControlImpl, ItemCollection, ItemsSourceView, Panel, StackPanel, TextBlock, VirtualizingPanel,
+    VirtualizingStackPanel, WrapPanel,
 };
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::input::navigation::XYFocusHelpers;
@@ -36,6 +37,7 @@ use ferroui_base::{
     ObjectType, Ref, StyledElement, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl,
     WeakRef,
 };
+use smallvec::SmallVec;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
@@ -744,6 +746,15 @@ impl ItemsControl {
     /// item collection, if the item has a container; otherwise, `None`.
     pub fn container_from_index(&self, index: i32) -> Option<Ref<Control>> {
         self.presenter().and_then(|presenter| presenter.container_from_index(index))
+    }
+
+    /// The indexes of the items that can have a container (`container_from_index`), in order;
+    /// `None` where every item can.
+    pub(crate) fn indexes_with_container(&self) -> Option<SmallVec<[i32; 32]>> {
+        let Some(panel) = self.presenter().and_then(|presenter| presenter.panel()) else {
+            return Some(SmallVec::new());
+        };
+        panel.downcast_ref::<VirtualizingStackPanel>()?.indexes_with_container()
     }
 
     /// Returns the container corresponding to the specified item.
