@@ -1,7 +1,10 @@
+use std::cell::OnceCell;
 use std::rc::Rc;
 
 use smallvec::SmallVec;
 
+use crate::media::text_formatting::plain_text_line::{PlainTextLine, PlainTextWidths};
+use crate::media::text_formatting::text_line_impl::LineBox;
 use crate::media::text_formatting::{
     FormattedTextSource, FormattingObjectPool, GenericTextParagraphProperties, GenericTextRunProperties,
     ITextDrawingSink, ITextSource, InterWordJustification, LaidOutText, PlainTextLayoutRequest, ShapedTextRun,
@@ -79,7 +82,10 @@ pub struct TextLayout {
     text_source: Option<Rc<dyn ITextSource>>,
     paragraph_properties: Rc<dyn TextParagraphProperties>,
     text_trimming: Rc<dyn TextTrimming>,
-    text_lines: SmallVec<[Rc<dyn TextLine>; 1]>,
+    /// The lines; those of a layout with a `plain_line` are made of it when they are asked for.
+    text_lines: OnceCell<SmallVec<[Rc<dyn TextLine>; 1]>>,
+    /// The one line of a plain text, held in place of its lines.
+    plain_line: Option<PlainTextLine>,
     paragraph_styles: Option<TextParagraphStyles>,
     line_placements: SmallVec<[LinePlacement; 1]>,
     metrics: CachedMetrics,
@@ -107,6 +113,11 @@ pub struct TextLayout {
     shared: bool,
     /// Whether a text run cache keeps lines of the layout for the next one.
     lines_are_kept: bool,
+}
+
+/// The end of a text without a line break and the break after it.
+pub(super) fn end_of_text() -> (Rc<dyn TextRun>, Rc<TextLineBreak>) {
+    END_OF_TEXT.with(|end| end.clone())
 }
 
 crate::ferro_thread_local! {
@@ -223,7 +234,8 @@ impl TextLayout {
             text_source: Some(text_source),
             paragraph_properties,
             text_trimming: text_trimming.unwrap_or_else(<dyn TextTrimming>::none),
-            text_lines: SmallVec::new(),
+            text_lines: OnceCell::new(),
+            plain_line: None,
             paragraph_styles: TextParagraphStyle::normalize(paragraph_styles),
             line_placements: SmallVec::new(),
             metrics: CachedMetrics::default(),
@@ -241,7 +253,7 @@ impl TextLayout {
             lines_are_kept: false,
         };
 
-        text_layout.text_lines = text_layout.create_text_lines();
+        text_layout.text_lines = OnceCell::from(text_layout.create_text_lines());
         text_layout.text_source = None;
 
         text_layout
@@ -251,7 +263,8 @@ impl TextLayout {
     /// collapsing required. Bypasses `SimpleTextSource`, BiDi analysis, `FormattingObjectPool`
     /// list rentals, `coalesce_levels`, `UnshapedTextRun`, `LineBreakEnumerator`, and
     /// `split_text_runs`, while producing metrics, line runs, and `TextEndOfParagraph` identical
-    /// to [`from_text_source`](Self::from_text_source).
+    /// to [`from_text_source`](Self::from_text_source). A text that is drawn as its glyphs alone
+    /// is held in one piece, and its line is made when it is asked for ([`PlainTextLine`]).
     #[allow(clippy::too_many_arguments)]
     fn try_create_single_line_ascii(
         text: &str,
@@ -297,10 +310,8 @@ impl TextLayout {
             return None;
         }
 
-        let utf16_mem = ReadOnlyMemory::new(bytes.iter().map(|&b| u16::from(b)).collect());
-
         let shaper_options = TextShaperOptions::with_all(
-            glyph_typeface,
+            glyph_typeface.clone(),
             run_properties.effective_font_rendering_em_size(),
             0,
             run_properties.culture_info().cloned(),
@@ -309,65 +320,74 @@ impl TextLayout {
             None,
         );
 
-        let shaped_buffer = TextShaper::current().shape_text(&utf16_mem, &shaper_options);
-        let total_advance = shaped_buffer.total_glyph_advance();
-        let fits = max_width.is_infinite() || (total_advance.is_finite() && total_advance + 1e-6 < max_width);
-        if !fits && !no_wrap_no_trim {
-            return None;
-        }
+        let mut glyphs = Vec::with_capacity(bytes.len());
+        TextShaper::current().shape_ascii(bytes, &shaper_options, &mut glyphs);
+        // With ligatures or marks among the glyphs the line adds the widths up by clusters.
+        let is_plain = text_run_cache.is_none()
+            && PlainTextLine::is_one_glyph_a_character(bytes.len(), &glyphs)
+            && PlainTextLine::draws_glyphs_only(&**paragraph_properties);
 
-        let _layout_guard = text_run_cache.as_ref().map(|cache| TextRunCacheLayout::begin(cache, None));
-        let shaped_run = ShapedTextRun::new(shaped_buffer, run_properties.clone());
-        shaped_run.set_tab_presence(false);
-        let shaped_run_rc: Rc<dyn TextRun> = Rc::new(shaped_run);
-        let (eop, line_break) = END_OF_TEXT.with(|end| end.clone());
-        let text_source_length = bytes.len() as i32 + eop.length();
-
-        let text_line = TextLineImpl::new(
-            vec![shaped_run_rc, eop],
-            0,
-            text_source_length,
-            max_width,
-            paragraph_properties.clone(),
-            FlowDirection::LeftToRight,
-            Some(line_break),
-            false,
-        );
-        if let Some(cache) = text_run_cache.as_deref() {
-            cache.adopt_line_glyph_runs(&TextLine::text_runs(&*text_line));
-            text_line.finalize_line();
-            cache.keep_line_glyph_runs(&TextLine::text_runs(&*text_line));
+        let (mut metrics, mut plain_line, mut lines) = (CachedMetrics::default(), None, SmallVec::new());
+        let fits = |width: f64| max_width.is_infinite() || (width.is_finite() && width + 1e-6 < max_width);
+        let has_overflowed;
+        if is_plain {
+            let widths = PlainTextWidths::new(bytes, &glyphs);
+            if !fits(widths.width_including_trailing_whitespace) && !no_wrap_no_trim {
+                return None;
+            }
+            has_overflowed = widths.overflows(max_width);
+            let line_box = LineBox::new(&**paragraph_properties, &[]);
+            metrics.height = line_box.height;
+            metrics.baseline = line_box.baseline;
+            metrics.width = widths.width;
+            metrics.width_including_trailing_whitespace = widths.width_including_trailing_whitespace;
+            plain_line =
+                Some(PlainTextLine::new(bytes, glyphs, glyph_typeface, &**paragraph_properties, max_width, &widths));
         } else {
-            text_line.finalize_line();
+            let text_line = PlainTextLine::line_of(bytes, glyphs, &glyph_typeface, paragraph_properties, max_width);
+            let total_advance = TextLine::text_runs(&*text_line)
+                .first()
+                .and_then(|run| run.downcast_ref::<ShapedTextRun>())
+                .map_or(f64::NAN, |run| run.shaped_buffer().total_glyph_advance());
+            if !fits(total_advance) && !no_wrap_no_trim {
+                return None;
+            }
+
+            let _layout_guard = text_run_cache.as_ref().map(|cache| TextRunCacheLayout::begin(cache, None));
+            if let Some(cache) = text_run_cache.as_deref() {
+                cache.adopt_line_glyph_runs(&TextLine::text_runs(&*text_line));
+                text_line.finalize_line();
+                cache.keep_line_glyph_runs(&TextLine::text_runs(&*text_line));
+            } else {
+                text_line.finalize_line();
+            }
+            has_overflowed = text_line.has_overflowed();
+            metrics.height = text_line.height();
+            metrics.baseline = text_line.baseline();
+            metrics.width = text_line.width();
+            metrics.width_including_trailing_whitespace = text_line.width_including_trailing_whitespace();
+            let text_line: Rc<dyn TextLine> = text_line;
+            lines.push(text_line);
         }
-        if !is_trimming_none && text_line.has_overflowed() {
+        if !is_trimming_none && has_overflowed {
             return None;
         }
 
         crate::perf_count!(TextLayoutsCreated);
         crate::perf_count!(TextLinesFormatted);
 
-        let line_dyn: Rc<dyn TextLine> = text_line;
-        let width_incl = line_dyn.width_including_trailing_whitespace();
-        let metrics = CachedMetrics {
-            height: line_dyn.height(),
-            baseline: line_dyn.baseline(),
-            width: line_dyn.width(),
-            width_including_trailing_whitespace: width_incl,
-        };
-        let widest_line = (width_incl > 0.0).then_some(0);
+        let widest_line = (metrics.width_including_trailing_whitespace > 0.0).then_some(0);
+        let text_source_length = bytes.len() as i32 + END_OF_TEXT.with(|(end, _)| end.length());
 
         Some(Self {
             text_source: None,
             paragraph_properties: paragraph_properties.clone(),
             text_trimming: text_trimming.clone(),
-            text_lines: SmallVec::from_buf([line_dyn]),
+            text_lines: if plain_line.is_some() { OnceCell::new() } else { OnceCell::from(lines) },
+            plain_line,
             paragraph_styles: None,
-            line_placements: SmallVec::from_buf([LinePlacement {
-                origin: Point::default(),
-                width: max_width,
-                properties: paragraph_properties.clone(),
-            }]),
+            // One line, at the origin of the layout.
+            line_placements: SmallVec::new(),
             metrics,
             ink: std::cell::Cell::new(None),
             widest_line,
@@ -454,6 +474,12 @@ impl TextLayout {
         self.shared
     }
 
+    /// Whether the layout is one line in one piece, which nothing has asked for as a line yet.
+    #[cfg(test)]
+    pub(crate) fn is_in_one_piece(&self) -> bool {
+        self.plain_line.is_some() && self.text_lines.get().is_none()
+    }
+
     /// The layout as one its font manager keeps. The shaped runs it was made with are its
     /// own from here on: the text run cache it was given belongs to the one that asked first.
     pub(crate) fn into_shared(mut self) -> Self {
@@ -472,7 +498,10 @@ impl TextLayout {
         if self.lines_are_kept {
             return;
         }
-        for line in &self.text_lines {
+        for line in self.text_lines.get().into_iter().flatten() {
+            line.dispose();
+        }
+        if let Some(line) = &self.plain_line {
             line.dispose();
         }
     }
@@ -508,7 +537,10 @@ impl TextLayout {
 
     /// Gets the text lines.
     pub fn text_lines(&self) -> &[Rc<dyn TextLine>] {
-        &self.text_lines
+        self.text_lines.get_or_init(|| {
+            let line = self.plain_line.as_ref();
+            line.map(|line| line.text_line(&self.paragraph_properties, self.max_width)).into_iter().collect()
+        })
     }
 
     /// The actual line origin used for drawing, hit testing and native carets.
@@ -577,7 +609,7 @@ impl TextLayout {
         if let Some(ink) = self.ink.get() {
             return ink;
         }
-        let ink = LayoutInk::of(&self.text_lines, self.widest_line);
+        let ink = LayoutInk::of(self.text_lines(), self.widest_line);
         self.ink.set(Some(ink));
         ink
     }
@@ -635,7 +667,8 @@ impl TextLayout {
     /// after it were left out. An addition: a layout without one is the layout without trimming
     /// (desktop-performance.md section 9.27).
     pub fn has_collapsed_lines(&self) -> bool {
-        self.text_lines.iter().any(|line| line.has_collapsed())
+        // A line held in one piece is whole.
+        self.text_lines.get().into_iter().flatten().any(|line| line.has_collapsed())
     }
 
     /// Whether `width` is inside [`TextLayout::width_hold`]. Stops at the first line that shows
@@ -666,8 +699,16 @@ impl TextLayout {
             || self.truncated_by_max_lines
             || self.letter_spacing() != 0.0
             || self.paragraph_styles.is_some()
-            || self.text_lines.is_empty()
         {
+            return None;
+        }
+        // One line that fits, which a layout of a plain text that wraps is made for only.
+        if self.plain_line.is_some() {
+            let low = self.metrics.width_including_trailing_whitespace.max(0.0) + WIDTH_HOLD_MARGIN;
+            return (low < f64::INFINITY).then_some((low, f64::INFINITY));
+        }
+        let lines = self.text_lines();
+        if lines.is_empty() {
             return None;
         }
 
@@ -690,7 +731,6 @@ impl TextLayout {
             shaped
         };
 
-        let lines = &self.text_lines;
         let mut low = 0.0f64;
         let mut high = f64::INFINITY;
         for (index, line) in lines.iter().enumerate() {
@@ -734,14 +774,7 @@ impl TextLayout {
     /// * `context` — the drawing context.
     /// * `origin` — the origin.
     pub fn draw(&self, context: &mut dyn ITextDrawingSink, origin: Point) {
-        if self.text_lines.is_empty() {
-            return;
-        }
-
-        for (index, text_line) in self.text_lines.iter().enumerate() {
-            let offset = self.line_origin(index);
-            text_line.draw(context, Point::new(origin.x + offset.x, origin.y + offset.y));
-        }
+        self.draw_lines(context, origin, None);
     }
 
     /// Draws the already shaped text layout with `foreground` substituting for each run's
@@ -753,13 +786,30 @@ impl TextLayout {
         origin: Point,
         foreground: Option<&Rc<dyn crate::media::IBrush>>,
     ) {
-        if self.text_lines.is_empty() {
-            return;
+        self.draw_lines(context, origin, Some(foreground));
+    }
+
+    /// Draws the lines with the foreground of their runs, or all of them with `foreground`.
+    fn draw_lines(
+        &self,
+        context: &mut dyn ITextDrawingSink,
+        origin: Point,
+        foreground: Option<Option<&Rc<dyn crate::media::IBrush>>>,
+    ) {
+        // Once the lines are made they draw, with the platform glyph run they took over.
+        if let Some(line) = self.plain_line.as_ref().filter(|_| self.text_lines.get().is_none()) {
+            if line.draw(context, origin, self.metrics.baseline, foreground, &*self.paragraph_properties) {
+                return;
+            }
         }
 
-        for (index, text_line) in self.text_lines.iter().enumerate() {
+        for (index, text_line) in self.text_lines().iter().enumerate() {
             let offset = self.line_origin(index);
-            text_line.draw_with_foreground(context, Point::new(origin.x + offset.x, origin.y + offset.y), (foreground,));
+            let origin = Point::new(origin.x + offset.x, origin.y + offset.y);
+            match foreground {
+                Some(foreground) => text_line.draw_with_foreground(context, origin, (foreground,)),
+                None => text_line.draw(context, origin),
+            }
         }
     }
 
@@ -793,7 +843,7 @@ impl TextLayout {
     /// The number of lines whose end is before the position `ends_before` is asked for. Each line
     /// starts where the one before it ends.
     fn lines_before(&self, ends_before: impl Fn(i32) -> bool) -> usize {
-        let lines = &self.text_lines;
+        let lines = self.text_lines();
         count_before(lines.len(), |index| ends_before(lines[index].first_text_source_index() + lines[index].length()))
     }
 
@@ -801,7 +851,7 @@ impl TextLayout {
     ///
     /// * `text_position` — the text position.
     pub fn hit_test_text_position(&self, mut text_position: i32) -> Rect {
-        let Some(last) = self.text_lines.len().checked_sub(1) else {
+        let Some(last) = self.text_lines().len().checked_sub(1) else {
             return Rect::default();
         };
 
@@ -810,7 +860,7 @@ impl TextLayout {
         }
 
         let index = self.lines_before(|end| end <= text_position).min(last);
-        let text_line = &self.text_lines[index];
+        let text_line = &self.text_lines()[index];
         let character_hit = CharacterHit::new(text_position);
 
         let start_x = text_line.get_distance_from_character_hit(character_hit);
@@ -833,7 +883,7 @@ impl TextLayout {
         let mut result: Vec<Rect> = Vec::new();
         let first = self.lines_before(|end| end <= start);
 
-        for (index, text_line) in self.text_lines.iter().enumerate().skip(first) {
+        for (index, text_line) in self.text_lines().iter().enumerate().skip(first) {
             let origin = self.line_origin(index);
             // Current line isn't covered.
             if text_line.first_text_source_index() + text_line.length() <= start {
@@ -876,10 +926,10 @@ impl TextLayout {
     /// Gets the visual line at a vertical position measured from the layout
     /// box. Positions outside the layout resolve to its nearest end line.
     pub fn line_index_at_y(&self, y: f64) -> Option<usize> {
-        let last = self.text_lines.len().checked_sub(1)?;
+        let last = self.text_lines().len().checked_sub(1)?;
         // The lines go down the layout: the first one whose bottom is below `y`.
         Some(count_before(last, |index| {
-            let ends_below = self.line_origin(index).y + self.text_lines[index].height() > y;
+            let ends_below = self.line_origin(index).y + self.text_lines()[index].height() > y;
             !ends_below
         }))
     }
@@ -889,7 +939,7 @@ impl TextLayout {
         let Some(index) = self.line_index_at_y(point.y) else {
             return TextHitTestResult::default();
         };
-        let line = &self.text_lines[index];
+        let line = &self.text_lines()[index];
         let origin = self.line_origin(index);
         let relative = Point::new(point.x - origin.x, point.y - origin.y);
         let hit = line.get_character_hit_from_distance(relative.x);
@@ -903,14 +953,14 @@ impl TextLayout {
         }
 
         if char_index > self.text_source_length {
-            return self.text_lines.len() as i32 - 1;
+            return self.text_lines().len() as i32 - 1;
         }
 
         // The line that ends at the position does not contain it unless the edge is trailing: the
         // one after it does.
         let first = self.lines_before(|end| end < char_index);
 
-        for (index, text_line) in self.text_lines.iter().enumerate().skip(first) {
+        for (index, text_line) in self.text_lines().iter().enumerate().skip(first) {
             if char_index >= text_line.first_text_source_index()
                 && char_index
                     <= text_line.first_text_source_index() + text_line.length() - if trailing_edge { 0 } else { 1 }
@@ -919,7 +969,7 @@ impl TextLayout {
             }
         }
 
-        self.text_lines.len() as i32 - 1
+        self.text_lines().len() as i32 - 1
     }
 
     fn get_hit_test_result(

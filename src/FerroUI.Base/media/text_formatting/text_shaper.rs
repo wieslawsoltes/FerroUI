@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::media::text_formatting::{ShapedBuffer, TextShaperOptions};
+use crate::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
 use crate::platform::ITextShaperImpl;
 use crate::{FerroLocator, LocatorExtensions};
 use crate::utilities::ReadOnlyMemory;
@@ -40,6 +40,13 @@ impl TextShaper {
     pub fn shape_text(&self, text: &ReadOnlyMemory<u16>, options: &TextShaperOptions) -> Rc<ShapedBuffer> {
         crate::perf_count!(TextRunsShaped);
         self.platform_impl.shape_text(text, options)
+    }
+
+    /// Shapes the printable ASCII `text`, which is not empty, left to right into `glyphs`, which
+    /// is ([`ITextShaperImpl::shape_ascii`]).
+    pub(crate) fn shape_ascii(&self, text: &[u8], options: &TextShaperOptions, glyphs: &mut Vec<GlyphInfo>) {
+        crate::perf_count!(TextRunsShaped);
+        self.platform_impl.shape_ascii(text, options, glyphs);
     }
 
     /// Shapes a string.
