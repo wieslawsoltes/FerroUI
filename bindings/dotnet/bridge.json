@@ -1463,7 +1463,7 @@
       "class": "Visual",
       "slot": "implemented",
       "name": "Implemented",
-      "told": "(this is Input.IFocusScope ? 1 : 0) | (this is Input.ICustomKeyboardNavigation ? 2 : 0) | (this is Rendering.ICustomHitTest ? 4 : 0)",
+      "told": "(this is Input.IFocusScope ? 1 : 0) | (this is Input.ICustomKeyboardNavigation ? 2 : 0) | (this is Rendering.ICustomHitTest ? 4 : 0) | (this is Input.ICommandSource ? 8 : 0)",
       "answers": "i32"
     },
     {
@@ -1489,6 +1489,20 @@
       "told": "((ICustomKeyboardNavigation)this).GetNext(element, direction)",
       "given": "element: IInputElement, direction: NavigationDirection",
       "answers": "(bool, IInputElement?)"
+    },
+    {
+      "class": "InputElement",
+      "slot": "command_can_run",
+      "name": "CommandCanRun",
+      "told": "this is ICommandSource { Command: { } command } source && command.CanExecute(source.CommandParameter)",
+      "answers": "bool"
+    },
+    {
+      "class": "InputElement",
+      "slot": "command_runs",
+      "name": "CommandRuns",
+      "told": "if (this is ICommandSource { Command: { } command } source) command.Execute(source.CommandParameter)",
+      "given": ""
     },
     {
       "class": "TopLevel",

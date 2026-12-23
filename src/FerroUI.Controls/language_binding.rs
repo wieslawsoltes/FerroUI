@@ -24,7 +24,7 @@ use crate::{Carousel, ContentControl, Control, DefinitionBase, Design, Grid, Ite
 use ferroui_base::animation::SlideAxis;
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
-use ferroui_base::input::{Cursor, InputElement};
+use ferroui_base::input::{Cursor, ICommandSource, InputElement};
 use ferroui_base::language_binding::is_own;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, PixelPoint, Point, Ref, Size, StyledElement};
@@ -105,6 +105,8 @@ pub struct Hooks {
     pub item: fn() -> Rc<dyn BindingBase>,
     /// An element shows the value of a property of the control whose template it is in: what the binding has beside the two follows, after them.
     pub bound: fn(&FerroObject, &'static FerroProperty, &FerroObject) -> Option<Rc<dyn IDisposable>>,
+    /// An object whose class of the binding is a command source by itself, as one.
+    pub command_source: fn(&FerroObject) -> Option<Rc<dyn ICommandSource>>,
 }
 
 /// A value a control gives an element.
@@ -177,6 +179,11 @@ pub fn is_reused(container: &Control) -> bool {
 pub(crate) fn clear_content(control: &ContentControl, write: impl FnOnce()) {
     let properties = [StyledElement::theme_property().as_property(), ContentControl::content_template_property().as_property(), ContentControl::content_property().as_property()];
     copy_values(control, &properties.map(|property| Copied::of(property, None)), write);
+}
+
+/// An object of the binding as a command source, where its class there is one.
+pub(crate) fn command_source_of(object: &FerroObject) -> Option<Rc<dyn ICommandSource>> {
+    hooks_of(object).and_then(|hooks| (hooks.command_source)(object))
 }
 
 /// The binding of a content to the item of an object of the binding.
