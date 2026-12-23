@@ -724,6 +724,8 @@ mod text_menu_tests;
 mod autofill_tests;
 #[cfg(test)]
 mod text_box_spell_check_tests;
+#[cfg(all(test, feature = "perf-counters"))]
+mod layout_work_tests;
 
 mod masked_text_box;
 pub use masked_text_box::MaskedTextBox;

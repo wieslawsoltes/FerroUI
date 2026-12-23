@@ -201,6 +201,9 @@ perf_counters! {
     /// `TextFormatterImpl::format_line_with_cache`: a cache was given, did
     /// not hold the line, and the shaped runs were added to it.
     TextRunCacheMisses => "text run cache misses",
+    /// `TextRunCache::begin_layout`: the shaped runs of a paragraph a change of the text left as it
+    /// was stayed in the cache.
+    TextRunCacheEntriesKept => "text run cache entries kept over an edit",
     /// `TextRunCache::adopt_line_glyph_runs`: a run of a line took the platform glyph run of
     /// the same glyphs of the layout before.
     TextGlyphRunsKept => "text glyph runs kept from the layout before",
