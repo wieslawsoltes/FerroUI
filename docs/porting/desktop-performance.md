@@ -9784,22 +9784,33 @@ back to that when somebody starts to listen. Two numbers decide whether this is 
 and the share of the transitions of opacity in real pages that nobody hears. An application has this for its own elements today, with the transitions of the
 composition facades (`visual/composition_facades.rs`).
 
-### 9.136 An item and a child visual that pass one another
+### 9.136 Who is painted before whom, after a batch
 
-The items and the child visuals of a composition visual are painted in one order (section 9.42). When an item and a child visual change places, neither is
-another one, and what both of them cover is another picture. The render thread saw it where the items around the child visual were told anew, and
-then drew every item again that stayed behind the first child visual; where the number of items before the child visual was the one thing that changed, it
-drew nothing, and the old order stayed on the screen.
+The items and the child visuals of a composition visual are painted in one order (section 9.42). When two of them change places, neither is another one, and
+what both of them cover is another picture. The render thread saw it for items that moved among each other. For the others:
 
-The list notes who passed whom now (`ServerDrawItems::note_passed`): for each child visual the items that stay and are on its other side. The next frame
-draws again what the bounds of such an item and of the child visual have in common, and nothing else. The numbers are at hand when the positions of the child
-visuals are read: outside the replaced range it is the items between the two places of a child visual, and inside it those of which another number of child
-visuals is before them. The search ends at as many pairs as there are items and child visuals together, and then all child visuals are drawn again. A child
-visual that paints what is behind it reads that beyond its own bounds; where a target has one, the whole item counts.
+- **An item and a child visual.** It was seen where the items around the child visual were told anew, and then every item that stayed behind the first child
+  visual was drawn again. Where the number of items before the child visual was the one thing that changed, nothing was drawn, and the old order stayed on the
+  screen.
+- **Two child visuals.** Nothing was drawn. The list of the child visuals is made anew with the same parent for each of them, and the same parent is no change.
 
-`every_pixel_that_changed_is_drawn_again` compares pictures after random changes and left out the changes that only move child visuals between items; it has
-them now. It leaves out what the child visuals cover in a batch that changes their list: two of them that change places, and one that passes an item while
-another one comes or goes, are not drawn again yet. `what_an_item_and_a_child_visual_that_change_places_cover_is_drawn_again` asks for exactly the common area.
+A batch has the list of the child visuals and the list of the items as two objects, in any order, and neither says what the other one was. Each leaves its change
+with the compositor, and when the batch is read to its end both are compared (`child_order.rs`):
+
+- The child visuals that stay are found by who they are, not by their numbers, which change when one before them comes or leaves (`ChildOrder`). The fewest that
+  leave the others in the order they had are taken for moved, as with the items, and each of them is drawn again with all that is under it.
+- For each child visual that stays in its order, the items that stay and are on its other side are noted (`ServerDrawItems::note_passed`). The next frame draws
+  again what the bounds of such an item and of the child visual have in common, and nothing else. Outside the replaced range these are the items between the two
+  places of the child visual, and inside it those of which another number of child visuals is before them. The search ends at as many pairs as there are items and
+  child visuals together, and then all child visuals are drawn again.
+- A child visual that paints what is behind it reads that beyond its own bounds; where a target has one, the whole item counts.
+
+A batch that changes neither list costs nothing, and one that changes the items of a visual whose child visuals are all painted after them is not looked at.
+
+`every_pixel_that_changed_is_drawn_again` compares pictures after random changes of both lists, in one batch or several before a frame.
+`what_an_item_and_a_child_visual_that_change_places_cover_is_drawn_again` asks for exactly the common area,
+`a_child_visual_that_passes_an_item_is_known_when_others_come_and_go` for the same when the numbers change, and
+`two_child_visuals_that_change_places_are_drawn_again` and `a_child_visual_that_passes_an_item_while_another_one_leaves_is_drawn_again` for the frame.
 
 ### 9.137 A clip with other corners is drawn again
 

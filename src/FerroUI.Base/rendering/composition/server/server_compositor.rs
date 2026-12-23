@@ -1,3 +1,4 @@
+use super::child_order::ChangedOrders;
 use super::{
     CompositorPools, IServerCompositionLight, IServerObject, IServerRenderResource, ReadbackData, ReadbackIndices,
     ServerCompositionTarget, ServerCompositionVisual, ServerCompositorAnimations, ServerObjectId, VisualReadback,
@@ -204,6 +205,8 @@ pub struct ServerCompositor {
     objects: RefCell<Vec<Option<Rc<dyn IServerObject>>>>,
     received_job_queue: RefCell<VecDeque<RenderThreadJob>>,
     disposed_in_batch: RefCell<Vec<ServerObjectId>>,
+    /// What the batch that is being read says of who is painted before whom.
+    pub(super) orders: ChangedOrders,
     received_post_target_job_queue: RefCell<VecDeque<RenderThreadJob>>,
     last_batch_id: Cell<i64>,
     scene_observers: RefCell<Vec<SceneObserver>>,
@@ -298,6 +301,7 @@ impl ServerCompositor {
             objects: RefCell::new(Vec::new()),
             received_job_queue: RefCell::new(VecDeque::new()),
             disposed_in_batch: RefCell::new(Vec::new()),
+            orders: ChangedOrders::default(),
             received_post_target_job_queue: RefCell::new(VecDeque::new()),
             last_batch_id: Cell::new(0),
             scene_observers: RefCell::new(Vec::new()),
@@ -519,6 +523,7 @@ impl ServerCompositor {
                     }
                 }
             }
+            self.orders.settle();
             // The objects the batch released leave the table once the whole
             // batch has been read: its jobs, which follow the dispose list,
             // resolve them.

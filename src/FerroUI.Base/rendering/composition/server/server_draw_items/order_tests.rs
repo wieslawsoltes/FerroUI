@@ -1,6 +1,7 @@
 //! What is drawn again when the items of a list change places: every pixel whose picture is another one, and not the items
 //! between those that moved.
 
+use super::super::child_order::ChildOrder;
 use super::super::{
     BatchQueue, IServerObject, ReadbackIndices, ServerCompositionDrawListVisual, ServerObjectId, VisualReadback,
 };
@@ -137,7 +138,32 @@ impl Scene {
     /// [`apply`](Self::apply), and the rectangles that are drawn again in the frame after it.
     fn send(&self, before: &[Item], now: &[Item], positions: &[u32], around: usize, redrawn: &[u32]) -> Vec<LtrbRect> {
         self.apply(before, now, positions, around, redrawn);
+        self.settle(&[], &[]);
         self.drain(&[])
+    }
+
+    /// The end of a batch in which the child visuals are those of `now` and were those of `before`, and the bounds of the child visuals that are drawn
+    /// again themselves.
+    fn settle(&self, before: &[Tile], now: &[Tile]) -> Vec<LtrbRect> {
+        let child_visuals = |tiles: &[Tile]| -> Vec<Tile> { tiles.iter().filter(|tile| tile.is_child_visual).cloned().collect() };
+        let (before, now) = (child_visuals(before), child_visuals(now));
+        let order = ChildOrder::between(&before, &now, |tile| tile.id as usize);
+        self.items.settle_order(order.as_ref());
+        let Some(order) = order else { return Vec::new() };
+        let ids = |tiles: &[Tile]| tiles.iter().map(|tile| tile.id).collect::<Vec<u32>>();
+        let (ids_before, ids) = (ids(&before), ids(&now));
+        // Each that stays is one that was there, in the order there was, and the others are found nowhere.
+        let stay: Vec<(u32, u32)> = (0..order.count()).map(|place| order.numbers(place)).collect();
+        assert!(stay.iter().all(|(before, now)| ids_before[*before as usize] == ids[*now as usize]));
+        assert!(stay.windows(2).all(|two| two[0].0 < two[1].0 && two[0].1 < two[1].1));
+        assert_eq!(ids.iter().filter(|id| ids_before.contains(id)).count(), stay.len() + order.moved.len());
+        for before in 0..=ids_before.len() as u32 {
+            let now = stay.iter().find(|stays| stays.0 == before).map(|stays| stays.1);
+            assert_eq!(now, order.number_now(before));
+        }
+        let left = before.iter().filter(|tile| !ids.contains(&tile.id));
+        let came = now.iter().filter(|tile| !ids_before.contains(&tile.id));
+        left.chain(came).chain(order.moved.iter().map(|index| &now[*index as usize])).map(Tile::bounds).collect()
     }
 
     /// The rectangles that are drawn again in the next frame, with the child visuals of `tiles`.
@@ -330,12 +356,8 @@ fn every_pixel_that_changed_is_drawn_again() {
         scene.send(&[], &items, &positions, 0, &[]);
         // What the last frame showed, and what was drawn again since.
         let (mut shown, mut redrawn): (Vec<Tile>, Vec<u32>) = (tiles.clone(), Vec::new());
-        // The child visuals of every list that was sent since, when it was another one than the list before. What such a list draws again is not
-        // looked at here, only the items and the child visuals that stay in their order.
+        // The child visuals that came, left or moved among each other since: each is drawn again itself.
         let mut other_children: Vec<LtrbRect> = Vec::new();
-        let child_visuals =
-            |tiles: &[Tile]| tiles.iter().filter(|tile| tile.is_child_visual).cloned().collect::<Vec<Tile>>();
-        let ids = |tiles: &[Tile]| tiles.iter().map(|tile| tile.id).collect::<Vec<u32>>();
         // Tiles that left the list and may come back.
         let mut away: Vec<Tile> = Vec::new();
 
@@ -387,10 +409,7 @@ fn every_pixel_that_changed_is_drawn_again() {
             let items = scene.items.items();
             kept += items.iter().filter(|item| old_items.iter().any(|old| Rc::ptr_eq(old, item))).count();
             redrawn.extend(now_redrawn);
-            let (children_before, children_now) = (child_visuals(&tiles), child_visuals(&new));
-            if ids(&children_before) != ids(&children_now) {
-                other_children.extend(children_before.iter().chain(&children_now).map(Tile::bounds));
-            }
+            other_children.extend(scene.settle(&tiles, &new));
             (tiles, away) = (new, left);
             // What the list has is what one that is read at once has.
             let fresh = Scene::new();
@@ -448,14 +467,54 @@ fn what_an_item_and_a_child_visual_that_change_places_cover_is_drawn_again() {
         let scene = Scene::new();
         let ((items_before, positions_before), (items, positions)) = (list(&before), list(&now));
         scene.apply(&[], &items_before, &positions_before, 0, &[]);
+        scene.settle(&[], &before);
         scene.drain(&before);
         scene.apply(&items_before, &items, &positions, 0, &[]);
+        assert!(scene.settle(&before, &now).is_empty());
         let mut rects = scene.drain(&now);
         // The one that is gone.
         rects.retain(|rect| *rect != other.bounds());
         assert_eq!(vec![both], rects, "{before:?} to {now:?}");
         assert!(scene.drain(&now).is_empty());
     }
+}
+
+/// A child visual that leaves gives those after it other numbers, and one of them that passes an item in the same batch is found all the same. A second
+/// batch before the frame gives them other numbers again.
+#[test]
+fn a_child_visual_that_passes_an_item_is_known_when_others_come_and_go() {
+    let tile = |id: u32, at: i32, is_child_visual| Tile {
+        id,
+        at: (at, 4),
+        size: (6, 6),
+        clips: false,
+        fills: true,
+        visible: true,
+        parts: Vec::new(),
+        is_child_visual,
+    };
+    let (first, second, third) = (tile(1, 0, true), tile(2, 20, true), tile(3, 40, true));
+    let (item, over) = (tile(4, 23, false), tile(5, 40, false));
+    let lists = [
+        vec![&first, &over, &item, &second, &third],
+        vec![&over, &second, &item, &third],
+        vec![&first, &over, &second, &item, &third],
+    ]
+    .map(|tiles| tiles.into_iter().cloned().collect::<Vec<Tile>>());
+    let scene = Scene::new();
+    let (mut before, mut before_items) = (Vec::new(), Vec::new());
+    for now in lists {
+        let (items, positions) = list(&now);
+        scene.apply(&before_items, &items, &positions, 0, &[]);
+        let drawn_again = scene.settle(&before, &now);
+        if before.is_empty() {
+            scene.drain(&now);
+        } else {
+            assert_eq!(vec![first.bounds()], drawn_again);
+        }
+        (before, before_items) = (now, items);
+    }
+    assert_eq!(vec![LtrbRect::new(23.0, 4.0, 26.0, 10.0)], scene.drain(&before));
 }
 
 /// An item that comes or goes before many child visuals gives each of them another place in the list, and none of them passes an item.
@@ -466,11 +525,15 @@ fn a_child_visual_with_another_number_of_items_before_it_passes_none_of_those_th
     let scene = Scene::new();
     let (mut before, positions) = list(&tiles);
     scene.apply(&[], &before, &positions, 0, &[]);
+    scene.settle(&[], &tiles);
     scene.drain(&tiles);
-    for from in [0, 20, 36] {
+    // The last of them is a child visual.
+    for from in [0, 20, 36, 9] {
+        let left = tiles.clone();
         let gone = tiles.remove(from).bounds();
         let (now, positions) = list(&tiles);
         scene.apply(&before, &now, &positions, 0, &[]);
+        assert_eq!(usize::from(left[from].is_child_visual), scene.settle(&left, &tiles).len());
         before = now;
         for rect in scene.drain(&tiles) {
             assert!(gone.contains_rect(rect), "{rect:?} is drawn again as {gone:?} is gone");
