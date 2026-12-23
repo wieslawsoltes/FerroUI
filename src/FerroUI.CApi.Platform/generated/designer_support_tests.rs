@@ -17,6 +17,14 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_designer_support_usage(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_support_usage");
+    assert!(unsafe { ferro_designer_support_ferro_remote(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_support_ferro_remote");
+    assert!(unsafe { ferro_designer_support_win32(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_support_win32");
+    assert!(unsafe { ferro_designer_support_html(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_support_html");
+    assert!(unsafe { ferro_design_window_loader_load_designer_window(std::ptr::null(), 1, false, std::ptr::null(), 0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_design_window_loader_load_designer_window");
+    assert!(unsafe { ferro_design_window_loader_load_designer_window_with_scaling(std::ptr::null(), 1, false, std::ptr::null(), 0, false, std::ptr::null(), 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_design_window_loader_load_designer_window_with_scaling");
+    assert!(unsafe { ferro_command_line_args_connect(0, std::ptr::null_mut()) } < 0, "ferro_command_line_args_connect");
+    assert!(unsafe { ferro_command_line_args_html_transport(0, 0, std::ptr::null_mut()) } < 0, "ferro_command_line_args_html_transport");
     assert!(unsafe { ferro_html_web_socket_transport_new(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_html_web_socket_transport_new");
     assert!(unsafe { ferro_simple_web_socket_http_server_accept(0, std::ptr::null_mut()) } < 0, "ferro_simple_web_socket_http_server_accept");
     assert!(ferro_simple_web_socket_http_server_listen(0) < 0, "ferro_simple_web_socket_http_server_listen");
@@ -31,5 +39,6 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_simple_web_socket_send_message(0, false, std::ptr::null(), 0) } < 0, "ferro_simple_web_socket_send_message");
     assert!(unsafe { ferro_simple_web_socket_receive_message(0, std::ptr::null_mut()) } < 0, "ferro_simple_web_socket_receive_message");
     assert!(unsafe { ferro_simple_web_socket_message_as_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_simple_web_socket_message_as_string");
+    assert!(ferro_previewer_windowing_platform_initialize(0) < 0, "ferro_previewer_windowing_platform_initialize");
 }
 

@@ -114,7 +114,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIDesignerSupport.PreviewedWindows.all_but_the_last_are_closed" "designerAndDevTools" "src/FerroUI.DesignerSupport/remote/remote_designer_entry_point.rs" "L332-L364" "All windows of the previewer are closed but the last one, each once.",
   LawEntry.mk "FerroLean.Src.FerroUIDesignerSupport.PreviewedWindows.what_the_document_says_stays" "designerAndDevTools" "src/FerroUI.DesignerSupport/previewed_window.rs" "L20-L30" "A window whose document says how it is sized keeps that.",
   LawEntry.mk "FerroLean.Src.FerroUIDesignerSupport.PreviewedWindows.each_direction_has_a_size" "designerAndDevTools" "src/FerroUI.DesignerSupport/previewed_window.rs" "L20-L30" "In each direction a window has the size of the document, or goes by its content.",
-  LawEntry.mk "FerroLean.Src.FerroUIDesignerSupport.PreviewedWindows.a_given_size_stays" "designerAndDevTools" "src/FerroUI.DesignerSupport/previewed_window.rs" "L20-L30" "A direction the document gives a size does not go by the content."
+  LawEntry.mk "FerroLean.Src.FerroUIDesignerSupport.PreviewedWindows.a_given_size_stays" "designerAndDevTools" "src/FerroUI.DesignerSupport/previewed_window.rs" "L20-L30" "A direction the document gives a size does not go by the content.",
+  LawEntry.mk "FerroLean.Src.FerroUIRemoteProtocol.KeyNames.a_printed_name_is_read_back" "Remote Protocol Key" "src/FerroUI.Remote.Protocol/input/key.rs" "L752-L757" "The name a key prints is read back as that key, whichever of its names it is.",
+  LawEntry.mk "FerroLean.Src.FerroUIRemoteProtocol.KeyNames.not_always_the_first" "Remote Protocol Key" "src/FerroUI.Remote.Protocol/input/key.rs" "L752-L757" "Of several names of a key the one that halving the table meets is printed, which is not always the first."
 ]
 
 end FerroLean.Registry.DesignerAndDevToolsPart04

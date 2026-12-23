@@ -10,7 +10,7 @@ mod weak_events;
 pub use boolean_boxes::BooleanBoxes;
 pub use byte_size_helper::ByteSizeHelper;
 pub use ferroui_system::collections::SharedSort;
-pub use ferroui_system::events::{HandlerList, HandlerSnapshot};
+pub use ferroui_system::events::{HandlerEntry, HandlerList, HandlerSnapshot};
 pub use i_weak_event_subscriber::{
     IWeakEventSubscriber, TargetWeakEventSubscriber, WeakEventSubscriber, WeakEventSubscriberHandler,
 };

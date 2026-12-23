@@ -169,9 +169,9 @@ fn handles(report: &mut Report, class: &str) {
     // SAFETY: a pointer and the length of a Rust string.
     let id = unsafe { ferroui_capi::ferro_type_id(class.as_ptr().cast(), class.len() as i64) };
     assert!(id > 0, "{class}");
-    let first: Vec<i64> = (0..20).map(|_| ferroui_capi::ferro_create(id)).collect();
+    let first: Vec<ferroui_capi::FerroHandle> = (0..20).map(|_| ferroui_capi::ferro_create(id)).collect();
     first.into_iter().for_each(|handle| assert_eq!(ferroui_capi::ferro_release(handle), ferroui_capi::FERRO_OK));
-    let mut made: Vec<i64> = Vec::with_capacity(COUNT);
+    let mut made: Vec<ferroui_capi::FerroHandle> = Vec::with_capacity(COUNT);
     report.begin(&format!("{class}, by handle"));
     made.extend((0..COUNT).map(|_| ferroui_capi::ferro_create(id)));
     report.step("made");

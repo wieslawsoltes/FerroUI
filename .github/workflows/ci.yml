@@ -261,7 +261,7 @@ jobs:
         run: |
           python3 scripts/dotnet_handwritten.py --check
           python3 -m unittest scripts/test_dotnet_handwritten.py scripts/test_dotnet_pulled.py scripts/test_dotnet_unanswered.py scripts/test_dotnet_leaves.py scripts/test_skia_answers.py
-          git submodule update --init --depth 1 third_party/Avalonia
+          git submodule update --init --checkout --depth 1 third_party/Avalonia
           python3 bindings/dotnet/tools/hears.py
           python3 scripts/dotnet_pulled.py --check
           python3 scripts/check_dotnet_boundary.py --check

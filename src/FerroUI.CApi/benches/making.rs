@@ -36,7 +36,7 @@ use std::time::Instant;
 /// The memory of a thread that gives what it frees to what it makes next, with a count of the blocks asked for.
 struct Counting(ThreadMemory);
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     static MADE: Cell<u64> = const { Cell::new(0) };
 }
 

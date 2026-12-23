@@ -1,7 +1,7 @@
 use smallvec::SmallVec;
 use std::cell::Cell;
 use std::marker::PhantomData;
-use std::mem::MaybeUninit;
+use std::mem::{offset_of, MaybeUninit};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -92,6 +92,7 @@ impl HandlerType {
 
 /// A handler with its token.
 #[derive(Clone, Copy)]
+#[repr(C)]
 struct Entry {
     token: u64,
     handler: RawHandler,
@@ -302,6 +303,38 @@ impl<F: ?Sized> HandlerSnapshot<F> {
     pub fn is_empty(&self) -> bool {
         self.0.is_none()
     }
+
+    #[inline]
+    pub fn get(&self, index: usize) -> Option<&HandlerEntry<F>> {
+        (index < self.len()).then(|| &self[index])
+    }
+
+    #[inline]
+    pub fn first(&self) -> Option<&HandlerEntry<F>> {
+        self.get(0)
+    }
+
+    #[inline]
+    pub fn last(&self) -> Option<&HandlerEntry<F>> {
+        self.get(self.len().wrapping_sub(1))
+    }
+}
+
+/// A handler of a [`HandlerSnapshot`] with its token, by its place: `snapshot[0].1` is the first handler.
+#[repr(C)]
+pub struct HandlerEntry<F: ?Sized>(pub u64, pub Rc<F>);
+
+impl<F: ?Sized> std::ops::Index<usize> for HandlerSnapshot<F> {
+    type Output = HandlerEntry<F>;
+
+    #[inline]
+    fn index(&self, index: usize) -> &HandlerEntry<F> {
+        const {
+            assert!(offset_of!(HandlerEntry<F>, 1) == offset_of!(Entry, handler) && size_of::<HandlerEntry<F>>() <= size_of::<Entry>());
+        }
+        // SAFETY: an entry begins with a token and the words of an `Rc<F>`: a list of handlers `F` gave the state, in which none is removed.
+        unsafe { &*std::ptr::from_ref(&self.entries()[index]).cast::<HandlerEntry<F>>() }
+    }
 }
 
 impl<F: ?Sized> Clone for HandlerSnapshot<F> {
@@ -435,6 +468,26 @@ mod tests {
         assert!(list.remove(last));
         assert!(list.is_empty());
         assert!(!list.remove(last));
+    }
+
+    /// A snapshot is read by place as a slice is, for handlers of one word and of two.
+    #[test]
+    fn a_snapshot_is_read_by_place() {
+        let list = HandlerList::<dyn Fn() -> i32>::new();
+        assert!(list.snapshot().first().is_none() && list.snapshot().last().is_none());
+        let tokens = [1, 2, 3].map(|number| list.add(Rc::new(move || number)));
+        let snapshot = list.snapshot();
+        for (index, token) in tokens.into_iter().enumerate() {
+            assert_eq!((token, index as i32 + 1), (snapshot[index].0, snapshot[index].1()));
+        }
+        assert!(snapshot.get(3).is_none());
+        assert_eq!((Some(1), Some(3)), (snapshot.first().map(|entry| entry.1()), snapshot.last().map(|entry| entry.1())));
+
+        let words = HandlerList::<i32>::new();
+        words.add(Rc::new(5));
+        words.add(Rc::new(6));
+        let snapshot = words.snapshot();
+        assert_eq!((5, 6), (*snapshot[0].1, *snapshot[1].1));
     }
 
     /// Each handler is released once, whoever gives it up last: the list, a snapshot, or a removal, from a list with

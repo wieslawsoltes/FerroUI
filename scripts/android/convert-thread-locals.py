@@ -52,6 +52,8 @@ ALLOWED = {
     # The counter of allocations of the benchmarks of styles is a global allocator: a variable of the table could
     # allocate in it. The file is compiled into tests and the benchmarks only, never into an application.
     "tests/FerroUI.StyleBenchmarks/harness.rs": "the counting allocator of the benchmarks of styles, tests only",
+    # The same for the counter of the memory benchmarks of the C ABI.
+    "src/FerroUI.CApi/benches/memory/heap.rs": "the counting allocator of the memory benchmarks, benchmarks only",
 }
 
 PATTERN = re.compile(r"(?<![\w:$])((?:::)?std::)?thread_local!")

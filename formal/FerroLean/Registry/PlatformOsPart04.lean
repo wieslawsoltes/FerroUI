@@ -122,7 +122,15 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUINative.Root.native_dawn_mode_feature_gated_probe" "platformOs" "src/FerroUI.Native/ferro_native_platform.rs" "L345-L356" "ferro_native_platform.rs: Dawn mode probes render_interface_supports_dawn() iff feature=dawn is enabled, initializes MacOSDawnSupport only when both hold, and falls through cleanly otherwise.",
   LawEntry.mk "FerroLean.Src.Headless.FerroUIHeadless.StandIns.nobody_keeps_a_stand_in" "platformOs" "src/Headless/FerroUI.Headless/stand_ins.rs" "L19-L46" "What a call without a platform goes on with is in no locator after it.",
   LawEntry.mk "FerroLean.Src.Headless.FerroUIHeadless.StandIns.refused_each_time" "platformOs" "src/Headless/FerroUI.Headless/stand_ins.rs" "L19-L46" "Every call without a service is refused, not the first one alone.",
-  LawEntry.mk "FerroLean.Src.Headless.FerroUIHeadless.StandIns.a_service_that_is_there_is_used" "platformOs" "src/Headless/FerroUI.Headless/stand_ins.rs" "L19-L46" "As soon as somebody registers a service, a call has that one and is not refused."
+  LawEntry.mk "FerroLean.Src.Headless.FerroUIHeadless.StandIns.a_service_that_is_there_is_used" "platformOs" "src/Headless/FerroUI.Headless/stand_ins.rs" "L19-L46" "As soon as somebody registers a service, a call has that one and is not refused.",
+  LawEntry.mk "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OpenedDevices.all_or_none" "platformOs" "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_backend.rs" "L202-L226" "After a device failed to open none is open.",
+  LawEntry.mk "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OpenedDevices.opened_once" "platformOs" "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_backend.rs" "L202-L226" "Devices that are open are not opened again when the input begins.",
+  LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.HostObjects.its_own_object" "platformOs" "src/Browser/FerroUI.Browser/js_object_control_handle.rs" "L10-L16" "A handle of this library stands for its own object, whatever the page keeps.",
+  LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.HostObjects.another_kind_stands_for_nothing" "platformOs" "src/Browser/FerroUI.Browser/js_object_control_handle.rs" "L10-L16" "The number of a handle that is none of an element of the page is not looked up.",
+  LawEntry.mk "FerroLean.Native.FerroUINative.FirstFrame.told_once" "platformOs" "native/FerroUI.Native/src/OSX/metal.mm" "L358-L373" "Whatever frames follow, the first frame is told once at most.",
+  LawEntry.mk "FerroLean.Native.FerroUINative.FirstFrame.by_the_first_with_a_drawable" "platformOs" "native/FerroUI.Native/src/OSX/metal.mm" "L358-L373" "The first frame that has a drawable tells it.",
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIWin32.TextureOfALostContext.a_lost_context_gets_nothing" "platformOs" "src/Windows/FerroUI.Win32/open_gl/angle/angle_external_d3d11_texture2_d.rs" "L135-L143" "A texture is not given back to a context that is lost, or that cannot be made current.",
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIWin32.TextureOfALostContext.the_name_is_gone_after_the_first_end" "platformOs" "src/Windows/FerroUI.Win32/open_gl/angle/angle_external_d3d11_texture2_d.rs" "L135-L143" "After the first end the texture has no name, so a second one gives nothing back."
 ]
 
 end FerroLean.Registry.PlatformOsPart04

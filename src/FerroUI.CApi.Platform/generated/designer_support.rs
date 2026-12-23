@@ -13,6 +13,120 @@ pub mod enums {
 
 }
 
+/// Calls `ferroui_designer_support::remote::usage` (generated; see `include/ferroui_designer_support.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_support_usage(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let result = ::ferroui_designer_support::remote::usage();
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::remote::methods::FERRO_REMOTE` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_support_ferro_remote(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_designer_support::remote::methods::FERRO_REMOTE;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::remote::methods::WIN32` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_support_win32(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_designer_support::remote::methods::WIN32;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::remote::methods::HTML` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_support_html(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_designer_support::remote::methods::HTML;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::DesignWindowLoader::load_designer_window` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_design_window_loader_load_designer_window(xaml: *const c_char, xaml_length: i64, has_assembly_path: bool, assembly_path: *const c_char, assembly_path_length: i64, has_xaml_file_project_path: bool, xaml_file_project_path: *const c_char, xaml_file_project_path_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let xaml = unsafe { shim::text(xaml, xaml_length) }?;
+        let assembly_path = if has_assembly_path { Some(unsafe { shim::text(assembly_path, assembly_path_length) }?) } else { None };
+        let xaml_file_project_path = if has_xaml_file_project_path { Some(unsafe { shim::text(xaml_file_project_path, xaml_file_project_path_length) }?) } else { None };
+        let result = match ::ferroui_designer_support::DesignWindowLoader::load_designer_window(xaml, assembly_path, xaml_file_project_path) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::DesignWindowLoader::load_designer_window_with_scaling` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_design_window_loader_load_designer_window_with_scaling(xaml: *const c_char, xaml_length: i64, has_assembly_path: bool, assembly_path: *const c_char, assembly_path_length: i64, has_xaml_file_project_path: bool, xaml_file_project_path: *const c_char, xaml_file_project_path_length: i64, render_scaling: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let xaml = unsafe { shim::text(xaml, xaml_length) }?;
+        let assembly_path = if has_assembly_path { Some(unsafe { shim::text(assembly_path, assembly_path_length) }?) } else { None };
+        let xaml_file_project_path = if has_xaml_file_project_path { Some(unsafe { shim::text(xaml_file_project_path, xaml_file_project_path_length) }?) } else { None };
+        let result = match ::ferroui_designer_support::DesignWindowLoader::load_designer_window_with_scaling(xaml, assembly_path, xaml_file_project_path, render_scaling) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::remote::CommandLineArgs::connect` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_command_line_args_connect(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_support::remote::CommandLineArgs, _>(this, |receiver| {
+            let result = match ::ferroui_designer_support::remote::CommandLineArgs::connect(receiver) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_debug(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroui_remote_protocol::IFerroRemoteTransportConnection>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::remote::CommandLineArgs::html_transport` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_command_line_args_html_transport(this: FerroHandle, transport: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let transport = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_remote_protocol::IFerroRemoteTransportConnection>(transport)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_support::remote::CommandLineArgs, _>(this, |receiver| {
+            let result = match ::ferroui_designer_support::remote::CommandLineArgs::html_transport(receiver, transport) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroui_remote_protocol::IFerroRemoteTransportConnection>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport::new` (generated; see `include/ferroui_designer_support.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_html_web_socket_transport_new(signal_transport: FerroHandle, listen_uri: *const c_char, listen_uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -215,6 +329,16 @@ pub unsafe extern "C" fn ferro_simple_web_socket_message_as_string(this: FerroHa
             buffer.set(&result)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::remote::PreviewerWindowingPlatform::initialize` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_previewer_windowing_platform_initialize(transport: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let transport = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_remote_protocol::IFerroRemoteTransportConnection>(transport)?;
+        ::ferroui_designer_support::remote::PreviewerWindowingPlatform::initialize(transport);
         Ok(())
     })
 }

@@ -71641,7 +71641,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -5561053932258888086,
+ "model_fingerprint": -731119128704178097,
  "generated_areas": [
   {
    "name": "base",
@@ -109605,6 +109605,14 @@
    ],
    "structs": [],
    "functions": [
+    "ferro_designer_support_usage",
+    "ferro_designer_support_ferro_remote",
+    "ferro_designer_support_win32",
+    "ferro_designer_support_html",
+    "ferro_design_window_loader_load_designer_window",
+    "ferro_design_window_loader_load_designer_window_with_scaling",
+    "ferro_command_line_args_connect",
+    "ferro_command_line_args_html_transport",
     "ferro_html_web_socket_transport_new",
     "ferro_simple_web_socket_http_server_accept",
     "ferro_simple_web_socket_http_server_listen",
@@ -109618,7 +109626,8 @@
     "ferro_simple_web_socket_send_message_text",
     "ferro_simple_web_socket_send_message",
     "ferro_simple_web_socket_receive_message",
-    "ferro_simple_web_socket_message_as_string"
+    "ferro_simple_web_socket_message_as_string",
+    "ferro_previewer_windowing_platform_initialize"
    ]
   },
   {

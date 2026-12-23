@@ -6476,7 +6476,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -56372,7 +56372,7 @@
       "law": "FerroLean.Src.FerroUIDesignerLanguage.Root.designer_language_range_ordered_and_bounded",
       "pattern": "\"namespace\"\\s*:\\s*\"https://github\\.com/ferroui\""
     },
-      {
+    {
       "id": "src.ferro_ui_pro_gpu.image_memory_vt_s3_fifo_caps_and_shelf_atlas",
       "file": "src/ProGPU/FerroUI.ProGPU/image_memory.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPU.ImageMemory.vt_s3_fifo_inactive_caps_strictly_below_gpui",
@@ -64681,6 +64681,66 @@
       "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/opacity_mask.rs",
       "law": "FerroLean.Src.FerroUIBase.ObservedMask.it_observes_its_mask",
       "pattern": "if observe \\{\\s*resource\\.add_observer\\(&observer\\);\\s*\\} else \\{\\s*resource\\.remove_observer\\(&observer\\);"
+    },
+    {
+      "id": "src.ferro_ui_remote_protocol.a_key_prints_the_name_halving_meets",
+      "file": "src/FerroUI.Remote.Protocol/input/key.rs",
+      "law": "FerroLean.Src.FerroUIRemoteProtocol.KeyNames.a_printed_name_is_read_back",
+      "pattern": "Key::OemTilde\\s+=>\\s+\"Oem3\","
+    },
+    {
+      "id": "src.ferro_ui_skia_ganesh.both_semaphores_before_anything_is_submitted",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/metal/ganesh_metal_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.ForeignSemaphores.a_foreign_semaphore_submits_nothing",
+      "pattern": "let\\s+\\(Some\\(wait\\),\\s+Some\\(signal\\)\\)\\s+=\\s+\\(imported_semaphore\\(wait_for_semaphore\\),\\s+imported_semaphore\\(signal_semaphore\\)\\)"
+    },
+    {
+      "id": "src.ferro_ui_linux_framebuffer.all_devices_or_none",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/input/ev_dev/ev_dev_backend.rs",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OpenedDevices.all_or_none",
+      "pattern": "if\\s+!self\\.state\\.handlers\\.borrow\\(\\)\\.is_empty\\(\\)\\s+\\{\\s+return\\s+Ok\\(\\(\\)\\);"
+    },
+    {
+      "id": "src.ferro_ui_browser.a_number_only_of_an_element",
+      "file": "src/Browser/FerroUI.Browser/js_object_control_handle.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.HostObjects.another_kind_stands_for_nothing",
+      "pattern": "None\\s+if\\s+handle\\.handle_descriptor\\(\\)\\s+==\\s+Some\\(ELEMENT_REFERENCE_DESCRIPTOR\\)\\s+=>\\s+dom_helper::object_of_host\\(handle\\.handle\\(\\)\\),\\s+None\\s+=>\\s+None,"
+    },
+    {
+      "id": "native.ferro_ui_native.the_first_frame_takes_the_handler",
+      "file": "native/FerroUI.Native/src/OSX/metal.mm",
+      "law": "FerroLean.Native.FerroUINative.FirstFrame.told_once",
+      "pattern": "auto\\s+handler\\s+=\\s+FirstFrameHandler\\.exchange\\(nullptr\\);"
+    },
+    {
+      "id": "src.ferro_ui_win32.a_texture_only_to_a_current_context",
+      "file": "src/Windows/FerroUI.Win32/open_gl/angle/angle_external_d3d11_texture2_d.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.TextureOfALostContext.a_lost_context_gets_nothing",
+      "pattern": "if\\s+let\\s+Ok\\(current\\)\\s+=\\s+IGlContext::try_ensure_current\\(\\&\\*self\\.context\\)\\s+\\{\\s+IGlContext::gl_interface\\(\\&\\*self\\.context\\)\\.delete_texture\\(self\\.texture_id\\.get\\(\\)\\);"
+    },
+    {
+      "id": "src.ferro_dock_model.both_kinds_of_handlers_by_their_numbers",
+      "file": "src/Dock/FerroDock.Model/collections/read_only_observable_collection.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.BothHandlers.in_the_order_they_were_added",
+      "pattern": "\\(Some\\(\\(typed,\\s+_\\)\\),\\s+Some\\(\\(untyped,\\s+_\\)\\)\\)\\s+=>\\s+typed\\s+<\\s+untyped,"
+    },
+    {
+      "id": "src.ferro_ui_dialogs.the_list_is_cleared_before_the_directory_is_read",
+      "file": "src/FerroUI.Dialogs/internal/managed_file_chooser_view_model.rs",
+      "law": "FerroLean.Src.FerroUIDialogs.UnreadableDirectory.what_is_shown_is_inside",
+      "pattern": "self\\.items\\.clear\\(\\);\\s+self\\.selected_items\\.clear\\(\\);\\s+let\\s+mut\\s+infos\\s+=\\s+match\\s+enumerate_file_system_infos\\(path\\)\\s+\\{"
+    },
+    {
+      "id": "src.ferro_ui_printing.the_root_of_a_page_has_its_styles_above_it",
+      "file": "src/FerroUI.Printing/page_root.rs",
+      "law": "FerroLean.Src.FerroUIBase.Surroundings.what_is_shared_is_what_a_walk_finds",
+      "pattern": "get_service::<dyn\\s+IGlobalStyles>\\(\\);\\s+this\\.styling_parent_changed\\(\\);"
+    },
+    {
+      "id": "src.ferro_ui_themes_fluent.a_color_of_a_palette_ends_the_answers",
+      "file": "src/FerroUI.Themes.Fluent/color_palette_resources.rs",
+      "law": "FerroLean.Bindings.DotNet.SharedAnswers.what_is_read_is_what_is_answered",
+      "pattern": "ferroui_base::controls::resource_answers_changed\\(\\);"
     }
   ]
 }

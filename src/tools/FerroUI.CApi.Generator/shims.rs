@@ -4341,14 +4341,7 @@ fn has_cfg(attrs: &[syn::Attribute]) -> bool {
         if !attr.path().is_ident("cfg") {
             return false;
         }
-        let Ok(list) = attr.meta.require_list() else {
-            return true;
-        };
-        let text = crate::code::plain_text(&list.tokens);
-        !matches!(
-            text.trim(),
-            "feature = \"app-builder\"" | "feature = \"controls\""
-        )
+        attr.meta.require_list().map_or(true, |list| !is_so_in_every_build(&crate::code::plain_text(&list.tokens)))
     })
 }
 
@@ -4752,15 +4745,19 @@ fn subscription_shim(c_name: String, owner_path: &str, owner: &str, name: &str, 
     }
 }
 
-/// Returns true when every `#[cfg(...)]` condition on an item is unconditionally enabled in
-/// `ferroui-capi` builds (specifically default-on decoupling features `app-builder` and `controls`).
+/// The features that every build of the C ABI has on in the crates it calls: what is behind one of them is there. `app-builder` and
+/// `controls` are defaults of the framework, `previewer` and `previewer-platform` those of the designer support.
+const FEATURES_OF_EVERY_BUILD: [&str; 4] = ["app-builder", "controls", "previewer", "previewer-platform"];
+
+/// Whether a condition of a `#[cfg(...)]` is so in every build of the C ABI.
+fn is_so_in_every_build(condition: &str) -> bool {
+    let feature = condition.trim().strip_prefix("feature = \"").and_then(|rest| rest.strip_suffix('"'));
+    feature.is_some_and(|feature| FEATURES_OF_EVERY_BUILD.contains(&feature))
+}
+
+/// Whether an item is there in every build of the C ABI.
 fn is_always_enabled_capi_cfg(cfg: &[String]) -> bool {
-    cfg.iter().all(|condition| {
-        matches!(
-            condition.trim(),
-            "feature = \"app-builder\"" | "feature = \"controls\""
-        )
-    })
+    cfg.iter().all(|condition| is_so_in_every_build(condition))
 }
 
 /// Backward-compatibility C ABI aliases for the 4 functions previously emitted on the duplicate

@@ -1,5 +1,6 @@
 import FerroLean.Src.Dock.FerroDockModel.Adapters
 import FerroLean.Src.Dock.FerroDockModel.AdaptersFiles
+import FerroLean.Src.Dock.FerroDockModel.BothHandlers
 import FerroLean.Src.Dock.FerroDockModel.Collections
 import FerroLean.Src.Dock.FerroDockModel.CollectionsFiles
 import FerroLean.Src.Dock.FerroDockModel.CommandBars

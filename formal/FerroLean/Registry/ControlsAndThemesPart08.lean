@@ -326,7 +326,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.inverted_in_its_range" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L98-L103" "An inverted component stays in its range, and to invert it twice is to leave it as it was.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.GivenMenuHandlers.the_first_one_stays" "controlsAndThemes" "src/FerroUI.Controls/language_binding/menus.rs" "L11-L14" "A menu gets the handler of an application once: the first stays.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.GivenMenuHandlers.detached_from_the_one_it_was_attached_to" "controlsAndThemes" "src/FerroUI.Controls/language_binding/menus.rs" "L11-L14" "The handler a menu is detached from is the one it was attached to.",
-  LawEntry.mk "FerroLean.Src.FerroUIControls.GivenMenuHandlers.given_in_a_tree_it_is_too_late" "controlsAndThemes" "src/FerroUI.Controls/language_binding/menus.rs" "L11-L14" "Counterexample: a menu that gets a handler while it is in a tree stays attached to the first."
+  LawEntry.mk "FerroLean.Src.FerroUIControls.GivenMenuHandlers.given_in_a_tree_it_is_too_late" "controlsAndThemes" "src/FerroUI.Controls/language_binding/menus.rs" "L11-L14" "Counterexample: a menu that gets a handler while it is in a tree stays attached to the first.",
+  LawEntry.mk "FerroLean.Src.FerroUIDialogs.UnreadableDirectory.what_is_shown_is_inside" "controlsAndThemes" "src/FerroUI.Dialogs/internal/managed_file_chooser_view_model.rs" "L583-L595" "What the file chooser shows is in the directory whose path it shows, also when that cannot be read.",
+  LawEntry.mk "FerroLean.Src.FerroUIDialogs.UnreadableDirectory.refused_for_a_failure_alone" "controlsAndThemes" "src/FerroUI.Dialogs/internal/managed_file_chooser_view_model.rs" "L583-L595" "Only a directory that cannot be read for another reason than a denied access is refused."
 ]
 
 end FerroLean.Registry.ControlsAndThemesPart08

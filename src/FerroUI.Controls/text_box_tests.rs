@@ -1675,7 +1675,7 @@ fn given_clipboards_take_the_place_of_those_of_the_platform() {
 #[test]
 fn a_language_binding_raises_the_errors_of_its_own_clipboards() {
     const OWN: i32 = 4711;
-    thread_local! {
+    ferroui_base::ferro_thread_local! {
         static RAISED: Cell<usize> = const { Cell::new(0) };
     }
     fn raises(error: &ClipboardError) -> bool {
