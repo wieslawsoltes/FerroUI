@@ -17,6 +17,7 @@ namespace Avalonia
         {
             var hooks = type.Assembly.IsDynamic ? OverriddenOf(type.BaseType!) : OverriddenMembers();
             FindProperties(type);
+            if (HearsInApplication) AvaloniaProperty.FindAll(type);
             if ((hooks & FerroHooks.Defaults) != 0 && StyleKey is { } key) FerroClasses.SetStyleKey(type, key);
             FerroClasses.SetHooks(type, hooks);
             return hooks;
@@ -72,7 +73,7 @@ namespace Avalonia
         }
 
         protected IPseudoClasses PseudoClasses => Classes;
-        internal override void ElementClassChanged(FerroRoom<byte> name, bool has) => _classes?.Adopt(string.Intern(System.Text.Encoding.UTF8.GetString(name)), has);
+        internal sealed override void ElementClassChanged(FerroRoom<byte> name, bool has) => _classes?.Adopt(string.Intern(System.Text.Encoding.UTF8.GetString(name)), has);
 
         IStyleHost? IStyleHost.StylingParent => GetStylingParentCore();
         internal virtual IStyleHost? GetStylingParentCore() => InheritanceParent as IStyleHost ?? Parent ?? (this as Visual)?.VisualParent as IStyleHost;

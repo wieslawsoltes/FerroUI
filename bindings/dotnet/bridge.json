@@ -2705,6 +2705,7 @@
     },
     "Control": {
       "Peer": "HasPeers && IsOfApplication(OnCreateAutomationPeer)",
+      "Places": "HearsInApplication && Documents.TextElement.ForegroundProperty != null",
       "Scroll": "this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType())"
     },
     "Panel": {

@@ -10,7 +10,7 @@ use crate::managed_gestures::ManagedRecognizer;
 use crate::managed_media::transitions_of;
 use crate::managed_object::ManagedObject;
 use crate::managed_panels::ManagedPanel;
-use crate::managed_range::ManagedRange;
+use crate::managed_range::{ManagedFlyout, ManagedRange};
 use crate::managed_top_level::ManagedTopLevel;
 use crate::managed_trees::ChildList;
 use crate::object_parts::{self, PartList, PartsOf};
@@ -222,6 +222,7 @@ class_parts! {
     }
     ferro_avalonia_class_flyout_base: FlyoutBase {
         connect: Some(|object| if let Some(flyout) = object.downcast_ref::<FlyoutBase>() { crate::managed_popups::connect_flyout(object, flyout); }),
+        stand_in: Some(TypeInfo::register_constructor::<ManagedFlyout>),
     }
     ferro_avalonia_class_geometry_group: GeometryGroup { parts: Some(object_parts::geometries_of_group) }
     ferro_avalonia_class_gesture_recognizer: GestureRecognizer {

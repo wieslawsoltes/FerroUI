@@ -569,6 +569,6 @@ pub(crate) mod tests {
                 assert!(was.is_none_or(|was| Rc::ptr_eq(was, one)), "step {step}");
             }
         }
-        assert_eq!(ferroui_capi::ferro_release(list), FERRO_OK);
+        assert_eq!(ferroui_capi_base::ferro_opaque_release(list), FERRO_OK);
     }
 }

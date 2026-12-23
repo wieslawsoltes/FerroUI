@@ -96,6 +96,9 @@ pub struct SelectionModelSelectionChangedEventArgsOf<T: PropertyValue> {
     /// What the lists that were not given are made of.
     deselected: ChangedSide<T>,
     selected: ChangedSide<T>,
+    /// Whether the items that left were given, which are not those of the source any more.
+    #[cfg(feature = "language-binding")]
+    has_gone: bool,
 }
 
 impl<T: PropertyValue> SelectionModelSelectionChangedEventArgsOf<T> {
@@ -109,6 +112,8 @@ impl<T: PropertyValue> SelectionModelSelectionChangedEventArgsOf<T> {
             list.map_or_else(OnceCell::new, OnceCell::from)
         }
         Self {
+            #[cfg(feature = "language-binding")]
+            has_gone: deselected_items.is_some(),
             untyped_deselected_items: OnceCell::new(),
             untyped_selected_items: OnceCell::new(),
             deselected_indexes: given(deselected_indices),
@@ -177,7 +182,8 @@ impl SelectionModelSelectionChangedEventArgsOf<BoxedValue> {
         fn ranges(side: &ChangedSide<BoxedValue>) -> &[IndexRange] {
             side.ranges.as_ref().map_or(&[], ChangedRanges::as_slice)
         }
-        let gone = self.deselected_items.get().map(|items| items.to_vec());
+        // A listener that asked for the list before made it of the source.
+        let gone = self.deselected_items.get().filter(|_| self.has_gone).map(|items| items.to_vec());
         tell(crate::language_binding::SelectionChange::Changed {
             joined: ranges(&self.selected),
             left: ranges(&self.deselected),

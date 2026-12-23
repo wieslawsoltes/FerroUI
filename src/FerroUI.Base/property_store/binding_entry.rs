@@ -59,6 +59,12 @@ impl BoundFrame {
     pub(super) fn publish(&self, entry: Rc<dyn IValueEntry>) {
         self.owner.values().on_binding_value_changed(&self.owner, &entry, self.frame.base().priority());
     }
+
+    /// [`publish`](Self::publish) for an entry nobody asked for a value yet: it takes part where the property has a value.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn publish_unasked(&self, property: &'static FerroProperty) {
+        self.owner.values().on_unasked_value_changed(&self.owner, property, self.frame.base().priority());
+    }
 }
 
 impl BindingEntryState {

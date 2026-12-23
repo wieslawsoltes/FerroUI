@@ -520,7 +520,10 @@ impl IWindowBaseImpl for HeadlessWindowImpl {
     fn show(&self, activate: bool, _is_dialog: bool) {
         if activate {
             self.z_order.set(next_global_z_order());
-            self.post_activated();
+            // A popup is on top and is never the active window, as on every platform with a screen.
+            if !self.is_popup {
+                self.post_activated();
+            }
         }
     }
 

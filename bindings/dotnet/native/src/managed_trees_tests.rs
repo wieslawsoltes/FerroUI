@@ -559,9 +559,10 @@ pub(crate) fn the_trees_in_place_are_those_of_the_elements() {
             // SAFETY: an element has a flag at the place.
             assert_eq!(unsafe { *at.cast::<bool>().add(AT.is_effectively_visible as usize) }, visual.is_effectively_visible());
         }
-        // What is above two elements, and how far: as the ways up say it.
+        // What is above two elements, and how far: as the ways up say it, which end at a window for .NET.
         let address = |visual: &Ref<Visual>| std::ptr::from_ref::<FerroObject>((**visual).upcast());
-        let way = |from: &Ref<Visual>| std::iter::successors(Some(from.clone()), |at| at.visual_parent()).map(|at| address(&at)).collect::<Vec<_>>();
+        let above = |at: &Ref<Visual>| at.visual_parent().filter(|_| !at.is::<TopLevel>());
+        let way = |from: &Ref<Visual>| std::iter::successors(Some(from.clone()), above).map(|at| address(&at)).collect::<Vec<_>>();
         let (left, right) = (way(one), way(other));
         // SAFETY: the addresses are those of objects.
         let (far, top, common) = unsafe {

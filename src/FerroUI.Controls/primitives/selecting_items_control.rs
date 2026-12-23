@@ -801,7 +801,7 @@ impl SelectingItemsControl {
         }
 
         let is_told = self.is_told();
-        let old_selection = current.as_ref().filter(|_| !is_told).map(|selection| selection.selected_items().to_vec());
+        let old_selection = current.as_ref().filter(|_| self.is_heard()).map(|selection| selection.selected_items().to_vec());
         self.deinitialize_selection_model(current.as_ref());
         *self.selection.borrow_mut() = Some(value.clone());
 
@@ -948,6 +948,12 @@ impl SelectingItemsControl {
     #[inline(always)]
     fn is_told(&self) -> bool {
         false
+    }
+
+    /// Whether the event of a changed selection is raised here: a binding raises one of its own for its listeners, and those
+    /// of FerroUI, as a page around its tabs, hear this one.
+    fn is_heard(&self) -> bool {
+        !self.is_told() || Self::selection_changed_event().listeners().get() != 0
     }
 
     /// Runs a change a binding makes, which tells it what is selected then or leaves that to it.
@@ -1295,6 +1301,9 @@ impl SelectingItemsControl {
         visit_indexes(false, &mut |index| mark(index, false));
 
         if self.is_told() {
+            if self.is_heard() {
+                self.raise_selection_changed(|| e.deselected_items().to_vec(), || e.selected_items().to_vec());
+            }
             return;
         }
 
@@ -1690,7 +1699,7 @@ impl SelectingItemsControl {
 
         // During initialization `selected_index` is the pending index, which the model does not
         // hold yet: it is applied, and its change raised, when the update ends.
-        if model.selected_index() != -1 && !self.is_told() {
+        if model.selected_index() != -1 && self.is_heard() {
             self.raise_event(&SelectionChangedEventArgs::new(
                 Some(Self::selection_changed_event()),
                 Vec::new(),

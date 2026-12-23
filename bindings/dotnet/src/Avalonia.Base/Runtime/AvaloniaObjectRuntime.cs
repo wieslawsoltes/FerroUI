@@ -141,7 +141,7 @@ namespace Avalonia
         {
             if (HearsAll) return;
             Hear(ulong.MaxValue, uint.MaxValue);
-            foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(GetType())) _ = property.IsThere;
+            AvaloniaProperty.FindAll(GetType());
             RequestHooks(FerroHooks.Bounds | FerroHooks.Places);
         }
 
@@ -240,6 +240,9 @@ namespace Avalonia
         /// <summary>The value in a slot of this object.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal T Here<T>(StyledProperty<T> property, int slot) => FerroSlots.At(_address, slot) is var at && !StyledProperty<T>.HasObjects ? Unsafe.ReadUnaligned<T>(at) : Object(property, *(FerroObjectForm**)at);
+
+        /// <summary>Whether this object has an object as the value of a property of .NET here, not only FerroUI in the one beside it.</summary>
+        internal bool Has<T>(StyledProperty<T> property, object? value) where T : class? => FerroSlots.SlotOf(_address, property.Slot.Id) is >= 0 and var at && ReferenceEquals(Here(property, at), value);
 
         internal T Object<T>(StyledProperty<T> property, FerroObjectForm* form)
         {
@@ -386,7 +389,11 @@ namespace Avalonia
         internal void Shown<T>(StyledProperty<T> property, BindingPriority priority, int flags, ulong* values)
         {
             if ((flags & (4 | 256)) == 0 && property.NeedsSync) SyncPropertyToFerro(property, default(T)!, FromTold(property, values + 4));
-            if (IsHeard(property)) RaisePropertyChanged(new ShownChange<T>(this, property, priority, flags, values), new PropertyChangedEventArgs(property.Name));
+            if (!IsHeard(property)) return;
+            var change = new ShownChange<T>(this, property, priority, flags, values);
+            // What FerroUI showed and an object of .NET may be equal for .NET, as an item and the data context of its container: that is no change.
+            if ((flags & (128 | 256)) is 128 or 256 && values[(flags & 128) != 0 ? 4 : 0] != 0 && EqualityComparer<T>.Default.Equals(change.OldValue.Value, change.NewValue.Value)) return;
+            RaisePropertyChanged(change, new PropertyChangedEventArgs(property.Name));
         }
 
         /// <summary>The element that is the value of a property is another one: FerroUI has it in its trees, and here somebody has its object.</summary>

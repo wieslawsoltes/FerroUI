@@ -105,7 +105,7 @@ namespace Avalonia.Controls
             return FerroElementBridge.Write(TextSearch.GetEffectiveText(item is HeaderedItemsControl { Header: { } header } headered && TextSearch.GetText(headered) is null ? header : item, evaluator), text);
         }
 
-        internal override ulong ElementCreateContainer(int index)
+        internal sealed override ulong ElementCreateContainer(int index)
         {
             var item = ItemAt(index);
             NeedsContainerOverride(item, index, out var key);
@@ -115,7 +115,7 @@ namespace Avalonia.Controls
             return container.FerroHandle;
         }
 
-        internal override unsafe int ElementPrepareContainer(nint place, int index, ref FerroObjectForm kept, FerroRoom<byte> text)
+        internal sealed override unsafe int ElementPrepareContainer(nint place, int index, ref FerroObjectForm kept, FerroRoom<byte> text)
         {
             if (At(place) is not Control container) return -3;
             PreparingContainer?.Invoke(this, new(container, index));
@@ -127,14 +127,14 @@ namespace Avalonia.Controls
                 return -3;
             }
             if (item is null) return -2;
-            if (!IsSame(container.DataContext, item)) kept = container.KeepValue(item);
+            if (!container.Has(DataContextProperty, item)) kept = container.KeepValue(item);
             return item is string said ? FerroElementBridge.Write(said, text) : -1;
         }
 
         /// <summary>FerroUI gives the container what it shows, as the class of the control does.</summary>
         protected internal virtual void PrepareContainerForItemOverride(Control container, object? item, int index)
         {
-            var form = ReferenceEquals(item, container) || ReferenceEquals(item, container.DataContext) ? default : KeepValue(item);
+            var form = ReferenceEquals(item, container) || container.Has(DataContextProperty, item) ? default : KeepValue(item);
             FerroCalls.PrepareContainer(NativeAddress, container.NativeAddress, form, (item as StyledElement)?.NativeAddress ?? 0, item as string, index);
             // An item of an application may have a header without being an element.
             if (item is IHeadered headered and not AvaloniaObject && container is Primitives.HeaderedContentControl known && !known.IsSet(Primitives.HeaderedContentControl.HeaderProperty))
@@ -145,7 +145,7 @@ namespace Avalonia.Controls
 
         protected internal virtual void ClearContainerForItemOverride(Control container) => FerroCalls.ClearContainer(NativeAddress, container.NativeAddress);
 
-        internal override void ElementClearContainer(nint place, bool isReused)
+        internal sealed override void ElementClearContainer(nint place, bool isReused)
         {
             if (At(place) is not Control container) return;
             ClearContainerForItemOverride(container);
@@ -284,7 +284,7 @@ namespace Avalonia.Controls.Primitives
         }
 
         /// <summary>The template is applied.</summary>
-        internal override void ElementTemplateApplied()
+        internal sealed override void ElementTemplateApplied()
         {
             var args = new TemplateAppliedEventArgs(_templateScope ?? (Template is null or Templates.FerroTemplate ? new PartScope(name => FerroImports.Part(FerroHandle, name)) : new NameScope()));
             OnApplyTemplate(args);

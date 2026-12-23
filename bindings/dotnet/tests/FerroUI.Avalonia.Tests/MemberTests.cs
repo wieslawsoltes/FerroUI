@@ -222,6 +222,11 @@ internal static partial class Program
         (number.FormatString, number.IsReadOnly, number.Maximum, number.NumberFormat) = ("F2", true, 10, new System.Globalization.NumberFormatInfo { NumberDecimalSeparator = "," });
         told = Told();
         Assert(told == "format >F2, readonly False>True, maximum 10, numbers ,", $"a number was told {told}");
+        // It writes its text once it is initialized, which it is in a tree.
+        Assert(string.IsNullOrEmpty(number.Text), $"the text of a number outside a tree is {number.Text}");
+        number.BeginInit();
+        _ = new Window { Content = number };
+        number.EndInit();
         Assert(number.Text == "3,00", $"the text of a number is {number.Text}");
     }
 

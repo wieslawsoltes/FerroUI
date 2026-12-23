@@ -123,16 +123,6 @@ impl BoxedBindingEntry {
         unused
     }
 
-    /// Whether the entry listens to a source, which it does not where a stronger value hides its own. One without a source is given its values in any case, and
-    /// the store has each at once: what a property has below an animation does not go by who asked for it before.
-    #[inline(always)]
-    fn has_source(&self) -> bool {
-        #[cfg(feature = "language-binding")]
-        return self.source.is_some();
-        #[cfg(not(feature = "language-binding"))]
-        true
-    }
-
     /// Takes the entry and its value away: there are no more.
     #[cfg(feature = "language-binding")]
     pub(crate) fn end(&self) {
@@ -167,8 +157,14 @@ impl BoxedBindingEntry {
                 // `replace` releases the borrow before the previous value is
                 // dropped: dropping a value may run code that reads the property.
                 unused(self.value.replace(value.into_option()));
-                if self.state.publishes() || !self.has_source() {
+                if self.state.publishes() {
                     bound.publish(self.clone());
+                } else {
+                    // One without a source is given its values also while nobody asked for the first of them.
+                    #[cfg(feature = "language-binding")]
+                    if self.source.is_none() {
+                        bound.publish_unasked(self.property);
+                    }
                 }
             } else {
                 unused(value.into_option());

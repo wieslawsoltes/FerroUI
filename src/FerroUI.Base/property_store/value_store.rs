@@ -2134,6 +2134,15 @@ impl ValueStore {
         }
     }
 
+    /// A frame has another value of a property that nobody asked it for. What is below an animation is current all the same. Where the property has no value the
+    /// frame is asked when it is on.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn on_unasked_value_changed(&self, owner: &FerroObject, property: &'static FerroProperty, priority: BindingPriority) {
+        if let Some(existing) = self.get_rare_effective_value(property).filter(|existing| priority <= existing.base_priority()) {
+            self.reevaluate_effective_value(owner, property, Some(existing), None, false);
+        }
+    }
+
     /// A value that a source gives, where the property has none. Nobody asks whether the frame is on: a source that
     /// began while it was goes on until another value takes its place, and looks decide from then on.
     fn add_value_of_source(

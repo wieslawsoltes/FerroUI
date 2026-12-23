@@ -21,6 +21,7 @@ neither is written by hand. A receiver catches what the object throws: nothing u
 """
 
 import argparse
+import collections
 import fnmatch
 import functools
 import json
@@ -529,7 +530,7 @@ def called_line(call: "Call", entry: str) -> str:
     if answer == "bool":
         return f"{before}return {said}{' == true' if member.endswith('?') else ''} ? 1 : 0;"
     if answer == "text":
-        room = next(camel(name) for name, kind in call.told if kind[2] == "FerroRoom<byte>")
+        room = next(camel(name) for name, kind in call.told if kind[0] == "*mut u8")
         return f"{before}return FerroElementBridge.Write({said}, {room});"
     return f"{before}return {f'({said} as {answer})' if answer else said}{'?.FerroHandle ?? 0' if call.returns == 'handle' else ''};"
 
@@ -3271,6 +3272,17 @@ def csharp_peers() -> str:
     return "\n".join([*out, "    }", "}", ""])
 
 
+CALLED = re.compile(r"\binternal (?:sealed )?override ((?:unsafe )?[\w.<>?]+ )(Element[A-Z]\w*)\(")
+
+
+def sealed(files: list[tuple[Path, str]]) -> list[tuple[Path, str]]:
+    """The files with every member FerroUI calls sealed that one class alone overrides: the class a mock makes at run time would override it too, and answer for the control."""
+    given = {path for path, _ in files}
+    written = [path.read_text(encoding="utf-8") for path in CSHARP_SOURCES.glob("*/Runtime/*.cs") if path not in given]
+    found = collections.Counter(name for text in [*(text for _, text in files), *written] for _, name in CALLED.findall(text))
+    return [(path, CALLED.sub(lambda known: f"internal sealed override {known[1]}{known[2]}(" if found[known[2]] == 1 else known[0], text) if path.suffix == ".cs" else text) for path, text in files]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="write nothing; exit 1 if a file is stale")
@@ -3294,7 +3306,7 @@ def main() -> int:
 
     # The functions of this one are read below.
     stale += settled(RUST_OPTIONS, rust_options(table))
-    for path, text in ((RUST, rust(table, calls)), (CSHARP, csharp(table, calls)),
+    for path, text in sealed([(RUST, rust(table, calls)), (CSHARP, csharp(table, calls)),
                        (CSHARP_SHARED, csharp_shared(table)), (CSHARP_SHARED_CODE, dotnet_shared_code.csharp(sys.modules[__name__], SHARED_CODE.read_text(encoding="utf-8"), {entry["in"] for entry in table["places"]})),
                        (CSHARP_BACKENDS, csharp_backends(table)),
                        (RUST_EVENTS, rust_events(table)), (CSHARP_EVENTS, csharp_events(table)),
@@ -3313,7 +3325,7 @@ def main() -> int:
                        *((CSHARP_SOURCES / package / "Runtime/Options.g.cs", csharp_options(table, package)) for package in table["options"]),
                        *((CSHARP_SOURCES / package / "Runtime/ResourceMembers.g.cs", csharp_resources(table, package)) for package in table["resources"]),
                        *((CSHARP_SOURCES / package / "Runtime/Receivers.g.cs", csharp_receivers(receivers, PACKAGE_USINGS)) for package, receivers in table["package_receivers"].items()),
-                       *((CSHARP_SOURCES / path, csharp_themes(themes, kinds)) for path, themes in table["themes"].items())):
+                       *((CSHARP_SOURCES / path, csharp_themes(themes, kinds)) for path, themes in table["themes"].items())]):
         stale += settled(path, text)
     return 1 if check and stale else 0
 

@@ -73,6 +73,15 @@ namespace Avalonia
             }
         }
 
+        private static readonly ConcurrentDictionary<Type, object> s_heard = new();
+        /// <summary>Has FerroUI know all properties of a class whose objects hear each of them, as it tells only those it knows. Once for each class.</summary>
+        internal static void FindAll(Type type)
+        {
+            if (!s_heard.TryAdd(type, type)) return;
+            foreach (var property in (AvaloniaProperty[])[.. AvaloniaPropertyRegistry.Instance.GetRegistered(type), .. AvaloniaPropertyRegistry.Instance.GetRegisteredAttached(type)])
+                _ = property.IsDirect ? property.IsThere : property.Slot.Address != null;
+        }
+
         /// <summary>Has FerroUI give the property its place, in one call: false for a direct one FerroUI has no values for.</summary>
         private bool FindPlace()
         {
@@ -419,8 +428,8 @@ namespace Avalonia
                 return;
             }
             var (old, value) = ((flags & 2) != 0 ? target.FromTold(this, (void*)values) : GetDefaultValue(target), target.FromTold(this, (void*)(values + 32)));
-            // It may be no other value, which the object has from a stronger giver now.
-            if ((flags & 8) != 0 && NeedsSync && EqualityComparer<TValue>.Default.Equals(old, value)) target.SyncPropertyToFerro(this, old, value);
+            // It may be no other value, which the object has from a stronger giver now. None twice is nothing for FerroUI, which may show a value of its own there.
+            if ((flags & 8) != 0 && NeedsSync && !(HasObjects && ((FerroObjectForm*)(values + 32))->Number == 0) && EqualityComparer<TValue>.Default.Equals(old, value)) target.SyncPropertyToFerro(this, old, value);
             else target.ValueChanged(this, old, value, priority, (flags & 1) != 0, (flags & 4) != 0 || HasObjects && NeedsSync && target.IsInFerro((void*)(values + 32)));
         }
 

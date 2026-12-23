@@ -518,7 +518,9 @@ impl BindingBase for ItemBinding {
             if let Some((target, content)) = weak.upgrade().zip(content) {
                 target.set_value(content, item.clone());
             }
-            item.native().or_else(|| (item.form().number != 0).then(|| Rc::new(item) as BoxedValue))
+            // As the store takes the value of an expression: one of the type of the property.
+            let item = item.native().or_else(|| (item.form().number != 0).then(|| Rc::new(item) as BoxedValue));
+            Some(Rc::new(item) as BoxedValue)
         });
         UntypedObservableBindingExpression::new(items, BindingPriority::LocalValue)
     }

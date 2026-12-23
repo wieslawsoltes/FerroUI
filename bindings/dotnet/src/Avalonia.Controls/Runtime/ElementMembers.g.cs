@@ -40,6 +40,7 @@ namespace Avalonia.Controls
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
             | (HasPeers && IsOfApplication(OnCreateAutomationPeer) ? FerroHooks.Peer : 0)
+            | (HearsInApplication && Documents.TextElement.ForegroundProperty != null ? FerroHooks.Places : 0)
             | (this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType()) ? FerroHooks.Scroll : 0)
             | (IsOfApplication((System.Func<global::Avalonia.Controls.Control?>)GetTemplateFocusTarget) ? FerroHooks.Members : 0)
             | OverriddenLoad();
@@ -286,7 +287,7 @@ namespace Avalonia.Controls
 {
     public partial class Control
     {
-        internal override ulong ElementCreatePeer() { return (MakeAutomationPeer() as Avalonia.Automation.Peers.AutomationPeer)?.FerroHandle ?? 0; }
+        internal sealed override ulong ElementCreatePeer() { return (MakeAutomationPeer() as Avalonia.Automation.Peers.AutomationPeer)?.FerroHandle ?? 0; }
     }
 }
 
@@ -301,8 +302,8 @@ namespace Avalonia.Controls
             {
                 case (int)FerroSearch.TextFilter: { return TextFilter?.Invoke(System.Text.Encoding.UTF8.GetString(search), System.Text.Encoding.UTF8.GetString(text)) == true ? 1 : 0; }
                 case (int)FerroSearch.ItemFilter: { return ItemFilter?.Invoke(System.Text.Encoding.UTF8.GetString(search), ItemAt(numbers[0])) == true ? 1 : 0; }
-                case (int)FerroSearch.TextSelector: { return FerroElementBridge.Write(TextSelector?.Invoke(System.Text.Encoding.UTF8.GetString(search), System.Text.Encoding.UTF8.GetString(text)), search); }
-                case (int)FerroSearch.ItemSelector: { return FerroElementBridge.Write(ItemSelector?.Invoke(System.Text.Encoding.UTF8.GetString(search), ItemAt(numbers[0])), search); }
+                case (int)FerroSearch.TextSelector: { return FerroElementBridge.Write(TextSelector?.Invoke(System.Text.Encoding.UTF8.GetString(search), System.Text.Encoding.UTF8.GetString(text)), reply); }
+                case (int)FerroSearch.ItemSelector: { return FerroElementBridge.Write(ItemSelector?.Invoke(System.Text.Encoding.UTF8.GetString(search), ItemAt(numbers[0])), reply); }
                 case (int)FerroSearch.AsyncPopulator: { return TryPopulateAsync(System.Text.Encoding.UTF8.GetString(search)) ? 1 : 0; }
                 case (int)FerroSearch.Cancel: { _populationCancellationTokenSource?.Cancel(); return 0; }
                 case (int)FerroSearch.Populating: { var args = new PopulatingEventArgs(System.Text.Encoding.UTF8.GetString(search)); OnPopulating(args); return args.Cancel ? 1 : 0; }
@@ -339,10 +340,10 @@ namespace Avalonia.Controls
 {
     public partial class ItemsControl
     {
-        internal override void ElementContainerPrepared(nint container, int index) { if (At(container) is not Control containerThere) return; ItemContainerPrepared(containerThere, ItemAt(index), index); }
-        internal override void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) { if (At(container) is not Control containerThere) return; ItemContainerIndexChanged(containerThere, oldIndex, newIndex); }
-        internal override bool ElementNeedsContainer(int index, out long recycleKey) { var answer = NeedsContainerOverride(ItemAt(index), index, out var recycleKeyThere); recycleKey = FerroElementBridge.TemplateId(recycleKeyThere); return answer; }
-        internal override ulong ElementItemControl(int index) { return (ItemAt(index) as Control)?.FerroHandle ?? 0; }
+        internal sealed override void ElementContainerPrepared(nint container, int index) { if (At(container) is not Control containerThere) return; ItemContainerPrepared(containerThere, ItemAt(index), index); }
+        internal sealed override void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) { if (At(container) is not Control containerThere) return; ItemContainerIndexChanged(containerThere, oldIndex, newIndex); }
+        internal sealed override bool ElementNeedsContainer(int index, out long recycleKey) { var answer = NeedsContainerOverride(ItemAt(index), index, out var recycleKeyThere); recycleKey = FerroElementBridge.TemplateId(recycleKeyThere); return answer; }
+        internal sealed override ulong ElementItemControl(int index) { return (ItemAt(index) as Control)?.FerroHandle ?? 0; }
     }
 }
 
@@ -350,7 +351,7 @@ namespace Avalonia.Controls
 {
     public partial class ScrollViewer
     {
-        internal override void ElementScrollChanged(double x, double y, double width, double height, double viewportWidth, double viewportHeight) { OnScrollChanged(new ScrollChangedEventArgs(new Vector(width, height), new Vector(x, y), new Vector(viewportWidth, viewportHeight))); }
+        internal sealed override void ElementScrollChanged(double x, double y, double width, double height, double viewportWidth, double viewportHeight) { OnScrollChanged(new ScrollChangedEventArgs(new Vector(width, height), new Vector(x, y), new Vector(viewportWidth, viewportHeight))); }
     }
 }
 
@@ -407,7 +408,7 @@ namespace Avalonia.Controls
 {
     public partial class Window
     {
-        internal override bool ElementClosing(int reason, bool isProgrammatic) { var args = new WindowClosingEventArgs((WindowCloseReason)reason, isProgrammatic); OnClosing(args); return args.Cancel; }
+        internal sealed override bool ElementClosing(int reason, bool isProgrammatic) { var args = new WindowClosingEventArgs((WindowCloseReason)reason, isProgrammatic); OnClosing(args); return args.Cancel; }
     }
 }
 
@@ -463,7 +464,7 @@ namespace Avalonia.Controls
 {
     public partial class VirtualizingPanel
     {
-        internal override void ElementPanelHosted(nint before) { OnItemsControlChanged(At(before) as ItemsControl); }
+        internal sealed override void ElementPanelHosted(nint before) { OnItemsControlChanged(At(before) as ItemsControl); }
     }
 }
 
@@ -486,7 +487,7 @@ namespace Avalonia.Controls
 {
     public partial class VirtualizingPanel
     {
-        internal override long ElementPanel(int member, FerroRoom<double> values, Visual? target)
+        internal sealed override long ElementPanel(int member, FerroRoom<double> values, Visual? target)
         {
             if (this is not VirtualizingPanel asked) return 0;
             switch (member)
@@ -507,7 +508,7 @@ namespace Avalonia.Controls
 {
     public partial class Control
     {
-        internal override long ElementScroll(int member, FerroRoom<double> values, Visual? target)
+        internal sealed override long ElementScroll(int member, FerroRoom<double> values, Visual? target)
         {
             if (this is not Avalonia.Controls.Primitives.ILogicalScrollable asked) return 0;
             switch (member)

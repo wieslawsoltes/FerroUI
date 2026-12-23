@@ -1480,6 +1480,11 @@ impl TopLevel {
             if let Some(tl) = current.clone().cast::<TopLevel>() {
                 return Some(tl);
             }
+            // The root of a tree of an application that is no top-level: the window it is drawn in is not that of the application.
+            #[cfg(feature = "language-binding")]
+            if current.is_logical_root() {
+                return None;
+            }
             visual = current.visual_parent();
         }
 

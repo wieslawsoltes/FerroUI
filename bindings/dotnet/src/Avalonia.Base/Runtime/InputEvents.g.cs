@@ -238,13 +238,13 @@ namespace Avalonia
             }
         }
 
-        internal override void ElementRender(long context)
+        internal sealed override void ElementRender(long context)
         {
             using var made = new FerroDrawingContext(context);
             Render(made);
         }
 
-        internal override void ElementBoundsChanged(in FerroRect before, in FerroRect after)
+        internal sealed override void ElementBoundsChanged(in FerroRect before, in FerroRect after)
         {
             RaisePropertyChanged(BoundsProperty, Unsafe.BitCast<FerroRect, Rect>(before), Unsafe.BitCast<FerroRect, Rect>(after));
         }
@@ -291,7 +291,7 @@ namespace Avalonia.Layout
             }
         }
 
-        internal override void ElementLayoutUpdated() => _extra?.LayoutUpdated?.Invoke(this, System.EventArgs.Empty);
+        internal sealed override void ElementLayoutUpdated() => _extra?.LayoutUpdated?.Invoke(this, System.EventArgs.Empty);
 
         protected virtual Size MeasureOverride(Size availableSize)
         {
@@ -305,24 +305,24 @@ namespace Avalonia.Layout
             return new Size(answer.X, answer.Y);
         }
 
-        internal override void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight)
+        internal sealed override void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight)
         {
             var answer = MeasureOverride(new Size(width, height));
             (measuredWidth, measuredHeight) = answer;
         }
 
-        internal override void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight)
+        internal sealed override void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight)
         {
             var answer = ArrangeOverride(new Size(width, height));
             (arrangedWidth, arrangedHeight) = answer;
         }
 
-        internal override void ElementMeasureInvalidated()
+        internal sealed override void ElementMeasureInvalidated()
         {
             OnMeasureInvalidated();
         }
 
-        internal override void ElementEffectiveViewportChanged(in FerroRect viewport)
+        internal sealed override void ElementEffectiveViewportChanged(in FerroRect viewport)
         {
             _extra?.EffectiveViewportChanged?.Invoke(this, new EffectiveViewportChangedEventArgs(Unsafe.BitCast<FerroRect, Rect>(viewport)));
         }

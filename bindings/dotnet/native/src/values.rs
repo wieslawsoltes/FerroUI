@@ -105,6 +105,11 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     return object.set_value(property, Some(cached_solid_brush(own.value as u32)));
                 }
             }
+            (2, Some(property)) if own.value == 0 => {
+                if let Some(property) = property.as_styled::<Option<Rc<dyn IBrush>>>() {
+                    return object.set_value(property, None);
+                }
+            }
             (3, Some(property)) => {
                 if let Some(property) = property.as_styled::<Option<String>>() {
                     return object.set_value(property, Some(text_of(units())));

@@ -10,7 +10,7 @@ use crate::managed_released::ferro_avalonia_release_later;
 use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, JpegBitmapEncoderOptions, PngBitmapEncoderOptions, RenderTargetBitmap, WriteableBitmap};
 use ferroui_base::media::IImage;
 use ferroui_base::platform::{self, AlphaFormat, ILockedFramebuffer, PixelFormat};
-use ferroui_base::{PixelRect, PixelSize, Rect, Vector, Visual};
+use ferroui_base::{refusal, PixelRect, PixelSize, Rect, Vector, Visual};
 use ferroui_capi::images::{invalidate_bitmap, issue_bitmap};
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{ferro_is_ui_thread, ferro_post, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_TYPE_MISMATCH};
@@ -105,8 +105,12 @@ unsafe fn made(out: *mut FerroHandle, make: impl FnOnce() -> Outcome<(Pixels, bo
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
         with_renderer();
+        let before = refusal::count();
         let (pixels, is_transcoded) = make()?;
-        out.set(ManagedBitmap::issue(pixels, is_transcoded));
+        // What was refused leaves no bitmap, which nobody would release: the call says why.
+        if !refusal::since(before) {
+            out.set(ManagedBitmap::issue(pixels, is_transcoded));
+        }
         Ok(())
     })
 }

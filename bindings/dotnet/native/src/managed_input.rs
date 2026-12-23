@@ -18,7 +18,7 @@ use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::text_input::{TextInputMethodClientRequeryRequestedEventArgs, TextInputMethodClientRequestedEventArgs};
 use ferroui_base::input::{
     AccessKeyEventArgs, ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
-    InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KnownPlatformKeyInfoFormats, MouseButton, NavigationMethod, PhysicalKey, PlatformKeyInfo,
+    InputElement, InputMethod, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KnownPlatformKeyInfoFormats, MouseButton, NavigationMethod, PhysicalKey, PlatformKeyInfo,
     PinchEndedEventArgs, PinchEventArgs, Pointer, PointerCaptureLostEventArgs, PointerDeltaEventArgs, PointerEventArgs, PointerPoint, PointerPressedEventArgs,
     PointerReleasedEventArgs, PointerType, PointerWheelEventArgs, PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs,
     ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs, SwipeGestureEndedEventArgs, SwipeGestureEventArgs, TappedEventArgs,
@@ -734,7 +734,9 @@ fn plain_number(owner: &str, name: &str) -> Option<i32> {
     if RAISED_IN_NET.contains(&(owner, name)) {
         return None;
     }
-    crate::class_parts::event(owner, name).or_else(|| ferroui_capi::routed_event_of(owner, name)).map(number_of_plain)
+    // `InputMethod` is no class of objects: nobody else registers its event.
+    let of_input_method = || matches!((owner, name), ("InputMethod", "TextInputMethodClientRequeryRequested")).then(|| InputMethod::text_input_method_client_requery_requested_event().as_routed_event());
+    crate::class_parts::event(owner, name).or_else(of_input_method).or_else(|| ferroui_capi::routed_event_of(owner, name)).map(number_of_plain)
 }
 
 /// The event `name` of the class `owner`. Where FerroUI has no such event, or without an owner, it is one made for .NET, with the `strategies` it has there: FerroUI
