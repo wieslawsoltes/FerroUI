@@ -85,6 +85,8 @@ impl ServerCompositorAnimations {
 
         loop {
             let Some(animation) = self.dirty_animated_object_queue.borrow_mut().pop_front() else { break };
+            // It may be queued again by its own evaluation.
+            animation.is_queued.set(false);
             animation.evaluate_animations();
         }
     }
@@ -118,9 +120,8 @@ impl ServerCompositorAnimations {
     }
 
     pub fn add_dirty_animated_object(&self, obj: Rc<ServerObjectAnimations>) {
-        let mut queue = self.dirty_animated_object_queue.borrow_mut();
-        if !queue.iter().any(|o| Rc::ptr_eq(o, &obj)) {
-            queue.push_back(obj);
+        if !obj.is_queued.replace(true) {
+            self.dirty_animated_object_queue.borrow_mut().push_back(obj);
         }
     }
 }

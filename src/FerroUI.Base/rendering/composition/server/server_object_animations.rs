@@ -1,6 +1,7 @@
 use super::{CompositionProperty, IAnimatedServerObject, ServerCompositor, ServerObjectId};
 use crate::rendering::composition::animations::IAnimationInstance;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -47,11 +48,19 @@ pub struct ServerObjectAnimations {
     compositor: Weak<ServerCompositor>,
     subscriptions: RefCell<Vec<(i32, Rc<ServerObjectSubscriptionStore>)>>,
     animations: RefCell<Vec<Rc<ServerObjectAnimationInstance>>>,
+    /// The object waits among the dirty ones of the compositor ([`ServerCompositorAnimations`](super::ServerCompositorAnimations)).
+    pub(super) is_queued: Cell<bool>,
 }
 
 impl ServerObjectAnimations {
     pub fn new(owner: Weak<dyn IAnimatedServerObject>, compositor: Weak<ServerCompositor>) -> Self {
-        Self { owner, compositor, subscriptions: RefCell::new(Vec::new()), animations: RefCell::new(Vec::new()) }
+        Self {
+            owner,
+            compositor,
+            subscriptions: RefCell::new(Vec::new()),
+            animations: RefCell::new(Vec::new()),
+            is_queued: Cell::new(false),
+        }
     }
 
     fn owner_is_active(&self) -> bool {
@@ -316,7 +325,8 @@ impl ServerObjectAnimations {
     }
 
     pub fn evaluate_animations(&self) {
-        let animations = self.animations.borrow().clone();
+        // In every tick: an object has one or two animations, which take no block of their own.
+        let animations: SmallVec<[_; 2]> = self.animations.borrow().iter().cloned().collect();
         for animation in animations {
             // Not `is_dirty`: an expression reading the property clears it without writing the
             // value, and the visual would draw its previous value for a frame.

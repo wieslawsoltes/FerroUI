@@ -246,6 +246,38 @@ fn an_animation_that_goes_away_while_it_is_paused_leaves_the_ticks_to_the_others
     assert!(!fixture.needs_tick());
 }
 
+#[test]
+fn what_an_animation_moves_is_moved_in_the_same_tick() {
+    let fixture = Fixture::new();
+    // The one that reads the others is first in the queue, and is queued again by each of them.
+    let (sum, twice, moved) = (fixture.set_with("A", 0.0), fixture.set_with("A", 0.0), fixture.set_with("A", 0.0));
+    let adds = fixture.compositor.create_expression_animation_with("moved.A + twice.A");
+    adds.set_reference_parameter("moved", moved.clone());
+    adds.set_reference_parameter("twice", twice.clone());
+    sum.start_animation("A", &*adds);
+    let doubles = fixture.compositor.create_expression_animation_with("moved.A * 2");
+    doubles.set_reference_parameter("moved", moved.clone());
+    twice.start_animation("A", &*doubles);
+    let many: Vec<_> = (0..200).map(|_| fixture.set_with("A", 0.0)).collect();
+    many.iter().for_each(|set| set.start_animation("A", &*fixture.animation(1)));
+    moved.start_animation("A", &*fixture.animation(2));
+    fixture.frame();
+    for _ in 0..150 {
+        let value = fixture.scalar(&moved, "A");
+        assert_near(fixture.scalar(&twice, "A"), value * 2.0, 1e-5);
+        assert_near(fixture.scalar(&sum, "A"), value * 3.0, 1e-5);
+        many.iter().for_each(|set| assert_near(fixture.scalar(set, "A"), (value * 2.0).min(1.0), 0.0001));
+        fixture.tick();
+    }
+    assert_eq!(fixture.scalar(&sum, "A"), 3.0);
+    assert!(!fixture.needs_tick(), "all have ended, and what follows them needs no ticks");
+
+    // Values that are set go the same way.
+    moved.insert_scalar("A", 0.5);
+    fixture.frame();
+    assert_eq!((fixture.scalar(&twice, "A"), fixture.scalar(&sum, "A")), (1.0, 1.5));
+}
+
 /// An item of the clock that writes its number down, and does something once.
 struct Item {
     number: u32,
