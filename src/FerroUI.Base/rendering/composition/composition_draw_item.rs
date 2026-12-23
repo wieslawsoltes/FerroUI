@@ -470,6 +470,8 @@ impl DrawItemList {
                 blocks
             })
         });
+        // Whatever changes the length of the list tells the blocks (`invalidate_hit_bounds_from`).
+        debug_assert!(blocks.as_ref().is_none_or(|blocks| blocks.are_of(items.len())));
         let bounds_of = |index: usize| items[index].hit_bounds(&items);
         let mut found = None;
         while pass.end > start {

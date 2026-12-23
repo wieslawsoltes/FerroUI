@@ -68,6 +68,11 @@ impl ItemBlocks {
         self.levels.truncate(level);
     }
 
+    /// Whether the blocks are those of a list of `count` items.
+    pub(super) fn are_of(&self, count: usize) -> bool {
+        self.levels.first().is_some_and(|blocks| blocks.len() == count.div_ceil(BLOCK))
+    }
+
     /// The item at `index` draws something else, or elsewhere.
     pub(super) fn forget(&mut self, mut index: usize) {
         for blocks in &mut self.levels {
