@@ -812,7 +812,8 @@ crate::ferro_thread_local! {
 
 fn note(who: &'static str, element: &Layoutable, property: &'static FerroProperty) {
     let object: &FerroObject = element.upcast();
-    let value = format!("{:?}", object.get_value_untyped(property));
+    let value = object.get_value_untyped(property);
+    let value = value.downcast_ref::<f64>().map(|value| format!("{value:?}")).or_else(|| value.downcast_ref::<bool>().map(bool::to_string)).unwrap();
     LAYERS_TOLD.with(|told| told.borrow_mut().push((who, property.name(), value, element.is_measure_valid())));
 }
 
