@@ -179,8 +179,8 @@ namespace Avalonia.Controls
         /// <summary>The platform of the window, none once it closed.</summary>
         public Avalonia.Platform.ITopLevelImpl? PlatformImpl { get; private set; }
 
-        /// <summary>The popups the platform of a window made that are open: nobody else may know one.</summary>
-        private static readonly HashSet<TopLevel> s_popups = new();
+        /// <summary>The windows that are open, and the popups the platform of one made: one lives until it closes, whoever refers to it.</summary>
+        internal static readonly HashSet<TopLevel> s_open = new();
         /// <summary>The one the platform of this window made last, until it is said whose it is.</summary>
         private Avalonia.Platform.IPopupImpl? _popupOfPlatform;
 
@@ -192,7 +192,7 @@ namespace Avalonia.Controls
             if (root is null) { popup.Dispose(); return; }
             TopLevel window = root;
             (window.PlatformImpl, var size) = (popup, window.ClientSize);
-            s_popups.Add(window);
+            s_open.Add(window);
             Avalonia.Platform.ITopLevelImpl.HeardByTopLevel(popup, window);
             Avalonia.Platform.IWindowBaseImpl.HeardByWindowBase(popup, root);
             window.ClientSize = size;
@@ -200,7 +200,7 @@ namespace Avalonia.Controls
 
         internal override void ElementClosed()
         {
-            var popup = s_popups.Remove(this) ? PlatformImpl : null;
+            var popup = s_open.Remove(this) && this is not Window ? PlatformImpl : null;
             PlatformImpl = null;
             popup?.Dispose();
             OnClosed(EventArgs.Empty);
@@ -211,9 +211,6 @@ namespace Avalonia.Controls
     /// <summary>FerroUI shows, moves and closes a window, and says when.</summary>
     public partial class Window
     {
-        /// <summary>The windows that are open: one lives until it closes, whoever refers to it.</summary>
-        internal static readonly HashSet<Window> s_open = new();
-
         public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()!) { }
 
         private void ShowCore(Window? owner)
@@ -234,12 +231,6 @@ namespace Avalonia.Controls
 
         /// <summary>It is shown, by whatever that was.</summary>
         private void KeepOpen() => s_open.Add(this);
-
-        internal override void ElementClosed()
-        {
-            s_open.Remove(this);
-            base.ElementClosed();
-        }
     }
 }
 
@@ -247,19 +238,19 @@ namespace Avalonia.Controls.ApplicationLifetimes
 {
     public unsafe partial class ClassicDesktopStyleApplicationLifetime
     {
-        private bool _hearsPlatform;
-
         /// <summary>FerroUI hears of the end of the session from a platform of .NET, too, whether an <see cref="AppBuilder"/> gave it the lifetime or that is started by itself.</summary>
         private void HearPlatform()
         {
-            if (_hearsPlatform || AvaloniaLocator.Current.GetService<Avalonia.Platform.IPlatformLifetimeEventsImpl>() is not { } platform) return;
-            _hearsPlatform = true;
-            platform.ShutdownRequested += (_, e) =>
-            {
-                byte isCancelled;
-                FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(FerroHandle, (byte)(e.IsOSShutdown ? 1 : 0), &isCancelled));
-                e.Cancel = isCancelled != 0;
-            };
+            if (AvaloniaLocator.Current.GetService<Avalonia.Platform.IPlatformLifetimeEventsImpl>() is not { } platform) return;
+            platform.ShutdownRequested -= OnEndOfSession;
+            platform.ShutdownRequested += OnEndOfSession;
+        }
+
+        private void OnEndOfSession(object? sender, ShutdownRequestedEventArgs e)
+        {
+            byte isCancelled;
+            FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(FerroHandle, (byte)(e.IsOSShutdown ? 1 : 0), &isCancelled));
+            e.Cancel = isCancelled != 0;
         }
     }
 }
