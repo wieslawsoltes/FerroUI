@@ -9857,7 +9857,9 @@ The list is a sequence of what the children of the visual show, one child after 
   finding them never costs more than two walks over the children.
 - **The whole list** is made where the notes do not say enough: a composition visual comes, leaves, or is needed; the children have the order of a Z index; more than half
   of the children are noted. A child that is listed by itself is looked at with its neighbours, about two visuals for one, so from there on the notes would save nothing. Both ways
-  give the same list.
+  give the same list. A child that comes and then draws is noted for both, so of those a quarter of the children is the most.
+- **A long panel that showed nothing** has no list, as it had nothing to put in one. It gets an empty one with the first note. Without it the first child of 3,000 that
+  shows something had all of them looked at.
 - **One notice instead of two.** The renderer was told of a change of the visual children by the visual that changed, and once more by the collection of the logical children.
   The order and the number of what is shown are those of the visual children. They say so themselves (`IRenderer::children_reordered`), and the second notice is gone.
 
@@ -10135,3 +10137,58 @@ did the last rule of section 9.119, how far down the shared way goes. There is n
 **The numbers are of all changes together.** They were made side by side and counted on one branch, so what a single section gave cannot be read here, except
 where its text says so. Two counts of one build were apart by up to 2,500 instructions a frame on the UI thread, 0.6 % on the render thread, 1.3 % for a start and
 1.7 % for the memory: a factor closer to 1 than that says nothing. How long a thread waits, instructions do not show.
+
+### 9.148 A frame is drawn where it changed
+
+What changes in a frame is often many small places: every eighth tile of a wall, a digit in each row of a table, the points of a chart. The frame was
+drawn in 24 rectangles at most, and two of them became one where fewer than 1,000 clean pixels were between them (`MultiDirtyRectTracker`). Tiles of 10 by 8 pixels in a
+row are that near to each other whatever is between them, so whole rows became one rectangle. On a GPU the pieces were joined again, and more than 16 were
+the one rectangle around them all (section 9.56). In `moves` 500 of 4,000 tiles change in a frame and 3,882 were drawn; in `items` 281 of 6,000 elements changed, and
+all 6,000 were drawn.
+
+**The area** (`ChangedPlaces`) divides the surface into cells of 32 pixels. Each cell keeps the rectangle around what changed in it, in four bytes. A change is
+added to the cells it touches, and the same change a second time, or one inside the largest one so far, is not added again. No change is joined with another one before
+all of them are known, so the order in which they come does not matter.
+
+**The rectangles of a frame** are made in two steps:
+
+1. The rectangles of neighbouring cells become one where no more than 64 clean pixels are between them, first along each row of cells and then with the row above. A change
+   that reaches over many cells is one rectangle again.
+2. Two of these become one where drawing what is between them costs less than another walk of the scene. Each is compared with the nearest of the ones before it, at
+   most 64, and with fewer where there are thousands. Where there are more rectangles than the limit, more is allowed between two of them until the limit holds, and no more
+   are joined than have to be.
+
+The order of the steps matters: with one step the part of a change in one cell is joined with the part of the next change in another cell, and the rectangle of both grows over
+everything near them.
+
+A rectangle has whole pixels and one more on each side, for the edge of a shape that covers a part of a pixel. Two rectangles may have pixels in common. Both clear and draw them
+completely, so the picture is the same (on Graphite as far as that of any frame that draws a part is, section 9.33). If the rectangles fill seven eighths of the one around them, that one is drawn (section 9.54), and all of it changes as before
+when a backdrop is in the area.
+
+**What another rectangle costs** is up to the target:
+
+| The target | Rectangles | Clean pixels rather than one more |
+| --- | ---: | --- |
+| Draws under a clip of a region (raster surfaces) | 24 | 1,000, as before |
+| Draws one rectangle at a time and makes masks again for each (Ganesh, ProGPU, Quartz), or tells the platform the rectangles | 16 | 200,000, and three for each that changed, as before |
+| Draws one rectangle at a time for the price of the walk (Graphite, `IRenderTarget::draws_rects_freely`) | up to 512 | by the last frame |
+
+For the last kind the target counts what the last frame drew: how many drawings on how many pixels, how many children the walks passed over, how many layers they opened
+(`LastWalks`). A walk is reckoned as three drawings for the clip, the clear and the background, one for 400 children that are passed over, and 20 for each layer. From
+these and the drawings on a pixel follows how many clean pixels a walk is worth. These weights are estimates; no scene was fitted to them.
+
+**A walk** visits only what meets its rectangle. The children of a visual are skipped through the table of their bounds, and the items of a list through the
+bounds of 64 items and of 64 such ranges. An item is compared with the rectangle in the space of its holder first, so that most are left without
+the multiplication with the transform.
+
+**What is not measured.** The numbers of the frame before are counts of the two scenes on Metal. Those of this section are not: by calculation with the places of the
+elements `moves` draws 1,219 tiles of 4,000 in 39 rectangles and `items` 327 of 6,000 in 281. Neither the counts of the scenes nor the instructions or the time of
+their frames were taken with this area, nor was a scene with thousands of composition visuals, where a walk costs most. What tells them are the counters
+`render: walks of the scene` and `render: pixels of the rectangles drawn`, and the drawings of the items.
+
+An application that sets `CompositionOptions::max_dirty_rects` or `dirty_rect_merge_eagerness` has the tracker of before with its numbers.
+
+`the_rectangles_hold_what_changed_of_any_frame` compares the area with a picture of all changed pixels for 2,000 random frames and limits.
+`small_changes_all_over_the_window_draw_only_what_changed` counts: 16 of 400 elements change, and 16 are drawn. The histories
+(`drawings_in_any_history_are_shown_where_only_what_changed_is_drawn`) compare the picture after each frame with one painted anew from the tree, and
+`a_window_that_is_drawn_place_by_place_has_the_soft_edges_of_a_new_one` compares the bytes of the raster surface with those of a new window.

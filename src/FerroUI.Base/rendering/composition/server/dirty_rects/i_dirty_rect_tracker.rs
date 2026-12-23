@@ -9,6 +9,16 @@ use std::hash::{BuildHasher, Hasher};
 /// Trackers are render-thread objects: every member takes `&self` and the
 /// implementations use interior mutability.
 pub trait IDirtyRectTracker: IDirtyRectCollector {
+    /// How the area may be cut into the rectangles a frame is drawn in, from the next
+    /// [`finalize_frame`](Self::finalize_frame) on: at most `most`, and two of them as one where
+    /// no more than `clean` pixels that did not change are drawn for it, and no more than
+    /// `clean_for_changed` for each that did. For the tracker of a target that was told nothing
+    /// about its rectangles (desktop-performance.md, section 9.148).
+    #[doc(hidden)]
+    fn limit_rects(&self, most: usize, clean: f64, clean_for_changed: f64) {
+        let _ = (most, clean, clean_for_changed);
+    }
+
     /// Post-processes the dirty rect area (e. g. to account for anti-aliasing)
     fn finalize_frame(&self, bounds: LtrbRect);
 

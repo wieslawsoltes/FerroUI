@@ -230,6 +230,7 @@ impl<'a> RenderContext<'a> {
             self.opacity_stack.push(self.opacity);
             self.opacity = effective_opacity;
             crate::perf_count!(RenderVisualOpacitiesPushed);
+            self.pools.note_drawn(0, 1);
             self.canvas.push_opacity(visual_opacity, Some(transformed_sub_tree_bounds.to_rect()));
         }
 
@@ -283,6 +284,12 @@ impl<'a> RenderContext<'a> {
         if range.is_empty() {
             return;
         }
+        // The clip in the space of the holder, where the bounds of the items are: what is outside of it is left without a look at where it
+        // is in the world, which most of a list is where a frame is drawn in many small rectangles.
+        let near = match self.ensure_walk_space_clips() {
+            true if self.cached_walk_rects.len() == 1 => Some(self.cached_walk_rects[0]),
+            _ => None,
+        };
         let transform = self.walk_context.transform;
         let clip = self.walk_context.clip;
         // The lights that reach the content reach its items.
@@ -291,7 +298,7 @@ impl<'a> RenderContext<'a> {
         let dirty_rects = self.dirty_rects.as_deref();
         let batch_acc = if lit.is_none() { self.batch_accumulator.as_mut() } else { None };
         let (moved, drawn) = render_scope::with_painting_visual(holder, || {
-            items.render(range, canvas, transform, clip, dirty_rects, batch_acc)
+            items.render(range, canvas, transform, (clip, near), dirty_rects, batch_acc)
         });
         self.draws_replayed = self.draws_replayed.saturating_add(drawn);
         if moved {
@@ -570,10 +577,13 @@ impl IServerTreeVisitor for RenderContext<'_> {
         }
 
         if let (Some(mask), Some(bounds)) = (visual.opacity_mask_brush(), visual.sub_tree_bounds.get()) {
+            self.pools.note_drawn(0, 2);
             self.canvas.push_opacity_mask(&*mask, bounds.to_rect());
         }
 
         if let (Some(effect), Some(bounds)) = (visual.effect(), visual.sub_tree_bounds.get()) {
+            // The layer, and the passes over its pixels.
+            self.pools.note_drawn(0, 10);
             // A custom effect that is an effect graph (#455) is drawn as its
             // graph around the content, as a layer visual draws its effect
             // brush around its children; any other effect is an effect of
@@ -821,6 +831,7 @@ impl ServerCompositionVisual {
             render_context.stop_at = stop_at;
             walk(&mut render_context, self, pools);
             let result = (render_context.visited_visuals, render_context.rendered_visuals);
+            pools.note_drawn(render_context.draws_replayed, 0);
             {
                 use crate::diagnostics::perf_counters::{add, PerfCounter};
                 add(PerfCounter::RenderVisualsVisited, result.0.max(0) as u64);

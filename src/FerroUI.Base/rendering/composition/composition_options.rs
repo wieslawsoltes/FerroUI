@@ -9,7 +9,10 @@ pub struct CompositionOptions {
     /// The maximum number of dirty rects to track when region clip is in
     /// use. Setting this to zero or a negative value removes the smarter
     /// algorithm and uses the underlying drawing context region support
-    /// directly. The default value is 8.
+    /// directly. Without a value, and without one for
+    /// `dirty_rect_merge_eagerness`, the compositor chooses the rectangles of
+    /// each frame by what changed and what another rectangle costs the target
+    /// (docs/porting/desktop-performance.md, section 9.148).
     pub max_dirty_rects: Option<i32>,
     /// Controls the eagerness of merging dirty rects. Unstable: the default
     /// is subject to change.

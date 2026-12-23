@@ -1183,6 +1183,45 @@ fn target_that_clips_regions_per_draw_renders_each_dirty_rectangle_under_its_own
     assert_eq!(0, log.count("DrawRectangle Yellow"), "{:?}", log.entries());
 }
 
+/// A frame draws the visuals that changed, wherever they are, and not the ones between them
+/// (section 9.148 of desktop-performance.md): sixteen of four hundred change, all over the window.
+#[test]
+fn small_changes_all_over_the_window_draw_only_what_changed() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    log.clip_regions_per_draw(true);
+    log.draw_rects_freely(true);
+    let all: Vec<_> = (0..400)
+        .map(|index| {
+            let border = TestBorder::filled((index % 20) as f64 * 50.0, (index / 20) as f64 * 50.0, 40.0, 40.0);
+            border.set_background(Some(Brushes::yellow()));
+            s.canvas.add(&border);
+            border
+        })
+        .collect();
+    s.run_jobs();
+    assert_eq!(400, log.count("DrawRectangle Yellow"));
+
+    // Four in a row, and four of these rows: 250 pixels from one to the next.
+    for (frame, brush) in [Brushes::green(), Brushes::red(), Brushes::blue()].into_iter().enumerate() {
+        log.clear();
+        let changing = (0..16).map(|n| (n / 4) * 100 + 40 + (n % 4) * 5 + frame);
+        changing.for_each(|index| all[index].set_background(Some(brush.clone())));
+        s.run_jobs();
+        let entries = log.entries();
+        assert_eq!(0, log.count("PushClipRegion"), "{entries:?}");
+        assert_eq!(16, log.count("DrawRectangle"), "frame {frame}: {entries:?}");
+        assert_eq!(16, log.count("Clear"), "frame {frame}: {entries:?}");
+    }
+
+    // All of them: one rectangle, and each is drawn once.
+    log.clear();
+    all.iter().for_each(|border| border.set_background(Some(Brushes::yellow())));
+    s.run_jobs();
+    assert_eq!(400, log.count("DrawRectangle Yellow"));
+    assert_eq!(1, log.count("Clear"));
+}
+
 #[test]
 fn opacity_and_clip_are_pushed_around_the_content() {
     let s = CompositorCanvas::new();
