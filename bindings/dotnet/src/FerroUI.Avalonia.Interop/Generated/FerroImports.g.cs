@@ -2596,16 +2596,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_affects")]
     public static partial int Affects(void* @class, void* property, int number, uint what);
 
-    /// <summary>Calls <c>ferroui_base::StyledElement::apply_styling</c> (generated; see
-    /// <c>include/ferroui_base.h</c>). UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_styled_element_apply_styling")]
-    public static partial int StyledElementApplyStyling(ulong @object, bool* @out);
-
-    /// <summary>Whether the text given last says of an argument that it lies outside of what is taken. Any
-    /// thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_is_range")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool ErrorIsRange();
+    /// <summary>The status the text given last is for, where .NET has an error of its own for what it says.
+    /// Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_kind")]
+    public static partial int ErrorKind();
 
     /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
     /// the area, the template with the values in the places it has for them, and the source by the name of
@@ -3314,11 +3308,6 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")]
     public static partial int Make(void* @class, int count, FerroMade* made);
-
-    /// <summary>An element has all its first values: it is initialized, as by the end of its markup. UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_initialized")]
-    public static partial int Initialized(void* @object);
 
     /// <summary>Somebody in .NET hears an event of an object from now on, by its number in <c>members</c>.
     /// UI thread only.</summary>
@@ -5024,16 +5013,6 @@ public static unsafe class FerroCalls
         FerroNative.Check(result);
     }
 
-    /// <summary>Calls <c>ferroui_base::StyledElement::apply_styling</c> (generated; see
-    /// <c>include/ferroui_base.h</c>). UI thread only.</summary>
-    public static void StyledElementApplyStyling(ulong @object, bool* @out)
-    {
-        FerroElementBridge.Enter();
-        int result = FerroImports.StyledElementApplyStyling(@object, @out);
-        FerroElementBridge.Leave();
-        FerroNative.Check(result);
-    }
-
     /// <summary>Draws the part of a visual inside a rectangle (<c>x, y, width, height</c>) into a canvas of
     /// Skia a caller has, as that of a document. The operations an application draws itself get a canvas
     /// too. UI thread only.</summary>
@@ -5127,16 +5106,6 @@ public static unsafe class FerroCalls
         FerroElementBridge.Begin();
         int result;
         fixed (int* __names = &MemoryMarshal.GetReference(names)) result = FerroImports.ClassesSet(element, __names, names.Length);
-        FerroElementBridge.Leave();
-        FerroNative.Check(result);
-    }
-
-    /// <summary>An element has all its first values: it is initialized, as by the end of its markup. UI
-    /// thread only.</summary>
-    public static void Initialized(void* @object)
-    {
-        FerroElementBridge.Begin();
-        int result = FerroImports.Initialized(@object);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }

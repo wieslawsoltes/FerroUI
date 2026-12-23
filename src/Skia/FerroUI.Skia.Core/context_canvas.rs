@@ -100,7 +100,8 @@ impl CanvasSource {
     pub(crate) fn records_frame(&self) -> bool {
         matches!(
             self,
-            CanvasSource::Recorder { leases: Some(_), .. } | CanvasSource::BandedRecorders { leases: Some(_), .. }
+            CanvasSource::Recorder { leases: Some(leases), .. } | CanvasSource::BandedRecorders { leases: Some(leases), .. }
+                if leases.of_frame()
         )
     }
 

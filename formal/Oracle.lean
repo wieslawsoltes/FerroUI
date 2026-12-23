@@ -696,6 +696,11 @@ private def handleLine (line : String) : String :=
     let a := FerroLean.Src.FerroUINodeGraph.EditorCommandsAndHost.canAlign sc
     let d := FerroLean.Src.FerroUINodeGraph.EditorCommandsAndHost.canDistribute sc
     s!"{if a then 1 else 0} {if d then 1 else 0}"
+  | ["skia_svg_fidelity_route", hasErr, needsRas, fid] =>
+    toString (FerroLean.Src.Skia.FerroUISkiaSvg.CoreExport.svgFidelityRoute
+      (hasErr == "1") (needsRas == "1") (fid.toNat?.getD 0))
+  | ["skia_svg_semantic_node_id", layerId, key] =>
+    FerroLean.Src.Skia.FerroUISkiaSvg.HostAndSemantics.svgSemanticNodeId layerId key
   | _ => s!"ERR unknown_command:{line.trimAscii.toString}"
 
 def main : IO Unit := do

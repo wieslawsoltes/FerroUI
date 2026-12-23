@@ -565,9 +565,10 @@ jobs:
 
       # The same run builds ferroui-base with `hot-reload`, which adds a field to every object of a
       # debug build. The size guards of the object and the elements take that field off, and they
-      # also run here with the two packages on their own, as an application builds them (#1503).
-      - name: The size guards of the object and the elements (ferroui-base and ferroui-controls on their own)
-        run: cargo test --locked -p ferroui-base -p ferroui-controls --lib -- element_size_tests instance_data_adds_nothing_to_an_object
+      # also run here with the two packages on their own, as an application builds them (#1503). So do
+      # the tests of the light expression of a binding to a named element, which that build has not.
+      - name: What a build with hot reload has not (ferroui-base and ferroui-controls on their own)
+        run: cargo test --locked -p ferroui-base -p ferroui-controls --lib -- element_size_tests instance_data_adds_nothing_to_an_object element_property_binding_tests
 
       # The components are members of the workspace (docs/release-components.md, section 3.1) but
       # are left out of the run of the workspace above: FerroBoard is tested here, Ribbon in

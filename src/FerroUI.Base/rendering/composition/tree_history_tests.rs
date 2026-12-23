@@ -747,3 +747,13 @@ fn composition_visuals_between_drawings_are_shown_and_hit_as_the_visuals_are() {
 fn clips_with_corners_in_any_history_cut_what_the_visuals_do() {
     assert_histories(Kind { visuals: 18, parents: 9, layers: 0, apart: false, z_index: false, round: true }, 80, 40);
 }
+
+/// Drawings whose commands become longer than any block a recording is kept in (`MAX_SLICE_BYTES`), after some that are in one, and shorter again.
+#[test]
+fn drawings_that_grow_past_a_block_and_back_are_shown() {
+    let kind = Kind { visuals: 3, parents: 1, layers: 0, apart: false, z_index: false, round: false };
+    let changes: Vec<Change> = [1, 60, 1, 30, 45, 2, 80].into_iter().flat_map(|pieces| [0, 1, 2].map(|visual| Change::Fill(visual, pieces)).into_iter().chain([Change::Frame])).collect();
+    if let Err(error) = run(kind, 1, &changes) {
+        panic!("{error}");
+    }
+}
