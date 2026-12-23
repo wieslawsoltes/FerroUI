@@ -61,9 +61,13 @@ impl<T: 'static> LightweightSubject<T> {
         self.inner.observers.borrow_mut().push((id, observer));
         let weak: Weak<Inner<T>> = Rc::downgrade(&self.inner);
         Disposable::create(move || {
-            if let Some(inner) = weak.upgrade() {
-                inner.observers.borrow_mut().retain(|(i, _)| *i != id);
-            }
+            let Some(inner) = weak.upgrade() else { return };
+            // They are in the order of their numbers. The observer goes when the list is free again: it may be the last to
+            // hold another subscription to the subject.
+            let _observer = {
+                let mut observers = inner.observers.borrow_mut();
+                observers.binary_search_by_key(&id, |(id, _)| *id).ok().map(|at| observers.remove(at))
+            };
         })
     }
 }
@@ -105,5 +109,48 @@ impl<T: Clone> IObserver<T> for LightweightSubject<T> {
 impl<T: 'static> IObservable<T> for LightweightSubject<T> {
     fn subscribe(&self, observer: Rc<dyn IObserver<T>>) -> Rc<dyn IDisposable> {
         self.subscribe_core(observer)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Hears(Rc<RefCell<Vec<(usize, i32)>>>, usize, Cell<Option<Rc<dyn IDisposable>>>);
+
+    impl IObserver<i32> for Hears {
+        fn on_next(&self, value: i32) {
+            self.0.borrow_mut().push((self.1, value));
+        }
+        fn on_error(&self, _error: ObservableError) {}
+        fn on_completed(&self) {}
+    }
+
+    impl Drop for Hears {
+        fn drop(&mut self) {
+            if let Some(other) = self.2.take() {
+                other.dispose();
+            }
+        }
+    }
+
+    #[test]
+    fn an_observer_that_leaves_takes_the_subscription_it_holds_with_it() {
+        let (subject, told) = (LightweightSubject::new(), Rc::<RefCell<Vec<(usize, i32)>>>::default());
+        let mut subscriptions: Vec<Rc<dyn IDisposable>> = Vec::new();
+        let last = subject.subscribe(Rc::new(Hears(told.clone(), 9, Cell::new(None))));
+        for number in 0..4 {
+            let holds = (number == 2).then(|| last.clone());
+            subscriptions.push(subject.subscribe(Rc::new(Hears(told.clone(), number, Cell::new(holds)))));
+        }
+        subject.on_next(1);
+        assert_eq!(told.take(), [(9, 1), (0, 1), (1, 1), (2, 1), (3, 1)]);
+        subscriptions[2].dispose();
+        subject.on_next(2);
+        assert_eq!(told.take(), [(0, 2), (1, 2), (3, 2)]);
+        subscriptions[0].dispose();
+        subscriptions[0].dispose();
+        subject.on_next(3);
+        assert_eq!(told.take(), [(1, 3), (3, 3)]);
     }
 }
