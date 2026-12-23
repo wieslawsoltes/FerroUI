@@ -284,6 +284,31 @@ fn a_shape_covers_the_texts_under_it_in_an_export_that_does_not_begin_at_zero() 
     }
 }
 
+/// A recording for an export is shown at any size: it has a clip that changes no pixel at its own size, too.
+#[test]
+fn an_export_that_is_shown_larger_has_the_clips_that_change_no_pixel_at_its_own_size() {
+    const SCALE: f64 = 4.0;
+    let fill = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_10_10_10));
+    let clip = Rect::new(10.4, 10.4, 20.0, 20.0);
+    let shape = RoundedRect::from_rect(Rect::new(10.0, 10.0, 20.0, 20.0));
+    let target = PictureRenderTarget::new(None, None, Vector::new(96.0, 96.0));
+    let bounds = Rect::new(0.0, 0.0, f64::from(WIDTH) / SCALE, f64::from(HEIGHT) / SCALE);
+    let mut context = target.create_export_drawing_context_with_bounds(bounds, false);
+    context.push_clip(clip);
+    context.draw_rectangle(Some(&fill), None, shape, &BoxShadows::default());
+    context.pop_clip();
+    context.dispose();
+
+    let mut surface = surface();
+    surface.canvas().clear(sk::Color::WHITE);
+    surface.canvas().scale((SCALE as f32, SCALE as f32));
+    surface.canvas().draw_picture(&target.get_picture(), None, None);
+    let pixels = pixels(&mut surface);
+    // The edge of the clip is at 41.6, that of the shape at 40.
+    let shown = |x: usize| pixels[(80 * WIDTH as usize + x) * 4..][..4] != [255; 4];
+    assert_eq!([40, 41, 42, 119].map(shown), [false, false, true, true], "the pixels at the edges of the clip and the shape");
+}
+
 /// The pixels a run may touch hold every pixel its masks do.
 #[test]
 fn the_masks_of_glyphs_stay_within_their_ink() {
