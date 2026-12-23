@@ -3,40 +3,74 @@ use crate::sk_paint_cache::SkPaintCache;
 use crate::skia_sharp_extensions::{to_sk_stroke_cap, to_sk_stroke_join};
 use ferroui_base::media::IPen;
 use ferroui_base::utilities::MathUtilities;
-use skia_safe::path::Verb;
-use skia_safe::{path_utils, Path, PathBuilder};
+use skia_safe::{path_utils, Path, PathBuilder, PathVerb, Point};
+
+/// Calls `segment` with the verb, the points and the conic weight of each segment of `path`, in the order and with the points of
+/// `skia_safe::path::Iter`, which makes a list of the points of each segment: here they are the ones of the path.
+///
+/// A contour that is closed and does not end where it began has a line to there before it is closed. With `force_close` every contour is closed.
+pub(crate) fn for_each_segment(path: &Path, force_close: bool, mut segment: impl FnMut(PathVerb, &[Point], f32)) {
+    fn close(ends: [Point; 2], segment: &mut impl FnMut(PathVerb, &[Point], f32)) {
+        if ends[0] != ends[1] {
+            segment(PathVerb::Line, &ends, 1.0);
+        }
+        segment(PathVerb::Close, &[], 1.0);
+    }
+
+    let (mut start, mut last, mut is_open) = (Point::default(), Point::default(), false);
+
+    for part in path.iter() {
+        let points = part.points();
+        match part.verb() {
+            PathVerb::Move => {
+                if is_open {
+                    close([last, start], &mut segment);
+                }
+                (start, last, is_open) = (points[0], points[0], force_close);
+                segment(PathVerb::Move, points, 1.0);
+            }
+            PathVerb::Close => {
+                close([last, start], &mut segment);
+                (last, is_open) = (start, false);
+            }
+            verb => {
+                last = points[points.len() - 1];
+                segment(verb, points, part.conic_weight());
+            }
+        }
+    }
+    if is_open {
+        close([last, start], &mut segment);
+    }
+}
 
 /// Creates a new path that is a closed version of the source path: every
 /// contour that returns to its starting point is closed explicitly.
 pub fn create_closed_path(path: &Path) -> Path {
-    let iter = skia_safe::path::Iter::new(path, true);
     let mut rv = PathBuilder::new();
-    let mut weights = path.conic_weights().iter();
 
-    for (verb, points) in iter {
+    for_each_segment(path, true, |verb, points, weight| {
         match verb {
-            Verb::Move => {
+            PathVerb::Move => {
                 rv.move_to(points[0]);
             }
-            Verb::Line => {
+            PathVerb::Line => {
                 rv.line_to(points[1]);
             }
-            Verb::Close => {
+            PathVerb::Close => {
                 rv.close();
             }
-            Verb::Quad => {
+            PathVerb::Quad => {
                 rv.quad_to(points[1], points[2]);
             }
-            Verb::Cubic => {
+            PathVerb::Cubic => {
                 rv.cubic_to(points[1], points[2], points[3]);
             }
-            Verb::Conic => {
-                // Conic weights are stored in verb order.
-                rv.conic_to(points[1], points[2], weights.next().copied().unwrap_or(1.0));
+            PathVerb::Conic => {
+                rv.conic_to(points[1], points[2], weight);
             }
-            _ => {}
         }
-    }
+    });
 
     rv.detach()
 }

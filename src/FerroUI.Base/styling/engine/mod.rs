@@ -23,6 +23,8 @@ mod above;
 mod compile;
 #[cfg(feature = "language-binding")]
 pub(crate) mod found;
+#[cfg(test)]
+mod attached_tests;
 #[cfg(all(test, feature = "language-binding"))]
 mod found_tests;
 #[cfg(all(test, feature = "language-binding"))]
@@ -308,16 +310,46 @@ fn scope_lists(scope: u32) -> SmallVec<[u32; 6]> {
     })
 }
 
-/// [`has_nothing`] for an element of `scope`.
+/// A kind of element that has no rule in a scope, and when that was found.
 #[cfg(not(feature = "language-binding"))]
-pub(crate) fn has_nothing_in(element: &StyledElement, scope: u32) -> Option<bool> {
-    has_nothing(element, &scope_lists(scope))
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Nothing {
+    facts: Facts,
+    scope: u32,
+    changes: u32,
+    generation: (u32, u32),
+}
+
+/// [`has_nothing`] for an element of `scope`. `last`: the last kind of element for which no list had a rule, which is compared before the lists are
+/// looked up, and written.
+#[cfg(not(feature = "language-binding"))]
+pub(crate) fn has_nothing_in(element: &StyledElement, scope: u32, last: Option<&Cell<Option<Nothing>>>) -> Option<bool> {
+    let facts = facts(element);
+    let kind = last.map(|last| (last, Nothing { facts, scope, changes: CHANGES.with(Cell::get), generation: generation() }));
+    if kind.as_ref().is_some_and(|(last, kind)| last.get().as_ref() == Some(kind)) && !HAS_FOREIGN.with(Cell::get) {
+        return Some(true);
+    }
+    let asks = SCOPES.with(|scopes| {
+        let scopes = scopes.borrow();
+        Asks::of_lists(facts, 0, 0, &scopes.all[(scope - scopes.first) as usize])
+    })?;
+    let list = last_found(&asks)?;
+    if let Some((last, kind)) = kind.filter(|_| list.items.is_empty()) {
+        last.set(Some(kind));
+        return Some(true);
+    }
+    list_has_nothing(element, &list)
 }
 
 /// Whether an element without a theme, a templated parent and styles of its own has no rule at all, where the hosts above it have the lists with these
 /// numbers: what the last of its kind found says so. `None` where that is not known.
+#[cfg(feature = "language-binding")]
 pub(crate) fn has_nothing(element: &StyledElement, lists: &[u32]) -> Option<bool> {
-    let list = last_found(&Asks::of_lists(facts(element), 0, 0, lists)?)?;
+    list_has_nothing(element, &last_found(&Asks::of_lists(facts(element), 0, 0, lists)?)?)
+}
+
+/// [`has_nothing`] of a list that was found.
+fn list_has_nothing(element: &StyledElement, list: &Rc<RuleList>) -> Option<bool> {
     if list.items.is_empty() {
         return Some(true);
     }
@@ -338,7 +370,7 @@ pub(crate) fn has_nothing(element: &StyledElement, lists: &[u32]) -> Option<bool
         // The styling of the element comes next and takes what was resolved here (`resolve_kept`).
         RESOLVED.with(|resolved| {
             *resolved.borrow_mut() =
-                Some(Resolved { element: element.to_ref().downgrade(), list: Rc::downgrade(&list), generation: generation(), found, activated });
+                Some(Resolved { element: element.to_ref().downgrade(), list: Rc::downgrade(list), generation: generation(), found, activated });
         });
     }
     Some(nothing)
@@ -430,6 +462,9 @@ struct Engine {
 crate::ferro_thread_local! {
     static ENGINE: RefCell<Engine> = RefCell::new(Engine::default());
     static LAST: RefCell<Last> = RefCell::new(Last::default());
+    /// How often the lists of an element were looked up.
+    #[cfg(test)]
+    static LOOKS: Cell<u32> = const { Cell::new(0) };
     #[cfg(not(feature = "language-binding"))]
     static SCOPES: RefCell<Scopes> = RefCell::new(Scopes::default());
     /// Some style says nothing of its changes: the engine looks at it each time.
@@ -592,6 +627,8 @@ fn forget_last_of(lists: &[u32]) {
 /// The lists for what an element asks, when they were asked for since the last change.
 #[inline]
 fn last_found(asks: &Asks) -> Option<Rc<RuleList>> {
+    #[cfg(test)]
+    LOOKS.set(LOOKS.get() + 1);
     LAST.with(|last| {
         let last = last.borrow();
         let (known, list) = last.places.get(asks.place())?.as_ref()?;

@@ -287,6 +287,11 @@ impl ServerCompositionTarget {
         }
     }
 
+    /// Whether something in the target paints what is behind it.
+    pub(super) fn has_backdrops(&self) -> bool {
+        !self.backdrop_regions.borrow().is_empty()
+    }
+
     /// Keeps the backdrops drawn in the frame that just ended, replacing the
     /// areas of the visuals that drew again.
     fn record_backdrop_regions(&self) {
