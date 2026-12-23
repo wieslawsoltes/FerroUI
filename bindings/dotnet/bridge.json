@@ -2393,6 +2393,21 @@
     }
   },
   "lists": {
+    "Avalonia.StyledElement": {
+      "LogicalChildren": {
+        "all": "LogicalLink",
+        "of": "ILogical",
+        "which": "Logical",
+        "heard": "LogicalChildrenCollectionChanged"
+      }
+    },
+    "Avalonia.Visual": {
+      "VisualChildren": {
+        "all": "VisualLink",
+        "of": "Visual",
+        "which": "Visual"
+      }
+    },
     "Avalonia.Controls.AutoCompleteBox": {
       "ItemsSource": {
         "items": "own"
@@ -2809,15 +2824,15 @@
     "StyledElement": {
       "Initialized": [
         "",
-        "HearTrees()"
+        "RequestHooks(FerroHooks.Trees)"
       ],
       "AttachedToLogicalTree": [
         "LogicalTreeAttachmentEventArgs",
-        "HearTrees()"
+        "RequestHooks(FerroHooks.Trees)"
       ],
       "DetachedFromLogicalTree": [
         "LogicalTreeAttachmentEventArgs",
-        "HearTrees()"
+        "RequestHooks(FerroHooks.Trees)"
       ],
       "DataContextChanged": [
         "",
@@ -2827,11 +2842,11 @@
     "Visual": {
       "AttachedToVisualTree": [
         "VisualTreeAttachmentEventArgs",
-        "HearTrees()"
+        "RequestHooks(FerroHooks.Trees)"
       ],
       "DetachedFromVisualTree": [
         "VisualTreeAttachmentEventArgs",
-        "HearTrees()"
+        "RequestHooks(FerroHooks.Trees)"
       ]
     },
     "Layoutable": {
@@ -3703,7 +3718,6 @@
       "ferro_avalonia_class",
       "ferro_avalonia_class_style_key",
       "ferro_avalonia_make",
-      "ferro_avalonia_initialized",
       "ferro_avalonia_class_hooks"
     ],
     "src/FerroUI.Base/layout/layoutable.rs": [
@@ -3870,7 +3884,6 @@
     "handler_detach": "",
     "has_resources": "",
     "hit_test": "",
-    "initialized": "",
     "jobs_fire": "",
     "jobs_run": "",
     "layout_pass_done": "",
@@ -5538,6 +5551,69 @@
           "DrainPendingReleases",
           "release_now",
           "plain"
+        ]
+      ]
+    },
+    {
+      "in": "AvaloniaObject",
+      "package": "Avalonia.Base",
+      "space": "Avalonia",
+      "objects": true,
+      "known": "NativeAddress",
+      "calls": [
+        [
+          "MoveBelow",
+          "tree_move",
+          "of object",
+          "which: FerroBelow",
+          "access internal"
+        ],
+        [
+          "PutBelow",
+          "tree_parent",
+          "of object",
+          "what: FerroTree",
+          "parent: AvaloniaObject? by {}?._address ?? 0",
+          "access private protected"
+        ]
+      ]
+    },
+    {
+      "in": "Visual",
+      "package": "Avalonia.Base",
+      "space": "Avalonia",
+      "objects": true,
+      "known": "NativeAddress",
+      "calls": [
+        [
+          "InvalidateMirrorTransform",
+          "mirror",
+          "of object",
+          "reads",
+          "access protected internal virtual"
+        ]
+      ]
+    },
+    {
+      "in": "ResourceDictionary",
+      "package": "Avalonia.Base",
+      "space": "Avalonia.Controls",
+      "objects": true,
+      "known": "NativeAddress",
+      "calls": [
+        [
+          "ContainsKey",
+          "dictionary_ask",
+          "of dictionary",
+          "is_removed is false",
+          "key: object by NativeResources.KeyOf({})"
+        ],
+        [
+          "Remove",
+          "dictionary_ask",
+          "of dictionary",
+          "is_removed is true",
+          "key: object by NativeResources.KeyOf({})"
         ]
       ]
     }

@@ -183,6 +183,9 @@ namespace Avalonia
             return made;
         }
 
+        /// <summary>A property whose values need code of their own brings it (<c>brought</c> in bind.json): a program without such a property has none of it.</summary>
+        internal static T Brought<T, TCode>(ref TCode? place, TCode code, T property) where T : AvaloniaProperty where TCode : Delegate { place = code; return property; }
+
         /// <summary>Another class of this package has the property, too, with metadata of its own where <paramref name="says"/> is not 0.</summary>
         internal AvaloniaProperty OwnedBy(Type type, uint says = 0, object? value = null)
         {

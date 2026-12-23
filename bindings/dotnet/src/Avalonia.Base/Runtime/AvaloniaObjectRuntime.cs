@@ -405,20 +405,8 @@ namespace Avalonia
         /// <summary>What gives FerroUI the parts of a collection, and the conventions for numbers, and what has it call converters and bindings: they come with the first property that
         /// has such values (<c>brought</c> in bind.json), so that a program without one has no code for them.</summary>
         internal static Func<AvaloniaObject, AvaloniaProperty, object?, object?, bool>? GivesParts;
-        private static Action<ulong, long, NumberFormatInfo>? s_givesNumberFormat;
-        private static Action? s_startsBindings;
-
-        internal static T BringNumberFormats<T>(T property) where T : AvaloniaProperty
-        {
-            s_givesNumberFormat = FerroCulture.Give;
-            return property;
-        }
-
-        internal static T BringBindings<T>(T property) where T : AvaloniaProperty
-        {
-            s_startsBindings = Data.NativeBindings.Start;
-            return property;
-        }
+        internal static Action<ulong, long, NumberFormatInfo>? GivesNumberFormat;
+        internal static Action? StartsBindings;
 
         private void SyncObjectToFerro(AvaloniaProperty property, object? old, object? value)
         {
@@ -426,7 +414,7 @@ namespace Avalonia
             switch (value)
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
-                case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); s_givesNumberFormat?.Invoke(_ferroHandle, property.FerroPropertyId, numbers); break;
+                case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); GivesNumberFormat?.Invoke(_ferroHandle, property.FerroPropertyId, numbers); break;
                 default: GivesBeside(property, value); break;
             }
         }
@@ -461,7 +449,7 @@ namespace Avalonia
         /// <summary>What a value of .NET is in FerroUI (<c>Counterpart</c> in <c>slots.rs</c>): the kind with its bits or its text, or -1.</summary>
         private (int Kind, ulong Bits, string? Text) Beside(AvaloniaProperty property, object? value)
         {
-            if (s_startsBindings is { } starts && value is Data.Converters.IValueConverter or Data.BindingBase) starts();
+            if (StartsBindings is { } starts && value is Data.Converters.IValueConverter or Data.BindingBase) starts();
             if (property.Place.OwnKind == 3 && value is string given) return (3, 0, given);
             // A command and its parameter are the objects themselves (KEPT in slots.rs).
             if (property.Place.OwnKind == 12)
