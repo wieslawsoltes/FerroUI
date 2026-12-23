@@ -2161,7 +2161,7 @@ impl ValueStore {
             self.get_or_promote_effective_value(owner, property)
         };
         match existing {
-            Some(existing) if self.changes_in_place(&existing, property, entry, priority) => {
+            Some(existing) if !existing.changes_by_a_look() && self.changes_in_place(&existing, property, entry, priority) => {
                 existing.set_and_raise(owner, entry, priority);
             }
             Some(existing) => {
@@ -2174,9 +2174,10 @@ impl ValueStore {
     }
 
     /// Whether the value of a property is the one of `entry`, which has another one now: that is written in its place, and no
-    /// frame is looked at, as none of the others changed. An animation does this with every tick. Not where a look finds
-    /// more than the new value: where the value is not the one that the strongest entry gives, where the coercion is
-    /// explicit, and where the coercion of the base value under an animation is asked again.
+    /// frame is looked at, as none of the others changed. An animation does this with every tick, but where a look finds more
+    /// than its new value: another strongest entry, an explicit coercion, or the coercion of the base value, which is asked
+    /// again. Below the animations the new value always counts: also over a value that was set over it, whether the style of
+    /// `entry` is on or not, and before a stronger entry of its priority that the last look passed over.
     fn changes_in_place(
         &self,
         existing: &EffectiveValueRef,
@@ -2187,9 +2188,8 @@ impl ValueStore {
         let is_base = existing.base_priority() == priority;
         self.styling_count() == 0
             && existing.priority() == priority
-            && (is_base || priority == BindingPriority::Animation && !property.has_coercion())
+            && (is_base || priority == BindingPriority::Animation && !property.has_coercion() && !existing.changes_by_a_look())
             && existing.is_given_by(entry)
-            && !existing.changes_by_a_look()
             && entry.has_value()
     }
 
