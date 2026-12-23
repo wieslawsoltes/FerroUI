@@ -293,7 +293,8 @@ def read(paths):
             if known is not one:
                 known.text += one.text
                 known.members += one.members
-                known.bases += one.bases
+                # The base class is first, whichever part names it: the parts may be read in any order.
+                known.bases = sorted(known.bases + one.bases, key=lambda base: bool(re.match(r"I[A-Z]", base)))
     return types
 
 
@@ -369,7 +370,7 @@ def unanswered():
     """The members that answer nothing, by assembly: the name, what is missing, and what the official one does."""
     types = read(sorted(UPSTREAM.rglob("*.cs")))
     folders = [folder for folder in sorted((SHIM / "src").iterdir()) if folder.name.startswith("Avalonia") and (folder / "Generated" / f"{folder.name}.g.cs").is_file()] + [SKIA]
-    parts = {folder.name: read(path for path in folder.rglob("*.cs") if not {"bin", "obj"} & set(path.parts)) for folder in folders}
+    parts = {folder.name: read(path for path in sorted(folder.rglob("*.cs")) if not {"bin", "obj"} & set(path.parts)) for folder in folders}
     # The constructor of the base class makes the object of FerroUI, which sets itself up.
     bases = {one.name.rsplit(".", 1)[-1]: one.bases for all_parts in parts.values() for one in all_parts.values() if one.form == "class" and one.bases}
 

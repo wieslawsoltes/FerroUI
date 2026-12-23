@@ -2,6 +2,7 @@
 
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -73,6 +74,14 @@ class Unanswered(unittest.TestCase):
 
     def test_a_namespace_may_have_no_braces(self):
         self.assertEqual(list(types("using System; namespace A.B; class One { void M() { } } class Two { }")), ["A.B.One", "A.B.Two"])
+
+    def test_the_base_class_is_first_in_any_order_of_the_parts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            generated, by_hand = Path(folder, "a.g.cs"), Path(folder, "b.cs")
+            generated.write_text("namespace A { public partial class Shape : Base, IShape { } }", encoding="utf-8")
+            by_hand.write_text("namespace A { partial class Shape : INamed { } }", encoding="utf-8")
+            self.assertEqual(["Base", "IShape", "INamed"], unanswered.read([generated, by_hand])["A.Shape"].bases)
+            self.assertEqual("Base", unanswered.read([by_hand, generated])["A.Shape"].bases[0])
 
     def test_a_body_that_gives_a_default_answers_nothing_where_the_official_one_does_something(self):
         self.assertEqual(verdicts("public void OnShown(object by) { } public T Find<T>(string name, Func<int, T> make) { return default!; } public int Size { get => default!; }"),
