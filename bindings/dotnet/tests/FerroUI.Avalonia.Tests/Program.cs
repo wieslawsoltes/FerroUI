@@ -312,7 +312,7 @@ internal static partial class Program
 
     private static void TestNativeCapabilities()
     {
-        Assert(FerroNative.TryEnsureLoaded(), "libferroui_avalonia must load cleanly");
+        Assert(FerroNative.IsAvailable, "libferroui_avalonia must load cleanly");
         FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.VelloCpu, FerroThemeKind.Fluent);
         var caps = FerroBackendHost.Capabilities;
         Assert(caps.HasFlag(FerroCapabilities.SharedSignals), "SharedSignals capability");

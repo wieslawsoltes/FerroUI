@@ -2,43 +2,41 @@ namespace FerroUI.Avalonia.Interop;
 
 /// <summary>The signals in shared memory (`signals.rs`): a write is a store in a slot, and <see cref="Apply"/> gives all that were written to the
 /// properties they are bound to.</summary>
-public sealed unsafe partial class FerroSharedSignals
+public static unsafe partial class FerroSharedSignals
 {
-    private static FerroSharedSignals? s_instance;
-    private readonly FerroSignalTableNative* _table;
+    private static FerroSignalTableNative* s_table;
 
-    private FerroSharedSignals(long capacity)
+    public static void GetOrInit(long capacity = 4096)
     {
+        if (s_table != null) return;
         FerroNative.EnsureUiInitialized();
-        _table = FerroNative.Api->SignalTable(capacity);
-        if (_table == null) FerroNative.Check((int)FerroStatus.Error);
+        s_table = FerroNative.Api->SignalTable(capacity);
+        if (s_table == null) FerroNative.Check((int)FerroStatus.Error);
     }
-
-    public static FerroSharedSignals GetOrInit(long capacity = 4096) => s_instance ??= new(capacity);
 
     /// <summary>A slot whose value goes to a property of an element with <see cref="Apply"/>.</summary>
     public static FerroSignal<T> Bind<T>(ulong handle, long propertyId) where T : unmanaged
     {
-        var signals = GetOrInit();
-        long slot = signals.NewSlot((int)(typeof(T) == typeof(double) ? FerroSignalKind.F64 : typeof(T) == typeof(bool) ? FerroSignalKind.Bool : FerroSignalKind.I64));
-        return new(signals, slot, signals.BindProperty(slot, handle, propertyId));
+        GetOrInit();
+        long slot = NewSlot((int)(typeof(T) == typeof(double) ? FerroSignalKind.F64 : typeof(T) == typeof(bool) ? FerroSignalKind.Bool : FerroSignalKind.I64));
+        return new(slot, BindProperty(slot, handle, propertyId));
     }
 
-    internal void Write(long slot, ulong bits) => FerroSignals.Write(_table, slot, bits);
+    internal static void Write(long slot, ulong bits) => FerroSignals.Write(s_table, slot, bits);
 }
 
 /// <summary>A slot of the shared signals that is bound to a property.</summary>
-public readonly struct FerroSignal<T>(FerroSharedSignals signals, long slot, long binding) : IDisposable where T : unmanaged
+public readonly struct FerroSignal<T>(long slot, long binding) : IDisposable where T : unmanaged
 {
     /// <summary>A number of four bytes is one with a sign.</summary>
-    public void Write(T value) => signals.Write(slot, Unsafe.SizeOf<T>() switch { 8 => Unsafe.BitCast<T, ulong>(value), 4 => (ulong)Unsafe.BitCast<T, int>(value), _ => Unsafe.BitCast<T, byte>(value) });
+    public void Write(T value) => FerroSharedSignals.Write(slot, Unsafe.SizeOf<T>() switch { 8 => Unsafe.BitCast<T, ulong>(value), 4 => (ulong)Unsafe.BitCast<T, int>(value), _ => Unsafe.BitCast<T, byte>(value) });
 
-    public long Apply() => signals.Apply();
+    public long Apply() => FerroSharedSignals.Apply();
 
     public void Dispose()
     {
-        signals.Unbind(binding);
-        signals.FreeSlot(slot);
+        FerroSharedSignals.Unbind(binding);
+        FerroSharedSignals.FreeSlot(slot);
     }
 }
 

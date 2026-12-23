@@ -3647,7 +3647,7 @@
       "FerroBaseThickness"
     ],
     "bindings/dotnet/native/src/errors.rs": [
-      "ferro_avalonia_error_is_range",
+      "ferro_avalonia_error_kind",
       "ferro_avalonia_log_text"
     ],
     "bindings/dotnet/native/src/managed_object.rs": [
@@ -4824,7 +4824,36 @@
       ],
       "prefix": "FERRO_(?:AVALONIA_)?",
       "type": "FerroStatus",
-      "doc": "What a call of the C ABI answers: 0, or why it failed."
+      "doc": "What a call of the C ABI answers: 0, or why it failed.",
+      "throws": {
+        "InvalidState": "InvalidOperationException",
+        "OutOfRange": "ArgumentOutOfRangeException: null",
+        "InvalidArgument": "ArgumentException",
+        "NotSupported": "NotSupportedException",
+        "Io": "System.IO.IOException",
+        "AccessDenied": "UnauthorizedAccessException",
+        "BadHandle": "ObjectDisposedException: null",
+        "*": "FerroInteropException: status"
+      },
+      "others": {
+        "ThrowFormat": {
+          "doc": "a text cannot be read, which is an error of its format unless the text says what cannot be",
+          "InvalidArgument": "ArgumentException",
+          "*": "FormatException"
+        },
+        "ThrowArgument": {
+          "doc": "an argument cannot be",
+          "*": "ArgumentException"
+        },
+        "ThrowData": {
+          "doc": "data cannot be read",
+          "*": "System.IO.InvalidDataException"
+        },
+        "ThrowOperation": {
+          "doc": "an object refuses to do something in the state it is in",
+          "*": "InvalidOperationException"
+        }
+      }
     },
     {
       "name": "FerroBson",
@@ -4901,6 +4930,19 @@
       "as": {
         "ticks": "TimeSpan.FromTicks"
       },
+      "failed": "Report"
+    },
+    {
+      "in": "FerroNative",
+      "name": "OnEnd",
+      "type": "FerroAnimFrameFn",
+      "object": "Action",
+      "once": true,
+      "without": [
+        "ticks"
+      ],
+      "first": "FerroChanges.TakeIfPending",
+      "calls": "Invoke",
       "failed": "Report"
     },
     {
@@ -4991,6 +5033,18 @@
     }
   ],
   "wrappers": [
+    [
+      "Attach",
+      "managed_attach",
+      "data: GCHandle",
+      "hooks: FerroHooks",
+      "reads"
+    ],
+    [
+      "RaiseInput",
+      "input_raise",
+      "event: ref FerroInputEvent"
+    ],
     [
       "Measure",
       "element_measure"
@@ -5100,6 +5154,32 @@
       "in": "FerroNative",
       "calls": [
         [
+          "RequestAnimationFrame",
+          "call_once",
+          "or ",
+          "needs topLevel",
+          "is_end is false",
+          "later OnTurn",
+          "reads"
+        ],
+        [
+          "WhenDialogEnds",
+          "call_once",
+          "or ",
+          "is_end is true",
+          "later OnEnd",
+          "plain"
+        ],
+        [
+          "PostToUiThread",
+          "call_once",
+          "or ",
+          "top_level is 0",
+          "is_end is false",
+          "later OnEnd",
+          "plain"
+        ],
+        [
           "GetString",
           "get_str",
           "plain"
@@ -5179,11 +5259,6 @@
           "plain"
         ],
         [
-          "LoadMarkup",
-          "markup_load",
-          "plain"
-        ],
-        [
           "InitBackend",
           "init_backend",
           "plain"
@@ -5193,11 +5268,6 @@
           "set_theme",
           "ignore",
           "plain"
-        ],
-        [
-          "BatchCreate",
-          "batch_create",
-          "reads"
         ]
       ]
     },
@@ -5254,7 +5324,6 @@
     },
     {
       "in": "FerroSharedSignals",
-      "objects": true,
       "calls": [
         [
           "NewSlot",
@@ -5281,6 +5350,164 @@
         [
           "Apply",
           "signals_apply",
+          "plain"
+        ]
+      ]
+    },
+    {
+      "in": "FerroCrateObjectHandle",
+      "package": "FerroUI.Avalonia.Crates",
+      "kind": "struct",
+      "objects": true,
+      "calls": [
+        [
+          "SetDouble",
+          "set_f64",
+          "of object",
+          "named property",
+          "ignore",
+          "plain"
+        ],
+        [
+          "SetInt64",
+          "set_i64",
+          "of object",
+          "named property",
+          "ignore",
+          "plain"
+        ],
+        [
+          "SetBool",
+          "set_bool",
+          "of object",
+          "named property",
+          "ignore",
+          "plain"
+        ],
+        [
+          "SetString",
+          "set_str16",
+          "of object",
+          "named property",
+          "ignore",
+          "plain"
+        ],
+        [
+          "GetString",
+          "get_str",
+          "of object",
+          "named property",
+          "plain"
+        ],
+        [
+          "AddChild",
+          "add_child",
+          "of parent",
+          "with child"
+        ]
+      ]
+    },
+    {
+      "in": "FerroWorkspace",
+      "package": "FerroUI.Avalonia.Crates",
+      "calls": [
+        [
+          "NativeRegisteredTypes",
+          "registered_type_count",
+          "plain",
+          "property",
+          "or 0"
+        ],
+        [
+          "CreateNativeObject",
+          "create_by_name",
+          "start",
+          "or default",
+          "plain",
+          "makes FerroCrateObjectHandle name!"
+        ],
+        [
+          "LoadNativeMarkup",
+          "markup_load",
+          "start",
+          "or default",
+          "plain",
+          "makes FerroCrateObjectHandle \"MarkupRoot\""
+        ],
+        [
+          "BatchCreate",
+          "batch_create",
+          "start",
+          "or []",
+          "reads",
+          "fills typeIds"
+        ]
+      ]
+    },
+    {
+      "in": "FerroDispatcher",
+      "kind": "class",
+      "calls": [
+        [
+          "Subscribe",
+          "subscribe",
+          "start",
+          "later OnHeard",
+          "plain",
+          "makes FerroEventSubscription"
+        ],
+        [
+          "End",
+          "unsubscribe",
+          "ignore",
+          "plain",
+          "access private"
+        ]
+      ]
+    },
+    {
+      "in": "FerroJobs",
+      "objects": true,
+      "known": "_places.Jobs",
+      "calls": [
+        [
+          "HasLoops",
+          "jobs_has_loops",
+          "of jobs",
+          "plain",
+          "property"
+        ],
+        [
+          "Wake",
+          "jobs_wake",
+          "of jobs",
+          "plain"
+        ],
+        [
+          "SetTimer",
+          "jobs_timer",
+          "of jobs",
+          "plain"
+        ],
+        [
+          "Fire",
+          "jobs_fire",
+          "of jobs"
+        ]
+      ]
+    },
+    {
+      "in": "FerroHandleRegistry",
+      "calls": [
+        [
+          "ScheduleRelease",
+          "release_later",
+          "peer = 0",
+          "plain"
+        ],
+        [
+          "DrainPendingReleases",
+          "release_now",
           "plain"
         ]
       ]

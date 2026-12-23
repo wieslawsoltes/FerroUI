@@ -293,7 +293,10 @@ fn tell(answered: Answered, ended: Ended, token: i64) {
         Ok(answer) => (FERRO_OK, answer),
         // What the platform does not have, and what somebody closed, gives nothing.
         Err(Refused { status: FERRO_NOT_SUPPORTED | FERRO_CANCELED, .. }) => (FERRO_OK, Answer::default()),
-        Err(refused) => (refused.status, Answer { value: 0, bytes: refused.message.into_bytes() }),
+        Err(refused) => {
+            let (status, message) = crate::errors::kind_of(refused.status, &refused.message, false);
+            (status, Answer { value: 0, bytes: message.into() })
+        }
     };
     // SAFETY: the function is one of .NET for exactly this, and the bytes live through the call.
     unsafe { ended(token, status, answer.value, answer.bytes.as_ptr(), answer.bytes.len() as i64) };
