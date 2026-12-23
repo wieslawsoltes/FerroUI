@@ -6192,6 +6192,24 @@ fn transform_tracking_helper_reports_the_transform_to_the_root() {
     assert_eq!(changes.borrow().len(), count);
 }
 
+#[test]
+fn what_follows_one_property_of_an_element_does_not_listen_to_the_others() {
+    // An inherited value that passes an element is raised there when somebody on the element listens to it.
+    let inherited = InputElement::cursor_property().as_property();
+    let child = TestControl::new("child");
+    let parent = TestControl::new("parent").with_children(&[&child]);
+    let root = TestRoot::with_child(&parent);
+    assert!(!parent.hears_inherited(inherited));
+
+    parent.gesture_recognizers().add(&TestGestureRecognizer::new());
+    assert!(!parent.hears_inherited(inherited));
+
+    let _tracked = TransformTrackingHelper::track(&child.clone().upcast(), true, |_, _| {});
+    for element in [&child, &parent, &root.root] {
+        assert!(!element.hears_inherited(inherited), "{}", element.label);
+    }
+}
+
 // --- chrome hit testing, bitmap cursors, geometry hit testing -------------------
 
 #[test]

@@ -2,7 +2,7 @@ use crate::media::MediaContext;
 use crate::reactive::{Disposable, IDisposable, IObservable, Observable, Subscription};
 use crate::threading::{Dispatcher, DispatcherPriority};
 use crate::utilities::HandlerList;
-use crate::{FerroPropertyChangedEventArgs, Matrix, Ref, Visual, WeakRef};
+use crate::{Matrix, Ref, Visual, WeakRef};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -106,8 +106,9 @@ impl TransformTrackingHelper {
 
         while let Some(v) = visual {
             let this = self.strong();
-            let subscription = v.property_changed(move |e| this.property_changed_handler(e)).detach();
-            self.property_changed_subscriptions.borrow_mut().push(Subscription::new(subscription));
+            let bounds = Visual::bounds_property().as_property().id();
+            let subscription = v.property_changed_for(bounds, move |_| this.enqueue_for_update());
+            self.property_changed_subscriptions.borrow_mut().push(subscription);
             visual = v.visual_parent();
         }
     }
@@ -153,12 +154,6 @@ impl TransformTrackingHelper {
             Dispatcher::ui_thread().post_local(move || this.update_matrix(), DispatcherPriority::AFTER_RENDER);
         } else {
             MediaContext::instance().begin_invoke_on_render(Rc::new(move || this.update_matrix()));
-        }
-    }
-
-    fn property_changed_handler(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if e.is_effective_value_change() && e.property() == Visual::bounds_property().as_property() {
-            self.enqueue_for_update();
         }
     }
 
