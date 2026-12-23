@@ -6,7 +6,7 @@
       "functions": [
         "ferro_avalonia_answers", "ferro_avalonia_changes", "ferro_avalonia_changes_take", "ferro_avalonia_changes_wait",
         "ferro_avalonia_classes_set", "ferro_avalonia_convert", "ferro_avalonia_describe", "ferro_avalonia_direct_changed",
-        "ferro_avalonia_direct_property", "ferro_avalonia_effect_parse", "ferro_avalonia_error_is_range", "ferro_avalonia_error_text",
+        "ferro_avalonia_direct_property", "ferro_avalonia_effect_parse", "ferro_avalonia_error_kind", "ferro_avalonia_error_text",
         "ferro_avalonia_follow", "ferro_avalonia_font_features", "ferro_avalonia_hearing_version", "ferro_avalonia_inherited_version", "ferro_avalonia_log_text",
         "ferro_avalonia_object_address", "ferro_avalonia_points", "ferro_avalonia_property", "ferro_avalonia_property_coerce",
         "ferro_avalonia_property_default", "ferro_avalonia_property_number", "ferro_avalonia_quiet", "ferro_avalonia_record_blocks",
@@ -51,7 +51,7 @@
         "ferro_avalonia_coerces_thickness", "ferro_avalonia_coerces_time", "ferro_avalonia_coerces_u16", "ferro_avalonia_coerces_u32",
         "ferro_avalonia_coerces_u64", "ferro_avalonia_coerces_u8", "ferro_avalonia_coerces_vector", "ferro_avalonia_create_by_name",
         "ferro_avalonia_elements_add", "ferro_avalonia_elements_look", "ferro_avalonia_elements_looked", "ferro_avalonia_elements_made",
-        "ferro_avalonia_freed", "ferro_avalonia_freed_count", "ferro_avalonia_initialized", "ferro_avalonia_items_changed",
+        "ferro_avalonia_freed", "ferro_avalonia_freed_count", "ferro_avalonia_items_changed",
         "ferro_avalonia_items_container", "ferro_avalonia_items_scroll_into_view", "ferro_avalonia_kind_color", "ferro_avalonia_kind_date",
         "ferro_avalonia_kind_date_offset", "ferro_avalonia_kind_decimal", "ferro_avalonia_kind_duration", "ferro_avalonia_kind_f32",
         "ferro_avalonia_kind_hsl_color", "ferro_avalonia_kind_hsv_color", "ferro_avalonia_kind_i16", "ferro_avalonia_kind_maybe_bool",
@@ -551,6 +551,7 @@
     "is for a display and the contexts an application makes with EGL, and for what a context of its own imports, in a library with OpenGL": [
       "ferro_avalonia_egl_configured", "ferro_avalonia_egl_context", "ferro_avalonia_egl_display", "ferro_avalonia_egl_make_current",
       "ferro_avalonia_egl_restore", "ferro_avalonia_gl_calls", "ferro_avalonia_gl_error", "ferro_avalonia_gl_extensions",
+      "ferro_avalonia_gl_make",
       "ferro_avalonia_i_gl_context_external_objects_feature_device_luid",
       "ferro_avalonia_i_gl_context_external_objects_feature_device_uuid",
       "ferro_avalonia_i_gl_context_external_objects_feature_get_supported_formats_for_external_memory_type",

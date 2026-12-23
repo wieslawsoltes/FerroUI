@@ -1,6 +1,6 @@
 use crate::panel::PanelImplExt;
 use crate::{Control, ControlImpl, Panel, PanelImpl};
-use ferroui_base::collections::NotifyCollectionChangedEventArgs;
+use ferroui_base::collections::{NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::input::{INavigableContainer, InputElement, InputElementImpl, NavigationDirection};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -8,6 +8,11 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, AttachedProperty, FerroObject, FerroObjectImpl, FerroProperty, Point, Rect, Ref, Size, StyledElementImpl, Visual, VisualImpl,
 };
 use std::cell::Cell;
+
+/// What a child is known by among the children of a canvas.
+fn address_of(child: &Control) -> usize {
+    std::ptr::from_ref(child) as usize
+}
 
 /// A panel that displays child controls at arbitrary locations.
 ///
@@ -18,8 +23,16 @@ use std::cell::Cell;
 #[repr(C)]
 pub struct Canvas {
     base: Panel,
-    child_offsets_dirty: Cell<bool>,
+    /// The children that were given another place since the canvas was arranged, by address: they
+    /// are compared with the children the canvas has then, and never followed.
+    moved: Cell<Vec<usize>>,
+    /// Whether every child is to be placed: the canvas was not arranged yet, or as many were given
+    /// another place as there are.
+    all_moved: Cell<bool>,
+    /// Whether a child is placed from the right or the bottom: it moves with the size of the canvas.
     has_right_or_bottom: Cell<bool>,
+    /// The size the canvas was arranged at last.
+    arranged_size: Cell<Size>,
 }
 
 ferro_class! {
@@ -36,7 +49,10 @@ ferroui_base::ferro_impl_classes!(Canvas: FerroObjectImpl);
 
 impl PanelImpl for Canvas {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
-        this.child_offsets_dirty.set(true);
+        // The other children stay where they are, whatever comes, goes or changes its order.
+        if e.action != NotifyCollectionChangedAction::Move {
+            e.new_items.iter().for_each(|child| this.child_moved(child));
+        }
         Self::parent_children_changed(this, e);
     }
 }
@@ -59,20 +75,30 @@ impl LayoutableImpl for Canvas {
     }
 
     fn arrange_override(this: &Self, final_size: Size) -> Size {
-        let offsets_dirty = this.child_offsets_dirty.replace(false);
-        if !offsets_dirty && !this.has_right_or_bottom.get() {
-            for child in this.children().snapshot().iter() {
-                if !child.is_arrange_valid() {
-                    this.arrange_child(child, final_size);
-                }
-            }
-            return final_size;
+        // The reference arranges every child, which reads two to four properties of each to find
+        // that it stays where it is. What a child is placed by is its offsets, its desired size
+        // and, from the right or the bottom, the size of the canvas.
+        let is_resized = this.arranged_size.replace(final_size) != final_size;
+        let all = this.all_moved.replace(false) || (is_resized && this.has_right_or_bottom.get());
+        if all {
+            this.has_right_or_bottom.set(false);
         }
-        this.has_right_or_bottom.set(false);
+        let mut moved = this.moved.take();
+        moved.sort_unstable();
         for child in this.children().snapshot().iter() {
-            this.arrange_child(child, final_size);
+            if all
+                || !child.is_arrange_valid()
+                || child.previous_arrange().is_none_or(|place| place.size() != child.desired_size())
+                || moved.binary_search(&address_of(child)).is_ok()
+            {
+                this.arrange_child(child, final_size);
+            }
         }
 
+        // What was moved while the children were arranged is for the next arrangement.
+        let moved_since = this.moved.take();
+        moved.clear();
+        this.moved.set(if moved_since.is_empty() { moved } else { moved_since });
         final_size
     }
 }
@@ -154,7 +180,9 @@ impl Canvas {
                     let control = e.sender().downcast_ref::<Control>();
                     let parent = control.and_then(|c| c.visual_parent());
                     if let Some(canvas) = parent.as_ref().and_then(|p| p.downcast_ref::<Canvas>()) {
-                        canvas.child_offsets_dirty.set(true);
+                        if let Some(child) = control {
+                            canvas.child_moved(child);
+                        }
                         canvas.invalidate_arrange();
                     }
                 })
@@ -167,13 +195,43 @@ impl Canvas {
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
-            child_offsets_dirty: Cell::new(true),
+            moved: Cell::new(Vec::new()),
+            all_moved: Cell::new(true),
             has_right_or_bottom: Cell::new(false),
+            arranged_size: Cell::new(Size::default()),
         }
     }
 
     pub fn new() -> Ref<Self> {
         instantiate!(Self::construct())
+    }
+
+    /// The child is placed anew in the next arrangement. The list is not longer than the children
+    /// are many: a canvas that is not shown is not arranged, however often its children move.
+    fn child_moved(&self, child: &Control) {
+        if self.all_moved.get() {
+            return;
+        }
+        let mut moved = self.moved.take();
+        let child = address_of(child);
+        if moved.last() != Some(&child) {
+            if moved.len() < self.children().count() {
+                moved.push(child);
+            } else {
+                moved.clear();
+                self.all_moved.set(true);
+            }
+        }
+        self.moved.set(moved);
+    }
+
+    /// How many moves the canvas has kept.
+    #[cfg(test)]
+    pub(crate) fn kept_moves(&self) -> usize {
+        let moved = self.moved.take();
+        let kept = moved.len();
+        self.moved.set(moved);
+        kept
     }
 
     /// Gets the value of the `Left` attached property for a control.

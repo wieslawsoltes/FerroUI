@@ -232,6 +232,8 @@ internal static partial class Program
             before.Add((asmName, dllPath, asm, kernel));
         }
 
+        needed.Namespaces = new(coreDlls, upstreamDlls.Values, before.Select(static one => one.Kernel));
+
         // What the generator does not know is taken from the source, which may name something else it does not know.
         var written = new List<(RuntimeKernelIndex Kernel, ShimEmitter Emitter, string Types)>();
         int rounds = 0;

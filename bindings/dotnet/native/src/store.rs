@@ -771,6 +771,9 @@ pub const FERRO_AVALONIA_THROWN: FerroStatus = -100;
 /// What the file system refuses, with its reason as the last error. For somebody who may not do it, it is `FERRO_ACCESS_DENIED`.
 pub const FERRO_AVALONIA_IO: FerroStatus = -101;
 
+/// An argument lies outside of what is taken: what .NET is told of `FERRO_INVALID_ARGUMENT` whose text says so.
+pub const FERRO_AVALONIA_OUT_OF_RANGE: FerroStatus = -102;
+
 /// A write of .NET, which returns [`FERRO_AVALONIA_THROWN`] when a handler below it throws.
 pub(crate) fn call(write: impl FnOnce()) -> FerroStatus {
     WRITES.with(|writes| {

@@ -1868,6 +1868,64 @@ fn a_text_that_comes_back_has_the_layout_it_had() {
     assert_eq!(5.0 * 6.0, block.desired_size().width);
 }
 
+/// Not in the reference tests: the layout of a changed text is written where the last one was,
+/// unless somebody holds that (desktop-performance.md, section 9.143).
+#[test]
+fn a_changed_text_is_laid_out_in_the_place_of_the_last_one() {
+    let _scope = test_scope();
+    let _text = TextTestScope::new();
+
+    // Until the layouts of new texts are their block's alone.
+    let other = TextBlock::new();
+    for index in 0..10_000 {
+        other.set_text(Some(&format!("once {index}")));
+        let _ = other.text_layout();
+    }
+    assert!(!other.text_layout().is_shared());
+
+    let panel = StackPanel::new();
+    let target = text_block("12.34");
+    panel.children().add(&target);
+    let root = TestRoot::with_child(panel.clone());
+    root.execute_initial_layout_pass();
+    // The measure of the root stays valid when a text changes: the layout manager measures the block.
+    let lay_out = || root.layout_manager().execute_layout_pass();
+    let place = Rc::as_ptr(&target.text_layout());
+
+    target.set_text(Some("123.45"));
+    // The block has no layout until it is laid out again.
+    assert!(!target.has_text_layout());
+    assert_eq!(None, target.cached_text_baseline());
+    lay_out();
+    assert_eq!(place, Rc::as_ptr(&target.text_layout()));
+    assert_eq!(6.0 * 6.0, target.text_layout().width());
+    assert_eq!(6.0 * 6.0, target.desired_size().width);
+
+    // A layout somebody holds stays what it was.
+    let held = target.text_layout();
+    target.set_text(Some("1"));
+    lay_out();
+    assert!(!Rc::ptr_eq(&held, &target.text_layout()));
+    assert_eq!(6.0 * 6.0, held.width());
+    assert_eq!(6.0, target.text_layout().width());
+
+    // Inlines have a layout of another kind.
+    target.set_text(Some("12"));
+    target.set_inlines(Some(inlines_of([Run::with_text(Some("123")).upcast()])));
+    lay_out();
+    assert_eq!(3.0 * 6.0, target.text_layout().width());
+
+    // A block that leaves the tree keeps nothing.
+    let target = text_block("staying");
+    panel.children().add(&target);
+    lay_out();
+    target.set_text(Some("gone"));
+    assert!(target.keeps_retired_text_layout());
+    panel.children().remove(&target);
+    assert!(!target.keeps_retired_text_layout());
+    assert!(!target.has_text_layout());
+}
+
 /// Not in the reference tests: a block that lets a shared layout go leaves it whole for the
 /// blocks that still show it (desktop-performance.md, section 9.29).
 #[test]
@@ -2136,4 +2194,125 @@ fn shape_stroke_color_change_skips_measure_but_presence_change_invalidates_measu
     // Removing the stroke changes stroke presence and must invalidate measure.
     rect.set_stroke(None);
     assert!(!rect.is_measure_valid(), "Some -> None stroke change must invalidate measure");
+}
+
+#[test]
+fn the_runs_of_inlines_do_not_depend_on_the_order_they_are_asked_in() {
+    use crate::text_block::InlinesTextSource;
+    use ferroui_base::media::text_formatting::{
+        GenericTextRunProperties, ITextSource, TextCharacters, TextRun, TextRunProperties,
+    };
+    use ferroui_base::media::Typeface;
+    use ferroui_base::utilities::{ReadOnlyMemory, ValueSpan};
+
+    let _scope = test_scope();
+    let style = |size: f64| -> Rc<dyn TextRunProperties> {
+        Rc::new(GenericTextRunProperties::with_font_size(Typeface::default(), size))
+    };
+    let characters = |text: &str, size: f64| -> Rc<dyn TextRun> {
+        Rc::new(TextCharacters::new(ReadOnlyMemory::<u16>::from_str(text), style(size)))
+    };
+    let runs = Rc::new(vec![characters("one two", 12.0), characters("", 12.0), characters("three\nfour", 14.0)]);
+    let overrides: Rc<[ValueSpan<Rc<dyn TextRunProperties>>]> =
+        Rc::from([ValueSpan::new(2, 3, style(20.0)), ValueSpan::new(9, 4, style(30.0))]);
+    let length = 17;
+    let of = |source: &InlinesTextSource, at: i32| {
+        source.get_text_run(at).map(|run| {
+            (run.length(), run.text().to_string_lossy(), run.properties().map(|run| run.font_rendering_em_size()))
+        })
+    };
+    let source = || InlinesTextSource::new(runs.clone(), Some(overrides.clone()));
+    let forward = source();
+    let backward = source();
+    let last = (0..=length).rev().map(|at| of(&backward, at)).collect::<Vec<_>>();
+    for at in 0..=length {
+        let alone = of(&source(), at);
+        assert_eq!(of(&forward, at), alone, "{at}");
+        assert_eq!(last[(length - at) as usize], alone, "{at}");
+    }
+}
+
+/// A text block that wraps its text whatever its `TextWrapping` says.
+#[repr(C)]
+struct WrappingTextBlock {
+    base: TextBlock,
+}
+
+ferroui_base::ferro_class!(WrappingTextBlock: TextBlock);
+ferroui_base::ferro_impl_classes!(
+    WrappingTextBlock: ferroui_base::FerroObjectImpl,
+    ferroui_base::StyledElementImpl,
+    ferroui_base::VisualImpl,
+    ferroui_base::layout::LayoutableImpl,
+    ferroui_base::interactivity::InteractiveImpl,
+    ferroui_base::input::InputElementImpl,
+    crate::ControlImpl
+);
+
+impl crate::TextBlockImpl for WrappingTextBlock {
+    fn create_text_layout(this: &Self, text: Option<&str>) -> Rc<ferroui_base::media::text_formatting::TextLayout> {
+        use ferroui_base::media::text_formatting::{
+            FormattedTextSource, GenericTextParagraphProperties, TextLayout, TextParagraphProperties,
+        };
+        let defaults = this.default_run_properties();
+        let properties: Rc<dyn TextParagraphProperties> = Rc::new(GenericTextParagraphProperties::with_all(
+            FlowDirection::LeftToRight,
+            TextAlignment::Left,
+            true,
+            false,
+            defaults.clone(),
+            TextWrapping::Wrap,
+            f64::NAN,
+            0.0,
+            0.0,
+        ));
+        let text = ferroui_base::utilities::ReadOnlyMemory::<u16>::from_str(text.unwrap_or_default());
+        let source = Rc::new(FormattedTextSource::new(text, defaults, None));
+        let size = this.get_max_size_from_constraint();
+        Rc::new(TextLayout::from_text_source(source, properties, None, size.width, size.height, 0, None))
+    }
+}
+
+/// Whether a layout holds at another width is asked of the layout, which has the wrapping and the
+/// trimming it was made with, not of the properties of the text block.
+#[test]
+fn a_layout_is_kept_by_what_it_was_made_with() {
+    let _scope = test_scope();
+    let block = ferroui_base::instantiate(WrappingTextBlock { base: TextBlock::construct() });
+    block.set_text(Some("aaaa bbbb cccc dddd"));
+    assert_eq!(block.text_wrapping(), TextWrapping::NoWrap);
+
+    // Six units a character: four words, two and one a line.
+    for (width, lines) in [(200.0, 1), (60.0, 2), (30.0, 4), (60.0, 2)] {
+        block.measure(Size::new(width, f64::INFINITY));
+        assert_eq!(block.text_layout().text_lines().len(), lines, "{width}");
+        block.arrange(Rect::new(0.0, 0.0, width, 100.0));
+        assert_eq!(block.text_layout().text_lines().len(), lines, "{width}");
+    }
+
+    // The lines of a text block that neither wraps nor trims are the same at any width, whoever
+    // gives it the properties, and a change of them lays the text out again.
+    let parent = StackPanel::new();
+    let block = text_block("aaaa bbbb cccc dddd");
+    parent.children().add(&block);
+    let lines_at = |width: f64| {
+        block.measure(Size::new(width, f64::INFINITY));
+        block.text_layout().text_lines().len()
+    };
+    let layout = |width: f64| {
+        block.measure(Size::new(width, f64::INFINITY));
+        block.text_layout()
+    };
+    let whole = layout(200.0);
+    assert!(whole.has_whole_lines());
+    assert!(Rc::ptr_eq(&whole, &layout(30.0)));
+    TextBlock::set_text_trimming_on(&parent, <dyn TextTrimming>::character_ellipsis());
+    let trimmed = layout(60.0);
+    assert!(!trimmed.has_whole_lines() && trimmed.is_unwrapped() && trimmed.has_collapsed_lines());
+    assert!(!Rc::ptr_eq(&trimmed, &layout(30.0)));
+    TextBlock::set_text_wrapping_on(&parent, TextWrapping::Wrap);
+    assert_eq!((lines_at(200.0), lines_at(60.0), lines_at(30.0)), (1, 2, 4));
+    TextBlock::set_text_trimming_on(&parent, <dyn TextTrimming>::none());
+    TextBlock::set_text_wrapping_on(&parent, TextWrapping::NoWrap);
+    assert_eq!((lines_at(200.0), lines_at(30.0)), (1, 1));
 }

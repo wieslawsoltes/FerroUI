@@ -2,8 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using Avalonia.Controls;
-using Avalonia.PropertyStore;
 
 namespace Avalonia.Styling
 {

@@ -455,13 +455,8 @@ impl ObjectPropertyChangedObservable {
     /// [`detach`](Subscription::detach) to keep it for the life of the
     /// object.
     pub fn subscribe(&self, handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static) -> Subscription {
-        let property = self.property;
         Subscription::new(match self.target.upgrade() {
-            Some(target) => target.property_changed(move |e| {
-                if e.property() == property {
-                    handler(e);
-                }
-            }).detach(),
+            Some(target) => target.property_changed_for(self.property.id(), handler).detach(),
             None => Disposable::empty(),
         })
     }

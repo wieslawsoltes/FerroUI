@@ -262,7 +262,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         sb.AppendLine($"        internal const ulong Fingerprint = {fingerprint}UL;");
         sb.AppendLine("        [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;");
         sb.AppendLine("        private static readonly nint* s_table = FerroBound.Table(Fingerprint);");
-        sb.AppendLine("        internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }");
+        sb.AppendLine("        internal static void Check(int status) => FerroNative.Check(status);");
         sb.AppendLine("        internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }");
         sb.AppendLine("        internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }");
         sb.AppendLine("        internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }");
@@ -990,7 +990,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         }
         if (t.FullName is "System.IFormatProvider" or "System.Globalization.CultureInfo" && (shape is AbiModel.AnyObject or "option<>" || shape.Contains("CultureInfo", StringComparison.Ordinal)))
         {
-            w.Arguments.Add($"FerroBound.Culture({e})");
+            w.Arguments.Add($"FerroCulture.Of({e})");
             return true;
         }
         if (t.FullName == "System.Object" && w.OfElement && shape.Contains("ref:ferroui_base::FerroObject", StringComparison.Ordinal))

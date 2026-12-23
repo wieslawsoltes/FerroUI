@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using Avalonia.Metadata;
 
 namespace Avalonia.Platform
 {

@@ -2,17 +2,8 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using System.Threading;
-using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Interactivity;
-using Avalonia.Platform;
-using Avalonia.Reactive;
-using Avalonia.Threading;
 
 namespace Avalonia
 {

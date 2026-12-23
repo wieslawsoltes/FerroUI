@@ -142,12 +142,9 @@ impl IPropertyAccessor for FerroPropertyAccessor {
         self.base.set_listener(listener);
         if let Some(instance) = self.instance() {
             let weak = self.this.clone();
-            let id = self.property.id();
-            let subscription = instance.property_changed(move |e| {
-                if e.property().id() == id {
-                    if let Some(this) = weak.upgrade() {
-                        this.send_current_value();
-                    }
+            let subscription = instance.property_changed_for(self.property.id(), move |_| {
+                if let Some(this) = weak.upgrade() {
+                    this.send_current_value();
                 }
             }).detach();
             *self.subscription.borrow_mut() = Some(Subscription::new(subscription));

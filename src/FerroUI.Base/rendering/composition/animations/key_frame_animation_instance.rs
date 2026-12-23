@@ -202,13 +202,12 @@ impl<T: ExpressionVariantValue> KeyFrameAnimationInstance<T> {
             && !self.clock.is_paused()
         {
             // Active check?
-            if let (Some(compositor), Some(this)) = (self.base.compositor(), self.base.this_clock_item()) {
-                compositor.animations().remove_from_clock(&this);
-            }
+            self.base.leave_clock();
             self.finished.set(true);
             // The animation is over: the batches it belongs to may complete.
             self.release_completion_now();
         }
+        self.base.set_rests(self.clock.stands_still());
         res
     }
 
@@ -302,9 +301,7 @@ impl<T: ExpressionVariantValue> IServerClockItem for KeyFrameAnimationInstance<T
         // evaluates the animation again: it leaves the clock and its
         // batches.
         if self.base.target().is_none() {
-            if let (Some(compositor), Some(this)) = (self.base.compositor(), self.base.this_clock_item()) {
-                compositor.animations().remove_from_clock(&this);
-            }
+            self.base.leave_clock();
             self.release_completion_now();
             return;
         }
@@ -347,16 +344,12 @@ impl<T: ExpressionVariantValue> IAnimationInstance for KeyFrameAnimationInstance
         if self.finished.get() {
             return;
         }
-        if let (Some(compositor), Some(this)) = (self.base.compositor(), self.base.this_clock_item()) {
-            compositor.animations().add_to_clock(this);
-        }
+        self.base.join_clock();
         self.base.activate();
     }
 
     fn deactivate(&self) {
-        if let (Some(compositor), Some(this)) = (self.base.compositor(), self.base.this_clock_item()) {
-            compositor.animations().remove_from_clock(&this);
-        }
+        self.base.leave_clock();
         self.base.deactivate();
     }
 
@@ -379,6 +372,7 @@ impl<T: ExpressionVariantValue> IAnimationInstance for KeyFrameAnimationInstance
     }
 
     fn attach_controller(&self, controller: ServerObjectId) {
-        self.clock.attach(controller)
+        self.clock.attach(controller);
+        self.base.set_rests(false);
     }
 }

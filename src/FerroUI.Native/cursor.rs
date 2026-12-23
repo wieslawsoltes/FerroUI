@@ -124,4 +124,17 @@ mod tests {
         let other: Rc<dyn ICursorImpl> = Rc::new(OtherCursor);
         assert!(FerroNativeCursor::from_cursor_impl(&*other).is_none());
     }
+
+    /// Every standard cursor has a native one, which is made when it is asked for: the factory of a
+    /// start holds none, and two questions give two objects.
+    #[test]
+    fn a_native_cursor_is_made_when_it_is_asked_for() {
+        let native = create_ferro_native().expect("factory").create_cursor_factory().check().expect("the cursor factory");
+        for cursor_type in 0..=FrnStandardCursorType::CursorNone.0 {
+            let ask = || native.get_cursor(FrnStandardCursorType(cursor_type)).check().expect("a cursor");
+            assert!(ask() != ask(), "cursor {cursor_type} was kept by the factory");
+        }
+        let unknown = FrnStandardCursorType(FrnStandardCursorType::CursorNone.0 + 1);
+        assert!(native.get_cursor(unknown).check().is_none());
+    }
 }

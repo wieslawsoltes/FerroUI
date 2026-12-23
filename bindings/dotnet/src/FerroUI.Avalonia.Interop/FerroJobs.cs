@@ -43,18 +43,6 @@ public abstract unsafe partial class FerroJobs
         return false;
     }
 
-    /// <summary>Whether the platform of FerroUI can run a loop inside its own.</summary>
-    public bool HasLoops => FerroImports.JobsHasLoops(_places.Jobs);
-
-    /// <summary>Has the platform call for the jobs that wait. Any thread.</summary>
-    public void Wake() { FerroNative.Check(FerroImports.JobsWake(_places.Jobs)); GC.KeepAlive(this); }
-
-    /// <summary>Has the timer with a number tick each time after some ticks (100 nanoseconds) from now on, or no more where they are negative. Any thread.</summary>
-    protected void SetTimer(long timer, int priority, long ticks) { FerroNative.Check(FerroImports.JobsTimer(_places.Jobs, timer, priority, ticks)); GC.KeepAlive(this); }
-
-    /// <summary>Has a timer that runs (<see cref="FerroImports.TimerAt"/>) tick now, for a test that does not wait for it, and runs all jobs.</summary>
-    public void Fire(long timer) => FerroCalls.JobsFire(_places.Jobs, timer);
-
     /// <summary>Runs the jobs of both sides down to a priority, a loop, or what the platform was asked for, until the token is canceled, and throws what a job of
     /// .NET threw. The thread of the dispatcher only.</summary>
     public void Run(FerroRun how, CancellationToken token = default, int least = Lowest)

@@ -15,6 +15,9 @@ use std::time::Duration;
 
 type RenderCallback = Rc<dyn Fn()>;
 
+/// The time between two pulses of the animation clock while nothing else brings a frame.
+pub(super) const ANIMATION_INTERVAL: Duration = Duration::from_millis(16);
+
 crate::ferro_thread_local! {
     /// Optional UI-thread hook registered by declarative reactive layers (`ferroui-view`)
     /// to flush deferred signal effects immediately before layout runs at `DispatcherPriority::RENDER`.
@@ -60,7 +63,7 @@ impl MediaContext {
         // contribute to the previous frame at all, a 16ms interval is safe
         // until the animation system reports the next expected frame.
         let animations_timer = DispatcherTimer::with_priority(DispatcherPriority::RENDER);
-        animations_timer.set_interval(Duration::from_millis(16));
+        animations_timer.set_interval(ANIMATION_INTERVAL);
         let time_origin = dispatcher.platform_impl().now();
         let context = Rc::new_cyclic(|this: &Weak<MediaContext>| MediaContext {
             this: this.clone(),
@@ -118,7 +121,7 @@ impl MediaContext {
 
     /// The time elapsed since the context was created, on the dispatcher's
     /// clock.
-    fn elapsed(&self) -> Duration {
+    pub(super) fn elapsed(&self) -> Duration {
         Duration::from_millis((self.dispatcher.platform_impl().now() - self.time_origin).max(0) as u64)
     }
 

@@ -56,6 +56,9 @@ struct FerroListData<T> {
     property_changed: Event<str>,
     validator: RefCell<Option<ListValidator<T>>>,
     reset_behavior: Cell<ResetBehavior>,
+    /// About where the last `index_of_distinct` found its item. It lies between two fields that
+    /// leave room for no more, so a long list counts in steps (`found_step` there).
+    found_at: Cell<u16>,
     /// How many changes were raised (`changes`).
     #[cfg(feature = "language-binding")]
     changes: Cell<u32>,
@@ -160,6 +163,7 @@ impl<T: Clone> FerroList<T> {
             property_changed: Event::new(),
             validator: RefCell::new(None),
             reset_behavior: Cell::new(ResetBehavior::Reset),
+            found_at: Cell::new(0),
             #[cfg(feature = "language-binding")]
             changes: Cell::new(0),
         }))
@@ -224,6 +228,12 @@ impl<T: Clone> FerroList<T> {
     /// Whether anything is subscribed to changes, typed or untyped.
     pub fn has_collection_changed_subscribers(&self) -> bool {
         !self.0.collection_changed.is_empty() || self.0.untyped_collection_changed.has_handlers()
+    }
+
+    /// How many are subscribed to changes, typed and untyped.
+    #[doc(hidden)]
+    pub fn collection_changed_handler_count(&self) -> usize {
+        self.0.collection_changed.len() + self.0.untyped_collection_changed.handler_count()
     }
 
     /// The number of items in the list.
@@ -543,7 +553,15 @@ impl<T: Clone> FerroList<T> {
         if count == 0 {
             return;
         }
-        let removed: Vec<T> = self.0.items.borrow()[index..index + count].to_vec();
+        let items = self.0.items.borrow();
+        let removed = &items[index..index + count];
+        // One item needs no list of its own.
+        if removed.len() == 1 {
+            drop(items);
+            return self.remove_at(index);
+        }
+        let removed = removed.to_vec();
+        drop(items);
         self.modify(|items| {
             items.drain(index..index + count);
         });
@@ -779,6 +797,27 @@ impl<T: Clone + PartialEq> FerroList<T> {
         self.0.items.borrow().iter().position(|i| i == item)
     }
 
+    /// The index of an item in a list that has every item once, as the children of a panel are.
+    /// What asks for one item asks for one near it next (children that leave a panel one after the
+    /// other, rows that ask for their index), and in the order of the list or against it: the
+    /// search goes outward from the item it found last, and not from the first one every time.
+    #[doc(hidden)]
+    pub fn index_of_distinct(&self, item: &T) -> Option<usize> {
+        let items = self.0.items.borrow();
+        // One for every list of up to 65,535 items.
+        let found_step = (items.len() >> u16::BITS) + 1;
+        let found_at = usize::from(self.0.found_at.get()) * found_step;
+        let (before, after) = items.split_at(found_at.min(items.len()));
+        let index = (0..before.len().max(after.len())).find_map(|distance| {
+            if after.get(distance) == Some(item) {
+                return Some(before.len() + distance);
+            }
+            before.len().checked_sub(distance + 1).filter(|&index| before[index] == *item)
+        })?;
+        self.0.found_at.set((index / found_step) as u16);
+        Some(index)
+    }
+
     /// Removes an item from the collection. Returns true if it was present.
     pub fn remove(&self, item: &T) -> bool {
         match self.index_of(item) {
@@ -915,6 +954,52 @@ mod tests {
             l.borrow_mut().push((e.action, e.old_starting_index, e.old_items.to_vec()));
         }));
         log
+    }
+
+    /// An item that counts how often it is compared.
+    #[derive(Clone)]
+    struct Compared(usize, Rc<Cell<usize>>);
+
+    impl PartialEq for Compared {
+        fn eq(&self, other: &Self) -> bool {
+            self.1.set(self.1.get() + 1);
+            self.0 == other.0
+        }
+    }
+
+    // Not from the reference tests.
+    #[test]
+    fn an_item_near_the_last_one_is_found_with_a_few_compares_however_long_the_list_is() {
+        for count in [100, 10_000, 200_000] {
+            let compared = Rc::new(Cell::new(0));
+            let item = |index| Compared(index, compared.clone());
+            let list = FerroList::from_items((0..count).map(item));
+            let search = |index| {
+                compared.set(0);
+                let found = list.index_of_distinct(&item(index));
+                (found, compared.take())
+            };
+
+            for (near, index) in [(false, 40), (true, 40), (true, 41), (true, 39), (true, 30), (true, 47)] {
+                let (found, compares) = search(index);
+                assert_eq!(found, Some(index));
+                assert!(!near || compares <= 48, "{compares} compares for item {index} of {count}");
+            }
+
+            // Every fourth item leaves, one after the other.
+            for (removed, index) in (count - 50..count).step_by(4).enumerate() {
+                let (found, compares) = search(index);
+                assert_eq!(found, Some(index - removed));
+                assert!(removed == 0 || compares <= 16, "{compares} compares for item {index} of {count}");
+                list.remove_at(index - removed);
+                assert_eq!(search(index).0, None);
+            }
+            assert_eq!(search(0).0, Some(0));
+            assert_eq!(search(count - 1).0, Some(list.count() - 1));
+
+            list.clear();
+            assert_eq!(search(2), (None, 0));
+        }
     }
 
     // Not from the reference tests: a few items are collected without a list on the heap and

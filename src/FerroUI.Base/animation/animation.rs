@@ -235,6 +235,16 @@ impl Animation {
         self.easing.borrow().clone()
     }
 
+    /// Makes `known` the easing function of the animation, where it is another one.
+    pub(crate) fn update_easing(&self, known: &ferroui_system::cell::RefCell<Easing>) {
+        let easing = self.easing.borrow();
+        if !Rc::ptr_eq(easing.as_rc(), known.borrow().as_rc()) {
+            let easing = easing.clone();
+            let before = known.replace(easing);
+            drop(before);
+        }
+    }
+
     pub fn set_easing(&self, value: impl Into<Easing>) {
         self.set_and_raise(Self::easing_property(), &self.easing, value.into());
     }

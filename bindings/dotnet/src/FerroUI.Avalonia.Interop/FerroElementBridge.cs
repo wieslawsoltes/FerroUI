@@ -52,20 +52,6 @@ public static unsafe partial class FerroElementBridge
         pending.Pop().What.Throw();
     }
 
-    /// <summary>Makes what a weak handle stands for the object of <paramref name="handle"/>, and adds <paramref name="hooks"/> to those it is called for.</summary>
-    public static void Attach(ulong handle, GCHandle weak, FerroHooks hooks)
-    {
-        FerroChanges.TakeIfPending();
-        FerroNative.Check(FerroNative.Api->ManagedAttach(handle, (void*)GCHandle.ToIntPtr(weak), (uint)hooks));
-    }
-
-    /// <summary>Counts one more reference of a handle, for an object that releases it.</summary>
-    public static ulong Retain(ulong handle)
-    {
-        if (handle != 0) FerroNative.Api->Retain(handle);
-        return handle;
-    }
-
     /// <summary>The items changed, or without arguments they are those of another list; with a count of -1 there are none to select
     /// from yet.</summary>
     public static void ItemsChanged(ulong handle, System.Collections.Specialized.NotifyCollectionChangedEventArgs? e, int count, FerroItemList list = FerroItemList.Another)
@@ -82,16 +68,4 @@ public static unsafe partial class FerroElementBridge
 
     /// <summary>A template FerroUI made has the handle it came with.</summary>
     public static void KnowTemplate(object template, FerroOwned handle) => Templates.Known.Add(template, handle);
-
-    /// <summary>Routes an event .NET raises.</summary>
-    public static void RaiseInput(ulong handle, ref FerroInputEvent input, ulong root)
-    {
-        fixed (FerroInputEvent* raised = &input)
-        {
-            Enter();
-            int status = FerroNative.Api->InputRaise(handle, raised, root);
-            Leave();
-            FerroNative.Check(status);
-        }
-    }
 }

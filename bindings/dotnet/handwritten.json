@@ -1,17 +1,17 @@
 {
   "total": {
-    "lines": 8378,
+    "lines": 8041,
     "imports": 0,
-    "unsafe": 83
+    "unsafe": 80
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4913,
+      "lines": 4789,
       "imports": 0,
-      "unsafe": 49
+      "unsafe": 48
     },
     "Avalonia.Controls": {
-      "lines": 1352,
+      "lines": 1355,
       "imports": 0,
       "unsafe": 10
     },
@@ -26,9 +26,9 @@
       "unsafe": 0
     },
     "Avalonia.Markup.Xaml": {
-      "lines": 340,
+      "lines": 281,
       "imports": 0,
-      "unsafe": 3
+      "unsafe": 2
     },
     "Avalonia.Remote.Protocol": {
       "lines": 107,
@@ -41,19 +41,19 @@
       "unsafe": 3
     },
     "FerroUI.Avalonia.Backends": {
-      "lines": 38,
+      "lines": 36,
       "imports": 0,
       "unsafe": 0
     },
     "FerroUI.Avalonia.Crates": {
-      "lines": 71,
+      "lines": 25,
       "imports": 0,
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1448,
+      "lines": 1339,
       "imports": 0,
-      "unsafe": 18
+      "unsafe": 17
     }
   },
   "reasons": [

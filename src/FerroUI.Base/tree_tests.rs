@@ -136,7 +136,6 @@ impl IPresentationSource for TestSource {
     fn layout_root(&self) -> Rc<dyn ILayoutRoot> {
         self.this.upgrade().unwrap()
     }
-    #[cfg(feature = "language-binding")]
     fn layout_and_renderer(&self) -> Option<(&LayoutManager, &dyn IRenderer)> {
         Some((&**self.layout_manager.get()?, &*self.renderer))
     }

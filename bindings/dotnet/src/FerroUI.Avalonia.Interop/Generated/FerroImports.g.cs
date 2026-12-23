@@ -1676,6 +1676,36 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
+    /// <summary>Compiles a shader with its source, or links a program where there is no function that takes
+    /// a source, by the functions of OpenGL .NET has found for the context that is current: <c>out</c> gets
+    /// nothing where that succeeded, and the log with a zero after it where it failed. The thread of the
+    /// context.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_make")]
+    public static partial int GlMake(nint shaderSource, nint make, nint valueOf, nint logOf, int made, byte* source, long sourceLength, FerroSlice* @out);
+
+    /// <summary>Compiles a shader with its source, or links a program where there is no function that takes
+    /// a source, by the functions of OpenGL .NET has found for the context that is current: <c>out</c> gets
+    /// nothing where that succeeded, and the log with a zero after it where it failed. The thread of the
+    /// context.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int GlMake(nint shaderSource, nint make, nint valueOf, nint logOf, int made, string? source, FerroSlice* @out)
+    {
+        long __sourceLength = 0;
+        fixed (byte* __source = source is null ? default : FerroBound.Utf8(source, stackalloc byte[256], out __sourceLength)) return GlMake(shaderSource, make, valueOf, logOf, made, __source, __sourceLength, @out);
+    }
+
+    /// <summary>Compiles a shader with its source, or links a program where there is no function that takes
+    /// a source, by the functions of OpenGL .NET has found for the context that is current: <c>out</c> gets
+    /// nothing where that succeeded, and the log with a zero after it where it failed. The thread of the
+    /// context.</summary>
+    public static T[] GlMake<T>(nint shaderSource, nint make, nint valueOf, nint logOf, int made, string? source) where T : unmanaged
+    {
+        long __sourceLength = 0;
+        FerroSlice items;
+        fixed (byte* __source = source is null ? default : FerroBound.Utf8(source, stackalloc byte[256], out __sourceLength)) FerroNative.Check(GlMake(shaderSource, make, valueOf, logOf, made, __source, __sourceLength, &items));
+        return items.Take<T>();
+    }
+
     /// <summary>Gives what the exception for an error of OpenGL, or of EGL, says: the function that failed,
     /// and the name and the number of the error. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_error")]
@@ -2571,11 +2601,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_styled_element_apply_styling")]
     public static partial int StyledElementApplyStyling(ulong @object, bool* @out);
 
-    /// <summary>Whether the text given last says of an argument that it lies outside of what is taken. Any
-    /// thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_is_range")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool ErrorIsRange();
+    /// <summary>The status the text given last is for, where .NET has an error of its own for what it says.
+    /// Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_kind")]
+    public static partial int ErrorKind();
 
     /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
     /// the area, the template with the values in the places it has for them, and the source by the name of
@@ -3284,11 +3313,6 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")]
     public static partial int Make(void* @class, int count, FerroMade* made);
-
-    /// <summary>An element has all its first values: it is initialized, as by the end of its markup. UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_initialized")]
-    public static partial int Initialized(void* @object);
 
     /// <summary>Somebody in .NET hears an event of an object from now on, by its number in <c>members</c>.
     /// UI thread only.</summary>
@@ -5103,16 +5127,6 @@ public static unsafe class FerroCalls
         FerroElementBridge.Begin();
         int result;
         fixed (int* __names = &MemoryMarshal.GetReference(names)) result = FerroImports.ClassesSet(element, __names, names.Length);
-        FerroElementBridge.Leave();
-        FerroNative.Check(result);
-    }
-
-    /// <summary>An element has all its first values: it is initialized, as by the end of its markup. UI
-    /// thread only.</summary>
-    public static void Initialized(void* @object)
-    {
-        FerroElementBridge.Begin();
-        int result = FerroImports.Initialized(@object);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }

@@ -56,11 +56,89 @@ const FAST_DEFAULT_FAMILIES: [(&str, &str); 10] = [
 #[cfg(not(any(target_vendor = "apple", target_os = "windows", unix)))]
 const FAST_DEFAULT_FAMILIES: [(&str, &str); 0] = [];
 
+/// The font manager of Core Text that finds the fonts of the system but does not list them.
+///
+/// `FontMgr::new` reads the names of all installed families from the font server, and only
+/// `get_installed_font_family_names` asks for them: a face is matched by Core Text itself, by its
+/// family, its style or a character. Skia takes the names from a collection of fonts where it is
+/// given one, so this manager has a collection of one font. `None` on a system without that font:
+/// Core Text has no array for a collection that matches nothing, and Skia reads it without a check.
+#[cfg(target_vendor = "apple")]
+fn matching_font_mgr() -> Option<FontMgr> {
+    use skia_safe::wrapper::PointerWrapper;
+    use std::ffi::{c_char, c_void};
+    use std::mem::MaybeUninit;
+    use std::ptr::null;
+
+    const UTF8: u32 = 0x0800_0100;
+
+    /// C++ returns a `sk_sp` in memory of the caller, as C returns a structure of more than two
+    /// words; Skia writes the first word.
+    #[repr(C)]
+    struct Returned([MaybeUninit<*mut c_void>; 3]);
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFArrayCreate(
+            allocator: *const c_void,
+            values: *const *const c_void,
+            count: isize,
+            callbacks: *const c_void,
+        ) -> *const c_void;
+        fn CFRelease(object: *const c_void);
+        fn CFStringCreateWithCString(allocator: *const c_void, text: *const c_char, encoding: u32) -> *const c_void;
+        static kCFTypeArrayCallBacks: c_void;
+    }
+    #[link(name = "CoreText", kind = "framework")]
+    unsafe extern "C" {
+        fn CTFontCollectionCreateWithFontDescriptors(
+            descriptors: *const c_void,
+            options: *const c_void,
+        ) -> *const c_void;
+        fn CTFontCollectionCreateMatchingFontDescriptors(collection: *const c_void) -> *const c_void;
+        fn CTFontDescriptorCreateWithNameAndSize(name: *const c_void, size: f64) -> *const c_void;
+    }
+    unsafe extern "C" {
+        /// `sk_sp<SkFontMgr> SkFontMgr_New_CoreText(CTFontCollectionRef)`
+        #[link_name = "_Z22SkFontMgr_New_CoreTextPK18__CTFontCollection"]
+        fn new_core_text(collection: *const c_void) -> Returned;
+    }
+
+    // SAFETY: the arguments are those the functions are declared with, null where they may be; what
+    // is created here is released here, and Skia keeps a reference of its own to the collection. The
+    // first word of the result is an owned reference to the manager, which `wrap` takes over.
+    unsafe {
+        let name = CFStringCreateWithCString(null(), c"Helvetica".as_ptr(), UTF8);
+        let font = CTFontDescriptorCreateWithNameAndSize(name, 0.0);
+        let query = CFArrayCreate(null(), &font, 1, &raw const kCFTypeArrayCallBacks);
+        let collection = CTFontCollectionCreateWithFontDescriptors(query, null());
+        for object in [name, font, query] {
+            CFRelease(object);
+        }
+        let fonts = CTFontCollectionCreateMatchingFontDescriptors(collection);
+        let manager = (!fonts.is_null()).then(|| {
+            CFRelease(fonts);
+            new_core_text(collection).0[0].assume_init()
+        });
+        CFRelease(collection);
+        FontMgr::wrap(manager?.cast())
+    }
+}
+
+/// A font manager over the fonts of the system, to match them with.
+fn new_font_mgr() -> FontMgr {
+    #[cfg(target_vendor = "apple")]
+    if let Some(manager) = matching_font_mgr() {
+        return manager;
+    }
+    FontMgr::new()
+}
+
 /// The font manager of Skia over the fonts of the system: one for all threads, which the thread that
 /// needs it first makes and the others wait for.
 ///
-/// It is the list of the families of the system, which takes 13 ms on a Mac, so it is made while the
-/// application is still starting ([`read_system_fonts`]).
+/// The first match waits for the font server, so it is made while the application is still starting
+/// ([`read_system_fonts`]).
 #[cfg(feature = "language-binding")]
 fn first_font_mgr() -> FontMgr {
     struct SystemFonts(FontMgr);
@@ -73,7 +151,7 @@ fn first_font_mgr() -> FontMgr {
     SYSTEM_FONTS
         .get_or_init(|| {
             ferroui_base::start_time!(FontList);
-            SystemFonts(FontMgr::new())
+            SystemFonts(new_font_mgr())
         })
         .0
         .clone()
@@ -81,7 +159,7 @@ fn first_font_mgr() -> FontMgr {
 
 #[cfg(not(feature = "language-binding"))]
 fn first_font_mgr() -> FontMgr {
-    FontMgr::new()
+    new_font_mgr()
 }
 
 /// Has a thread of its own read the fonts of the system, and find the face an application has that names
@@ -131,24 +209,11 @@ impl FontManagerImpl {
         family_name: Option<&str>,
         culture: Option<&Locale>,
     ) -> Option<skia_safe::Typeface> {
-        let is_normal_stretch = font_stretch == FontStretch::Normal;
-
-        let sk_font_style = if font_weight == FontWeight::Normal && font_style == FontStyle::Normal && is_normal_stretch
-        {
-            skia_safe::FontStyle::normal()
-        } else if font_weight == FontWeight::Normal && font_style == FontStyle::Italic && is_normal_stretch {
-            skia_safe::FontStyle::italic()
-        } else if font_weight == FontWeight::Bold && font_style == FontStyle::Normal && is_normal_stretch {
-            skia_safe::FontStyle::bold()
-        } else if font_weight == FontWeight::Bold && font_style == FontStyle::Italic && is_normal_stretch {
-            skia_safe::FontStyle::bold_italic()
-        } else {
-            skia_safe::FontStyle::new(
-                Weight::from(font_weight.0),
-                Width::from(font_stretch as i32),
-                font_style_to_slant(font_style),
-            )
-        };
+        let sk_font_style = skia_safe::FontStyle::new(
+            Weight::from(font_weight.0),
+            Width::from(font_stretch as i32),
+            font_style_to_slant(font_style),
+        );
 
         let current_culture;
         let culture = match culture {
@@ -258,7 +323,9 @@ impl IFontManagerImpl for FontManagerImpl {
     }
 
     fn get_installed_font_family_names(&self, check_for_updates: bool) -> Vec<String> {
-        if check_for_updates {
+        // On Apple's systems the manager that matches knows the family of one font
+        // (`matching_font_mgr`): the first question reads the list.
+        if check_for_updates || (cfg!(target_vendor = "apple") && self.font_mgr().count_families() < 2) {
             *self.sk_font_manager.borrow_mut() = Some(FontMgr::new());
         }
 
@@ -395,5 +462,72 @@ mod font_data_tests {
             .try_create_glyph_typeface(&default_name, FontStyle::Normal, FontWeight::Normal, FontStretch::Normal)
             .expect("default font family name must resolve to a platform typeface (#2321)");
         assert!(!face.family_name().is_empty());
+    }
+
+    /// The faces of a match, as the family, the style and the bytes of the `head` and `name` tables
+    /// tell them apart.
+    #[cfg(target_vendor = "apple")]
+    fn face(typeface: Option<skia_safe::Typeface>) -> Option<(String, skia_safe::FontStyle, Vec<u8>)> {
+        typeface.map(|typeface| {
+            let mut tables = Vec::new();
+            for tag in [b"head", b"name"] {
+                let table = typeface.copy_table_data(u32::from_be_bytes(*tag)).expect("a table");
+                tables.extend_from_slice(table.as_bytes());
+            }
+            (typeface.family_name(), typeface.font_style(), tables)
+        })
+    }
+
+    /// Core Text matches, not the list: the manager without it gives the faces of the one with it.
+    #[test]
+    #[cfg(target_vendor = "apple")]
+    fn a_manager_without_the_list_matches_the_same_faces() {
+        let matching = matching_font_mgr().expect("a manager without the list");
+        let full = FontMgr::new();
+        assert_eq!(matching.count_families(), 1);
+        assert!(full.count_families() > 1);
+        let styles = [
+            skia_safe::FontStyle::normal(),
+            skia_safe::FontStyle::bold(),
+            skia_safe::FontStyle::italic(),
+            skia_safe::FontStyle::bold_italic(),
+        ];
+        for family in ["Helvetica", "Times", "Menlo", ".AppleSystemUIFont", "Segoe UI", "No Such Family"] {
+            for style in styles {
+                assert_eq!(
+                    face(matching.match_family_style(family, style)),
+                    face(full.match_family_style(family, style)),
+                    "{family}"
+                );
+            }
+            assert_eq!(matching.match_family(family).count(), full.match_family(family).count(), "{family}");
+        }
+        for character in ['a', '\u{444}', '\u{4e2d}', '\u{5d0}', '\u{1f600}', '\u{e000}'] {
+            for (family, style) in [("", styles[0]), ("Helvetica", styles[1])] {
+                assert_eq!(
+                    face(matching.match_family_style_character(family, style, &["en-US"], character as i32)),
+                    face(full.match_family_style_character(family, style, &["en-US"], character as i32)),
+                    "{character:?} from {family:?}"
+                );
+            }
+        }
+    }
+
+    /// The families are listed when they are asked for, not by the first face; the answer is the one
+    /// of a manager with the list, before and after an update.
+    #[test]
+    fn the_families_are_listed_when_they_are_asked_for() {
+        let manager = FontManagerImpl::new();
+        let name = manager.get_default_font_family_name();
+        manager
+            .try_create_glyph_typeface(&name, FontStyle::Normal, FontWeight::Normal, FontStretch::Normal)
+            .expect("the default face");
+        #[cfg(target_vendor = "apple")]
+        assert_eq!(manager.font_mgr().count_families(), 1, "the first face read the list of the families");
+
+        let families: Vec<String> = FontMgr::new().family_names().collect();
+        assert_eq!(manager.get_installed_font_family_names(false), families);
+        assert_eq!(manager.get_installed_font_family_names(false), families);
+        assert_eq!(manager.get_installed_font_family_names(true), families);
     }
 }

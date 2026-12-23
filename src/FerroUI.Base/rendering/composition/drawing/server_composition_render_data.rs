@@ -56,9 +56,20 @@ pub struct ServerCompositionRenderData {
     compositor: Weak<ServerCompositor>,
     core: ServerRenderResourceCore,
     stream: RefCell<Option<RenderDataStream>>,
-    referenced_resources: RefCell<SmallVec<[Rc<dyn IServerRenderResource>; 2]>>,
-    bounds: Cell<Option<LtrbRect>>,
-    bounds_valid: Cell<bool>,
+    referenced_resources: RefCell<SmallVec<[Rc<dyn IServerRenderResource>; 1]>>,
+    /// The bounds that were calculated last; `bounds_state` says whether they are those of the drawing.
+    bounds: Cell<LtrbRect>,
+    bounds_state: Cell<BoundsState>,
+}
+
+/// What is known of the bounds of a drawing.
+#[derive(Clone, Copy, PartialEq)]
+enum BoundsState {
+    /// They were not asked for since the drawing changed.
+    Unknown,
+    /// Nothing is drawn.
+    Nothing,
+    Known,
 }
 
 impl ServerCompositionRenderData {
@@ -69,8 +80,8 @@ impl ServerCompositionRenderData {
             core: ServerRenderResourceCore::new(),
             stream: RefCell::new(None),
             referenced_resources: RefCell::new(SmallVec::new()),
-            bounds: Cell::new(None),
-            bounds_valid: Cell::new(false),
+            bounds: Cell::new(LtrbRect::default()),
+            bounds_state: Cell::new(BoundsState::Unknown),
         })
     }
 
@@ -90,11 +101,12 @@ impl ServerCompositionRenderData {
     /// The bounds of the drawn content, rounded outwards to whole units;
     /// `None` if nothing is drawn.
     pub fn bounds(&self) -> Option<LtrbRect> {
-        if !self.bounds_valid.get() {
-            self.bounds.set(self.calculate_render_bounds());
-            self.bounds_valid.set(true);
+        if self.bounds_state.get() == BoundsState::Unknown {
+            let bounds = self.calculate_render_bounds();
+            self.bounds.set(bounds.unwrap_or_default());
+            self.bounds_state.set(if bounds.is_some() { BoundsState::Known } else { BoundsState::Nothing });
         }
-        self.bounds.get()
+        (self.bounds_state.get() == BoundsState::Known).then(|| self.bounds.get())
     }
 
     fn calculate_render_bounds(&self) -> Option<LtrbRect> {
@@ -149,8 +161,7 @@ impl ServerCompositionRenderData {
     /// changes every frame reads every frame into the storage it already has, where upstream
     /// frees the stream and the list of resources and allocates them again.
     fn release_content(&self) -> Option<RenderDataStream> {
-        self.bounds.set(None);
-        self.bounds_valid.set(false);
+        self.bounds_state.set(BoundsState::Unknown);
         {
             let mut referenced = self.referenced_resources.borrow_mut();
             if !referenced.is_empty() {
@@ -219,7 +230,7 @@ impl IServerObject for ServerCompositionRenderData {
 
 impl IServerRenderResourceObserver for ServerCompositionRenderData {
     fn dependency_queued_invalidate(&self, _sender: &dyn IServerRenderResource) {
-        self.bounds_valid.set(false);
+        self.bounds_state.set(BoundsState::Unknown);
         self.core.dependency_queued_invalidate(self);
     }
 }

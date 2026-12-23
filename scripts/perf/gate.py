@@ -21,11 +21,19 @@ this checkout as it is, uncommitted changes included, built with another target 
 built first, then measured alternately for `--rounds` rounds, so that both sides see the same
 machine; the side that goes first changes from round to round (base, candidate; candidate, base;
 ...), so that neither is always the one measured after the other. A metric is the median of its
-rounds. When a
-metric is over its tolerance by less than the spread of its own rounds on either side (one
-disturbed round can move a median of three that far), the gate measures more rounds, alternately
-again, up to `--max-rounds`, before it decides; that round measures only the scenes and the
-classes of benchmarks of those metrics.
+rounds.
+
+What is over its tolerance is measured again, alternately and only its scenes and classes, until
+each side has `CONFIRM_ROUNDS` rounds (or `--max-rounds`), and is reported when the rounds of the
+two sides lie apart. That holds for the counts (the instructions of each thread and of each part of
+a start, the frames that were drawn, the memory) and for the times. A time of a scene whose
+instructions are counted fails the gate as `REGRESSED (time)` when it is also more than
+`TIME_TOLERANCE` over that of the base and by more than the scatter of its scene (`scatter`): that is
+a loss no count sees, on the GPU, behind a lock, in the memory caches. What is less than that is a
+remark, `slower (time alone)`: main against main has such lines in every run. Where nothing is
+counted (the window and the browser suite, the C ABI, a system that does not count instructions) a
+time decides by its median, and is measured again as long as it is over its tolerance by less than
+the spread of its own rounds.
 
 With `--batch` (the gate of a batch of stacks, docs/porting/desktop-performance.md, section 8.1)
 the frame scenes are timed in 3 rounds and the micro-benchmarks are measured once, because their
@@ -36,16 +44,21 @@ next batch on that base does not measure it again.
 
 What is measured (see docs/porting/desktop-performance.md, section 8.1):
 
-- the frame gate, `samples/GauntletBenchmark/tests/frame_gate.rs`: per scenario (`gauntlet/16`,
-  `wall/20`) the milliseconds a frame of the UI thread, of the render thread and of wall time,
-  from its `GATE {...}` lines;
+- the frame gate, `samples/GauntletBenchmark/tests/frame_gate.rs`, and the frame benchmarks: per
+  scenario (`gauntlet/16`, `wall/20`) the milliseconds a frame of the UI thread, of the render
+  thread and of wall time, from its `GATE {...}` lines; and, each as a metric of its own whatever
+  the times say, the instructions a frame retires on the UI thread (`ui_instructions`) and on the
+  render thread (`render_instructions`) and the frames that were drawn (`pictures`);
+- the operations (`operations`, `tests/FerroUI.FrameBenchmarks/tests/operations.rs`): one change, one
+  burst or one start in a tree of a size and of four times that size, the instructions of an
+  operation on each of the two threads, what it left allocated, and its scaling pairs;
 - the TreeDataGrid benchmarks, `tests/FerroUI.TreeDataGrid.Benchmarks`, and the framework
   benchmarks, `tests/FerroUI.Benchmarks`: the median time of one operation of every benchmark,
   from the tables of the harness (`ferroui-benchmarks`, `harness.rs`), and, where the harness
   counts them, the instructions the processor retires for it. Each class of benchmarks runs in a
   process of its own. A time over its tolerance whose instructions are not is reported as
-  `REGRESSED (time alone)`: the work is the same, and the time is that of where this build put
-  the code and the data, or of the machine;
+  `slower (time alone)` and fails nothing: the work is the same, and the time is that of where
+  this build put the code and the data, or of the machine;
 - the scaling pairs (`scaling/...`): for a benchmark of `trees::Scaling` and of
   `layout_subsystem::ScrollContent` that is measured at a size and at four times that size, the
   instructions at the larger size over those at the smaller. A cost linear in the size has 4 or
@@ -129,6 +142,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -198,10 +212,10 @@ BENCH_CLASS = "FERROUI_BENCH_CLASS"
 # that had run the hundred and more before it (`trees::Propagation.font_family`: 1.82 and 1.40 ms)
 # where it is within a few percent after the benchmarks of its class alone.
 HARNESS_SUITES = ("framework", "tdg")
-# `--batch`: the rounds a line of these suites is measured in before more instructions, or a time
-# that has no count of instructions, stop the gate. The first round is the only one of a suite
-# whose lines all agree; a line is measured again alone (the benchmarks of its class).
-BATCH_CONFIRM_ROUNDS = 3
+# The rounds each side has before a count, a picture, a memory or a time of a counted scene fails the gate: a line that is over its tolerance after the first rounds is
+# measured again alone (its scene, the benchmarks of its class). Two sides of the same build, drawn from recorded rounds of main,
+# are reported in 2 to 7 gates of a hundred, most of them for a memory.
+CONFIRM_ROUNDS = 5
 
 # The tests of the frame benchmarks (`cargo test ... -- --list --ignored`). Each runs in a process
 # of its own: a start is the start of a process that has built nothing yet, and a scene leaves
@@ -211,6 +225,12 @@ BATCH_CONFIRM_ROUNDS = 3
 # sides left the allocator in different states (a side that has fewer composition objects frees
 # other blocks). What a scene is measured after is then the same on both sides: nothing.
 FRAMES_TEST = ["test", "-p", FRAMES_PACKAGE, "--release", "--test", "frames", "--"]
+# The operations (`tests/FerroUI.FrameBenchmarks/tests/operations.rs`), each in a process of its own as well. They are counted and not timed,
+# so one round is enough: what it finds is counted again (`CONFIRM_ROUNDS`).
+OPERATIONS_TEST = ["test", "-p", FRAMES_PACKAGE, "--release", "--test", "operations", "--"]
+OPERATIONS_SOURCE = FRAMES_CRATE / "tests" / "operations.rs"
+# The suites whose tests are listed and run one by one, by the command that runs them.
+SCENE_SUITES = {"frames": FRAMES_TEST, "operations": OPERATIONS_TEST}
 
 # The tests that assert counts of work (`ferroui_base::diagnostics::perf_counters`), each a
 # package, the features that compile the counters in, and the filter of its tests. Their
@@ -238,6 +258,10 @@ SUITES = {
         # Not one run: each test in a process of its own (`run_frames`).
         "run": [],
     },
+    "operations": {
+        "build": ["test", "-p", FRAMES_PACKAGE, "--release", "--test", "operations", "--no-run"],
+        "run": [],
+    },
     "framework": {
         "build": ["test", "-p", FRAMEWORK_PACKAGE, "--release", "--lib", "--no-run"],
         "run": ["test", "-p", FRAMEWORK_PACKAGE, "--release", "--lib", "run_benchmarks", "--", *TEST_ARGS],
@@ -252,7 +276,7 @@ SUITES = {
     # The Rust benchmark through cargo, the C twin built by make and started (`run_capi`).
     "capi": {"build": [*CAPI_BENCH, "--no-run"], "run": CAPI_BENCH},
 }
-ALL_SUITES = ["counters", "gauntlet", "frames", "framework", "tdg", "capi", "window"]
+ALL_SUITES = ["counters", "gauntlet", "frames", "operations", "framework", "tdg", "capi", "window"]
 # The hosts of the frame benchmarks on a device, which the window suite runs with `--window-device`:
 # the package and its folder, and what the gate needs to start the application and to read it.
 ANDROID_PACKAGE = "ferroui-frame-benchmarks-android"
@@ -309,6 +333,42 @@ FRAME_FACTORS = {"ui_ms_per_frame": 1.0, "render_ms_per_frame": 1.5, "wall_ms_pe
                  # time a frame waited for the device to draw it.
                  "device_wait_ms_per_frame": 1.5}
 FRAME_FLOOR_MS = 0.05
+# - A time of a scene whose instructions are counted says alone what no count sees (the GPU, a lock another thread holds, a cache that misses), and it
+#   scatters: on a busy machine the rounds of one build lie 30 % apart, on a quiet one 4 to 9 %. It fails the gate only with `CONFIRM_ROUNDS` rounds of each
+#   side that lie apart, this much over the base, and by more than the `scatter` of the scene in those same rounds.
+TIME_TOLERANCE = 0.10
+# - The instructions a frame retires on the UI thread and those it retires on the render thread
+#   (`THREAD_INSTRUCTIONS`): 1 %, whatever `--tolerance` is, and 3,000 instructions: a build
+#   counted twice differs by up to 0.6 % on the render thread and by up to 2,449 instructions on the UI thread. The floor of the times hid 5 microseconds a frame on the UI thread of the biggest
+#   still screen, and the instructions of the whole process hid them too, because the render thread
+#   retires hundreds of times as many. The rounds of the two sides have to lie apart (`is_apart`).
+THREAD_TOLERANCE = 0.01
+THREAD_FLOOR = 3_000.0
+# - The pointer alone: what a scene in which the pointer moves counts over the same scene without it (`<scene>+pointer` minus `<scene>`). A
+#   content that became cheaper hides a pointer that became dearer. The difference of two counts has the noise of both: 10 %, 5,000, and the
+#   share either count may move by (`THREAD_TOLERANCE`), which decides on the render thread, whose frame is hundreds of times the pointer.
+POINTER = "+pointer"
+POINTER_TOLERANCE = 0.10
+POINTER_FLOOR = 5_000.0
+# - The parts of a start, counted once a run over every thread (`START_INSTRUCTIONS`): runs of one build lie within 0.5 % on a quiet machine and
+#   within 3 % on a busy one, but for single rounds: a part has to rise by more than its `scatter` as well.
+START_TOLERANCE = 0.03
+START_FLOOR = 50_000.0
+# - The operations, whose frames are counted one by one (`tests/operations.rs`): beside the two counts of a frame, the frame that took the most
+#   (what is done once in a while), the instructions of the start of the content, the bytes by which the allocated memory grows with a frame, and
+#   those that are left when the content has gone. A field of their line, the share it may rise by, the floor and the unit.
+OPERATION_COUNTS = {
+    "ui_most": (0.05, 20_000.0, "count"),
+    "render_most": (0.05, 50_000.0, "count"),
+    "start_ui_instructions": (0.01, 50_000.0, "count"),
+    "start_render_instructions": (0.02, 50_000.0, "count"),
+    "growth_bytes_per_frame": (0.10, 1_024.0, "bytes"),
+    "left_bytes": (0.10, 262_144.0, "bytes"),
+}
+# - What the count of a frame of an operation follows (`follows` of its line), at its largest size over its smallest: a `change` costs the same in
+#   every content, up to this share and floor; what is done to the whole of it grows with the size, up to `SCALING_TOLERANCE` more.
+CHANGE_TOLERANCE = 0.25
+CHANGE_FLOOR = 10_000.0
 # - Over-time frame distribution metrics emitted by the Cranpose / frame gate (`tests/frame_gate.rs`):
 #   averages alone hide periodic frame drops, cache/atlas eviction cliffs, and progressive slowdowns
 #   (e.g. `patchwork/17`). Tail percentiles and rolling bursts gate against regressions in frame
@@ -335,8 +395,20 @@ STARTUP_FLOOR_MS = 0.5
 #   megabyte is not a change.
 MEMORY_FACTORS = {"build_mb": 2.0, "show_mb": 2.0, "first_frame_mb": 2.0, "startup_mb": 1.0,
                   # The memory the process holds after the measured frames of a scene.
-                  "frames_mb": 2.0}
+                  "frames_mb": 2.0,
+                  # What the measured frames added to it: what is kept of every frame shows here long
+                  # before it is a share of the memory of the process.
+                  # The system takes memory back when it is short of it, and gives it again: a round of
+                  # ten has twice the growth of the others.
+                  "footprint_growth_mb": 6.0,
+                  # What the second half of them added (`late_growth`): a scene that fills its caches
+                  # levels off, one that keeps something of every frame does not.
+                  "late_growth_mb": 12.0}
 MEMORY_FLOOR_MB = 1.0
+# The share a memory may rise by whatever `--tolerance` is: two rounds of the frames of a scene differ by less than 1 %, but for the few scenes
+# whose memory has two sizes, so it has to rise by more than its `scatter` as well.
+MEMORY_LIMITS = {"frames_mb": 0.02}
+MEMORY_FLOORS_MB = {"frames_mb": 2.0, "footprint_growth_mb": 2.0, "late_growth_mb": 1.5}
 # - The sizes of the objects an element is made of (`SIZES {...}`): exact, so any growth is one.
 SIZE_FACTOR = 0.0
 SIZE_FLOOR_BYTES = 0.0
@@ -368,7 +440,7 @@ TDG_FLOOR_NS = 2.0
 #   from one process to the next (the order of a hash table follows a seed the process draws:
 #   `Propagation.styles_changed` counted 13.70 to 14.51 million in four runs of one build), so
 #   the instructions are over their tolerance only when every round of the candidate also
-#   counted more than every round of the base.
+#   counted more than every round of the base, `CONFIRM_ROUNDS` of each.
 INSTRUCTIONS_TOLERANCE = 0.02
 INSTRUCTIONS_FLOOR = 1.0
 # - A scaling pair: one benchmark of the classes below at a size and at `SCALING_FACTOR` times that
@@ -397,6 +469,12 @@ class Metric:
     unit: str  # "ms", "ns", "MB", "bytes" or "count"
     factor: float
     floor: float
+    # A count of work: the share it may rise by, whatever `--tolerance` is. `None` for what is measured.
+    limit: float | None = None
+    # Of an operation: its name, its size and what its count follows (`change`, `size`).
+    operation: tuple[str, int, str] | None = None
+    # Whether it has to rise by more than the rounds of one side lie apart (`scatter`).
+    beyond_scatter: bool = False
 
 
 @dataclass
@@ -416,6 +494,8 @@ class Timeline:
     spike_pct: float
     # Sequential time-ordered buckets of (bucket_mean_ms, bucket_max_ms).
     buckets: list[tuple[float, float]] = field(default_factory=list)
+    # Whether the instructions of the frames were counted as well: the times then have to be confirmed (`is_confirmed_time`).
+    counted: bool = False
 
 
 @dataclass
@@ -505,22 +585,83 @@ def presented_frames(record: dict) -> float:
     return float(frames) / float(rendered)
 
 
-# How many more frames of a hundred the candidate may draw, and by which factor: a run of the same
-# code draws one more or less.
+# The frames drawn of a hundred of the clock, or, for a scene in which every frame is another picture,
+# those that were not drawn. A run of the same code draws one more or less, so one frame is no change.
 PICTURES = " pictures"
-PICTURES_FACTOR = 1.0
-PICTURES_FLOOR = 2.0
+MISSED_PICTURES = " missed pictures"
+PICTURES_LIMIT = 0.01
+PICTURES_FLOOR_FRAMES = 1.5
+
+# The counts of a `GATE {...}` line that are metrics of their own (`THREAD_TOLERANCE`), by the name of
+# the metric: per frame of the clock, whose number is the same on both sides.
+THREAD_INSTRUCTIONS = {
+    " ui_instructions": "ui_instructions_per_frame",
+    " render_instructions": "render_instructions_per_frame",
+}
 
 
-def pictures(record: dict) -> float | None:
+def pictures(record: dict) -> tuple[Metric, float] | None:
     """The frames drawn of a hundred of the clock. The times above are those of a frame that was
     drawn, so a scene that draws frames in which nothing changed looks faster in them: this is
-    the line that says so. None for a scene in which every frame is another picture
-    (`every_frame`), where a frame more is one less left out."""
+    the line that says so. For a scene in which every frame is another picture (`every_frame`)
+    it is the frames that were left out."""
     frames, rendered = record.get("frames"), record.get("rendered")
-    if not frames or not isinstance(rendered, (int, float)) or record.get("every_frame"):
+    if not frames or not isinstance(rendered, (int, float)):
         return None
-    return min(100.0, 100.0 * float(rendered) / float(frames))
+    drawn = min(100.0, 100.0 * float(rendered) / float(frames))
+    every_frame = bool(record.get("every_frame"))
+    key = record["bench"] + (MISSED_PICTURES if every_frame else PICTURES)
+    metric = Metric(key, "count", 1.0, 100.0 * PICTURES_FLOOR_FRAMES / float(frames), PICTURES_LIMIT)
+    return metric, 100.0 - drawn if every_frame else drawn
+
+
+def instructions_of_a_frame(record: dict) -> float | None:
+    """What a frame counts, of the process or of the two threads (the gauntlet counts these alone)."""
+    everything = record.get("instructions_per_frame")
+    threads = [record.get(name) for name in THREAD_INSTRUCTIONS.values()]
+    counts = [everything] if isinstance(everything, (int, float)) else [count for count in threads if isinstance(count, (int, float))]
+    return float(sum(counts)) if counts else None
+
+
+def thread_instructions(record: dict) -> list[tuple[Metric, float]]:
+    """The instructions of a frame on the UI thread and on the render thread. They are those of a
+    frame of the clock and not of a frame that was drawn: a side that draws more often does more.
+    Only where every frame is another picture is the render thread judged by the frames it drew,
+    since a frame it left out is no work saved."""
+    found = []
+    everything = record.get("instructions_per_frame")
+    if isinstance(everything, (int, float)):
+        # Of every thread: the workers have no line of their own.
+        metric = Metric(f"{record['bench']} instructions", "count", 1.0, THREAD_FLOOR, INSTRUCTIONS_TOLERANCE)
+        found.append((metric, float(everything) * presented_frames(record)))
+    for name, field_name in THREAD_INSTRUCTIONS.items():
+        counted = record.get(field_name)
+        if isinstance(counted, (int, float)):
+            by_picture = bool(record.get("every_frame")) and name == " render_instructions"
+            scale = presented_frames(record) if by_picture else 1.0
+            operation = (record["operation"], int(record["size"]), record["follows"]) if "operation" in record else None
+            metric = Metric(f"{record['bench']}{name}", "count", 1.0, THREAD_FLOOR, THREAD_TOLERANCE, operation)
+            found.append((metric, float(counted) * scale))
+    return found
+
+
+def operation_counts(record: dict) -> list[tuple[Metric, float]]:
+    """What the line of an operation has beside the counts of a frame (`OPERATION_COUNTS`)."""
+    if "operation" not in record:
+        return []
+    return [
+        (Metric(f"{record['bench']} {name}", unit, 1.0, floor, limit), float(record[name]))
+        for name, (limit, floor, unit) in OPERATION_COUNTS.items()
+        if isinstance(record.get(name), (int, float))
+    ]
+
+
+def late_growth(record: dict) -> dict[str, float]:
+    """By how much the memory of the process grew in the second half of the measured frames."""
+    timeline = record.get("footprint_timeline_mb")
+    if not isinstance(timeline, list) or len(timeline) < 4:
+        return {}
+    return {"late_growth_mb": float(timeline[-1]) - float(timeline[len(timeline) // 2])}
 
 
 def parse_gate(output: str) -> list[tuple[Metric, float]]:
@@ -543,9 +684,10 @@ def parse_gate(output: str) -> list[tuple[Metric, float]]:
                 metric = Metric(f"{bench} {name}", "ms", factor, FRAME_FLOOR_MS)
                 scale = presented if name in PRESENTED_FRAME_TIMES else 1.0
                 found.append((metric, float(record[name]) * scale))
+        found += thread_instructions(record) + operation_counts(record)
         drawn = pictures(record)
         if drawn is not None:
-            found.append((Metric(f"{bench}{PICTURES}", "count", PICTURES_FACTOR, PICTURES_FLOOR), drawn))
+            found.append(drawn)
         for name, (factor, floor) in OVERTIME_FACTORS.items():
             if name in record:
                 metric = Metric(f"{bench} {name}", "ms", factor, floor)
@@ -554,46 +696,53 @@ def parse_gate(output: str) -> list[tuple[Metric, float]]:
             if name in record:
                 metric = Metric(f"{bench} {name}", "ms", factor, STARTUP_FLOOR_MS)
                 found.append((metric, float(record[name])))
+        memory = {**record, **late_growth(record)}
         for name, factor in MEMORY_FACTORS.items():
-            if name in record:
-                metric = Metric(f"{bench} {name}", "MB", factor, MEMORY_FLOOR_MB)
+            if name in memory:
+                limit = MEMORY_LIMITS.get(name)
+                metric = Metric(f"{bench} {name}", "MB", factor, MEMORY_FLOORS_MB.get(name, MEMORY_FLOOR_MB), limit, beyond_scatter=limit is not None)
+                found.append((metric, float(memory[name])))
+        for name in START_INSTRUCTIONS:
+            if isinstance(record.get(name), (int, float)):
+                metric = Metric(f"{bench} {name}", "count", 1.0, START_FLOOR, START_TOLERANCE, beyond_scatter=True)
                 found.append((metric, float(record[name])))
     return found
 
 
-# The instructions a `GATE {...}` line counts for a part of a start that is measured once, by the
-# time of that part: the build, the show (for a scene of the start without the taking of the
-# content, as its time is), the first frame, and their sum.
-START_INSTRUCTIONS = {
-    "build_ms": "build_instructions",
-    "show_ms": "show_instructions",
-    "first_frame_ms": "first_frame_instructions",
-    "startup_ms": "startup_instructions",
-}
+# The instructions a `GATE {...}` line counts for a part of a start that is measured once: the build,
+# the taking of the content by the window, the show (for a scene of the start without the content, as
+# its time is), the first frame, and their sum. Each is a metric of its own: the content has no time of
+# its own, and in the sum of a start of nine billion nobody sees that it took twice as many.
+START_INSTRUCTIONS = (
+    "build_instructions",
+    "content_instructions",
+    "show_instructions",
+    "first_frame_instructions",
+    "startup_instructions",
+)
 
 
 def parse_gate_instructions(output: str) -> dict[str, float]:
     """The instructions of the `GATE {...}` lines that count them (those of every thread of the
     process), by the key of the time they belong to: those of a frame (`instructions_per_frame`)
-    for each time of a frame of the record, and those of the parts of a start
-    (`START_INSTRUCTIONS`) for the time of each part. The times of a scene are then judged as
-    those of a benchmark that counts are, and a time that changed with the same instructions says
-    so."""
+    for every time of a frame of the record, and those of the parts of a start for the time of
+    each part. A time of these is a remark: what is judged are the counts."""
     counted = {}
     for line in output.splitlines():
         match = GATE_LINE.match(line.strip())
         if not match:
             continue
         record = json.loads(match.group(1))
-        for time, name in START_INSTRUCTIONS.items():
+        for name in START_INSTRUCTIONS:
+            time = name.replace("_instructions", "_ms")
             if time in record and name in record:
                 counted[f"{record['bench']} {time}"] = float(record[name])
-        if "instructions_per_frame" not in record:
+        instructions = instructions_of_a_frame(record)
+        if instructions is None:
             continue
-        instructions = float(record["instructions_per_frame"]) * presented_frames(record)
-        for name in PRESENTED_FRAME_TIMES:
+        for name in (*FRAME_FACTORS, *OVERTIME_FACTORS):
             if name in record:
-                counted[f"{record['bench']} {name}"] = instructions
+                counted[f"{record['bench']} {name}"] = instructions * presented_frames(record)
     return counted
 
 
@@ -627,6 +776,7 @@ def parse_gate_timelines(output: str) -> dict[str, Timeline]:
             spike_count=int(record.get("spike_count", 0)),
             spike_pct=float(record.get("spike_pct", 0.0)),
             buckets=buckets,
+            counted=instructions_of_a_frame(record) is not None,
         )
     return timelines
 
@@ -1077,15 +1227,15 @@ def run_cargo(
     return output
 
 
-def frame_tests(side: Side, env: dict[str, str], log: Path, echo: bool) -> list[str]:
-    """The tests the frame benchmarks of `side` measure with (a base may have fewer)."""
-    output = run_cargo(side, [*FRAMES_TEST, "--list", "--ignored"], env, log, echo)
+def frame_tests(side: Side, env: dict[str, str], log: Path, echo: bool, suite: str = "frames") -> list[str]:
+    """The tests the frame benchmarks (or the operations) of `side` measure with (a base may have fewer)."""
+    output = run_cargo(side, [*SCENE_SUITES[suite], "--list", "--ignored"], env, log, echo)
     names = (line.removesuffix(": test").strip() for line in output.splitlines() if line.endswith(": test"))
     return sorted(names)
 
 
 def filtered_scenes(tests: list[str], spec: str | None) -> list[str]:
-    """The scenes of `tests` that `spec` (`--frames-filter`) names, in their order; all without one.
+    """The scenes of `tests` that `spec` (`--frames-filter`, `--operations-filter`) names, in their order; all without one.
     A pattern is a scene name, or a prefix ending in `*`. A filter that names no scene is an error,
     so that a typing mistake does not pass a gate that measured nothing."""
     if not spec:
@@ -1097,16 +1247,16 @@ def filtered_scenes(tests: list[str], spec: str | None) -> list[str]:
 
     kept = [test for test in tests if named(test)]
     if not kept:
-        sys.exit(f"gate: --frames-filter {spec!r} names none of the scenes: {', '.join(tests)}")
+        sys.exit(f"gate: the filter {spec!r} names none of the scenes: {', '.join(tests)}")
     return kept
 
 
-def run_frames(side: Side, tests: list[str], env: dict[str, str], log: Path, echo: bool) -> str:
-    """Each test of the frame benchmarks in a process of its own."""
+def run_frames(side: Side, tests: list[str], env: dict[str, str], log: Path, echo: bool, suite: str = "frames") -> str:
+    """Each test of the frame benchmarks (or of the operations) in a process of its own."""
     output = ""
     for test in tests:
         test_log = log.with_name(f"{log.stem}-{test}{log.suffix}")
-        output += run_cargo(side, [*FRAMES_TEST, test, "--exact", *TEST_ARGS], env, test_log, echo, measuring=True)
+        output += run_cargo(side, [*SCENE_SUITES[suite], test, "--exact", *TEST_ARGS], env, test_log, echo, measuring=True)
     return output
 
 
@@ -1206,10 +1356,11 @@ def copy_benchmarks(root: Path, worktree: Path, suites: list[str], copy_gate: bo
     wanted: list[tuple[Path, bool]] = []
     if "gauntlet" in suites:
         wanted.append((GATE_SAMPLE, (worktree / GATE_TEST).is_file()))
-    if "frames" in suites or "window" in suites:
+    if {"frames", "operations", "window"} & set(suites):
         host = DEVICE_CRATES[device.kind] if device is not None and "window" in suites else None
         host_present = host is None or (worktree / host / "Cargo.toml").is_file()
-        wanted.append((FRAMES_CRATE, host_present and (worktree / FRAMES_CRATE / "Cargo.toml").is_file()))
+        with_operations = "operations" not in suites or (worktree / OPERATIONS_SOURCE).is_file()
+        wanted.append((FRAMES_CRATE, host_present and with_operations and (worktree / FRAMES_CRATE / "Cargo.toml").is_file()))
         if host is not None:
             wanted.append((host, host_present))
     if "framework" in suites:
@@ -1832,9 +1983,84 @@ class Row:
     regressed: bool
     # The change of the instructions of an operation, for a benchmark both sides counted them for.
     instructions: str = ""
-    # Whether what regressed is the measured value (a time): more rounds can then tell a
-    # disturbed round from a change, which they cannot for a count.
+    # Whether what regressed is a time that decides: more rounds can then tell a disturbed round
+    # from a change.
     measured: bool = False
+    # Whether the median is over what a count, a picture, a memory or a time of a counted scene may rise by: it is measured again
+    # until there are `CONFIRM_ROUNDS` rounds, also when the first ones do not lie apart.
+    is_over: bool = False
+    # The metrics a derived row is made of (default: its own key).
+    of: tuple[str, ...] = ()
+
+    def metrics(self) -> tuple[str, ...]:
+        return self.of or (self.key,)
+
+
+def quantile(values: list[float], share: float) -> float:
+    ordered = sorted(values)
+    place = share * (len(ordered) - 1)
+    low = int(place)
+    return ordered[low] + (ordered[min(low + 1, len(ordered) - 1)] - ordered[low]) * (place - low)
+
+
+def is_apart(lower: list[float], higher: list[float]) -> bool:
+    """Whether the rounds of two sides lie apart: three quarters of the one above three quarters of the
+    other. One round in which the system took memory back, or drew three frames more, is not all of them."""
+    return quantile(higher, 0.25) > quantile(lower, 0.75)
+
+
+def scatter(*sides: list[float]) -> float:
+    """How far a number moves with nothing changed: the widest two rounds of one and the same program."""
+    return max(max(rounds) - min(rounds) for rounds in sides)
+
+
+def is_confirmed_time(base: list[float], candidate: list[float]) -> bool:
+    """Whether a time that is over its tolerance is a loss although the instructions are the same: both sides have the rounds to say so, the
+    rounds lie apart, and the medians by more than the scatter of either side."""
+    if min(len(base), len(candidate)) < CONFIRM_ROUNDS or not is_apart(base, candidate):
+        return False
+    return statistics.median(candidate) - statistics.median(base) > scatter(base, candidate)
+
+
+def count_row(key: str, metric: Metric, limit: float, base: list[float], candidate: list[float]) -> Row:
+    """The row of a count of work, of the pictures or of a memory: more of it is a regression whatever
+    the times say, when the rounds of the two sides lie apart (`is_apart`)."""
+    b, c = statistics.median(base), statistics.median(candidate)
+    allowed = max(limit * abs(b), metric.floor)
+    more, less = c - b > allowed, b - c > allowed
+    apart = is_apart(base, candidate) if more else is_apart(candidate, base)
+    apart = apart and (not metric.beyond_scatter or abs(c - b) > scatter(base, candidate))
+    kind = "pictures" if PICTURES in key else "memory" if metric.unit in ("bytes", "MB") else "instructions"
+    if (more or less) and not apart:
+        verdict = "within the spread of its rounds"
+    else:
+        verdict = f"REGRESSED ({kind})" if more else "ok" if not less else "less memory" if kind == "memory" else "less work"
+    change = f"{(c - b) / b * 100:+.2f} %" if b > 0 else ""
+    return Row(key, format_value(b, metric.unit), format_value(c, metric.unit), change, f"{limit * 100:g} %", verdict, more and apart, is_over=more)
+
+
+def pointer_rows(base: Side, candidate: Side) -> list[Row]:
+    """A row for each scene with a pointer and each thread: what the pointer alone counts (`POINTER`), the median of the scene with it minus
+    that of the scene without it."""
+    rows = []
+    for key in candidate.values:
+        bench, _, name = key.rpartition(" ")
+        still = f"{bench.removesuffix(POINTER)} {name}"
+        if not bench.endswith(POINTER) or f" {name}" not in THREAD_INSTRUCTIONS:
+            continue
+        if not all(side.values.get(of) for side in (base, candidate) for of in (key, still)):
+            continue
+        b, c = (statistics.median(side.values[key]) - statistics.median(side.values[still]) for side in (base, candidate))
+        noise = THREAD_TOLERANCE * statistics.median(base.values[key])
+        more = c - b > max(POINTER_TOLERANCE * abs(b), POINTER_FLOOR, noise)
+        verdict = "REGRESSED (instructions)" if more else "ok"
+        change = f"{(c - b) / b * 100:+.1f} %" if b > 0 else ""
+        cells_of = format_value(b, "count"), format_value(c, "count")
+        rows.append(Row(f"{bench} alone {name}", *cells_of, change, f"{POINTER_TOLERANCE * 100:g} %", verdict, more, is_over=more, of=(key, still)))
+    return rows
+
+
+SLOWER_ALONE = "slower (time alone)"
 
 
 def compare(base: Side, candidate: Side, tolerance: float) -> list[Row]:
@@ -1842,13 +2068,13 @@ def compare(base: Side, candidate: Side, tolerance: float) -> list[Row]:
     keys = list(dict.fromkeys([*candidate.metrics, *base.metrics, *sorted(candidate.failed | base.failed)]))
     for key in keys:
         metric = candidate.metrics.get(key) or base.metrics.get(key)
-        if key.endswith(PICTURES) and key not in candidate.metrics and key not in candidate.failed:
-            # The candidate says that every frame of the scene is another picture.
+        if PICTURES in key and key not in candidate.metrics and key not in candidate.failed:
+            # Only the candidate says that every frame of the scene is another picture.
             continue
         b = statistics.median(base.values[key]) if key in base.values else None
         c = statistics.median(candidate.values[key]) if key in candidate.values else None
         unit = metric.unit if metric else "ns"
-        limit = tolerance * metric.factor if metric else tolerance
+        limit = tolerance if metric is None else tolerance * metric.factor if metric.limit is None else metric.limit
         cell_b = format_value(b, unit) if b is not None else ("FAILED" if key in base.failed else "-")
         cell_c = format_value(c, unit) if c is not None else ("FAILED" if key in candidate.failed else "-")
         if key in candidate.failed:
@@ -1859,24 +2085,36 @@ def compare(base: Side, candidate: Side, tolerance: float) -> list[Row]:
             rows.append(Row(key, cell_b, cell_c, "", f"{limit * 100:g} %", verdict, c is None))
             continue
         change = (c - b) / b if b > 0 else 0.0
+        if metric.limit is not None or metric.unit == "MB":
+            rows.append(count_row(key, metric, limit, base.values[key], candidate.values[key]))
+            continue
         counted = key in base.instructions and key in candidate.instructions
+        # The instructions of a scene are metrics of their own; those of a benchmark stand on the line of its time.
+        is_scene = metric.unit == "ms"
         counts_b = statistics.median(base.instructions[key]) if counted else 0.0
         counts_c = statistics.median(candidate.instructions[key]) if counted else 0.0
         counts = (counts_c - counts_b) / counts_b if counts_b > 0 else 0.0
         more_work = (
-            counts > INSTRUCTIONS_TOLERANCE
+            not is_scene
+            and counts > INSTRUCTIONS_TOLERANCE
             and counts_c - counts_b > INSTRUCTIONS_FLOOR
             and min(candidate.instructions[key]) > max(base.instructions[key])
         )
         less_work = counted and counts < -INSTRUCTIONS_TOLERANCE and (
             max(candidate.instructions[key]) < min(base.instructions[key])
         )
-        measured = change > limit and c - b > metric.floor
-        if measured:
-            # The same work in more time is a regression too, and says what it is.
-            verdict, regressed = ("REGRESSED (time alone)" if counted and not more_work else "REGRESSED"), True
-        elif more_work:
-            verdict, regressed = "REGRESSED (instructions)", True
+        slower = change > limit and c - b > metric.floor
+        # Of a scene, the same work in more time is measured again until it is known to be more than what the scene scatters by.
+        much_slower = slower and counted and is_scene and change > TIME_TOLERANCE
+        if more_work:
+            verdict, regressed = ("REGRESSED" if slower else "REGRESSED (instructions)"), True
+        elif much_slower and is_confirmed_time(base.values[key], candidate.values[key]):
+            verdict, regressed = "REGRESSED (time)", True
+        elif slower and counted:
+            # A build against itself has such lines.
+            verdict, regressed = SLOWER_ALONE, False
+        elif slower:
+            verdict, regressed = "REGRESSED", True
         elif change < -limit and b - c > metric.floor:
             # Less time for the same work is what a quieter round looks like, and what a change of
             # the memory or of the layout of the code looks like: the line says which it cannot be.
@@ -1893,13 +2131,20 @@ def compare(base: Side, candidate: Side, tolerance: float) -> list[Row]:
                 verdict,
                 regressed,
                 f"{counts * 100:+.2f} %" if counted else "",
-                measured,
+                measured=regressed and not more_work and not much_slower,
+                is_over=more_work or much_slower,
             )
         )
     return rows
 
 
 SIZED_KEY = re.compile(r"^(?P<name>[\w:]+\.\w+)\[(?P<parameter>\w+)=(?P<size>\d+)\]$")
+
+
+def scaling_metrics(key: str) -> tuple[str, ...]:
+    """The two benchmarks of a scaling pair, by its key."""
+    sizes = re.match(r"^scaling/(.+\[\w+=)(\d+)\.\.(\d+)\]$", key)
+    return tuple(f"{sizes[1]}{size}]" for size in (sizes[2], sizes[3])) if sizes else ()
 
 
 def scaling_pairs(instructions: dict[str, list[float]]) -> dict[str, float]:
@@ -1935,7 +2180,44 @@ def scaling_rows(base: Side, candidate: Side) -> list[Row]:
             verdict, regressed = "over its limit (as the base)", False
         else:
             verdict, regressed = "REGRESSED (scaling)", True
-        rows.append(Row(key, f"{b:.2f}x" if b else "-", f"{c:.2f}x", change, f"{limit:g}x", verdict, regressed))
+        cells_of = f"{b:.2f}x" if b else "-", f"{c:.2f}x"
+        rows.append(Row(key, *cells_of, change, f"{limit:g}x", verdict, regressed, is_over=regressed, of=scaling_metrics(key)))
+    return rows
+
+
+def follow_rows(base: Side, candidate: Side) -> list[Row]:
+    """A row for each operation and thread: what a frame counts at the largest size of the operation over the smallest, on each side, against
+    what the operation says its count follows (`CHANGE_TOLERANCE`)."""
+
+    def ratios(side: Side) -> dict[tuple[str, str], tuple[float, float, float, tuple[str, ...]]]:
+        sized: dict[tuple[str, str, str], dict[int, float]] = {}
+        for key, metric in side.metrics.items():
+            if metric.operation is not None and side.values.get(key):
+                name, size, follows = metric.operation
+                sized.setdefault((name, key.rsplit(" ", 1)[1], follows), {})[size] = statistics.median(side.values[key])
+        found = {}
+        for (name, thread, follows), sizes in sized.items():
+            small, large = min(sizes), max(sizes)
+            if small < large and sizes[small] > 0:
+                key = f"follows/{name}[{small}..{large}] {thread}"
+                of = tuple(f"operations/{name}[{size}] {thread}" for size in (small, large))
+                found[key, follows] = (sizes[large] / sizes[small], sizes[large] - sizes[small], large / small, of)
+        return found
+
+    ratios_b, ratios_c = ratios(base), ratios(candidate)
+    rows = []
+    for (key, follows), (c, more, larger, of) in ratios_c.items():
+        b = ratios_b[key, follows][0] if (key, follows) in ratios_b else None
+        limit = 1 + CHANGE_TOLERANCE if follows == "change" else larger * (1 + SCALING_TOLERANCE)
+        if c <= limit or follows == "change" and more <= CHANGE_FLOOR:
+            verdict, regressed = "ok", False
+        elif b is not None and b > limit and c <= b * (1 + SCALING_TOLERANCE):
+            verdict, regressed = "over its limit (as the base)", False
+        else:
+            verdict, regressed = f"REGRESSED (follows the {'size' if follows == 'change' else 'size more than once'})", True
+        change = f"{(c - b) / b * 100:+.1f} %" if b else ""
+        cells_of = f"{b:.2f}x" if b is not None else "-", f"{c:.2f}x"
+        rows.append(Row(key, *cells_of, change, f"{limit:g}x", verdict, regressed, is_over=regressed, of=of))
     return rows
 
 
@@ -2013,12 +2295,23 @@ def aggregate_timeline(rounds: list[Timeline]) -> Timeline:
         spike_count=int(round(statistics.median(t.spike_count for t in rounds))),
         spike_pct=statistics.median(t.spike_pct for t in rounds),
         buckets=buckets,
+        counted=all(t.counted for t in rounds),
     )
 
 
 def overtime_rows(base: Side, candidate: Side, tolerance: float) -> list[Row]:
     """Over-time stability checks for every benchmark that emitted a timeline: progressive drift
-    (`drift_ratio` = late/early quarter mean) and frame-drop hitch rate (`spike_pct`)."""
+    (`drift_ratio` = late/early quarter mean) and frame-drop hitch rate (`spike_pct`). They are times:
+    of a scene that is counted they are confirmed as those are (`is_confirmed_time`), against the
+    limit itself where the base has no such scene."""
+
+    def judged(name: str, limit: float, verdict: str) -> tuple[str, bool]:
+        if not must_confirm:
+            return verdict, True
+        before = [getattr(timeline, name) for timeline in b_rounds] if b_rounds else [limit] * CONFIRM_ROUNDS
+        is_loss = is_confirmed_time(before, [getattr(timeline, name) for timeline in c_rounds])
+        return (verdict, True) if is_loss else (SLOWER_ALONE, False)
+
     rows: list[Row] = []
     benches = list(dict.fromkeys([*candidate.timelines, *base.timelines]))
     for bench in benches:
@@ -2028,6 +2321,8 @@ def overtime_rows(base: Side, candidate: Side, tolerance: float) -> list[Row]:
         c = aggregate_timeline(c_rounds)
         b_rounds = base.timelines.get(bench)
         b = aggregate_timeline(b_rounds) if b_rounds else None
+        must_confirm = c.counted and (b is None or b.counted)
+        of = (f"{bench} wall_ms_per_frame",)
 
         # 1. Progressive over-time drift (late-quarter mean / early-quarter mean).
         late_delta = c.late_mean_ms - c.early_mean_ms
@@ -2039,7 +2334,7 @@ def overtime_rows(base: Side, candidate: Side, tolerance: float) -> list[Row]:
         ):
             verdict, regressed = "over its limit (as the base)", False
         else:
-            verdict, regressed = "REGRESSED (over-time drift)", True
+            verdict, regressed = judged("drift_ratio", DRIFT_RATIO_LIMIT, "REGRESSED (over-time drift)")
         rows.append(
             Row(
                 f"{bench} drift_ratio",
@@ -2049,6 +2344,8 @@ def overtime_rows(base: Side, candidate: Side, tolerance: float) -> list[Row]:
                 f"<= {DRIFT_RATIO_LIMIT:.2f}x",
                 verdict,
                 regressed,
+                is_over=must_confirm and (regressed or verdict == SLOWER_ALONE),
+                of=of,
             )
         )
 
@@ -2059,7 +2356,7 @@ def overtime_rows(base: Side, candidate: Side, tolerance: float) -> list[Row]:
         elif b is not None and b.spike_pct > SPIKE_PCT_LIMIT and c.spike_pct <= b.spike_pct + SPIKE_PCT_DELTA:
             verdict, regressed = "over its limit (as the base)", False
         else:
-            verdict, regressed = "REGRESSED (frame spikes)", True
+            verdict, regressed = judged("spike_pct", SPIKE_PCT_LIMIT, "REGRESSED (frame spikes)")
         rows.append(
             Row(
                 f"{bench} spike_pct",
@@ -2069,6 +2366,8 @@ def overtime_rows(base: Side, candidate: Side, tolerance: float) -> list[Row]:
                 f"<= {SPIKE_PCT_LIMIT:.1f} %",
                 verdict,
                 regressed,
+                is_over=must_confirm and (regressed or verdict == SLOWER_ALONE),
+                of=of,
             )
         )
     return rows
@@ -2267,6 +2566,56 @@ def is_within_spread(base: Side, candidate: Side, key: str) -> bool:
     return change < max(max(b) - min(b), max(c) - min(c))
 
 
+@dataclass
+class Judge:
+    """The rows that decide, and what is measured again before they do."""
+
+    base: Side
+    candidate: Side
+    tolerance: float
+    # The suite each metric came from.
+    suite_of: dict[str, str]
+    batch: bool
+    # Measures a round of some suites, of them the scenes and classes of some metrics: its index, the suites, the rounds there are then, the metrics.
+    measure: Callable[[int, list[str], int, set[str]], None]
+
+    def rows(self) -> list[Row]:
+        return [
+            *compare(self.base, self.candidate, self.tolerance),
+            *pointer_rows(self.base, self.candidate),
+            *scaling_rows(self.base, self.candidate),
+            *follow_rows(self.base, self.candidate),
+            *overtime_rows(self.base, self.candidate, self.tolerance),
+        ]
+
+    def rounds_of(self, key: str) -> int:
+        """The rounds both sides have of a metric (the count of a benchmark stands beside its time)."""
+        return min(len(side.values.get(key, side.instructions.get(key, []))) for side in (self.base, self.candidate))
+
+    def is_doubtful(self, row: Row) -> bool:
+        rounds = min(self.rounds_of(key) for key in row.metrics())
+        if row.is_over or row.regressed and self.batch and self.suite_of.get(row.key) in HARNESS_SUITES:
+            return 0 < rounds < CONFIRM_ROUNDS
+        return row.measured and is_within_spread(self.base, self.candidate, row.key)
+
+    def confirm(self, done: int, most: int, wanted: set[str] | None = None) -> int:
+        """Measures the lines that are not decided again (of the rows `wanted`, or all) until they are, at `most` that many rounds, and
+        returns how many there are then."""
+        while done < most:
+            rows = [row for row in self.rows() if (wanted is None or row.key in wanted) and self.is_doubtful(row)]
+            keys = {key for row in rows for key in row.metrics() if key in self.suite_of}
+            if not keys:
+                break
+            print(f"not decided yet: {', '.join(row.key for row in rows)}; measuring their scenes and classes again", flush=True)
+            self.measure(done, list(dict.fromkeys(self.suite_of[key] for key in sorted(keys))), done + 1, keys)
+            done += 1
+        return done
+
+    def more_work(self) -> list[str]:
+        """The benchmarks and scaling pairs that take more instructions."""
+        return [row.key for row in self.rows() if row.is_over and all(self.suite_of.get(key) in HARNESS_SUITES for key in row.metrics())]
+
+
 def cells(row: Row) -> tuple[str, ...]:
     return (row.key, row.base, row.candidate, row.change, row.instructions, row.tolerance, row.verdict)
 
@@ -2327,7 +2676,8 @@ def main() -> int:
         "--max-rounds",
         type=int,
         default=9,
-        help="the rounds per side up to which a metric over its tolerance by less than the spread of its rounds is measured again (default 9)",
+        help="the rounds per side up to which a metric over its tolerance is measured again (default 9; a count that is over it is decided "
+        f"by {CONFIRM_ROUNDS})",
     )
     parser.add_argument(
         "--resume",
@@ -2401,12 +2751,16 @@ def main() -> int:
         action="store_true",
         help="the gate of a batch of stacks merged together: frames and framework, 3 timed rounds of the "
         "frame scenes at 120 frames, 1 round of the micro-benchmarks; a micro-benchmark line that takes more "
-        "instructions is measured again alone, one that moved in time alone does not fail the gate",
+        "instructions is measured again alone, and so is a scene that is slower; a micro-benchmark that moved in time alone does not fail the gate",
     )
     parser.add_argument(
         "--no-base-cache",
         action="store_true",
         help="with --batch: measure the base's micro-benchmarks although a gate on the same commit kept them",
+    )
+    parser.add_argument(
+        "--operations-filter",
+        help="comma-separated operations to count (a test of `tests/operations.rs`, or a prefix ending in *; default: all)",
     )
     parser.add_argument(
         "--frames-filter",
@@ -2437,7 +2791,7 @@ def main() -> int:
         if "--rounds" not in given:
             options.rounds = 2
         if "--max-rounds" not in given:
-            options.max_rounds = 3
+            options.max_rounds = CONFIRM_ROUNDS
         if options.frames is None:
             options.frames = 120
     if options.batch:
@@ -2449,7 +2803,7 @@ def main() -> int:
         if "--rounds" not in given:
             options.rounds = 3
         if "--max-rounds" not in given:
-            options.max_rounds = options.rounds + BATCH_CONFIRM_ROUNDS - 1
+            options.max_rounds = options.rounds + CONFIRM_ROUNDS - 1
         if options.frames is None:
             options.frames = 120
     if options.profile != "release" and options.window_device:
@@ -2538,6 +2892,7 @@ def gate(options: argparse.Namespace) -> int:
     env = {
         "gauntlet": {},
         "frames": {},
+        "operations": {},
         "framework": {**bench_env, "FERROUI_BENCH_FILTER": options.framework_filter},
         "window": {},
         "browser": {},
@@ -2564,7 +2919,7 @@ def gate(options: argparse.Namespace) -> int:
     if browser and not options.browser_base_site:
         suites = [suite for suite in suites if suite != "browser"]
     timed = [suite for suite in suites if suite != "counters"]
-    once = [suite for suite in timed if options.batch and suite in HARNESS_SUITES]
+    once = [suite for suite in timed if suite == "operations" or options.batch and suite in HARNESS_SUITES]
     repeated = [suite for suite in timed if suite not in once]
     what = [f"{options.rounds} rounds of {', '.join(repeated)}"] if repeated else []
     if once:
@@ -2644,8 +2999,8 @@ def gate(options: argparse.Namespace) -> int:
                 continue
             if suite == "window":
                 print(f"run:   {FRAMES_BINARY} with FRAMES_SCENE={','.join(window_scenes)}, {options.window_seconds:g} s each")
-            elif suite == "frames":
-                print(f"run:   each test in a process of its own: {variables + ' ' if variables else ''}{' '.join(cargo_command() + FRAMES_TEST)} <test> --exact {' '.join(TEST_ARGS)}")
+            elif suite in SCENE_SUITES:
+                print(f"run:   each test in a process of its own: {variables + ' ' if variables else ''}{' '.join(cargo_command() + SCENE_SUITES[suite])} <test> --exact {' '.join(TEST_ARGS)}")
             else:
                 print(f"run:   {variables + ' ' if variables else ''}{' '.join(cargo_command() + SUITES[suite]['run'])}")
                 if suite in HARNESS_SUITES:
@@ -2681,12 +3036,12 @@ def gate(options: argparse.Namespace) -> int:
                 if capi_csharp_available(side.root):
                     build_capi_csharp(side, logs / f"build-capi-csharp-{side.name}.log", options.verbose)
 
-    frames: dict[str, list[str]] = {}
-    if "frames" in suites:
-        for side in (base, candidate):
-            frames[side.name] = filtered_scenes(
-                frame_tests(side, env["frames"], logs / f"list-frames-{side.name}.log", options.verbose),
-                options.frames_filter,
+    frames: dict[tuple[str, str], list[str]] = {}
+    for suite in SCENE_SUITES:
+        for side in (base, candidate) if suite in suites else ():
+            frames[suite, side.name] = filtered_scenes(
+                frame_tests(side, env[suite], logs / f"list-{suite}-{side.name}.log", options.verbose, suite),
+                options.frames_filter if suite == "frames" else options.operations_filter,
             )
 
     # The classes of the benchmarks of each harness suite, a side: each runs in a process of its
@@ -2750,12 +3105,12 @@ def gate(options: argparse.Namespace) -> int:
                     record(side, found)
                     suite_of.update((metric.key, suite) for metric, _ in found)
                     continue
-                if suite == "frames":
-                    wanted = None if only is None else {scene_of[key] for key in only if key in scene_of}
+                if suite in SCENE_SUITES:
+                    wanted = None if only is None else {scene_of[key] for key in only if suite_of.get(key) == suite and key in scene_of}
                     output = ""
-                    for test in frames[side.name]:
+                    for test in frames[suite, side.name]:
                         if wanted is None or test in wanted:
-                            ran = run_frames(side, [test], env[suite], log, options.verbose)
+                            ran = run_frames(side, [test], env[suite], log, options.verbose, suite)
                             scene_of.update((metric.key, test) for metric, _ in parse_gate(ran))
                             output += ran
                 elif suite in HARNESS_SUITES:
@@ -2767,7 +3122,7 @@ def gate(options: argparse.Namespace) -> int:
                     output = run_benchmarks(side, suite, names, env[suite], log, options.verbose, shared)
                 else:
                     output = run_cargo(side, SUITES[suite]["run"], env[suite], log, options.verbose, measuring=True)
-                if suite in ("gauntlet", "frames"):
+                if suite in ("gauntlet", "frames", "operations"):
                     found = parse_gate(output)
                     if not found and only is None:
                         raise GateError(f"[{side.name}] the {suite} run printed no GATE line; the log is {log}")
@@ -2781,68 +3136,49 @@ def gate(options: argparse.Namespace) -> int:
                     suite_of.update((metric.key, suite) for metric, _ in found)
                     side.failed |= failed
 
-    # Instructions are the same from round to round: a line that takes more of them after the
-    # first round takes more of them after the last. The gate says so then, and not an hour later.
+    judge = Judge(base, candidate, options.tolerance, suite_of, options.batch, measure)
+
+    # The instructions of a benchmark are the same from round to round: one that takes more of them after the
+    # first round and in the rounds that confirm it takes more of them after the last. The gate says so then, and
+    # not an hour later. The counts of a scene move with the frames that were drawn together: all rounds judge them.
     stopped_early: list[str] = []
+    rounds = 0
     for round_index in range(options.rounds):
-        this_round = [s for s in suites if round_index == 0 or not (options.batch and s in HARNESS_SUITES)]
+        this_round = [s for s in suites if round_index == 0 or s not in once]
         if this_round:
-            measure(round_index, this_round, options.rounds)
+            measure(rounds, this_round, options.rounds)
+        rounds += 1
         if round_index == 0 and options.rounds > 1 and not options.keep_going and not options.batch:
-            counted = [*compare(base, candidate, options.tolerance), *scaling_rows(base, candidate)]
-            stopped_early = [
-                row.key for row in counted if row.regressed and ("instructions" in row.verdict or "scaling" in row.verdict)
-            ]
+
+            if found := judge.more_work():
+                rounds = judge.confirm(rounds, options.max_rounds, set(found))
+                stopped_early = [key for key in judge.more_work() if key in found]
             if stopped_early:
                 print(
-                    f"more instructions after the first round: {', '.join(stopped_early)}; "
+                    f"more instructions in every round: {', '.join(stopped_early)}; "
                     "the other rounds would say the same and are not measured (--keep-going measures them)",
                     flush=True,
                 )
                 break
-
-    def is_doubtful(row: Row) -> bool:
-        if options.batch and suite_of.get(row.key) in HARNESS_SUITES:
-            if row.verdict not in ("REGRESSED", "REGRESSED (instructions)"):
-                return False
-            return min(len(base.values.get(row.key, [])), len(candidate.values.get(row.key, []))) < BATCH_CONFIRM_ROUNDS
-        return row.measured and is_within_spread(base, candidate, row.key)
-
-    rounds = options.rounds
-    while rounds < options.max_rounds and not stopped_early:
-        doubtful = [row.key for row in compare(base, candidate, options.tolerance) if is_doubtful(row)]
-        if not doubtful:
-            break
-        measured = [suite for suite in suites if any(suite_of.get(key) == suite for key in doubtful)]
-        print(f"not decided yet: {', '.join(doubtful)}; measuring their scenes and classes again", flush=True)
-        measure(rounds, measured, rounds + 1, set(doubtful))
-        rounds += 1
+    if not stopped_early:
+        rounds = judge.confirm(rounds, options.max_rounds)
 
     rows = [
         *check_rows,
-        *compare(base, candidate, options.tolerance),
-        *scaling_rows(base, candidate),
+        *judge.rows(),
         *pair_rows(base, candidate, options.tolerance),
-        *overtime_rows(base, candidate, options.tolerance),
     ]
-    not_blocking = 0
-    if options.batch:
-        for row in rows:
-            if row.verdict == "REGRESSED (time alone)" and suite_of.get(row.key) in HARNESS_SUITES:
-                row.verdict, row.regressed = "time alone (does not block)", False
-                not_blocking += 1
     regressions = [row for row in rows if row.regressed]
-    time_alone = sum(row.verdict == "REGRESSED (time alone)" for row in regressions)
+    slower_alone = sum(row.verdict == SLOWER_ALONE for row in rows)
     summary = (
         f"{len(rows)} metrics, {len(regressions)} regressed beyond their tolerance"
-        + (f" ({time_alone} of them in time alone, with the instructions of the base)" if time_alone else "")
         if regressions
         else f"{len(rows)} metrics, none regressed beyond its tolerance"
     )
-    if not_blocking:
-        summary += f"; {not_blocking} micro-benchmark lines moved in time alone and do not block"
+    if slower_alone:
+        summary += f"; slower in time alone, not confirmed: {slower_alone}"
     if stopped_early:
-        summary += "; stopped after the first round: the lines that take more instructions take them in every round"
+        summary += "; stopped early: the lines that take more instructions take them in every round"
     print()
     print(text_table(rows))
     overtime_text = text_timelines(base, candidate)
@@ -2865,8 +3201,8 @@ def gate(options: argparse.Namespace) -> int:
             notes.append(f"Built with the `{options.profile}` profile.")
         if options.batch:
             notes.append(
-                "Batch gate: the frame scenes in timed rounds, the micro-benchmarks in one round decided by their "
-                "instructions (a line that takes more is measured again; a time alone does not block)."
+                "Batch gate: the frame scenes in 3 rounds, the micro-benchmarks in one round decided by their "
+                "instructions (a line that takes more is measured again; a time of theirs alone fails nothing)."
             )
         if device is not None:
             notes.append(f"The window suite ran on {device}.")
@@ -2884,7 +3220,7 @@ def gate(options: argparse.Namespace) -> int:
             "### Local performance gate",
             "",
             f"Base `{base_sha[:10]}` ({base_ref}), candidate `{candidate_label}`; {options.rounds} rounds"
-            + (f" (up to {rounds} where a metric was over its tolerance within the spread of its rounds)" if rounds > options.rounds else "")
+            + (f" (up to {rounds} where a metric was over its tolerance)" if rounds > options.rounds else "")
             + ", the two sides alternately and each first in turn, "
             f"median of the rounds; tolerance {options.tolerance * 100:.0f} % times the factor of the metric "
             "(`scripts/perf/gate.py`). Frame gate: 1280 x 820 at a scaling of 2, render-thread mode, "
@@ -2896,7 +3232,7 @@ def gate(options: argparse.Namespace) -> int:
             + (
                 ". Benchmarks: a process per class; Instructions is the change of the instructions an "
                 f"operation retires (tolerance {INSTRUCTIONS_TOLERANCE * 100:g} %), and a time over its "
-                "tolerance with instructions within theirs is `REGRESSED (time alone)`"
+                f"tolerance with instructions within theirs is `{SLOWER_ALONE}`; of a scene it fails when {CONFIRM_ROUNDS} rounds confirm it"
                 if any(row.instructions for row in rows)
                 else ""
             )

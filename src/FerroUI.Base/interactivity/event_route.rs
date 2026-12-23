@@ -77,12 +77,14 @@ fn give_back(mut route: Vec<RouteItem>) {
 pub struct EventRoute {
     event: RoutedEvent,
     route: Option<Vec<RouteItem>>,
+    /// The routes any handler on the list listens to.
+    handler_routes: RoutingStrategies,
 }
 
 impl EventRoute {
     /// Creates a route for a routed event.
     pub fn new<T: ?Sized>(e: &RoutedEvent<T>) -> Self {
-        Self { event: e.as_routed_event(), route: None }
+        Self { event: e.as_routed_event(), route: None, handler_routes: RoutingStrategies::empty() }
     }
 
     /// Whether the route has any handlers.
@@ -108,6 +110,7 @@ impl EventRoute {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) {
+        self.handler_routes |= routes;
         self.route.get_or_insert_with(rent).push(RouteItem {
             target: target.clone(),
             handler: Some(handler),
@@ -154,6 +157,7 @@ impl EventRoute {
 
     /// Releases the route's handler list back to the pool.
     pub fn dispose(&mut self) {
+        self.handler_routes = RoutingStrategies::empty();
         if let Some(route) = self.route.take() {
             give_back(route);
         }
@@ -178,6 +182,14 @@ impl EventRoute {
         let Some(route) = &self.route else { return };
 
         let route_strategy = e.route();
+
+        // Nothing on the route and no class handler listens to this pass, so nothing runs in it, a handler that would add one
+        // included: the targets are not visited (not from upstream; desktop-performance.md, section 9.28). A pointer event is
+        // registered for both passes and is almost always heard in one.
+        if !(self.handler_routes | self.event.class_handler_routes()).intersects(route_strategy) {
+            return;
+        }
+
         let count = route.len();
         let mut last_target: Option<&Ref<Interactive>> = None;
 

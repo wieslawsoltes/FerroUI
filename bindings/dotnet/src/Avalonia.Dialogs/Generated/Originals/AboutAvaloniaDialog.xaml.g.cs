@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 
 namespace Avalonia.Dialogs
