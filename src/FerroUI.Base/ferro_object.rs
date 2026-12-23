@@ -64,6 +64,10 @@ impl Hearer {
         }
     }
 
+    fn hears_all(&self) -> bool {
+        matches!(self, Self::One(WILDCARD_PROPERTY_ID, _))
+    }
+
     /// Calls `each` with the property of each of its subscriptions, in their order.
     fn for_each_property(&self, mut each: impl FnMut(u32)) {
         match self {
@@ -73,8 +77,8 @@ impl Hearer {
         }
     }
 
-    fn tell(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        for _ in 0..self.times(e.property().id()) {
+    fn tell(&self, property_id: u32, e: &FerroPropertyChangedEventArgs<'_>) {
+        for _ in 0..self.times(property_id) {
             match self {
                 Self::One(_, handler) => handler(e),
                 Self::Templated(_, object, _) => {
@@ -100,12 +104,34 @@ impl Hearer {
 struct PropertyChangedListenerState {
     /// Each with the token of its first subscription. Those of the others follow it, and those of the next entry come after them.
     entries: SmallVec<[(u64, Hearer); 2]>,
-    wildcard_count: u32,
+    /// The bits of the properties somebody hears, and all of them where somebody hears every property. A property without
+    /// its bit is heard by nobody; one with its bit may be: some properties have a bit in common.
+    heard: u32,
 }
 
 impl PropertyChangedListenerState {
-    fn hears(&self, property_id: u32) -> bool {
-        self.wildcard_count > 0 || self.entries.iter().any(|(_, hearer)| hearer.times(property_id) != 0)
+    #[inline]
+    fn bits_of(property_id: u32) -> u32 {
+        if property_id == WILDCARD_PROPERTY_ID { u32::MAX } else { 1 << (property_id & 31) }
+    }
+
+    /// The place of the first entry that hears a property.
+    #[inline]
+    fn first_that_hears(&self, property_id: u32) -> Option<usize> {
+        if self.heard & Self::bits_of(property_id) == 0 {
+            return None;
+        }
+        self.entries.iter().position(|(_, hearer)| hearer.times(property_id) != 0)
+    }
+
+    /// Somebody left. Many leave one after the other, so the bits are made again each time half of the entries did, not
+    /// for each of them; until then a bit that nobody has is one look at the entries for nothing.
+    fn entries_left(&mut self, heard_all: bool) {
+        if heard_all || self.entries.len().is_power_of_two() {
+            let mut heard = 0;
+            self.entries.iter().for_each(|(_, hearer)| hearer.for_each_property(|id| heard |= Self::bits_of(id)));
+            self.heard = heard;
+        }
     }
 }
 
@@ -133,7 +159,7 @@ impl PropertyChangedListeners {
 
     fn make_mut(state: &mut Rc<PropertyChangedListenerState>) -> &mut PropertyChangedListenerState {
         if Rc::get_mut(state).is_none() {
-            let copy = PropertyChangedListenerState { entries: state.entries.clone(), wildcard_count: state.wildcard_count };
+            let copy = PropertyChangedListenerState { entries: state.entries.clone(), heard: state.heard };
             *state = Rc::new(copy);
         }
         Rc::get_mut(state).expect("uniquely owned after copy")
@@ -144,10 +170,10 @@ impl PropertyChangedListeners {
         let token = NEXT_PROPERTY_CHANGED_TOKEN.fetch_add(u64::from(count), Ordering::Relaxed);
         self.with(|state| {
             let state = state.get_or_insert_with(|| {
-                Rc::new(PropertyChangedListenerState { entries: SmallVec::new(), wildcard_count: 0 })
+                Rc::new(PropertyChangedListenerState { entries: SmallVec::new(), heard: 0 })
             });
             let inner = Self::make_mut(state);
-            inner.wildcard_count += u32::from(matches!(hearer, Hearer::One(WILDCARD_PROPERTY_ID, _)));
+            hearer.for_each_property(|id| inner.heard |= PropertyChangedListenerState::bits_of(id));
             inner.entries.push((token, hearer));
         });
         token
@@ -189,7 +215,8 @@ impl PropertyChangedListeners {
                 return SmallVec::new();
             }
             let inner = Self::make_mut(rc);
-            let removed = inner.entries.drain(begin..end).collect();
+            let removed: SmallVec<[(u64, Hearer); 1]> = inner.entries.drain(begin..end).collect();
+            inner.entries_left(removed.iter().any(|(_, hearer)| hearer.hears_all()));
             if inner.entries.is_empty() {
                 *state = None;
             }
@@ -203,9 +230,7 @@ impl PropertyChangedListeners {
             let index = rc.entries.binary_search_by_key(&token, |(t, _)| *t).ok()?;
             let inner = Self::make_mut(rc);
             let (_, hearer) = inner.entries.remove(index);
-            if matches!(hearer, Hearer::One(WILDCARD_PROPERTY_ID, _)) {
-                inner.wildcard_count -= 1;
-            }
+            inner.entries_left(hearer.hears_all());
             if inner.entries.is_empty() {
                 *state = None;
             }
@@ -225,12 +250,17 @@ impl PropertyChangedListeners {
 
     #[inline]
     fn hears_property(&self, property_id: u32) -> bool {
-        self.with(|state| state.as_ref().is_some_and(|state| state.hears(property_id)))
+        self.with(|state| state.as_ref().is_some_and(|state| state.first_that_hears(property_id).is_some()))
     }
 
+    /// Those who hear a property now, and the place of the first of them.
     #[inline]
-    fn snapshot_for(&self, property_id: u32) -> Option<Rc<PropertyChangedListenerState>> {
-        self.with(|state| state.as_ref().filter(|state| state.hears(property_id)).cloned())
+    fn snapshot_for(&self, property_id: u32) -> Option<(Rc<PropertyChangedListenerState>, usize)> {
+        self.with(|state| {
+            let state = state.as_ref()?;
+            let first = state.first_that_hears(property_id)?;
+            Some((state.clone(), first))
+        })
     }
 }
 
@@ -1760,7 +1790,7 @@ impl FerroObject {
     }
 
     /// Whether somebody listens to the changes of `property` on the object itself.
-    #[cfg(feature = "language-binding")]
+    #[cfg(any(test, feature = "language-binding"))]
     #[inline]
     pub(crate) fn is_listened_to(&self, property: &FerroProperty) -> bool {
         self.property_changed.hears_property(property.id())
@@ -1806,9 +1836,10 @@ impl FerroObject {
     /// Tells a change to those who listen to the object.
     #[inline]
     pub(crate) fn tell_listeners(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if let Some(snapshot) = self.property_changed.snapshot_for(e.property().id()) {
+        let id = e.property().id();
+        if let Some((snapshot, first)) = self.property_changed.snapshot_for(id) {
             crate::perf_count!(PropertyChangesWithObjectListeners);
-            snapshot.entries.iter().for_each(|(_, hearer)| hearer.tell(e));
+            snapshot.entries[first..].iter().for_each(|(_, hearer)| hearer.tell(id, e));
         }
     }
 

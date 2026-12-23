@@ -4,7 +4,7 @@ use super::compact_store::{
     meta_with_borrow_count, notify_inline_value_changed, read_soa_pod, replace_soa_value, soa_arena_ptr,
     soa_value_equals, vtable_for, write_soa_value, InlinePropertySlot, Under, INLINE_SLOTS, META_BORROW_MAX,
 };
-use super::effective_value::cast_effective_value;
+use super::effective_value::{cast_effective_value, entry_value};
 use super::{
     entry_ptr_eq, frame_ptr_eq, BindingSource, BoxedBindingEntry, BoxedLocalValueBindingObserver, BoxedSource,
     DirectBindingObserver, DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType,
@@ -1146,11 +1146,11 @@ impl ValueStore {
         } else if has_value_changed {
             if priority == BindingPriority::LocalValue {
                 // What a binding gives is a local value, and has the place of one: in the object, where it is read and laid
-                // out from, and where a language binding writes it itself.
-                let value = if self.get_rare_effective_value(property).is_none() { entry.get_value_boxed() } else { None };
-                match (value.filter(|value| (**value).type_id() == property.property_type()), property.styled_codec_if_any()) {
-                    (Some(value), Some(codec)) => codec.set_local_boxed(owner, value),
-                    _ => self.get_or_add_effective_value(owner, property).set_local_value_and_raise_entry(owner, &**entry),
+                // out from, and where a language binding writes it itself. A typed binding gives it without a box.
+                let codec = property.styled_codec_if_any().filter(|_| self.get_rare_effective_value(property).is_none());
+                let mut give = |out: &mut dyn Any| entry_value(&**entry, out).filter(|value| (**value).type_id() == property.property_type());
+                if !codec.is_some_and(|codec| codec.set_local_given(owner, &mut give)) {
+                    self.get_or_add_effective_value(owner, property).set_local_value_and_raise_entry(owner, &**entry);
                 }
             } else if priority > BindingPriority::LocalValue
                 && !self.has_higher_than_local_frames()
@@ -1163,18 +1163,7 @@ impl ValueStore {
                     Some(existing) if existing.is_overriden_current_value() && self.has_style() && self.waits_for_its_rule(entry) => {}
                     Some(existing) => {
                         if priority <= existing.base_priority() {
-                            // Fast path: when `entry` is already the active winning entry at this
-                            // exact priority and still holds a value (e.g. a Style DynamicResource
-                            // switching from Light brush to Dark brush), update in place in O(1)
-                            // instead of rescanning every ValueFrame on the control.
-                            if self.styling_count() == 0
-                                && existing.priority() == priority
-                                && existing.base_priority() == priority
-                                && existing
-                                    .value_entry()
-                                    .is_some_and(|current| std::ptr::addr_eq(Rc::as_ptr(&current), Rc::as_ptr(entry)))
-                                && entry.has_value()
-                            {
+                            if self.changes_in_place(&existing, property, entry, priority) {
                                 existing.set_and_raise(owner, entry, priority);
                             } else {
                                 self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
@@ -1622,9 +1611,10 @@ impl ValueStore {
                     return unsafe { T::from_storage_trusted(val) };
                 }
             }
-            // SAFETY: what a template or a style gives a property is of the value type of the property.
-            if let Some(val) = self.with_given(id, |value| unsafe { (*(value as *const T)).clone() }) {
-                return val;
+            if !property.inherits() {
+                // SAFETY: what a template or a style gives a property is of the value type of the property.
+                let given = self.with_given(id, |value| unsafe { (*(value as *const T)).clone() });
+                return given.unwrap_or_else(|| property.get_default_value_for(owner));
             }
         }
         if property.inherits() {
@@ -1647,8 +1637,8 @@ impl ValueStore {
                     return Some(val);
                 }
             }
-            if let Some(val) = self.style_stored::<S>(id) {
-                return Some(val);
+            if !prop.inherits() {
+                return self.style_stored::<S>(id);
             }
         }
         if prop.inherits() {
@@ -1675,6 +1665,8 @@ impl ValueStore {
         read: impl FnOnce(&T) -> R,
     ) -> R {
         let id = property.id();
+        // Without its bit in the mask the object has no value of its own.
+        let mut effective = None;
         if (self.bloom_mask.get() & bloom_bit(id)) != 0 {
             if let Some(idx) = self.find_inline_index(id) {
                 // SAFETY: short read-only copy of metadata & payload word.
@@ -1707,15 +1699,15 @@ impl ValueStore {
                     }
                 }
             }
-        }
-        let effective = self.get_rare_effective_value(property.as_property());
-        if effective.is_none() {
-            // The box is held while it is read.
-            if let Some((value, _)) = self.given_value(id) {
-                let value: &dyn Any = (*value).as_any();
-                debug_assert!(value.is::<T>());
-                // SAFETY: what a template or a style gives a property is of the value type of the property.
-                return read(unsafe { &*(value as *const dyn Any as *const T) });
+            effective = self.get_rare_effective_value(property.as_property());
+            if effective.is_none() && !property.inherits() {
+                // The box is held while it is read.
+                if let Some((value, _)) = self.given_value(id) {
+                    let value: &dyn Any = (*value).as_any();
+                    debug_assert!(value.is::<T>());
+                    // SAFETY: what a template or a style gives a property is of the value type of the property.
+                    return read(unsafe { &*(value as *const dyn Any as *const T) });
+                }
             }
         }
         let value = effective.or_else(|| {
@@ -1774,36 +1766,36 @@ impl ValueStore {
                 return fast;
             }
         }
-        self.try_get_inherited_stored_slow::<S>(prop)
+        self.try_get_inherited_stored_slow::<S>(prop, fits_inline_payload::<S>() && !std::mem::needs_drop::<S>())
     }
 
-    /// The inherited value, read where it is: a slot of a holder stays a slot.
+    /// The inherited value, read where it is: a slot of a holder stays a slot. `asked`: the nearest holder has none.
     #[inline(never)]
-    fn try_get_inherited_stored_slow<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
+    fn try_get_inherited_stored_slow<S: StyledValue>(&self, prop: &'static FerroProperty, asked: bool) -> Option<S> {
         let mut holder = self.inheritance_ancestor()?;
-        for _ in 0..NEAR_HOLDERS {
-            if let Some(value) = holder.values().held_stored::<S>(&holder, prop) {
-                return Some(value);
+        for place in 0..NEAR_HOLDERS {
+            if place > 0 || !asked {
+                if let Some(value) = holder.values().held_stored::<S>(prop.id()) {
+                    return Some(value);
+                }
             }
             let above = holder.values().holder_above(&holder)?;
             holder = above;
         }
         let store = holder.values();
-        store.held_stored::<S>(&holder, prop).or_else(|| store.inherited_by_holder(&holder, prop).map(|value| cast_effective_value::<S>(&*value).value()))
+        store.held_stored::<S>(prop.id()).or_else(|| store.inherited_by_holder(&holder, prop).map(|value| cast_effective_value::<S>(&*value).value()))
     }
 
-    /// The value of an inherited property that a holder has itself.
+    /// The value of an inherited property that a holder has itself: in a slot or an effective value ([`with_given`](Self::with_given)).
     #[inline]
-    fn held_stored<S: StyledValue>(&self, owner: &Ref<FerroObject>, prop: &'static FerroProperty) -> Option<S> {
-        let id = prop.id();
+    fn held_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
         if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
             return None;
         }
         if let Some(value) = self.try_read_inline_stored::<S>(id) {
             return Some(value);
         }
-        let value = if self.has_rare_values() { self.try_read_rare_stored::<S>(id) } else { None };
-        value.or_else(|| self.get_or_promote_effective_value(owner, prop).map(|value| cast_effective_value::<S>(&*value).value()))
+        if self.has_rare_values() { self.try_read_rare_stored::<S>(id) } else { None }
     }
 
     pub fn is_animating(&self, property: &FerroProperty) -> bool {
@@ -2154,6 +2146,9 @@ impl ValueStore {
             self.get_or_promote_effective_value(owner, property)
         };
         match existing {
+            Some(existing) if self.changes_in_place(&existing, property, entry, priority) => {
+                existing.set_and_raise(owner, entry, priority);
+            }
             Some(existing) => {
                 if priority <= existing.base_priority() {
                     self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
@@ -2161,6 +2156,26 @@ impl ValueStore {
             }
             None => self.add_value_of_source(owner, property, entry, priority),
         }
+    }
+
+    /// Whether the value of a property is the one of `entry`, which has another one now: that is written in its place, and no
+    /// frame is looked at, as none of the others changed. An animation does this with every tick. Not where a look finds
+    /// more than the new value: where the value is not the one that the strongest entry gives, where the coercion is
+    /// explicit, and where the coercion of the base value under an animation is asked again.
+    fn changes_in_place(
+        &self,
+        existing: &EffectiveValueRef,
+        property: &'static FerroProperty,
+        entry: &Rc<dyn IValueEntry>,
+        priority: BindingPriority,
+    ) -> bool {
+        let is_base = existing.base_priority() == priority;
+        self.styling_count() == 0
+            && existing.priority() == priority
+            && (is_base || priority == BindingPriority::Animation && !property.has_coercion())
+            && existing.is_given_by(entry)
+            && !existing.changes_by_a_look()
+            && entry.has_value()
     }
 
     /// A frame has another value of a property that nobody asked it for. What is below an animation is current all the same. Where the property has no value the
@@ -3093,6 +3108,10 @@ impl ValueStore {
         }
         if self.find_inline_index(id).is_some() {
             return self.promote_inline_slot(owner, property);
+        }
+        if property.inherits() {
+            // Neither a template nor a style gives it one without an effective value.
+            return self.get_rare_effective_value(property);
         }
         self.write_out_template_of(owner, property);
         self.get_rare_effective_value(property).or_else(|| self.promote_style_winner(owner, property))
