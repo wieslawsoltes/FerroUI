@@ -245,6 +245,18 @@ animated rules, and the values it looked up by key.
   (`keeps_order`), so the first turn of an element may go the longer way, and the next ones do not. Rules
   that give one property a resource and a binding are not shared: which of them gives the value is known by
   the element alone.
+- **What a setter found is kept as an expression keeps it**, in both forms above. An expression that gives
+  its element a value keeps what it found until the element is told of a change of resources; one that
+  gives nothing holds nothing, and looks when it is asked again. So:
+  - when the rules of an element change, a setter that gave the value keeps it (`StyleState::kept_from`,
+    `StyleExtra::with_found`), and one that gave none loses its place in the order and is asked anew
+    (`without_told`). A rule that is taken away is off first, and the resources are told after;
+  - an entry whose rule is off gives no value when a resource changes, though it stays in the store;
+  - a value set over that of a rule (`set_current_value`) stays when another resource or rule changes, as
+    long as the rule under it gives the same value (`give_instead`, `keep_givers`); the value under an
+    animation counts as given;
+  - where a look at every property follows, the look says when each setter gives its value; the order is
+    not foretold (`reached`, `by_looks`), as a handler may have led the element to another state by then.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
   when the element gets its rules and when the rule turns. Where several are told together, those of
   styles that always hold come first, in the order of the document, then the others from the strongest
@@ -279,9 +291,17 @@ An element below more than five style hosts is not applied with frames; its list
   `FERROUI_STYLE_SEEDS=1..3000` runs more. Of 3,000, four differ in the order of notifications (never in
   values): one subject that feeds two setters is subscribed in another order, and two rules turned by one
   change of classes are told in another order. They are open.
+- **The two ways to values looked up by key** (the same tests, `Resources::ByElement` and
+  `Resources::Shared`, feature `language-binding`): the same random histories with resources that are added,
+  removed and changed at every level of the tree. 400 histories run with the tests. Of 3,000, sixteen
+  differ, nearly all where a value was set over that of the strongest of several rules (`set_current_value`)
+  and the engine of the original takes a weaker rule at the next look. They are open. A history whose
+  value never settles, in any engine, ends after 1,000 told changes of one step.
 - **The list of a template against its entries** (the same tests, `Templates::Entries` and
   `Templates::List`): the same random histories on parts whose template gives them values and template
-  bindings, once as entries and expressions, once as the list. `FERROUI_STYLE_TEMPLATES=entries` or `list`
+  bindings, once as entries and expressions, once as the list. An entry before the list that follows the
+  same property of the templated parent is told in its turn: the list is written out as entries then.
+  Of 1,200 histories none differs. `FERROUI_STYLE_TEMPLATES=entries` or `list`
   with a `FERROUI_STYLE_SEED` runs one of the two.
 - **Specification vectors** (`formal/style_vectors.txt`, `formal/style_handler_vectors.txt`, run by
   `styling/spec_tests.rs`): cases written down from the original, replayed on both engines.

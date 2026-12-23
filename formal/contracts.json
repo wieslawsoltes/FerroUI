@@ -61428,7 +61428,13 @@
     {
       "id": "base.styles.ways_go_by_the_classes_alone",
       "file": "src/FerroUI.Base/styling/engine/set.rs",
-      "pattern": "goes_by_own: own != 0 && parent == 0 && high\\.is_empty\\(\\) && open\\.is_empty\\(\\) && uncertain\\.is_empty\\(\\) && !animated,",
+      "pattern": "goes_by_own: own != 0 && parent == 0 && high\\.is_empty\\(\\) && open\\.is_empty\\(\\) && !animated,",
+      "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
+    },
+    {
+      "id": "base.styles.no_known_way_with_an_uncertain_value",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "from\\.set\\(\\)\\.uncertain\\.iter\\(\\)\\.any\\(\\|id\\| self\\.held\\(\\*id\\)\\.is_some\\(\\)\\) \\{\\s*return false;\\s*\\}\\s*let Some\\(\\(to, edge\\)\\) = Self::own_classes",
       "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
     },
     {
@@ -61710,7 +61716,7 @@
     {
       "id": "dotnet.culture.sent_as_a_whole",
       "file": "bindings/dotnet/native/src/managed_culture.rs",
-      "pattern": "CultureInfo::set_current_formatting\\(formatting\\);",
+      "pattern": "CultureInfo::set_current_formatting\\(match dates \\{\\s*Some\\(dates\\) => formatting\\.with_date_time_format\\(dates\\),",
       "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
