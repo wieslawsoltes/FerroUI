@@ -2,12 +2,7 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
 using Avalonia.Input;
-using Avalonia.Input.Raw;
-using Avalonia.Metadata;
-using Avalonia.Platform;
-using Avalonia.Platform.Surfaces;
 using Avalonia.Rendering.Composition;
 
 namespace Avalonia.Controls.Embedding.Offscreen

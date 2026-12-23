@@ -381,6 +381,7 @@ pub unsafe extern "C" fn ferro_avalonia_page_go(
     });
     let end = move |popped: Option<Ref<Page>>, error: &str| {
         let status = if error.is_empty() { FERRO_OK } else if what == 3 { FERRO_INVALID_ARGUMENT } else { FERRO_INVALID_STATE };
+        let (status, error) = crate::errors::kind_of(status, error, false);
         let popped = popped.as_ref().map_or(std::ptr::null_mut(), data_of);
         // SAFETY: the caller's.
         unsafe { ended(token, status, popped as i64, error.as_ptr(), error.len() as i64) }

@@ -2,46 +2,10 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Linq;
 using System.Linq.Expressions;
-using System.Net;
-using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.RegularExpressions;
 using Avalonia;
 using Metsys.Bson.Configuration;
-
-namespace Metsys.Bson
-{
-    internal enum Types
-    {
-        Double = 1,
-        String = 2,
-        Object = 3,
-        Array = 4,
-        Binary = 5,
-        Undefined = 6,
-        ObjectId = 7,
-        Boolean = 8,
-        DateTime = 9,
-        Null = 10,
-        Regex = 11,
-        Reference = 12,
-        Code = 13,
-        Symbol = 14,
-        ScopedCode = 15,
-        Int32 = 16,
-        Timestamp = 17,
-        Int64 = 18,
-    }
-}
 
 namespace Metsys.Bson
 {

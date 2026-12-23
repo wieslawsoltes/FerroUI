@@ -3,10 +3,8 @@
 #pragma warning disable
 using System;
 using System.IO;
-using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
-using Avalonia.Platform.Storage.FileIO;
 
 namespace Avalonia.Platform.Storage;
 public static partial class LauncherExtensions

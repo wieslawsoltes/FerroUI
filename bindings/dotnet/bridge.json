@@ -2393,6 +2393,21 @@
     }
   },
   "lists": {
+    "Avalonia.StyledElement": {
+      "LogicalChildren": {
+        "all": "LogicalLink",
+        "of": "ILogical",
+        "which": "Logical",
+        "heard": "LogicalChildrenCollectionChanged"
+      }
+    },
+    "Avalonia.Visual": {
+      "VisualChildren": {
+        "all": "VisualLink",
+        "of": "Visual",
+        "which": "Visual"
+      }
+    },
     "Avalonia.Controls.AutoCompleteBox": {
       "ItemsSource": {
         "items": "own"
@@ -2809,15 +2824,15 @@
     "StyledElement": {
       "Initialized": [
         "",
-        "HearTrees()"
+        "RequestHooks(FerroHooks.Trees)"
       ],
       "AttachedToLogicalTree": [
         "LogicalTreeAttachmentEventArgs",
-        "HearTrees()"
+        "RequestHooks(FerroHooks.Trees)"
       ],
       "DetachedFromLogicalTree": [
         "LogicalTreeAttachmentEventArgs",
-        "HearTrees()"
+        "RequestHooks(FerroHooks.Trees)"
       ],
       "DataContextChanged": [
         "",
@@ -2827,11 +2842,11 @@
     "Visual": {
       "AttachedToVisualTree": [
         "VisualTreeAttachmentEventArgs",
-        "HearTrees()"
+        "RequestHooks(FerroHooks.Trees)"
       ],
       "DetachedFromVisualTree": [
         "VisualTreeAttachmentEventArgs",
-        "HearTrees()"
+        "RequestHooks(FerroHooks.Trees)"
       ]
     },
     "Layoutable": {
@@ -3604,6 +3619,7 @@
       "ferro_avalonia_gl_calls",
       "ferro_avalonia_gl_error",
       "ferro_avalonia_gl_extensions",
+      "ferro_avalonia_gl_make",
       "EglConfigured",
       "ferro_avalonia_egl_*"
     ],
@@ -3647,7 +3663,7 @@
       "FerroBaseThickness"
     ],
     "bindings/dotnet/native/src/errors.rs": [
-      "ferro_avalonia_error_is_range",
+      "ferro_avalonia_error_kind",
       "ferro_avalonia_log_text"
     ],
     "bindings/dotnet/native/src/managed_object.rs": [
@@ -3703,7 +3719,6 @@
       "ferro_avalonia_class",
       "ferro_avalonia_class_style_key",
       "ferro_avalonia_make",
-      "ferro_avalonia_initialized",
       "ferro_avalonia_class_hooks"
     ],
     "src/FerroUI.Base/layout/layoutable.rs": [
@@ -3870,7 +3885,6 @@
     "handler_detach": "",
     "has_resources": "",
     "hit_test": "",
-    "initialized": "",
     "jobs_fire": "",
     "jobs_run": "",
     "layout_pass_done": "",
@@ -4154,6 +4168,35 @@
         false,
         "FerroUI native macOS / Apple HIG theme (`ferroui-themes-macos`)."
       ]
+    }
+  },
+  "virtuals": {
+    "Avalonia.Base": {
+      "Avalonia.AvaloniaObject": {
+        "private protected OverriddenMembers(): FerroHooks = 0": "What FerroUI calls the first object of its class for: the members an application overrides, and what a class of this package needs for every object (`overrides`).",
+        "private protected OnTaken()": "The object was made for one FerroUI has: reads what it keeps beside its properties.",
+        "private protected RequestHooks(FerroHooks hooks)": "Has FerroUI find this object for its element, and call it for these too: it tells the changes of the bounds, of what is above the element and what happens in the trees only then.",
+        "internal OverridesMemberFor(AvaloniaProperty property): bool = false": "Whether the class is one of an application that overrides the member that is called for the changes of one property.",
+        "internal ReactsTo(string property): bool = false": "Whether a class of this package reacts to the changes of a property itself: `tools/hears.py` writes the names from the handlers.",
+        "internal ClassEntry: Type? = null": "What a class overrides that others have a property of (`made_by_net` in `bind.json`): the type alone does not say that objects are made.",
+        "internal TemplateOf(ulong handle, ulong place): object? = null": "The object for a template of FerroUI, by its handle and its place.",
+        "internal ItemAt(int place): object? = null": "The item at a place, for a control with items: FerroUI knows them by that.",
+        "internal GivenItems: System.Collections.IEnumerable? = null": "The list with those items, or with the pages: a control of the template shows it.",
+        "private protected ElementValueChanged(object? before, object? now)": "The element that is the value of a property is another one: FerroUI has it in its trees, and here somebody has its object.",
+        "private protected OnElementWritten()": "A child was set, and FerroUI has done with it what it does. It tells the change before.",
+        "private protected OnChangedForHearers(AvaloniaProperty property)": "A property changed that no class hears: an event of its own tells it.",
+        "private protected OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)": "What a class of this package does with a change where the same class of the original does not override `OnPropertyChanged`: a subclass compiled against that calls past such an override."
+      },
+      "Avalonia.StyledElement": {
+        "private protected IsRootOfFerro: bool = false": "FerroUI knows the class as a root by itself. An object of a class a test library makes answers with the default value here."
+      },
+      "Avalonia.AvaloniaProperty": {
+        "private protected KindOf(void* room): uint = 0": "The kind of the values, and for FerroUI the default, which is one FerroUI knows where it is no object.",
+        "private protected TellClass(Type type)": "Gives FerroUI the default a class of an application has, and has it ask this property what a value is coerced to for one that coerces.",
+        "private protected ForgetDefault()": "A class got another default: the one all have is none any more.",
+        "internal ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)": "FerroUI gave an object another value.",
+        "internal Coerce(AvaloniaObject target, nint value): bool = false": "What .NET makes of a value FerroUI is about to take: whether it is another one."
+      }
     }
   },
   "resources": {
@@ -4824,7 +4867,36 @@
       ],
       "prefix": "FERRO_(?:AVALONIA_)?",
       "type": "FerroStatus",
-      "doc": "What a call of the C ABI answers: 0, or why it failed."
+      "doc": "What a call of the C ABI answers: 0, or why it failed.",
+      "throws": {
+        "InvalidState": "InvalidOperationException",
+        "OutOfRange": "ArgumentOutOfRangeException: null",
+        "InvalidArgument": "ArgumentException",
+        "NotSupported": "NotSupportedException",
+        "Io": "System.IO.IOException",
+        "AccessDenied": "UnauthorizedAccessException",
+        "BadHandle": "ObjectDisposedException: null",
+        "*": "FerroInteropException: status"
+      },
+      "others": {
+        "ThrowFormat": {
+          "doc": "a text cannot be read, which is an error of its format unless the text says what cannot be",
+          "InvalidArgument": "ArgumentException",
+          "*": "FormatException"
+        },
+        "ThrowArgument": {
+          "doc": "an argument cannot be",
+          "*": "ArgumentException"
+        },
+        "ThrowData": {
+          "doc": "data cannot be read",
+          "*": "System.IO.InvalidDataException"
+        },
+        "ThrowOperation": {
+          "doc": "an object refuses to do something in the state it is in",
+          "*": "InvalidOperationException"
+        }
+      }
     },
     {
       "name": "FerroBson",
@@ -4901,6 +4973,19 @@
       "as": {
         "ticks": "TimeSpan.FromTicks"
       },
+      "failed": "Report"
+    },
+    {
+      "in": "FerroNative",
+      "name": "OnEnd",
+      "type": "FerroAnimFrameFn",
+      "object": "Action",
+      "once": true,
+      "without": [
+        "ticks"
+      ],
+      "first": "FerroChanges.TakeIfPending",
+      "calls": "Invoke",
       "failed": "Report"
     },
     {
@@ -4991,6 +5076,18 @@
     }
   ],
   "wrappers": [
+    [
+      "Attach",
+      "managed_attach",
+      "data: GCHandle",
+      "hooks: FerroHooks",
+      "reads"
+    ],
+    [
+      "RaiseInput",
+      "input_raise",
+      "event: ref FerroInputEvent"
+    ],
     [
       "Measure",
       "element_measure"
@@ -5100,6 +5197,32 @@
       "in": "FerroNative",
       "calls": [
         [
+          "RequestAnimationFrame",
+          "call_once",
+          "or ",
+          "needs topLevel",
+          "is_end is false",
+          "later OnTurn",
+          "reads"
+        ],
+        [
+          "WhenDialogEnds",
+          "call_once",
+          "or ",
+          "is_end is true",
+          "later OnEnd",
+          "plain"
+        ],
+        [
+          "PostToUiThread",
+          "call_once",
+          "or ",
+          "top_level is 0",
+          "is_end is false",
+          "later OnEnd",
+          "plain"
+        ],
+        [
           "GetString",
           "get_str",
           "plain"
@@ -5179,11 +5302,6 @@
           "plain"
         ],
         [
-          "LoadMarkup",
-          "markup_load",
-          "plain"
-        ],
-        [
           "InitBackend",
           "init_backend",
           "plain"
@@ -5193,11 +5311,6 @@
           "set_theme",
           "ignore",
           "plain"
-        ],
-        [
-          "BatchCreate",
-          "batch_create",
-          "reads"
         ]
       ]
     },
@@ -5254,7 +5367,6 @@
     },
     {
       "in": "FerroSharedSignals",
-      "objects": true,
       "calls": [
         [
           "NewSlot",
@@ -5282,6 +5394,227 @@
           "Apply",
           "signals_apply",
           "plain"
+        ]
+      ]
+    },
+    {
+      "in": "FerroCrateObjectHandle",
+      "package": "FerroUI.Avalonia.Crates",
+      "kind": "struct",
+      "objects": true,
+      "calls": [
+        [
+          "SetDouble",
+          "set_f64",
+          "of object",
+          "named property",
+          "ignore",
+          "plain"
+        ],
+        [
+          "SetInt64",
+          "set_i64",
+          "of object",
+          "named property",
+          "ignore",
+          "plain"
+        ],
+        [
+          "SetBool",
+          "set_bool",
+          "of object",
+          "named property",
+          "ignore",
+          "plain"
+        ],
+        [
+          "SetString",
+          "set_str16",
+          "of object",
+          "named property",
+          "ignore",
+          "plain"
+        ],
+        [
+          "GetString",
+          "get_str",
+          "of object",
+          "named property",
+          "plain"
+        ],
+        [
+          "AddChild",
+          "add_child",
+          "of parent",
+          "with child"
+        ]
+      ]
+    },
+    {
+      "in": "FerroWorkspace",
+      "package": "FerroUI.Avalonia.Crates",
+      "calls": [
+        [
+          "NativeRegisteredTypes",
+          "registered_type_count",
+          "plain",
+          "property",
+          "or 0"
+        ],
+        [
+          "CreateNativeObject",
+          "create_by_name",
+          "start",
+          "or default",
+          "plain",
+          "makes FerroCrateObjectHandle name!"
+        ],
+        [
+          "LoadNativeMarkup",
+          "markup_load",
+          "start",
+          "or default",
+          "plain",
+          "makes FerroCrateObjectHandle \"MarkupRoot\""
+        ],
+        [
+          "BatchCreate",
+          "batch_create",
+          "start",
+          "or []",
+          "reads",
+          "fills typeIds"
+        ]
+      ]
+    },
+    {
+      "in": "FerroDispatcher",
+      "kind": "class",
+      "calls": [
+        [
+          "Subscribe",
+          "subscribe",
+          "start",
+          "later OnHeard",
+          "plain",
+          "makes FerroEventSubscription"
+        ],
+        [
+          "End",
+          "unsubscribe",
+          "ignore",
+          "plain",
+          "access private"
+        ]
+      ]
+    },
+    {
+      "in": "FerroJobs",
+      "objects": true,
+      "known": "_places.Jobs",
+      "calls": [
+        [
+          "HasLoops",
+          "jobs_has_loops",
+          "of jobs",
+          "plain",
+          "property"
+        ],
+        [
+          "Wake",
+          "jobs_wake",
+          "of jobs",
+          "plain"
+        ],
+        [
+          "SetTimer",
+          "jobs_timer",
+          "of jobs",
+          "plain"
+        ],
+        [
+          "Fire",
+          "jobs_fire",
+          "of jobs"
+        ]
+      ]
+    },
+    {
+      "in": "FerroHandleRegistry",
+      "calls": [
+        [
+          "ScheduleRelease",
+          "release_later",
+          "peer = 0",
+          "plain"
+        ],
+        [
+          "DrainPendingReleases",
+          "release_now",
+          "plain"
+        ]
+      ]
+    },
+    {
+      "in": "AvaloniaObject",
+      "package": "Avalonia.Base",
+      "space": "Avalonia",
+      "objects": true,
+      "known": "NativeAddress",
+      "calls": [
+        [
+          "MoveBelow",
+          "tree_move",
+          "of object",
+          "which: FerroBelow",
+          "access internal"
+        ],
+        [
+          "PutBelow",
+          "tree_parent",
+          "of object",
+          "what: FerroTree",
+          "parent: AvaloniaObject? by {}?._address ?? 0",
+          "access private protected"
+        ]
+      ]
+    },
+    {
+      "in": "Visual",
+      "package": "Avalonia.Base",
+      "space": "Avalonia",
+      "objects": true,
+      "known": "NativeAddress",
+      "calls": [
+        [
+          "InvalidateMirrorTransform",
+          "mirror",
+          "of object",
+          "reads",
+          "access protected internal virtual"
+        ]
+      ]
+    },
+    {
+      "in": "ResourceDictionary",
+      "package": "Avalonia.Base",
+      "space": "Avalonia.Controls",
+      "objects": true,
+      "known": "NativeAddress",
+      "calls": [
+        [
+          "ContainsKey",
+          "dictionary_ask",
+          "of dictionary",
+          "is_removed is false",
+          "key: object by NativeResources.KeyOf({})"
+        ],
+        [
+          "Remove",
+          "dictionary_ask",
+          "of dictionary",
+          "is_removed is true",
+          "key: object by NativeResources.KeyOf({})"
         ]
       ]
     }

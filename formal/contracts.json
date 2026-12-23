@@ -22422,7 +22422,7 @@
       "id": "src.ferro_ui_base.media_text_formatting_bidi_reorderer_buffer_capacity_and_subslice_safe",
       "file": "src/FerroUI.Base/media/text_formatting/bidi_reorderer.rs",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart10.media_text_formatting_bidi_reorderer_buffer_capacity_and_subslice_safe",
-      "pattern": "let\\ mut\\ indexed_text_runs\\ =\\ Vec::with_capacity\\(len\\);"
+      "pattern": "let indexed_text_runs = text_runs\\.iter\\(\\)\\.enumerate\\(\\)\\.map\\([\\s\\S]{0,700}return indexed_text_runs\\.collect\\(\\);"
     },
     {
       "id": "src.ferro_ui_base.media_text_formatting_drawable_text_run_rect_extents_nonneg",
@@ -64656,7 +64656,7 @@
       "id": "src.ferro_ui_base.one_place_for_many",
       "file": "src/FerroUI.Base/ferro_object.rs",
       "law": "FerroLean.Src.FerroUIBase.FollowedRows.one_place_for_many",
-      "pattern": "for _ in 0\\.\\.self\\.times\\(e\\.property\\(\\)\\.id\\(\\)\\) \\{\\s*match self \\{"
+      "pattern": "for _ in 0\\.\\.self\\.times\\(property_id\\) \\{\\s*match self \\{"
     },
     {
       "id": "src.ferro_ui_base.inherited_near_and_kept",

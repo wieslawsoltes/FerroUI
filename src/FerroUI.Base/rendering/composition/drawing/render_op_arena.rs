@@ -388,6 +388,50 @@ mod tests {
         assert_eq!(server_writer.written(), before.as_slice());
     }
 
+    /// A drawing that is made again, as long as before: neither thread gives its block back to take another one.
+    #[test]
+    fn a_recording_is_written_where_the_one_it_replaces_was() {
+        let recording = |values: std::ops::Range<i32>| {
+            let mut writer = RenderDataWriter::new();
+            values.for_each(|value| writer.write(value));
+            writer
+        };
+        let blocks = || {
+            let stats = current_thread_arena_stats();
+            (stats.live_slices, stats.free_chunks)
+        };
+        let mut shown = recording(0..12);
+        shown.seal_into_arena();
+        let (place, before) = (shown.written().as_ptr(), blocks());
+
+        // The UI thread seals the new recording while it holds the one before; 11 values need as many steps as 12.
+        for values in [100..112, 200..211] {
+            let mut next = recording(values.clone());
+            let scratch = next.seal_into_arena_taking_scratch(Some(&mut shown));
+            assert_eq!((next.written().as_ptr(), blocks()), (place, before));
+            assert_eq!(next.written(), recording(values).written());
+            assert!(scratch.is_some() && shown.written().is_empty() && !shown.is_arena_backed());
+            shown = next;
+        }
+
+        // The render thread empties the recording, then reads the new one.
+        shown.recycle_with_scratch(None);
+        assert_eq!((0, blocks()), (shown.length(), before));
+        shown.reserve_exact_in_arena(48).fill(7);
+        assert_eq!((shown.written().as_ptr(), blocks()), (place, before));
+        assert_eq!(shown.written(), [7u8; 48]);
+
+        // One of another length has a block of its own, and that of the one before is freed.
+        let mut longer = recording(0..40);
+        longer.seal_into_arena_taking_scratch(Some(&mut shown));
+        assert_eq!((shown.written(), blocks().0), (&[7u8; 48][..], before.0 + 1));
+        shown.recycle_with_scratch(None);
+        shown.reserve_exact_in_arena(200).fill(9);
+        assert_eq!((shown.written(), blocks().0), (&[9u8; 200][..], before.0 + 1));
+        drop((longer, shown));
+        assert_eq!(before.0 - 1, blocks().0);
+    }
+
     /// A window whose drawings change makes recordings that live for a frame between recordings that stay. The room of those that went is that of the
     /// next ones: with pieces of memory that were freed as a whole, each one that stayed kept all of its piece, and the window grew with its frames.
     #[test]

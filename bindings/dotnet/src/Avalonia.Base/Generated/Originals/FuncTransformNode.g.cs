@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Text;
 
 namespace Avalonia.Data.Core.ExpressionNodes;
 internal sealed partial class FuncTransformNode : ExpressionNode

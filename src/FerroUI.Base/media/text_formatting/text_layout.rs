@@ -417,7 +417,8 @@ impl TextLayout {
     /// (a FerroUI addition, docs/porting/desktop-performance.md, section 9.29).
     ///
     /// `text_source` is asked for the source when the layout has to be made; it gives exactly
-    /// `text` in runs of the default run properties. `text_run_cache` is used while the layout
+    /// `text` in runs of the default run properties and then the end of the paragraph
+    /// ([`TextEndOfParagraph`]), which the line counts. `text_run_cache` is used while the layout
     /// is made.
     ///
     /// The font manager of the thread keeps the layout, so [`dispose`](Self::dispose) leaves
@@ -1353,6 +1354,18 @@ impl TextLayout {
             metrics.baseline = origin.y + current_line.baseline();
             *first = false;
         }
+    }
+
+    /// Whether the text does not wrap.
+    #[doc(hidden)]
+    pub fn is_unwrapped(&self) -> bool {
+        self.paragraph_properties.text_wrapping() == TextWrapping::NoWrap
+    }
+
+    /// Whether each line is a whole paragraph at any width: the text neither wraps nor is trimmed.
+    #[doc(hidden)]
+    pub fn has_whole_lines(&self) -> bool {
+        self.is_unwrapped() && self.is_trimming_none()
     }
 
     /// `_textTrimming == TextTrimming.None`.

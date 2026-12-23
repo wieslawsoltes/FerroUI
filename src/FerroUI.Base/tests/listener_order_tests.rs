@@ -159,3 +159,33 @@ fn a_change_within_a_change_is_told_first_and_one_who_comes_hears_the_next_one()
     object.set_value(property, 1.0);
     assert_eq!(told.take(), [("first", 1.0), ("first", 2.0), ("all", 2.0), ("newcomer", 2.0), ("all", 1.0)]);
 }
+
+#[test]
+fn a_change_that_nobody_hears_asks_no_listener() {
+    use crate::ferro_object::listeners_asked;
+    let properties = properties();
+    let heard = properties[0];
+    let beside = *properties.iter().find(|other| other.id() % 32 != heard.id() % 32).unwrap();
+    let object = Class1::new();
+    let told = Rc::new(std::cell::Cell::new(0));
+    let listen = |property: &'static StyledProperty<i32>| {
+        let told = told.clone();
+        object.add_property_changed_handler_for(property.id(), Rc::new(move |_| told.set(told.get() + 1)))
+    };
+    let asked = |property: &'static StyledProperty<i32>, value: i32| {
+        let before = listeners_asked();
+        object.set_value(property, value);
+        (listeners_asked() - before, told.take())
+    };
+    let tokens: Vec<_> = (0..20).map(|_| listen(heard)).collect();
+    assert_eq!(asked(beside, 1), (0, 0));
+    assert_eq!(asked(heard, 1).1, 20);
+
+    // The one that stays hears another property, so nobody is asked for the one of those that left.
+    listen(beside);
+    tokens.iter().for_each(|token| assert!(object.remove_property_changed_handler(*token)));
+    assert_eq!(asked(heard, 2), (0, 0));
+    assert_eq!(asked(beside, 2).1, 1);
+    object.add_property_changed_handler(Rc::new(|_| {}));
+    assert_ne!(asked(heard, 3).0, 0);
+}

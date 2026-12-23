@@ -98,14 +98,18 @@ impl RenderDataWriter {
     }
 
     /// Reserves `count` bytes for a single-shot deserialization directly in a block when the writer
-    /// is empty and `count <= MAX_SLICE_BYTES`, avoiding any scratch `Vec` allocation. The caller
-    /// writes all of them: they hold anything before.
+    /// is empty and `count <= MAX_SLICE_BYTES`, avoiding any scratch `Vec` allocation: in the block
+    /// [`Self::recycle_with_scratch`] left it where that is as long. The caller writes all of them:
+    /// they hold anything before.
     pub(crate) fn reserve_exact_in_arena(&mut self, count: usize) -> &mut [u8] {
         if self.length != 0 || count == 0 || count > render_op_arena::MAX_SLICE_BYTES {
             return self.reserve(count);
         }
-        self.release_storage();
-        self.storage = WriterStorage::Block(RecordingBlock::new(count));
+        let block = self.take_block_for(count).unwrap_or_else(|| {
+            self.release_storage();
+            RecordingBlock::new(count)
+        });
+        self.storage = WriterStorage::Block(block);
         self.length = count;
         match &mut self.storage {
             WriterStorage::Block(block) => &mut block.bytes_mut()[..count],
@@ -113,9 +117,26 @@ impl RenderDataWriter {
         }
     }
 
+    /// Takes the block of the recording for another one of `length` bytes, if that needs as long a
+    /// block: the writer is empty then.
+    fn take_block_for(&mut self, length: usize) -> Option<RecordingBlock> {
+        match std::mem::take(&mut self.storage) {
+            WriterStorage::Block(block) if block.is_for(length) => {
+                self.length = 0;
+                Some(block)
+            }
+            other => {
+                self.storage = other;
+                None
+            }
+        }
+    }
+
     /// Copies a finalized heap-backed recording into a block of its length and returns the freed
     /// scratch `Vec<u8>` directly to the caller (avoiding TLS scratch bouncing in hot update paths).
-    pub(crate) fn seal_into_arena_taking_scratch(&mut self) -> Option<Vec<u8>> {
+    /// The block is that of `replaced`, the recording this one takes the place of, where it is as
+    /// long: a drawing that is made again (another colour, another number) is written where it was.
+    pub(crate) fn seal_into_arena_taking_scratch(&mut self, replaced: Option<&mut RenderDataWriter>) -> Option<Vec<u8>> {
         if self.length == 0 {
             self.release_storage();
             return None;
@@ -130,14 +151,18 @@ impl RenderDataWriter {
                 return None;
             }
         };
-        self.storage = WriterStorage::Block(RecordingBlock::copy_of(&existing[..self.length]));
+        let mut block = replaced
+            .and_then(|replaced| replaced.take_block_for(self.length))
+            .unwrap_or_else(|| RecordingBlock::new(self.length));
+        block.bytes_mut()[..self.length].copy_from_slice(&existing[..self.length]);
+        self.storage = WriterStorage::Block(block);
         Some(existing)
     }
 
     /// Copies a finalized heap-backed recording into a block of its length and returns the scratch
     /// `Vec<u8>` to the pool.
     pub(crate) fn seal_into_arena(&mut self) {
-        if let Some(scratch) = self.seal_into_arena_taking_scratch() {
+        if let Some(scratch) = self.seal_into_arena_taking_scratch(None) {
             render_op_arena::return_scratch_buffer(scratch);
         }
     }
@@ -182,7 +207,8 @@ impl RenderDataWriter {
     const KEPT_CAPACITY: usize = 512;
 
     /// Empties the writer for another recording and adopts `scratch` directly if bounded, avoiding
-    /// a TLS scratch pool round-trip on the next recording.
+    /// a TLS scratch pool round-trip on the next recording. Without one a block stays, for a
+    /// recording as long that is read next ([`Self::reserve_exact_in_arena`]).
     pub(crate) fn recycle_with_scratch(&mut self, scratch: Option<Vec<u8>>) {
         match &mut self.storage {
             WriterStorage::Empty => {
@@ -206,8 +232,8 @@ impl RenderDataWriter {
                 }
             }
             WriterStorage::Block(_) => {
-                self.release_storage();
                 if let Some(mut buf) = scratch {
+                    self.release_storage();
                     if buf.capacity() <= Self::KEPT_CAPACITY {
                         buf.clear();
                         self.storage = WriterStorage::Heap(buf);

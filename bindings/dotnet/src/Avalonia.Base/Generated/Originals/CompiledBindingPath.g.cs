@@ -8,9 +8,7 @@ using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.ExpressionNodes;
-using Avalonia.Data.Core.Parsers;
 using Avalonia.Data.Core.Plugins;
-using Avalonia.Styling;
 
 namespace Avalonia.Data
 {

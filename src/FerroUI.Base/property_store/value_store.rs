@@ -191,6 +191,8 @@ struct ValueStoreRareExt {
     frames_changed: Cell<u32>,
     /// A frame has an entry that gives its property a value and that nobody asked for it (`note_unasked`).
     has_unasked: Cell<bool>,
+    /// Somebody ended an expression that a setter of a style gave the element (`note_ended`).
+    has_ended: Cell<bool>,
     /// What the element keeps beside its state, when its styles need it.
     style_extra: RefCell<Option<style_part::StyleExtra>>,
     /// The state of an element that has this part; without it the store has the state itself.
@@ -1058,11 +1060,17 @@ impl ValueStore {
     /// The binding expression that is currently active on the property, if
     /// any.
     pub fn get_expression(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
+        self.expression(owner, property, true)
+    }
+
+    /// [`get_expression`](Self::get_expression), or, where it is not handed out (`is_kept`), one that says what kind of value the property has: it
+    /// may be another one than that of the element, which goes on as it is.
+    pub(crate) fn expression(&self, owner: &FerroObject, property: &'static FerroProperty, is_kept: bool) -> Option<Rc<dyn BindingExpressionBase>> {
         self.write_out_template_of(owner, property);
         let local = || self.get_local_expression(property);
         let has_local = self.has_local_value_binding(property);
         if self.has_style() {
-            return self.style_expression(owner, property, has_local).unwrap_or_else(local);
+            return self.style_expression(owner, property, has_local, is_kept).unwrap_or_else(local);
         }
 
         for frame in self.frames().iter().rev() {
@@ -2161,7 +2169,7 @@ impl ValueStore {
             self.get_or_promote_effective_value(owner, property)
         };
         match existing {
-            Some(existing) if self.changes_in_place(&existing, property, entry, priority) => {
+            Some(existing) if !existing.changes_by_a_look() && self.changes_in_place(&existing, property, entry, priority) => {
                 existing.set_and_raise(owner, entry, priority);
             }
             Some(existing) => {
@@ -2174,9 +2182,10 @@ impl ValueStore {
     }
 
     /// Whether the value of a property is the one of `entry`, which has another one now: that is written in its place, and no
-    /// frame is looked at, as none of the others changed. An animation does this with every tick. Not where a look finds
-    /// more than the new value: where the value is not the one that the strongest entry gives, where the coercion is
-    /// explicit, and where the coercion of the base value under an animation is asked again.
+    /// frame is looked at, as none of the others changed. An animation does this with every tick, but where a look finds more
+    /// than its new value: another strongest entry, an explicit coercion, or the coercion of the base value, which is asked
+    /// again. Below the animations the new value always counts: also over a value that was set over it, whether the style of
+    /// `entry` is on or not, and before a stronger entry of its priority that the last look passed over.
     fn changes_in_place(
         &self,
         existing: &EffectiveValueRef,
@@ -2187,9 +2196,8 @@ impl ValueStore {
         let is_base = existing.base_priority() == priority;
         self.styling_count() == 0
             && existing.priority() == priority
-            && (is_base || priority == BindingPriority::Animation && !property.has_coercion())
+            && (is_base || priority == BindingPriority::Animation && !property.has_coercion() && !existing.changes_by_a_look())
             && existing.is_given_by(entry)
-            && !existing.changes_by_a_look()
             && entry.has_value()
     }
 

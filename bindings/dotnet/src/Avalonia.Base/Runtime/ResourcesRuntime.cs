@@ -324,8 +324,6 @@ namespace Avalonia.Controls
         }
 
         public void SetItems(IEnumerable<KeyValuePair<object, object?>> values) { foreach (var (key, value) in values) this[key] = value; }
-        public bool ContainsKey(object key) => FerroCalls.DictionaryAsk((void*)NativeAddress, false, NativeResources.KeyOf(key));
-        public bool Remove(object key) => FerroCalls.DictionaryAsk((void*)NativeAddress, true, NativeResources.KeyOf(key));
         public bool TryGetValue(object key, out object? value) => NativeResources.Find(this, NativeResources.Itself, key, null, out value);
 
         /// <summary>What the dictionary has itself, as it is now.</summary>

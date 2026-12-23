@@ -6,7 +6,6 @@ using System.Collections;
 using System.Collections.Specialized;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Collections;
-using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
 {
@@ -30,12 +29,6 @@ namespace Avalonia
             return above != 0 && FerroTrees.Record(above)->Class == 0 && what is FerroTree.Parent or FerroTree.VisualParent && this is ILogicalRoot ? null : At(above);
         }
 
-        private protected void PutBelow(FerroTree what, AvaloniaObject? parent)
-        {
-            FerroCalls.TreeParent((void*)Address, (int)what, (void*)(parent?._address ?? 0));
-            GC.KeepAlive(parent);
-        }
-
         /// <summary>Makes a change of a list in FerroUI, at a place some go and then others come.</summary>
         internal void ChangeBelow(FerroBelow which, int at, IList? gone, IList? came)
         {
@@ -54,8 +47,6 @@ namespace Avalonia
                 return filled;
             }
         }
-
-        internal void MoveBelow(FerroBelow which, int from, int count, int to) => FerroCalls.TreeMove((void*)Address, (int)which, from, count, to);
 
         /// <summary>The objects of what is below this one, from a place in the list on.</summary>
         internal AvaloniaObject?[] Below(FerroBelow which, int from = 0, int count = int.MaxValue)
@@ -301,8 +292,6 @@ namespace Avalonia
         internal virtual bool IsOfTemplate => _isOfFerro || TemplatedParent != null;
         bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
 
-        ILogical? ILogical.LogicalParent => Parent;
-
         /// <summary>Gives the element a logical parent, or none.</summary>
         internal void SetLogicalParent(StyledElement? parent)
         {
@@ -359,20 +348,11 @@ namespace Avalonia
             if (before != null) FerroElements.Weigh();
         }
 
-        IAvaloniaReadOnlyList<ILogical> ILogical.LogicalChildren => LogicalChildren;
-        protected internal IAvaloniaList<ILogical> LogicalChildren
-            => _extra?.LogicalLink?.List ?? ChildrenLink<ILogical>.OfAll(out Extra.LogicalLink, this, FerroBelow.Logical, LogicalChildrenCollectionChanged);
-
         /// <summary>The children in the list are those of this element in FerroUI by now, but for what is no element.</summary>
         protected virtual void LogicalChildrenCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             foreach (var gone in e.OldItems ?? Array.Empty<object>()) if (gone is not StyledElement && gone is ILogical { LogicalParent: var parent } and ISetLogicalParent child && parent == this) child.SetParent(null);
             foreach (var came in e.NewItems ?? Array.Empty<object>()) if (came is not StyledElement && came is ISetLogicalParent child && (came as ILogical)?.LogicalParent is null) child.SetParent(this);
-        }
-
-        internal override void ElementChildrenChanged(int which, int at, int removed, int added)
-        {
-            if (which == (int)FerroBelow.Logical) _extra?.LogicalLink?.Told(at, removed, added);
         }
 
         /// <summary>Puts an element among the logical children, or takes it away, without a list of them.</summary>
@@ -381,31 +361,15 @@ namespace Avalonia
 
         // ---- what happens in the trees ----
 
-        private protected void HearTrees() => RequestHooks(FerroHooks.Trees);
-
-        /// <summary>FerroUI gives an element its theme and its styles when it comes into the tree, and again before a layout.</summary>
-        public bool ApplyStyling()
-        {
-            if (InitCount > 0) return false;
-            bool applied;
-            FerroCalls.StyledElementApplyStyling(FerroHandle, &applied);
-            return true;
-        }
-
         /// <summary>The count is FerroUI's: an element that comes into the tree meanwhile gets its styles at the end.</summary>
         public virtual void BeginInit() => InitCount++;
 
         public virtual void EndInit()
         {
-            if (InitCount == 0) throw new InvalidOperationException("EndInit called without matching BeginInit.");
-            if (--InitCount != 0) return;
-            if (IsInLogicalTree) ApplyStyling();
+            if (InitCount == 0) throw new InvalidOperationException("BeginInit was not called.");
+            if (--InitCount != 0 || !IsInLogicalTree) return;
+            ApplyStyling();
             InitializeIfNeeded();
-        }
-
-        protected void InitializeIfNeeded()
-        {
-            if (InitCount == 0 && !IsInitialized) FerroCalls.Initialized((void*)Address);
         }
 
         private protected override void OnTaken()
@@ -422,24 +386,10 @@ namespace Avalonia
 
     public partial class Visual
     {
-        /// <summary>The direction of the element or of its parent is another one, which FerroUI draws it with.</summary>
-        protected internal virtual unsafe void InvalidateMirrorTransform()
-        {
-            FerroChanges.TakeIfPending();
-            FerroNative.Check(FerroImports.Mirror((void*)Address));
-        }
-
-        protected internal IAvaloniaList<Visual> VisualChildren => _extra?.VisualLink?.List ?? ChildrenLink<Visual>.OfAll(out Extra.VisualLink, this, FerroBelow.Visual);
         internal IEnumerable<Visual> EachVisual()
         {
             uint version = 0;
             for (uint i = 0; Child(true, i, ref version) is { } one; i++) yield return Unsafe.As<Visual>(one);
-        }
-
-        internal override void ElementChildrenChanged(int which, int at, int removed, int added)
-        {
-            if (which == (int)FerroBelow.Visual) _extra?.VisualLink?.Told(at, removed, added);
-            else base.ElementChildrenChanged(which, at, removed, added);
         }
     }
 }

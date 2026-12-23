@@ -83,7 +83,7 @@ internal sealed class BindTable
     public HashSet<string> There { get; private init; } = [];
     /// <summary>The classes only .NET makes objects of, and others have a property of: a program uses them where it makes one.</summary>
     public HashSet<string> MadeByNet { get; private init; } = [];
-    /// <summary>What a property with values of a type is given to when it is registered: it brings what only those values need, and returns the property.</summary>
+    /// <summary>What a property with values of a type brings when it is registered, as only those values need it: the place for a function, and the function.</summary>
     public Dictionary<string, string> Brought { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What a class does before it gives FerroUI a text to make one of its objects of.</summary>
     public Dictionary<string, string> First { get; private init; } = new(StringComparer.Ordinal);
