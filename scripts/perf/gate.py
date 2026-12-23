@@ -354,18 +354,23 @@ POINTER_FLOOR = 5_000.0
 #   within 3 % on a busy one, but for single rounds: a part has to rise by more than its `scatter` as well.
 START_TOLERANCE = 0.03
 START_FLOOR = 50_000.0
-# - The operations, whose frames are counted one by one (`tests/operations.rs`): beside the two counts of a frame, the frame that took the most
-#   (what is done once in a while), the instructions of the start of the content, the bytes by which the allocated memory grows with a frame, and
-#   those that are left when the content has gone. A field of their line, the share it may rise by, the floor and the unit.
+# - The operations, which are counted one by one (`tests/operations.rs`): beside what one of them takes on each of the two threads, the one that
+#   took the most (what is done once in a while), the instructions of the start of the content, how often the UI thread was woken and the render
+#   thread was asked for a frame in all of them (both zero in a window in which nothing happens), the bytes the shown content holds, those by which
+#   the allocated memory grows with an operation, and those that are left when the content has gone. A field of their line, the share it may rise by,
+#   the floor and the unit.
 OPERATION_COUNTS = {
     "ui_most": (0.05, 20_000.0, "count"),
     "render_most": (0.05, 50_000.0, "count"),
     "start_ui_instructions": (0.01, 50_000.0, "count"),
     "start_render_instructions": (0.02, 50_000.0, "count"),
-    "growth_bytes_per_frame": (0.10, 1_024.0, "bytes"),
+    "woken": (0.0, 0.0, "count"),
+    "ticks": (0.0, 0.0, "count"),
+    "held_bytes": (0.01, 65_536.0, "bytes"),
+    "growth_bytes": (0.10, 1_024.0, "bytes"),
     "left_bytes": (0.10, 262_144.0, "bytes"),
 }
-# - What the count of a frame of an operation follows (`follows` of its line), at its largest size over its smallest: a `change` costs the same in
+# - What the count of an operation follows (`follows` of its line), at its largest size over its smallest: a `change` costs the same in
 #   every content, up to this share and floor; what is done to the whole of it grows with the size, up to `SCALING_TOLERANCE` more.
 CHANGE_TOLERANCE = 0.25
 CHANGE_FLOOR = 10_000.0
@@ -627,7 +632,13 @@ def thread_instructions(record: dict) -> list[tuple[Metric, float]]:
     """The instructions of a frame on the UI thread and on the render thread. They are those of a
     frame of the clock and not of a frame that was drawn: a side that draws more often does more.
     Only where every frame is another picture is the render thread judged by the frames it drew,
-    since a frame it left out is no work saved."""
+    since a frame it left out is no work saved. Those of an operation are of the two threads, with
+    every frame that followed from it."""
+    if "operation" in record:
+        of = (record["operation"], int(record["size"]), record["follows"])
+        counts = [(name, float(record[name.strip()])) for name in THREAD_INSTRUCTIONS if name.strip() in record]
+        whole = [(" instructions", sum(count for _, count in counts))] if len(counts) == len(THREAD_INSTRUCTIONS) else []
+        return [(Metric(f"{record['bench']}{name}", "count", 1.0, THREAD_FLOOR, THREAD_TOLERANCE, of), count) for name, count in whole + counts]
     found = []
     everything = record.get("instructions_per_frame")
     if isinstance(everything, (int, float)):
@@ -639,14 +650,13 @@ def thread_instructions(record: dict) -> list[tuple[Metric, float]]:
         if isinstance(counted, (int, float)):
             by_picture = bool(record.get("every_frame")) and name == " render_instructions"
             scale = presented_frames(record) if by_picture else 1.0
-            operation = (record["operation"], int(record["size"]), record["follows"]) if "operation" in record else None
-            metric = Metric(f"{record['bench']}{name}", "count", 1.0, THREAD_FLOOR, THREAD_TOLERANCE, operation)
+            metric = Metric(f"{record['bench']}{name}", "count", 1.0, THREAD_FLOOR, THREAD_TOLERANCE)
             found.append((metric, float(counted) * scale))
     return found
 
 
 def operation_counts(record: dict) -> list[tuple[Metric, float]]:
-    """What the line of an operation has beside the counts of a frame (`OPERATION_COUNTS`)."""
+    """What the line of an operation has beside the counts of the two threads (`OPERATION_COUNTS`)."""
     if "operation" not in record:
         return []
     return [
@@ -2186,7 +2196,7 @@ def scaling_rows(base: Side, candidate: Side) -> list[Row]:
 
 
 def follow_rows(base: Side, candidate: Side) -> list[Row]:
-    """A row for each operation and thread: what a frame counts at the largest size of the operation over the smallest, on each side, against
+    """A row for each operation and thread: what it counts at its largest size over the smallest, on each side, against
     what the operation says its count follows (`CHANGE_TOLERANCE`)."""
 
     def ratios(side: Side) -> dict[tuple[str, str], tuple[float, float, float, tuple[str, ...]]]:
