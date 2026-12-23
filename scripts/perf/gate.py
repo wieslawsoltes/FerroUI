@@ -3130,7 +3130,7 @@ def gate(options: argparse.Namespace) -> int:
         else f"{len(rows)} metrics, none regressed beyond its tolerance"
     )
     if slower_alone:
-        summary += f"; {slower_alone} were slower in time alone, which fails nothing"
+        summary += f"; slower in time alone, which fails nothing: {slower_alone}"
     if stopped_early:
         summary += "; stopped early: the lines that take more instructions take them in every round"
     print()
