@@ -107,7 +107,7 @@ pub(crate) fn mappings(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::given_options::*;
     use ferroui_base::media::{FontManagerOptions, UnicodeRange};
@@ -116,8 +116,8 @@ mod tests {
     use ferroui_base::LocatorExtensions;
     use ferroui_capi::{ferro_init, FERRO_OK};
 
-    #[test]
-    fn options_of_net_are_what_ferroui_starts_with() {
+    /// On the UI thread, where the test of the library calls it.
+    pub(crate) fn options_of_net_are_what_ferroui_starts_with() {
         let _scope = FerroLocator::enter_scope();
         assert_eq!(ferro_init(), FERRO_OK);
         let options = FerroLocator::current;
