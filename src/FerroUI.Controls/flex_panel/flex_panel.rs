@@ -227,7 +227,7 @@ impl FlexPanel {
         let flex_constraint = match basis.kind() {
             FlexBasisKind::Auto => max.u,
             FlexBasisKind::Absolute => basis.value(),
-            FlexBasisKind::Relative => max.u * basis.value() / 100.0,
+            FlexBasisKind::Relative => max.u * basis.value(),
         };
         element.measure(Uv::to_size(max.with_u(flex_constraint), is_column));
 
@@ -489,11 +489,22 @@ impl LayoutableImpl for FlexPanel {
     }
 
     fn arrange_override(this: &Self, final_size: Size) -> Size {
-        let Some(children) = this.non_empty_visible_children() else {
+        let Some(mut children) = this.non_empty_visible_children() else {
             return final_size;
         };
-        if this.state.lines.borrow().is_empty() {
-            return final_size;
+        let needs_remeasure = {
+            let lines_ref = this.state.lines.borrow();
+            lines_ref.is_empty() || lines_ref.iter().any(|l| l.range().end > children.len())
+        };
+        if needs_remeasure {
+            let _ = Self::measure_override(this, final_size);
+            let Some(refreshed) = this.non_empty_visible_children() else {
+                return final_size;
+            };
+            children = refreshed;
+            if this.state.lines.borrow().is_empty() {
+                return final_size;
+            }
         }
 
         let direction = this.direction();
@@ -527,7 +538,11 @@ impl LayoutableImpl for FlexPanel {
         };
 
         for line in &lines {
-            let line_children = &children[line.range()];
+            let range = line.range();
+            if range.start > children.len() || range.end > children.len() {
+                continue;
+            }
+            let line_children = &children[range];
             let line_v = scale_v * line.v;
             let (items_count, free_u) = Self::get_line_measure_u(line, panel_size.u, spacing.u);
             let (line_mult, line_auto_margins, mut remaining_free_u) = Self::get_line_mult_info(line, free_u);

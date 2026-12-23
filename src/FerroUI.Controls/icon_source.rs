@@ -138,8 +138,6 @@ impl IconSource {
 }
 
 /// The description of a [`FontIcon`] (WinUI's `FontIconSource`).
-///
-/// Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
 #[repr(C)]
 pub struct FontIconSource {
     base: IconSource,
@@ -157,6 +155,7 @@ impl IconSourceImpl for FontIconSource {
         icon.set_font_weight(this.font_weight());
         icon.set_font_style(this.font_style());
         icon.set_mirrored_when_right_to_left(this.mirrored_when_right_to_left());
+        icon.set_is_text_scale_factor_enabled(this.is_text_scale_factor_enabled());
         if let Some(font_family) = this.font_family() {
             icon.set_font_family(font_family);
         }
@@ -191,6 +190,10 @@ impl IconSourceImpl for FontIconSource {
             (
                 Self::mirrored_when_right_to_left_property().as_property(),
                 FontIcon::mirrored_when_right_to_left_property().as_property(),
+            ),
+            (
+                Self::is_text_scale_factor_enabled_property().as_property(),
+                TemplatedControl::is_text_scale_factor_enabled_property().as_property(),
             ),
         ];
         pairs
@@ -228,6 +231,11 @@ ferro_properties! { impl FontIconSource {
     /// Defines the `MirroredWhenRightToLeft` property.
     pub fn mirrored_when_right_to_left_property() -> StyledProperty<bool> {
         FerroProperty::register::<FontIconSource, _>("MirroredWhenRightToLeft", false)
+    }
+    /// Defines the `IsTextScaleFactorEnabled` property: the value of the property of the icons
+    /// the source makes (WinUI's `FontIconSource.IsTextScaleFactorEnabled`). `true` by default.
+    pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
+        FerroProperty::register::<FontIconSource, _>("IsTextScaleFactorEnabled", true)
     }
 } }
 
@@ -275,6 +283,14 @@ impl FontIconSource {
     }
     pub fn set_mirrored_when_right_to_left(&self, value: bool) {
         self.set_value(Self::mirrored_when_right_to_left_property(), value);
+    }
+    /// Whether the icons the source makes follow the text size and bold text settings of the
+    /// system (WinUI's `IsTextScaleFactorEnabled`).
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value);
     }
 }
 

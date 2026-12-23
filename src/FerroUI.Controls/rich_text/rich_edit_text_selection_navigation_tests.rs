@@ -677,7 +677,7 @@ fn rich_selection_home_end_recaptures_active_end_after_layout_selection_callback
                 if change.property().name() == "BaselineOffset" && !changed.replace(true) {
                     editor.set_selection(EditorSelection::new(1, 5)).unwrap();
                 }
-            });
+            }).detach();
             let target = if to_end {
                 7
             } else if extend {
@@ -721,7 +721,7 @@ fn rich_selection_home_end_layout_model_mutation_survives_nested_group_rejection
                     .replace_text(0..model.text_length(), "external")
                     .unwrap();
             }
-        });
+        }).detach();
         let result = if grouped {
             document.edit_group(|document| {
                 assert!(matches!(
@@ -770,7 +770,7 @@ fn rich_selection_home_end_presentation_or_view_reentrancy_preserves_selection_a
                     weak.upgrade().unwrap().set_font_size(24.0);
                 }
             }
-        });
+        }).detach();
         assert!(matches!(
             document.selection().end_key(TextRangeUnit::Line, true),
             Err(EditError::ReentrantEdit)

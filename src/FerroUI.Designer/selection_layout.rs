@@ -67,11 +67,11 @@ pub enum LayoutMatch {
 }
 
 impl LayoutMatch {
-    fn width(self) -> bool {
+    pub(crate) fn width(self) -> bool {
         self != Self::Height
     }
 
-    fn height(self) -> bool {
+    pub(crate) fn height(self) -> bool {
         self != Self::Width
     }
 
@@ -147,8 +147,16 @@ impl DesignerSession {
     /// The plan retains the untouched dimension and Canvas axis for Width/Height commands.
     /// Planning is observational and remains available to collaboration viewers.
     pub fn plan_match_selection_size(&self, mode: LayoutMatch) -> Result<Vec<Edit>, String> {
+        self.plan_match_selection_size_for(self.selection(), mode)
+    }
+
+    pub(crate) fn plan_match_selection_size_for(
+        &self,
+        selection: &[NodeId],
+        mode: LayoutMatch,
+    ) -> Result<Vec<Edit>, String> {
         self.ensure_selection_layout_ready()?;
-        let [reference, targets @ ..] = self.selection() else {
+        let [reference, targets @ ..] = selection else {
             return Err("Select a reference control followed by the controls to resize".into());
         };
         if targets.is_empty() {
@@ -156,8 +164,8 @@ impl DesignerSession {
         }
         // Resizing an ancestor invalidates the descendant's accepted allocation. Such a
         // selection has no simultaneous immutable layout plan.
-        let selected = self.selection().iter().copied().collect::<BTreeSet<_>>();
-        for node in self.selection() {
+        let selected = selection.iter().copied().collect::<BTreeSet<_>>();
+        for node in selection {
             let mut parent = self
                 .document()
                 .ast()
@@ -354,7 +362,7 @@ fn source_property(
     }
 }
 
-fn matches_property(
+pub(crate) fn matches_property(
     document: &Document,
     context: NodeId,
     target: &'static TypeInfo,
@@ -400,7 +408,7 @@ fn reset_element(
     edits
 }
 
-fn authored_attribute<'a>(
+pub(crate) fn authored_attribute<'a>(
     document: &Document,
     element: &'a Node,
     type_: &'static TypeInfo,

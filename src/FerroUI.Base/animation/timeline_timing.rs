@@ -214,10 +214,10 @@ impl TimelineTiming {
         if forever_repeat {
             return None;
         }
-        let mut scaling = match self.repeat_behavior {
-            RepeatBehavior::Duration(_) => limit / speed,
-            _ => count / speed,
-        };
+        if matches!(self.repeat_behavior, RepeatBehavior::Duration(_)) {
+            return Some(limit.max(0.0));
+        }
+        let mut scaling = count / speed;
         if self.auto_reverse {
             scaling *= 2.0;
         }
@@ -299,11 +299,15 @@ impl TimelineTiming {
         let iteration = iteration.max(0.0) as u64;
         // At the boundary of an iteration when the active period is over: the end of the last
         // iteration (the start, for an auto-reversing timeline that came back).
+        // Return directly so odd half-iterations are not flipped back to 0.0
+        // (`FerroLean.Animation.timelineTiming_autoReverse_fixed_parity`).
         if ((iterations >= 1.0 && progress <= 0.001) || progress >= 0.999) && expired {
-            progress = match self.auto_reverse && iteration % 2 == 0 {
+            let completed_passes = if progress >= 0.999 { iteration + 1 } else { iteration };
+            let final_progress = match self.auto_reverse && completed_passes % 2 == 0 {
                 true => 0.0,
                 false => 1.0,
             };
+            return (final_progress, iteration);
         }
         if self.auto_reverse && iteration % 2 == 1 {
             progress = 1.0 - progress;

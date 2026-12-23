@@ -4,7 +4,7 @@
 use crate::markup_extension_tests::run;
 use ferrodock_model::{controls::*, core::*};
 use ferrodock_model_reactiveui::{controls::*, Factory};
-use ferrodock_model_reactiveui_ferro::reactive_metadata::*;
+use ferrodock::reactiveui::reactive_metadata::*;
 use ferroui_base::{
     data::core::{ValueType, ValueTypes},
     metadata::MarkupTyped,
@@ -71,7 +71,7 @@ fn every_original_layout_and_splitter_root_uses_the_actual_concrete_model_and_al
         assert!(splitter.resize_preview());
         assert_eq!(
             model!(GridDockSplitter, GridDockSplitterReference).resize_direction(),
-            GridResizeDirection::Rows
+            DockGridResizeDirection::Rows
         );
     });
 }
@@ -312,6 +312,26 @@ fn original_model_enum_assembly_resolves_typed_layout_values_through_compiled_ma
                 .downcast_ref::<Orientation>(),
             Some(&Orientation::Vertical)
         );
+        // The model's enumerations are the framework's types (decision 5): one type per name.
+        assert_eq!(
+            std::any::TypeId::of::<Orientation>(),
+            std::any::TypeId::of::<ferroui_base::layout::Orientation>()
+        );
+        assert_eq!(
+            std::any::TypeId::of::<SplitViewDisplayMode>(),
+            std::any::TypeId::of::<ferroui_controls::SplitViewDisplayMode>()
+        );
+        assert_eq!(
+            panel
+                .children()
+                .get(3)
+                .cast::<ContentControl>()
+                .unwrap()
+                .content()
+                .unwrap()
+                .downcast_ref::<DockGridResizeDirection>(),
+            Some(&DockGridResizeDirection::Rows)
+        );
     });
 }
 #[test]
@@ -353,14 +373,14 @@ fn runtime_emitter_exports_all_ten_public_layout_class_handles_once() {
         for (result, (name, _)) in results.iter().zip(documents) {
             let class = name.strip_suffix(".xaml").unwrap();
             let source = result.source.as_ref().unwrap();
-            assert!(source.contains(&format!("Result<::ferrodock_model_reactiveui_ferro::reactive_metadata::{class}Reference,")),"{source}");
+            assert!(source.contains(&format!("Result<::ferrodock::reactiveui::reactive_metadata::{class}Reference,")),"{source}");
             assert_eq!(
                 source
                     .matches(&format!("::{class}Reference::__markup_new_0()"))
                     .count(),
                 1
             );
-            assert!(!source.contains("as ::std::rc::Rc<dyn ::ferrodock_ferro::IDockableMetadata>"));
+            assert!(!source.contains("as ::std::rc::Rc<dyn ::ferrodock::IDockableMetadata>"));
         }
     });
 }
@@ -465,6 +485,6 @@ fn shared_foreign_interface_assignments_use_real_registered_casts_and_native_tra
         let source = results[0].source.as_ref().unwrap();
         assert!(source.contains("rt::cast("));
         assert!(!source
-            .contains(" as ::std::rc::Rc<dyn ::ferrodock_ferro::IDockCapabilityPolicyMetadata>"));
+            .contains(" as ::std::rc::Rc<dyn ::ferrodock::IDockCapabilityPolicyMetadata>"));
     });
 }

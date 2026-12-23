@@ -1,0 +1,23 @@
+# The stable IDs of the generated items of `ferroui_markup_syntax` (append-only; written by ferroui-capi-gen).
+1	enum ferroui_markup_syntax::binding_expression_grammar::SourceMode
+2	enum ferroui_markup_syntax::binding_expression_grammar::Node
+3	struct ferroui_markup_syntax::binding_expression_grammar::BindingExpressionGrammar
+4	struct ferroui_markup_syntax::binding_expression_grammar::OperandSpan
+5	struct ferroui_markup_syntax::binding_expression_grammar::SpannedNode
+6	function ferroui_markup_syntax::character_reader::is_white_space
+7	function ferroui_markup_syntax::character_reader::is_letter
+8	function ferroui_markup_syntax::character_reader::is_digit
+9	struct ferroui_markup_syntax::ExpressionParseError
+10	enum ferroui_markup_syntax::selector_grammar::SelectorSyntax
+11	struct ferroui_markup_syntax::selector_grammar::SelectorGrammar
+12	struct ferroui_markup_syntax::selector_grammar::SelectorName
+13	enum ferroui_markup_syntax::selector_grammar::SelectorOperand
+14	method ferroui_markup_syntax::binding_expression_grammar::Node::is_transform_node
+15	static_method ferroui_markup_syntax::binding_expression_grammar::BindingExpressionGrammar::parse
+16	static_method ferroui_markup_syntax::binding_expression_grammar::BindingExpressionGrammar::parse_with_spans
+17	constructor ferroui_markup_syntax::ExpressionParseError::new
+18	method ferroui_markup_syntax::ExpressionParseError::column
+19	method ferroui_markup_syntax::ExpressionParseError::message
+20	static_method ferroui_markup_syntax::selector_grammar::SelectorGrammar::parse
+21	static_method ferroui_markup_syntax::selector_grammar::SelectorGrammar::name_ranges
+22	static_method ferroui_markup_syntax::selector_grammar::SelectorGrammar::operand_ranges

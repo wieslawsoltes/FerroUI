@@ -208,7 +208,7 @@ impl TemplatedControlImpl for RatingControl {
                         this.stamp_out_rating_items();
                     }
                 }
-            });
+            }).detach();
             this.template_subscriptions.borrow_mut().push(Subscription::new(subscription));
         }
         this.stamp_out_rating_items();
@@ -620,7 +620,7 @@ impl RatingControl {
                 if let Some(this) = weak.upgrade() {
                     this.update_rating_items_appearance();
                 }
-            });
+            }).detach();
             *self.item_info_subscription.borrow_mut() = Some(Subscription::new(subscription));
         }
         self.stamp_out_rating_items();

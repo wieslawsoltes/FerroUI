@@ -33,6 +33,9 @@ struct PrewarmEntry {
     name: String,
     item: PrewarmItem,
     generation: u64,
+    /// When true, skipped by synchronous post-frame prewarming and only consumed by
+    /// backends that compile shaders asynchronously in idle background ticks.
+    idle_only: bool,
 }
 
 /// A list of effects to prewarm. Each registration of a new name makes a
@@ -71,22 +74,29 @@ impl EffectPrewarmList {
     /// Adds a graph loaded already under `name`. A name that is registered
     /// already keeps its graph.
     pub(crate) fn register_graph(&self, name: &str, graph: Arc<EffectGraph>) {
-        self.register_item(name, PrewarmItem::Graph(graph));
+        self.register_item(name, PrewarmItem::Graph(graph), false);
     }
 
     /// Adds a custom effect that is a runtime shader under `name`. A name
     /// that is registered already keeps its effect.
-    pub(crate) fn register_effect(&self, name: &str, effect: ImmutableCustomEffect) {
-        self.register_item(name, PrewarmItem::Effect(effect));
+    pub(crate) fn register_effect(&self, name: &str, effect: ImmutableCustomEffect, idle_only: bool) {
+        self.register_item(name, PrewarmItem::Effect(effect), idle_only);
     }
 
-    fn register_item(&self, name: &str, item: PrewarmItem) {
+    fn register_item(&self, name: &str, item: PrewarmItem, idle_only: bool) {
         let mut entries = self.entries();
-        if entries.iter().any(|entry| entry.name == name) {
+        if let Some(existing) = entries.iter_mut().find(|entry| entry.name == name) {
+            // Promoting an idle-only entry to eager makes it visible to synchronous targets too.
+            if existing.idle_only && !idle_only {
+                existing.idle_only = false;
+                let generation = self.generation.load(Ordering::Acquire) + 1;
+                existing.generation = generation;
+                self.generation.store(generation, Ordering::Release);
+            }
             return;
         }
         let generation = self.generation.load(Ordering::Acquire) + 1;
-        entries.push(PrewarmEntry { name: name.to_owned(), item, generation });
+        entries.push(PrewarmEntry { name: name.to_owned(), item, generation, idle_only });
         self.generation.store(generation, Ordering::Release);
     }
 
@@ -102,7 +112,7 @@ impl EffectPrewarmList {
         let entries = self.entries();
         let graphs = entries
             .iter()
-            .filter(|entry| entry.generation > generation)
+            .filter(|entry| entry.generation > generation && !entry.idle_only)
             .filter_map(|entry| match &entry.item {
                 PrewarmItem::Graph(graph) => Some(graph.clone()),
                 PrewarmItem::Effect(_) => None,
@@ -112,11 +122,12 @@ impl EffectPrewarmList {
     }
 
     /// The shader effects registered after `generation`, in the order of
-    /// their registration.
-    pub(crate) fn effects_since(&self, generation: u64) -> Vec<ImmutableCustomEffect> {
+    /// their registration. When `include_idle_only` is `false`, entries
+    /// registered for asynchronous idle prewarm only are skipped.
+    pub(crate) fn effects_since(&self, generation: u64, include_idle_only: bool) -> Vec<ImmutableCustomEffect> {
         self.entries()
             .iter()
-            .filter(|entry| entry.generation > generation)
+            .filter(|entry| entry.generation > generation && (include_idle_only || !entry.idle_only))
             .filter_map(|entry| match &entry.item {
                 PrewarmItem::Effect(effect) => Some(effect.clone()),
                 PrewarmItem::Graph(_) => None,
@@ -167,8 +178,18 @@ pub(crate) fn register_effect_graph_prewarm(name: &str, graph: Arc<EffectGraph>)
 /// pushes it around the content of a visual, so that the backend compiles its
 /// program and makes its pipeline. A name that is registered already keeps
 /// its effect.
-pub(crate) fn register_custom_effect_prewarm(name: &str, effect: ImmutableCustomEffect) {
-    EFFECT_PREWARM.register_effect(name, effect);
+#[doc(hidden)]
+pub fn register_custom_effect_prewarm(name: &str, effect: ImmutableCustomEffect) {
+    EFFECT_PREWARM.register_effect(name, effect, false);
+}
+
+/// Registers a custom runtime-shader effect for asynchronous/idle prewarming only.
+/// Synchronous post-frame prewarmers skip these entries so startup frames are not stalled;
+/// asynchronous backends (such as ProGPU's idle prewarmer) compile them in the background
+/// after the first frame is presented.
+#[doc(hidden)]
+pub fn register_idle_custom_effect_prewarm(name: &str, effect: ImmutableCustomEffect) {
+    EFFECT_PREWARM.register_effect(name, effect, true);
 }
 
 /// The names of the effects registered with [`register_effect_prewarm`], in
@@ -179,7 +200,8 @@ pub fn effect_prewarm_names() -> Vec<String> {
 
 /// The generation of the latest registration of the process; see
 /// [`EffectPrewarmList::generation`].
-pub(crate) fn effect_prewarm_generation() -> u64 {
+#[doc(hidden)]
+pub fn effect_prewarm_generation() -> u64 {
     EFFECT_PREWARM.generation()
 }
 
@@ -189,10 +211,16 @@ pub(crate) fn effect_prewarm_since(generation: u64) -> (u64, Vec<Arc<EffectGraph
     EFFECT_PREWARM.since(generation)
 }
 
-/// The shader effects of the process registered after `generation`; see
-/// [`EffectPrewarmList::effects_since`].
-pub(crate) fn effect_prewarm_effects_since(generation: u64) -> Vec<ImmutableCustomEffect> {
-    EFFECT_PREWARM.effects_since(generation)
+/// The shader effects registered after `generation` for synchronous prewarmers.
+#[doc(hidden)]
+pub fn effect_prewarm_effects_since(generation: u64) -> Vec<ImmutableCustomEffect> {
+    EFFECT_PREWARM.effects_since(generation, false)
+}
+
+/// All shader effects registered after `generation`, including idle-only registrations.
+#[doc(hidden)]
+pub fn effect_prewarm_all_effects_since(generation: u64) -> Vec<ImmutableCustomEffect> {
+    EFFECT_PREWARM.effects_since(generation, true)
 }
 
 #[cfg(test)]

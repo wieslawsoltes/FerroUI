@@ -62,15 +62,17 @@ impl IKeyboardScheduler for DispatcherKeyboardScheduler {
         let state = callback.clone();
         // The timer owns callback state, not its cancellation handle. Consume the action
         // before invoking it so one-shot completion releases captures even if the handle lives.
-        timer.tick(move |timer| {
-            timer.stop();
-            let action = state.action.borrow_mut().take();
-            if !state.cancelled.get()
-                && let Some(action) = action
-            {
-                action();
-            }
-        });
+        timer
+            .tick(move |timer| {
+                timer.stop();
+                let action = state.action.borrow_mut().take();
+                if !state.cancelled.get()
+                    && let Some(action) = action
+                {
+                    action();
+                }
+            })
+            .detach();
         timer.start();
         ScheduledAction::new(move || {
             callback.cancelled.set(true);

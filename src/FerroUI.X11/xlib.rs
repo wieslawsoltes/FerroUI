@@ -350,6 +350,10 @@ plain! {
     pub fn x_flush(display: XDisplay) -> c_int = XFlush;
 }
 plain! {
+    /// `XNextRequest`: the serial of the next request of the connection.
+    pub fn x_next_request(display: XDisplay) -> c_ulong = XNextRequest;
+}
+plain! {
     /// `XPending`: the number of events that were received and not yet
     /// taken from the queue.
     pub fn x_pending(display: XDisplay) -> c_int = XPending;
@@ -1083,6 +1087,8 @@ event_views! {
     key_event, key_event_mut => key: XKeyEvent;
     /// The event as a configure event.
     configure_event, configure_event_mut => configure: XConfigureEvent;
+    /// The event as a reparent event.
+    reparent_event, reparent_event_mut => reparent: xl::XReparentEvent;
     /// The event as a property event.
     property_event, property_event_mut => property: xl::XPropertyEvent;
     /// The event as a client message.
@@ -1411,6 +1417,17 @@ pub fn xkb_lookup_key_sym(display: XDisplay, key_code: u8, state: c_uint) -> Opt
     // SAFETY: both out pointers are valid places for the results.
     let found = unsafe { (x().XkbLookupKeySym)(display.raw(), key_code, state, &mut modifiers, &mut key_sym) };
     (found != 0).then_some(key_sym)
+}
+
+/// `XkbLookupKeySym` with the modifiers of the key type: the modifiers the
+/// lookup reports as used (those the matching level preserves left out) and
+/// the key symbol of a key code under a modifier state.
+pub fn xkb_lookup_key_sym_with_modifiers(display: XDisplay, key_code: u8, state: c_uint) -> Option<(c_uint, c_ulong)> {
+    let mut modifiers: c_uint = 0;
+    let mut key_sym: c_ulong = 0;
+    // SAFETY: both out pointers are valid places for the results.
+    let found = unsafe { (x().XkbLookupKeySym)(display.raw(), key_code, state, &mut modifiers, &mut key_sym) };
+    (found != 0).then_some((modifiers, key_sym))
 }
 
 /// `XkbTranslateKeySym`: the bytes a key symbol produces under no
@@ -2360,6 +2377,27 @@ pub const SHAPE_INPUT: c_int = 2;
 /// Sets the input shape of a window to nothing (`empty`) or back to the
 /// whole window (`XFixesCreateRegion`, `XFixesSetWindowShapeRegion`,
 /// `XFixesDestroyRegion`).
+/// The number of the first event of XFixes, `None` without the extension.
+pub fn x_fixes_event_base(display: XDisplay) -> Option<c_int> {
+    let fixes = libraries().xfixes.as_ref()?;
+    let (mut event_base, mut error_base) = (0, 0);
+    // SAFETY: the pointers are valid places for the results.
+    let found = unsafe { (fixes.XFixesQueryExtension)(display.raw(), &mut event_base, &mut error_base) };
+    (found != 0).then_some(event_base)
+}
+
+/// The `XFixesSelectionNotify` event (number 0 of XFixes) for a change of the owner of
+/// `selection`, sent to `window` while `notify` is true.
+pub fn x_fixes_select_selection_input(display: XDisplay, window: XID, selection: Atom, notify: bool) {
+    let Some(fixes) = libraries().xfixes.as_ref() else {
+        return;
+    };
+    // XFixesSetSelectionOwnerNotifyMask.
+    let mask = if notify { 1 } else { 0 };
+    // SAFETY: identifiers only.
+    unsafe { (fixes.XFixesSelectSelectionInput)(display.raw(), window, selection, mask) };
+}
+
 pub fn x_fixes_set_input_shape(display: XDisplay, windows: &[XID], empty: bool) {
     let Some(fixes) = libraries().xfixes.as_ref() else {
         return;

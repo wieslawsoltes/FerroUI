@@ -22,7 +22,7 @@
 
 use std::path::PathBuf;
 
-use ferroui_build_scan::xaml_metadata::DocumentModel;
+use ferroui_build_scan::{packaged_assets::AssetDeclaration, xaml_metadata::DocumentModel};
 
 /// What `compiled_markup::register()` of a crate registers (#857).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -31,11 +31,20 @@ pub struct ExportPlan {
     closed: Option<ClosedPlan>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default)]
 struct ClosedPlan {
     documents: Vec<String>,
-    assets: Vec<String>,
+    assets: Vec<AssetDeclaration>,
 }
+
+impl PartialEq for ClosedPlan {
+    fn eq(&self, other: &Self) -> bool {
+        self.documents == other.documents && self.assets.iter().map(|site| &site.value)
+            .eq(other.assets.iter().map(|site| &site.value))
+    }
+}
+
+impl Eq for ClosedPlan {}
 
 impl ExportPlan {
     /// Every public document of the exported groups and every embedded asset: what a crate
@@ -61,9 +70,10 @@ impl ExportPlan {
 
     /// Adds the asset with the rooted path `path` (`/Assets/logo.png`) to a closed plan; a plan
     /// of every asset already has it.
+    #[track_caller]
     pub fn asset(mut self, path: &str) -> Self {
         if let Some(closed) = &mut self.closed {
-            closed.assets.push(path.to_string());
+            closed.assets.push(AssetDeclaration::at(path, std::panic::Location::caller()));
         }
         self
     }
@@ -71,6 +81,10 @@ impl ExportPlan {
     /// Whether the plan is closed.
     pub fn is_closed(&self) -> bool {
         self.closed.is_some()
+    }
+
+    pub(crate) fn asset_registrations(&self) -> Option<Vec<AssetDeclaration>> {
+        self.closed.as_ref().map(|closed| closed.assets.clone())
     }
 }
 
@@ -136,7 +150,8 @@ pub(crate) fn apply(
         }
     }
     let mut kept = Vec::new();
-    for path in &closed.assets {
+    for declaration in &closed.assets {
+        let path = &declaration.value;
         match assets.iter().find(|(rooted, _)| same(rooted, path)) {
             Some(asset) => {
                 if !kept.contains(asset) {
@@ -158,7 +173,11 @@ pub(crate) fn apply(
 pub(crate) fn loader_branches(documents: &[(String, Answer)], literal: impl Fn(&str) -> String) -> String {
     let mut text = String::new();
     for (uri, answer) in documents {
-        text.push_str(&format!("        if ::ferroui_markup_xaml::xaml_il::runtime::compiled::uri_equals(uri, {}, \"\") {{\n", literal(uri)));
+        let compare = match uri_needs_unescaping(uri) {
+            true => "uri_equals_escaped",
+            false => "uri_equals",
+        };
+        text.push_str(&format!("        if ::ferroui_markup_xaml::xaml_il::runtime::compiled::{compare}(uri, {}, \"\") {{\n", literal(uri)));
         match answer {
             Answer::Build(function) => {
                 text.push_str("            let provider = ::ferroui_markup_xaml::xaml_il::runtime::XamlIlRuntimeHelpers::create_root_service_provider_v3(\n");
@@ -219,3 +238,10 @@ pub(crate) fn report(plan: &ExportPlan, documents: &[DocumentModel], applied: &A
 #[cfg(test)]
 #[path = "export_plan_tests.rs"]
 mod tests;
+
+/// Whether the URI of a document may be requested escaped: it has a character that a URI escapes, or
+/// an escape (as `rt::uri_needs_unescaping`, which the emitter does not link). Such a document is
+/// compared with a request by `rt::uri_equals_escaped`, any other by `rt::uri_equals`.
+fn uri_needs_unescaping(uri: &str) -> bool {
+    uri.chars().any(|c| !c.is_ascii() || c.is_ascii_control() || " %\"<>`{}#?^|\\".contains(c))
+}

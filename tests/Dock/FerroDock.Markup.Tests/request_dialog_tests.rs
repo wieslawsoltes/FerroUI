@@ -1,10 +1,10 @@
 use crate::service_overlay_tests::{descendants, Environment, ASSEMBLY};
-use ferrodock_controls_recycling::to_recycling_value;
-use ferrodock_ferro::controls::overlays::{
+use ferrodock::controls::recycling::to_recycling_value;
+use ferrodock::controls::overlays::{
     ConfirmationDialogControl, ConfirmationOverlayControl, DialogOverlayControl, DialogShellControl,
 };
 use ferrodock_model::services::*;
-use ferrodock_model_reactiveui_services::overlays::services::*;
+use ferrodock_model_reactiveui::services::overlays::services::*;
 use ferroui_base::input::{PhysicalKey, RawInputModifiers};
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{Ref, Thickness};
@@ -16,7 +16,7 @@ fn run(test: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let _environment = Environment::new();
@@ -195,8 +195,8 @@ fn compiled_confirmation_template_buttons_complete_true_and_false_through_headle
 #[test]
 fn original_default_layers_are_fresh_per_host_and_bind_all_six_original_services() {
     run(|| {
-        use ferrodock_ferro::controls::overlays::{BusyOverlayControl, OverlayHost};
-        use ferrodock_model_reactiveui_services::overlays::hosting::HostOverlayServicesAdapter;
+        use ferrodock::controls::overlays::{BusyOverlayControl, OverlayHost};
+        use ferrodock_model_reactiveui::services::overlays::hosting::HostOverlayServicesAdapter;
         let (grid, window) =
             load_path("ferres://ferrodock_markup_tests/DefaultOverlayConsumer.xaml");
         let first = grid.children().get(0).cast::<OverlayHost>().unwrap();

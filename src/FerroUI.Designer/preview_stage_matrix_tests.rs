@@ -57,10 +57,12 @@ fn product_is_deterministic_and_preserves_untouched_configuration() {
         assert_eq!(config.target, base.target);
     }
     assert_eq!(document.revision(), 0);
-    assert!(matrix
-        .expand(&base, &document, 15)
-        .unwrap_err()
-        .contains("16 stages"));
+    assert!(
+        matrix
+            .expand(&base, &document, 15)
+            .unwrap_err()
+            .contains("16 stages")
+    );
 }
 
 #[test]
@@ -85,9 +87,11 @@ fn axes_reject_duplicate_invalid_and_excessive_values_before_expansion() {
         height: 40.0,
     });
     assert!(matrix.count().is_err());
-    assert!(PreviewStageMatrix::default()
-        .expand(&base, &document, 0)
-        .is_err());
+    assert!(
+        PreviewStageMatrix::default()
+            .expand(&base, &document, 0)
+            .is_err()
+    );
     assert_eq!(
         PreviewStageMatrix::default()
             .expand(&base, &document, 1)
@@ -156,10 +160,12 @@ fn authored_state_axes_validate_owner_and_names_without_constructing_controls() 
     assert_eq!(product[0].states[0].state, "Loading");
     assert_eq!(product[3].states[0].state, "Content");
     matrix.state_groups[0].states.push("Missing".into());
-    assert!(matrix
-        .expand(&base, &document, 16)
-        .unwrap_err()
-        .contains("Missing"));
+    assert!(
+        matrix
+            .expand(&base, &document, 16)
+            .unwrap_err()
+            .contains("Missing")
+    );
 }
 
 #[test]
@@ -173,19 +179,134 @@ fn matrix_rejects_ineligible_definitions_and_stale_retained_states_before_creati
     base.target = PreviewStageTarget::Definition {
         anchor: anchor.clone(),
         options: Default::default(),
+        consumer: None,
     };
-    assert!(matrix
-        .expand(&base, &document, 2)
-        .unwrap_err()
-        .contains("authored component"));
+    assert!(
+        matrix
+            .expand(&base, &document, 2)
+            .unwrap_err()
+            .contains("authored component")
+    );
     base.target = PreviewStageTarget::Document;
     base.states.push(PreviewStageState {
         owner: anchor,
         group: "RemovedGroup".into(),
         state: "OldState".into(),
     });
-    assert!(matrix
-        .expand(&base, &document, 2)
-        .unwrap_err()
-        .contains("RemovedGroup"));
+    assert!(
+        matrix
+            .expand(&base, &document, 2)
+            .unwrap_err()
+            .contains("RemovedGroup")
+    );
+}
+
+#[test]
+fn template_matrix_varies_the_native_host_and_keeps_each_named_fixture() {
+    let document = Document::new(r#"<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+      <ControlTemplate x:Key="Action" TargetType="Button"><Border><ContentPresenter Content="{TemplateBinding Content}"/></Border></ControlTemplate>
+    </ResourceDictionary>"#).unwrap();
+    let node = document
+        .ast()
+        .elements()
+        .find(|node| node.local_name() == "ControlTemplate")
+        .unwrap();
+    let mut base = PreviewStageSpec::from(PreviewStageConfiguration::new(
+        "Action",
+        "memory://matrix/Action.xaml",
+        PreviewEnvironment::default(),
+    ));
+    base.configuration.target = PreviewStageTarget::Definition {
+        anchor: PreviewSourceAnchor::capture(&document, node.id).unwrap(),
+        options: DefinitionPreviewOptions::default(),
+        consumer: None,
+    };
+    base.design_fixture = Some("Loading".into());
+    let fixtures = ["Loading".into(), "Ready".into()];
+    let mut matrix = PreviewStageMatrix {
+        sample_sizes: vec![
+            PreviewStageMatrixSize {
+                name: "Narrow".into(),
+                width: 120.0,
+                height: 60.0,
+            },
+            PreviewStageMatrixSize {
+                name: "Wide".into(),
+                width: 280.0,
+                height: 80.0,
+            },
+        ],
+        sample_contents: vec![PreviewStageSampleContent {
+            name: "Caption".into(),
+            content: "{Review 🍃}\nContinue".into(),
+        }],
+        design_fixtures: fixtures.to_vec(),
+        ..Default::default()
+    };
+    let cards = matrix.expand_specs(&base, &document, 4, &fixtures).unwrap();
+    assert_eq!(cards.len(), 4);
+    for (index, card) in cards.iter().enumerate() {
+        assert_eq!(card.design_fixture.as_ref(), Some(&fixtures[index % 2]));
+        assert_eq!(
+            card.configuration.environment,
+            base.configuration.environment
+        );
+        assert!(card.configuration.design_time_data);
+        let PreviewStageTarget::Definition { options, .. } = &card.configuration.target else {
+            panic!("Definition target changed")
+        };
+        assert_eq!(
+            (options.width, options.height),
+            if index < 2 {
+                (120.0, 60.0)
+            } else {
+                (280.0, 80.0)
+            }
+        );
+        assert!(options.sample_content_override);
+        let scope = crate::definition_projection::scope_for(
+            &document,
+            node.id,
+            options.clone(),
+            Vec::new(),
+        )
+        .unwrap();
+        let projection = crate::definition_projection::project(&document, &scope, None).unwrap();
+        assert!(projection.document.source().contains(&format!(
+            "Width=\"{}\" Height=\"{}\" Content=\"{{}}{{Review 🍃}}&#10;Continue\"",
+            options.width, options.height
+        )));
+    }
+    assert!(
+        matrix
+            .expand_specs(&base, &document, 4, &fixtures[..1])
+            .unwrap_err()
+            .contains("Unknown design fixture")
+    );
+    matrix.design_time_data = vec![false];
+    assert!(
+        matrix
+            .count()
+            .unwrap_err()
+            .contains("requires design-time data")
+    );
+    matrix.design_fixtures.clear();
+    matrix.design_time_data.clear();
+    matrix.sample_contents.clear();
+    let kept = matrix.expand_specs(&base, &document, 2, &fixtures).unwrap();
+    assert!(
+        kept.iter()
+            .all(|card| card.design_fixture == base.design_fixture)
+    );
+    let PreviewStageTarget::Definition { options, .. } = &kept[0].configuration.target else {
+        panic!("Definition target changed")
+    };
+    assert!(!options.sample_content_override);
+    base.configuration.target = PreviewStageTarget::Document;
+    assert!(
+        matrix
+            .expand_specs(&base, &document, 2, &fixtures)
+            .unwrap_err()
+            .contains("sample size")
+    );
 }

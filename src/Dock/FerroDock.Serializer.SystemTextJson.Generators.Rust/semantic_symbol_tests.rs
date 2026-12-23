@@ -32,7 +32,7 @@ fn input() -> (
     );
     options.extern_crates = vec![
         "ferrodock_model".into(),
-        "ferrodock_serializer_system_text_json".into(),
+        "ferrodock_serializer_json".into(),
     ];
     let scan = scan_crate(&options);
     let declarations = read_source_declarations(&scan).unwrap();
@@ -453,7 +453,7 @@ fn actual_open_window_enum_sources_supply_native_semantic_representation_provena
     scan_options.extern_crates = vec![
         "ferroui_system".into(),
         "ferroui_reactiveui".into(),
-        "ferrodock_controls_recycling_model".into(),
+        "ferrodock_model::recycling".into(),
     ];
     let scan = scan_crate(&scan_options);
     let declarations = read_source_declarations(&scan).unwrap();

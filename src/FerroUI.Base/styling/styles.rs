@@ -121,6 +121,25 @@ impl Styles {
         self.styles.count()
     }
 
+    /// Whether this collection (or any nested `Styles` collection) contains at least one concrete
+    /// style rule. A theme that exposes only `ControlTheme` resources has `false` here, allowing
+    /// subtree attachment to skip style candidate evaluation.
+    pub fn has_any_rules(&self) -> bool {
+        if self.styles.count() == 0 {
+            return false;
+        }
+        for style in self.styles.snapshot().iter() {
+            if let Some(nested) = style.as_object().and_then(|o| o.downcast_ref::<Styles>()) {
+                if nested.has_any_rules() {
+                    return true;
+                }
+            } else {
+                return true;
+            }
+        }
+        false
+    }
+
     /// The owner of the collection.
     pub fn owner(&self) -> Option<ResourceHostRef> {
         let owner = self.owner.borrow().clone();
@@ -208,6 +227,61 @@ impl Styles {
     #[cfg(test)]
     pub(crate) fn candidate_stats(&self) -> Option<(u32, usize, usize)> {
         self.candidates.stats()
+    }
+
+    #[doc(hidden)]
+    pub fn resource_key_variance(&self, key: &ResourceKey) -> (bool, bool) {
+        if let Some(resources) = self.resources.borrow().as_ref() {
+            let (contains, varies) = resources.resource_key_variance(key);
+            if varies {
+                return (true, true);
+            }
+            if contains {
+                return (true, false);
+            }
+        }
+        if !self.styles.is_empty() {
+            for style in self.styles.snapshot().iter().rev() {
+                let (contains, varies) = crate::controls::resource_preview::resource_key_variance(&**style, key);
+                if varies {
+                    return (true, true);
+                }
+                if contains {
+                    return (true, false);
+                }
+            }
+        }
+        (false, false)
+    }
+
+    #[doc(hidden)]
+    pub fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        let mut saw_theme_dicts = false;
+        let resources = self.resources.borrow().clone();
+        if let Some(resources) = resources {
+            if let Some((value, inv)) = resources.try_get_resource_with_variance(key, theme) {
+                return Some((value, inv));
+            }
+            saw_theme_dicts = resources.resource_key_variance(key).1;
+        }
+
+        if !self.styles.is_empty() {
+            for style in self.styles.snapshot().iter().rev() {
+                if let Some((value, inv)) = crate::controls::resource_preview::lookup_with_variance(&**style, key, theme)
+                {
+                    return Some((value, inv && !saw_theme_dicts));
+                }
+                if !saw_theme_dicts && crate::controls::resource_preview::resource_key_variance(&**style, key).1 {
+                    saw_theme_dicts = true;
+                }
+            }
+        }
+
+        None
     }
 
     /// Tries to find a resource in the collection's resources and then in
@@ -429,6 +503,18 @@ impl IResourceNode for StylesHandle {
 
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         self.0.try_get_resource(key, theme)
+    }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        self.0.resource_key_variance(key.0)
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        self.0.try_get_resource_with_variance(key, theme)
     }
 }
 

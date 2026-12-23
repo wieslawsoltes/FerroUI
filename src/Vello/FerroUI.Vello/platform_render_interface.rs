@@ -39,6 +39,13 @@ pub struct PlatformRenderInterface {
 impl PlatformRenderInterface {
     /// Creates the render interface of the given options.
     pub fn new(options: VelloOptions) -> Self {
+        ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
+        crate::scene::image_textures::set_image_texture_budget(options.max_gpu_resource_size_bytes);
+        // The textures of images in the memory diagnostics of the developer tools (#1909).
+        #[cfg(ferro_memory_diagnostics)]
+        ferroui_base::diagnostics::MemoryDiagnostics::register_source(
+            crate::scene::image_textures::memory_counters,
+        );
         Self { rendering_modes: options.rendering_mode_order() }
     }
 
@@ -257,12 +264,13 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
             // through its context.
             #[cfg(any(feature = "hybrid", feature = "gpu"))]
             Some(graphics_context) => {
-                let gl_windows = crate::gl_window::VelloGlWindows::try_new(&graphics_context);
-                let context = match crate::gpu::create_gpu(&graphics_context) {
-                    Some(gpu) => VelloContext::with_gpu(gpu, self.rendering_modes.clone()),
-                    None => VelloContext::new(self.rendering_modes.clone()),
-                };
-                Rc::new(context.with_gl_windows(gl_windows))
+                match crate::gpu::create_gpu(&graphics_context) {
+                    Some(gpu) => Rc::new(VelloContext::with_gpu(gpu, self.rendering_modes.clone())),
+                    None => {
+                        let gl_windows = crate::gl_window::VelloGlWindows::try_new(&graphics_context);
+                        Rc::new(VelloContext::new(self.rendering_modes.clone()).with_gl_windows(gl_windows))
+                    }
+                }
             }
             #[cfg(all(not(any(feature = "hybrid", feature = "gpu")), not(target_family = "wasm")))]
             Some(graphics_context) => Rc::new(
@@ -302,3 +310,14 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         Rc::new(VelloRegionImpl::new())
     }
 }
+
+/// The render interface the image workers load bitmaps with (#1908): the codecs and the scaling of
+/// the bitmaps of the backend run on the CPU without state of their own, and its bitmaps are shared
+/// between threads, so an image is decoded on a worker straight into the bitmap the UI thread then
+/// takes. Its loading uses none of the options of a render interface (the rendering modes), so one
+/// for the process serves every thread.
+static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface { rendering_modes: Vec::new() };
+
+/// The decoder of the image workers: the loading of [`BITMAP_LOADING`].
+static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
+    ferroui_base::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);

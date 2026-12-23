@@ -1,1 +1,1 @@
-<core:DockWindowOptions xmlns:core="clr-namespace:FerroDock.Model.Core;assembly=FerroDock.Model" OwnerMode="2147483648" />
+<core:DockWindowOptions xmlns:core="clr-namespace:FerroDock.Model.Core;assembly=FerroDock" OwnerMode="2147483648" />

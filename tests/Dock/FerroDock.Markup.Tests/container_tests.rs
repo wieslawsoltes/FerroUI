@@ -1,5 +1,5 @@
 //! Native classes and original model operations across the application build boundary.
-use ferrodock_ferro::{controls::*, model_projection};
+use ferrodock::{controls::*, model_projection};
 use ferrodock_model::core::{IDockable, SplitViewDisplayMode};
 use ferrodock_model_reactiveui::{
     controls::{Document, GridDock, SplitViewDock},
@@ -31,7 +31,7 @@ fn compiled_consumer_loads_original_container_types_and_connects_original_grid_s
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(

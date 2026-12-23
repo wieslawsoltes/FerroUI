@@ -152,11 +152,12 @@ mod uikit {
         NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSNotificationName, NSObjectProtocol, NSString,
         NSURL, NSUserActivity,
     };
-    use objc2_ui_kit::UIUserActivityRestoring;
+    use objc2_ui_kit::{UIMenuBuilder, UIUserActivityRestoring};
     use objc2_ui_kit::{
         UIApplication, UIApplicationDelegate, UIApplicationDidEnterBackgroundNotification,
-        UIApplicationLaunchOptionsKey, UIApplicationWillEnterForegroundNotification, UIResponder,
-        UISceneConfiguration, UISceneConnectionOptions, UISceneSession, UIWindow,
+        UIApplicationDidReceiveMemoryWarningNotification, UIApplicationLaunchOptionsKey,
+        UIApplicationWillEnterForegroundNotification, UIResponder, UISceneConfiguration,
+        UISceneConnectionOptions, UISceneSession, UIWindow,
     };
     use std::cell::RefCell;
     use std::marker::PhantomData;
@@ -195,13 +196,27 @@ mod uikit {
                 // just allocated and whose instance variables are set.
                 let this: Option<Retained<Self>> = unsafe { msg_send![super(this), init] };
 
-                // SAFETY: the two names are constants of UIKit.
-                let (entered_background, will_enter_foreground) = unsafe {
-                    (UIApplicationDidEnterBackgroundNotification, UIApplicationWillEnterForegroundNotification)
+                // SAFETY: these notification names are constants of UIKit.
+                let (entered_background, will_enter_foreground, memory_warning) = unsafe {
+                    (
+                        UIApplicationDidEnterBackgroundNotification,
+                        UIApplicationWillEnterForegroundNotification,
+                        UIApplicationDidReceiveMemoryWarningNotification,
+                    )
                 };
                 observe(entered_background, {
                     let events = events.clone();
-                    move || events.on_deactivated(ActivatedEventArgs::new(ActivationKind::Background))
+                    move || {
+                        events.on_deactivated(ActivatedEventArgs::new(ActivationKind::Background));
+                        ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                            ferroui_base::platform::MemoryTrimLevel::Background,
+                        );
+                    }
+                });
+                observe(memory_warning, || {
+                    ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                        ferroui_base::platform::MemoryTrimLevel::Critical,
+                    );
                 });
                 observe(will_enter_foreground, move || {
                     events.on_activated(ActivatedEventArgs::new(ActivationKind::Background))
@@ -218,6 +233,22 @@ mod uikit {
             #[unsafe(method(setWindow:))]
             fn set_window(&self, window: Option<&UIWindow>) {
                 *self.ivars().window.borrow_mut() = window.map(|window| window.retain());
+            }
+
+            /// The menu bar of the iPad: the native menu of the top level
+            /// (#1859).
+            #[unsafe(method(buildMenuWithBuilder:))]
+            fn build_menu_with_builder(&self, builder: &ProtocolObject<dyn UIMenuBuilder>) {
+                // SAFETY: the method of the superclass this one overrides,
+                // with its argument.
+                let _: () = unsafe { msg_send![super(self), buildMenuWithBuilder: builder] };
+                crate::ios_platform_menu::build_main_menu(builder, MainThreadMarker::from(self));
+            }
+
+            /// The action of a command of the menu bar.
+            #[unsafe(method(ferroMenuCommand:))]
+            fn ferro_menu_command(&self, sender: Option<&AnyObject>) {
+                crate::ios_platform_menu::perform_main_menu_command(sender);
             }
         }
 
@@ -274,6 +305,15 @@ mod uikit {
                 if let Some(window) = self.ivars().window.borrow().clone() {
                     window.makeKeyAndVisible();
                 }
+
+                // The response to the notification that launched the
+                // application is delivered after the launch, to the
+                // delegate the notification center has by then (#1867):
+                // the notification service sets it when the setup
+                // created the service and the application registered for
+                // notifications in an earlier run. Otherwise this reads a
+                // value of the thread, or the flag of the user defaults.
+                crate::app_notification_manager::set_delegate_at_launch();
 
                 true
             }

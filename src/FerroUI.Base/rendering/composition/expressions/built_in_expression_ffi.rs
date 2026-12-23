@@ -346,7 +346,7 @@ impl BuiltInExpressionFfi {
         r.add1("Normalize", |a: Vector2| Vector2::normalize(a));
         r.add1("Normalize", |a: Vector| Vector::normalize_vector(a));
         r.add1("Normalize", |a: Vector3| Vector3::normalize(a));
-        r.add1("Normalize", |a: Vector3D| Vector3D::normalize(a));
+        r.add1("Normalize", |a: Vector3D| Vector3D::divide_scalar(a, a.length()));
         r.add1("Normalize", |a: Vector4| Vector4::normalize(a));
 
         r.add2("Pow", |a: f32, b: f32| (a as f64).powf(b as f64) as f32);

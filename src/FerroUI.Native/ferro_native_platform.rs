@@ -20,6 +20,8 @@ use crate::helpers::ComResultExt;
 use crate::icon_loader::IconLoader;
 use crate::interop::*;
 use crate::mac_os_activatable_lifetime::MacOSActivatableLifetime;
+#[cfg(feature = "image-fetcher")]
+use crate::mac_os_image_fetcher::MacImageFetcher;
 use crate::mac_os_mounted_volume_info_provider::MacOSMountedVolumeInfoProvider;
 use crate::mac_os_native_menu_commands::MacOSNativeMenuCommands;
 use crate::metal::MetalPlatformGraphics;
@@ -31,8 +33,12 @@ use crate::window_impl::WindowImpl;
 use ferroui_base::input::platform::{
     Clipboard, IClipboard, IClipboardImpl, IPlatformDragSource, KeyGestureFormatInfo, PlatformHotkeyConfiguration,
 };
-use ferroui_base::input::{IKeyboardDevice, Key, KeyGesture, KeyModifiers, KeyboardDevice};
-use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformGraphicsContext, IPlatformSettings};
+use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
+#[cfg(feature = "image-fetcher")]
+use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
+use ferroui_base::platform::{
+    render_interface_supports_open_gl, ICursorFactory, IPlatformGraphics, IPlatformSettings,
+};
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::rendering::{IRenderLoop, RenderLoop, ThreadProxyRenderTimer};
 use ferroui_base::threading::Dispatcher;
@@ -45,7 +51,6 @@ use ferroui_controls::platform::{
 };
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::ffi::{c_char, c_int, c_void, CString};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -284,6 +289,11 @@ impl FerroNativePlatform {
             // With its concrete type, for the application events of the
             // native side: they only go to the lifetime of this backend.
             .bind_to_self(activatable_lifetime);
+        // The URL session of the `http:` and `https:` images, made by the first one (#1906): a hook
+        // only the loading of a bitmap image reads, so that an application that loads none keeps
+        // neither the fetcher nor its native session (docs/binary-size.md, section 4.36).
+        #[cfg(feature = "image-fetcher")]
+        set_platform_image_fetcher(|| Some(Rc::new(MacImageFetcher) as Rc<dyn IImageFetcher>));
 
         let storage_provider_api = StorageProviderApi::new(
             factory.create_storage_provider().check().expect("the native storage provider"),
@@ -298,46 +308,19 @@ impl FerroNativePlatform {
             // storage API of this backend only.
             .bind_to_self(storage_provider_api);
 
-        let mut hotkeys =
-            PlatformHotkeyConfiguration::with_modifiers(KeyModifiers::META, KeyModifiers::SHIFT, KeyModifiers::ALT);
-        let command_modifiers = hotkeys.command_modifiers;
-        let selection_modifiers = hotkeys.selection_modifiers;
-        hotkeys.move_cursor_to_the_start_of_line.push(KeyGesture::new(Key::Left, command_modifiers));
-        hotkeys
-            .move_cursor_to_the_start_of_line_with_selection
-            .push(KeyGesture::new(Key::Left, command_modifiers | selection_modifiers));
-        hotkeys.move_cursor_to_the_end_of_line.push(KeyGesture::new(Key::Right, command_modifiers));
-        hotkeys
-            .move_cursor_to_the_end_of_line_with_selection
-            .push(KeyGesture::new(Key::Right, command_modifiers | selection_modifiers));
+        locator.bind_to_self(Rc::new(PlatformHotkeyConfiguration::apple()));
+        locator.bind_to_self(Rc::new(KeyGestureFormatInfo::apple()));
 
-        locator.bind_to_self(Rc::new(hotkeys));
-
-        locator.bind_to_self(Rc::new(KeyGestureFormatInfo::new(
-            Some(HashMap::from([
-                (Key::Back, "⌫".to_string()),
-                (Key::Down, "↓".to_string()),
-                (Key::End, "↘".to_string()),
-                (Key::Escape, "⎋".to_string()),
-                (Key::Home, "↖".to_string()),
-                (Key::Left, "←".to_string()),
-                (Key::Return, "↩".to_string()),
-                (Key::PageDown, "⇟".to_string()),
-                (Key::PageUp, "⇞".to_string()),
-                (Key::Right, "→".to_string()),
-                (Key::Space, "␣".to_string()),
-                (Key::Tab, "⇥".to_string()),
-                (Key::Up, "↑".to_string()),
-            ])),
-            "⌘",
-            "⌃",
-            "⌥",
-            "⇧",
-        )));
-
+        let mut open_gl_skipped = false;
         for mode in &options.rendering_mode {
             match mode {
                 FerroNativeRenderingMode::OpenGl => {
+                    // A render backend built without OpenGL cannot draw with these graphics
+                    // (the default Skia build on macOS is Graphite on Metal): the next mode.
+                    if !render_interface_supports_open_gl() {
+                        open_gl_skipped = true;
+                        continue;
+                    }
                     // A failure is ignored, as in the original: the next
                     // mode is tried.
                     let Ok(Some(display)) = factory.obtain_gl_display() else {
@@ -353,18 +336,36 @@ impl FerroNativePlatform {
                     let Ok(metal) = MetalPlatformGraphics::new(&factory) else {
                         continue;
                     };
-                    let Ok(context) = metal.try_create_context() else {
+                    if metal.probe().is_err() {
                         continue;
-                    };
-                    context.dispose();
+                    }
                     *self.platform_graphics.borrow_mut() = Some(Arc::new(metal));
                     break;
+                }
+                FerroNativeRenderingMode::Dawn => {
+                    #[cfg(feature = "dawn")]
+                    {
+                        if ferroui_base::platform::render_interface_supports_dawn() {
+                            if let Some(dawn) = crate::dawn::MacOSDawnSupport::try_initialize(None, None, None) {
+                                *self.platform_graphics.borrow_mut() = Some(dawn);
+                                break;
+                            }
+                        }
+                    }
+                    continue;
                 }
                 FerroNativeRenderingMode::Software => break,
             }
         }
 
         let platform_graphics = self.platform_graphics.borrow().clone();
+        if open_gl_was_the_only_way(&options.rendering_mode, open_gl_skipped, platform_graphics.is_some()) {
+            panic!(
+                "FerroNativePlatformOptions.rendering_mode has a value of {:?}, but no options were applied: \
+                 the render backend of this build cannot render with OpenGL (docs/porting/apple-opengl.md).",
+                options.rendering_mode
+            );
+        }
         if let Some(platform_graphics) = &platform_graphics {
             // One object for the services of this thread and for the
             // thread that renders, as in the reference: shared by its
@@ -433,5 +434,30 @@ impl IWindowingPlatform for FerroNativePlatform {
                 .and_then(WindowImpl::z_order)
                 .map_or(0, |z_order| z_order as i64);
         }
+    }
+}
+
+/// Whether the modes asked for OpenGL, which the render backend of the build cannot draw with,
+/// and left nothing else: not a GPU mode that worked, and not software rendering, which the
+/// application did not ask for (#567).
+fn open_gl_was_the_only_way(modes: &[FerroNativeRenderingMode], open_gl_skipped: bool, has_graphics: bool) -> bool {
+    open_gl_skipped && !has_graphics && !modes.contains(&FerroNativeRenderingMode::Software)
+}
+
+#[cfg(test)]
+mod rendering_mode_tests {
+    // Not from upstream.
+    use super::*;
+    use FerroNativeRenderingMode::{Metal, OpenGl, Software};
+
+    #[test]
+    fn opengl_without_a_backend_for_it_is_an_error_only_when_nothing_else_applies() {
+        assert!(open_gl_was_the_only_way(&[OpenGl], true, false));
+        assert!(open_gl_was_the_only_way(&[OpenGl, Metal], true, false));
+        // The next mode applied, or the application accepts software rendering.
+        assert!(!open_gl_was_the_only_way(&[OpenGl, Metal], true, true));
+        assert!(!open_gl_was_the_only_way(&[OpenGl, Software], true, false));
+        // The backend has OpenGL: a mode that failed is not this error.
+        assert!(!open_gl_was_the_only_way(&[OpenGl], false, false));
     }
 }

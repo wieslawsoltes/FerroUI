@@ -1,5 +1,15 @@
+[submodule "third_party/ProGPU"]
+	path = third_party/ProGPU
+	url = https://github.com/wieslawsoltes/ProGPU.git
+	branch = rust/bindings
+	shallow = true
 [submodule "benchmarks/comparison/upstream"]
 	path = benchmarks/comparison/upstream
 	url = https://github.com/samoylenkodmitry/Cranpose.git
+	shallow = true
+	update = none
+[submodule "third_party/Avalonia"]
+	path = third_party/Avalonia
+	url = https://github.com/AvaloniaUI/Avalonia.git
 	shallow = true
 	update = none

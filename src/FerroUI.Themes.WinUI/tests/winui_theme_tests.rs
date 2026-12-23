@@ -11,7 +11,7 @@ use ferroui_base::platform::{AccentColorShades, PlatformColorValues};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{Ref, Thickness};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue};
-use ferroui_base::{StaticType, TypeInfo};
+use ferroui_base::TypeInfo;
 use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::primitives::{OverlayPopupHost, PopupRoot};
 use ferroui_controls::{

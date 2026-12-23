@@ -1,0 +1,243 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS0618;CS0612;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8619;CS8620;CS8625;CS0067;CS0169;CS0414;CS0108;CS0219;CS1998;xUnit1026;xUnit1031;xUnit1051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" Version="3.2.2" />
+    <PackageReference Include="Moq" Version="4.20.72" />
+    <PackageReference Include="System.Reactive" Version="6.1.0" />
+    <PackageReference Include="Microsoft.Reactive.Testing" Version="6.1.0" />
+    <ProjectReference Include="../FerroUI.Avalonia.UpstreamTests.Harness/FerroUI.Avalonia.UpstreamTests.Harness.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests')">
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/**/*.cs" Link="Upstream/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Properties/AssemblyInfo.cs" />
+  </ItemGroup>
+  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes -->
+  <ItemGroup>
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/AnimatableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/AnimationIterationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/BrushTransitionTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/FontVariationSettingsTransitionTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/KeySplineTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/SpringTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/TestClock.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/TransitionsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AssemblyDescriptorResolverTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AssetLoaderTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AttachedPropertyTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AvaloniaObjectTests_Binding.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AvaloniaObjectTests_Coercion.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AvaloniaObjectTests_Direct.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AvaloniaObjectTests_OnPropertyChanged.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AvaloniaObjectTests_Validation.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AvaloniaPropertyRegistryTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/AvaloniaPropertyTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/ClassBindingManagerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Collections/AvaloniaDictionaryTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Composition/BatchStreamTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Composition/CompositionAnimationParserTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Composition/CompositionAnimationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Composition/CompositionBrushTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Composition/CompositionChildVisualTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Composition/CompositionDrawingSurfaceTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Composition/PartialPresentationDirtyRectHistoryTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Composition/RelativeTransformBrushTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.AttachedProperty.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.AvaloniaProperty.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.DataValidation.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.GetValue.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.Indexer.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.Mode.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.Negation.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.Observable.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.Property.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.SetValue.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.Task.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.UpdateSourceTrigger.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingExpressionTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/BindingPathFromExpressionBuilder.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/Parsers/BindingExpressionGrammarTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/Parsers/BindingExpressionGrammarTests_Errors.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/Parsers/BindingExpressionVisitorExtensions.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/Parsers/BindingExpressionVisitorTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/Plugins/DataAnnotationsValidationPluginTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/Plugins/ExceptionValidationPluginTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/Plugins/IndeiValidationPluginTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/PropertyPathGrammarTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/TypedBindingExpressionTests.Compatibility.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/TypedBindingExpressionTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/DirectPropertyTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/DispatcherTests.Exception.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/DispatcherTests.ManagedWakeup.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/DispatcherTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/AccessKeyHandlerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/GesturesTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/InputElement_Focus.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/InputExtensionsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/KeyEventArgsPlatformInfoTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/KeyboardDeviceTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/KeyboardNavigationTests_Custom.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/KeyboardNavigationTests_Tab.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/KeyboardNavigationTests_XY.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/MouseDeviceTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/PlatformDataTransferItemTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/PointerOverTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/PointerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/PointerTestsBase.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/TouchDeviceTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Layout/LayoutHelperTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Layout/LayoutManagerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Layout/LayoutManagerTests_BringIntoView.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Layout/LayoutQueueTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/BrushTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/DrawingGroupTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/EffectTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/FontFamilyTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/FontManagerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/FontManagerTryGetFontCollectionTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/FontManagerVariationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Bcp47ScriptResolverTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/FontCollectionKeyTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/FontFallbackScriptHintsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/FontFamilyLoaderTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/MalformedCmapNamePostTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/MalformedFvarAvarTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/MalformedVariationStoreMetricsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/AvarTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/DecyclerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/FvarTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/GlyfTableCompositeVariationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/GlyfTableContourWalkTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/GlyfTablePointMatchingTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/GlyfTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/GlyphVariationReaderTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/GvarTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/HeadTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/HvarTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/LocaTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/MaxpTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/MetaTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/MvarTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/OS2TableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/SimpleGlyphTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/Tables/VvarTableTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/TestInfrastructure/SyntheticFontTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Fonts/UnmanagedFontMemoryTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GeometryBuilderTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GeometryRenderResourceTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GeometryTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GlyphBoundsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GlyphDrawingOptionsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GlyphRunTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GlyphTypefaceHvarAdvanceTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GlyphTypefaceMvarMetricsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GlyphTypefaceTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GlyphTypefaceThreadSafetyTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GlyphTypefaceVariationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GlyphTypefaceVvarMetricsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/GlyphTypefaceWithVariationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/ImageBrushTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Imaging/BitmapSaveTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Imaging/PixelFormatTranscoderTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/Imaging/PixelFormatWriterTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/LinearGradientBrushTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/NormalizedVariationPositionTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/PenTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/RelativeTransformBrushTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/RenderResourceTestHelper.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/SolidColorBrushTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/BiDiAlgorithmTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/BiDiClassTestDataGenerator.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/BiDiClassTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/BiDiDataTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/BiDiTestDataGenerator.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/BidiNumberResolutionTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/CodepointTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/FormattedTextSourceTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/FormattingBufferHelperTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/GraphemeBreakClassTrieGeneratorTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/GraphemeBreakTestDataGenerator.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/HarfbuzzTextShaperTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/LineBreakEnumeratorTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/PropertyValueAliasHelperTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/SentenceBreakEnumeratorTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/SentenceBreakTestDataGenerator.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/ShapedBufferTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/TextSegmentationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/UnicodeDataTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/UnicodeTrieTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/Utf16UtilsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/TextFormatting/WordBreakEnumeratorTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Media/UnicodeRangeTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/PixelSizeTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Platform/FallbackStorageProviderTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Platform/SlicedStreamTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/PropertyStore/FramePriorityExtensionsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/PropertyStore/ValueStoreTests_Frames.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/PropertyStore/ValueStoreTests_Inheritance.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/RenderTests_Culling.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/CompositorBackdropInvalidationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/CompositorHitTestingTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/CompositorInvalidationClippingTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/CompositorInvalidationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/CompositorLifetimeTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/CompositorTestsBase.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/DiagnosticTextRendererTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/DirtyRectTrackerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/DrawingBrushPropagationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/DrawingImagePropagationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/SceneGraph/DrawOperationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/SceneGraph/RenderDataResourcesTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/SceneGraph/RenderDataStreamBoundsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/SceneGraph/RenderDataStreamEffectTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/SceneGraph/RenderDataStreamEllipseHitTestTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/SceneGraph/RenderDataStreamHitTestTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/SceneGraph/RenderDataStreamLineHitTestTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/SceneGraph/RenderDataStreamSerializationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/SceneGraph/RenderDataStreamTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/SceneGraph/RenderDataWriterReaderTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/Utilities/TileBrushCalculatorTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/SourceGenerators/CrossThreadProxyGeneratorTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/StyledPropertyTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/ContainerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/ControlThemeTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Child.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Class.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Descendent.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Multiple.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Name.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Nesting.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Not.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_NthChild.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_NthLastChild.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_OfType.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Or.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_PropertyEquals.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Template.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/StyleActivatorExtensions.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/StyleTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Utilities/AvaloniaPropertyDictionaryTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Utilities/InlineDictionaryTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Utilities/ObjectPoolTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Utilities/SafeEnumerableAvaloniaListTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Utilities/SingleOrQueueTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Utilities/SpanStringTokenizerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Utilities/StringSplitterTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Utilities/UriExtensionsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Utilities/WeakHashListTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/VerifyEmptyDispatcherAfterTestAttributeTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/VisualTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/VisualTree/VisualExtensions_GetVisualsAt.cs" />
+  </ItemGroup>
+</Project>
+

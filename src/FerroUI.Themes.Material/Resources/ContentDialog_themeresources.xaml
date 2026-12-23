@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -45,7 +44,7 @@
       <Thickness x:Key="ContentDialogPadding">24</Thickness>
       <Thickness x:Key="ContentDialogSeparatorThickness">0,0,0,1</Thickness>
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MaterialTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MaterialTheme.HighContrast}">
       <StaticResource x:Key="ContentDialogForeground" ResourceKey="SystemColorWindowTextColorBrush" />
       <StaticResource x:Key="ContentDialogBackground" ResourceKey="SystemColorWindowColorBrush" />
       <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="{DynamicResource SystemColorWindowColor}" Opacity="0.8" />

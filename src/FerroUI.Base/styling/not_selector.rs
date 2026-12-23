@@ -21,7 +21,7 @@ impl NotSelector {
 
 impl SelectorNode for NotSelector {
     fn in_template(&self) -> bool {
-        self.argument.in_template()
+        self.previous.as_ref().is_some_and(Selector::in_template) || self.argument.in_template()
     }
 
     fn is_combinator(&self) -> bool {

@@ -4,6 +4,7 @@ Nothing in the repository names a particular machine, account or local tool. The
 `scripts/conventions/private-references.py` (in CI, "Source conventions and packages") refuses:
 
 - the home directory of an account: `/Users/<name>/`, `/home/<name>/`, `C:\Users\<name>\`;
+- a mounted external volume path: `/Volumes/<volume>/` (bare `/Volumes/` as an OS API path is allowed);
 - the folders and branch names of local tools (`.codex`, `codex/...`);
 - other hosts of the repository;
 - access tokens (`glpat-`, `ghp_`, `github_pat_`).

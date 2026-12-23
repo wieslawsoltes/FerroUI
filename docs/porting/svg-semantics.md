@@ -1,6 +1,6 @@
 # UI semantics in SVG
 
-`ferroui-svg` can preserve an immutable description of the UI that produced a recorded layer.
+`ferroui-skia-svg` can preserve an immutable description of the UI that produced a recorded layer.
 The painted SVG remains ordinary, self-contained artwork. A versioned XML vocabulary inside
 `<metadata>` carries control identity, hierarchy, layout, input state and explicitly selected
 content. Optional `data-ui-*` attributes on the existing painted group make the manifest easy to
@@ -18,7 +18,7 @@ semantic snapshot. Ordinary exports omit semantics, including when a snapshot ha
 Enable capture on the UI thread after layout, then choose the fields to publish at export time:
 
 ```rust
-use ferroui_svg::{
+use ferroui_skia_svg::{
     SvgDocument, SvgExportOptions, SvgLayerOptions,
     SvgSemanticCaptureOptions, SvgSemanticExportOptions,
 };
@@ -94,7 +94,7 @@ tree; separate template/name scopes commonly reuse names.
 
 ```rust
 use ferroui_base::Visual;
-use ferroui_svg::{SvgSemanticNode, SvgSemanticSource, SvgSemanticValue};
+use ferroui_skia_svg::{SvgSemanticNode, SvgSemanticSource, SvgSemanticValue};
 
 let mut customize = |visual: &Visual, node: &mut SvgSemanticNode| {
     if visual.name().as_deref() == Some("SaveButton") {
@@ -239,18 +239,18 @@ after filtering. Existing draw-call, raster-fallback and cache-hit counters reta
 
 ## Runnable example
 
-[`semantic_export.rs`](../../src/Svg/FerroUI.Svg/examples/semantic_export.rs) creates and lays out
+[`semantic_export.rs`](../../src/Skia/FerroUI.Skia.Svg/examples/semantic_export.rs) creates and lays out
 actual controls with an embedded Inter font and explicit button templates. It writes a plain SVG,
 a semantic SVG and SVGZ from the same recording:
 
 ```sh
-cargo run --locked -p ferroui-svg --example semantic_export -- samples/SvgExport/semantics
-python3 src/Svg/FerroUI.Svg/examples/read_ui_semantics.py \
-  samples/SvgExport/semantics/workspace-settings.svg \
-  --output samples/SvgExport/semantics/workspace-settings.ui.json
+cargo run --locked -p ferroui-skia-svg --example semantic_export -- target/svg-semantics
+python3 src/Skia/FerroUI.Skia.Svg/examples/read_ui_semantics.py \
+  target/svg-semantics/workspace-settings.svg \
+  --output target/svg-semantics/workspace-settings.ui.json
 ```
 
 The standard-library reader validates the version-one manifest and extracts deterministic JSON
 for inspection tooling. It reads the SVG file locally and does not fetch namespaces, source URIs
 or other resources. The example's display text is outlined, while its manifest retains the
-corresponding readable strings. See the [committed example and validation](../../samples/SvgExport/semantics/README.md).
+corresponding readable strings.

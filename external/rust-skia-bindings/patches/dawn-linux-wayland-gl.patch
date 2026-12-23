@@ -1,0 +1,178 @@
+FerroUI patch 3/4 for Skia m153 `third_party/dawn`: Linux Wayland + X11 +
+OpenGLES + Desktop GL toggles, Android Vulkan + GLES defaults, and optional
+`swiftshader` / `glslang` externals when disabled.
+
+Applies to Skia `m153-0.101.2` after `dawn-ios-frameworks.patch`.
+
+diff --git a/third_party/dawn/args.gni b/third_party/dawn/args.gni
+--- a/third_party/dawn/args.gni
++++ b/third_party/dawn/args.gni
+@@ -6,9 +6,12 @@ declare_args() {
+   # All of these are the same as Dawn's versions for backwards compatibility.
+   dawn_enable_d3d11 = is_win
+   dawn_enable_d3d12 = is_win
+-  dawn_enable_opengles = false
++  dawn_enable_desktop_gl = false
++  dawn_enable_opengles = is_linux || is_android
+   dawn_enable_metal = is_mac || is_ios
+-  dawn_enable_vulkan = is_linux || is_android
++  dawn_enable_vulkan = is_win || is_linux || is_android
++  dawn_use_x11 = is_linux
++  dawn_use_wayland = is_linux
+   dawn_msvc_crt_static = false
+   dawn_use_built_dxc = false
+ }
+diff --git a/third_party/dawn/BUILD.gn b/third_party/dawn/BUILD.gn
+--- a/third_party/dawn/BUILD.gn
++++ b/third_party/dawn/BUILD.gn
+@@ -307,6 +307,21 @@ action("dawn_cmake") {
+   } else {
+     args += [ "--dawn_enable_vulkan=false" ]
+   }
++  if (dawn_enable_desktop_gl) {
++    args += [ "--dawn_enable_desktop_gl=true" ]
++  } else {
++    args += [ "--dawn_enable_desktop_gl=false" ]
++  }
++  if (dawn_use_x11) {
++    args += [ "--dawn_use_x11=true" ]
++  } else {
++    args += [ "--dawn_use_x11=false" ]
++  }
++  if (dawn_use_wayland) {
++    args += [ "--dawn_use_wayland=true" ]
++  } else {
++    args += [ "--dawn_use_wayland=false" ]
++  }
+ 
+   args += sanitizer_args
+ }
+@@ -325,6 +340,9 @@ config("dawn_defines") {
+   if (dawn_enable_opengles && (is_android || is_linux)) {
+     defines += [ "SK_DAWN_HAS_OPENGLES" ]
+   }
++  if (dawn_enable_desktop_gl && is_linux) {
++    defines += [ "SK_DAWN_HAS_DESKTOP_GL" ]
++  }
+   if (dawn_enable_metal && (is_mac || is_ios)) {
+     defines += [ "SK_DAWN_HAS_METAL" ]
+   }
+diff --git a/third_party/dawn/build_dawn.py b/third_party/dawn/build_dawn.py
+--- a/third_party/dawn/build_dawn.py
++++ b/third_party/dawn/build_dawn.py
+@@ -64,6 +64,14 @@ def main():
+   parser.add_argument(
+       "--dawn_enable_vulkan", default="false", help="Enable Vulkan backend.")
+   parser.add_argument(
++      "--dawn_enable_desktop_gl",
++      default="false",
++      help="Enable Desktop OpenGL backend.")
++  parser.add_argument(
++      "--dawn_use_x11", default="false", help="Enable X11 windowing on Linux.")
++  parser.add_argument(
++      "--dawn_use_wayland", default="false", help="Enable Wayland windowing on Linux.")
++  parser.add_argument(
+       "--dawn_use_built_dxc",
+       default="false",
+       help="Build DXC from source instead of loading system DXC/FXC on Windows.")
+@@ -127,8 +135,14 @@ def main():
+       f"-DDAWN_ENABLE_D3D11={gn_bool_to_cmake(args.dawn_enable_d3d11)}",
+       f"-DDAWN_ENABLE_D3D12={gn_bool_to_cmake(args.dawn_enable_d3d12)}",
++      f"-DDAWN_ENABLE_DESKTOP_GL={gn_bool_to_cmake(args.dawn_enable_desktop_gl)}",
+       f"-DDAWN_ENABLE_OPENGLES={gn_bool_to_cmake(args.dawn_enable_opengles)}",
+       f"-DDAWN_ENABLE_METAL={gn_bool_to_cmake(args.dawn_enable_metal)}",
+       f"-DDAWN_ENABLE_VULKAN={gn_bool_to_cmake(args.dawn_enable_vulkan)}",
++      "-DDAWN_ENABLE_SWIFTSHADER=OFF",
++      "-DDAWN_ENABLE_NULL=OFF",
++      f"-DTINT_BUILD_NULL_WRITER={'ON' if (args.dawn_enable_opengles == 'true' or args.dawn_enable_desktop_gl == 'true') else 'OFF'}",
++      "-DTINT_BUILD_CMD_TOOLS=OFF",
++      "-DTINT_BUILD_GLSL_VALIDATOR=OFF",
+       # SPIRV_VALIDATION defaults to on in Windows builds, which we don't need
+       # in a D3D only build.
+       f"-DDAWN_ENABLE_SPIRV_VALIDATION={gn_bool_to_cmake(args.dawn_enable_vulkan)}",
+@@ -141,7 +155,8 @@ def main():
+     configure_cmd.append("-DDAWN_ENABLE_RTTI=ON")
+ 
+   if target_os == "Linux":
+-    configure_cmd.append("-DDAWN_USE_X11=ON")
++    configure_cmd.append(f"-DDAWN_USE_X11={gn_bool_to_cmake(args.dawn_use_x11)}")
++    configure_cmd.append(f"-DDAWN_USE_WAYLAND={gn_bool_to_cmake(args.dawn_use_wayland)}")
+ 
+   cxx_flags = args.cxx_flags or []
+   ld_flags = args.ld_flags or []
+diff --git a/third_party/dawn/cmake_utils.py b/third_party/dawn/cmake_utils.py
+--- a/third_party/dawn/cmake_utils.py
++++ b/third_party/dawn/cmake_utils.py
+@@ -93,12 +93,33 @@ def discover_dependencies(build_dir, targets):
+     print("Error: ninja not found in PATH.")
+     sys.exit(1)
+ 
++  has_tinputs = any(
++      ln.split()[:1] == ["inputs"]
++      for ln in subprocess.check_output([ninja, "-t", "list"]).decode("utf-8").splitlines()
++  )
+   while len(worklist) > 0:
+-    cmd, current_batch = add_next_batch_to_command([ninja, "-C", build_dir, "-tinputs"],
++    subtool = "-tinputs" if has_tinputs else "-tquery"
++    cmd, current_batch = add_next_batch_to_command([ninja, "-C", build_dir, subtool],
+                                                    worklist)
+     worklist = worklist.difference(current_batch)
+ 
+-    inputs = subprocess.check_output(cmd).decode("utf-8").splitlines()
++    raw_lines = subprocess.check_output(cmd).decode("utf-8").splitlines()
++    if has_tinputs:
++      inputs = raw_lines
++    else:
++      inputs = []
++      in_input = False
++      for rl in raw_lines:
++        if not rl.startswith(" "):
++          in_input = False
++        elif rl.startswith("  input:"):
++          in_input = True
++        elif rl.startswith("  outputs:"):
++          in_input = False
++        elif in_input:
++          item = rl.strip().lstrip("|").strip()
++          if item:
++            inputs.append(item)
+     # inputs looks like:
+     #   /home/user/skia/third_party/externals/dawn/src/tint/utils/text/styled_text_theme.cc
+     #   /home/user/skia/third_party/externals/dawn/src/tint/utils/text/unicode.cc
+@@ -387,28 +408,34 @@ def get_third_party_locations():
+   def verify_and_get(subpath):
+     third_party_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "externals")
+     third_party_dir = os.path.abspath(third_party_dir)
+     path = os.path.join(third_party_dir, subpath)
+     if not os.path.exists(path):
+       print(f"Third party path {path} not found - did you sync your DEPS?")
+       sys.exit(1)
+     return path
++
++  def optional_get(subpath):
++    third_party_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "externals")
++    third_party_dir = os.path.abspath(third_party_dir)
++    path = os.path.join(third_party_dir, subpath)
++    return path if os.path.exists(path) else "NOT_SYNCED_BY_SKIA"
+ 
+   return [
+     # Actually downloading the 3p repos is handled by DEPS / tools/git-sync-deps
+     "-DDAWN_FETCH_DEPENDENCIES=OFF",
+     # Necessary 3p deps
+     f"-DDAWN_ABSEIL_DIR={verify_and_get('abseil-cpp')}",
+     f"-DDAWN_EGL_REGISTRY_DIR={verify_and_get('egl-registry')}",
+-    f"-DDAWN_GLSLANG_DIR={verify_and_get('glslang')}",
++    f"-DDAWN_GLSLANG_DIR={optional_get('glslang')}",
+     f"-DDAWN_JINJA2_DIR={verify_and_get('jinja2')}",
+     f"-DDAWN_MARKUPSAFE_DIR={verify_and_get('markupsafe')}",
+     f"-DDAWN_OPENGL_REGISTRY_DIR={verify_and_get('opengl-registry')}",
+     f"-DDAWN_SPIRV_HEADERS_DIR={verify_and_get('spirv-headers')}",
+     f"-DDAWN_SPIRV_TOOLS_DIR={verify_and_get('spirv-tools')}",
+     f"-DDAWN_VULKAN_HEADERS_DIR={verify_and_get('vulkan-headers')}",
+     f"-DDAWN_VULKAN_UTILITY_LIBRARIES_DIR={verify_and_get('vulkan-utility-libraries')}",
+     f"-DDAWN_WEBGPU_HEADERS_DIR={verify_and_get('webgpu-headers')}",
+-    f"-DDAWN_SWIFTSHADER_DIR={verify_and_get('swiftshader')}",
++    f"-DDAWN_SWIFTSHADER_DIR={optional_get('swiftshader')}",
+ 
+     # Disable unnecessary deps
+     "-DDAWN_BUILD_BENCHMARKS=OFF",

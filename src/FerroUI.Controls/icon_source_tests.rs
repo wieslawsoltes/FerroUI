@@ -111,7 +111,7 @@ fn reentrant_element_callbacks_preserve_the_latest_source_value_for_every_icon()
                 _ => {}
             }
         }
-    });
+    }).detach();
     source.set_glyph("outer");
     assert_eq!(source.glyph(), "redirected");
     assert_eq!(first.glyph(), "redirected");

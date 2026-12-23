@@ -15,11 +15,14 @@
 //! `DEP_FERROUI_BASE_XAML_FULL_THEMES` through the `links` key of the manifest): the run-time
 //! loader, hot reload, the designer, DevTools, Inspect. The compiled themes then apply every unit
 //! to a load by URI, and an application that trims its themes keeps them all (#568, step 3 of
-//! docs/porting/theme-trimming.md). The tables of types alone (`type-tables`) do not.
+//! docs/porting/theme-trimming.md). Looking types up by name alone (`type-tables`) does not.
 
 fn main() {
     ferroui_build_scan::export::Export::from_env().run();
     if std::env::var_os("CARGO_FEATURE_FULL_THEMES").is_some() {
         println!("cargo::metadata=full_themes=1");
+    }
+    if std::env::var_os("CARGO_FEATURE_MEMORY_DIAGNOSTICS").is_some() {
+        println!("cargo::metadata=memory_diagnostics=1");
     }
 }

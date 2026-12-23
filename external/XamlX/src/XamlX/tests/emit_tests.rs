@@ -650,3 +650,75 @@ fn emit_context_with_locals_tracks_compiler_locals() {
     assert_eq!(*ran.borrow(), 1);
     assert!(as_context.context_local().is_err());
 }
+
+#[test]
+fn static_event_setters_do_not_drop_the_handler_as_an_attached_target() {
+    let host = TestHost::new();
+    let owner = host.asm.define_class("StaticEventTests", "Owner");
+    let handler = host.ts.get("System.Object");
+    let void = host.ts.get("System.Void");
+    let add = owner.add_method("add_Changed", void.clone(), vec![handler.clone()], true);
+    let setter = XamlDirectCallPropertySetter::for_event(add).unwrap();
+    assert!(setter.target_type().equals(&*owner.as_type()));
+    assert_eq!(setter.parameters().len(), 1);
+    assert!(!setter.consumes_target());
+    let attached = owner.add_method("SetAttached", void.clone(), vec![owner.as_type(), handler.clone()], true);
+    assert!(XamlDirectCallPropertySetter::new(attached).unwrap().consumes_target());
+    let instance = owner.add_method("add_Instance", void, vec![handler], false);
+    assert!(XamlDirectCallPropertySetter::for_event(instance).unwrap().consumes_target());
+}
+
+#[test]
+fn emit_core_wrapped_method_with_locals_reports_found_emitter() {
+    struct SelfEmitWithLocals {
+        declaring: Rc<dyn IXamlType>,
+        ret: Rc<dyn IXamlType>,
+    }
+
+    impl IXamlWrappedMethod for SelfEmitWithLocals {
+        fn name(&self) -> String {
+            "SelfEmitWithLocals".to_string()
+        }
+        fn return_type(&self) -> Rc<dyn IXamlType> {
+            self.ret.clone()
+        }
+        fn declaring_type(&self) -> Rc<dyn IXamlType> {
+            self.declaring.clone()
+        }
+        fn parameters_with_this(&self) -> Vec<Rc<dyn IXamlType>> {
+            Vec::new()
+        }
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+        fn type_name(&self) -> &'static str {
+            "SelfEmitWithLocals"
+        }
+        fn query_interface(self: Rc<Self>, slot: &mut dyn Any) -> bool {
+            xaml_query_interface!(self, slot, dyn IXamlEmitableWrappedMethodWithLocals<TextEmitter, TextResult>)
+        }
+    }
+
+    impl IXamlEmitableWrappedMethodWithLocals<TextEmitter, TextResult> for SelfEmitWithLocals {
+        fn emit(
+            &self,
+            _context: &dyn XamlEmitContextWithLocals<TextEmitter, TextResult>,
+            emitter: &TextEmitter,
+            _swallow_result: bool,
+        ) -> XamlResult<()> {
+            emitter.emit("wrapped-locals-emitted");
+            Ok(())
+        }
+    }
+
+    let host = TestHost::new();
+    let (context, emitter) = create_context(&host);
+    let wrapped: Rc<dyn IXamlWrappedMethod> = Rc::new(SelfEmitWithLocals {
+        declaring: host.t("Control"),
+        ret: host.ts.get("System.Void"),
+    });
+    let found = emit_core_wrapped_method_with_locals(&context, &wrapped, &emitter, false)
+        .expect("self-emitting wrapped method with locals should succeed");
+    assert!(found, "found_emitter must be true after IXamlEmitableWrappedMethodWithLocals::emit");
+    assert_eq!(*emitter.log.borrow(), vec!["wrapped-locals-emitted"]);
+}

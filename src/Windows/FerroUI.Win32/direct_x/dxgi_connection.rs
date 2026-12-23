@@ -52,10 +52,14 @@ mod imp {
     use ferroui_opengl::egl::IEglWindowGlPlatformSurfaceInfo;
     use std::collections::HashMap;
     use std::rc::Rc;
+    use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::{mpsc, Arc};
     use std::time::Instant;
 
     const LOG_AREA: &str = "DXGI";
+
+    /// Incremented on `WM_DISPLAYCHANGE` so the DXGI vblank loop re-selects the best output.
+    static DISPLAY_CHANGE_GENERATION: AtomicU64 = AtomicU64::new(0);
 
     pub(crate) struct DxgiConnection {
         tick: CompositionTimerTick,
@@ -104,6 +108,11 @@ mod imp {
             DxgiConnection { tick: CompositionTimerTick::new(), sync_lock }
         }
 
+        /// Marks display topology/refresh rates stale so the vblank loop refreshes its output.
+        pub(crate) fn on_display_change() {
+            DISPLAY_CHANGE_GENERATION.fetch_add(1, Ordering::Relaxed);
+        }
+
         pub fn try_create_and_register() -> bool {
             match Self::try_create_and_register_core() {
                 Ok(()) => true,
@@ -121,6 +130,7 @@ mod imp {
         /// the background thread of the reference does.
         fn run_loop(&self) {
             let stopwatch = Instant::now();
+            let mut last_display_gen = DISPLAY_CHANGE_GENERATION.load(Ordering::Relaxed);
             let mut output = match Self::get_best_output_to_v_wait_on() {
                 Ok(output) => output,
                 Err(error) => {
@@ -132,6 +142,18 @@ mod imp {
             loop {
                 if self.tick.is_stopped() {
                     self.tick.wait_for_wake();
+                }
+
+                let current_display_gen = DISPLAY_CHANGE_GENERATION.load(Ordering::Relaxed);
+                if current_display_gen != last_display_gen {
+                    last_display_gen = current_display_gen;
+                    output = match Self::get_best_output_to_v_wait_on() {
+                        Ok(best) => best,
+                        Err(error) => {
+                            log_vblank_failure(error);
+                            None
+                        }
+                    };
                 }
 
                 let _lock = self.sync_lock.lock();

@@ -1,17 +1,37 @@
+use super::server_composition_visual_cache::KeptSurfacePool;
 use super::walker::{walk, IServerTreeVisitor, TreeWalkContext};
 use super::ServerCompositionVisual;
-use crate::media::{RenderOptions, TextOptions};
-use crate::platform::{IDrawingContextImpl, LtrbRect};
+use crate::media::{EffectExtensions, RenderOptions, TextOptions};
+use crate::platform::{IDrawingContextImpl, IPlatformRenderInterfaceContext, LtrbRect};
 use crate::rendering::composition::effects::{pop_custom_effect_graph_with, push_custom_effect_graph_with};
 use crate::rendering::composition::server::{
-    render_scope, CompositorPools, IDirtyRectTracker, LitContent, ServerDrawItems, ServerVisualRenderContext,
+    render_scope, CompositorPools, IDirtyRectTracker, LitContent, ServerCompositionTarget, ServerDrawItems,
+    ServerVisualRenderContext,
 };
-use crate::{Matrix, Vector};
+use crate::{Matrix, PixelSize, Vector};
+use smallvec::SmallVec;
 use std::rc::Rc;
+
+struct KeptTrackFrame {
+    start_draws: u32,
+    clean_ancestor: bool,
+    ineligible_subtree: bool,
+    child_cached: bool,
+}
 
 pub(super) struct RenderContext<'a> {
     pub(super) canvas: &'a mut dyn IDrawingContextImpl,
     dirty_rects: Option<Rc<dyn IDirtyRectTracker>>,
+    /// Individual finalized dirty rectangles in world space (empty when using single clip).
+    dirty_world_rects: SmallVec<[LtrbRect; 16]>,
+    /// Cached walk-space dirty rects & origin for `(cached_walk_transform, cached_walk_clip)`
+    /// so `next_child` transforms the rects once per container instead of once per child hit.
+    cached_walk_valid: bool,
+    cached_walk_straight: bool,
+    cached_walk_transform: Matrix,
+    cached_walk_clip: LtrbRect,
+    cached_walk_rects: SmallVec<[LtrbRect; 16]>,
+    cached_walk_origin: LtrbRect,
     pub(super) pools: &'a CompositorPools,
     render_children: bool,
     walk_context: TreeWalkContext,
@@ -34,6 +54,14 @@ pub(super) struct RenderContext<'a> {
     /// Whether the compositor has lights at all, asked once for the walk
     /// (not from upstream): without lights no visual looks for its light map.
     lights_registered: bool,
+    /// Target + GPU render context for automatic kept surfaces (#821); `None` when
+    /// disabled, rendering into a cache, doing a backdrop replay, or on non-GPU backends.
+    kept_target: Option<Rc<ServerCompositionTarget>>,
+    kept_render_context: Option<Rc<dyn IPlatformRenderInterfaceContext>>,
+    kept_scale: f64,
+    kept_max_size: PixelSize,
+    draws_replayed: u32,
+    kept_stack: Vec<KeptTrackFrame>,
 }
 
 impl<'a> RenderContext<'a> {
@@ -49,24 +77,67 @@ impl<'a> RenderContext<'a> {
         skip_root_visual_transform: bool,
         rendering_to_bitmap_cache: bool,
     ) -> Self {
+        let mut dirty_world_rects = SmallVec::new();
         if let Some(tracker) = &dirty_rects {
             let dirty_clip = tracker.combined_rect();
             let is_single = tracker.is_single_dirty_rect_tracker();
             if is_single {
                 dirty_rects = None;
+            } else {
+                tracker.collect_dirty_rects(&mut dirty_world_rects);
+                dirty_world_rects.retain(|r| !r.is_zero_size());
+                if dirty_world_rects.len() <= 1 {
+                    dirty_world_rects.clear();
+                }
             }
             clip = clip.intersect_or_empty(dirty_clip);
         }
 
         let lights_registered = root_visual.compositor().is_some_and(|compositor| compositor.has_registered_lights());
+        let (kept_target, kept_render_context, kept_scale, kept_max_size) =
+            if !rendering_to_bitmap_cache && !lights_registered {
+                root_visual
+                    .root()
+                    .filter(|t| t.kept_surfaces().is_enabled())
+                    .and_then(|target| {
+                        let compositor = root_visual.compositor()?;
+                        let mgr = compositor.render_interface();
+                        let ctx = mgr.value();
+                        let max_size = match ctx.max_offscreen_render_target_pixel_size() {
+                            Some(size) => size,
+                            None if mgr.gpu_context().is_some() || mgr.platform_graphics().is_some() => {
+                                PixelSize::new(16384, 16384)
+                            }
+                            None => return None,
+                        };
+                        let scale = target.scaling();
+                        Some((Some(target), Some(ctx), scale, max_size))
+                    })
+                    .unwrap_or((None, None, 1.0, PixelSize::default()))
+            } else {
+                (None, None, 1.0, PixelSize::default())
+            };
 
         Self {
             canvas,
             dirty_rects,
+            dirty_world_rects,
+            cached_walk_valid: false,
+            cached_walk_straight: false,
+            cached_walk_transform: Matrix::IDENTITY,
+            cached_walk_clip: LtrbRect::default(),
+            cached_walk_rects: SmallVec::new(),
+            cached_walk_origin: LtrbRect::default(),
             pools,
             render_children,
             root_visual,
             lights_registered,
+            kept_target,
+            kept_render_context,
+            kept_scale,
+            kept_max_size,
+            draws_replayed: 0,
+            kept_stack: Vec::new(),
             walk_context: TreeWalkContext::new(pools, matrix, clip),
             opacity: 1.0,
             opacity_stack: pools.double_stack_pool.rent(),
@@ -130,7 +201,17 @@ impl<'a> RenderContext<'a> {
         if visual.own_transform.get().is_some() {
             self.walk_context.push_set_transform(effective_new_transform); // Reuse one computed before
             crate::perf_count!(RenderVisualTransformsSet);
-            self.canvas.set_transform(effective_new_transform);
+            if effective_new_transform.contains_perspective() {
+                if let Some(bounds) = visual.sub_tree_bounds.get() {
+                    render_scope::with_perspective_bounds_hint(bounds.to_rect(), || {
+                        self.canvas.set_transform(effective_new_transform);
+                    });
+                } else {
+                    self.canvas.set_transform(effective_new_transform);
+                }
+            } else {
+                self.canvas.set_transform(effective_new_transform);
+            }
         }
 
         if visual.own_clip_rect.get().is_some() {
@@ -171,9 +252,10 @@ impl<'a> RenderContext<'a> {
         let lit = if self.lights_registered { LitContent::begin(holder, self.canvas) } else { None };
         let canvas = &mut *self.canvas;
         let dirty_rects = self.dirty_rects.as_deref();
-        let moved = render_scope::with_painting_visual(holder, || {
+        let (moved, drawn) = render_scope::with_painting_visual(holder, || {
             items.render(range, canvas, transform, clip, dirty_rects)
         });
+        self.draws_replayed = self.draws_replayed.saturating_add(drawn);
         if moved {
             crate::perf_count!(RenderVisualTransformsSet);
             self.canvas.set_transform(transform);
@@ -211,41 +293,125 @@ fn span_in_walk_space(from: f64, to: f64, scale: f64, offset: f64) -> Option<(f6
 }
 
 impl RenderContext<'_> {
-    /// The clip of the walk and the origin of the world, in the space the walk is in and each a
-    /// little larger than it is (section 9.48). `None` with a transform that turns or skews: the
-    /// bounds of a child in the world are then not those of its bounds here.
-    fn clip_and_origin_in_walk_space(&self) -> Option<(LtrbRect, LtrbRect)> {
+    /// Refreshes the cached walk-space dirty clip rectangles and world origin for the current
+    /// `(walk_context.transform, walk_context.clip)`. Returns `false` when the transform turns
+    /// or skews so bounds in walk space cannot be checked directly.
+    fn ensure_walk_space_clips(&mut self) -> bool {
         let m = self.walk_context.transform;
+        let clip = self.walk_context.clip;
+        if self.cached_walk_valid && self.cached_walk_transform == m && self.cached_walk_clip == clip {
+            return self.cached_walk_straight;
+        }
+        self.cached_walk_valid = true;
+        self.cached_walk_transform = m;
+        self.cached_walk_clip = clip;
+        self.cached_walk_rects.clear();
         let straight = m.m12 == 0.0 && m.m21 == 0.0 && !m.contains_perspective();
         if !straight || m.m11 == 0.0 || m.m22 == 0.0 || !(m.m11 + m.m22 + m.m31 + m.m32).is_finite() {
-            return None;
+            self.cached_walk_straight = false;
+            return false;
         }
-        let clip = self.walk_context.clip;
-        let (left, right) = span_in_walk_space(clip.left, clip.right, m.m11, m.m31)?;
-        let (top, bottom) = span_in_walk_space(clip.top, clip.bottom, m.m22, m.m32)?;
-        let (origin_left, origin_right) = span_in_walk_space(0.0, 0.0, m.m11, m.m31)?;
-        let (origin_top, origin_bottom) = span_in_walk_space(0.0, 0.0, m.m22, m.m32)?;
-        Some((
-            LtrbRect::new(left, top, right, bottom),
-            LtrbRect::new(origin_left, origin_top, origin_right, origin_bottom),
-        ))
+        let Some((origin_left, origin_right)) = span_in_walk_space(0.0, 0.0, m.m11, m.m31) else {
+            self.cached_walk_straight = false;
+            return false;
+        };
+        let Some((origin_top, origin_bottom)) = span_in_walk_space(0.0, 0.0, m.m22, m.m32) else {
+            self.cached_walk_straight = false;
+            return false;
+        };
+        self.cached_walk_origin = LtrbRect::new(origin_left, origin_top, origin_right, origin_bottom);
+
+        if self.dirty_world_rects.is_empty() {
+            let Some((left, right)) = span_in_walk_space(clip.left, clip.right, m.m11, m.m31) else {
+                self.cached_walk_straight = false;
+                return false;
+            };
+            let Some((top, bottom)) = span_in_walk_space(clip.top, clip.bottom, m.m22, m.m32) else {
+                self.cached_walk_straight = false;
+                return false;
+            };
+            self.cached_walk_rects.push(LtrbRect::new(left, top, right, bottom));
+        } else {
+            for dirty in &self.dirty_world_rects {
+                let clipped = clip.intersect_or_empty(*dirty);
+                if clipped.is_zero_size() {
+                    continue;
+                }
+                let Some((left, right)) = span_in_walk_space(clipped.left, clipped.right, m.m11, m.m31) else {
+                    self.cached_walk_straight = false;
+                    return false;
+                };
+                let Some((top, bottom)) = span_in_walk_space(clipped.top, clipped.bottom, m.m22, m.m32) else {
+                    self.cached_walk_straight = false;
+                    return false;
+                };
+                self.cached_walk_rects.push(LtrbRect::new(left, top, right, bottom));
+            }
+        }
+        self.cached_walk_straight = true;
+        true
+    }
+
+    /// Draws the backdrop effect of `visual` in its backdrop bounds, which are in the visual's
+    /// own space (the current space of the canvas, so the clip follows its transform): the
+    /// tree behind the visual, drawn again by the backdrop replay
+    /// ([`render_scope::draw_backdrop`]) into the effect layer of the backend, as the WinUI
+    /// backdrop brush draws it. The replay reads the backdrop beyond the bounds by the
+    /// sampling radius of the effect, so a blur does not fade at the edges of the bounds, and
+    /// the result is cut to the bounds. Nothing is read back from the target: a backend with
+    /// effects draws it on its GPU (Skia, Vello), and a context without effects draws none.
+    /// The dirty area of a later frame grows over the whole backdrop that it touches
+    /// (`expand_dirty_rects_over_backdrops`).
+    fn draw_backdrop_effect(&mut self, visual: &Rc<ServerCompositionVisual>) {
+        let Some(effect) = visual.backdrop_effect() else { return };
+        let Some(bounds) = visual.backdrop_effect_bounds() else { return };
+        let bounds = bounds.to_rect();
+        let input = bounds.inflate(EffectExtensions::get_backdrop_sampling_radius(Some(&*effect)));
+        // A custom effect that is an effect graph (#455) is drawn as its graph, as the
+        // visual's own effect is.
+        let custom = effect.as_custom_effect();
+        self.canvas.push_clip(bounds);
+        let graph = custom.is_some_and(|custom| {
+            push_custom_effect_graph_with(self.canvas, custom, input, visual.compositor())
+        });
+        if !graph {
+            let Some(effects) = self.canvas.as_drawing_context_impl_with_effects() else {
+                self.canvas.pop_clip();
+                return;
+            };
+            effects.push_effect(Some(input), &*effect);
+        }
+        let canvas = &mut *self.canvas;
+        render_scope::with_painting_visual(visual, || {
+            render_scope::draw_backdrop(canvas, input);
+        });
+        if graph {
+            if let Some(custom) = custom {
+                pop_custom_effect_graph_with(self.canvas, custom, input, visual.compositor());
+            }
+        } else if let Some(effects) = self.canvas.as_drawing_context_impl_with_effects() {
+            effects.pop_effect();
+        }
+        self.canvas.pop_clip();
     }
 }
 
 impl IServerTreeVisitor for RenderContext<'_> {
     fn next_child(&mut self, container: &Rc<ServerCompositionVisual>, from: usize, _count: usize) -> usize {
-        // A child whose bounds in the world do not meet the clip of the walk is counted and left
-        // (`handle_pre_graph_transform_clip_opacity`): the clip of the child is within the clip
-        // of the walk, or it is the empty rectangle at the origin of the world, which only bounds
-        // around that origin meet. The table has the bounds of every child, and tells the
-        // children that are left without a look at them. A render that stops at a visual, or
-        // whose next visual is drawn without its transform, looks at every visual.
+        // A child whose bounds in the world do not meet any active dirty clip of the walk is
+        // counted and left (`handle_pre_graph_transform_clip_opacity`): the clip of the child is
+        // within the clip of the walk, or it is the empty rectangle at the origin of the world,
+        // which only bounds around that origin meet. The table has the bounds of every child, and
+        // tells the children that are left without a look at them. A render that stops at a visual,
+        // or whose next visual is drawn without its transform, looks at every visual.
         if self.stop_at.is_some() || self.skip_next_visual_transform {
             return from;
         }
         let Some(children) = container.children() else { return from };
-        let Some((clip, origin)) = self.clip_and_origin_in_walk_space() else { return from };
-        let next = children.next_child_in(from, clip, origin);
+        if !self.ensure_walk_space_clips() {
+            return from;
+        }
+        let next = children.next_child_in_rects(from, &self.cached_walk_rects, self.cached_walk_origin);
         if next > from {
             self.visited_visuals += (next - from) as i32;
             if container.has_draw_items() {
@@ -293,6 +459,13 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 self.adorner_helper_render_pre_graph_push_adorner_clip(visual);
             }
 
+            // Before the visual's own content and children. Not reached for the root of a
+            // bitmap cache render: its backdrop effect belongs to the outer layer, and the
+            // outer render walk drew it.
+            if visual.backdrop_effect().is_some() {
+                self.draw_backdrop_effect(visual);
+            }
+
             // If caching is enabled, draw from cache and skip rendering
             if let Some(cache) = visual.cache() {
                 crate::perf_count!(RenderCachedVisualsDrawn);
@@ -300,8 +473,51 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 self.visited_visuals += visited;
                 self.rendered_visuals += rendered;
                 self.used_cache = true;
+                if let Some(parent) = self.kept_stack.last_mut() {
+                    parent.child_cached = true;
+                }
                 return false;
             }
+
+            // Automatic kept GPU surface for settled expensive subtrees (#821).
+            if self.stop_at.is_none() && !Rc::ptr_eq(visual, &self.root_visual) {
+                if let (Some(target), Some(render_context)) = (&self.kept_target, &self.kept_render_context) {
+                    if let Some((visited, rendered)) = target.kept_surfaces().try_draw_or_promote(
+                        visual,
+                        self.canvas,
+                        self.walk_context.transform,
+                        self.kept_scale,
+                        self.kept_max_size,
+                        render_context,
+                    ) {
+                        self.visited_visuals += visited;
+                        self.rendered_visuals += rendered;
+                        self.used_cache = true;
+                        if let Some(parent) = self.kept_stack.last_mut() {
+                            parent.child_cached = true;
+                        }
+                        return false;
+                    }
+                }
+            }
+        }
+
+        if self.stop_at.is_none() && self.kept_target.is_some() {
+            let parent_clean = self.kept_stack.last().is_some_and(|f| f.clean_ancestor);
+            let self_ineligible = visual.backdrop_effect().is_some()
+                || visual.adorned_visual().is_some()
+                || visual.content.has_update_pass_content_bounds();
+            let self_clean_eligible = !Rc::ptr_eq(visual, &self.root_visual)
+                && !self_ineligible
+                && !visual.is_kept_surface_dirty()
+                && KeptSurfacePool::transform_eligible(self.walk_context.transform, self.kept_scale)
+                && KeptSurfacePool::visual_eligible(visual, self.kept_scale, self.kept_max_size);
+            self.kept_stack.push(KeptTrackFrame {
+                start_draws: self.draws_replayed,
+                clean_ancestor: parent_clean || self_clean_eligible,
+                ineligible_subtree: self_ineligible,
+                child_cached: false,
+            });
         }
 
         if visual.render_options() != RenderOptions::default() {
@@ -342,6 +558,9 @@ impl IServerTreeVisitor for RenderContext<'_> {
         render_scope::with_painting_visual(visual, || {
             visual.render_core(&mut ServerVisualRenderContext::new(canvas), clip);
         });
+        if visual.own_content_bounds.get().is_some() {
+            self.draws_replayed = self.draws_replayed.saturating_add(1);
+        }
         if let Some(lit) = lit {
             lit.end(self.canvas);
         }
@@ -396,6 +615,31 @@ impl IServerTreeVisitor for RenderContext<'_> {
 
             if visual.render_options() != RenderOptions::default() {
                 self.canvas.pop_render_options();
+            }
+
+            if self.stop_at.is_none() && self.kept_target.is_some() {
+                if let Some(frame) = self.kept_stack.pop() {
+                    let parent_was_clean = self.kept_stack.last().is_some_and(|p| p.clean_ancestor);
+                    if let Some(parent) = self.kept_stack.last_mut() {
+                        parent.ineligible_subtree |= frame.ineligible_subtree;
+                        parent.child_cached |= frame.child_cached;
+                    }
+                    if !Rc::ptr_eq(visual, &self.root_visual) && !parent_was_clean {
+                        if let Some(target) = &self.kept_target {
+                            let draws = self.draws_replayed.saturating_sub(frame.start_draws);
+                            let eligible = !frame.ineligible_subtree
+                                && !frame.child_cached
+                                && KeptSurfacePool::transform_eligible(self.walk_context.transform, self.kept_scale);
+                            target.kept_surfaces().observe_rendered_subtree(
+                                visual,
+                                draws,
+                                eligible,
+                                self.kept_scale,
+                                self.kept_max_size,
+                            );
+                        }
+                    }
+                }
             }
         }
 

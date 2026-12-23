@@ -4,10 +4,15 @@ use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(raw_module = "./ferroui.js")]
 extern "C" {
-    /// Starts the perpetual animation frame loop of the calling thread: of
+    /// Starts the animation frame loop of the calling thread: of
     /// the page, or of the worker of a render thread.
     #[wasm_bindgen(js_namespace = TimerHelper, js_name = runAnimationFrames)]
     pub fn run_animation_frames();
+
+    /// Pauses or resumes the `requestAnimationFrame` callback loop on the
+    /// calling thread so idle pages stop spinning at 60–120 Hz.
+    #[wasm_bindgen(js_namespace = TimerHelper, js_name = setAnimationFramesActive)]
+    pub fn set_animation_frames_active(active: bool);
 
     /// The clock the timestamps of the animation frames of the calling
     /// thread are read from, in milliseconds. Not from upstream: a frame out

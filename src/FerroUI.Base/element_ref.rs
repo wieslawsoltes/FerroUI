@@ -15,9 +15,20 @@ use std::fmt;
 ///
 /// When the referenced element is dropped the reference reads as nothing;
 /// no change notification is raised for that.
+#[repr(transparent)]
 pub struct ElementRef<T: ObjectType>(WeakRef<T>);
 
 impl<T: ObjectType> ElementRef<T> {
+    #[inline(always)]
+    pub(crate) fn into_weak(self) -> WeakRef<T> {
+        self.0
+    }
+
+    #[inline(always)]
+    pub(crate) fn from_weak(weak: WeakRef<T>) -> Self {
+        ElementRef(weak)
+    }
+
     /// Creates a reference to `element`.
     #[inline]
     pub fn new<U: ObjectType + Upcast<T>>(element: &Ref<U>) -> Self {

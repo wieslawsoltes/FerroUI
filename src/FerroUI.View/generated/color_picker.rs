@@ -96,6 +96,38 @@ pub trait ColorPickerProps: ElementBuilder {
     fn vertical_content_alignment<M>(self, value: impl IntoProp<ferroui_base::layout::VerticalAlignment, M>) -> Self {
         self.prop(<ferroui_controls_color_picker::ColorPicker>::vertical_content_alignment_property(), value)
     }
+
+    /// Sets [`ColorPicker::display_mode_property`](ferroui_controls_color_picker::ColorPicker::display_mode_property).
+    fn display_mode<M>(self, value: impl IntoProp<ferroui_controls_color_picker::ColorPickerDisplayMode, M>) -> Self {
+        self.prop(<ferroui_controls_color_picker::ColorPicker>::display_mode_property(), value)
+    }
+
+    /// Sets [`ColorPicker::is_more_button_visible_property`](ferroui_controls_color_picker::ColorPicker::is_more_button_visible_property).
+    fn is_more_button_visible<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls_color_picker::ColorPicker>::is_more_button_visible_property(), value)
+    }
+
+    /// Sets [`ColorPicker::is_alpha_slider_visible_property`](ferroui_controls_color_picker::ColorPicker::is_alpha_slider_visible_property).
+    fn is_alpha_slider_visible<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls_color_picker::ColorPicker>::is_alpha_slider_visible_property(), value)
+    }
+
+    /// Sets [`ColorPicker::is_alpha_text_input_visible_property`](ferroui_controls_color_picker::ColorPicker::is_alpha_text_input_visible_property).
+    fn is_alpha_text_input_visible<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls_color_picker::ColorPicker>::is_alpha_text_input_visible_property(), value)
+    }
+
+    /// Sets [`ColorPicker::orientation_property`](ferroui_controls_color_picker::ColorPicker::orientation_property).
+    fn orientation<M>(self, value: impl IntoProp<ferroui_base::layout::Orientation, M>) -> Self {
+        self.prop(<ferroui_controls_color_picker::ColorPicker>::orientation_property(), value)
+    }
+
+    /// Sets [`ColorPicker::previous_color_property`](ferroui_controls_color_picker::ColorPicker::previous_color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
+    fn previous_color<M>(self, value: impl IntoProp<Option<ferroui_base::media::Color>, M>) -> Self {
+        self.prop(<ferroui_controls_color_picker::ColorPicker>::previous_color_property(), value)
+    }
 }
 impl<T: ObjectType + Upcast<ferroui_controls_color_picker::ColorPicker>> ColorPickerProps for El<T> {}
 
@@ -116,6 +148,8 @@ impl<T: ObjectType + Upcast<ferroui_controls_color_picker::primitives::ColorPrev
 /// The properties and routed events of [`ColorSlider`](ferroui_controls_color_picker::primitives::ColorSlider).
 pub trait ColorSliderProps: ElementBuilder {
     /// Sets [`ColorSlider::color_property`](ferroui_controls_color_picker::primitives::ColorSlider::color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_controls_color_picker::primitives::ColorSlider>::color_property(), value)
     }
@@ -155,6 +189,8 @@ impl<T: ObjectType + Upcast<ferroui_controls_color_picker::primitives::ColorSlid
 /// The properties and routed events of [`ColorSpectrum`](ferroui_controls_color_picker::primitives::ColorSpectrum).
 pub trait ColorSpectrumProps: ElementBuilder {
     /// Sets [`ColorSpectrum::color_property`](ferroui_controls_color_picker::primitives::ColorSpectrum::color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_controls_color_picker::primitives::ColorSpectrum>::color_property(), value)
     }
@@ -209,6 +245,8 @@ impl<T: ObjectType + Upcast<ferroui_controls_color_picker::primitives::ColorSpec
 /// The properties and routed events of [`ColorView`](ferroui_controls_color_picker::ColorView).
 pub trait ColorViewProps: ElementBuilder {
     /// Sets [`ColorView::color_property`](ferroui_controls_color_picker::ColorView::color_property).
+    ///
+    /// Takes `rgb(0x1E293B)`, `argb(0x801E293B)` or `Colors::RED`.
     fn color<M>(self, value: impl IntoProp<ferroui_base::media::Color, M>) -> Self {
         self.prop(<ferroui_controls_color_picker::ColorView>::color_property(), value)
     }

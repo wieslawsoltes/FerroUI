@@ -1,2 +1,2 @@
-<m:Factory xmlns="https://github.com/ferroui" xmlns:m="clr-namespace:FerroDock.Model.ReactiveUI;assembly=FerroDock.Model.ReactiveUI"
+<m:Factory xmlns="https://github.com/ferroui" xmlns:m="clr-namespace:FerroDock.Model.ReactiveUI;assembly=FerroDock"
  HideToolsOnClose="True" HideDocumentsOnClose="False" />

@@ -39,7 +39,7 @@ impl FerroObjectImpl for NumberBoxAutomationPeer {
             if let Some(this) = weak.upgrade() {
                 this.owner_property_changed(change);
             }
-        });
+        }).detach();
     }
 }
 

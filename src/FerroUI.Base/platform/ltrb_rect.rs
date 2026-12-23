@@ -113,6 +113,9 @@ impl LtrbRect {
         let mut bottom = f64::MIN;
 
         for p in points {
+            if !p.x.is_finite() || !p.y.is_finite() {
+                return LtrbRect::new(f64::NAN, f64::NAN, f64::NAN, f64::NAN);
+            }
             if p.x < left {
                 left = p.x;
             }
@@ -253,8 +256,8 @@ impl LtrbPixelRect {
 
     pub fn from_rect_unscaled(rect: LtrbRect) -> Self {
         Self {
-            left: rect.left as i32,
-            top: rect.top as i32,
+            left: rect.left.floor() as i32,
+            top: rect.top.floor() as i32,
             right: rect.right.ceil() as i32,
             bottom: rect.bottom.ceil() as i32,
         }

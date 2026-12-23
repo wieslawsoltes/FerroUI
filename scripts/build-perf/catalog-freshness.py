@@ -45,6 +45,10 @@ import time
 PACKAGE = "control-catalog"
 PROBE_MAGIC = b"FerroUI catalog asset tables v1\0"
 TIMING_DIAGNOSTIC = "xamlmeta-scan.txt"
+# Crates that augment scanner metadata (for example FerroDock.Model.Ferro, FerroBoard.Core.Ferro,
+# and FerroBoard.Controls) run `Export::new` into `OUT_DIR/scanned` before writing their final
+# `OUT_DIR/<crate>.xamlmeta`, producing `OUT_DIR/scanned/xamlmeta-scan.txt`.
+TIMING_DIAGNOSTICS = frozenset({TIMING_DIAGNOSTIC, f"scanned/{TIMING_DIAGNOSTIC}"})
 WRAPPERS = ("RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "CARGO_BUILD_RUSTC_WRAPPER", "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER")
 
 
@@ -240,7 +244,7 @@ def normalize_locations(content: bytes, locations: list[tuple[bytes, bytes]]) ->
 
 
 def file_role(package_id: str, catalog_id: str, relative: str) -> str:
-    if relative == TIMING_DIAGNOSTIC:
+    if relative in TIMING_DIAGNOSTICS:
         return "timing-diagnostic"
     if package_id == catalog_id and relative == "assets.rs":
         return "catalog-assets-representation-checked-by-probe"
@@ -568,7 +572,7 @@ def main() -> int:
               "sources": {}, "records": [],
               "normalization": "Only actual checkout, target, and Cargo-reported OUT_DIR locations; no asset table normalization.",
               "exceptions": {"control-catalog/assets.rs": "Exact representation change; complete ASSETS, DOCUMENT_ASSETS, DOCUMENTS, EXCLUDED bytes compared by Rust probe.",
-                             "*/OUT_DIR/xamlmeta-scan.txt": "Exact root-level build-scanner timing diagnostic; bytes preserved and inventoried."}}
+                             "*/OUT_DIR/{,scanned/}xamlmeta-scan.txt": "Exact build-scanner timing diagnostic (root or two-stage scanned/); bytes preserved and inventoried."}}
     temporary = None
     success = False
 

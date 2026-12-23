@@ -133,7 +133,7 @@ fn child_notifies_about_setting_back_to_default_value() {
     let r = raised.clone();
     child.property_changed(move |args| {
         r.set(args.property() == Class1::foo_property().as_property() && new_string(args) == "foodefault");
-    });
+    }).detach();
 
     assert_eq!("changed", child.foo()); // inherited from parent.
 

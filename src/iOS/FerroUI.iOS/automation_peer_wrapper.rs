@@ -9,19 +9,29 @@
 //! `FerroAutomationPeerElement`, in the module `uikit`) answers every
 //! question of the accessibility protocol from its wrapper.
 
+#[cfg(any(target_os = "ios", test))]
 use ferroui_base::reactive::Subscription;
+#[cfg(any(target_os = "ios", test))]
+use ferroui_controls::platform::IPlatformHandle;
+#[cfg(any(target_os = "ios", test))]
 use ferroui_base::{PixelPoint, PixelRect, Point, Rect, Ref};
-use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer};
+#[cfg(any(target_os = "ios", test))]
+use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, InteropAutomationPeer};
+#[cfg(any(target_os = "ios", test))]
 use ferroui_controls::automation::provider::{
     IInvokeProvider, IRangeValueProvider, IScrollProvider, ISelectionItemProvider, IToggleProvider, IValueProvider,
     ScrollAmount,
 };
+#[cfg(any(target_os = "ios", test))]
 use ferroui_controls::automation::{
     AutomationElementIdentifiers, AutomationProperty, RangeValuePatternIdentifiers, SelectionItemPatternIdentifiers,
     ValuePatternIdentifiers,
 };
+#[cfg(any(target_os = "ios", test))]
 use std::cell::{Cell, RefCell};
+#[cfg(any(target_os = "ios", test))]
 use std::collections::{HashMap, HashSet};
+#[cfg(any(target_os = "ios", test))]
 use std::rc::{Rc, Weak};
 
 bitflags::bitflags! {
@@ -85,6 +95,7 @@ pub const NOT_FOUND: isize = isize::MAX;
 
 /// Whether a peer of the control type is a container of other elements
 /// and not an element of its own.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn is_container_type(control_type: AutomationControlType) -> bool {
     matches!(
         control_type,
@@ -116,6 +127,7 @@ pub(crate) fn is_container_type(control_type: AutomationControlType) -> bool {
 }
 
 /// The traits of a peer of the control type that is enabled or not.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn traits_of(control_type: AutomationControlType, is_enabled: bool) -> AccessibilityTraits {
     let mut traits = AccessibilityTraits::empty();
 
@@ -136,6 +148,7 @@ pub(crate) fn traits_of(control_type: AutomationControlType, is_enabled: bool) -
 
 /// The frame of an element: the rectangle between the two corners of its
 /// bounds on the screen.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn frame_of(top_left: PixelPoint, bottom_right: PixelPoint) -> Rect {
     let screen_rect = PixelRect::from_points(top_left, bottom_right);
     Rect::new(
@@ -148,6 +161,7 @@ pub(crate) fn frame_of(top_left: PixelPoint, bottom_right: PixelPoint) -> Rect {
 
 /// The value of a range as the element says it: at most two decimals,
 /// none that are zero (the format `0.##` of the reference).
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn format_range_value(value: f64) -> String {
     if !value.is_finite() {
         return value.to_string();
@@ -170,6 +184,7 @@ pub(crate) fn format_range_value(value: f64) -> String {
 
 /// The amounts (horizontal, vertical) of a scroll in a direction, and
 /// whether the direction is one the wrapper scrolls in.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn scroll_amounts(direction: Option<AccessibilityScrollDirection>) -> (ScrollAmount, ScrollAmount, bool) {
     match direction {
         Some(AccessibilityScrollDirection::Up) => (ScrollAmount::NoAmount, ScrollAmount::LargeIncrement, true),
@@ -181,6 +196,7 @@ pub(crate) fn scroll_amounts(direction: Option<AccessibilityScrollDirection>) ->
 }
 
 /// What a wrapper asks of the view it belongs to.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) trait IWrapperView {
     /// A point of the root element of the top-level of the view in the
     /// coordinates of the screen, or `None` while the top-level has no
@@ -188,16 +204,32 @@ pub(crate) trait IWrapperView {
     fn point_to_screen(&self, point: Point) -> Option<PixelPoint>;
 
     /// Tells assistive technology that a page was scrolled.
+    #[cfg(target_os = "ios")]
     fn post_page_scrolled(&self);
 
     /// The view, as the accessibility container of the root wrapper.
     #[cfg(target_os = "ios")]
     fn native_view(&self) -> Option<objc2::rc::Retained<objc2_ui_kit::UIView>>;
+
+    /// The address of the view of a native control the view hosts, when the view of `handle`
+    /// is a subview of it and is not hidden; `None` for a detached or hidden one.
+    fn native_control_view(&self, handle: &dyn IPlatformHandle) -> Option<usize>;
+}
+
+/// An accessibility element of a container: the wrapper of a peer, or the view of a native
+/// control, which is listed in place of its interop peer.
+#[derive(Clone)]
+#[cfg(any(target_os = "ios", test))]
+pub(crate) enum AccessibilityChild {
+    Wrapper(Rc<AutomationPeerWrapper>),
+    /// The view, by its address.
+    NativeView(usize),
 }
 
 /// The setters of the properties of an element, in the order the
 /// reference declares them for the automation properties.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg(any(target_os = "ios", test))]
 enum PropertySetter {
     AutomationId,
     Name,
@@ -209,11 +241,14 @@ enum PropertySetter {
 }
 
 /// The automation properties a wrapper follows, each with its setter.
-fn property_setters() -> [(&'static AutomationProperty, PropertySetter); 9] {
+#[cfg(any(target_os = "ios", test))]
+fn property_setters() -> [(&'static AutomationProperty, PropertySetter); 10] {
     [
         (AutomationElementIdentifiers::automation_id_property(), PropertySetter::AutomationId),
         (AutomationElementIdentifiers::name_property(), PropertySetter::Name),
         (AutomationElementIdentifiers::help_text_property(), PropertySetter::HelpText),
+        // The hint carries the full description after the help text.
+        (AutomationElementIdentifiers::full_description_property(), PropertySetter::HelpText),
         (AutomationElementIdentifiers::bounding_rectangle_property(), PropertySetter::BoundingRectangle),
         (RangeValuePatternIdentifiers::is_read_only_property(), PropertySetter::IsReadOnly),
         (RangeValuePatternIdentifiers::value_property(), PropertySetter::Value),
@@ -223,17 +258,19 @@ fn property_setters() -> [(&'static AutomationProperty, PropertySetter); 9] {
     ]
 }
 
+#[cfg(any(target_os = "ios", test))]
 fn peer_key(peer: &AutomationPeer) -> usize {
     peer as *const AutomationPeer as usize
 }
 
 /// Wraps an automation peer for the accessibility of UIKit.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) struct AutomationPeerWrapper {
     this: Weak<AutomationPeerWrapper>,
     view: Rc<dyn IWrapperView>,
     peer: Ref<AutomationPeer>,
     parent: Option<Weak<AutomationPeerWrapper>>,
-    children_list: RefCell<Vec<Ref<AutomationPeer>>>,
+    children_list: RefCell<Vec<AccessibilityChild>>,
     /// The wrapper of each child, by the address of its peer, which the
     /// entry keeps alive.
     children_map: RefCell<HashMap<usize, (Ref<AutomationPeer>, Rc<AutomationPeerWrapper>)>>,
@@ -257,6 +294,7 @@ pub(crate) struct AutomationPeerWrapper {
     element: std::cell::OnceCell<objc2::rc::Retained<uikit::AutomationPeerElement>>,
 }
 
+#[cfg(any(target_os = "ios", test))]
 impl AutomationPeerWrapper {
     /// The wrapper of a child of `parent`.
     fn new_child(
@@ -274,7 +312,10 @@ impl AutomationPeerWrapper {
 
     fn create(parent: Option<Weak<AutomationPeerWrapper>>, view: Rc<dyn IWrapperView>, peer: Ref<AutomationPeer>) -> Rc<Self> {
         let control_type = peer.get_automation_control_type();
-        let is_container = is_container_type(control_type);
+        // Deviation (DEVIATIONS.md, Automation peers): an element with a landmark type is a
+        // landmark container, which the reference does not have.
+        let is_landmark = peer.get_landmark_type().is_some();
+        let is_container = is_container_type(control_type) || is_landmark;
 
         let this = Rc::new_cyclic(|this: &Weak<Self>| Self {
             this: this.clone(),
@@ -295,7 +336,9 @@ impl AutomationPeerWrapper {
             // told otherwise.
             accessibility_responds_to_user_interaction: Cell::new(true),
             is_accessibility_element: Cell::new(!is_container),
-            accessibility_container_type: Cell::new(if is_container {
+            accessibility_container_type: Cell::new(if is_landmark {
+                AccessibilityContainerType::Landmark
+            } else if is_container {
                 AccessibilityContainerType::SemanticGroup
             } else {
                 AccessibilityContainerType::None
@@ -368,13 +411,21 @@ impl AutomationPeerWrapper {
         self.children_list.borrow().len() as isize
     }
 
-    /// The wrapper of the accessibility element at an index. The reference
-    /// fails for an index outside of the list, which would end the
-    /// process from a method UIKit calls; the port answers with nothing.
+    /// The accessibility element at an index. The reference fails for an index outside of the
+    /// list, which would end the process from a method UIKit calls; the port answers with
+    /// nothing.
+    pub(crate) fn get_accessibility_child_at(&self, index: isize) -> Option<AccessibilityChild> {
+        self.children_list.borrow().get(usize::try_from(index).ok()?).cloned()
+    }
+
+    /// The wrapper of the accessibility element at an index; nothing for the view of a native
+    /// control or an index outside of the list.
+    #[cfg(test)]
     pub(crate) fn get_accessibility_element_at(&self, index: isize) -> Option<Rc<AutomationPeerWrapper>> {
-        let children_list = self.children_list.borrow();
-        let child = children_list.get(usize::try_from(index).ok()?)?;
-        self.children_map.borrow().get(&peer_key(child)).map(|(_, wrapper)| wrapper.clone())
+        match self.get_accessibility_child_at(index)? {
+            AccessibilityChild::Wrapper(wrapper) => Some(wrapper),
+            AccessibilityChild::NativeView(_) => None,
+        }
     }
 
     /// The index of the accessibility element of a wrapper, or
@@ -383,8 +434,16 @@ impl AutomationPeerWrapper {
         let Some(wrapper) = element else {
             return NOT_FOUND;
         };
+        self.index_of(|child| matches!(child, AccessibilityChild::Wrapper(child) if child.peer == wrapper.peer))
+    }
 
-        match self.children_list.borrow().iter().position(|child| *child == wrapper.peer) {
+    /// The index of the view of a native control, by its address, or [`NOT_FOUND`].
+    pub(crate) fn get_index_of_native_view(&self, address: usize) -> isize {
+        self.index_of(|child| matches!(child, AccessibilityChild::NativeView(view) if *view == address))
+    }
+
+    fn index_of(&self, found: impl Fn(&AccessibilityChild) -> bool) -> isize {
+        match self.children_list.borrow().iter().position(found) {
             Some(index_of) => index_of as isize,
             None => NOT_FOUND,
         }
@@ -401,6 +460,15 @@ impl AutomationPeerWrapper {
         let mut children = Vec::new();
         let mut retained_children = HashSet::new();
         for child in self.peer.get_children().iter() {
+            // The peer of a native control answers almost no member, so its view is listed
+            // instead of a wrapper.
+            if let Some(interop) = child.cast::<InteropAutomationPeer>() {
+                if let Some(view) = self.view.native_control_view(&*interop.native_control_handle()) {
+                    children.push(AccessibilityChild::NativeView(view));
+                }
+                continue;
+            }
+
             if child.is_offscreen() {
                 continue;
             }
@@ -416,10 +484,10 @@ impl AutomationPeerWrapper {
                 }
             };
 
-            children.push(child.clone());
             retained_children.insert(key);
             wrapper.update_all_properties();
             wrapper.update_traits();
+            children.push(AccessibilityChild::Wrapper(wrapper));
         }
 
         let removed: Vec<Rc<AutomationPeerWrapper>> = {
@@ -442,8 +510,16 @@ impl AutomationPeerWrapper {
         *self.accessibility_label.borrow_mut() = Some(self.peer.get_name());
     }
 
+    /// The help text, then the full description (AutomationProperties.FullDescription), each when
+    /// the element has it: UIKit has one hint.
     fn update_help_text(&self) {
-        *self.accessibility_hint.borrow_mut() = Some(self.peer.get_help_text());
+        let help = self.peer.get_help_text();
+        let hint = match self.peer.get_full_description() {
+            Some(description) if help.is_empty() => description,
+            Some(description) => format!("{help}\n{description}"),
+            None => help,
+        };
+        *self.accessibility_hint.borrow_mut() = Some(hint);
     }
 
     fn update_bounding_rectangle(&self) {
@@ -530,6 +606,8 @@ impl AutomationPeerWrapper {
                 && !self.peer.get_name().chars().all(char::is_whitespace);
             self.set_accessibility_container_type(if is_named_selection_item {
                 AccessibilityContainerType::None
+            } else if self.peer.get_landmark_type().is_some() {
+                AccessibilityContainerType::Landmark
             } else {
                 AccessibilityContainerType::SemanticGroup
             });
@@ -574,10 +652,12 @@ impl AutomationPeerWrapper {
         }
     }
 
+    #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_element_is_focused(&self) -> bool {
         self.peer.has_keyboard_focus()
     }
 
+    #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_element_did_become_focused(&self) {
         self.peer.bring_into_view();
     }
@@ -596,6 +676,7 @@ impl AutomationPeerWrapper {
         }
     }
 
+    #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_scroll(&self, direction: Option<AccessibilityScrollDirection>) -> bool {
         if let Some(scroll_provider) = self.peer.get_provider::<dyn IScrollProvider>() {
             let (horizontal_amount, vertical_amount, did_scroll) = scroll_amounts(direction);
@@ -645,6 +726,7 @@ impl AutomationPeerWrapper {
 
 /// `implicit operator AutomationPeer(AutomationPeerWrapper instance)`: the
 /// peer of the wrapper.
+#[cfg(any(target_os = "ios", test))]
 impl From<&AutomationPeerWrapper> for Ref<AutomationPeer> {
     fn from(instance: &AutomationPeerWrapper) -> Self {
         instance.peer.clone()
@@ -652,18 +734,20 @@ impl From<&AutomationPeerWrapper> for Ref<AutomationPeer> {
 }
 
 #[cfg(target_os = "ios")]
-pub(crate) use uikit::{element_object_of, wrapper_of, ViewWrapperHost};
+pub(crate) use uikit::{accessibility_elements_of, index_of_element, object_of_child, ViewWrapperHost};
 
 #[cfg(target_os = "ios")]
 mod uikit {
-    use super::{AccessibilityScrollDirection, AutomationPeerWrapper, IWrapperView, NOT_FOUND};
+    use super::{AccessibilityChild, AccessibilityScrollDirection, AutomationPeerWrapper, IWrapperView, NOT_FOUND};
     use crate::ferro_view::FerroView;
+    use crate::native_control_host_impl::UIViewControlHandle;
+    use ferroui_controls::platform::IPlatformHandle;
     use ferroui_base::{PixelPoint, Point};
     use objc2::rc::{Retained, Weak as ObjcWeak};
     use objc2::runtime::AnyObject;
     use objc2::{define_class, msg_send, DefinedClass, MainThreadMarker, MainThreadOnly};
     use objc2_core_foundation::{CGPoint, CGRect, CGSize};
-    use objc2_foundation::{NSInteger, NSObjectProtocol, NSString};
+    use objc2_foundation::{NSArray, NSInteger, NSObjectProtocol, NSString};
     use objc2_ui_kit::{
         UIAccessibilityElement, UIAccessibilityPageScrolledNotification, UIAccessibilityPostNotification,
         UIAccessibilityScrollDirection, UIView,
@@ -696,6 +780,46 @@ mod uikit {
         fn native_view(&self) -> Option<Retained<UIView>> {
             self.view.load().map(Retained::into_super)
         }
+
+        fn native_control_view(&self, handle: &dyn IPlatformHandle) -> Option<usize> {
+            if handle.handle_descriptor() != Some(UIViewControlHandle::UI_VIEW_DESCRIPTOR) || handle.handle() == 0 {
+                return None;
+            }
+            let view = self.view.load()?;
+            let subviews = view.subviews();
+            let subview = subviews.iter().find(|subview| Retained::as_ptr(subview) as isize == handle.handle())?;
+            (!subview.isHidden()).then_some(handle.handle() as usize)
+        }
+    }
+
+    /// The object UIKit is given for an accessibility element.
+    pub(crate) fn object_of_child(child: &AccessibilityChild) -> Option<Retained<AnyObject>> {
+        match child {
+            AccessibilityChild::Wrapper(wrapper) => element_object_of(wrapper),
+            // SAFETY: the address is of a subview of the view, found in its subviews on this
+            // call of UIKit on the main thread, which the view retains.
+            AccessibilityChild::NativeView(view) => unsafe { Retained::retain(*view as *mut AnyObject) },
+        }
+    }
+
+    /// The index of an element UIKit asks for: a wrapper of the port or the view of a native
+    /// control.
+    pub(crate) fn index_of_element(wrapper: &AutomationPeerWrapper, element: &AnyObject) -> NSInteger {
+        match wrapper_of(element) {
+            Some(child) => wrapper.get_index_of_accessibility_element(Some(&child)),
+            None => wrapper.get_index_of_native_view(element as *const AnyObject as usize),
+        }
+    }
+
+    /// The elements of a container, in order: without this list VoiceOver cannot swipe out of
+    /// the view of a native control; the count and the index alone are not enough.
+    pub(crate) fn accessibility_elements_of(wrapper: &AutomationPeerWrapper) -> Retained<NSArray<AnyObject>> {
+        let count = wrapper.accessibility_element_count();
+        let elements: Vec<Retained<AnyObject>> = (0..count)
+            .filter_map(|index| wrapper.get_accessibility_child_at(index))
+            .filter_map(|child| object_of_child(&child))
+            .collect();
+        NSArray::from_retained_slice(&elements)
     }
 
     /// The instance variables of an element: its wrapper, which owns the
@@ -723,16 +847,18 @@ mod uikit {
 
             #[unsafe(method_id(accessibilityElementAtIndex:))]
             fn get_accessibility_element_at(&self, index: NSInteger) -> Option<Retained<AnyObject>> {
-                let child = self.wrapper().and_then(|wrapper| wrapper.get_accessibility_element_at(index));
-                child.and_then(|child| element_object_of(&child))
+                let child = self.wrapper().and_then(|wrapper| wrapper.get_accessibility_child_at(index));
+                child.and_then(|child| object_of_child(&child))
             }
 
             #[unsafe(method(indexOfAccessibilityElement:))]
             fn get_index_of_accessibility_element(&self, element: &AnyObject) -> NSInteger {
-                let Some(wrapper) = self.wrapper() else {
-                    return NOT_FOUND;
-                };
-                wrapper.get_index_of_accessibility_element(wrapper_of(element).as_deref())
+                self.wrapper().map_or(NOT_FOUND, |wrapper| index_of_element(&wrapper, element))
+            }
+
+            #[unsafe(method_id(accessibilityElements))]
+            fn accessibility_elements(&self) -> Option<Retained<NSArray<AnyObject>>> {
+                self.wrapper().map(|wrapper| accessibility_elements_of(&wrapper))
             }
 
             #[unsafe(method(accessibilityContainerType))]
@@ -917,6 +1043,7 @@ mod tests {
             ))
         }
 
+        #[cfg(target_os = "ios")]
         fn post_page_scrolled(&self) {
             self.page_scrolled.set(self.page_scrolled.get() + 1);
         }
@@ -925,6 +1052,11 @@ mod tests {
         #[cfg(target_os = "ios")]
         fn native_view(&self) -> Option<objc2::rc::Retained<objc2_ui_kit::UIView>> {
             None
+        }
+
+        /// A native control of the tests is attached when its handle is odd.
+        fn native_control_view(&self, handle: &dyn IPlatformHandle) -> Option<usize> {
+            (handle.handle() % 2 == 1).then_some(handle.handle() as usize)
         }
     }
 
@@ -1086,6 +1218,25 @@ mod tests {
     }
 
     #[test]
+    fn a_landmark_is_a_landmark_container_and_the_hint_has_the_full_description() {
+        use ferroui_controls::automation::peers::AutomationLandmarkType;
+        let _scope = Dispatcher::unit_test_scope();
+        let panel = onscreen!(StackPanel::new(), "Viewers");
+        AutomationProperties::set_landmark_type(&panel, Some(AutomationLandmarkType::Custom));
+        let button = onscreen!(Button::new(), "Clear");
+        AutomationProperties::set_help_text(&button, Some("Help"));
+        AutomationProperties::set_full_description(&button, Some("Removes the saved files"));
+        panel.children().add(button.clone());
+
+        let (wrapper, _view) = wrapper_of_control(&panel);
+        wrapper.update_all_properties();
+        assert_eq!(AccessibilityContainerType::Landmark, wrapper.accessibility_container_type());
+        let (button_wrapper, _view) = wrapper_of_control(&button);
+        button_wrapper.update_all_properties();
+        assert_eq!(Some("Help\nRemoves the saved files".to_owned()), button_wrapper.accessibility_hint());
+    }
+
+    #[test]
     fn a_button_is_an_element_with_the_button_trait_that_activates() {
         let _scope = Dispatcher::unit_test_scope();
         let panel = onscreen!(StackPanel::new(), "");
@@ -1158,6 +1309,25 @@ mod tests {
         // a question of the container.
         text_box.set_text(Some("abcd"));
         assert_eq!(Some("abcd".to_string()), text.accessibility_value());
+    }
+
+    #[test]
+    fn a_text_box_that_becomes_masked_forgets_its_cached_value() {
+        let _scope = Dispatcher::unit_test_scope();
+        let panel = onscreen!(StackPanel::new(), "");
+        let text_box = onscreen!(TextBox::new(), "Password");
+        text_box.set_text(Some("synthetic fixture"));
+        panel.children().add(text_box.clone());
+
+        let (wrapper, _view) = wrapper_of_control(&panel);
+        assert_eq!(1, wrapper.accessibility_element_count());
+        let element = wrapper.get_accessibility_element_at(0).unwrap();
+        assert_eq!(Some("synthetic fixture".to_string()), element.accessibility_value());
+
+        text_box.set_password_char('*');
+        assert_eq!(None, element.accessibility_value());
+        text_box.set_text(Some("other fixture"));
+        assert_eq!(None, element.accessibility_value());
     }
 
     #[test]
@@ -1244,5 +1414,6 @@ mod tests {
         assert_eq!(AccessibilityContainerType::SemanticGroup, wrapper.accessibility_container_type());
         wrapper.set_accessibility_container_type(AccessibilityContainerType::None);
         assert_eq!(AccessibilityContainerType::None, wrapper.accessibility_container_type());
+        assert_eq!(NOT_FOUND, wrapper.get_index_of_native_view(0x1234));
     }
 }

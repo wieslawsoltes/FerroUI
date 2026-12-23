@@ -49,6 +49,16 @@ impl std::error::Error for MediaError {}
 pub fn allocate_source_id() -> u64 {
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(1);
-    NEXT.fetch_update(Ordering::AcqRel, Ordering::Acquire, |v| v.checked_add(1))
-        .expect("media source identity exhausted")
+    // A compare-and-swap loop: `fetch_update` is deprecated and its new name, `try_update`, is
+    // newer than the minimum Rust version of the workspace.
+    let mut current = NEXT.load(Ordering::Acquire);
+    loop {
+        let next = current
+            .checked_add(1)
+            .expect("media source identity exhausted");
+        match NEXT.compare_exchange_weak(current, next, Ordering::AcqRel, Ordering::Acquire) {
+            Ok(previous) => return previous,
+            Err(actual) => current = actual,
+        }
+    }
 }

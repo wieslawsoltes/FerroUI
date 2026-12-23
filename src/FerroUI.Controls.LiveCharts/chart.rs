@@ -2,8 +2,9 @@
 
 use crate::renderer::NativeScene;
 use crate::scene_transition::SceneTransition;
+use crate::tooltip_motion::{TooltipKey, TooltipMotion, TooltipPose, TOOLTIP_ANIMATION_MS};
 use crate::{
-    Axes, Axis, ChartKind, ChartLegend, ChartSeries, ChartSeriesCollection, ChartVisualElement,
+    Axes, LiveAxis, ChartKind, ChartLegend, ChartSeries, LiveChartSeriesCollection, ChartVisualElement,
     ChartVisualElements, GeoMarkers, HeatSeries, LegendPosition, MapInteractionMode,
     PolarLineSeries, TooltipPosition, ZoomAndPanMode,
 };
@@ -40,7 +41,8 @@ use std::{
     time::Duration,
 };
 
-/// The `GeometrySvg` of a line, stacked area, scatter or bar series (`VariableSVGPathGeometry`).
+/// The `GeometrySvg` of a line, polar line, stacked area, scatter or bar series
+/// (`VariableSVGPathGeometry`).
 fn series_geometry_svg(model: &Ref<ChartSeries>) -> Option<String> {
     use crate::series_classes::*;
     macro_rules! svg {
@@ -51,8 +53,9 @@ fn series_geometry_svg(model: &Ref<ChartSeries>) -> Option<String> {
         };
     }
     svg!(
-        LineSeries,
-        AreaSeries,
+        LiveLineSeries,
+        PolarLineSeries,
+        LiveAreaSeries,
         StackedAreaSeries,
         ScatterSeries,
         ColumnSeries,
@@ -110,7 +113,7 @@ const MAP_CLICK_DISTANCE_SQUARED: f64 = 25.0;
 
 /// Shared host for all chart families. All application state stays on the UI thread.
 #[repr(C)]
-pub struct Chart {
+pub struct LiveChart {
     base: Control,
     revision: Cell<u64>,
     measurement: RefCell<Option<Measurement>>,
@@ -124,6 +127,11 @@ pub struct Chart {
     section_start: Cell<Option<Point>>,
     section_end: Cell<Option<Point>>,
     hover: RefCell<Option<ChartPointerEventArgs>>,
+    /// Counts the changes of `hover`, which the compiled tooltip depends on.
+    hover_revision: Cell<u64>,
+    /// The compiled tooltip and its show and hide animation.
+    tooltip_motion: RefCell<Option<TooltipMotion>>,
+    tooltip_timer: RefCell<Option<Rc<DispatcherTimer>>>,
     hover_changed: HandlerList<dyn Fn(&ChartPointerEventArgs)>,
     data_pointer_down: HandlerList<dyn Fn(&ChartPointerEventArgs)>,
     update_finished: HandlerList<dyn Fn()>,
@@ -174,14 +182,14 @@ impl NeedleMotion {
     }
 }
 
-ferro_class!(Chart:Control);
-ferro_class_info!(Chart {new:Chart::new,markup:{content:Series}});
-ferro_impl_classes!(Chart:StyledElementImpl,InteractiveImpl);
+ferro_class!(LiveChart:Control);
+ferro_class_info!(LiveChart {new:LiveChart::new,markup:{content:Series}});
+ferro_impl_classes!(LiveChart:StyledElementImpl,InteractiveImpl);
 
-impl FerroObjectImpl for Chart {
+impl FerroObjectImpl for LiveChart {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
-        this.set_series(ChartSeriesCollection::new());
+        this.set_series(LiveChartSeriesCollection::new());
         this.set_x_axes(Axes::new());
         this.set_y_axes(Axes::new());
         this.set_markers(GeoMarkers::new());
@@ -218,7 +226,7 @@ impl FerroObjectImpl for Chart {
     }
 }
 
-impl ControlImpl for Chart {
+impl ControlImpl for LiveChart {
     fn on_create_automation_peer(
         this: &Self,
     ) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
@@ -226,7 +234,7 @@ impl ControlImpl for Chart {
     }
 }
 
-impl LayoutableImpl for Chart {
+impl LayoutableImpl for LiveChart {
     fn measure_override(_this: &Self, available: Size) -> Size {
         Size::new(
             if available.width.is_finite() {
@@ -247,7 +255,7 @@ impl LayoutableImpl for Chart {
     }
 }
 
-impl VisualImpl for Chart {
+impl VisualImpl for LiveChart {
     fn render(this: &Self, context: &mut DrawingContext<'_>) {
         let size = this.bounds().size();
         if size.width <= 0.0 || size.height <= 0.0 {
@@ -298,21 +306,7 @@ impl VisualImpl for Chart {
             );
             NativeScene::compile(&overlay).render(context);
         }
-        let hovered = this.hover.borrow().clone();
-        if let Some(hovered) = hovered {
-            if this.tooltip_position() != TooltipPosition::Hidden && !hovered.points.is_empty() {
-                let (lines, tooltip) = crate::decorations::tooltip_layout(size, &hovered);
-                let origin = this.tooltip_origin(&hovered, tooltip, size);
-                let tooltip = crate::decorations::tooltip_scene(
-                    size,
-                    &lines,
-                    tooltip,
-                    origin,
-                    this.text_color(),
-                );
-                NativeScene::compile(&tooltip).render(context);
-            }
-        }
+        this.render_tooltip(context, size, &presentation.legend);
         context.pop(clip);
     }
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -330,12 +324,13 @@ impl VisualImpl for Chart {
         this.cancel_pointer_gesture();
         this.clear_source_subscriptions();
         this.hover.borrow_mut().take();
+        this.stop_tooltip_motion();
         this.native_scene.borrow_mut().take();
         Self::parent_on_detached_from_visual_tree(this, e);
     }
 }
 
-impl InputElementImpl for Chart {
+impl InputElementImpl for LiveChart {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);
         let position = e.get_position(Some(this));
@@ -518,7 +513,7 @@ impl InputElementImpl for Chart {
     }
 }
 
-impl Chart {
+impl LiveChart {
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -534,6 +529,9 @@ impl Chart {
             section_start: Cell::new(None),
             section_end: Cell::new(None),
             hover: RefCell::new(None),
+            hover_revision: Cell::new(0),
+            tooltip_motion: RefCell::new(None),
+            tooltip_timer: RefCell::new(None),
             hover_changed: HandlerList::new(),
             data_pointer_down: HandlerList::new(),
             update_finished: HandlerList::new(),
@@ -575,7 +573,7 @@ impl Chart {
         let declared = self.x_axes();
         if declared.is_empty() {
             self.fallback_x_axes
-                .get_or_init(|| Axes::from_items([Axis::new()]))
+                .get_or_init(|| Axes::from_items([LiveAxis::new()]))
                 .clone()
         } else {
             declared
@@ -586,7 +584,7 @@ impl Chart {
         let declared = self.y_axes();
         if declared.is_empty() {
             self.fallback_y_axes
-                .get_or_init(|| Axes::from_items([Axis::new()]))
+                .get_or_init(|| Axes::from_items([LiveAxis::new()]))
                 .clone()
         } else {
             declared
@@ -615,11 +613,11 @@ impl Chart {
         for axes in [self.effective_x_axes(), self.effective_y_axes()] {
             for axis in axes.to_vec() {
                 let weak = self.to_ref().downgrade();
-                subscriptions.push(Subscription::new(axis.property_changed(move |_| {
+                subscriptions.push(axis.property_changed(move |_| {
                     if let Some(this) = weak.upgrade() {
                         this.invalidate_chart();
                     }
-                })));
+                }));
             }
         }
         for series in self.series().to_vec() {
@@ -691,20 +689,20 @@ impl Chart {
         })));
         for visual in visuals.to_vec() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(visual.property_changed(move |_| {
+            subscriptions.push(visual.property_changed(move |_| {
                 if let Some(this) = weak.upgrade() {
                     this.invalidate_chart();
                 }
-            })));
+            }));
         }
         // The legend object (its padding, width and formatter).
         if let Some(legend) = self.legend() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(legend.property_changed(move |_| {
+            subscriptions.push(legend.property_changed(move |_| {
                 if let Some(this) = weak.upgrade() {
                     this.invalidate_chart();
                 }
-            })));
+            }));
         }
         *self.source_subscriptions.borrow_mut() = subscriptions;
     }
@@ -890,6 +888,8 @@ impl Chart {
                     crate::decorations::text_size,
                     &formatters,
                 )?;
+                let geometry_svg: Vec<_> = models.iter().map(series_geometry_svg).collect();
+                PolarChartEngine::draw_marker_geometries(&mut measured.scene, &geometry_svg)?;
                 if local {
                     let offset = Point::new(viewport.x, viewport.y);
                     measured.scene.translate(offset, size)?;
@@ -1066,18 +1066,16 @@ impl Chart {
                 *current = current.retarget(scene.clone());
             }
         } else {
-            // The first draw of a Cartesian chart takes the heat cells in from transparent and
-            // grows its financial and OHLC bars from their open.
-            let financial = series.iter().any(|s| {
-                use ferroui_livecharts::SeriesKind::{Financial, Ohlc};
-                matches!(s.kind, Financial | Ohlc)
+            // The first draw of a Cartesian chart enters its visuals as the source's do
+            // (`CartesianChartEngine::first_draw`: the bars from the pivot, the lines and
+            // markers from the pivot, the financial bars from their open, ...) and takes the
+            // heat cells in from transparent.
+            let previous = previous.or_else(|| {
+                (self.chart_kind() == ChartKind::Cartesian).then(|| {
+                    let seed = CartesianChartEngine::first_draw(&scene, &series, &x_scales, &y_scales);
+                    self.heat_first_draw(&models, &seed).unwrap_or_else(|| Rc::new(seed))
+                })
             });
-            let previous = previous
-                .or_else(|| self.heat_first_draw(&models, &scene))
-                .or_else(|| {
-                    (self.chart_kind() == ChartKind::Cartesian && financial)
-                        .then(|| Rc::new(CartesianChartEngine::first_draw_seed(&scene, &series, &y_scales)))
-                });
             if previous.as_deref() != Some(&*scene) {
                 self.start_transition(previous, scene.clone());
             }
@@ -1108,10 +1106,187 @@ impl Chart {
         Ok(scene)
     }
 
-    /// The top left corner of the tooltip of the found points (`GetTooltipLocation` over their
-    /// hover areas, `SKDefaultGeoTooltip` about the centre of a land), kept inside the control.
-    fn tooltip_origin(&self, hovered: &ChartPointerEventArgs, tooltip: Size, size: Size) -> Point {
-        use ferroui_livecharts::tooltips::{geo_tooltip_location, tooltip_location};
+    /// Draws the tooltip in its pose of this frame. The compiled tooltip is reused until what it
+    /// depends on changes, so a frame of its animation only pushes a transform and an opacity.
+    fn render_tooltip(
+        &self,
+        context: &mut DrawingContext<'_>,
+        size: Size,
+        legend: &[ferroui_livecharts::LegendItem],
+    ) {
+        let now = Dispatcher::ui_thread().now() as f64;
+        self.update_tooltip(size, legend, now);
+        let (frame, matrix, opacity, completed) = {
+            let motion = self.tooltip_motion.borrow();
+            let Some(motion) = motion.as_ref() else {
+                return;
+            };
+            let pose = motion.pose(now);
+            (
+                motion.frame.clone(),
+                pose.matrix(motion.size),
+                pose.opacity,
+                motion.is_completed(now),
+            )
+        };
+        if opacity > 0.0 {
+            let transform = context.push_transform(matrix);
+            let layer = (opacity < 1.0).then(|| context.push_opacity(opacity));
+            frame.render(context);
+            if let Some(layer) = layer {
+                context.pop(layer);
+            }
+            context.pop(transform);
+        }
+        if completed {
+            self.finish_tooltip_motion();
+        }
+    }
+
+    /// Brings the tooltip up to the hover: a found point shows it, compiled at the origin, and
+    /// no point hides it where it is. `TooltipPosition::Hidden` removes it at once.
+    fn update_tooltip(&self, size: Size, legend: &[ferroui_livecharts::LegendItem], now: f64) {
+        let position = self.tooltip_position();
+        let key = TooltipKey {
+            hover: self.hover_revision.get(),
+            measurement: self.measurement.borrow().as_ref().map(|m| m.revision),
+            control: size,
+            text: self.tooltip_text_paint().unwrap_or_else(|| self.text_color()),
+            text_size: self.tooltip_text_size(),
+            background: self.tooltip_background_paint(),
+            position,
+        };
+        if self
+            .tooltip_motion
+            .borrow()
+            .as_ref()
+            .is_some_and(|motion| motion.key == key)
+        {
+            return;
+        }
+        if position == TooltipPosition::Hidden {
+            self.stop_tooltip_motion();
+            return;
+        }
+        let speed = self.animations_speed();
+        let duration = if self.attached.get() && speed.is_finite() && speed > 0.0 {
+            TOOLTIP_ANIMATION_MS
+        } else {
+            0.0
+        };
+        let hovered = self
+            .hover
+            .borrow()
+            .as_ref()
+            .filter(|hovered| !hovered.points.is_empty())
+            .cloned();
+        let Some(hovered) = hovered else {
+            if let Some(motion) = self.tooltip_motion.borrow_mut().as_mut() {
+                motion.key = key;
+                motion.retarget(TooltipPose::hidden(motion.to.origin), now, duration);
+            } else {
+                return;
+            }
+            self.start_tooltip_timer(duration);
+            return;
+        };
+        let layout =
+            crate::decorations::tooltip_layout(&hovered, legend, self.chart_kind(), key.text_size);
+        let (origin, placement) = self.default_tooltip_location(&hovered, &layout, size);
+        let tooltip = layout.size(placement, size);
+        let frame = Rc::new(crate::decorations::tooltip_native(
+            size,
+            &layout,
+            Point::new(0.0, 0.0),
+            placement,
+            key.text,
+            key.background,
+        ));
+        {
+            let mut motion = self.tooltip_motion.borrow_mut();
+            match motion.as_mut() {
+                Some(motion) => motion.show(key, frame, tooltip, origin, now, duration),
+                None => {
+                    *motion = Some(TooltipMotion::appear(
+                        key, frame, tooltip, origin, now, duration,
+                    ));
+                }
+            }
+        }
+        self.start_tooltip_timer(duration);
+    }
+
+    fn start_tooltip_timer(&self, duration: f64) {
+        if duration <= 0.0 {
+            return;
+        }
+        let timer = self.tooltip_timer.borrow().clone();
+        if let Some(timer) = timer {
+            timer.start();
+            return;
+        }
+        let weak = self.to_ref().downgrade();
+        let timer = DispatcherTimer::with_callback(
+            Duration::from_millis(16),
+            DispatcherPriority::RENDER,
+            move |_| {
+                if let Some(this) = weak.upgrade() {
+                    this.invalidate_visual();
+                }
+            },
+        );
+        timer.start();
+        *self.tooltip_timer.borrow_mut() = Some(timer);
+    }
+
+    /// The end of a motion: the timer stops, and a tooltip that was hiding is gone.
+    fn finish_tooltip_motion(&self) {
+        let timer = self.tooltip_timer.borrow().clone();
+        if let Some(timer) = timer {
+            timer.stop();
+        }
+        let mut motion = self.tooltip_motion.borrow_mut();
+        if motion.as_ref().is_some_and(TooltipMotion::is_hiding) {
+            *motion = None;
+        }
+    }
+
+    fn stop_tooltip_motion(&self) {
+        let timer = self.tooltip_timer.borrow().clone();
+        if let Some(timer) = timer {
+            timer.stop();
+        }
+        self.tooltip_motion.borrow_mut().take();
+    }
+
+    /// Where the default tooltip goes and the side its wedge is at (`SKDefaultTooltip.Show`). The
+    /// wedge changes the size of the tooltip, so a placement other than the first is measured
+    /// and located again, and keeps its wedge.
+    fn default_tooltip_location(
+        &self,
+        hovered: &ChartPointerEventArgs,
+        layout: &ferroui_livecharts::DefaultTooltip,
+        size: Size,
+    ) -> (Point, ferroui_livecharts::PopUpPlacement) {
+        let first = ferroui_livecharts::PopUpPlacement::Top;
+        let location = self.tooltip_location(hovered, layout.size(first, size), size);
+        if location.placement == first {
+            return (location.origin, first);
+        }
+        let placement = location.placement;
+        let tooltip = layout.size(placement, size);
+        (self.tooltip_location(hovered, tooltip, size).origin, placement)
+    }
+
+    /// The location of the tooltip of the found points (`GetTooltipLocation` over their hover
+    /// areas, `SKDefaultGeoTooltip` about the centre of a land), kept inside the control.
+    fn tooltip_location(
+        &self,
+        hovered: &ChartPointerEventArgs,
+        tooltip: Size,
+        size: Size,
+    ) -> ferroui_livecharts::TooltipLocation {
+        use ferroui_livecharts::tooltips::geo_tooltip_location;
         let position = match self.tooltip_position() {
             TooltipPosition::Hidden => ferroui_livecharts::tooltips::TooltipPosition::Hidden,
             TooltipPosition::Auto => ferroui_livecharts::tooltips::TooltipPosition::Auto,
@@ -1124,7 +1299,7 @@ impl Chart {
         let kind = self.chart_kind();
         if kind == ChartKind::GeoMap {
             let center = hovered.points.first().map_or(hovered.position, |land| land.center);
-            return geo_tooltip_location(center, tooltip, size, position).origin;
+            return geo_tooltip_location(center, tooltip, size, position);
         }
         let measurement = self.measurement.borrow();
         let series = measurement.as_ref().map_or(&[][..], |m| &m.tooltip_series[..]);
@@ -1140,7 +1315,7 @@ impl Chart {
                 _ => TooltipHoverArea::of_region(hit),
             })
             .collect();
-        tooltip_location(&areas, tooltip, size, position).origin
+        ferroui_livecharts::tooltips::tooltip_location(&areas, tooltip, size, position)
     }
     pub fn find_points(&self, position: Point) -> Vec<HitRegion> {
         let size = self.bounds().size();
@@ -1177,6 +1352,7 @@ impl Chart {
         let changed = self.hover.borrow().as_ref() != Some(&next);
         if changed {
             *self.hover.borrow_mut() = Some(next.clone());
+            self.hover_revision.set(self.hover_revision.get().wrapping_add(1));
             self.invalidate_visual();
             for (_, handler) in self.hover_changed.snapshot().iter() {
                 handler(&next);
@@ -1186,6 +1362,7 @@ impl Chart {
     pub fn clear_hover(&self) {
         let old = self.hover.borrow_mut().take();
         if let Some(old) = old {
+            self.hover_revision.set(self.hover_revision.get().wrapping_add(1));
             self.invalidate_visual();
             let event = ChartPointerEventArgs {
                 position: old.position,
@@ -1687,7 +1864,11 @@ impl Chart {
             .or(previous)
             .or_else(|| node_motion.then(|| Rc::new(Scene::new(next.size, next.plot_bounds))));
         if let Some(from) = from {
-            let transition = SceneTransition::new(from, next, now, duration);
+            // The `EasingFunction` of the chart, else the native cubic out.
+            let mut transition = SceneTransition::new(from, next, now, duration);
+            if let Some(easing) = self.easing_function() {
+                transition = transition.with_easing(easing.function());
+            }
             *self.transition.borrow_mut() = Some(if node_motion {
                 transition.with_node_motion()
             } else {
@@ -1738,7 +1919,7 @@ impl Chart {
 }
 
 /// The geographic map (`GeoMapChart`): its viewport, rotation, projection and lands.
-impl Chart {
+impl LiveChart {
     fn geo_options(&self, margin: Option<Rect>) -> GeoMapOptions {
         GeoMapOptions {
             draw_margin: margin,
@@ -1997,7 +2178,7 @@ impl Chart {
     }
 }
 
-impl Drop for Chart {
+impl Drop for LiveChart {
     fn drop(&mut self) {
         drop(std::mem::take(self.source_subscriptions.get_mut()));
         if let Some(timer) = self.animation_timer.get_mut().take() {
@@ -2007,6 +2188,9 @@ impl Drop for Chart {
             timer.stop();
         }
         if let Some(timer) = self.needle_timer.get_mut().take() {
+            timer.stop();
+        }
+        if let Some(timer) = self.tooltip_timer.get_mut().take() {
             timer.stop();
         }
     }
@@ -2069,7 +2253,7 @@ fn observe_list<T: Clone + 'static>(
         list.remove_collection_changed(token);
     })
 }
-fn set_limits(axis: &Axis, min: f64, max: f64) -> bool {
+fn set_limits(axis: &LiveAxis, min: f64, max: f64) -> bool {
     if !min.is_finite()
         || !max.is_finite()
         || min >= max

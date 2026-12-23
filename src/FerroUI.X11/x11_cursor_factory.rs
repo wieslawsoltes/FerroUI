@@ -193,12 +193,21 @@ impl CursorImpl {
 impl ICursorImpl for CursorImpl {
     fn dispose(&self) {
         if let Some(display) = self.image_display {
-            xlib::x_free_cursor(display, self.handle.get());
+            let handle = self.handle.replace(0);
+            if handle != 0 {
+                xlib::x_free_cursor(display, handle);
+            }
         }
     }
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+impl Drop for CursorImpl {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }
 

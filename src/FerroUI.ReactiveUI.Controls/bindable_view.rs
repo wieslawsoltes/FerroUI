@@ -60,7 +60,7 @@ impl<C: IReactiveViewClass, VM: PartialEq + 'static> BindableView<C, VM> {
             if let Some(view) = weak.upgrade() {
                 view.property_changed.raise(VIEW_MODEL_PROPERTY);
             }
-        });
+        }).detach();
         *view.subscription.borrow_mut() = Some(Subscription::new(subscription));
         view
     }

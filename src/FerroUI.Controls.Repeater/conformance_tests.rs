@@ -1578,7 +1578,7 @@ fn implicit_template_is_published_before_factory_reset_and_handles_null_items() 
         if args.property() == ItemsRepeater::item_template_property().as_property() {
             observed.set(observed.get() + 1);
         }
-    });
+    }).detach();
     run(&repeater);
     let published = repeater.item_template().unwrap();
     assert_eq!(property_changes.get(), 1);

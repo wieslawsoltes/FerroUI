@@ -75,6 +75,14 @@ impl ResourceProviderImpl for ColorPaletteResourcesCollection {
             .and_then(|theme_palette_resources| theme_palette_resources.try_get_resource(key, Some(&theme)))
     }
 
+    fn resource_key_variance(this: &Self, key: &ResourceKey) -> (bool, bool) {
+        if this.inner.count() == 0 {
+            return (false, false);
+        }
+        let has = this.inner.values().iter().any(|palette| palette.resource_key_variance(key).0);
+        (has, has)
+    }
+
     fn on_add_owner(this: &Self, owner: &ResourceHostRef) {
         Self::parent_on_add_owner(this, owner);
         for palette in this.inner.values() {

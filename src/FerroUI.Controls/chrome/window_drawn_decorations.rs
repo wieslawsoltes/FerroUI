@@ -6,6 +6,7 @@ use crate::platform::PlatformAllowedWindowActions;
 use crate::primitives::TemplatedControl;
 use crate::{Border, Button, Control, Window, WindowState};
 use ferroui_base::controls::NameScopeRef;
+use ferroui_base::input::navigation::{XYFocus, XYFocusNavigationModes};
 use ferroui_base::interactivity::{RoutedEventArgs, RoutedEventHandlerToken};
 use ferroui_base::layout::LayoutHelper;
 use ferroui_base::reactive::{CompositeDisposable, Disposable, IDisposable, ObservableExt, Subscription};
@@ -646,6 +647,9 @@ impl WindowDrawnDecorations {
         };
         AutomationProperties::set_automation_id(&button, Some(automation_id));
         AutomationProperties::set_name(&button, Some(automation_name));
+        // Window caption buttons are excluded from tab order (IsTabStop=False) and should not
+        // pull gamepad/remote XYFocus away from page content (#2447).
+        XYFocus::set_navigation_modes(&button, XYFocusNavigationModes::DISABLED);
         let weak = self.to_ref().downgrade();
         let token = button.click(move |_, e| {
             if let Some(this) = weak.upgrade() {

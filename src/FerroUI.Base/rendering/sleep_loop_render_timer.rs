@@ -10,11 +10,189 @@ use std::time::{Duration, Instant};
 use super::auto_reset_event::AutoResetEvent;
 use super::{IRenderTimer, RenderTimerTick};
 
+/// Wakeable event with sub-millisecond high-resolution waitable timer support on Windows.
+///
+/// On Windows, `std::sync::Condvar::wait_timeout` is quantized to the 15.625 ms system timer
+/// tick, which drops 60 Hz timers toward 32 Hz and 120 Hz timers toward 64 Hz. Using
+/// `CreateWaitableTimerExW` with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (Windows 10 1803+)
+/// combined with a Win32 auto-reset event provides <0.5 ms wake precision without modifying
+/// the global system timer period (`timeBeginPeriod`).
+enum WakeEvent {
+    #[cfg(windows)]
+    WindowsHighRes(win_high_res::HighResWakeEvent),
+    Portable(AutoResetEvent),
+}
+
+impl WakeEvent {
+    fn new() -> Self {
+        #[cfg(windows)]
+        if let Some(high_res) = win_high_res::HighResWakeEvent::try_new() {
+            return Self::WindowsHighRes(high_res);
+        }
+        Self::Portable(AutoResetEvent::new(false))
+    }
+
+    fn set(&self) {
+        match self {
+            #[cfg(windows)]
+            Self::WindowsHighRes(ev) => ev.set(),
+            Self::Portable(ev) => ev.set(),
+        }
+    }
+
+    fn wait_one(&self) {
+        match self {
+            #[cfg(windows)]
+            Self::WindowsHighRes(ev) => ev.wait_one(),
+            Self::Portable(ev) => ev.wait_one(),
+        }
+    }
+
+    fn wait_one_timeout(&self, timeout: Duration) -> bool {
+        match self {
+            #[cfg(windows)]
+            Self::WindowsHighRes(ev) => ev.wait_one_timeout(timeout),
+            Self::Portable(ev) => ev.wait_one_timeout(timeout),
+        }
+    }
+
+    fn min_wait_threshold(&self) -> Duration {
+        match self {
+            #[cfg(windows)]
+            Self::WindowsHighRes(_) => Duration::from_micros(250),
+            Self::Portable(_) => Duration::from_millis(1),
+        }
+    }
+}
+
+#[cfg(windows)]
+mod win_high_res {
+    use std::ffi::c_void;
+    use std::ptr;
+    use std::time::Duration;
+
+    type Handle = *mut c_void;
+    const CREATE_WAITABLE_TIMER_HIGH_RESOLUTION: u32 = 0x0000_0002;
+    const TIMER_ALL_ACCESS: u32 = 0x001F_0003;
+    const INFINITE: u32 = 0xFFFF_FFFF;
+    const WAIT_OBJECT_0: u32 = 0x0000_0000;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateEventW(
+            lp_event_attributes: *mut c_void,
+            b_manual_reset: i32,
+            b_initial_state: i32,
+            lp_name: *const u16,
+        ) -> Handle;
+        fn SetEvent(h_event: Handle) -> i32;
+        fn CreateWaitableTimerExW(
+            lp_timer_attributes: *mut c_void,
+            lp_timer_name: *const u16,
+            dw_flags: u32,
+            dw_desired_access: u32,
+        ) -> Handle;
+        fn SetWaitableTimer(
+            h_timer: Handle,
+            lp_due_time: *const i64,
+            l_period: i32,
+            pfn_completion_routine: *const c_void,
+            lp_arg_to_completion_routine: *mut c_void,
+            f_resume: i32,
+        ) -> i32;
+        fn CancelWaitableTimer(h_timer: Handle) -> i32;
+        fn WaitForSingleObject(h_handle: Handle, dw_milliseconds: u32) -> u32;
+        fn WaitForMultipleObjects(
+            n_count: u32,
+            lp_handles: *const Handle,
+            b_wait_all: i32,
+            dw_milliseconds: u32,
+        ) -> u32;
+        fn CloseHandle(h_object: Handle) -> i32;
+    }
+
+    pub(super) struct HighResWakeEvent {
+        event: Handle,
+        timer: Handle,
+    }
+
+    // SAFETY: Win32 kernel event and waitable timer handles are thread-safe to signal/wait on.
+    unsafe impl Send for HighResWakeEvent {}
+    unsafe impl Sync for HighResWakeEvent {}
+
+    impl HighResWakeEvent {
+        pub(super) fn try_new() -> Option<Self> {
+            // SAFETY: null pointers request unnamed auto-reset event and high-res waitable timer.
+            unsafe {
+                let timer = CreateWaitableTimerExW(
+                    ptr::null_mut(),
+                    ptr::null(),
+                    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                    TIMER_ALL_ACCESS,
+                );
+                if timer.is_null() {
+                    return None;
+                }
+                let event = CreateEventW(ptr::null_mut(), 0, 0, ptr::null());
+                if event.is_null() {
+                    CloseHandle(timer);
+                    return None;
+                }
+                Some(Self { event, timer })
+            }
+        }
+
+        pub(super) fn set(&self) {
+            // SAFETY: `self.event` is a valid kernel handle owned for the lifetime of `self`.
+            unsafe {
+                SetEvent(self.event);
+            }
+        }
+
+        pub(super) fn wait_one(&self) {
+            // SAFETY: `self.event` is a valid auto-reset kernel event handle.
+            unsafe {
+                WaitForSingleObject(self.event, INFINITE);
+            }
+        }
+
+        pub(super) fn wait_one_timeout(&self, timeout: Duration) -> bool {
+            // Relative due time in 100-nanosecond intervals (negative = relative).
+            let ticks_100ns = (timeout.as_nanos() / 100).clamp(1, i64::MAX as u128) as i64;
+            let due_time = -ticks_100ns;
+            let handles = [self.event, self.timer];
+            // SAFETY: handles are valid for the lifetime of `self`; `due_time` lives across the call.
+            unsafe {
+                if SetWaitableTimer(self.timer, &due_time, 0, ptr::null(), ptr::null_mut(), 0) == 0 {
+                    return false;
+                }
+                let result = WaitForMultipleObjects(2, handles.as_ptr(), 0, INFINITE);
+                if result == WAIT_OBJECT_0 {
+                    CancelWaitableTimer(self.timer);
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+    }
+
+    impl Drop for HighResWakeEvent {
+        fn drop(&mut self) {
+            // SAFETY: handles are owned exclusively by `self` and closed once on drop.
+            unsafe {
+                CloseHandle(self.timer);
+                CloseHandle(self.event);
+            }
+        }
+    }
+}
+
 /// The state shared with the timer thread.
 struct Shared {
     tick: Mutex<Option<RenderTimerTick>>,
     stopped: AtomicBool,
-    wake_event: AutoResetEvent,
+    wake_event: WakeEvent,
     st: Instant,
     desired_fps: AtomicI32,
     /// Set when the timer is dropped, to let the thread exit.
@@ -36,7 +214,7 @@ impl SleepLoopRenderTimer {
             shared: Arc::new(Shared {
                 tick: Mutex::new(None),
                 stopped: AtomicBool::new(true),
-                wake_event: AutoResetEvent::new(false),
+                wake_event: WakeEvent::new(),
                 st: Instant::now(),
                 desired_fps: AtomicI32::new(0),
                 released: AtomicBool::new(false),
@@ -64,9 +242,11 @@ impl SleepLoopRenderTimer {
 impl Shared {
     fn loop_proc(&self) {
         let mut last_deadline = self.st.elapsed();
+        let mut immediate_first_tick = true;
         loop {
             if self.stopped.load(Ordering::SeqCst) {
                 self.wake_event.wait_one();
+                immediate_first_tick = true;
             }
             if self.released.load(Ordering::SeqCst) {
                 return;
@@ -74,11 +254,18 @@ impl Shared {
 
             let now = self.st.elapsed();
             let tick_interval = Duration::from_secs_f64(1.0 / f64::from(self.desired_fps.load(Ordering::SeqCst)));
-            let deadline = last_deadline + tick_interval;
-            let interrupted = deadline
-                .checked_sub(now)
-                .filter(|remaining| *remaining > Duration::from_millis(1))
-                .is_some_and(|remaining| self.wake_event.wait_one_timeout(remaining));
+            let (deadline, interrupted) = if immediate_first_tick {
+                immediate_first_tick = false;
+                (now, true)
+            } else {
+                let deadline = last_deadline + tick_interval;
+                let threshold = self.wake_event.min_wait_threshold();
+                let interrupted = deadline
+                    .checked_sub(now)
+                    .filter(|remaining| *remaining > threshold)
+                    .is_some_and(|remaining| self.wake_event.wait_one_timeout(remaining));
+                (deadline, interrupted)
+            };
             if self.released.load(Ordering::SeqCst) {
                 return;
             }
@@ -132,6 +319,12 @@ impl IRenderTimer for SleepLoopRenderTimer {
 
     fn runs_in_background(&self) -> bool {
         true
+    }
+
+    fn request_tick_out_of_turn(&self) {
+        if !self.shared.stopped.load(Ordering::SeqCst) {
+            self.shared.wake_event.set();
+        }
     }
 }
 

@@ -157,6 +157,7 @@ fn enumerate_file_system_infos(directory: &str) -> std::io::Result<Vec<FileSyste
 impl ManagedFileChooserViewModel {
     /// The constructor all the others start with.
     pub fn new(options: ManagedFileDialogOptions) -> Rc<Self> {
+        crate::register_types::register_file_chooser_types();
         let this = Rc::new(Self {
             base: FerroDialogsInternalViewModelBase::new(),
             options,

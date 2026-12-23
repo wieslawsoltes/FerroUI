@@ -1,0 +1,21 @@
+# The stable IDs of the generated items of `ferroui_media` (append-only; written by ferroui-capi-gen).
+1	struct ferroui_media::MediaError
+2	enum ferroui_media::MediaErrorKind
+3	function ferroui_media::allocate_source_id
+4	struct ferroui_media::MediaSubscription
+5	enum ferroui_media::RenderSchedule
+6	struct ferroui_media::RendererViewport
+7	trait ferroui_media::TextureRenderer
+8	struct ferroui_media::TextureRendererHost
+9	constructor ferroui_media::MediaError::new
+10	constructor ferroui_media::MediaError::cancelled
+11	constructor ferroui_media::TextureRendererHost::new
+12	method ferroui_media::TextureRendererHost::output
+13	method ferroui_media::TextureRendererHost::set_active
+14	method ferroui_media::TextureRendererHost::activate_if_needed
+15	method ferroui_media::TextureRendererHost::clear_output
+16	method ferroui_media::TextureRendererHost::viewport
+17	method ferroui_media::TextureRendererHost::has_pending_work
+18	method ferroui_media::TextureRendererHost::set_schedule
+19	method ferroui_media::TextureRendererHost::invalidate
+20	method ferroui_media::TextureRendererHost::resize

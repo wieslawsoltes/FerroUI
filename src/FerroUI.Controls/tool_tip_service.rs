@@ -328,7 +328,7 @@ impl ToolTipService {
                     this.open(&control);
                 }
             }
-        });
+        }).detach();
         *self.timer.borrow_mut() = Some(timer.clone());
         timer.start();
     }
@@ -436,7 +436,7 @@ impl ToolTipService {
                     return;
                 }
 
-                if ToolTip::get_tip(control).is_some()
+                if ToolTip::get_effective_tip(control).is_some()
                     && (control.is_effectively_enabled() || ToolTip::get_show_on_disabled(control))
                 {
                     break;

@@ -167,7 +167,7 @@ fn theme_loads_and_is_added_to_the_styles_of_an_application() {
     application.styles().add(theme.as_style());
 
     assert_eq!(1, application.styles().count());
-    assert_eq!(1, theme.count());
+    assert_eq!(0, theme.count());
     assert_eq!(DensityStyle::Normal, theme.density_style());
     // The compact styles are taken out of the resources by the constructor.
     assert!(!theme.resources().contains_key(&key("CompactStyles")));

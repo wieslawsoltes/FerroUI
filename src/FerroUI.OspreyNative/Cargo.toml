@@ -7,7 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-publish = false
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 # Links the Osprey application archive and runtime when `OSPREY_NATIVE_APP_DIR` names them
 # (`build.rs`, README.md); without it the crate builds and tests the host without an application.
 build = "build.rs"
@@ -35,3 +37,6 @@ serde_json = { workspace = true }
 
 [dev-dependencies]
 ferroui-controls = { workspace = true, features = ["testing"] }
+
+[package.metadata.release]
+group = "tools"

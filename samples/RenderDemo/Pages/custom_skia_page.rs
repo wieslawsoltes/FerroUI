@@ -105,7 +105,7 @@ impl CustomDrawOp {
                 &Gradient::new(GradientColors::new(&colors, None, TileMode::Clamp, None), Interpolation::default()),
                 None,
             );
-            let turbulence = skia_safe::perlin_noise_shader::fractal_noise((0.05, 0.05), 4, 0.0, None);
+            let turbulence = skia_safe::shaders::fractal_noise((0.05, 0.05), 4, 0.0, None);
             let blur = skia_safe::image_filters::blur(
                 (Self::animate(100, 2, 10) as f32, Self::animate(100, 5, 15) as f32),
                 None,

@@ -8,8 +8,9 @@
 //! only, are not ported (`docs/porting/ios-platform.md`).
 
 use ferroui_base::input::raw::{RawKeyEventType, RawPointerEventType};
-use ferroui_base::input::{KeyDeviceType, PhysicalKey, RawInputModifiers};
+use ferroui_base::input::{AppleScrollPhysics, KeyDeviceType, PhysicalKey, RawInputModifiers};
 use ferroui_base::{Point, Vector};
+use std::time::Duration;
 
 /// The device a touch belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -375,8 +376,23 @@ pub fn press_is_text_input(handled: bool, phase: isize, characters: Option<&str>
     !handled && phase == press_phase::BEGAN && characters.is_some_and(|characters| !characters.is_empty())
 }
 
-/// The rate the velocity of inertia scrolling falls by at every frame.
-pub const DECELERATION_RATE: f64 = 0.95;
+/// The share of the velocity of inertia scrolling kept each millisecond: the
+/// normal deceleration rate of UIKit's scroll view
+/// (`UIScrollView.DecelerationRate.normal`, #1842).
+pub const DECELERATION_RATE: f64 = AppleScrollPhysics::NORMAL;
+
+/// The frame the wheel deltas of inertia are scaled for, in milliseconds:
+/// the 60 Hz of the reference, whose velocity falls by 5 % at every frame.
+const REFERENCE_FRAME_MS: f64 = 1000.0 / 60.0;
+
+/// The longest frame inertia advances by, in milliseconds: a frame the
+/// application was busy for does not throw the content.
+const LONGEST_FRAME_MS: f64 = 100.0;
+
+/// Under this velocity, in wheel units per frame of 60 Hz (half a pixel at
+/// the 50-pixel wheel step of a scroll viewer), inertia stops.
+const REST_VELOCITY: f64 = 0.01;
+
 
 /// The wheel delta of active scrolling at a velocity (points per second).
 /// A much more sensitive scaling than the one of inertia, to match AppKit:
@@ -422,20 +438,28 @@ impl MomentumScrolling {
         self.cached_scroll_location = None;
     }
 
-    /// A frame of inertia: the location and the delta of the wheel event
-    /// to send, or nothing when the inertia is over (the state is then
-    /// stopped).
-    pub fn update(&mut self) -> Option<(Point, Vector)> {
-        self.momentum_velocity_x *= DECELERATION_RATE;
-        self.momentum_velocity_y *= DECELERATION_RATE;
+    /// A frame of inertia `elapsed` long: the location and the delta of
+    /// the wheel event to send, or nothing when the inertia is over (the
+    /// state is then stopped). The velocity falls at UIKit's deceleration
+    /// rate for the time of the frame, so the glide is the same at every
+    /// refresh rate; a frame of no or unknown length counts as one of
+    /// 60 Hz.
+    pub fn update(&mut self, elapsed: Duration) -> Option<(Point, Vector)> {
+        let mut milliseconds = elapsed.as_secs_f64() * 1000.0;
+        if milliseconds <= 0.0 {
+            milliseconds = REFERENCE_FRAME_MS;
+        }
+        let milliseconds = milliseconds.min(LONGEST_FRAME_MS);
+        let decay = DECELERATION_RATE.powf(milliseconds);
+        self.momentum_velocity_x *= decay;
+        self.momentum_velocity_y *= decay;
 
-        let current_magnitude = (self.momentum_velocity_x * self.momentum_velocity_x
-            + self.momentum_velocity_y * self.momentum_velocity_y)
-            .sqrt();
+        let current_magnitude = self.momentum_velocity_x.hypot(self.momentum_velocity_y);
 
         match self.cached_scroll_location {
-            Some(location) if current_magnitude >= 0.0001 => {
-                Some((location, Vector::new(self.momentum_velocity_x, self.momentum_velocity_y)))
+            Some(location) if current_magnitude >= REST_VELOCITY => {
+                let frames = milliseconds / REFERENCE_FRAME_MS;
+                Some((location, Vector::new(self.momentum_velocity_x * frames, self.momentum_velocity_y * frames)))
             }
             _ => {
                 self.stop();
@@ -461,9 +485,10 @@ mod uikit {
         IInputDevice, IntermediatePoints, KeyboardDevice, MouseDevice, PenDevice, TouchDevice,
     };
     use ferroui_controls::platform::ITopLevelImpl;
+    use crate::display_link_timer::DisplayLinkTimer;
     use objc2::rc::{Retained, Weak};
-    use objc2::{sel, MainThreadOnly, Message};
-    use objc2_foundation::{NSProcessInfo, NSRunLoop, NSRunLoopCommonModes, NSSet};
+    use objc2::{define_class, msg_send, sel, MainThreadMarker, MainThreadOnly, Message};
+    use objc2_foundation::{NSObject, NSObjectProtocol, NSProcessInfo, NSRunLoop, NSRunLoopCommonModes, NSSet};
     use objc2_quartz_core::CADisplayLink;
     use objc2_ui_kit::{
         UIEvent, UIEventButtonMask, UIPanGestureRecognizer, UIPress, UIPressesEvent, UITouch,
@@ -476,6 +501,48 @@ mod uikit {
         /// The identifier of the next touch, across the views of the
         /// application.
         static NEXT_TOUCH_POINT_ID: Cell<i64> = const { Cell::new(1) };
+
+        /// The display link that keeps touches at the display rate, and the views that hold it.
+        static TOUCH_DISPLAY_LINK: RefCell<TouchDisplayLink> = const {
+            RefCell::new(TouchDisplayLink { link: None, touching_views: 0 })
+        };
+    }
+
+    struct TouchDisplayLink {
+        link: Option<Retained<CADisplayLink>>,
+        touching_views: u32,
+    }
+
+    define_class!(
+        /// The target of the display link of touches, which only has to tick.
+        #[unsafe(super(NSObject))]
+        #[thread_kind = MainThreadOnly]
+        #[name = "FerroTouchDisplayLinkTarget"]
+        struct TouchDisplayLinkTarget;
+
+        impl TouchDisplayLinkTarget {
+            #[unsafe(method(onTouchFrame:))]
+            fn on_touch_frame(&self, _link: &CADisplayLink) {}
+        }
+
+        unsafe impl NSObjectProtocol for TouchDisplayLinkTarget {}
+    );
+
+    /// A display link of the main thread at the display rate, with a target that does nothing:
+    /// UIKit then delivers touches at that rate.
+    fn touch_display_link(mtm: MainThreadMarker) -> Retained<CADisplayLink> {
+        // SAFETY: `init` of NSObject on an object that was just allocated.
+        let target: Retained<TouchDisplayLinkTarget> = unsafe { msg_send![TouchDisplayLinkTarget::alloc(mtm), init] };
+        // SAFETY: the target responds to the selector (`onTouchFrame:` above takes the link, the
+        // one argument a display link passes) and is retained by the link until it is
+        // invalidated. The link is created, added and invalidated on the main thread; the mode
+        // is a constant of Foundation.
+        unsafe {
+            let link = CADisplayLink::displayLinkWithTarget_selector(&target, sel!(onTouchFrame:));
+            DisplayLinkTimer::set_preferred_frame_rate_range(&link);
+            link.addToRunLoop_forMode(&NSRunLoop::mainRunLoop(), NSRunLoopCommonModes);
+            link
+        }
     }
 
     const _: () = {
@@ -533,9 +600,14 @@ mod uikit {
         touch_device: Rc<TouchDevice>,
         mouse_device: Rc<MouseDevice>,
         pen_device: Rc<PenDevice>,
-        /// The identifiers of the touches that are down, by the address of
+        /// The touches that are down and their identifiers, by the address of
         /// the touch object, which UIKit keeps for the life of a touch.
-        known_touches: RefCell<HashMap<usize, i64>>,
+        known_touches: RefCell<HashMap<usize, (Retained<UITouch>, i64)>>,
+        /// Counts the calls of `reset_touches`, so that a loop over touches stops
+        /// once a handler removed the view.
+        reset_count: Cell<u64>,
+        /// This view holds the display link that keeps touches at the display rate.
+        holds_touch_display_link: Cell<bool>,
         momentum: Cell<MomentumScrolling>,
         momentum_display_link: RefCell<Option<Retained<CADisplayLink>>>,
     }
@@ -549,6 +621,8 @@ mod uikit {
                 mouse_device: MouseDevice::new(),
                 pen_device: PenDevice::new(true),
                 known_touches: RefCell::new(HashMap::new()),
+                reset_count: Cell::new(0),
+                holds_touch_display_link: Cell::new(false),
                 momentum: Cell::new(MomentumScrolling::default()),
                 momentum_display_link: RefCell::new(None),
             }
@@ -567,7 +641,13 @@ mod uikit {
                 return;
             };
 
+            let reset_count = self.reset_count.get();
             for t in touches.iter() {
+                // Stop once a handler removed the view: the remaining touches were cancelled.
+                if reset_count != self.reset_count.get() {
+                    break;
+                }
+
                 let Some(kind) = device_kind(t.r#type().0) else {
                     // Ignore indirect input, like the trackpad of a remote
                     // controller, which is handled with gestures.
@@ -575,19 +655,21 @@ mod uikit {
                 };
 
                 let key = Retained::as_ptr(&t) as usize;
-                let id = *self.known_touches.borrow_mut().entry(key).or_insert_with(|| {
-                    NEXT_TOUCH_POINT_ID.with(|next| {
-                        let id = next.get();
-                        next.set(id + 1);
-                        id
+                let id = self
+                    .known_touches
+                    .borrow_mut()
+                    .entry(key)
+                    .or_insert_with(|| {
+                        let id = NEXT_TOUCH_POINT_ID.with(|next| {
+                            let id = next.get();
+                            next.set(id + 1);
+                            id
+                        });
+                        (t.clone(), id)
                     })
-                });
+                    .1;
 
-                let device: Rc<dyn IInputDevice> = match kind {
-                    TouchDeviceKind::Pen => self.pen_device.clone(),
-                    TouchDeviceKind::Mouse => self.mouse_device.clone(),
-                    TouchDeviceKind::Touch => self.touch_device.clone(),
-                };
+                let device = self.device(kind);
 
                 let modifiers = convert_modifier_keys(evt.map(|evt| evt.modifierFlags().0));
                 let is_right_click = evt.is_some_and(|evt| evt.buttonMask().contains(UIEventButtonMask::Secondary));
@@ -616,30 +698,119 @@ mod uikit {
                     id,
                 );
 
-                if let Some(this_event) = evt {
-                    let this_event = this_event.retain();
-                    let touch = t.clone();
-                    let intermediate_points: IntermediatePoints = Rc::new(LazyCell::new(Box::new(move || {
-                        let coalesced = this_event.coalescedTouchesForTouch(&touch);
-                        let coalesced: Vec<Retained<UITouch>> =
-                            coalesced.map(|coalesced| coalesced.iter().collect()).unwrap_or_default();
-                        // Skip the last one, as it is the point that was
-                        // processed already.
-                        let count = coalesced.len().saturating_sub(1);
-                        Some(coalesced[..count].iter().map(|touch| to_pointer_point(touch)).collect())
-                    })));
-                    ev.set_intermediate_points(Some(intermediate_points));
+                if phase == touch_phase::MOVED {
+                    if let Some(this_event) = evt {
+                        let this_event = this_event.retain();
+                        let touch = t.clone();
+                        let intermediate_points: IntermediatePoints = Rc::new(LazyCell::new(Box::new(move || {
+                            let coalesced = this_event.coalescedTouchesForTouch(&touch);
+                            let coalesced: Vec<Retained<UITouch>> =
+                                coalesced.map(|coalesced| coalesced.iter().collect()).unwrap_or_default();
+                            // Skip the last one, as it is the point that was
+                            // processed already.
+                            let count = coalesced.len().saturating_sub(1);
+                            Some(coalesced[..count].iter().map(|touch| to_pointer_point(touch)).collect())
+                        })));
+                        ev.set_intermediate_points(Some(intermediate_points));
+                    }
+                }
+
+                // Forgotten first: the handlers may remove the view.
+                if is_final_phase(phase) {
+                    self.known_touches.borrow_mut().remove(&key);
                 }
 
                 let args: Rc<dyn IRawInputEventArgs> = Rc::new(ev);
                 if let Some(input) = self.tl.input() {
                     input(args);
                 }
+            }
 
-                if is_final_phase(phase) {
-                    self.known_touches.borrow_mut().remove(&key);
+            self.update_touch_display_link(&view);
+        }
+
+        fn device(&self, kind: TouchDeviceKind) -> Rc<dyn IInputDevice> {
+            match kind {
+                TouchDeviceKind::Pen => self.pen_device.clone(),
+                TouchDeviceKind::Mouse => self.mouse_device.clone(),
+                TouchDeviceKind::Touch => self.touch_device.clone(),
+            }
+        }
+
+        /// Cancels the touches in progress, for when the view leaves its window or is disposed:
+        /// UIKit does not report the end of those touches then.
+        pub(crate) fn reset_touches(&self) {
+            self.reset_count.set(self.reset_count.get() + 1);
+            // Taken out, as the handlers may remove the view again.
+            let touches: Vec<_> = self.known_touches.borrow_mut().drain().map(|(_, touch)| touch).collect();
+            let view = self.view.load();
+            if let Some(view) = &view {
+                for (touch, id) in touches {
+                    let kind = device_kind(touch.r#type().0).unwrap_or(TouchDeviceKind::Touch);
+                    let event_type = match kind {
+                        TouchDeviceKind::Touch => RawPointerEventType::TouchCancel,
+                        _ => RawPointerEventType::LeaveWindow,
+                    };
+                    let mut point = RawPointerPoint::new();
+                    point.position = to_point(touch.locationInView(Some(view)));
+                    let ev = RawTouchEventArgs::with_point(
+                        self.device(kind),
+                        0,
+                        view.input_root(),
+                        event_type,
+                        point,
+                        RawInputModifiers::NONE,
+                        id,
+                    );
+                    self.invoke_input(Rc::new(ev));
                 }
             }
+            self.release_touch_display_link();
+        }
+
+        /// UIKit delivers touches at the display link rate of the main thread, which stays at
+        /// 60 Hz on ProMotion displays unless a display link of the main thread asks for more.
+        /// One link for the process is kept while any view that can go faster has touches down.
+        fn update_touch_display_link(&self, view: &FerroView) {
+            let holds = !self.known_touches.borrow().is_empty()
+                && (self.holds_touch_display_link.get() || {
+                    let screen = view.window().and_then(|window| window.windowScene()).map(|scene| scene.screen());
+                    DisplayLinkTimer::can_exceed_60_hz(view.mtm(), screen.as_deref())
+                });
+            self.set_holds_touch_display_link(holds, Some(view.mtm()));
+        }
+
+        fn release_touch_display_link(&self) {
+            match self.view.load() {
+                Some(view) => self.update_touch_display_link(&view),
+                None => self.set_holds_touch_display_link(false, None),
+            }
+        }
+
+        /// Takes or gives back this view's share of the display link of touches; a link is
+        /// only created with a marker of the main thread.
+        fn set_holds_touch_display_link(&self, holds: bool, mtm: Option<MainThreadMarker>) {
+            if holds == self.holds_touch_display_link.get() {
+                return;
+            }
+            self.holds_touch_display_link.set(holds);
+            TOUCH_DISPLAY_LINK.with(|shared| {
+                let mut shared = shared.borrow_mut();
+                if holds {
+                    shared.touching_views += 1;
+                    if shared.link.is_none() {
+                        shared.link = mtm.map(touch_display_link);
+                    }
+                } else {
+                    shared.touching_views -= 1;
+                    if shared.touching_views == 0 {
+                        if let Some(link) = shared.link.take() {
+                            // Invalidating removes the link from all run loops.
+                            link.invalidate();
+                        }
+                    }
+                }
+            });
         }
 
         /// Handles the presses of a `pressesBegan:withEvent:` and of the
@@ -703,6 +874,35 @@ mod uikit {
             }
 
             handled
+        }
+
+        /// Sends a press of `key` with `modifiers`, down then up, to the
+        /// top-level: the keys of a key command, which UIKit took from the
+        /// presses (#1859). The framework handles them as the press: the
+        /// focused element first, then the key bindings of its scope.
+        pub(crate) fn send_key_press(&self, key: ferroui_base::input::Key, modifiers: ferroui_base::input::KeyModifiers) {
+            let Some(view) = self.view.load() else {
+                return;
+            };
+            let Some(keyboard_device) = KeyboardDevice::instance() else {
+                return;
+            };
+            let keyboard_device: Rc<dyn IInputDevice> = keyboard_device;
+            let timestamp = tick_count();
+            let modifiers = RawInputModifiers::from_bits_truncate(modifiers.bits());
+            for type_ in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
+                self.invoke_input(Rc::new(RawKeyEventArgs::new(
+                    keyboard_device.clone(),
+                    timestamp,
+                    view.input_root(),
+                    type_,
+                    key,
+                    modifiers,
+                    PhysicalKey::None,
+                    None,
+                    KeyDeviceType::Keyboard,
+                )));
+            }
         }
 
         /// Handles the pan gesture that only takes scroll events.
@@ -772,6 +972,7 @@ mod uikit {
             // invalidated there; the mode is a constant of Foundation.
             let link = unsafe {
                 let link = CADisplayLink::displayLinkWithTarget_selector(view, sel!(ferroUpdateInertiaScrolling:));
+                DisplayLinkTimer::set_preferred_frame_rate_range(&link);
                 link.addToRunLoop_forMode(&NSRunLoop::mainRunLoop(), NSRunLoopCommonModes);
                 link
             };
@@ -796,10 +997,11 @@ mod uikit {
             self.momentum.set(momentum);
         }
 
-        /// A frame of inertia scrolling, from the display link.
-        pub(crate) fn update_inertia_scrolling(&self) {
+        /// A frame of inertia scrolling `elapsed` long, from the display
+        /// link.
+        pub(crate) fn update_inertia_scrolling(&self, elapsed: Duration) {
             let mut momentum = self.momentum.get();
-            let event = momentum.update();
+            let event = momentum.update(elapsed);
             self.momentum.set(momentum);
 
             match (event, self.view.load()) {
@@ -1008,30 +1210,74 @@ mod tests {
 
     #[test]
     fn inertia_decelerates_until_it_stops() {
+        let frame = Duration::from_secs_f64(1.0 / 60.0);
         let mut momentum = MomentumScrolling::default();
         // No inertia without a location.
         momentum.start_inertia(Point::new(800.0, 0.0));
-        assert_eq!(None, momentum.update());
+        assert_eq!(None, momentum.update(frame));
 
         momentum.begin(Point::new(10.0, 20.0));
         assert_eq!(Some(Point::new(10.0, 20.0)), momentum.cached_scroll_location());
         momentum.start_inertia(Point::new(800.0, -1600.0));
-        let (location, delta) = momentum.update().unwrap();
+        // A frame of 60 Hz keeps 0.998 to the power of its milliseconds, and its delta is scaled
+        // by its length in frames of 60 Hz. The frame is a `Duration` of whole nanoseconds
+        // (16.666666 ms), so both come from its length, not from 1000 / 60.
+        let milliseconds = frame.as_secs_f64() * 1000.0;
+        let kept = 0.998_f64.powf(milliseconds);
+        let frames = milliseconds / (1000.0 / 60.0);
+        let (location, delta) = momentum.update(frame).unwrap();
         assert_eq!(Point::new(10.0, 20.0), location);
-        assert_eq!(Vector::new(0.95, -1.9), delta);
-        let (location, delta) = momentum.update().unwrap();
+        assert!((delta.x - kept * frames).abs() < 1e-9 && (delta.y + 2.0 * kept * frames).abs() < 1e-9, "{delta:?}");
+        let (location, delta) = momentum.update(frame).unwrap();
         assert_eq!(Point::new(10.0, 20.0), location);
-        assert!((delta.x - 0.9025).abs() < 1e-12 && (delta.y + 1.805).abs() < 1e-12);
+        let kept_twice = kept * kept * frames;
+        assert!((delta.x - kept_twice).abs() < 1e-9 && (delta.y + 2.0 * kept_twice).abs() < 1e-9, "{delta:?}");
 
-        // The velocity falls below the threshold after a number of
-        // frames, and the state is then as it was at the start.
+        // The velocity falls below the threshold after about two and a
+        // half seconds, and the state is then as it was at the start.
         let mut frames = 2;
-        while momentum.update().is_some() {
+        while momentum.update(frame).is_some() {
             frames += 1;
             assert!(frames < 1000);
         }
-        assert!((150..250).contains(&frames), "{frames}");
+        assert!((120..200).contains(&frames), "{frames}");
         assert_eq!(MomentumScrolling::default(), momentum);
+    }
+
+    #[test]
+    fn inertia_glides_as_far_at_every_refresh_rate() {
+        let glide = |hertz: f64| {
+            let mut momentum = MomentumScrolling::default();
+            momentum.begin(Point::new(0.0, 0.0));
+            momentum.start_inertia(Point::new(0.0, 1600.0));
+            let mut distance = 0.0;
+            while let Some((_, delta)) = momentum.update(Duration::from_secs_f64(1.0 / hertz)) {
+                distance += delta.y;
+            }
+            distance
+        };
+        let (at_60, at_120) = (glide(60.0), glide(120.0));
+        assert!((at_60 - at_120).abs() / at_60 < 0.02, "{at_60} {at_120}");
+    }
+
+    #[test]
+    fn a_frame_of_no_length_counts_as_one_of_60_hertz_and_a_long_one_is_cut() {
+        let start = || {
+            let mut momentum = MomentumScrolling::default();
+            momentum.begin(Point::new(0.0, 0.0));
+            momentum.start_inertia(Point::new(800.0, 0.0));
+            momentum
+        };
+        let at_60 = start().update(Duration::from_secs_f64(1.0 / 60.0)).unwrap().1;
+        let of_no_length = start().update(Duration::ZERO).unwrap().1;
+        // The `Duration` of 1/60 s is rounded to whole nanoseconds, the frame of no length is
+        // exactly 1000 / 60 ms.
+        assert!(
+            (at_60.x - of_no_length.x).abs() < 1e-6 && (at_60.y - of_no_length.y).abs() < 1e-6,
+            "{at_60:?} {of_no_length:?}"
+        );
+        let cut = start().update(Duration::from_millis(100)).unwrap().1;
+        assert_eq!(cut, start().update(Duration::from_secs(5)).unwrap().1);
     }
 
     #[test]
@@ -1042,6 +1288,6 @@ mod tests {
         momentum.begin(Point::new(5.0, 6.0));
         assert_eq!(Some(Point::new(5.0, 6.0)), momentum.cached_scroll_location());
         // The velocity of the last scroll is gone.
-        assert_eq!(None, momentum.update());
+        assert_eq!(None, momentum.update(Duration::from_secs_f64(1.0 / 60.0)));
     }
 }

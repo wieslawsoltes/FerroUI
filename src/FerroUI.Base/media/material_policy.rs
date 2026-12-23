@@ -5,7 +5,8 @@
 use crate::platform::IPlatformSettings;
 use crate::reactive::{Disposable, IDisposable, Subscription};
 use crate::rendering::composition::{
-    CompositionStretch, CompositionSurfaceBrush, Compositor, ICompositionSurface, LoadedImageSurface,
+    CompositionBrush, CompositionStretch, CompositionSurfaceBrush, Compositor, ICompositionSurface,
+    LoadedImageSurface,
 };
 use crate::{FerroLocator, LocatorExtensions};
 use std::cell::RefCell;
@@ -51,7 +52,9 @@ struct PolicyState {
     listeners: Vec<(u64, PolicyHandler)>,
     next_token: u64,
     settings_subscriptions: Vec<Rc<dyn IDisposable>>,
-    noise: Vec<(Weak<Compositor>, CompositionSurfaceBrush)>,
+    // Weak to both compositor and brush so the thread-local cache never keeps a closed compositor
+    // or its noise LoadedImageSurface alive after all materials drop.
+    noise: Vec<(Weak<Compositor>, Weak<CompositionBrush>)>,
     window_active: bool,
     activation_listeners: Vec<(u64, Rc<dyn Fn(bool)>)>,
 }
@@ -277,12 +280,12 @@ impl MaterialPolicy {
     pub fn noise_brush(compositor: &Rc<Compositor>) -> CompositionSurfaceBrush {
         let existing = POLICY.with(|state| {
             let mut state = state.borrow_mut();
-            state.noise.retain(|(owner, _)| owner.strong_count() > 0);
+            state.noise.retain(|(owner, brush)| owner.strong_count() > 0 && brush.strong_count() > 0);
             state
                 .noise
                 .iter()
                 .find(|(owner, _)| owner.upgrade().is_some_and(|owner| Rc::ptr_eq(&owner, compositor)))
-                .map(|(_, brush)| brush.clone())
+                .and_then(|(_, brush)| brush.upgrade().map(CompositionSurfaceBrush::from_brush_rc))
         });
         if let Some(existing) = existing {
             return existing;
@@ -292,7 +295,12 @@ impl MaterialPolicy {
         brush.set_stretch(CompositionStretch::None);
         brush.set_horizontal_alignment_ratio(0.0);
         brush.set_vertical_alignment_ratio(0.0);
-        POLICY.with(|state| state.borrow_mut().noise.push((Rc::downgrade(compositor), brush.clone())));
+        POLICY.with(|state| {
+            state
+                .borrow_mut()
+                .noise
+                .push((Rc::downgrade(compositor), Rc::downgrade(&*brush)));
+        });
         brush
     }
 }

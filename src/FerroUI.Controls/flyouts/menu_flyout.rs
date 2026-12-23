@@ -1,18 +1,18 @@
 use super::{
     Flyout, FlyoutBaseImpl, MenuFlyoutPresenter, PopupFlyoutBase, PopupFlyoutBaseImpl, PopupFlyoutBaseImplExt,
 };
-use crate::item_collection::ItemCollection;
-use crate::items_source::{IItemsList, ItemsChangedHandler, ItemsSource};
+use crate::item_collection::{ItemCollection, ItemCollectionList};
+use crate::items_source::ItemsSource;
 use crate::templates::IDataTemplate;
-use crate::{Control, ItemsControl, ItemsSourceView};
+use crate::platform_menu::MenuAnchor;
+use crate::{Control, ItemsControl};
 use ferroui_base::controls::Classes;
 use ferroui_base::styling::ControlTheme;
 use ferroui_base::utilities::CancelEventArgs;
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, FerroObjectImpl,
-    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Ref, StyledElement, StyledProperty,
+    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl,
+    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Rect, Ref, StyledElement, StyledProperty,
 };
-use std::any::Any;
 use std::cell::OnceCell;
 use std::rc::Rc;
 
@@ -74,41 +74,44 @@ impl PopupFlyoutBaseImpl for MenuFlyout {
             }
         }
 
+        // The menu of the platform raised `Opening` for this showing before it handed it back
+        // (#1857); the drawn menu does not raise it again.
+        if crate::platform_menu::PlatformMenu::take_opening_raised(this) {
+            return;
+        }
         Self::parent_on_opening(this, args);
     }
-}
 
-/// The items of a menu flyout as an untyped, notifying list: what the items
-/// collection is to an items control that uses it as its items source.
-struct ItemCollectionList(Rc<ItemsSourceView>);
-
-impl IItemsList for ItemCollectionList {
-    fn count(&self) -> usize {
-        self.0.count()
+    fn show_at_core(this: &Self, placement_target: &Control, show_at_pointer: bool) -> bool {
+        let anchor = if show_at_pointer { MenuAnchor::Pointer } else { MenuAnchor::Target };
+        match crate::platform_menu::PlatformMenu::try_show_flyout(this, placement_target, anchor) {
+            Some(shown) => shown,
+            None => {
+                let shown = Self::parent_show_at_core(this, placement_target, show_at_pointer);
+                crate::platform_menu::PlatformMenu::take_opening_raised(this);
+                shown
+            }
+        }
     }
 
-    fn get_at(&self, index: usize) -> Option<BoxedValue> {
-        self.0.get_at(index)
+    fn show_at_rect_core(this: &Self, placement_target: &Control, placement_rect: Rect) -> bool {
+        match crate::platform_menu::PlatformMenu::try_show_flyout(this, placement_target, MenuAnchor::Rect(placement_rect)) {
+            Some(shown) => shown,
+            None => {
+                let shown = Self::parent_show_at_rect_core(this, placement_target, placement_rect);
+                crate::platform_menu::PlatformMenu::take_opening_raised(this);
+                shown
+            }
+        }
     }
 
-    fn index_of(&self, item: &Option<BoxedValue>) -> i32 {
-        self.0.index_of(item)
-    }
-
-    fn is_notifying(&self) -> bool {
-        true
-    }
-
-    fn add_collection_changed(&self, handler: Rc<ItemsChangedHandler>) -> Option<u64> {
-        Some(self.0.add_collection_changed(handler))
-    }
-
-    fn remove_collection_changed(&self, token: u64) {
-        self.0.remove_collection_changed(token);
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
+    fn hide_core(this: &Self, can_cancel: bool) -> bool {
+        let hidden = Self::parent_hide_core(this, can_cancel);
+        if !this.is_session_open() {
+            // A menu of the platform showing the flyout closes with it.
+            crate::platform_menu::PlatformMenu::close_for(this);
+        }
+        hidden
     }
 }
 
@@ -137,6 +140,14 @@ ferro_properties! {
 }
 
 impl MenuFlyout {
+    fn static_constructor() {
+        // The context request a menu flyout is shown for, for a menu of the platform (#1857).
+        PopupFlyoutBase::set_context_request_handlers(
+            crate::platform_menu::ContextRequestScope::begin,
+            crate::platform_menu::ContextRequestScope::end,
+        );
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
         let items = ItemCollection::new();

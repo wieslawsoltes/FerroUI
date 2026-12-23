@@ -26,6 +26,7 @@ extern "C" {
     fn ferroui_portable_player_error(p: *mut c_void, out: *mut c_char, len: usize);
     fn ferroui_portable_player_play(p: *mut c_void);
     fn ferroui_portable_player_pause(p: *mut c_void);
+    fn ferroui_portable_player_set_rate(p: *mut c_void, rate: f64);
     fn ferroui_portable_player_audio(p: *mut c_void, volume: f64, muted: i32);
     fn ferroui_portable_player_seek(p: *mut c_void, seconds: f64) -> *mut c_void;
     fn ferroui_portable_seek_state(p: *mut c_void, position: *mut f64) -> i32;
@@ -84,6 +85,11 @@ impl Player {
     pub fn pause(&self) {
         unsafe {
             ferroui_portable_player_pause(self.handle.as_ptr());
+        }
+    }
+    pub fn set_rate(&self, rate: f64) {
+        unsafe {
+            ferroui_portable_player_set_rate(self.handle.as_ptr(), rate);
         }
     }
     pub fn audio(&self, volume: f64, muted: bool) {

@@ -3,10 +3,13 @@ use super::{
     IDirtyRectCollector, IDirtyRectTracker, IServerObject, MultiDirtyRectTracker, RegionDirtyRectTracker,
     ServerCompositionVisual, ServerCompositor, ServerObject, SingleDirtyRectTracker,
 };
+use super::server_composition_visual::KeptSurfacePool;
 use crate::media::Colors;
 use crate::platform::surfaces::IPlatformRenderSurface;
 use crate::platform::{
-    IDrawingContextImpl, IDrawingContextLayerImpl, IRenderTarget, LtrbRect, RenderTargetError, RenderTargetSceneInfo,
+    IDrawingContextImpl, IDrawingContextLayerImpl, IPartialPresentationFeature, IRenderTarget, LtrbRect,
+    RenderTargetError, RenderTargetSceneInfo,
+    SurfaceOrientation,
 };
 use crate::rendering::composition::generated::{
     CompositionTargetChangedFields, ServerCompositionTargetHooks, ServerCompositionTargetProps,
@@ -14,10 +17,11 @@ use crate::rendering::composition::generated::{
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::{CompositionTransparencyLevel, ICompositionTargetDebugEvents};
 use crate::rendering::{LayoutPassTiming, RendererDebugOverlays};
+use super::dirty_rects::PartialPresentationDirtyRectHistory;
 use crate::{Matrix, PixelRect, PixelSize, Size};
+use rustc_hash::FxHashMap;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -44,8 +48,14 @@ pub struct ServerCompositionTarget {
     update_requested: Cell<bool>,
     redraw_requested: Cell<bool>,
     full_redraw_requested: Cell<bool>,
+    /// The transform from the scene to the framebuffer of the target: the rotation of its
+    /// properties (`required_rotation_for_orientation`), identity mostly.
+    output_transform: Cell<Matrix>,
+    /// The dirty rectangles of the frames before this one, while the target presents
+    /// partially (upstream 070c3be990); `None` makes the next such frame start a history.
+    partial_presentation_history: RefCell<Option<PartialPresentationDirtyRectHistory>>,
     disposed: Cell<bool>,
-    attached_visuals: RefCell<HashMap<*const ServerCompositionVisual, Rc<ServerCompositionVisual>>>,
+    attached_visuals: RefCell<FxHashMap<*const ServerCompositionVisual, Rc<ServerCompositionVisual>>>,
     dirty_rects: Rc<dyn IDirtyRectTracker>,
     /// Whether a frame is drawn one dirty rectangle at a time, each under a
     /// clip that is its rectangle, and not under one clip of them all: what
@@ -103,6 +113,8 @@ pub struct ServerCompositionTarget {
     /// visual that painted each and its area in device pixels. A dirty
     /// rectangle that touches one makes all of it dirty.
     backdrop_regions: RefCell<Vec<(Weak<ServerCompositionVisual>, LtrbRect)>>,
+    /// Automatic kept GPU surfaces for settled visual subtrees (#821).
+    kept_surfaces: KeptSurfacePool,
 }
 
 /// The side, in logical units, of the offscreen scene the effects are
@@ -155,14 +167,14 @@ impl ServerCompositionTarget {
         // applies the batch. The render interface is lent for the call.
         compositor.render_interface().with_platform_render_interface(|platform_render| {
             if platform_render.supports_regions() && compositor.options().region_dirty_rect_clipping() {
-                let max_rects = compositor.options().max_dirty_rects.unwrap_or(8);
+                let max_rects = compositor.options().max_dirty_rects.unwrap_or(24);
                 dirty_rects = Some(if max_rects <= 0 {
                     Rc::new(RegionDirtyRectTracker::new(platform_render))
                 } else {
                     Rc::new(MultiDirtyRectTracker::new(
                         platform_render,
                         max_rects,
-                        // WPF uses 50K, but that merges stuff rather aggressively
+                        // WPF uses 50K, we want to be more conservative.
                         compositor.options().dirty_rect_merge_eagerness.unwrap_or(1000.0),
                     ))
                 });
@@ -185,8 +197,10 @@ impl ServerCompositionTarget {
                 update_requested: Cell::new(false),
                 redraw_requested: Cell::new(false),
                 full_redraw_requested: Cell::new(false),
+                output_transform: Cell::new(Matrix::IDENTITY),
+                partial_presentation_history: RefCell::new(None),
                 disposed: Cell::new(false),
-                attached_visuals: RefCell::new(HashMap::new()),
+                attached_visuals: RefCell::new(FxHashMap::default()),
                 dirty_rects,
                 draws_rects_apart: Cell::new(false),
                 separate_rects: RefCell::new(Vec::new()),
@@ -212,6 +226,7 @@ impl ServerCompositionTarget {
                 only_presented_held_frame: Cell::new(false),
                 layer_unpresented: Cell::new(false),
                 backdrop_regions: RefCell::new(Vec::new()),
+                kept_surfaces: KeptSurfacePool::new(),
             }
         })
     }
@@ -438,6 +453,7 @@ impl ServerCompositionTarget {
     /// are final, with the backdrops they touch, and the frame is counted.
     fn begin_scene(&self, render_bounds: LtrbRect, pixel_size: PixelSize) {
         use crate::diagnostics::perf_counters::{add, PerfCounter};
+        self.kept_surfaces.begin_frame();
         super::take_backdrop_regions();
         self.dirty_rects.finalize_frame(render_bounds);
         self.expand_dirty_rects_over_backdrops(render_bounds);
@@ -449,6 +465,7 @@ impl ServerCompositionTarget {
 
     /// The end of a frame: nothing is dirty any more.
     fn end_frame(&self, render_bounds: LtrbRect) {
+        self.kept_surfaces.end_frame();
         self.rendered_visuals.set(0);
         self.visited_visuals.set(0);
         self.redraw_requested.set(false);
@@ -497,6 +514,8 @@ impl ServerCompositionTarget {
                 render_target.dispose();
             }
             self.redraw_requested.set(true);
+            self.full_redraw_requested.set(true);
+            *self.partial_presentation_history.borrow_mut() = None;
         }
 
         if self.render_target.borrow().is_none() {
@@ -541,14 +560,31 @@ impl ServerCompositionTarget {
         // is given the dirty rectangles one at a time (section 9.56 of
         // desktop-performance.md).
         self.draws_rects_apart.set(render_target.clips_regions_per_draw());
-        // Export targets need the original draw commands. A non-retained
-        // target can explicitly prefer direct full-frame drawing; the context
-        // properties below then invalidate the complete viewport each redraw.
-        let need_layer = self.overlays.require_layer()
-            || !(properties.is_suitable_for_direct_rendering
-                && (properties.retains_previous_frame_contents || render_target.prefers_full_frame_rendering()));
-
         let pixel_size = self.pixel_size();
+        // A target in another orientation than the scene (upstream 9b3e9c881b): the scene is
+        // drawn into the layer, and the layer and the overlays are drawn rotated. Exact quarter
+        // turns keep the pixel edges aligned. A change of the rotation redraws everything.
+        let output_transform = output_transform(render_target.required_rotation_for_orientation(), pixel_size);
+        if self.output_transform.replace(output_transform) != output_transform {
+            *self.partial_presentation_history.borrow_mut() = None;
+            self.full_redraw_requested.set(true);
+        }
+        // A target that presents partially repaints, in the buffer a frame draws into, what
+        // changed since that buffer was drawn (upstream 070c3be990); not with debug overlays.
+        let use_partial_presentation =
+            render_target.supports_partial_presentation() && self.debug_overlays() == RendererDebugOverlays::NONE;
+        // Export targets need the original draw commands. A non-retained target can explicitly
+        // prefer direct full-frame drawing; the context properties below then invalidate the
+        // complete viewport each redraw.
+        let need_layer = !output_transform.is_identity()
+            || self.overlays.require_layer() // Check if we don't need overlays
+            // Check if render target can be rendered to directly and preserves the previous frame,
+            // presents partially, or explicitly prefers direct full-frame drawing
+            || !(properties.is_suitable_for_direct_rendering
+                && (properties.retains_previous_frame_contents
+                    || use_partial_presentation
+                    || render_target.prefers_full_frame_rendering()));
+
         let scene_info = RenderTargetSceneInfo {
             size: pixel_size,
             scaling: self.scaling(),
@@ -564,18 +600,24 @@ impl ServerCompositionTarget {
         // (section 9.51 of desktop-performance.md): the wait for the surface
         // of the target comes after the drawing, not before it.
         let mut drawn_ahead = false;
-        let layer_ahead = need_layer.then(|| self.layer_to_draw_ahead(&compositor, &render_target, &scene_info)).flatten();
+        let mut full_redraw_consumed_ahead = false;
+        // Not while presenting partially: the history captures the frame with the feature of
+        // the drawing context, before anything of the frame is drawn.
+        let layer_ahead = (need_layer && !use_partial_presentation)
+            .then(|| self.layer_to_draw_ahead(&compositor, &render_target, &scene_info))
+            .flatten();
         if let Some(layer) = layer_ahead {
             let held_before = self.has_pending_frame();
             if self.full_redraw_requested.replace(false) {
+                full_redraw_consumed_ahead = true;
                 self.dirty_rects.initialize(render_bounds);
                 self.dirty_rects.add_rect(render_bounds);
             }
             if !self.dirty_rects.is_empty() {
                 self.begin_scene(render_bounds, pixel_size);
-                let mut context = layer.create_drawing_context();
-                self.render_root_to_context_with_clip(&compositor, &mut *context, &root);
-                context.dispose();
+                let dirty = self.dirty_rects.combined_rect().intersect_or_empty(render_bounds);
+                let rows = (dirty.top.floor() as i32 - 1, dirty.bottom.ceil() as i32 + 1);
+                self.render_root_to_layer(&compositor, &*layer, &root, Some(rows));
                 self.record_backdrop_regions();
                 self.layer_unpresented.set(true);
                 drawn_ahead = true;
@@ -595,7 +637,13 @@ impl ServerCompositionTarget {
             Ok(created) => created,
             Err(error) => {
                 // A frame drawn ahead stays in the layer, and is presented
-                // by the next tick that has the target.
+                // by the next tick that has the target. If a full redraw was
+                // consumed before target creation failed without drawing ahead
+                // (or the target is corrupted), restore the request so the
+                // next ready tick repaints the full surface (#2325).
+                if full_redraw_consumed_ahead && (!drawn_ahead || matches!(error, RenderTargetError::Corrupted(_))) {
+                    self.full_redraw_requested.set(true);
+                }
                 if drawn_ahead {
                     self.end_frame(render_bounds);
                 }
@@ -606,8 +654,20 @@ impl ServerCompositionTarget {
             }
         };
 
+        // Whether the platform refused the dirty rectangles of a partial frame: the frame is not
+        // presented, and the next one starts again from a whole repaint.
+        let mut refused = false;
+        // The feature of the drawing context, taken only when the frame presents partially: a
+        // context whose feature is not taken presents the whole buffer.
+        let partial_presentation = use_partial_presentation
+            .then(|| render_target_context.get_feature(TypeId::of::<dyn IPartialPresentationFeature>()))
+            .flatten()
+            .and_then(|feature| feature.downcast_ref::<Rc<dyn IPartialPresentationFeature>>().cloned());
+
         {
-            let mut full_redraw = false;
+            // A target that announced partial presentation and has no feature is drawn whole
+            // (upstream throws).
+            let mut full_redraw = use_partial_presentation && partial_presentation.is_none();
 
             let layer_is_stale = {
                 let layer = self.layer.borrow();
@@ -620,16 +680,20 @@ impl ServerCompositionTarget {
                 *self.layer.borrow_mut() = Some(render_target_context.create_layer(pixel_size));
                 self.layer_size.set(pixel_size);
                 self.layer_unpresented.set(false);
+                drawn_ahead = false;
                 full_redraw = true;
             } else if !need_layer {
                 if let Some(layer) = self.layer.borrow_mut().take() {
                     layer.dispose();
                 }
                 self.layer_unpresented.set(false);
+                drawn_ahead = false;
             }
 
             if self.full_redraw_requested.get()
-                || (!need_layer && (render_target.prefers_full_frame_rendering() || !properties.previous_frame_is_retained))
+                || (!need_layer
+                    && (render_target.prefers_full_frame_rendering()
+                        || (partial_presentation.is_none() && !properties.previous_frame_is_retained)))
             {
                 self.full_redraw_requested.set(false);
                 full_redraw = true;
@@ -642,41 +706,92 @@ impl ServerCompositionTarget {
 
             let layer = self.layer.borrow().clone();
             // Whether the tick draws the tree now. A tick that does not
-            // still presents the frame it drew ahead, or the frame its layer
-            // holds back.
+            // still presents the frame it drew ahead, the frame its layer
+            // holds back, or a retained layer into a fresh non-retained
+            // swapchain drawable (such as a synchronous repaint).
             let draws = !drawn_ahead && !self.dirty_rects.is_empty();
-            if draws || self.has_pending_frame() {
+            let needs_blit = layer.is_some() && !properties.previous_frame_is_retained;
+            if draws || self.has_pending_frame() || needs_blit {
                 if draws {
                     self.begin_scene(render_bounds, pixel_size);
                 }
+                let mut history_slot = self.partial_presentation_history.borrow_mut();
+                let history = partial_presentation.as_ref().map(|feature| {
+                    let history = history_slot.get_or_insert_with(PartialPresentationDirtyRectHistory::new);
+                    history.before_draw(feature.clone(), &*self.dirty_rects);
+                    history
+                });
                 match layer {
                     Some(layer) => {
                         if draws {
-                            let mut context = layer.create_drawing_context();
-                            self.render_root_to_context_with_clip(&compositor, &mut *context, &root);
-                            context.dispose();
-                        } else if !drawn_ahead {
+                            // The rows the frame can change: those of the dirty area, a row more on each side for
+                            // the antialiased edges at its border.
+                            let dirty = self.dirty_rects.combined_rect().intersect_or_empty(render_bounds);
+                            let rows = (dirty.top.floor() as i32 - 1, dirty.bottom.ceil() as i32 + 1);
+                            self.render_root_to_layer(&compositor, &*layer, &root, Some(rows));
+                        } else if !drawn_ahead && self.has_pending_frame() {
                             layer.complete_pending_frame();
                             self.only_presented_held_frame.set(true);
                         }
                         self.layer_unpresented.set(false);
 
-                        render_target_context.clear(Colors::TRANSPARENT);
-                        render_target_context.set_transform(Matrix::IDENTITY);
-                        if layer.can_blit() {
-                            layer.blit(&mut *render_target_context);
-                        } else {
-                            let rect = PixelRect::from_size(pixel_size).to_rect(1.0);
-                            render_target_context.draw_bitmap(&*layer, 1.0, rect, rect);
+                        let rect = PixelRect::from_size(pixel_size).to_rect(1.0);
+                        match history {
+                            // The layer is copied into the rectangles the buffer needs: the
+                            // history replays the frames this buffer missed and declares them
+                            // before the first draw to the buffer. A rectangle copy works on a
+                            // framebuffer without a stencil, and a blit could ignore the clip.
+                            Some(history) => {
+                                refused =
+                                    !history.before_target_draw(&*self.dirty_rects, render_bounds, output_transform);
+                                for dirty_rect in history.buffer_dirty_rects().iter().filter(|_| !refused) {
+                                    render_target_context.set_transform(Matrix::IDENTITY);
+                                    render_target_context.push_clip(dirty_rect.to_rect(1.0));
+                                    render_target_context.clear(Colors::TRANSPARENT);
+                                    render_target_context.set_transform(output_transform);
+                                    render_target_context.draw_bitmap(&*layer, 1.0, rect, rect);
+                                    render_target_context.pop_clip();
+                                }
+                            }
+                            None => {
+                                render_target_context.set_transform(output_transform);
+                                // A blit copies pixels as they are: a rotated target draws the
+                                // layer. A layer that covers the target replaces its pixels,
+                                // which are those of a clear to transparent and the layer over
+                                // it: no clear, and no read of the target.
+                                let blits = layer.can_blit() && output_transform.is_identity();
+                                if !(blits && layer.blit_replacing(&mut *render_target_context)) {
+                                    render_target_context.clear(Colors::TRANSPARENT);
+                                    if blits {
+                                        layer.blit(&mut *render_target_context);
+                                    } else {
+                                        render_target_context.draw_bitmap(&*layer, 1.0, rect, rect);
+                                    }
+                                }
+                            }
                         }
-                        self.overlays.draw(self, &mut *render_target_context, true);
+                        if !refused {
+                            self.overlays.draw_with_transform(
+                                self,
+                                &mut *render_target_context,
+                                true,
+                                output_transform,
+                            );
+                        }
                     }
                     // Without a layer no frame is held back: the tick draws.
                     None => {
-                        self.render_root_to_context_with_clip(&compositor, &mut *render_target_context, &root);
-                        self.overlays.draw(self, &mut *render_target_context, false);
+                        // The tracker is extended with what the buffer missed before the draw.
+                        if let Some(history) = history {
+                            refused = !history.before_target_draw(&*self.dirty_rects, render_bounds, output_transform);
+                        }
+                        if !refused {
+                            self.render_root_to_context_with_clip(&compositor, &mut *render_target_context, &root);
+                            self.overlays.draw(self, &mut *render_target_context, false);
+                        }
                     }
                 }
+                drop(history_slot);
                 if draws {
                     self.record_backdrop_regions();
                 }
@@ -684,7 +799,21 @@ impl ServerCompositionTarget {
 
             self.end_frame(render_bounds);
         }
+        // The frame is complete, which the feature needs before the context is disposed, or the
+        // disposal cancels the presentation.
+        if let Some(feature) = partial_presentation.as_ref().filter(|_| !refused) {
+            feature.succeeded();
+        }
         render_target_context.dispose();
+        if refused {
+            *self.partial_presentation_history.borrow_mut() = None;
+            self.full_redraw_requested.set(true);
+            self.redraw_requested.set(true);
+        } else if partial_presentation.is_some() {
+            if let Some(history) = self.partial_presentation_history.borrow_mut().as_mut() {
+                history.after_successful_draw();
+            }
+        }
         self.report_render_counters();
 
         self.prewarm_effects(&compositor, &render_target, &scene_info);
@@ -804,6 +933,98 @@ impl ServerCompositionTarget {
         }
     }
 
+    fn render_root_to_layer(
+        &self,
+        compositor: &ServerCompositor,
+        layer: &dyn IDrawingContextLayerImpl,
+        root: &Rc<ServerCompositionVisual>,
+        dirty_rows: Option<(i32, i32)>,
+    ) {
+        let use_layer_clip = compositor.options().use_save_layer_root_clip.unwrap_or(false);
+        let scaling = self.scaling();
+        let pixel_size = self.pixel_size();
+        let bounds = LtrbRect::new(0.0, 0.0, pixel_size.width as f64, pixel_size.height as f64);
+        let apart = self.draws_rects_apart.get() && !self.dirty_rects.is_single_dirty_rect_tracker();
+        if apart {
+            let mut rects = self.separate_rects.borrow_mut();
+            self.dirty_rects.separate_rects(&mut rects);
+            if rects.len() > 1 && self.backdrop_in_dirty_area.get() {
+                let all = rects.iter().copied().reduce(|all, rect| all.union(rect)).unwrap_or_default();
+                rects.clear();
+                rects.push(all);
+            }
+        }
+        let mut counts = (0i32, 0i32);
+        let handled = {
+            let separate = apart.then(|| self.separate_rects.borrow());
+            layer.record_in_bands(dirty_rows, &mut |band_bounds, context| {
+                // Inflate the culling strip by 1 px vertically so antialiased fringes straddling a
+                // horizontal band seam are always recorded into both adjacent bands while pixel
+                // clips and clears stay bounded to `band_bounds`.
+                let band_cull = LtrbRect::new(
+                    band_bounds.left,
+                    (band_bounds.top - 1.0).max(bounds.top),
+                    band_bounds.right,
+                    (band_bounds.bottom + 1.0).min(bounds.bottom),
+                );
+                if let Some(rects) = separate.as_deref() {
+                    let transform = context.transform();
+                    for rect in rects.iter() {
+                        let clipped = rect.intersect_or_empty(band_bounds);
+                        if clipped.is_zero_size() {
+                            continue;
+                        }
+                        context.set_transform(transform);
+                        context.push_clip(clipped.to_rect());
+                        context.clear(Colors::TRANSPARENT);
+                        if use_layer_clip {
+                            context.push_layer(clipped.to_rect());
+                        }
+                        context.set_transform(Matrix::create_scale(scaling, scaling));
+                        let cull = bounds.intersect_or_empty(*rect).intersect_or_empty(band_cull);
+                        let (visited, rendered) = root.render(context, cull, None, true, false, false);
+                        counts = (counts.0 + visited, counts.1 + rendered);
+                        if use_layer_clip {
+                            context.pop_layer();
+                        }
+                        context.pop_clip();
+                    }
+                } else {
+                    let clipped = self.dirty_rects.combined_rect().intersect_or_empty(band_bounds);
+                    if clipped.is_zero_size() {
+                        return;
+                    }
+                    context.push_clip(clipped.to_rect());
+                    context.clear(Colors::TRANSPARENT);
+                    if use_layer_clip {
+                        context.push_layer(clipped.to_rect());
+                    }
+                    context.set_transform(Matrix::create_scale(scaling, scaling));
+                    let cull = bounds.intersect_or_empty(band_cull);
+                    let (visited, rendered) =
+                        root.render(context, cull, Some(self.dirty_rects.clone()), true, false, false);
+                    counts = (counts.0 + visited, counts.1 + rendered);
+                    if use_layer_clip {
+                        context.pop_layer();
+                    }
+                    context.pop_clip();
+                }
+            })
+        };
+        if handled {
+            self.visited_visuals.set(counts.0);
+            self.rendered_visuals.set(counts.1);
+            if let Some(events) = self.debug_events() {
+                events.set_rendered_visuals(counts.1);
+            }
+            return;
+        }
+        layer.set_frame_dirty_rows(dirty_rows);
+        let mut context = layer.create_drawing_context();
+        self.render_root_to_context_with_clip(compositor, &mut *context, root);
+        context.dispose();
+    }
+
     fn render_root_to_context_with_clip(
         &self,
         compositor: &ServerCompositor,
@@ -874,6 +1095,8 @@ impl ServerCompositionTarget {
     }
 
     pub fn reset_render_target(&self) {
+        *self.partial_presentation_history.borrow_mut() = None;
+        self.full_redraw_requested.set(true);
         if self.layer.borrow().is_none() && self.render_target.borrow().is_none() {
             return;
         }
@@ -889,6 +1112,7 @@ impl ServerCompositionTarget {
     /// the compositor current, without asking for a backend context (see
     /// [`ServerCompositor::release_gpu_resources`]).
     pub(crate) fn release_render_target(&self) {
+        self.kept_surfaces.clear();
         if let Some(layer) = self.layer.borrow_mut().take() {
             layer.dispose();
         }
@@ -905,14 +1129,30 @@ impl ServerCompositionTarget {
     }
 
     pub fn remove_visual(&self, visual: &Rc<ServerCompositionVisual>) {
+        if visual.is_kept_surface_tracked() {
+            self.kept_surfaces.remove_visual(visual);
+        }
         let removed = self.attached_visuals.borrow_mut().remove(&Rc::as_ptr(visual)).is_some();
         if removed && self.is_enabled() {
             visual.deactivate();
         }
     }
 
+    pub(crate) fn kept_surfaces(&self) -> &KeptSurfacePool {
+        &self.kept_surfaces
+    }
+
+    pub(crate) fn invalidate_kept_surface(&self, visual: &ServerCompositionVisual) {
+        self.kept_surfaces.invalidate_visual(visual);
+    }
+
+    pub(crate) fn remove_kept_surface(&self, visual: &ServerCompositionVisual) {
+        self.kept_surfaces.remove_visual(visual);
+    }
+
     pub fn request_full_redraw(&self) {
         self.redraw_requested.set(true);
+        self.full_redraw_requested.set(true);
     }
 }
 
@@ -942,12 +1182,184 @@ impl ServerCompositionTargetHooks for ServerCompositionTarget {
 
     fn on_debug_overlays_changed(&self) {
         self.full_redraw_requested.set(true);
+        *self.partial_presentation_history.borrow_mut() = None;
         self.overlays.on_changed(self.debug_overlays());
     }
 
     fn on_last_layout_pass_timing_changed(&self) {
         self.overlays.on_last_layout_pass_timing_changed(self, self.last_layout_pass_timing());
     }
+}
+
+/// The frame capture of a target (`frame_capture.rs`, #2257), on the thread that renders.
+#[cfg(any(test, feature = "frame-capture"))]
+impl ServerCompositionTarget {
+    /// The frame the target drew last, as a bitmap that can leave the thread that renders: the
+    /// pixels of its layer, read back from the device that drew them, or, for a target without a
+    /// layer, its tree drawn again by the same backend into an offscreen target (only on the device
+    /// of a backend that has one). Run after the targets rendered, so the frame is that of the batch
+    /// that carried the request.
+    pub(crate) fn capture_frame(
+        &self,
+        compositor: &ServerCompositor,
+    ) -> Result<Arc<crate::platform::SharedBitmapImpl>, crate::rendering::composition::FrameCaptureError> {
+        use crate::rendering::composition::FrameCaptureError;
+
+        if self.is_disposed() {
+            return Err(FrameCaptureError::not_ready("the target is disposed"));
+        }
+        if !self.is_enabled() {
+            return Err(FrameCaptureError::not_ready("the target is not enabled (a hidden or minimized window)"));
+        }
+        let Some(root) = self.root() else {
+            return Err(FrameCaptureError::not_ready("the target has no tree"));
+        };
+        let pixel_size = self.pixel_size();
+        if pixel_size.width <= 0 || pixel_size.height <= 0 {
+            return Err(FrameCaptureError::not_ready("the target has no area"));
+        }
+        // A target that waits for its surface, or that has not created its render target yet, has
+        // not drawn the batch of the request.
+        if self.render_target.borrow().is_none() || self.is_waiting_for_ready_render_target() {
+            return Err(FrameCaptureError::not_ready("the target has not drawn a frame"));
+        }
+
+        let render_interface = compositor.render_interface();
+        let current = render_interface.ensure_current();
+        let result = match self.layer.borrow().clone() {
+            Some(layer) if self.layer_size.get() == pixel_size && !layer.is_corrupted() => Ok(shared_snapshot(&*layer)),
+            Some(_) => Err(FrameCaptureError::not_ready("the target has not drawn its new size")),
+            None => self.capture_frame_offscreen(compositor, &root, pixel_size),
+        };
+        current.dispose();
+        result
+    }
+
+    /// Compares the frame the target drew last against `reference` (#2368): tries GPU comparison
+    /// directly on the layer when `want_diff_image` is false so matching frames avoid a full-frame
+    /// GPU readback, and falls back to exact in-memory framebuffer comparison without PNG encoding.
+    pub(crate) fn compare_frame(
+        &self,
+        compositor: &ServerCompositor,
+        reference: &Arc<crate::platform::SharedBitmapImpl>,
+        tolerance: u8,
+        want_diff_image: bool,
+    ) -> Result<crate::rendering::composition::FrameComparison, crate::rendering::composition::FrameCaptureError> {
+        use crate::rendering::composition::{compare_framebuffers, FrameCaptureError, FrameComparison};
+
+        if self.is_disposed() {
+            return Err(FrameCaptureError::not_ready("the target is disposed"));
+        }
+        if !self.is_enabled() {
+            return Err(FrameCaptureError::not_ready("the target is not enabled (a hidden or minimized window)"));
+        }
+        let Some(root) = self.root() else {
+            return Err(FrameCaptureError::not_ready("the target has no tree"));
+        };
+        let pixel_size = self.pixel_size();
+        if pixel_size.width <= 0 || pixel_size.height <= 0 {
+            return Err(FrameCaptureError::not_ready("the target has no area"));
+        }
+        let ref_size = reference.pixel_size();
+        if pixel_size != ref_size {
+            return Err(FrameCaptureError::invalid_argument("the frame and reference images differ in size"));
+        }
+        if self.render_target.borrow().is_none() || self.is_waiting_for_ready_render_target() {
+            return Err(FrameCaptureError::not_ready("the target has not drawn a frame"));
+        }
+
+        let render_interface = compositor.render_interface();
+        let current = render_interface.ensure_current();
+        let frame_or_match = match self.layer.borrow().clone() {
+            Some(layer) if self.layer_size.get() == pixel_size && !layer.is_corrupted() => {
+                if !want_diff_image && layer.compare_frame_matches_on_gpu(&**reference, tolerance) == Some(true) {
+                    let total_pixels = (pixel_size.width.max(0) as u64).saturating_mul(pixel_size.height.max(0) as u64);
+                    Ok(Ok(FrameComparison {
+                        differing_pixels: 0,
+                        total_pixels,
+                        diff_bounds: crate::PixelRect::new(0, 0, 0, 0),
+                        diff_image: None,
+                    }))
+                } else {
+                    Ok(Err(shared_snapshot(&*layer)))
+                }
+            }
+            Some(_) => Err(FrameCaptureError::not_ready("the target has not drawn its new size")),
+            None => self.capture_frame_offscreen(compositor, &root, pixel_size).map(Err),
+        };
+        current.dispose();
+
+        let frame = match frame_or_match? {
+            Ok(matched) => return Ok(matched),
+            Err(frame) => frame,
+        };
+        let Some(actual_readable) = frame.as_readable_bitmap() else {
+            return Err(FrameCaptureError::not_supported("the captured frame pixels cannot be locked for reading"));
+        };
+        let Some(ref_readable) = reference.as_readable_bitmap() else {
+            return Err(FrameCaptureError::not_supported("the reference bitmap pixels cannot be locked for reading"));
+        };
+        let actual_lock = actual_readable.lock();
+        let ref_lock = ref_readable.lock();
+        compare_framebuffers(&*actual_lock, &*ref_lock, tolerance, want_diff_image)
+    }
+
+    /// The frame of a target without a layer: its tree drawn by the same backend into an offscreen
+    /// target. A backend with a graphics device does it only on that device: an offscreen target
+    /// that is not bound to the device would be another renderer.
+    fn capture_frame_offscreen(
+        &self,
+        compositor: &ServerCompositor,
+        root: &Rc<ServerCompositionVisual>,
+        pixel_size: PixelSize,
+    ) -> Result<Arc<crate::platform::SharedBitmapImpl>, crate::rendering::composition::FrameCaptureError> {
+        use crate::rendering::composition::FrameCaptureError;
+
+        let render_interface = compositor.render_interface();
+        let has_device = render_interface.gpu_context().is_some();
+        let scaling = self.scaling();
+        let target = render_interface.value().create_offscreen_render_target(
+            pixel_size,
+            crate::Vector::new(scaling, scaling),
+            true,
+        );
+        if !offscreen_capture_allowed(has_device, &*target) {
+            target.dispose();
+            return Err(FrameCaptureError::not_supported(
+                "the render backend draws this window on a graphics device and cannot read its frame back",
+            ));
+        }
+        {
+            let mut context = target.create_drawing_context();
+            context.clear(Colors::TRANSPARENT);
+            context.set_transform(Matrix::create_scale(scaling, scaling));
+            let bounds = LtrbRect::new(0.0, 0.0, pixel_size.width as f64, pixel_size.height as f64);
+            let _ = root.render(&mut *context, bounds, None, true, false, false);
+            context.dispose();
+        }
+        let frame = shared_snapshot(&*target);
+        target.dispose();
+        Ok(frame)
+    }
+}
+
+/// The pixels of a layer as a bitmap that can leave the thread that renders: a copy read back
+/// from the device for a layer bound to one.
+#[cfg(any(test, feature = "frame-capture"))]
+fn shared_snapshot(layer: &dyn IDrawingContextLayerImpl) -> Arc<crate::platform::SharedBitmapImpl> {
+    match layer.as_layer_with_render_context_affinity() {
+        Some(affined) if affined.has_render_context_affinity() => affined.create_non_affined_snapshot(),
+        _ => layer.create_shared_snapshot(),
+    }
+}
+
+/// Whether the frame of a target without a layer may be drawn into the offscreen target `target`
+/// of its backend: always without a graphics device (the window itself is drawn by the backend
+/// in memory), and with one only when the offscreen target is bound to it.
+#[cfg(any(test, feature = "frame-capture"))]
+pub(crate) fn offscreen_capture_allowed(has_device: bool, target: &dyn IDrawingContextLayerImpl) -> bool {
+    !has_device
+        || target.as_layer_with_render_context_affinity().is_some_and(|affined| affined.has_render_context_affinity())
 }
 
 impl_animated_server_object!(ServerCompositionTarget, object);
@@ -964,6 +1376,7 @@ impl IServerObject for ServerCompositionTarget {
         if let Some(summary) = self.frame_times_summary() {
             eprintln!("{summary}");
         }
+        self.kept_surfaces.clear();
         self.reset_render_target();
         if let (Some(compositor), Some(this)) = (self.compositor(), self.this.upgrade()) {
             compositor.remove_composition_target(&this);
@@ -988,5 +1401,50 @@ impl IServerObject for ServerCompositionTarget {
 
     fn into_any_rc(self: Rc<Self>) -> Rc<dyn Any> {
         self
+    }
+}
+
+/// The transform that draws a scene of `scene_size` pixels into the framebuffer of a target
+/// that needs `rotation` (clockwise): the framebuffer of a quarter turn is `scene_size`
+/// transposed.
+pub(crate) fn output_transform(rotation: SurfaceOrientation, scene_size: PixelSize) -> Matrix {
+    let (width, height) = (scene_size.width as f64, scene_size.height as f64);
+    match rotation {
+        SurfaceOrientation::Rotation0 => Matrix::IDENTITY,
+        SurfaceOrientation::Rotation90 => Matrix::new(0.0, 1.0, -1.0, 0.0, height, 0.0),
+        SurfaceOrientation::Rotation180 => Matrix::new(-1.0, 0.0, 0.0, -1.0, width, height),
+        SurfaceOrientation::Rotation270 => Matrix::new(0.0, -1.0, 1.0, 0.0, 0.0, width),
+    }
+}
+
+#[cfg(test)]
+mod output_transform_tests {
+    use super::output_transform;
+    use crate::platform::SurfaceOrientation;
+    use crate::{Matrix, PixelSize, Point};
+
+    /// The corners of a 200 x 100 scene in the framebuffer of each quarter turn (clockwise): the
+    /// scene fills the framebuffer, which is 100 x 200 for a quarter turn.
+    #[test]
+    fn each_quarter_turn_maps_the_scene_onto_the_framebuffer() {
+        let size = PixelSize::new(200, 100);
+        let corners = |rotation| {
+            let transform = output_transform(rotation, size);
+            [Point::new(0.0, 0.0), Point::new(200.0, 0.0), Point::new(200.0, 100.0), Point::new(0.0, 100.0)]
+                .map(|corner| transform.transform(corner))
+        };
+        assert_eq!(output_transform(SurfaceOrientation::Rotation0, size), Matrix::IDENTITY);
+        assert_eq!(
+            corners(SurfaceOrientation::Rotation90),
+            [Point::new(100.0, 0.0), Point::new(100.0, 200.0), Point::new(0.0, 200.0), Point::new(0.0, 0.0)]
+        );
+        assert_eq!(
+            corners(SurfaceOrientation::Rotation180),
+            [Point::new(200.0, 100.0), Point::new(0.0, 100.0), Point::new(0.0, 0.0), Point::new(200.0, 0.0)]
+        );
+        assert_eq!(
+            corners(SurfaceOrientation::Rotation270),
+            [Point::new(0.0, 200.0), Point::new(0.0, 0.0), Point::new(100.0, 0.0), Point::new(100.0, 200.0)]
+        );
     }
 }

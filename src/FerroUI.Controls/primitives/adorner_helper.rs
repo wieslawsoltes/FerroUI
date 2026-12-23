@@ -25,13 +25,14 @@ impl AdornerHelper {
     }
 
     /// Calculates the clip of an adorner from the clips of the adorned
-    /// element and its ancestors, in the coordinates of the adorned element.
+    /// element's ancestors, in the coordinates of the adorned element.
     pub fn calculate_adorner_clip(adorned_element: &Visual) -> Option<Ref<Geometry>> {
-        // Walk ancestor stack and calculate clip geometry relative to the current visual.
-        // If ClipToBounds = true, add extra RectangleGeometry for Bounds.Size
-
+        // Walk the ancestor stack (excluding the adorned element's own ClipToBounds so adorners
+        // that intentionally extend outside the element, such as negative-margin FocusAdorners on
+        // TemplatedControls, are not clipped by the control itself) and calculate clip geometry
+        // relative to the adorned element.
         let mut result: Option<Ref<Geometry>> = None;
-        let mut ancestor = Some(adorned_element.to_ref());
+        let mut ancestor = adorned_element.visual_parent();
 
         while let Some(visual_ancestor) = ancestor {
             let mut ancestor_clip: Option<Ref<Geometry>> = None;
@@ -129,7 +130,7 @@ impl AncestorPropertyChangesSubscription {
         let mut current = this.visual.upgrade();
         while let Some(visual) = current {
             let handler = this.clone();
-            let subscription = visual.property_changed(move |e| handler.on_property_changed(e));
+            let subscription = visual.property_changed(move |e| handler.on_property_changed(e)).detach();
             this.subscriptions.borrow_mut().push(Subscription::new(subscription));
             current = visual.visual_parent();
         }

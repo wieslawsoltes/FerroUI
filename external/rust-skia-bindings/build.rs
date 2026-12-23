@@ -17,11 +17,12 @@ fn main() -> Result<(), io::Error> {
     let skia_debug = env::is_skia_debug();
     let cargo_target = cargo::target();
 
+    println!("cargo:rerun-if-env-changed=FERROUI_SKIA_DAWN");
     let features = {
         let mut features = features::Features::from_cargo_env();
         if features.backend_without_engine() {
             return Err(io::Error::other(
-                "the `vulkan` and `metal` features require at least one rendering engine: `ganesh` or `graphite`",
+                "the `vulkan`, `metal`, and `dawn` features require at least one rendering engine: `ganesh` or `graphite`",
             ));
         }
         let missing_dependencies = features.missing_dependencies();
@@ -60,6 +61,12 @@ fn main() -> Result<(), io::Error> {
             println!("STARTING BIND AGAINST SYSTEM SKIA");
 
             binaries_config.import(&search_path, false).unwrap();
+            if search_path
+                .join(binaries_config::GRAPHITE_METAL_OWNERSHIP_MARKER)
+                .is_file()
+            {
+                println!("cargo:graphite_metal_ownership=fixed");
+            }
 
             let definitions = skia_bindgen::definitions::from_env();
             generate_bindings(
@@ -110,11 +117,58 @@ fn main() -> Result<(), io::Error> {
         let build_skia = true;
 
         #[cfg(feature = "binary-cache")]
-        let build_skia = if cargo_target.system == "darwin" && features.graphite() && features["metal"] {
-            // Published m153 Graphite binaries leak retained MTL functions and
-            // descriptors. Build the reviewed source ownership fix on macOS.
-            cargo::warning("FerroUI Graphite Metal ownership fix: using patched Skia source");
+        let build_skia = if matches!(cargo_target.system.as_str(), "darwin" | "ios")
+            && features.graphite()
+            && features["metal"]
+        {
+            // Published upstream m153 Graphite binaries leak retained MTL functions and
+            // descriptors (#622). Allow a caller-supplied custom SKIA_BINARIES_URL archive only
+            // when it carries the verified ownership marker; otherwise build the patched source
+            // on both macOS and iOS.
+            let custom_url = cargo::env_var("SKIA_BINARIES_URL").is_some();
+            if custom_url && !build_support::binary_cache::try_prepare_download(&binaries_config) {
+                if binaries_config
+                    .output_directory
+                    .join(binaries_config::GRAPHITE_METAL_OWNERSHIP_MARKER)
+                    .is_file()
+                {
+                    println!("cargo:graphite_metal_ownership=fixed");
+                    false
+                } else {
+                    cargo::warning(
+                        "FerroUI Graphite Metal ownership fix: downloaded archive lacks marker, rebuilding from patched Skia source",
+                    );
+                    true
+                }
+            } else {
+                cargo::warning("FerroUI Graphite Metal ownership fix: using patched Skia source");
+                true
+            }
+        } else if features[features::feature::DAWN] && cargo::env_var("SKIA_BINARIES_URL").is_none() {
+            // Upstream rust-skia binary releases do not ship Graphite Dawn archives;
+            // build from patched Skia + Dawn sources unless a custom SKIA_BINARIES_URL is set.
+            cargo::warning("FerroUI Graphite Dawn: using patched Skia + Dawn source build");
             true
+        } else if features.graphite() && features["vulkan"] {
+            // Upstream rust-skia prebuilt archives for graphite+vulkan lack FerroUI's patched
+            // `C_BackendTextures_MakeVulkan` C shim. Accept a prebuilt archive only when its
+            // generated `bindings.rs` exports `C_BackendTextures_MakeVulkan`; otherwise rebuild
+            // from patched Skia source.
+            if !build_support::binary_cache::try_prepare_download(&binaries_config) {
+                if fs::read_to_string(binaries_config.output_directory.join("bindings.rs"))
+                    .is_ok_and(|bindings| bindings.contains("C_BackendTextures_MakeVulkan"))
+                {
+                    false
+                } else {
+                    cargo::warning(
+                        "FerroUI Graphite Vulkan: downloaded archive lacks C_BackendTextures_MakeVulkan, rebuilding from patched Skia source",
+                    );
+                    true
+                }
+            } else {
+                cargo::warning("FerroUI Graphite Vulkan: using patched Skia source");
+                true
+            }
         } else {
             build_support::binary_cache::try_prepare_download(&binaries_config)
         };
@@ -158,7 +212,24 @@ fn main() -> Result<(), io::Error> {
         }
     };
 
+    // Inform dependent crates (`ferroui-skia-graphite`, `ferroui-skia-dawn`) that the active
+    // bindings export FerroUI's portable Graphite C shims (`C_Context_hasUnfinishedGpuWork`,
+    // `C_SkExecutor_*`, `C_PrecompileContext_*`, `C_Graphite_SetPipelineCachingCallback`).
+    // Checking `bindings.rs` ensures prebuilt archives created before those shims landed fall back
+    // cleanly to the crate-local Apple C++ shims instead of failing at link time.
+    if features.graphite()
+        && fs::read_to_string(binaries_config.output_directory.join("bindings.rs"))
+            .is_ok_and(|bindings| bindings.contains("C_Context_hasUnfinishedGpuWork"))
+    {
+        println!("cargo:graphite_shims=1");
+    }
+
     binaries_config.commit_to_cargo();
+
+    if features[features::feature::DAWN] {
+        // Exposed to dependent crates (`links = "skia"`) as `DEP_SKIA_GRAPHITE_DAWN=1`.
+        println!("cargo:graphite_dawn=1");
+    }
 
     #[cfg(feature = "binary-cache")]
     if let Some(staging_directory) = build_support::binary_cache::should_export() {

@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-wayland"
-description = "The Wayland platform of FerroUI for Linux: toplevels and popups over xdg-shell, pointer, keyboard, touch and text input, clipboard and drag and drop, rendered through shared memory, EGL or a dmabuf swap chain"
+description = "The Wayland platform of FerroUI for Linux: toplevels and popups over xdg-shell, pointer, keyboard, touch and text input, clipboard and drag and drop, rendered through shared memory, EGL, a dmabuf swap chain or Vulkan"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,9 +17,17 @@ path = "lib.rs"
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
+# The code no longer names this crate, so the linker drops it. The entry stays until the
+# separate lock files of the components can change with it.
 ferroui-dialogs.workspace = true
 ferroui-freedesktop.workspace = true
+# Printing through the print portal (`printing`, #1891): the type of the print provider a window
+# registers. Optional: an application that does not print links none of it.
+ferroui-printing = { workspace = true, optional = true }
 ferroui-opengl.workspace = true
+ferroui-vulkan.workspace = true
+# Opt-in Dawn (WebGPU) platform contracts (feature `dawn`, #2420).
+ferroui-dawn = { workspace = true, optional = true }
 # The source files the reference compiles into both Linux backends (the grouping of raw input, the
 # icon loader, the dispatcher over the main loop of GLib) live in the X11 crate.
 ferroui-x11.workspace = true
@@ -62,6 +70,18 @@ example = [
 # --target x86_64-unknown-linux-gnu --example wayland_window` type-checks the example from there.
 # An example built with this feature alone does not run.
 example-check = ["dep:wayland-protocols-wlr", "dep:wayland-protocols-misc"]
+# Printing (#1891): the `IPrintProvider` of a window on the desktop's print dialog through the print
+# portal (`PortalPrintProvider` of `ferroui-freedesktop`, its feature `printing`). An application
+# that prints turns it on beside its dependency on `ferroui-printing` (or through `printing` of
+# `ferroui-desktop`); without it the managed print provider of that crate is used
+# (docs/porting/printing.md, section 4.1).
+printing = ["dep:ferroui-printing", "ferroui-freedesktop/printing"]
+# Opt-in Dawn (WebGPU over Vulkan / OpenGLES / DesktopGL) Wayland surface integration (#2420).
+# Off by default so standard Wayland builds carry zero Dawn dependency or startup overhead.
+dawn = ["dep:ferroui-dawn"]
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["chromium-clipboard-map"] }
 
 [[example]]
 name = "wayland_window"

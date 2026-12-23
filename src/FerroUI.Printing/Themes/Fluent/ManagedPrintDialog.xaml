@@ -1,0 +1,80 @@
+<!-- The control theme of ManagedPrintDialog and its strings for an application with the Fluent
+     theme. An application translates the dialog by defining these keys in its resources. -->
+<ResourceDictionary xmlns="https://github.com/ferroui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:ClassModifier="internal">
+  <x:String x:Key="StringManagedPrintDialogTitle">Print</x:String>
+  <x:String x:Key="StringManagedPrintDialogPageSetupTitle">Page setup</x:String>
+  <x:String x:Key="StringManagedPrintDialogPrintText">Print</x:String>
+  <x:String x:Key="StringManagedPrintDialogOkText">OK</x:String>
+  <x:String x:Key="StringManagedPrintDialogCancelText">Cancel</x:String>
+  <x:String x:Key="StringManagedPrintDialogPrinterText">Printer</x:String>
+  <x:String x:Key="StringManagedPrintDialogCopiesText">Copies</x:String>
+  <x:String x:Key="StringManagedPrintDialogCollateText">Collate</x:String>
+  <x:String x:Key="StringManagedPrintDialogPagesText">Pages</x:String>
+  <x:String x:Key="StringManagedPrintDialogAllPagesText">All pages</x:String>
+  <x:String x:Key="StringManagedPrintDialogCurrentPageText">Current page</x:String>
+  <x:String x:Key="StringManagedPrintDialogCustomRangeText">Custom range</x:String>
+  <x:String x:Key="StringManagedPrintDialogCustomRangePlaceholder">e.g. 1-3, 5</x:String>
+  <x:String x:Key="StringManagedPrintDialogOrientationText">Orientation</x:String>
+  <x:String x:Key="StringManagedPrintDialogPortraitText">Portrait</x:String>
+  <x:String x:Key="StringManagedPrintDialogLandscapeText">Landscape</x:String>
+  <x:String x:Key="StringManagedPrintDialogReversePortraitText">Portrait, upside down</x:String>
+  <x:String x:Key="StringManagedPrintDialogReverseLandscapeText">Landscape, upside down</x:String>
+  <x:String x:Key="StringManagedPrintDialogPaperSizeText">Paper size</x:String>
+  <x:String x:Key="StringManagedPrintDialogTwoSidedText">Two-sided</x:String>
+  <x:String x:Key="StringManagedPrintDialogOneSidedText">One-sided</x:String>
+  <x:String x:Key="StringManagedPrintDialogLongEdgeText">Flip on long edge</x:String>
+  <x:String x:Key="StringManagedPrintDialogShortEdgeText">Flip on short edge</x:String>
+  <x:String x:Key="StringManagedPrintDialogColorText">Color</x:String>
+  <x:String x:Key="StringManagedPrintDialogColorColorText">Color</x:String>
+  <x:String x:Key="StringManagedPrintDialogGrayscaleText">Grayscale</x:String>
+  <x:String x:Key="StringManagedPrintDialogMonochromeText">Black and white</x:String>
+  <x:String x:Key="StringManagedPrintDialogScalingText">Scaling</x:String>
+  <x:String x:Key="StringManagedPrintDialogActualSizeText">Actual size</x:String>
+  <x:String x:Key="StringManagedPrintDialogShrinkToFitText">Shrink to fit</x:String>
+  <x:String x:Key="StringManagedPrintDialogFitToPageText">Fit to page</x:String>
+  <x:String x:Key="StringManagedPrintDialogPagesPerSheetText">Pages per sheet</x:String>
+  <x:String x:Key="StringManagedPrintDialogMarginsText">Margins (mm)</x:String>
+  <x:String x:Key="StringManagedPrintDialogInvalidRangeText">'{0}' is not a page or a range of pages</x:String>
+  <x:String x:Key="StringManagedPrintDialogOutOfRangeText">Page {0} is past the end of the document ({1} pages)</x:String>
+  <x:String x:Key="StringManagedPrintDialogNoPrinterText">There is no printer to print to</x:String>
+  <ControlTheme x:Key="{x:Type ManagedPrintDialog}" TargetType="ManagedPrintDialog">
+    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    <Setter Property="Padding" Value="16" />
+    <Setter Property="Template">
+      <ControlTemplate TargetType="ManagedPrintDialog">
+        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <DockPanel>
+            <TextBlock x:Name="PART_Title"
+                       DockPanel.Dock="Top"
+                       Text="{TemplateBinding Title}"
+                       FontSize="20"
+                       FontWeight="SemiBold"
+                       Margin="0,0,0,12" />
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="True">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button x:Name="PART_PrintButton" MinWidth="88" HorizontalContentAlignment="Center" />
+                <Button x:Name="PART_CancelButton" MinWidth="88" HorizontalContentAlignment="Center" />
+              </StackPanel>
+              <TextBlock x:Name="PART_ErrorText"
+                         IsVisible="False"
+                         VerticalAlignment="Center"
+                         TextWrapping="Wrap"
+                         Margin="0,0,12,0"
+                         Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
+                         AutomationProperties.LiveSetting="Assertive" />
+            </DockPanel>
+            <ScrollViewer DockPanel.Dock="Left"
+                          Width="300"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+              <StackPanel x:Name="PART_Options" Spacing="12" Margin="0,0,16,0" />
+            </ScrollViewer>
+            <PrintPreview x:Name="PART_Preview" ShowThumbnails="False" />
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

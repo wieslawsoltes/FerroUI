@@ -28,7 +28,8 @@
        of 16; NavigationViewItem: IconBox of NavigationViewItemOnLeftIconBoxHeight; TabViewItem:
        IconBox of TabViewItemHeaderIconSize): there the Viewbox scales the geometry as WinUI's does
        (PI-3), where the default theme below scales the bounds of the geometry to 20 by 20 (PI-2).
-       Set with Width and Height NaN by a style of the icon presenter of those templates, and for
+       The navigation item styles the icon's Theme. The other presenters set this template along
+       with Width and Height NaN, and for
        the icon of a menu item, a logical child of the item that no style of its template reaches,
        by the style MenuItem > PathIcon of Controls/WinUIControls.xaml (a style of a control theme
        cannot name a parent: the nesting selector ^ stands for the whole selector of the theme,

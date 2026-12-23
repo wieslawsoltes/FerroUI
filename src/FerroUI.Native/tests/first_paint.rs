@@ -52,6 +52,21 @@ mod macos {
         }
     }
 
+    fn send_void(object: Id, selector: &CStr) {
+        unsafe {
+            let send: unsafe extern "C" fn(Id, Sel) = std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+            send(object, sel_registerName(selector.as_ptr()));
+        }
+    }
+
+    fn presents_with_transaction(layer: Id) -> bool {
+        unsafe {
+            let send: unsafe extern "C" fn(Id, Sel) -> bool =
+                std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+            send(layer, sel_registerName(c"presentsWithTransaction".as_ptr()))
+        }
+    }
+
     fn is_kind_of(object: Id, class: &CStr) -> bool {
         unsafe {
             let class = objc_getClass(class.as_ptr());
@@ -147,6 +162,37 @@ mod macos {
         // Nothing changes: nothing is painted.
         run_main_loop(0.3);
         assert_eq!(paints.get(), resized, "a window in which nothing changes is not painted");
+
+        if metal {
+            // AppKit may paint one more frame synchronously between the end of
+            // live resize and the next turn of the main queue (zoom/restore).
+            let layer = send_id(view, c"layer");
+            send_void(view, c"viewWillStartLiveResize");
+            assert!(presents_with_transaction(layer));
+            window.set_width(400.0);
+            send_void(view, c"viewDidEndLiveResize");
+            assert!(
+                presents_with_transaction(layer),
+                "ending live resize must keep transactional presentation until the main queue turns"
+            );
+            send_void(view, c"updateLayer");
+            run_main_loop(0.3);
+            assert!(!presents_with_transaction(layer), "the last paint must release Metal for background frames");
+
+            // A subsequent live resize starting before the deferred completion runs
+            // must stay transactional until that resize ends.
+            send_void(view, c"viewWillStartLiveResize");
+            send_void(view, c"viewDidEndLiveResize");
+            send_void(view, c"viewWillStartLiveResize");
+            run_main_loop(0.3);
+            assert!(presents_with_transaction(layer), "a restarted live resize must keep Metal transactional");
+            send_void(view, c"viewDidEndLiveResize");
+            run_main_loop(0.3);
+            assert!(
+                !presents_with_transaction(layer),
+                "ending the restarted live resize must release Metal for background frames"
+            );
+        }
 
         window.close();
         run_main_loop(0.1);

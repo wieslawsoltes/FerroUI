@@ -63,6 +63,9 @@ fn retained_plain_provider_redacts_masked_reads_and_suppresses_value_payloads() 
         );
         observed.borrow_mut().clear();
         field.set_password_char('●');
+        // Masking tells the platforms to forget the text; the event carries no text.
+        assert_eq!(&*observed.borrow(), &[(None, None)]);
+        observed.borrow_mut().clear();
         field.set_text(Some("synthetic secret"));
         assert_eq!(retained.value(), None);
         field.set_reveal_password(true);
@@ -114,15 +117,17 @@ fn earlier_mask_change_observers_cannot_read_a_stale_public_provider() {
         let lookup = slot.clone();
         let observed = Rc::new(RefCell::new(Vec::new()));
         let log = observed.clone();
-        let _subscription = field.property_changed(move |change| {
-            if change.property() == TextBox::password_char_property().as_property() {
-                let automation = lookup.borrow().as_ref().unwrap().upgrade().unwrap();
-                log.borrow_mut().push((
-                    automation.get_provider::<dyn IValueProvider>().is_some(),
-                    automation.cast::<TextBoxAutomationPeer>().unwrap().value(),
-                ));
-            }
-        });
+        let _subscription = field
+            .property_changed(move |change| {
+                if change.property() == TextBox::password_char_property().as_property() {
+                    let automation = lookup.borrow().as_ref().unwrap().upgrade().unwrap();
+                    log.borrow_mut().push((
+                        automation.get_provider::<dyn IValueProvider>().is_some(),
+                        automation.cast::<TextBoxAutomationPeer>().unwrap().value(),
+                    ));
+                }
+            })
+            .detach();
         let automation = peer(&field);
         *slot.borrow_mut() = Some(automation.downgrade());
         field.set_password_char('●');

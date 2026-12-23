@@ -121,9 +121,11 @@ impl<T: Clone> Scene3DOutputCache<T> {
         self.entries.is_empty()
     }
 
-    /// Drops every output (a lost device, a new context).
+    /// Drops every output and cached rasterizer texels/scratch buffers (a lost device, a new
+    /// context, or a memory trim).
     pub fn clear(&mut self) {
         self.entries.clear();
+        self.rasterizer.clear_caches();
     }
 }
 

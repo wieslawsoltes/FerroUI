@@ -120,6 +120,20 @@ class DecideTests(unittest.TestCase):
     def test_another_workflow_runs_nothing_here(self):
         self.assertEqual(self.decide(".github/workflows/vello.yml"), set())
 
+    def test_editor_extensions_run_nothing_here(self):
+        self.assertEqual(self.decide("editors/vscode/package.json", "editors/vscode/src/extension.ts"), set())
+
+    def test_language_bindings_and_capi_samples_run_nothing_in_main_ci(self):
+        self.assertEqual(
+            self.decide(
+                "bindings/cpp/full/ferroui.hpp",
+                "bindings/zig/full/ferroui.zig",
+                "samples/CApi/go/binding_test/main.go",
+                "scripts/generate_cpp_bindings.py",
+            ),
+            set(),
+        )
+
     def test_an_unknown_file_runs_everything(self):
         self.assertEqual(self.decide("src/Unknown/file.rs"), set(changed_areas.JOBS))
         self.assertEqual(self.decide("rustfmt.toml"), set(changed_areas.JOBS))

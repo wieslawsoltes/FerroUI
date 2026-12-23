@@ -27,6 +27,8 @@ void qm_end_layer(void *surface);
 void qm_draw_image(void *surface, CGImageRef image, double sx, double sy,
                    double sw, double sh, double dx, double dy, double dw,
                    double dh, double alpha);
+void qm_upload_image(void *surface, CGImageRef image);
+void qm_trim_memory(uint64_t generation, int level);
 void qm_draw_surface(void *surface, void *source, double sx, double sy,
                      double sw, double sh, double dx, double dy, double dw,
                      double dh, double alpha);
@@ -84,3 +86,7 @@ void qm_end_context(void *surface);
 
 void qm_rectangle(void *surface, const double *rect, double r, double g,
                   double b, double a);
+void qm_rectangle_stroke(void *surface, const double *rect, double thickness,
+                         double r, double g, double b, double a);
+int qm_box_shadow(void *surface, const double *caster, const double *cutout,
+                  double sigma, double r, double g, double b, double a);

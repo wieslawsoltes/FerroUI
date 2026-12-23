@@ -35,6 +35,13 @@ SOFTWARE.
 
 Avalonia itself incorporates code from other projects (for example WPF-derived layout and text code under the MIT license from the .NET Foundation, and Chromium-derived snippets in the native macOS backend); those notices are carried in the upstream `NOTICE.md` and, where the corresponding code is ported or imported here, in the component-level notices.
 
+## AvaloniaEdit, AvalonEdit and TextMateSharp
+
+- Projects: <https://github.com/AvaloniaUI/AvaloniaEdit>, <https://github.com/icsharpcode/AvalonEdit> and <https://github.com/danipen/TextMateSharp>.
+- Licenses: MIT; the full upstream copyright notices and license texts are retained in `src/FerroUI.Edit.Core/NOTICE.md`, `src/FerroUI.Edit/NOTICE.md` and `src/FerroUI.TextMate/NOTICE.md`.
+- Used for: the document and editor services, editor controls, XSHD definitions, TextMate grammar engine, language packages and themes. The source pins, exact mappings and asset hashes are recorded in `docs/porting/editor-textmate.md` and its linked inventories.
+- Bundled language packages retain their individual license files. The browser Oniguruma scanner and reference fixtures retain their component notices, pinned versions and binary/source hashes under `src/FerroUI.TextMate/resources` and `src/FerroUI.TextMate/tests/oracle`.
+
 ## XamlX
 
 - Project: <https://github.com/kekekeks/XamlX>
@@ -166,3 +173,15 @@ and resource licenses; the framework's MIT license does not replace them.
 - Project: <https://github.com/Nimblesite/osprey> (release v0.29.0, commit `19ab5d4f231fcd20b016704606d9527645aa288f`)
 - License: MIT, Copyright (c) 2025-2026 NIMBLESITE PTY LTD, Australia.
 - Used for: the protocol of Osprey Native applications (envelope, node kinds, scene primitives, events, capabilities) and the design of its GPUI host, which `src/FerroUI.OspreyNative` (`ferroui-osprey-native`) implements from their specifications and sources; no Osprey source is copied. The crate's `NOTICE.md` holds the licence text, and `docs/osprey-native-host.md` records the host.
+
+## Lean 4 Formal Verification (`formal/`)
+
+- Project: [Lean 4](https://github.com/leanprover/lean4) (toolchain pinned in `formal/lean-toolchain` to `leanprover/lean4:v4.36.0`), verified in CI with [lean-action](https://github.com/leanprover/lean-action), the bundled `leanchecker` kernel verifier, and [axiom-audit](https://github.com/leanprover-community/axiom-audit).
+- License: Apache-2.0, Copyright (c) Lean FRO, LLC and contributors.
+- Used for: the `formal/` machine-checked formal verification suite (`FerroLean`), built solely on the Lean 4 core and standard library with zero external Lake packages (`"packages": []` in `formal/lake-manifest.json`). No Lean 4 runtime code is linked into shipped Rust crates or binaries.
+
+## Google Dawn (WebGPU)
+
+- Project: [Dawn](https://dawn.googlesource.com/dawn) (commit `f91da75afe31d4d6f47a6da307e1fbabd1b1691a`), including its Tint WGSL shader compiler and `emdawnwebgpu` Emscripten WebGPU port.
+- License: BSD-3-Clause, Copyright The Dawn & Tint Authors.
+- Used for: optional Skia Graphite Dawn / WebGPU backend builds (`external/rust-skia-bindings` `dawn` feature, synced via `scripts/release/sync_dawn_deps.py`, with symbol-isolation patches under `external/rust-skia-bindings/patches/`). Native Dawn source builds also compile Google Abseil (Apache-2.0) and Khronos SPIRV-Headers / SPIRV-Tools / Vulkan-Headers / Vulkan-Utility-Libraries / EGL-Registry / OpenGL-Registry (Apache-2.0 / MIT). Dawn sources are not vendored in this repository.

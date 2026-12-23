@@ -893,6 +893,41 @@ fn should_layout_empty_string() {
 }
 
 #[test]
+fn hit_test_point_reports_is_inside_for_a_point_inside_any_line() {
+    let _scope = TextTestScope::new();
+
+    let layout = layout("First line\nSecond line\nThird line", options());
+    assert_eq!(layout.text_lines().len(), 3);
+
+    let mut top = 0.0;
+    for line in layout.text_lines() {
+        let hit = layout.hit_test_point(Point::new(5.0, top + line.height() / 2.0));
+
+        assert_eq!(hit.character_hit().first_character_index(), line.first_text_source_index());
+        assert!(hit.is_inside());
+
+        top += line.height();
+    }
+}
+
+#[test]
+fn hit_test_point_reports_is_inside_relative_to_an_aligned_line() {
+    let _scope = TextTestScope::new();
+
+    for alignment in [TextAlignment::Center, TextAlignment::Right] {
+        let layout = layout("Hello", TextLayoutOptions { text_alignment: alignment, max_width: 200.0, ..options() });
+        let line = &layout.text_lines()[0];
+        assert!(line.start() > 0.0);
+
+        let inside = layout.hit_test_point(Point::new(line.start() + line.width() - 1.0, line.height() / 2.0));
+        assert!(inside.is_inside());
+
+        let before = layout.hit_test_point(Point::new(line.start() - 1.0, line.height() / 2.0));
+        assert!(!before.is_inside());
+    }
+}
+
+#[test]
 fn should_hit_test_point_right_to_left() {
     let _scope = TextTestScope::new();
 
@@ -1536,9 +1571,8 @@ fn justify_does_not_mutate_shared_shaped_buffer() {
     let original_buffer = original_run.shaped_buffer().clone();
     let original_first_advance = original_buffer.get(0).glyph_advance;
 
-    // Second owner (stands in for the TextRunCache) so the buffer survives the run's
-    // disposal during justification.
-    original_run.add_reference();
+    // `original_run` is a second owner (as a TextRunCache is), so the buffer outlives the
+    // line's run.
 
     text_line.justify(&InterWordJustification::new(original_run.size().width + 40.0));
 
@@ -1554,8 +1588,6 @@ fn justify_does_not_mutate_shared_shaped_buffer() {
         original_first_advance,
         "The justified copy's first glyph should be widened",
     );
-
-    original_run.dispose();
 }
 
 #[test]
@@ -1820,8 +1852,8 @@ fn justify_arabic_does_not_corrupt_shared_buffer() {
     let original_advances: Vec<f64> =
         (0..original_buffer.length()).map(|i| original_buffer.get(i).glyph_advance).collect();
 
-    // Second owner (stands in for a TextRunCache) so the buffer survives run disposal.
-    original_run.add_reference();
+    // `original_run` is a second owner (as a TextRunCache is), so the buffer outlives the
+    // line's run.
 
     let width_before = text_line.width_including_trailing_whitespace();
 
@@ -1838,8 +1870,6 @@ fn justify_arabic_does_not_corrupt_shared_buffer() {
     for (i, original_advance) in original_advances.iter().enumerate() {
         assert_close(*original_advance, original_buffer.get(i).glyph_advance, 5);
     }
-
-    original_run.dispose();
 }
 
 #[test]

@@ -10,8 +10,8 @@ use crate::utilities::{CultureInfo, DateTime, DateTimeKind, DateTimeOffset, DayO
 use crate::{ferro_markup_enum, ferro_markup_type};
 use crate::input::{Cursor, Key, KeyGesture, KeyModifiers, StandardCursorType};
 use crate::media::{
-    BoxShadow, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, FontWeight, HslColor, HsvColor,
-    TextDecorationCollection, TextDecorations, TextLineBounds,
+    BoxShadow, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, FontVariationSettings, FontWeight,
+    HslColor, HsvColor, TextDecorationCollection, TextDecorations, TextLineBounds,
 };
 use crate::metadata::{MarkupType, MarkupTyped};
 use crate::styling::ThemeVariant;
@@ -408,6 +408,12 @@ ferro_markup_type!(class FontFeatureCollection {
     methods: [fn Add(FontFeature) => |c: &FontFeatureCollection, item: FontFeature| c.add(item)],
 });
 
+ferro_markup_type!(class FontVariationSettings {
+    namespace: "FerroUI.Media",
+    handles: [FontVariationSettings, Option<FontVariationSettings>],
+    parse: FontVariationSettings::parse,
+});
+
 ferro_markup_type!(class TextDecorationCollection {
     namespace: "FerroUI.Media",
     handles: [TextDecorationCollection, Option<TextDecorationCollection>],
@@ -670,6 +676,7 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <FontFamily as MarkupTyped>::MARKUP,
     <FontFeature as MarkupTyped>::MARKUP,
     <FontFeatureCollection as MarkupTyped>::MARKUP,
+    <FontVariationSettings as MarkupTyped>::MARKUP,
     <TextDecorationCollection as MarkupTyped>::MARKUP,
     <TextDecorations as MarkupTyped>::MARKUP,
     <BoxShadow as MarkupTyped>::MARKUP,
@@ -696,6 +703,10 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::rendering::composition::system_backdrops::MicaKind as MarkupTyped>::MARKUP,
     <crate::rendering::composition::system_backdrops::DesktopAcrylicKind as MarkupTyped>::MARKUP,
     <crate::media::AcrylicBrushBackgroundSource as MarkupTyped>::MARKUP,
+    <crate::input::ScrollPhysicsKind as MarkupTyped>::MARKUP,
+    <crate::input::OverscrollEffect as MarkupTyped>::MARKUP,
+    <crate::media::imaging::DecodePixelType as MarkupTyped>::MARKUP,
+    <crate::media::imaging::BitmapCreateOptions as MarkupTyped>::MARKUP,
 ];
 
 /// Registers what the untyped value conversions need of the types of this file that
@@ -707,6 +718,7 @@ pub(super) fn register_value_types() {
     ValueTypes::register_nullable::<Thickness>();
     ValueTypes::register_nullable::<Rect>();
     ValueTypes::register_nullable::<FontFeatureCollection>();
+    ValueTypes::register_nullable::<FontVariationSettings>();
     ValueTypes::register_nullable::<TextDecorationCollection>();
     ValueTypes::register_nullable::<KeyGesture>();
     ValueTypes::register_nullable::<Easing>();
@@ -715,7 +727,7 @@ pub(super) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<Point>();
     ValueTypes::register_used::<Vector>();
@@ -737,6 +749,7 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<FontWeight>();
     ValueTypes::register_used::<FontFamily>();
     ValueTypes::register_used::<FontFeature>();
+    ValueTypes::register_used::<FontVariationSettings>();
     ValueTypes::register_used::<BoxShadow>();
     ValueTypes::register_used::<BoxShadows>();
     ValueTypes::register_used::<Cue>();
@@ -752,6 +765,11 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::rendering::composition::system_backdrops::MicaKind>();
     ValueTypes::register_used::<crate::rendering::composition::system_backdrops::DesktopAcrylicKind>();
     ValueTypes::register_used::<crate::media::AcrylicBrushBackgroundSource>();
+    ValueTypes::register_used::<crate::input::ScrollPhysicsKind>();
+    ValueTypes::register_used::<crate::input::OverscrollEffect>();
+    ValueTypes::register_used::<crate::media::imaging::DecodePixelType>();
+    ValueTypes::register_used::<crate::media::imaging::BitmapCreateOptions>();
+    crate::media::imaging::BitmapImage::register_value_conversions();
     ValueTypes::register_used::<Thickness>();
     ValueTypes::register_used::<Rect>();
     ValueTypes::register_used::<KeyGesture>();
@@ -901,6 +919,13 @@ impl crate::data::core::ValueTypeRegistration for FontFeature {
     }
 }
 
+impl crate::data::core::ValueTypeRegistration for FontVariationSettings {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<FontVariationSettings>();
+        ValueTypes::register_display::<FontVariationSettings>();
+    }
+}
+
 impl crate::data::core::ValueTypeRegistration for BoxShadow {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<BoxShadow>();
@@ -949,33 +974,57 @@ impl crate::data::core::ValueTypeRegistration for Cursor {
     }
 }
 
+impl crate::data::core::ValueTypeRegistration for crate::input::ScrollPhysicsKind {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::input::ScrollPhysicsKind>();
+    }
+}
+
+impl crate::data::core::ValueTypeRegistration for crate::input::OverscrollEffect {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::input::OverscrollEffect>();
+    }
+}
+
 impl crate::data::core::ValueTypeRegistration for TextLineBounds {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextLineBounds>();
+        ValueTypes::register_nullable_enum::<TextLineBounds>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::rendering::composition::system_backdrops::SystemBackdropTheme {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::rendering::composition::system_backdrops::SystemBackdropTheme>();
+        ValueTypes::register_nullable_enum::<crate::rendering::composition::system_backdrops::SystemBackdropTheme>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::rendering::composition::system_backdrops::MicaKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::rendering::composition::system_backdrops::MicaKind>();
+        ValueTypes::register_nullable_enum::<crate::rendering::composition::system_backdrops::MicaKind>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::rendering::composition::system_backdrops::DesktopAcrylicKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::rendering::composition::system_backdrops::DesktopAcrylicKind>();
+        ValueTypes::register_nullable_enum::<crate::rendering::composition::system_backdrops::DesktopAcrylicKind>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::media::AcrylicBrushBackgroundSource {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::media::AcrylicBrushBackgroundSource>();
+        ValueTypes::register_nullable_enum::<crate::media::AcrylicBrushBackgroundSource>();
+    }
+}
+
+impl crate::data::core::ValueTypeRegistration for crate::media::imaging::DecodePixelType {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::media::imaging::DecodePixelType>();
+    }
+}
+
+impl crate::data::core::ValueTypeRegistration for crate::media::imaging::BitmapCreateOptions {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::media::imaging::BitmapCreateOptions>();
     }
 }
 
@@ -1052,6 +1101,6 @@ impl crate::data::core::ValueTypeRegistration for RepeatBehavior {
 
 impl crate::data::core::ValueTypeRegistration for FillBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FillBehavior>();
+        ValueTypes::register_nullable_enum::<FillBehavior>();
     }
 }

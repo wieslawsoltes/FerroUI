@@ -456,6 +456,10 @@ impl<T: Clone + PartialEq + 'static> Core<T> {
 
     /// Runs the callbacks around storing the new value (`Deliver`).
     fn deliver(&self, value: T) {
+        // FerroLean: rxui_oaph_disposal_quiescence — never mutate or notify after disposal.
+        if self.disposed.get() {
+            return;
+        }
         if let Some(on_changing) = &self.on_changing {
             on_changing(value.clone());
         }

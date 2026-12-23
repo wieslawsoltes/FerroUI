@@ -40,6 +40,10 @@ ferroui-build-scan = { workspace = true }
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
+# The two loaders, for the test of the XML namespaces of the view hosts. A path and no version:
+# a development dependency without a version is left out of the published package.
+ferroui-markup-xaml = { path = "../Markup/FerroUI.Markup.Xaml" }
+ferroui-markup-xaml-loader = { path = "../Markup/FerroUI.Markup.Xaml.Loader", features = ["runtime", "testing", "emitter"] }
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

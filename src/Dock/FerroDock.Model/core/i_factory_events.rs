@@ -75,7 +75,7 @@ pub trait IFactoryEvents {
     /// Subscribes to `WindowOpened`; dispose the handle to unsubscribe.
     fn window_opened(&self, handler: Rc<dyn Fn(&WindowOpenedEventArgs)>) -> Rc<dyn IDisposable>;
     /// Subscribes to `WindowClosing`; dispose the handle to unsubscribe.
-    fn window_closing(&self, handler: Rc<dyn Fn(&WindowClosingEventArgs)>) -> Rc<dyn IDisposable>;
+    fn window_closing(&self, handler: Rc<dyn Fn(&DockWindowClosingEventArgs)>) -> Rc<dyn IDisposable>;
     /// Subscribes to `WindowClosed`; dispose the handle to unsubscribe.
     fn window_closed(&self, handler: Rc<dyn Fn(&WindowClosedEventArgs)>) -> Rc<dyn IDisposable>;
     /// Subscribes to `WindowAdded`; dispose the handle to unsubscribe.

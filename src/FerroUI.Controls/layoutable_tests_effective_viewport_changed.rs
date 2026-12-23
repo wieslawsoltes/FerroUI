@@ -10,12 +10,15 @@ use crate::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions, ICo
 use crate::test_support::{test_scope, TestRoot};
 use crate::{
     Border, Canvas, ColumnDefinition, CanvasImpl, ColumnDefinitions, Control, ControlImpl, Grid, GridLength, GridUnitType,
-    PanelImpl, RowDefinition, RowDefinitions, ScrollViewer,
+    LayoutTransformControl, PanelImpl, RowDefinition, RowDefinitions, ScrollViewer,
 };
 use ferroui_base::controls::NameScopeRef;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
-use ferroui_base::layout::{EffectiveViewportChangedEventArgs, LayoutableImpl, LayoutableImplExt, Orientation};
+use ferroui_base::layout::{
+    EffectiveViewportChangedEventArgs, HorizontalAlignment, LayoutableImpl, LayoutableImplExt, Orientation,
+    VerticalAlignment,
+};
 use ferroui_base::media::{ITransform, RotateTransform, ScaleTransform, TranslateTransform};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{
@@ -526,6 +529,73 @@ fn rotate_transform_on_parent_affects_effective_viewport() {
     root.layout_manager().execute_layout_pass();
 
     assert_eq!(raised.get(), 1);
+}
+
+#[test]
+fn clipped_layout_rotation_reports_the_visible_local_viewport() {
+    let _scope = test_scope();
+    for angle in [90.0, -90.0] {
+        let root = TestRoot::new();
+        root.set_client_size(Size::new(300.0, 100.0));
+        let target = Canvas::new();
+        let clipped = Border::new();
+        clipped.set_width(100.0);
+        clipped.set_height(300.0);
+        clipped.set_clip_to_bounds(true);
+        clipped.set_child(&target);
+        let host = LayoutTransformControl::new();
+        host.set_layout_transform(transform(RotateTransform::with_angle(angle)));
+        host.set_child(clipped);
+        root.set_child(host);
+        let viewport = Rc::new(Cell::new(Rect::default()));
+        let _token = target.effective_viewport_changed({
+            let viewport = viewport.clone();
+            move |event| viewport.set(event.effective_viewport())
+        });
+
+        root.execute_initial_layout_pass();
+
+        assert_eq!(viewport.get(), Rect::new(0.0, 0.0, 100.0, 300.0), "rotation {angle}");
+    }
+}
+
+#[test]
+fn clipped_layout_rotation_preserves_nested_scaled_clips() {
+    let _scope = test_scope();
+    for angle in [90.0, -90.0] {
+        let root = TestRoot::new();
+        root.set_client_size(Size::new(300.0, 100.0));
+        let target = Canvas::new();
+        let inner = Border::new();
+        inner.set_width(100.0);
+        inner.set_height(100.0);
+        inner.set_horizontal_alignment(HorizontalAlignment::Left);
+        inner.set_vertical_alignment(VerticalAlignment::Top);
+        inner.set_clip_to_bounds(true);
+        inner.set_render_transform_origin(RelativePoint::new(0.0, 0.0, RelativeUnit::Absolute));
+        inner.set_render_transform(transform(ScaleTransform::with_scale(2.0, 2.0)));
+        inner.set_child(&target);
+        let outer = Border::new();
+        outer.set_width(100.0);
+        outer.set_height(300.0);
+        outer.set_clip_to_bounds(true);
+        outer.set_child(inner);
+        let host = LayoutTransformControl::new();
+        host.set_layout_transform(transform(RotateTransform::with_angle(angle)));
+        host.set_child(outer);
+        root.set_child(host);
+        let viewport = Rc::new(Cell::new(Rect::default()));
+        let _token = target.effective_viewport_changed({
+            let viewport = viewport.clone();
+            move |event| viewport.set(event.effective_viewport())
+        });
+
+        root.execute_initial_layout_pass();
+
+        // The outer clip admits 50 scaled units horizontally; the inner
+        // 100-unit local clip, rather than its pre-scale bounds, limits height.
+        assert_eq!(viewport.get(), Rect::new(0.0, 0.0, 50.0, 100.0), "rotation {angle}");
+    }
 }
 
 #[test]

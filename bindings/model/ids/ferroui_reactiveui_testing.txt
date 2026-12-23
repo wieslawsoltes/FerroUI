@@ -1,0 +1,7 @@
+# The stable IDs of the generated items of `ferroui_reactiveui_testing` (append-only; written by ferroui-capi-gen).
+1	trait ferroui_reactiveui_testing::IBuilder
+2	struct ferroui_reactiveui_testing::RxTest
+3	struct ferroui_reactiveui_testing::TestSequencer
+4	constructor ferroui_reactiveui_testing::TestSequencer::new
+5	method ferroui_reactiveui_testing::TestSequencer::completed_phases
+6	method ferroui_reactiveui_testing::TestSequencer::current_phase

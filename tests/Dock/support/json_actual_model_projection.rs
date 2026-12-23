@@ -328,7 +328,7 @@ pub(crate) fn input(here: &Path) -> (Compilation, GenerationModel, RustBindings)
             derived,
         });
     }
-    let j = "::ferrodock_serializer_system_text_json::JsonTypeInfo";
+    let j = "::ferrodock_serializer_json::JsonTypeInfo";
     let d = "Option<::std::rc::Rc<dyn ::ferrodock_model::core::IDockable>>";
     let w = "Option<::std::rc::Rc<dyn ::ferrodock_model::core::IDockWindow>>";
     let mut extra = vec![
@@ -347,13 +347,13 @@ pub(crate) fn input(here: &Path) -> (Compilation, GenerationModel, RustBindings)
         extra.push(format!("{j}::optional::<::std::rc::Rc<dyn {i}>>()"));
     }
     let bindings = RustBindings {
-        runtime_crate: "::ferrodock_serializer_system_text_json".into(),
+        runtime_crate: "::ferrodock_serializer_json".into(),
         model_crate: "::ferrodock_model".into(),
         types,
         families,
         additional_codecs: extra,
         additional_metadata_collections: vec![
-            "::ferrodock_serializer_system_text_json::core_model_type_metadata()".into(),
+            "::ferrodock_serializer_json::core_model_type_metadata()".into(),
         ],
     };
     (compilation, model, bindings)

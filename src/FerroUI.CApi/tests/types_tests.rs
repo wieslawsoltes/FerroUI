@@ -20,6 +20,16 @@ use std::path::PathBuf;
 #[cfg(feature = "desktop")]
 const UNITS_MODULE: &str = "::ferroui_themes_fluent::compiled_xaml";
 
+/// The classes whose entry also links calls of the ABI that only they use, with the call that links
+/// them: the items of a native menu in `ferro_add_child` and `ferro_remove_child` (`tree.rs`).
+#[cfg(feature = "desktop")]
+const LINKS: &[(&str, &str)] = &[
+    ("NativeMenu", "crate::tree::install_menus()"),
+    ("NativeMenuItem", "crate::tree::install_menus()"),
+    ("NativeMenuItemBase", "crate::tree::install_menus()"),
+    ("NativeMenuItemSeparator", "crate::tree::install_menus()"),
+];
+
 /// A class of the model with an entry.
 #[allow(dead_code)]
 struct Class {
@@ -126,11 +136,14 @@ fn generated() -> String {
     for (class, units) in classes.iter().zip(&units.of_class) {
         let what = if class.creatable { "with its default constructor" } else { "without a constructor" };
         let function = if class.creatable { "entry" } else { "entry_static" };
+        let links: String =
+            LINKS.iter().filter(|(name, _)| *name == class.name).map(|(_, call)| format!("    {call};\n")).collect();
         let _ = write!(
             text,
-            "\n/// Registers `{name}` ({what}) and returns its type ID, {id}.\n\
+            "\n/// Registers `{name}` ({what}) and returns its type ID, {id}. Never fails. Any thread.\n\
              #[no_mangle]\n\
              pub extern \"C\" fn {entry}() -> i64 {{\n\
+             {links}\
              \x20   {function}::<::{path}>({id}, {units})\n\
              }}\n",
             name = class.name,
@@ -157,8 +170,27 @@ fn the_entries_are_up_to_date() {
     assert!(
         current == text,
         "api_types.rs is not the one of the API model: write it again with \
-         FERROUI_CAPI_WRITE_TYPES=1 cargo test -p ferroui-capi --lib types"
+         FERROUI_CAPI_WRITE_TYPES=1 cargo test -p ferroui-capi --lib types\n{}",
+        changed_lines(&current, &text)
     );
+}
+
+/// The lines that differ between the file and the generated text, by line number (at most 200),
+/// so that a run without the write (CI) says what changed.
+#[cfg(feature = "desktop")]
+fn changed_lines(current: &str, generated: &str) -> String {
+    let (current, generated): (Vec<&str>, Vec<&str>) = (current.lines().collect(), generated.lines().collect());
+    let mut report = String::new();
+    for index in 0..current.len().max(generated.len()) {
+        let (was, now) = (current.get(index), generated.get(index));
+        if was != now {
+            let _ = writeln!(report, "line {}:\n  - {}\n  + {}", index + 1, was.unwrap_or(&""), now.unwrap_or(&""));
+            if report.lines().count() >= 600 {
+                break;
+            }
+        }
+    }
+    report
 }
 
 #[test]
@@ -190,4 +222,63 @@ fn the_selection_fingerprint_is_the_one_of_the_build() {
     for (text, value) in [("0", 0), ("42", 42), ("-6457349082854047077", -6457349082854047077), ("-9223372036854775808", i64::MIN)] {
         assert_eq!(crate::ids::parse_i64(text.as_bytes()), value, "{text}");
     }
+}
+
+#[test]
+fn registered_classes_parse_plain_and_brush_properties_from_text() {
+    super::support::ui(|| {
+        let grid_type = crate::api_types::ferro_type_grid();
+        let border_type = crate::api_types::ferro_type_border();
+        let grid = crate::ferro_create(grid_type);
+        let border = crate::ferro_create(border_type);
+        assert!(grid != 0 && border != 0);
+
+        let prop = |name: &str| {
+            // SAFETY: pointer and byte length of a Rust string.
+            let id = unsafe { crate::ferro_property_id(name.as_ptr().cast(), name.len() as i64) };
+            assert!(id > 0, "property ID for {name}");
+            id
+        };
+        let set_str = |handle: crate::FerroHandle, name: &str, value: &str| {
+            // SAFETY: pointer and byte length of a Rust string.
+            let code = unsafe { crate::ferro_set_str(handle, prop(name), value.as_ptr().cast(), value.len() as i64) };
+            assert_eq!(code, crate::FERRO_OK, "ferro_set_str({name}, {value:?}) failed");
+        };
+
+        set_str(grid, "RowDefinitions", "Auto,*,2*");
+        set_str(grid, "ColumnDefinitions", "100,*");
+        set_str(border, "BorderBrush", "#FF336699");
+        set_str(border, "Background", "Red");
+
+        let grid_obj = crate::handles::get(grid).expect("grid handle").downcast::<ferroui_controls::Grid>().expect("Grid");
+        assert_eq!(grid_obj.row_definitions().count(), 3);
+        assert_eq!(grid_obj.column_definitions().count(), 2);
+
+        let border_obj = crate::handles::get(border).expect("border handle").downcast::<ferroui_controls::Border>().expect("Border");
+        assert!(border_obj.border_brush().is_some(), "BorderBrush parsed from text");
+        assert!(border_obj.background().is_some(), "Background parsed from text");
+
+        // Also exercise the frame path reported in #2374.
+        let frame_root = crate::ferro_create(grid_type);
+        assert!(frame_root != 0);
+        assert_eq!(crate::ferro_frame_begin(), crate::FERRO_OK);
+        assert_eq!(crate::ferro_frame_open(grid_type, 1), crate::FERRO_OK);
+        let rows = "Auto,*";
+        // SAFETY: pointer and byte length of a Rust string.
+        assert_eq!(unsafe { crate::ferro_frame_str(prop("RowDefinitions"), rows.as_ptr().cast(), rows.len() as i64) }, crate::FERRO_OK);
+        let cols = "*,*";
+        // SAFETY: pointer and byte length of a Rust string.
+        assert_eq!(unsafe { crate::ferro_frame_str(prop("ColumnDefinitions"), cols.as_ptr().cast(), cols.len() as i64) }, crate::FERRO_OK);
+        assert_eq!(crate::ferro_frame_open(border_type, 2), crate::FERRO_OK);
+        let brush = "Blue";
+        // SAFETY: pointer and byte length of a Rust string.
+        assert_eq!(unsafe { crate::ferro_frame_str(prop("BorderBrush"), brush.as_ptr().cast(), brush.len() as i64) }, crate::FERRO_OK);
+        assert_eq!(crate::ferro_frame_close(), crate::FERRO_OK);
+        assert_eq!(crate::ferro_frame_close(), crate::FERRO_OK);
+        assert_eq!(crate::ferro_frame_commit(frame_root), crate::FERRO_OK);
+
+        crate::ferro_release(frame_root);
+        crate::ferro_release(border);
+        crate::ferro_release(grid);
+    });
 }

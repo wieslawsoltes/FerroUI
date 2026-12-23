@@ -1,9 +1,11 @@
+use crate::renderer::NativeScene;
 use crate::{ChartKind, ChartPointerEventArgs, LegendPosition};
 use ferroui_base::media::{Color, FlowDirection, FormattedText, Typeface};
 use ferroui_base::utilities::Locale;
 use ferroui_base::{Point, Rect, Size};
 use ferroui_livecharts::{
-    Geometry, HeatLegend, HeatLegendSource, PaintStyle, Primitive, Scene, TextAnchor,
+    DefaultTooltip, Geometry, HeatLegend, HeatLegendSource, LegendItem, PaintStyle, PopUpPlacement,
+    Primitive, Scene, TextAnchor, TooltipShadow,
 };
 
 /// The room of the title above the plot.
@@ -191,67 +193,76 @@ pub(crate) fn decorate(
     }
 }
 
-/// The lines of the tooltip of the found points and its size in a control of `size`: a line for
-/// each point (a label of several lines, the land and its series values of a map, takes a line
-/// each), 12 px text padded by 12 and 8.
-pub(crate) fn tooltip_layout(size: Size, args: &ChartPointerEventArgs) -> (Vec<String>, Size) {
-    let lines: Vec<_> = args
-        .points
-        .iter()
-        .flat_map(|point| {
-            if point.label.is_empty() {
-                vec![ferroui_livecharts::axis::format_number(point.value)]
-            } else {
-                point.label.lines().map(str::to_owned).collect()
-            }
-        })
-        .collect();
-    let width = (lines
-        .iter()
-        .map(|s| text_size(s, 12.0).width)
-        .fold(0.0_f64, f64::max)
-        + 24.0)
-        .min(size.width.max(0.0));
-    let height = (lines.len() as f64 * 20.0 + 16.0).min(size.height.max(0.0));
-    (lines, Size::new(width, height))
+/// The default tooltip of the found points. The kinds whose rows are series have a miniature of
+/// the colour of the series; a node or a land has its own colours and writes its label alone.
+/// The text is at `text_size`, the `TooltipTextSize` of the chart (none or a size that is not
+/// positive is the native size).
+pub(crate) fn tooltip_layout(
+    args: &ChartPointerEventArgs,
+    legend: &[LegendItem],
+    kind: ChartKind,
+    tooltip_text_size: Option<f64>,
+) -> DefaultTooltip {
+    let miniatures = matches!(
+        kind,
+        ChartKind::Cartesian | ChartKind::Pie | ChartKind::Polar
+    );
+    let size = tooltip_text_size.unwrap_or(ferroui_livecharts::DEFAULT_TOOLTIP_TEXT_SIZE);
+    DefaultTooltip::with_text_size(&args.points, legend, miniatures, size, &mut text_size)
 }
 
-/// The tooltip of `lines` of `tooltip` size with its top left corner at `origin`.
+/// The scene of the tooltip at `origin`, with its wedge at `placement`: its text in `color` and
+/// its box in `background` (the `TooltipBackgroundPaint` of the chart) or, without one, in the
+/// native fill and outline, which the shadow of the source's default paint goes under
+/// ([`tooltip_shadow`]).
 pub(crate) fn tooltip_scene(
     size: Size,
-    lines: &[String],
-    tooltip: Size,
+    tooltip: &DefaultTooltip,
     origin: Point,
+    placement: PopUpPlacement,
     color: Color,
+    background: Option<Color>,
 ) -> Scene {
     let mut scene = Scene::new(size, Rect::from_size(size));
-    let (width, height) = (tooltip.width, tooltip.height);
-    let rect = Rect::new(origin.x, origin.y, width, height);
-    scene.primitives.push(Primitive::new(
-        Geometry::Rectangle { rect, radius: 6.0 },
-        PaintStyle {
+    let style = match background {
+        Some(fill) => PaintStyle::fill(fill),
+        None => PaintStyle {
             fill: Some(Color::from_argb(248, 255, 255, 255)),
             stroke: Some(Color::from_rgb(203, 213, 225)),
             stroke_width: 1.0,
             ..PaintStyle::default()
         },
-    ));
-    for (i, line) in lines.iter().enumerate() {
-        let y = origin.y + 8.0 + i as f64 * 20.0;
-        if y + 16.0 > origin.y + height {
-            break;
-        }
-        scene.primitives.push(
-            text(
-                Point::new(origin.x + 12.0, y),
-                fit_text(line, (width - 24.0).max(0.0), 12.0),
-                12.0,
-                color,
-            )
-            .clipped(rect),
-        );
-    }
+    };
+    scene.primitives = tooltip.primitives(origin, placement, size, style, color);
     scene
+}
+
+/// The compiled tooltip: its scene, over the shadow of the default background when the chart
+/// sets no `TooltipBackgroundPaint` (the source's paint carries its `DropShadow`, so a paint of
+/// the chart has none). The shadow is a box shadow of the drawing context, on the GPU path of
+/// every backend.
+pub(crate) fn tooltip_native(
+    size: Size,
+    tooltip: &DefaultTooltip,
+    origin: Point,
+    placement: PopUpPlacement,
+    color: Color,
+    background: Option<Color>,
+) -> NativeScene {
+    let scene = tooltip_scene(size, tooltip, origin, placement, color, background);
+    let native = NativeScene::compile(&scene);
+    if background.is_some() {
+        return native;
+    }
+    let (body, radius) = tooltip.body(origin, placement, size);
+    let shadow = TooltipShadow::DEFAULT;
+    native.with_shadow(
+        body,
+        radius,
+        Point::new(shadow.offset_x, shadow.offset_y),
+        shadow.sigma,
+        shadow.color,
+    )
 }
 
 pub(crate) fn error_scene(size: Size, error: &str, color: Color) -> Scene {
@@ -266,4 +277,82 @@ pub(crate) fn error_scene(size: Size, error: &str, color: Color) -> Scene {
         .clipped(Rect::from_size(size)),
     );
     scene
+}
+
+#[cfg(test)]
+mod tooltip_tests {
+    use super::*;
+    use ferroui_livecharts::{HitRegion, HitShape, PointId, TooltipLabelParts};
+
+    fn hovered() -> ChartPointerEventArgs {
+        ChartPointerEventArgs {
+            position: Point::new(0.0, 0.0),
+            points: vec![HitRegion {
+                id: PointId {
+                    series: 0,
+                    point: 0,
+                },
+                shape: HitShape::Rectangle(Rect::new(0.0, 0.0, 1.0, 1.0)),
+                center: Point::new(0.0, 0.0),
+                value: 1.0,
+                label: "Series: 1".to_string(),
+                label_parts: TooltipLabelParts::of("Series", ""),
+            }],
+        }
+    }
+
+    /// `TooltipTextSize`, `TooltipTextPaint` and `TooltipBackgroundPaint` of the chart reach the
+    /// tooltip; the shadow of the default paint is under the native box only.
+    #[test]
+    fn tooltip_takes_the_text_size_paints_and_shadow_of_the_chart() {
+        // The layout measures the label: the test services bring the font manager.
+        let _app = ferroui_controls::testing::UnitTestApplication::start(
+            ferroui_controls::testing::TestServices::styled_window(),
+        );
+        let size = Size::new(400.0, 300.0);
+        let text = Color::from_rgb(0x11, 0x22, 0x33);
+        let layout = tooltip_layout(&hovered(), &[], ChartKind::Cartesian, Some(18.0));
+        assert_eq!(layout.text_size(), 18.0);
+        let origin = Point::new(20.0, 30.0);
+        let scene = tooltip_scene(size, &layout, origin, PopUpPlacement::Top, text, None);
+        let texts: Vec<_> = scene
+            .primitives
+            .iter()
+            .filter_map(|p| match &p.geometry {
+                Geometry::Text { size, .. } => Some((*size, p.style.fill)),
+                _ => None,
+            })
+            .collect();
+        assert!(!texts.is_empty() && texts.iter().all(|t| *t == (18.0, Some(text))));
+        let native = tooltip_native(size, &layout, origin, PopUpPlacement::Top, text, None);
+        let (body, _) = layout.body(origin, PopUpPlacement::Top, size);
+        assert_eq!(native.shadow_box(), Some(body));
+
+        let background = Color::from_rgb(0xEE, 0xEE, 0xEE);
+        let scene = tooltip_scene(
+            size,
+            &layout,
+            origin,
+            PopUpPlacement::Top,
+            text,
+            Some(background),
+        );
+        assert_eq!(scene.primitives[0].style.fill, Some(background));
+        assert_eq!(scene.primitives[0].style.stroke, None);
+        let native = tooltip_native(
+            size,
+            &layout,
+            origin,
+            PopUpPlacement::Top,
+            text,
+            Some(background),
+        );
+        assert_eq!(native.shadow_box(), None);
+        // Without a size the text is the native 12.
+        let layout = tooltip_layout(&hovered(), &[], ChartKind::Cartesian, None);
+        assert_eq!(
+            layout.text_size(),
+            ferroui_livecharts::DEFAULT_TOOLTIP_TEXT_SIZE
+        );
+    }
 }

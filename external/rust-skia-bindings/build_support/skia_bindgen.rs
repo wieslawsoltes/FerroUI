@@ -30,6 +30,12 @@ pub struct Configuration {
     /// The binding source files to compile.
     pub binding_sources: Vec<PathBuf>,
 
+    /// Binding C++ source files compiled by `cc` only (never parsed by `bindgen`).
+    pub cc_only_sources: Vec<PathBuf>,
+
+    /// Pure C headers parsed by `bindgen` only (whose implementations live in `cc_only_sources`).
+    pub bindgen_only_headers: Vec<PathBuf>,
+
     /// The Skia source directory.
     pub skia_source_dir: PathBuf,
 
@@ -87,10 +93,19 @@ impl Configuration {
             sources
         };
 
+        let mut cc_only_sources: Vec<PathBuf> = Vec::new();
+        let mut bindgen_only_headers: Vec<PathBuf> = Vec::new();
+        if features.graphite() && features[feature::DAWN] {
+            cc_only_sources.push("src/graphite_dawn.cpp".into());
+            bindgen_only_headers.push("src/graphite_dawn.h".into());
+        }
+
         Self {
             features: features.clone(),
             skia_source_dir: skia_source_dir.into(),
             binding_sources,
+            cc_only_sources,
+            bindgen_only_headers,
             definitions,
         }
     }
@@ -208,6 +223,17 @@ pub fn generate_bindings(
         builder = builder.header(source);
     }
 
+    for source in &build.cc_only_sources {
+        cc_build.file(source);
+        cargo::rerun_if_file_changed(source);
+    }
+
+    for header in &build.bindgen_only_headers {
+        let header = header.to_str().unwrap();
+        cargo::rerun_if_file_changed(header);
+        builder = builder.header(header);
+    }
+
     let mut bindgen_args = Vec::new();
     let mut cc_defines = Vec::new();
     let mut cc_args = Vec::new();
@@ -217,6 +243,20 @@ pub fn generate_bindings(
 
     bindgen_args.push(format!("-I{}", include_path.display()));
     cc_build.include(include_path);
+
+    if build.features.graphite() && build.features[feature::DAWN] {
+        if target.is_emscripten() {
+            let port = crate::build_support::skia::env::dawn_emscripten_port();
+            cc_args.push(format!("--use-port={port}"));
+        } else {
+            for dir in crate::build_support::graphite_dawn::native_cc_include_dirs(
+                include_path,
+                output_directory,
+            ) {
+                cc_build.include(dir);
+            }
+        }
+    }
 
     for (name, value) in &build.definitions {
         match value {

@@ -34,21 +34,21 @@ chips retain the button role and invoke provider.
 
 ## Slots and geometry
 
-Declare `xmlns:material="using:FerroUI.Themes.Material"` in the XAML document.
+`MaterialChip` is mapped into the default XML namespace once `ferroui-themes-material` is a dependency, so no `xmlns:` prefix is needed.
 
 ```xml
 <ToggleButton Theme="{StaticResource MaterialExpressiveInputChip}"
               Content="Alex" IsChecked="True"
-              material:MaterialChip.IsDismissible="True"
-              material:MaterialChip.DismissLabel="Remove Alex">
-  <material:MaterialChip.Avatar>
+              MaterialChip.IsDismissible="True"
+              MaterialChip.DismissLabel="Remove Alex">
+  <MaterialChip.Avatar>
     <Border Width="24" Height="24"
             Background="{DynamicResource MaterialTertiaryContainerBrush}">
       <TextBlock Text="AL" FontSize="10" FontWeight="Medium"
                  HorizontalAlignment="Center" VerticalAlignment="Center"
                  Foreground="{DynamicResource MaterialOnTertiaryContainerBrush}" />
     </Border>
-  </material:MaterialChip.Avatar>
+  </MaterialChip.Avatar>
 </ToggleButton>
 ```
 

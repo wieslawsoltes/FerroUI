@@ -122,6 +122,13 @@ fn generic_link_libraries(features: &Features) -> Vec<String> {
     if features[feature::D3D] {
         libs.extend(["d3d12", "dxgi", "d3dcompiler"]);
     }
+    if features[feature::DAWN] {
+        for lib in ["onecore", "delayimp", "dxguid", "d3d12", "d3d11", "dxgi"] {
+            if !libs.contains(&lib) {
+                libs.push(lib);
+            }
+        }
+    }
 
     libs.iter().map(|l| l.to_string()).collect()
 }

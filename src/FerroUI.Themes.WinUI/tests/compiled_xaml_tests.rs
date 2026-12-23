@@ -16,16 +16,21 @@
 //! cargo test -p ferroui-themes-winui --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored
 //! ```
 
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 use ferroui_base::StaticType;
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 use ferroui_markup_xaml_loader::rust_emitter::{generate_class_file, ClassConstructor, ClassFile, XamlMetadata};
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
 
 use super::support::start_application;
 use crate::WinUITheme;
 
 const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/compiled_xaml.rs");
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 const METADATA_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/compiled_xaml.xamlmeta");
 
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 fn generate() -> ClassFile {
     let _app = start_application();
     crate::register_types();
@@ -43,6 +48,7 @@ fn generate() -> ClassFile {
     .unwrap_or_else(|reasons| panic!("the documents of the theme are not eligible:\n{reasons}"))
 }
 
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 #[test]
 fn compiled_xaml_is_up_to_date() {
     let file = generate();
@@ -70,6 +76,7 @@ fn compiled_xaml_is_up_to_date() {
 /// The build script, which compiles against the type models, wrote the checked-in text:
 /// every document of the theme is compiled the same by both hosts, and none is refused (a
 /// refused document fails the build of the crate).
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 #[test]
 fn build_script_output_is_the_checked_in_reference() {
     let built = include_str!(concat!(env!("OUT_DIR"), "/xaml/compiled_xaml.rs"));
@@ -99,6 +106,7 @@ fn build_script_output_is_the_checked_in_reference() {
 /// docs/porting/theme-trimming.md): the table of all units is in canonical order, the
 /// `.xamlmeta` describes the same units, and the whole theme, which applies every unit through
 /// the table, has every key every unit of a merged document defines.
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 #[test]
 fn the_whole_theme_applies_every_unit() {
     use ferroui_base::controls::ResourceKey;
@@ -149,6 +157,7 @@ fn the_whole_theme_applies_every_unit() {
 #[test]
 fn a_theme_with_parts_leaves_out_the_units_it_is_not_given() {
     use ferroui_base::controls::ResourceKey;
+    use ferroui_base::StaticType;
     use ferroui_markup_xaml::xaml_il::runtime::compiled::ThemeUnit;
     let _app = start_application();
     let units = crate::compiled_xaml::THEME_UNITS;
@@ -166,6 +175,7 @@ fn a_theme_with_parts_leaves_out_the_units_it_is_not_given() {
     assert_eq!(crate::compiled_xaml::registered_theme_units().len(), units.len());
 }
 
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 #[test]
 #[ignore = "writes compiled_xaml.rs and compiled_xaml.xamlmeta; run it to regenerate the checked-in output"]
 fn regenerate_compiled_xaml() {

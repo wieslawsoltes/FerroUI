@@ -29,6 +29,8 @@ mod i_platform_graphics_open_gl_context_factory;
 mod open_gl_exception;
 mod register_types;
 mod rust_paths;
+#[cfg(feature = "scene3d")]
+pub mod scene3d;
 mod shared_frame_texture;
 pub use shared_frame_texture::{SharedFrameTexture, SharedGlTextureOwner, SharedGlTextureRetirementQueue};
 
@@ -48,9 +50,9 @@ pub use i_open_gl_texture_sharing_render_interface_context_feature::{
 };
 pub use i_platform_graphics_open_gl_context_factory::IPlatformGraphicsOpenGlContextFactory;
 pub use open_gl_exception::OpenGlError;
-#[allow(deprecated)]
-pub use open_gl_exception::OpenGlException;
 pub use register_types::{register_types, ASSEMBLY};
 
+#[cfg(test)]
+mod default_xml_namespace_tests;
 #[cfg(test)]
 mod testing;

@@ -45,6 +45,10 @@ def build(cargo_args):
         if not executable:
             continue
         target = message["target"]
+        # With `--all-targets` the benchmarks are built in test mode too: they are compiled (their
+        # warnings count) but not run here, as `cargo test` without `--benches` does not run them.
+        if "bench" in target["kind"]:
+            continue
         binaries.append({
             "executable": executable,
             "manifest": message["manifest_path"],

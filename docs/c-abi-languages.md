@@ -3,9 +3,10 @@
 FerroUI is a Rust framework with one C ABI (`ferroui-capi`, the header
 `src/FerroUI.CApi/include/ferroui.h`) that every language with a foreign function interface
 can call. This guide is for application and binding authors: how to call it correctly from
-your language, and how to take the fastest path for each kind of work. The reference of
-every function is docs/c-abi.md; the rules generated bindings follow are
-docs/bindings-design.md.
+your language, and how to take the fastest path for each kind of work. The core ABI specification
+is docs/c-abi.md; the generated per-area reference catalog (every function, struct, enum, callback
+table, constant, ownership/threading rule, memory-sharing shape, and 8-language example) is
+docs/c-abi-reference.md; the rules generated bindings follow are docs/bindings-design.md.
 
 ## 1. Start from a generated binding
 
@@ -31,6 +32,10 @@ language without a binding, or to write one. Either way the rules below hold.
 | Set up: create, add children, show, subscribe | Direct calls | |
 | Write a property once, outside a hot path | A direct setter (`ferro_set_f64`, `ferro_set_str`, ...): one call is cheaper than a store and an apply | A slot for a value written once |
 | Read a property once | A direct getter with a fallback (`ferro_get_f64_or`, ...) | |
+| Write or read many properties where each call is expensive (ctypes, a managed runtime) | One `ferro_set_values` or `ferro_get_values` with an array of records (docs/c-abi.md, section 27) | One foreign call per property |
+| Receive what an event carries | `ferro_subscribe_values`: the position, the button, the key and a property value as tagged values in one callback | A call per argument from inside the handler |
+| Open the library at run time | `ferro_get_api` and the entries of the table, after checking `size` and `features` (section 28) | Looking up every symbol at load |
+| Give a handle back from a finalizer | `ferro_release_any` (any thread, no lock); a cache of wrappers with weak handles and `ferro_wrapper_set` (section 29) | Posting a release per object, or keeping controls alive from a cache |
 
 A signal write is not a faster setter: it pays where it batches, comes from another thread,
 or updates a bound value of a frame. A signal read is always cheaper than a getter (a load
@@ -46,7 +51,7 @@ signatures (`int64_t`, `uint64_t` handles, `double`, `bool`, pointer and length 
 | --- | --- | --- |
 | C, C++, Zig | include `ferroui.h`, link the library | Optionally link-time optimisation across languages (docs/c-abi.md, 13.4) |
 | Rust | `extern "C"` declarations from the header, or `ferroui-capi` as a Rust library | A Rust application uses the framework directly, not the ABI |
-| C#, F# | `[LibraryImport]` with blittable signatures; `[SuppressGCTransition]` on setters, getters and signal calls | Pass `string` through `ferro_set_str16` (UTF-16, no transcoding) |
+| C#, F# | `[LibraryImport]` with blittable signatures; `[SuppressGCTransition]` **only** on callback-free leaf calls (`ferro_get_*_or`, `ferro_get_handle`, `ferro_retain`, signal reads, frame buffer writers) — **never** on writes, `ferro_release`, or `ferro_signals_apply` | Pass `string` through `ferro_set_str16` / `ferro_frame_str16` (UTF-16, no transcoding); use `FerroObject` parameters to avoid boxing |
 | Java, Kotlin | Foreign function API (Panama): `Linker.nativeLinker().downcallHandle(...)`, with `Linker.Option.critical(false)` on leaf calls | Keep the method handles in `static final` fields |
 | Swift | Import the header through a module map or a bridging header | Strings: `withCString` and a negative length, or the UTF-8 view and its count |
 | Dart | `@Native` declarations, `isLeaf: true` on leaf calls | Run the UI on the isolate whose thread called `ferro_init` |
@@ -120,6 +125,13 @@ code. To work in every language and stay fast:
 
 These costs are typical for each FFI, not measurements of FerroUI; each binding's benchmark
 measures its own (docs/bindings-design.md, section 2, item 7).
+
+**Asynchronous calls** (pickers, the clipboard, launching, permissions) return an operation ID
+with one completion callback of the same form (docs/c-abi.md, section 21). Wrap the pattern once in
+the idiom of your language: the start call makes a `Task`, a `Future` or a promise, the completion
+callback resolves it, and its drop or cancellation calls `ferro_operation_release` or
+`ferro_operation_cancel`. A language without closures dispatches on the token, or polls
+`ferro_operation_status`.
 
 ## 5. The signal table from your language
 
@@ -260,7 +272,24 @@ A library for one application serves the bindings of its manifest and nothing el
 another manifest stops at start with both fingerprints. The full library (fingerprint `0`) serves
 every binding, for development.
 
-## 9. Checklist
+## 9. Images, event data and animations in the generated bindings
+
+The generated bindings of C++, C#, Dart, Go, Python, Swift and Zig wrap three parts of the ABI the same
+way in every language, so an application does not call them raw:
+
+| Part | What the bindings have | Reference |
+| --- | --- | --- |
+| Bitmaps and the shared-buffer pattern (group `images`) | `Bitmap` (create, from pixels, decode, native format, pixel size, generation, write and read a rectangle) and `BufferLock`, whose memory is the bitmap's own (a `std::uint8_t*` row, a `Span<byte>`, a `[]byte`, a `Uint8List`, a ctypes array, an `UnsafeMutableBufferPointer`, a `[]u8`) and whose release is the end of a scope where the language has one (a destructor, `using`, `with`, `deinit`) | docs/c-abi.md, section 32 |
+| The data of the event being handled (core) | `Event` (or `event::`, `Event*` functions, `event*` in Zig): `value(field)`, `text()`, `set_handled`, the original element, `capture`, with the fields as constants, and `focus_move` | docs/c-abi.md, section 34 |
+| Animations (group `animations`) | `KeyFrameAnimation` (key frames, easing, timing, start), `AnimationRun` (pause, resume, seek, stop) and the manual clock | docs/c-abi.md, section 36 |
+
+A selection that leaves a group out of its manifest (`abi`) gets none of its wrappers, since a library
+built for it does not export the calls. The text, geometry and accessibility calls of sections 33 and 35
+serve classes written in another language, which the generated bindings of these languages do not
+make yet: Osprey declares them, and C calls them directly. Each binding test
+(`samples/CApi/<language>/binding_test`) exercises the wrappers.
+
+## 10. Checklist
 
 - Generated binding, or constant IDs looked up once.
 - Version and fingerprint checked at start.
@@ -271,7 +300,173 @@ every binding, for development.
   loads.
 - One dispatcher or one callback function with a table of handlers.
 - UI calls on the UI thread only; other threads post work or store numeric slots.
-- Handles released once the tree holds them; callbacks kept alive and pinned.
+- Handles released once the tree holds them; callbacks kept alive and pinned. With a garbage
+  collector: finalizers call `ferro_release_any`, caches hold weak handles, the wrapper of an
+  object is found with `ferro_wrapper_get`.
+- Calls of optional groups (values, the table, lifetimes, assets, frames, compiled markup)
+  resolved on first use, so the binding loads a library built for an application without them.
 - Every negative status turned into your language's error; no exception crosses the boundary.
 - The benchmark of your binding (`src/FerroUI.CApi/benches/call_overhead.rs` and
   `samples/CApi/call_overhead.c` are the reference) shows the same ordering of paths.
+
+## 10. C# / .NET deployment modes, ReadyToRun, NativeAOT, and mobile CoreCLR hosting
+
+C# applications calling FerroUI (`bindings/csharp/full/FerroUI.cs` or a per-app selection) run
+over blittable `[LibraryImport]` signatures, non-boxing `readonly struct` wrappers with implicit
+`FerroObject` conversion, `[AggressiveInlining]` fluent extension methods over thin non-generic
+`Native` cores, direct shared-memory signals (`FerroSignalTable`), single-call byte-buffer frames
+(`FerroFrameBuffer`), and a single `[UnmanagedCallersOnly]` dispatcher (`FerroDispatcher`).
+
+### 10.1 Measured deployment matrix (.NET 10, macOS arm64, headless `ferroui_capi`)
+
+| Deployment mode | Build time | Publish size (`.tar.gz`) | Startup p50 / p90 | Peak RSS | Binding JITs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Self-contained JIT | 5.4 s | 83.2 MB (30.9 MB) | 127.2 / 345.6 ms | 43.0 MB | 107 |
+| Per-assembly R2R (default) | 8.2 s | 83.4 MB (31.0 MB) | 58.0 / 72.6 ms | 44.6 MB | 48 (`98%` generic fallbacks) |
+| **Untrimmed Composite R2R (avoid)** | 33.0 s | 96.1 MB (`App.r2r.dll` 58.3 MB) | 47.4 / 52.8 ms | 102.7 MB | 0 |
+| **Trimmed Composite R2R** (`FerroDeployMode=CoreClrCompositeR2R`) | 12.7 s | 24.4 MB (9.4 MB) | 41.2 / 47.7 ms | 39.3 MB | 0 |
+| **NativeAOT (dynamic)** (`FerroDeployMode=NativeAot`) | 10.6 s | 1.37 MB (0.64 MB) + native lib | 15.1 / 17.8 ms | 21.1 MB | 0 |
+| **NativeAOT (static `DirectPInvoke`)** | 12.9 s | 23.7 MB (7.47 MB, single binary) | 17.2 / 19.6 ms | 24.1 MB | 0 |
+
+Key takeaways from measurements:
+
+- **Never enable `PublishReadyToRunComposite=true` without `PublishTrimmed=true`.** Untrimmed
+  Composite R2R compiles the entire BCL into a 58 MB native blob (`33 s` build, `102.7 MB` RSS).
+- **Trimmed Composite R2R eliminates cross-assembly generic R2R fallback.** Standard per-assembly R2R
+  could not precompile `48/49` (`98%`) of FerroUI's `where T : struct, I...` binding extensions
+  across assembly boundaries; Trimmed Composite R2R drops binding JIT compilations to **0** and cuts
+  startup p90 by `7.2x` vs JIT (`345.6 -> 47.7 ms`) while preserving full reflection, dynamic
+  loading, plugins, and `1.84x` faster publish times than NativeAOT on 150+ control apps (`9.44 s`
+  vs `17.38 s`).
+- **Avoid blanket Crossgen2 `--optimize-space`.** Applying `--optimize-space` across all methods
+  regressed startup `2.2x` (`36.6 -> 79.1 ms`) while saving only `109 KB`. Prefer profile-guided
+  optimization (`.mibc`) and `.NET 11+` Partial Composite R2R (`FerroPartialReadyToRun=true`),
+  which precompiles only startup-hot methods and leaves cold methods as compact IL.
+- **Keep `[SuppressGCTransition]` strictly callback-free.** Writes (`ferro_set_*`), `ferro_release`
+  (which invokes `[UnmanagedCallersOnly] ReleaseHandler` when dropping the last handle of a
+  subscribed control), `ferro_signals_apply`, and `ferro_frame_commit*` can re-enter managed code
+  and must never carry `[SuppressGCTransition]`.
+
+### 10.2 Opt-in MSBuild presets (`bindings/csharp/FerroUI.Bindings.targets`)
+
+Import `bindings/csharp/FerroUI.Bindings.targets` in your `.csproj` and choose a mode at publish
+time (importing it is a no-op during normal `dotnet build`/`dotnet run`):
+
+```sh
+# 1. Trimmed Composite ReadyToRun (full .NET/reflection compatibility + fast startup)
+dotnet publish -c Release -r osx-arm64 -p:FerroDeployMode=CoreClrCompositeR2R
+
+# 2. Profile-guided / Partial Composite ReadyToRun (.mibc captured via scripts/capi/csharp_startup_mibc.sh)
+scripts/capi/csharp_startup_mibc.sh \
+  --app ./publish-jit/MyApp --ref-dir ./publish-jit --out ./startup.mibc
+dotnet publish -c Release -r osx-arm64 \
+  -p:FerroDeployMode=CoreClrCompositeR2R \
+  -p:FerroStartupMibc=./startup.mibc \
+  -p:FerroPartialReadyToRun=true \   # .NET 11+
+  -p:FerroStripIlBodies=true         # .NET 11+ (passes --strip-il-bodies to Crossgen2)
+
+# 3. NativeAOT dynamic (smallest managed host; loads libferroui_capi.{dylib,so,dll})
+dotnet publish -c Release -r osx-arm64 -p:FerroDeployMode=NativeAot
+
+# 4. NativeAOT single static executable (DirectPInvoke against libferroui_capi.a)
+dotnet publish -c Release -r osx-arm64 \
+  -p:FerroDeployMode=NativeAot \
+  -p:FerroStaticNativeLibrary=/path/to/libferroui_capi.a
+```
+
+On macOS, `FerroUI.Bindings.targets` automatically passes `-liconv` when `FerroStaticNativeLibrary`
+is set (required by `libferroui_capi.a`); on Linux it adds `-ldl`, `-lpthread`, and `-lm`. Pass
+any additional platform frameworks via `-p:FerroStaticLinkerArgs="..."` (see section 7 for
+`cargo rustc ... -- --print native-static-libs`).
+
+### 10.3 Host-driven loops and mobile CoreCLR hosting (`FerroHost` / `FerroView`)
+
+When a desktop or mobile host owns the UI thread loop (for example `.NET` on Android running on
+CoreCLR, or an embedded AppKit/Win32/X11/GTK host), initialize FerroUI in host-driven mode instead
+of `Ferro.RunApp`:
+
+```csharp
+FerroHost.Init();
+FerroHost.SetWake(() => PostToHostUiLoop(() => FerroHost.Pump(0)));
+
+using var view = FerroHost.CreateView(nativeParentHandle, FerroViewKind.Android);
+var root = TextBlock.Create().Text("Hosted in CoreCLR").FontSize(20);
+view.As<ContentControl>().Content(root);
+root.Release();
+```
+
+- On Android, `FerroApplication` loads `libferroui_capi.so` and sets up the Android platform; pass
+  `FerroView.getNativeHandle()` as `parent` with `FerroViewKind.Android`.
+- On macOS, Windows, and Linux, pass `NSView*` (`FerroViewKind.NSView`), `HWND`
+  (`FerroViewKind.Hwnd`), an X11 `Window` (`FerroViewKind.X11`), or `IntPtr.Zero` with
+  `FerroViewKind.Detached` and embed `view.NativeHandle` into the host window hierarchy.
+- When `FerroHost.LoopKind()` returns `FerroLoopKind.Pumped`, schedule `FerroHost.Pump(timeoutMs)`
+  whenever the wake callback fires or after `FerroHost.NextWake()` milliseconds.
+- See `samples/CApi/csharp/hosted_sample/` (`make -C samples/CApi test-csharp-hosted`) for a
+  runnable host-driven CoreCLR sample using a minimal core-only manifest (`"abi": []`).
+
+## 11. Model format 2, zero-copy memory sharing, trimmed libraries, and benchmarks (#2105)
+
+All eight language bindings (`C++`, `C#`, `Dart`, `Go`, `Osprey`, `Python`, `Swift`, and `Zig`)
+consume API model format 2 (`bindings/model/ferroui-api.json` plus the generated area headers
+under `src/FerroUI.CApi.*/include/`).
+
+### 11.1 Zero-copy memory sharing and model-format-2 primitives per language
+
+| Language | Asynchronous operation | Zero-copy slice / buffer view | Opaque handle | Lazy symbol probe & missing-symbol behavior |
+| --- | --- | --- | --- | --- |
+| C++ | `ferroui::Operation` | `ferroui::SliceView<T>`, `ferroui::MemorySpan<T>` (`std::span<T>` in C++20), `BufferLock::span()` | `ferroui::OpaqueHandle` | `ferroui::has_symbol(...)`; `detail::require_symbol` throws `ferroui::Error(FERRO_NOT_SUPPORTED, "... ferroui.json ...")` |
+| C# | `FerroOperation` | `SliceView<T>.AsSpan()` (`ReadOnlySpan<T>`), `BufferLock` (`Span<byte>`) | `OpaqueHandle` | `FerroOperation.HasSymbol(...)`; `Native.RequireExport` throws `FerroException(-12, "... ferroui.json ...")` |
+| Dart | `FerroOperation` | `SliceView` (`Uint8List`/`Float32List`/`Int64List`), `BufferLock` | `OpaqueHandle` | `hasSymbol(...)`; `_requireLib` throws `FerroError(ferroNotSupported, "... ferroui.json ...")` |
+| Go | `ferroui.Operation` | `SliceView[T].Slice()` (`unsafe.Slice`), `BufferLock.Memory` | `ferroui.OpaqueHandle` | `ferroui.HasSymbol(...)`; `RequireGeneratedSymbol` / `NewOperation` return `*Error{Status: StatusNotSupported, ... ferroui.json ...}` |
+| Osprey | `ferro_operation_*` externs | Manifest-selected `functions` / `generated_areas` externs | `ferro_opaque_*` externs | `hasSelectedSymbol(symbol)` + `requireAvailable(symbol, available)` returning `Error` naming `ferroui.json` |
+| Python | `Operation` | `SliceView.view` (`memoryview`), `BufferLock.view` + `__buffer__` | `OpaqueHandle` | `has_symbol(...)`; `_LazyFn` raises `FerroError(FERRO_NOT_SUPPORTED, "... ferroui.json ...")` |
+| Swift | `FerroOperation` | `SliceView<Element>.elements` (`UnsafeBufferPointer<Element>`) | `OpaqueHandle` | `hasSymbol(...)`; `Library.require` throws `FerroError(status: ferroNotSupported, ... ferroui.json ...)` |
+| Zig | `ui.Operation` | `ui.SliceView(T).slice()` (`[]const T`) | `ui.OpaqueHandle` | `ui.hasSymbol(...)`; `ui.requireSymbol` returns `Error.NotSupported` with `lastNotSupportedMessage()` naming `ferroui.json` |
+
+### 11.2 Trimmed-library loading (`#2118`)
+
+Every language binding resolves optional and generated area symbols lazily on first call instead of
+at library load time. A binary linked or opened against a per-application library built with a
+minimal manifest (or `--no-default-features --features type-tables`) loads cleanly, executes core
+object/property/event calls normally, and reports `FERRO_NOT_SUPPORTED` (`-12`) with a message
+instructing the caller to add the missing area or function to `ferroui.json` and rebuild the
+library.
+
+Run the trimmed-library test suite per language with `samples/CApi/Makefile`:
+
+```sh
+make -C samples/CApi test-trimmed-cpp    CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-python CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-swift  CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-dart   CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-csharp CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-zig    CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-go     CARGO_FLAGS="--no-default-features --features type-tables,images,animations,input"
+```
+
+### 11.3 Measured call overhead, memory-sharing, and bulk paths (Apple M3 Pro, release)
+
+Generated functions vs hand-written calls (`cargo bench --locked -p ferroui-capi-controls --bench generated_pairs`):
+
+| Operation | Generated (ns/op) | Hand-written / alt (ns/op) | Rust (ns/op) | Delta |
+| --- | ---: | ---: | ---: | ---: |
+| Enumeration write (`ClickMode`) | 32.2 | 75.5 | 27.1 | -43.3 ns |
+| Enumeration read (`ClickMode`) | 5.6 | 57.6 | 2.4 | -52.1 ns |
+| C struct write (`BorderThickness`) | 35.5 | 288.6 | 30.4 | -253.1 ns |
+| C struct write vs scalar (`MinWidth`) | 34.6 | 36.7 | 30.3 | -2.1 ns |
+| C struct read (`BorderThickness`) | 5.1 | 7.6 | 1.8 | -2.5 ns |
+| Text read (`TextBlock.Text`) | 32.0 | 32.8 | 22.4 | -0.7 ns |
+| Event subscribe + raise + unsubscribe (`Click`) | 139.0 | 137.0 | 28.9 | +2.0 ns |
+| Borrowed slice in (`128 KiB` UTF-16) | 1,650.8 | 1,612.9 | 1,612.9 | +37.9 ns |
+| In-place mutable buffer (`1 MiB` RGBA8) | 568,031.2 | 1,603,012.5 | 1,603,012.5 | zero-copy |
+| Sequence out (`SharpenEffect::kernel`: caller buf vs `FerroSlice` `_view`) | 2.8 | 21.9 | 1.6 | -19.1 ns |
+
+Bulk data paths (`cargo bench --locked -p ferroui-capi --no-default-features --features areas --bench call_overhead`):
+
+| Operation | Rust (ns/op) | C ABI (ns/op) | Notes |
+| --- | ---: | ---: | --- |
+| `list: insert and remove 1,000,000 keys` | 2,151,458 | 2,234,313 | 2.23 ms for 1M keys (+3.8% over Rust) |
+| `list: read across 1,000,000 keys` | 1.4 | 48.7 | Indexed lookup over 1M-row list |
+| `4K frame 3840x2160 zero-copy lock+write` (`33.2 MB`) | 418,500 | 363,583 | 0.36 ms/frame (~91 GB/s, 4.6x faster than copying) |
+| `4K frame 3840x2160 copy via ferro_buffer_write` (`33.2 MB`) | 1,036,083 | 1,666,694 | Copying full-frame baseline |

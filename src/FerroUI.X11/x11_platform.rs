@@ -81,6 +81,8 @@ pub struct FerroX11Platform {
     glx_graphics: OnceCell<Arc<GlxPlatformGraphics>>,
     egl_graphics: OnceCell<Arc<X11EglPlatformGraphics>>,
     vulkan_graphics: OnceCell<Arc<VulkanPlatformGraphics>>,
+    #[cfg(feature = "dawn")]
+    dawn_graphics: OnceCell<Arc<crate::dawn::X11DawnPlatformGraphics>>,
     cursor_factory: OnceCell<Rc<X11CursorFactory>>,
 }
 
@@ -113,6 +115,8 @@ impl FerroX11Platform {
             glx_graphics: OnceCell::new(),
             egl_graphics: OnceCell::new(),
             vulkan_graphics: OnceCell::new(),
+            #[cfg(feature = "dawn")]
+            dawn_graphics: OnceCell::new(),
             cursor_factory: OnceCell::new(),
         })
     }
@@ -236,6 +240,13 @@ impl FerroX11Platform {
     /// registered.
     pub fn vulkan_graphics(&self) -> Option<Arc<VulkanPlatformGraphics>> {
         self.vulkan_graphics.get().cloned()
+    }
+
+    /// The platform graphics of Dawn, when they are the ones the platform
+    /// registered (`X11RenderingMode::Dawn`, #2420).
+    #[cfg(feature = "dawn")]
+    pub fn dawn_graphics(&self) -> Option<Arc<crate::dawn::X11DawnPlatformGraphics>> {
+        self.dawn_graphics.get().cloned()
     }
 
     /// Opens the connections and registers the services of the platform.
@@ -384,30 +395,66 @@ impl FerroX11Platform {
             *self.xi2.borrow_mut() = XI2Manager::try_create(self);
         }
 
-        let graphics = Self::initialize_graphics(&options, &mut |rendering_mode| match rendering_mode {
-            X11RenderingMode::Glx => {
-                let glx = Arc::new(GlxPlatformGraphics::try_create(&info, &options.gl_profiles)?);
-                let _ = self.glx_graphics.set(glx.clone());
-                Some(glx as Arc<dyn IPlatformGraphics>)
-            }
-            X11RenderingMode::Egl => {
-                let egl = Arc::new(X11EglPlatformGraphics::try_create(&info, &options.gl_profiles)?);
-                let _ = self.egl_graphics.set(egl.clone());
-                Some(egl as Arc<dyn IPlatformGraphics>)
-            }
-            X11RenderingMode::Vulkan => {
-                let vulkan_options = FerroLocator::current().get_service::<VulkanOptions>().map(|options| (*options).clone());
-                let vulkan = VulkanSupport::try_initialize(&info, vulkan_options)?;
-                let _ = self.vulkan_graphics.set(vulkan.clone());
-                Some(vulkan as Arc<dyn IPlatformGraphics>)
-            }
-            X11RenderingMode::Software => None,
-        });
+        let supports_open_gl = ferroui_base::platform::render_interface_supports_open_gl();
+        let supports_vulkan = ferroui_base::platform::render_interface_supports_vulkan();
+        let supports_dawn = ferroui_base::platform::render_interface_supports_dawn();
+        let graphics = if !supports_open_gl && !supports_vulkan && !supports_dawn {
+            None
+        } else {
+            Self::initialize_graphics(&options, &mut |rendering_mode| match rendering_mode {
+                X11RenderingMode::Glx => {
+                    if !supports_open_gl {
+                        return None;
+                    }
+                    let glx = Arc::new(GlxPlatformGraphics::try_create(&info, &options.gl_profiles)?);
+                    let _ = self.glx_graphics.set(glx.clone());
+                    Some(glx as Arc<dyn IPlatformGraphics>)
+                }
+                X11RenderingMode::Egl => {
+                    if !supports_open_gl {
+                        return None;
+                    }
+                    let egl = Arc::new(X11EglPlatformGraphics::try_create(&info, &options.gl_profiles)?);
+                    let _ = self.egl_graphics.set(egl.clone());
+                    Some(egl as Arc<dyn IPlatformGraphics>)
+                }
+                X11RenderingMode::Vulkan => {
+                    if !supports_vulkan {
+                        return None;
+                    }
+                    let vulkan_options = FerroLocator::current().get_service::<VulkanOptions>().map(|options| (*options).clone());
+                    let vulkan = VulkanSupport::try_initialize(&info, vulkan_options)?;
+                    let _ = self.vulkan_graphics.set(vulkan.clone());
+                    Some(vulkan as Arc<dyn IPlatformGraphics>)
+                }
+                X11RenderingMode::Dawn => {
+                    if !supports_dawn {
+                        return None;
+                    }
+                    #[cfg(feature = "dawn")]
+                    {
+                        let dawn = crate::dawn::X11DawnSupport::try_initialize(&info, None, None, None)?;
+                        let _ = self.dawn_graphics.set(dawn.clone());
+                        Some(dawn as Arc<dyn IPlatformGraphics>)
+                    }
+                    #[cfg(not(feature = "dawn"))]
+                    {
+                        None
+                    }
+                }
+                X11RenderingMode::Software => None,
+            })
+        };
         if let Some(graphics) = &graphics {
             locator.bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(graphics.clone()));
         }
 
         let compositor = Compositor::new(graphics, false);
+        if ferroui_base::rendering::FirstFramePipelines::current()
+            == ferroui_base::rendering::FirstFramePipelines::Prewarm
+        {
+            compositor.prepare_render_interface();
+        }
         let _ = self.compositor.set(compositor.clone());
         locator.bind_to_self(compositor);
 
@@ -643,6 +690,36 @@ pub enum X11RenderingMode {
 
     /// Enables Vulkan rendering
     Vulkan = 4,
+
+    /// Enables Dawn (WebGPU over Vulkan / OpenGLES / DesktopGL) rendering (#2420).
+    /// Requires the opt-in `dawn` feature; otherwise skipped during mode resolution.
+    Dawn = 5,
+}
+
+impl X11RenderingMode {
+    /// Parses a rendering mode name (case-insensitive).
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "software" => Some(Self::Software),
+            "glx" => Some(Self::Glx),
+            "egl" => Some(Self::Egl),
+            "vulkan" => Some(Self::Vulkan),
+            "dawn" | "webgpu" => Some(Self::Dawn),
+            _ => None,
+        }
+    }
+}
+
+impl std::fmt::Display for X11RenderingMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Software => "Software",
+            Self::Glx => "Glx",
+            Self::Egl => "Egl",
+            Self::Vulkan => "Vulkan",
+            Self::Dawn => "Dawn",
+        })
+    }
 }
 
 /// Platform-specific options which apply to Linux.
@@ -720,6 +797,12 @@ pub struct X11PlatformOptions {
     /// The default value is null.
     pub use_x_shm_framebuffer: Option<bool>,
 
+    /// Enables partial presentation where the rendering backend supports it: with
+    /// [`X11RenderingMode::Egl`], a frame repaints what changed in its buffer and is presented
+    /// with the region that changed (upstream 070c3be990). `None`, the default, lets the
+    /// platform decide (currently: off).
+    pub use_partial_presentation: Option<bool>,
+
     /// If this option is set to true, GMainLoop and GSource based dispatcher implementation will be used instead
     /// of epoll-based one.
     /// Use this if you need to use GLib-based libraries on the main thread
@@ -790,6 +873,7 @@ impl X11PlatformOptions {
             enable_multi_touch: Some(true),
             use_retained_framebuffer: None,
             use_x_shm_framebuffer: None,
+            use_partial_presentation: None,
             use_g_lib_main_loop: false,
             enable_drawn_decorations: None,
             force_drawn_decorations: false,
@@ -989,5 +1073,37 @@ mod tests {
         let mut options = X11PlatformOptions::new();
         options.rendering_mode.clear();
         walk(&options, &[]);
+    }
+
+    #[test]
+    fn pure_vulkan_mode_succeeds_when_opengl_is_unsupported() {
+        let mut options = X11PlatformOptions::new();
+        options.rendering_mode = vec![
+            X11RenderingMode::Glx,
+            X11RenderingMode::Egl,
+            X11RenderingMode::Vulkan,
+            X11RenderingMode::Software,
+        ];
+        let (has_graphics, tried) = walk(&options, &[X11RenderingMode::Vulkan]);
+        assert!(has_graphics);
+        assert_eq!(tried, vec![X11RenderingMode::Glx, X11RenderingMode::Egl, X11RenderingMode::Vulkan]);
+    }
+
+    #[test]
+    fn dawn_rendering_mode_parsing_and_fallback_order() {
+        assert_eq!(X11RenderingMode::Dawn as i32, 5);
+        assert_eq!(X11RenderingMode::parse("dawn"), Some(X11RenderingMode::Dawn));
+        assert_eq!(X11RenderingMode::parse("WebGPU"), Some(X11RenderingMode::Dawn));
+        assert_eq!(X11RenderingMode::parse("glx"), Some(X11RenderingMode::Glx));
+        assert_eq!(X11RenderingMode::Dawn.to_string(), "Dawn");
+
+        let mut options = X11PlatformOptions::new();
+        options.rendering_mode = vec![X11RenderingMode::Dawn, X11RenderingMode::Glx, X11RenderingMode::Software];
+        assert_eq!(walk(&options, &[X11RenderingMode::Dawn]), (true, vec![X11RenderingMode::Dawn]));
+        assert_eq!(
+            walk(&options, &[X11RenderingMode::Glx]),
+            (true, vec![X11RenderingMode::Dawn, X11RenderingMode::Glx])
+        );
+        assert_eq!(walk(&options, &[]), (false, vec![X11RenderingMode::Dawn, X11RenderingMode::Glx]));
     }
 }

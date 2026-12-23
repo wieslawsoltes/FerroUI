@@ -1,0 +1,143 @@
+document rich_text: 79 x 63 mm Portrait, margins 20 20 20 20, 4 page(s)
+page 1 300x240
+  group [1 0 0 1 0 0] opacity 1 clip NonZero M20,20 L280,20 L280,220 L20,220 Z
+    group [1 0 0 1 20 20] opacity 1
+      group [1 0 0 1 0 0] opacity 1
+        group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L260,0 L260,200 L0,200 Z
+          group [1 0 0 1 0 0] opacity 1
+            group [1 0 0 1 0 0] opacity 1
+              group [1 0 0 1 97 186] opacity 1
+                group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L66,0 L66,14 L0,14 Z
+                  group [1 0 0 1 0 0] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 11 glyphs, last at 60,0: "Page 1 of 4"
+              group [1 0 0 1 0 0] opacity 1
+                group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L260,0 L260,178 L0,178 Z
+                  group [1 0 0 1 0 -0.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word1 word2 word3 word4 word5 word6 word7 "
+                  group [1 0 0 1 0 12.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word8 word9 word10 word11 word12 word13 "
+                  group [1 0 0 1 0 25.8] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word14 word15 word16 word17 word18 word19 "
+                  group [1 0 0 1 0 39] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word20 word21 word22 word23 word24 word25 "
+                  group [1 0 0 1 0 52.2] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word26 word27 word28 word29 word30 word31 "
+                  group [1 0 0 1 0 65.4] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word32 word33 word34 word35 word36 word37 "
+                  group [1 0 0 1 0 78.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word38 word39 word40 word41 word42 word43 "
+                  group [1 0 0 1 0 91.8] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word44 word45 word46 word47 word48 word49 "
+                  group [1 0 0 1 0 105] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word50 word51 word52 word53 word54 word55 "
+                  group [1 0 0 1 0 118.2] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 34 glyphs, last at 198,0: "word56 word57 word58 word59 word60"
+                  group [1 0 0 1 0 131.4] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word61 word62 word63 word64 word65 word66 "
+                  group [1 0 0 1 0 144.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word67 word68 word69 word70 word71 word72 "
+                  group [1 0 0 1 0 157.8] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word73 word74 word75 word76 word77 word78 "
+page 2 300x240
+  group [1 0 0 1 0 0] opacity 1 clip NonZero M20,20 L280,20 L280,220 L20,220 Z
+    group [1 0 0 1 20 20] opacity 1
+      group [1 0 0 1 0 0] opacity 1
+        group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L260,0 L260,200 L0,200 Z
+          group [1 0 0 1 0 0] opacity 1
+            group [1 0 0 1 0 0] opacity 1
+              group [1 0 0 1 97 186] opacity 1
+                group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L66,0 L66,14 L0,14 Z
+                  group [1 0 0 1 0 0] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 11 glyphs, last at 60,0: "Page 2 of 4"
+              group [1 0 0 1 0 0] opacity 1
+                group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L260,0 L260,178 L0,178 Z
+                  group [1 0 0 1 0 -0.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word79 word80 word81 word82 word83 word84 "
+                  group [1 0 0 1 0 12.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word85 word86 word87 word88 word89 word90 "
+                  group [1 0 0 1 0 25.8] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 42 glyphs, last at 246,0: "word91 word92 word93 word94 word95 word96 "
+                  group [1 0 0 1 0 39] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 37 glyphs, last at 216,0: "word97 word98 word99 word100 word101 "
+                  group [1 0 0 1 0 52.2] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word102 word103 word104 word105 word106 "
+                  group [1 0 0 1 0 65.4] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word107 word108 word109 word110 word111 "
+                  group [1 0 0 1 0 78.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word112 word113 word114 word115 word116 "
+                  group [1 0 0 1 0 91.8] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 31 glyphs, last at 180,0: "word117 word118 word119 word120"
+                  group [1 0 0 1 0 105] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word121 word122 word123 word124 word125 "
+                  group [1 0 0 1 0 118.2] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word126 word127 word128 word129 word130 "
+                  group [1 0 0 1 0 131.4] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word131 word132 word133 word134 word135 "
+                  group [1 0 0 1 0 144.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word136 word137 word138 word139 word140 "
+                  group [1 0 0 1 0 157.8] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word141 word142 word143 word144 word145 "
+page 3 300x240
+  group [1 0 0 1 0 0] opacity 1 clip NonZero M20,20 L280,20 L280,220 L20,220 Z
+    group [1 0 0 1 20 20] opacity 1
+      group [1 0 0 1 0 0] opacity 1
+        group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L260,0 L260,200 L0,200 Z
+          group [1 0 0 1 0 0] opacity 1
+            group [1 0 0 1 0 0] opacity 1
+              group [1 0 0 1 97 186] opacity 1
+                group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L66,0 L66,14 L0,14 Z
+                  group [1 0 0 1 0 0] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 11 glyphs, last at 60,0: "Page 3 of 4"
+              group [1 0 0 1 0 0] opacity 1
+                group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L260,0 L260,178 L0,178 Z
+                  group [1 0 0 1 0 -0.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word146 word147 word148 word149 word150 "
+                  group [1 0 0 1 0 12.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word151 word152 word153 word154 word155 "
+                  group [1 0 0 1 0 25.8] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word156 word157 word158 word159 word160 "
+                  group [1 0 0 1 0 39] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word161 word162 word163 word164 word165 "
+                  group [1 0 0 1 0 52.2] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word166 word167 word168 word169 word170 "
+                  group [1 0 0 1 0 65.4] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word171 word172 word173 word174 word175 "
+                  group [1 0 0 1 0 78.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 39 glyphs, last at 228,0: "word176 word177 word178 word179 word180"
+                  group [1 0 0 1 0 91.8] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word181 word182 word183 word184 word185 "
+                  group [1 0 0 1 0 105] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word186 word187 word188 word189 word190 "
+                  group [1 0 0 1 0 118.2] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word191 word192 word193 word194 word195 "
+                  group [1 0 0 1 0 131.4] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word196 word197 word198 word199 word200 "
+                  group [1 0 0 1 0 144.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word201 word202 word203 word204 word205 "
+                  group [1 0 0 1 0 157.8] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word206 word207 word208 word209 word210 "
+page 4 300x240
+  group [1 0 0 1 0 0] opacity 1 clip NonZero M20,20 L280,20 L280,220 L20,220 Z
+    group [1 0 0 1 20 20] opacity 1
+      group [1 0 0 1 0 0] opacity 1
+        group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L260,0 L260,200 L0,200 Z
+          group [1 0 0 1 0 0] opacity 1
+            group [1 0 0 1 0 0] opacity 1
+              group [1 0 0 1 97 186] opacity 1
+                group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L66,0 L66,14 L0,14 Z
+                  group [1 0 0 1 0 0] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 11 glyphs, last at 60,0: "Page 4 of 4"
+              group [1 0 0 1 0 0] opacity 1
+                group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L260,0 L260,178 L0,178 Z
+                  group [1 0 0 1 0 -0.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word211 word212 word213 word214 word215 "
+                  group [1 0 0 1 0 12.6] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word216 word217 word218 word219 word220 "
+                  group [1 0 0 1 0 25.8] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word221 word222 word223 word224 word225 "
+                  group [1 0 0 1 0 39] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word226 word227 word228 word229 word230 "
+                  group [1 0 0 1 0 52.2] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 40 glyphs, last at 234,0: "word231 word232 word233 word234 word235 "
+                  group [1 0 0 1 0 65.4] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 39 glyphs, last at 228,0: "word236 word237 word238 word239 word240"

@@ -3,7 +3,7 @@ use crate::helpers::image_saving_helper;
 use crate::helpers::pixel_format_helper::{scene_size, to_shared_image};
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::immutable_bitmap::ImmutableBitmap;
-use crate::scene::{create_scene_sink, VelloSceneBrush, VelloSceneImage, VelloScenePixelRect};
+use crate::scene::{create_scene_sink, IVelloSceneSink, VelloSceneBrush, VelloSceneImage, VelloScenePixelRect};
 use crate::vello_options::VelloRenderingMode;
 use ferroui_base::media::imaging::BitmapEncoderOptions;
 use ferroui_base::platform::{IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, RenderTargetProperties};
@@ -49,27 +49,53 @@ struct SurfacePixels {
     /// none of them; [`SurfaceChange::All`] once a scene may have changed
     /// any of them.
     changed: Option<SurfaceChange>,
+    /// Recycled scene sink reused across frames to avoid reallocating the
+    /// sink's wide-tile grid and persistent offscreen GPU pixel target.
+    sink: Option<Box<dyn IVelloSceneSink>>,
 }
 
 /// What scenes changed of the pixels of a surface.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SurfaceChange {
     /// Any of them.
     All,
     /// Those of a rectangle.
     Rect(VelloScenePixelRect),
+    /// Those of several disjoint rectangles.
+    Rects(Vec<VelloScenePixelRect>),
 }
 
 impl SurfaceChange {
     fn union(self, other: SurfaceChange) -> SurfaceChange {
         match (self, other) {
-            (SurfaceChange::Rect(a), SurfaceChange::Rect(b)) => SurfaceChange::Rect(VelloScenePixelRect {
-                x0: a.x0.min(b.x0),
-                y0: a.y0.min(b.y0),
-                x1: a.x1.max(b.x1),
-                y1: a.y1.max(b.y1),
-            }),
-            _ => SurfaceChange::All,
+            (SurfaceChange::All, _) | (_, SurfaceChange::All) => SurfaceChange::All,
+            (SurfaceChange::Rect(a), SurfaceChange::Rect(b)) => {
+                if a == b {
+                    SurfaceChange::Rect(a)
+                } else {
+                    SurfaceChange::Rects(vec![a, b])
+                }
+            }
+            (SurfaceChange::Rects(mut a), SurfaceChange::Rect(b)) => {
+                if !a.contains(&b) {
+                    a.push(b);
+                }
+                SurfaceChange::Rects(a)
+            }
+            (SurfaceChange::Rect(a), SurfaceChange::Rects(mut b)) => {
+                if !b.contains(&a) {
+                    b.push(a);
+                }
+                SurfaceChange::Rects(b)
+            }
+            (SurfaceChange::Rects(mut a), SurfaceChange::Rects(b)) => {
+                for rect in b {
+                    if !a.contains(&rect) {
+                        a.push(rect);
+                    }
+                }
+                SurfaceChange::Rects(a)
+            }
         }
     }
 }
@@ -106,6 +132,7 @@ impl SurfaceRenderTarget {
                 has_content: false,
                 image: None,
                 changed: None,
+                sink: None,
             })),
             rendering_modes: create_info.rendering_modes,
             dpi: create_info.dpi,
@@ -155,6 +182,7 @@ impl IBitmapImpl for SurfaceRenderTarget {
         let mut pixels = self.pixels.borrow_mut();
         pixels.data = None;
         pixels.image = None;
+        pixels.sink = None;
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -199,6 +227,7 @@ impl SurfaceRenderTarget {
     pub fn write_pixels(&self, write: &mut dyn FnMut(&mut [u8])) {
         let mut pixels = self.pixels.borrow_mut();
         pixels.image = None;
+        pixels.sink = None;
         if let Some(data) = pixels.data.as_mut() {
             write(&mut std::sync::Arc::make_mut(data)[..]);
             pixels.has_content = true;
@@ -222,15 +251,22 @@ impl SurfaceRenderTarget {
     /// rendered into the pixels.
     pub fn create_drawing_context_with(&self, disposables: Vec<Box<dyn FnOnce()>>) -> DrawingContextImpl {
         let (width, height) = scene_size(self.pixel_size);
-        let sink = create_scene_sink(&self.rendering_modes, width, height);
+        let sink = match self.pixels.borrow_mut().sink.take() {
+            Some(mut sink) if sink.width() == width && sink.height() == height => {
+                sink.reset();
+                sink
+            }
+            _ => create_scene_sink(&self.rendering_modes, width, height),
+        };
 
         // What the surface holds stays under the scene. The CPU sink
-        // composes over the pixels it is given; a sink of a device renders
-        // into a texture of its own and is given the pixels as an image.
+        // composes over the pixels it is given; a recycled Hybrid sink keeps
+        // its previous frame in `pixel_target` on the GPU; other device sinks
+        // receive the pixels as an image.
         let backdrop = self.pixels.borrow().has_content.then(|| {
             let (pixels, pixel_size) = (self.pixels.clone(), self.pixel_size);
             VelloBackdrop {
-                composes_over_target: sink.rendering_mode() == VelloRenderingMode::Cpu,
+                composes_over_target: sink.retained_pixel_target_size() == Some((u32::from(width), u32::from(height))),
                 brush: Box::new(move || {
                     Self::image_of(&mut pixels.borrow_mut(), pixel_size).map(|image| {
                         VelloSceneBrush::Image(VelloSceneImage {
@@ -262,8 +298,15 @@ impl SurfaceRenderTarget {
                         crate::perf::count(crate::perf::Phase::PixelCopy, data.len() as u64);
                     }
                     sink.render_to_pixels(&mut std::sync::Arc::make_mut(data)[..]);
-                    let change = sink.rendered_rect().map_or(SurfaceChange::All, SurfaceChange::Rect);
-                    pixels.changed = Some(pixels.changed.map_or(change, |changed| changed.union(change)));
+                    let change = match sink.rendered_rects() {
+                        Some(rects) if rects.len() == 1 => SurfaceChange::Rect(rects[0]),
+                        Some(rects) => SurfaceChange::Rects(rects.to_vec()),
+                        None => sink.rendered_rect().map_or(SurfaceChange::All, SurfaceChange::Rect),
+                    };
+                    pixels.changed = Some(match pixels.changed.take() {
+                        Some(changed) => changed.union(change),
+                        None => change,
+                    });
                 }
             }),
             scale_drawing_to_dpi: self.use_scaled_drawing,
@@ -271,10 +314,23 @@ impl SurfaceRenderTarget {
             rendering_modes: self.rendering_modes.clone(),
         };
 
+        let recycle_pixels = self.pixels.clone();
         let version = self.version.clone();
         let mut all: Vec<Box<dyn FnOnce()>> = vec![Box::new(move || version.set(version.get() + 1))];
         all.extend(disposables);
-        DrawingContextImpl::new(create_info, all)
+        DrawingContextImpl::new(create_info, all).with_sink_recycler(Box::new(move |sink| {
+            // Only keep non-CPU sinks (e.g. Hybrid GPU sinks that retain an
+            // offscreen `pixel_target` across frames). `VelloCpuSceneSink`
+            // already pools its `RenderContext` (with worker pool) and warm
+            // `Resources` globally via `RendererPool`; holding it per-surface
+            // pins extra tile grids/thread pools and blocks cache sharing.
+            if sink.rendering_mode() != VelloRenderingMode::Cpu {
+                let mut pixels = recycle_pixels.borrow_mut();
+                if pixels.data.is_some() {
+                    pixels.sink = Some(sink);
+                }
+            }
+        }))
     }
 }
 

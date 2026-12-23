@@ -16,6 +16,7 @@ pub struct CompositionRenderData {
     stream: RefCell<RenderDataStream>,
     resources: RefCell<Vec<RecordedResource>>,
     items_sent: Cell<bool>,
+    disposed: Cell<bool>,
     server: ServerObjectId,
 }
 
@@ -31,8 +32,15 @@ impl CompositionRenderData {
             stream: RefCell::new(stream),
             resources: RefCell::new(resources),
             items_sent: Cell::new(false),
+            disposed: Cell::new(false),
             server,
         })
+    }
+
+    /// Whether the recorded stream retains bitmaps, brushes, effects, 3D scenes, or
+    /// custom draw operations.
+    pub(crate) fn has_retained_resources(&self) -> bool {
+        self.stream.borrow().has_retained_resources()
     }
 
     /// Whether this render data holds `stream` with `resources`: the same operations on the same
@@ -87,6 +95,9 @@ impl CompositionRenderData {
     /// Releases the render data: the resource references it holds and its
     /// server-side counterpart.
     pub fn dispose(&self) {
+        if self.disposed.replace(true) {
+            return;
+        }
         let mut stream = self.stream.borrow_mut();
         if !self.items_sent.get() {
             stream.dispose_resources();
@@ -120,6 +131,14 @@ impl CompositionRenderData {
     /// How the drawn content intersects a geometry.
     pub fn hit_test_geometry(&self, geometry: &Ref<Geometry>) -> IntersectionResult {
         self.stream.borrow().hit_test_geometry(geometry)
+    }
+}
+
+impl Drop for CompositionRenderData {
+    fn drop(&mut self) {
+        if !self.disposed.get() {
+            self.dispose();
+        }
     }
 }
 

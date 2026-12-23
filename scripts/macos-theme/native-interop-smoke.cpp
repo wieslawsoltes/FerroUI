@@ -5,12 +5,17 @@
 #define COM_GUIDS_MATERIALIZE
 #include "comimpl.h"
 #include "ferro-native.h"
+#include "FrnTextInputDispatch.h"
 #include <cassert>
 #include <cstdio>
 
+// Portable C++ stub for noarc.mm's Objective-C++ autorelease pool wrapper.
+CppAutoreleasePool::CppAutoreleasePool() : _pool(nullptr) {}
+CppAutoreleasePool::~CppAutoreleasePool() {}
+
 class ProbeSettings : public ComObject,
-                      public virtual IFrnPlatformSettings,
-                      public virtual IFrnAccessibilitySettings
+                      public virtual MicroComImpl<IFrnPlatformSettings>,
+                      public virtual MicroComImpl<IFrnAccessibilitySettings>
 {
     bool* destroyed;
 
@@ -25,12 +30,12 @@ public:
     ~ProbeSettings() override { *destroyed = true; }
     FrnPlatformThemeVariant GetPlatformTheme() override { return FrnPlatformThemeVariant::Light; }
     unsigned int GetAccentColor() override { return 0; }
-    void RegisterColorsChange(IFrnActionCallback*) override {}
-    HRESULT GetPreferredLanguage(IFrnString** result) override { *result = nullptr; return S_OK; }
-    void RegisterLanguageChange(IFrnActionCallback*) override {}
+    void RegisterColorsChange(const ComPtr<IFrnActionCallback>&) override {}
+    HRESULT GetPreferredLanguage(ComPtr<IFrnString>& result) override { result = nullptr; return S_OK; }
+    void RegisterLanguageChange(const ComPtr<IFrnActionCallback>&) override {}
     bool GetReduceMotion() override { return true; }
     bool GetReduceTransparency() override { return false; }
-    void RegisterAccessibilityChange(IFrnActionCallback*) override {}
+    void RegisterAccessibilityChange(const ComPtr<IFrnActionCallback>&) override {}
 };
 
 class ProbeCallback : public ComSingleObject<IFrnActionCallback, &IID_IFrnActionCallback>
@@ -50,6 +55,30 @@ public:
     }
 };
 
+static void checkTextInputDispatch()
+{
+    FrnTextInputDispatch dispatch;
+    assert(dispatch.IsInputMethodCommit(false, false));
+    {
+        FrnTextInputDispatch::KeyEvent ordinaryKey(dispatch, false);
+        assert(!dispatch.IsInputMethodCommit(false, false));
+        assert(dispatch.IsInputMethodCommit(true, false));
+        assert(dispatch.IsInputMethodCommit(false, true));
+        {
+            FrnTextInputDispatch::KeyEvent compositionKey(dispatch, true);
+            assert(dispatch.IsInputMethodCommit(false, false));
+        }
+        assert(!dispatch.IsInputMethodCommit(false, false));
+        dispatch.MarkComposition();
+        assert(dispatch.IsInputMethodCommit(false, false));
+    }
+    assert(dispatch.IsInputMethodCommit(false, false));
+    {
+        FrnTextInputDispatch::KeyEvent nextKey(dispatch, false);
+        assert(!dispatch.IsInputMethodCommit(false, false));
+    }
+}
+
 int main()
 {
     // Literal UUID bytes are the public IDL/Rust contract. Comparing only two
@@ -64,7 +93,7 @@ int main()
     assert(std::memcmp(&unknownIID, &IID_IUnknown, sizeof(GUID)) == 0);
 
     bool destroyed = false;
-    IFrnPlatformSettings* original = new ProbeSettings(&destroyed);
+    IFrnPlatformSettings* original = comnew<ProbeSettings>(&destroyed).getRetainedReference();
     IFrnAccessibilitySettings* extension = nullptr;
     assert(original->QueryInterface(&accessibilityIID, reinterpret_cast<void**>(&extension)) == S_OK);
     assert(extension->GetReduceMotion() && !extension->GetReduceTransparency());
@@ -83,7 +112,7 @@ int main()
 
     bool callbackDestroyed = false;
     ComPtr<IFrnActionCallback> callback;
-    callback.setNoAddRef(new ProbeCallback(std::addressof(callback), &callbackDestroyed));
+    callback = comnew<ProbeCallback>(std::addressof(callback), &callbackDestroyed);
     {
         // Mirrors the observer's lifetime boundary around a subscriber call.
         auto invocation = callback;
@@ -91,5 +120,7 @@ int main()
         assert(!callbackDestroyed);
     }
     assert(callbackDestroyed);
+    checkTextInputDispatch();
     std::puts("Native ABI: UUID bytes, dual-interface QI, IUnknown identity, reference counts and callback disposal passed.");
+    std::puts("Native text input: keyboard, marked text, replacement ranges and delayed commits passed.");
 }

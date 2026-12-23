@@ -128,6 +128,13 @@ impl IServerVisualContent for ServerCompositionDrawListVisual {
         visual.invalidate_content();
     }
 
+    fn release_gpu_resources(&self) {
+        self.fragment.set(None);
+        if let Some(items) = self.items.get() {
+            items.clear_fragments();
+        }
+    }
+
     fn dispose(&self, visual: &ServerCompositionVisual) {
         *self.render_commands.borrow_mut() = None;
         self.fragment.set(None);

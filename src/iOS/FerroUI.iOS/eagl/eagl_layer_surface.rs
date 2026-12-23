@@ -144,15 +144,21 @@ impl IGlPlatformSurfaceRenderingSession for RenderSession {
     }
 
     fn dispose(&self) {
-        self.ctx.gl_interface().finish();
-        // The pixels of the frame, when they were asked for: read before
-        // the frame is presented (an addition of the port).
-        if let Some(callback) = self.shared.take_capture() {
-            match self.fbo.capture() {
-                Some(capture) => callback(capture),
-                // The request stays for a later frame.
-                None => self.shared.request_capture(callback),
+        let gl = self.ctx.gl_interface();
+        if self.shared.capture_requested() {
+            // A synchronous pixel capture reads back immediately, so drain GPU commands first.
+            gl.finish();
+            if let Some(callback) = self.shared.take_capture() {
+                match self.fbo.capture() {
+                    Some(capture) => callback(capture),
+                    // The request stays for a later frame.
+                    None => self.shared.request_capture(callback),
+                }
             }
+        } else {
+            // Normal steady frames only need flush before presentRenderbuffer; glFinish would stall
+            // the CPU until the GPU finishes rendering the entire frame.
+            gl.flush();
         }
         self.fbo.present();
         self.restore_context.dispose();

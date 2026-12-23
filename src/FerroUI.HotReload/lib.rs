@@ -9,6 +9,7 @@ mod handler_tests;
 mod template_state_tests;
 mod detached_context;
 mod deferred_context;
+mod editor;
 mod frame_timing;
 pub use frame_timing::record_frame_timing;
 mod input_pause;
@@ -27,6 +28,7 @@ mod root_preview;
 #[cfg(test)]
 mod root_binding_tests;
 mod styles;
+mod source_info;
 pub use panel::PanelReloadTarget;
 pub use resources::ResourceReloadTarget;
 pub use styles::StyleReloadTarget;
@@ -44,6 +46,7 @@ pub use identity::KEY_NAMESPACE;
 mod watcher;
 mod x_bind;
 pub use content::ContentReloadTarget;
+pub use editor::notify_editor_on_open;
 pub use contract::DocumentContract;
 use ferroui_markup_xaml::source_overlay::{with_sources, Sources};
 use ferroui_markup_xaml::xaml_error_scope;
@@ -114,6 +117,7 @@ pub trait ReloadTarget {
 /// Session ownership is intentionally `!Send`: callers must pump it on the UI thread.
 #[derive(Default)]
 pub struct HotReloadSession {
+    source_files: Rc<BTreeMap<String, std::path::PathBuf>>,
     watch_revision: Option<WatchRevision>,
     accepted: Rc<Sources>,
     published: Rc<std::cell::RefCell<Rc<Sources>>>,
@@ -158,8 +162,9 @@ impl HotReloadSession {
         let contract = DocumentContract::parse_with_build(&source, self.build_contracts.as_deref())?;
         if self.source_registration.is_none() {
             self.source_registration = Some(
-                ferroui_markup_xaml::source_overlay::SourceRegistration::new(&self.published)
-                    .map_err(ReloadError::Failed)?,
+                ferroui_markup_xaml::source_overlay::SourceRegistration::with_files(
+                    &self.published, self.source_files.clone(),
+                ).map_err(ReloadError::Failed)?,
             );
         }
         self.source_registration
@@ -342,7 +347,12 @@ impl HotReloadSession {
                 .is_some_and(|revision| !revision.is_current())
     }
     pub fn apply_pending(&mut self) -> Option<ReloadOutcome> {
-        self.apply_pending_with(|| Ok(()))
+        let sources = ferroui_reload_protocol::enabled().then(|| self.pending.clone());
+        let outcome = self.apply_pending_with(|| Ok(()))?;
+        if let Some(sources) = sources {
+            editor::report(&self.source_files, &sources, &outcome);
+        }
+        Some(outcome)
     }
     /// Coordinate an external update with the markup transaction. The callback
     /// runs once, after every target commits but before accepted sources publish

@@ -14,10 +14,13 @@ use xamlx::type_system::IXamlTypeSystem;
 use crate::FerroXamlIlRuntimeCompiler;
 
 use super::compiled::{CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED};
-use super::compiled::{compile_documents_with, file_of, generate_class_file_with, ClassConstructor, ClassFile, ClassGroup, CompiledDocument, EmitterHost, GeneratedFile};
+use super::compiled::{
+    compile_documents_with_auxiliary, file_of, generate_class_file_with, AuxiliaryDocument, ClassConstructor,
+    ClassFile, ClassGroup, CompiledDocument, EmitterHost, GeneratedFile,
+};
 use super::compiled_resources::CompiledMarkupTypeSystem;
 use super::runtime_types::RuntimeEmitTypes;
-use super::source::function_name_of;
+use ferroui_build_scan::compiled_names::function_name_of;
 use super::transform::TransformOptions;
 #[cfg(any(test, feature = "testing"))]
 use super::transform::{transform_group, DocumentSource, TransformedDocument};
@@ -94,17 +97,18 @@ pub fn compile_documents(
     configuration: &RuntimeXamlLoaderConfiguration,
     dependencies: &[XamlMetadata],
 ) -> Vec<CompiledDocument> {
-    compile_with_options(documents, root_uri, &TransformOptions::of(configuration), dependencies)
+    compile_with_options(documents, &[], root_uri, &TransformOptions::of(configuration), dependencies)
 }
 
 fn compile_with_options(
     documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
     root_uri: Option<&str>,
     options: &TransformOptions,
     dependencies: &[XamlMetadata],
 ) -> Vec<CompiledDocument> {
     match EmitterHost::runtime(dependencies) {
-        Ok(host) => compile_documents_with(&host, documents, root_uri, options),
+        Ok(host) => compile_documents_with_auxiliary(&host, documents, auxiliary, root_uri, options),
         Err(error) => documents
             .iter()
             .map(|(name, _)| CompiledDocument {
@@ -151,7 +155,20 @@ pub fn generate_file_with_runtime_types(
     options: &TransformOptions,
     dependencies: &[XamlMetadata],
 ) -> GeneratedFile {
-    file_of(assembly_name, root_uri, compile_with_options(documents, Some(root_uri), options, dependencies))
+    generate_file_with_runtime_types_auxiliary(assembly_name, root_uri, documents, &[], options, dependencies)
+}
+
+/// [`generate_file_with_runtime_types`] with auxiliary documents from other groups of the same
+/// crate supplied for compile-time `MergeResourceInclude` resolution (#2310).
+pub fn generate_file_with_runtime_types_auxiliary(
+    assembly_name: &str,
+    root_uri: &str,
+    documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
+    options: &TransformOptions,
+    dependencies: &[XamlMetadata],
+) -> GeneratedFile {
+    file_of(assembly_name, root_uri, compile_with_options(documents, auxiliary, Some(root_uri), options, dependencies))
 }
 
 /// A group of documents with owned texts as the borrowed form
@@ -171,6 +188,17 @@ fn borrowed<'a>(
 pub fn transformed_tree(name: &str, xaml: &str, configuration: &RuntimeXamlLoaderConfiguration) -> Result<String, String> {
     let transformed = transform_with_runtime_types(&[(name, xaml, None, None)], configuration, &[]).map_err(|error| error.message())?;
     transformed.first().map(|transformed| crate::testing::objects::dump_tree(&transformed.root)).ok_or_else(|| "The document was not transformed".to_string())
+}
+
+/// The namespace table of a document as the compiler resolves it. With the `testing` feature.
+#[cfg(any(test, feature = "testing"))]
+pub fn transformed_namespace_table(
+    name: &str,
+    xaml: &str,
+    configuration: &RuntimeXamlLoaderConfiguration,
+) -> Option<super::NamespaceTable> {
+    let transformed = transform_with_runtime_types(&[(name, xaml, None, None)], configuration, &[]).ok()?;
+    transformed.into_iter().next()?.namespaces
 }
 
 /// The transformed trees of the group of the document registered for
@@ -298,6 +326,54 @@ mod tests {
         assert!(compiles_bindings_by_default(Some(&SILENT)));
         assert!(compiles_bindings_by_default(Some(&STATED_ON)));
         assert!(!compiles_bindings_by_default(Some(&STATED_OFF)));
+    }
+
+    #[test]
+    fn metadata_value_constructor_is_emitted_for_root_and_resource() {
+        ferroui_markup_xaml::register_types();
+        for xaml in [
+            "<Thickness xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'><x:Arguments><x:Double>2.5</x:Double></x:Arguments></Thickness>",
+            "<ResourceDictionary xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'><Thickness x:Key='value'><x:Arguments><x:Double>1</x:Double><x:Double>2</x:Double><x:Double>3</x:Double><x:Double>4</x:Double></x:Arguments></Thickness></ResourceDictionary>",
+        ] {
+            let docs = compile_documents(
+                &[("ValueConstructor.xaml", xaml)],
+                Some("ferres://ValueConstructorTests/"),
+                &RuntimeXamlLoaderConfiguration::new(),
+                &[],
+            );
+            assert!(docs[0].source.is_ok(), "{:?}", docs[0].source);
+        }
+    }
+
+    #[test]
+    fn object_valued_constructor_resource_emits_checked_typed_argument() {
+        ferroui_markup_xaml::register_types();
+        let xaml="<ResourceDictionary xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'><x:String x:Key='path'>Name</x:String><ReflectionBinding x:Key='binding'><x:Arguments><StaticResource ResourceKey='path'/></x:Arguments></ReflectionBinding></ResourceDictionary>";
+        let documents=compile_documents(&[("Constructor.xaml",xaml)],Some("ferres://ConstructorTests/"),&RuntimeXamlLoaderConfiguration::new(),&[]);
+        let source=documents[0].source.as_ref().unwrap();
+        assert!(source.contains("rt::cast_checked("),"{source}");
+        assert!(source.contains("rt::exact(cast_"),"{source}");
+    }
+
+    #[test]
+    fn class_file_availability_uses_actual_constructor_and_public_loader_entries() {
+        use ferroui_base::{StaticType, controls::{ResourceDictionary,ResourceProvider}};
+        ferroui_markup_xaml::register_types();
+        let host=EmitterHost::runtime(&[]).unwrap();
+        for (class,tag,loadable) in [
+            (<ResourceDictionary as StaticType>::TYPE,"ResourceDictionary",true),
+            (<ResourceProvider as StaticType>::TYPE,"ResourceProvider",false),
+        ] {
+            let class_type=crate::FerroXamlIlRuntimeCompiler::type_system().type_of_class(class);
+            let full_name=class_type.full_name();
+            let document=format!("<{tag} xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" x:Class=\"{full_name}\" />");
+            let uri=format!("ferres://Availability/{tag}.xaml");
+            let documents=vec![(format!("{tag}.xaml"),document,Some(uri.clone()))];
+            let group=ClassGroup{class:class_type,documents:&documents,constructor:None,module_path:"::availability::compiled"};
+            let file=generate_class_file_with(&host,&group,&TransformOptions::of(&RuntimeXamlLoaderConfiguration::new())).unwrap();
+            assert_eq!(file.loadable_documents(),if loadable {vec![uri]}else{vec![]});
+            assert_eq!(file.warnings.is_empty(),loadable);
+        }
     }
 
     fn reason(compiled: &[CompiledDocument], name: &str) -> Option<String> {
@@ -470,11 +546,14 @@ mod tests {
         let xaml = "<StackPanel xmlns='https://github.com/ferroui' \
                     xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\
                     <TextBlock x:DataType='ResourceDictionary' Text='{CompiledBinding Count}'/></StackPanel>";
+        // The by-name forms, which the typed functions of the declaration replace by default (#1492).
         let compile = |on: bool| {
+            let typed = super::super::set_typed_path_properties(false);
             let before = super::super::set_compile_time_declared_properties(on);
             let configuration = RuntimeXamlLoaderConfiguration::new();
             let compiled = compile_documents(&[("Paths.xaml", xaml)], None, &configuration, &[]);
             super::super::set_compile_time_declared_properties(before);
+            super::super::set_typed_path_properties(typed);
             compiled[0].source.clone().unwrap_or_else(|reason| panic!("not eligible: {reason}"))
         };
         let by_name = compile(false);
@@ -487,5 +566,36 @@ mod tests {
             .expect("Count is declared");
         assert!(resolved.contains(&format!("::TYPE), {index}, \"Count\", false, ")), "{resolved}");
         assert!(resolved.contains("rt::declared_path_property(&builder, "), "{resolved}");
+    }
+
+    /// Not from upstream (#1492): by default a plain property of a compiled binding path whose
+    /// declaration has typed accessor functions is written through them, with neither the metadata
+    /// of the declaring type nor a search of the property by name; a path that is this single
+    /// property selects the typed element first with the probe of the declaration's hook.
+    #[test]
+    fn plain_path_properties_are_written_through_the_typed_functions_of_their_declaration() {
+        let compile = |xaml: &str| {
+            let configuration = RuntimeXamlLoaderConfiguration::new();
+            let compiled = compile_documents(&[("Paths.xaml", xaml)], None, &configuration, &[]);
+            compiled[0].source.clone().unwrap_or_else(|reason| panic!("not eligible: {reason}"))
+        };
+        // A path through a property of the object model to a plain property of a value type.
+        let width = compile(
+            "<StackPanel xmlns='https://github.com/ferroui' \
+             xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' x:Name='Root'>\
+             <TextBlock x:DataType='StackPanel' Text='{CompiledBinding #Root.Bounds.Width}'/></StackPanel>",
+        );
+        assert!(width.contains("rt::typed_path_property(&builder, \"Width\", "), "{width}");
+        assert!(width.contains("::Rect::__markup_get_Width, ::core::option::Option::None)"), "{width}");
+        assert!(!width.contains("rt::path_property("), "{width}");
+        assert!(!width.contains("::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP"), "{width}");
+        // A path that is one plain property: the probe of the typed element, then the element.
+        let count = compile(
+            "<StackPanel xmlns='https://github.com/ferroui' \
+             xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\
+             <TextBlock x:DataType='ResourceDictionary' Text='{CompiledBinding Count}'/></StackPanel>",
+        );
+        assert!(count.contains("::__markup_get_Count"), "{count}");
+        assert!(!count.contains("rt::path_property("), "{count}");
     }
 }

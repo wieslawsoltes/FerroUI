@@ -188,14 +188,18 @@ impl ServerCompositionEffectBrush {
         // Pointwise graphs never need pixels outside the brush. On a backend whose pushed
         // layers have the size of its target (`prefers_bounded_effect_targets`) the complete
         // graph is evaluated in one bounded target, so every nested blend/matrix layer stays
-        // small. Hard-border blurs additionally need a halo around the output; backdrop replay
-        // is rebased into the same temporary target. Every other backend draws the graph in
-        // place: its layers are limited to their bounds already.
+        // small. A color matrix enclosing a hard-border blur needs a padded target even on a
+        // backend with bounded layers. The matrix frame can otherwise cut off the pixels
+        // outside the visible output that the blur needs to sample.
         let already_bounded = opacity == 1.0 && self.can_paint_bounded(root)
             && crate::rendering::composition::drawing::is_bounded_effect_context(canvas);
+        let prefers_bounded = canvas.prefers_bounded_effect_targets();
+        let root_is_matrix = matches!(&root.kind, EffectNodeKind::ColorMatrix { .. });
         if !already_bounded
-            && canvas.prefers_bounded_effect_targets()
-            && self.bounded_padding(root).is_some_and(|padding| self.paint_bounded(root, canvas, rect, opacity, padding))
+            && (prefers_bounded || root_is_matrix)
+            && self.bounded_padding(root).is_some_and(|padding| {
+                (prefers_bounded || padding > 0.0) && self.paint_bounded(root, canvas, rect, opacity, padding)
+            })
         {
             self.painting.set(false);
             return;
@@ -270,6 +274,15 @@ impl ServerCompositionEffectBrush {
             || width <= 0.0 || height <= 0.0 || width > 16384.0 || height > 16384.0 {
             return false;
         }
+        // A bounded layer backend allocates the matrix pass at the requested
+        // size, so a matrix around a hard blur needs to carry the sampling halo
+        // into that pass as well as into the scratch target itself.
+        let padded_matrix = match &root.kind {
+            EffectNodeKind::ColorMatrix { matrix, alpha_mode, source } if padding > 0.0 => {
+                Some((matrix, alpha_mode, source))
+            }
+            _ => None,
+        };
         let layer = canvas.create_temporary_layer(PixelSize::new(width as i32, height as i32));
         {
             let mut context = layer.create_drawing_context();
@@ -287,16 +300,33 @@ impl ServerCompositionEffectBrush {
             context.clear(crate::media::Colors::TRANSPARENT);
             context.set_transform(transform * Matrix::create_translation(-x, -y));
             crate::rendering::composition::server::with_canvas_origin(Vector::new(x, y), || {
-                self.painter().paint_node_isolated(root, &mut *context, rect, true);
+                let painter = self.painter();
+                if let Some((matrix, alpha_mode, source)) = padded_matrix {
+                    let pushed = EffectGraphPainter::push_matrix(
+                        &mut *context, rect.inflate(padding), &painter.matrix(matrix), *alpha_mode,
+                    );
+                    painter.paint_node_isolated(source, &mut *context, rect, true);
+                    EffectGraphPainter::pop_matrix(&mut *context, pushed);
+                } else {
+                    painter.paint_node_isolated(root, &mut *context, rect, true);
+                }
             });
             context.dispose();
         }
         // The target is drawn pixel for pixel and source over, whatever interpolation and blend
         // mode the caller has pushed for its own drawing.
         canvas.push_render_options(crate::media::RenderOptions::default());
+        // The extra pixels are input to the filters only. A colour matrix with
+        // a bias can colour transparent pixels in the padded area.
+        if padded_matrix.is_some() {
+            canvas.push_clip(rect);
+        }
         canvas.set_transform(Matrix::IDENTITY);
         canvas.draw_bitmap(&*layer, opacity, Rect::new(0.0, 0.0, width, height), Rect::new(x, y, width, height));
         canvas.set_transform(transform);
+        if padded_matrix.is_some() {
+            canvas.pop_clip();
+        }
         canvas.pop_render_options();
         layer.dispose();
         true
@@ -460,6 +490,45 @@ impl<'a> EffectGraphPainter<'a> {
             return 0.0;
         }
         value.clamp(0.0, 1.0)
+    }
+
+    /// True when `node` is guaranteed to paint zero alpha everywhere (e.g. a `ColorSource` with
+    /// `a == 0` or an `Opacity` node at `0.0`).
+    fn is_transparent_node(&self, node: &EffectNode) -> bool {
+        match &node.kind {
+            EffectNodeKind::ColorSource(color) => self.color(color).a == 0,
+            EffectNodeKind::Opacity { opacity, source } => self.unit(opacity) <= 0.0 || self.is_transparent_node(source),
+            _ => false,
+        }
+    }
+
+    /// True when compositing a completely transparent source (`alpha == 0`) with `mode` leaves
+    /// the destination pixels unchanged.
+    fn transparent_source_is_identity(mode: BitmapBlendingMode) -> bool {
+        matches!(
+            mode,
+            BitmapBlendingMode::SourceOver
+                | BitmapBlendingMode::DestinationOver
+                | BitmapBlendingMode::SourceAtop
+                | BitmapBlendingMode::DestinationOut
+                | BitmapBlendingMode::Xor
+                | BitmapBlendingMode::Plus
+                | BitmapBlendingMode::Screen
+                | BitmapBlendingMode::Overlay
+                | BitmapBlendingMode::Darken
+                | BitmapBlendingMode::Lighten
+                | BitmapBlendingMode::ColorDodge
+                | BitmapBlendingMode::ColorBurn
+                | BitmapBlendingMode::HardLight
+                | BitmapBlendingMode::SoftLight
+                | BitmapBlendingMode::Difference
+                | BitmapBlendingMode::Exclusion
+                | BitmapBlendingMode::Multiply
+                | BitmapBlendingMode::Hue
+                | BitmapBlendingMode::Saturation
+                | BitmapBlendingMode::Color
+                | BitmapBlendingMode::Luminosity
+        )
     }
 
     /// Pushes a blur of `radius` when the canvas has effects; returns
@@ -743,6 +812,13 @@ impl<'a> EffectGraphPainter<'a> {
                 }
             }
             EffectNodeKind::Blend { mode, background, foreground } => {
+                // Skip isolating and running a blend pass when the foreground is completely
+                // transparent (for example WinUI light-theme AcrylicBrush with TintOpacity = 0):
+                // all W3C blend modes leave the background unchanged when source alpha is zero.
+                if self.is_transparent_node(foreground) && Self::transparent_source_is_identity(*mode) {
+                    self.paint_node_isolated(background, canvas, rect, isolated);
+                    return;
+                }
                 // The background and the foreground mixed in a layer of their
                 // own, which is drawn source-over.
                 if !isolated { canvas.push_layer(rect); }

@@ -1,0 +1,15 @@
+# The stable IDs of the generated items of `ferroui_media_opengl` (append-only; written by ferroui-capi-gen).
+1	struct ferroui_media_opengl::NativeGlFrameProducer
+2	struct ferroui_media_opengl::ReadyGlFrame
+3	struct ferroui_media_opengl::NativeTextureView
+4	trait ferroui_media_opengl::GlTextureRender
+5	trait_method ferroui_media_opengl::GlTextureRender::draw
+6	struct ferroui_media_opengl::GlTextureRenderer
+7	constructor ferroui_media_opengl::NativeGlFrameProducer::from_interop
+8	method ferroui_media_opengl::NativeGlFrameProducer::budget
+9	method ferroui_media_opengl::NativeGlFrameProducer::with_budget
+10	method ferroui_media_opengl::NativeGlFrameProducer::device
+11	method ferroui_media_opengl::NativeGlFrameProducer::device_generation
+12	method ferroui_media_opengl::ReadyGlFrame::completion
+13	method ferroui_media_opengl::ReadyGlFrame::take_if_ready
+14	constructor ferroui_media_opengl::GlTextureRenderer::new

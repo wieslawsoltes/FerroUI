@@ -192,11 +192,6 @@ fn a_neutral_interactive_effect_leaves_the_content_unchanged() {
     }
 }
 
-/// The alpha of the pixel (`x`, `y`) of an image `width` wide.
-fn alpha(pixels: &[u8], width: usize, x: usize, y: usize) -> u8 {
-    pixels[(y * width + x) * 4 + 3]
-}
-
 /// The red channel of the pixel (`x`, `y`) of an image `width` wide.
 fn red(pixels: &[u8], width: usize, x: usize, y: usize) -> u8 {
     pixels[(y * width + x) * 4]

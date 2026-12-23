@@ -163,3 +163,140 @@ fn build_reports_a_handler_that_is_not_found() {
         outcome.errors
     );
 }
+
+/// Regression test for #2310: when `build.rs` compiles non-class resource dictionaries as
+/// standalone `XamlGroup`s alongside a `class_document` group, both `MergeResourceInclude`
+/// (including chained merges) and `ResourceInclude` resolve across groups regardless of
+/// registration order, without duplicating emitted build functions or loader entries.
+#[test]
+fn build_resolves_merge_and_resource_includes_across_standalone_groups() {
+    let fixture = Fixture::new();
+    let app_crate = fixture.root.join("app_crate");
+    fs::create_dir_all(&app_crate).expect("the directory of the app crate");
+    fs::write(
+        app_crate.join("lib.rs"),
+        r#"
+use ferroui_base::metadata::MarkupAssembly;
+use ferroui_base::styling::Styles;
+use ferroui_base::{ferro_class, ferro_class_info, Ref};
+
+pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
+    name: "app",
+    crate_name: "app",
+    xmlns_definitions: &[],
+    xmlns_prefixes: &[],
+    metadata: &[],
+};
+
+const NAMESPACES: &[(&str, &str)] = &[("app", "App")];
+
+#[repr(C)]
+pub struct App {
+    base: Styles,
+}
+
+ferro_class!(App: Styles);
+ferro_class_info!(App {
+    new: App::new,
+});
+
+impl App {
+    pub fn new() -> Ref<Self> {
+        todo!()
+    }
+}
+"#,
+    )
+    .expect("app lib.rs");
+
+    let radii = format!(
+        "<ResourceDictionary {NAMESPACES}>\n    <x:Double x:Key='RadiusMd'>8</x:Double>\n</ResourceDictionary>"
+    );
+    let semantic = format!(
+        "<ResourceDictionary {NAMESPACES}>\n    <ResourceDictionary.MergedDictionaries>\n        <MergeResourceInclude Source='ferres://app/shadow/Radii.xaml' />\n    </ResourceDictionary.MergedDictionaries>\n    <SolidColorBrush x:Key='SemanticAccent'>Red</SolidColorBrush>\n</ResourceDictionary>"
+    );
+    let palette = format!(
+        "<ResourceDictionary {NAMESPACES}>\n    <SolidColorBrush x:Key='NeutralBg'>Blue</SolidColorBrush>\n</ResourceDictionary>"
+    );
+    let app_xaml = format!(
+        "<Styles {NAMESPACES} x:Class='App.App'>\n    <Styles.Resources>\n        <ResourceDictionary>\n            <ResourceDictionary.MergedDictionaries>\n                <ResourceInclude Source='ferres://app/shadow/Palette.xaml' />\n                <MergeResourceInclude Source='ferres://app/shadow/Semantic.xaml' />\n            </ResourceDictionary.MergedDictionaries>\n        </ResourceDictionary>\n    </Styles.Resources>\n</Styles>"
+    );
+
+    for reverse in [false, true] {
+        let out = fixture.root.join("out").join(if reverse { "standalone_reverse" } else { "standalone_forward" });
+        let mut build = Build::new(app_crate.clone(), out.clone(), "app", fixture.dependencies.clone())
+            .source_root("lib.rs")
+            .type_system(TypeSystem::Model)
+            .hot_reload_manifest(false);
+        let radii_group = || XamlGroup::new("compiled_radii").documents(&[("shadow/Radii.xaml", radii.as_str())]);
+        let semantic_group =
+            || XamlGroup::new("compiled_semantic").documents(&[("shadow/Semantic.xaml", semantic.as_str())]);
+        let palette_group =
+            || XamlGroup::new("compiled_palette").documents(&[("shadow/Palette.xaml", palette.as_str())]);
+        let app_group =
+            || XamlGroup::new("compiled_app").documents(&[("App.xaml", app_xaml.as_str())]).class_document("App.xaml");
+        build = if reverse {
+            build
+                .compile_group(app_group())
+                .compile_group(semantic_group())
+                .compile_group(palette_group())
+                .compile_group(radii_group())
+        } else {
+            build
+                .compile_group(radii_group())
+                .compile_group(semantic_group())
+                .compile_group(palette_group())
+                .compile_group(app_group())
+        };
+        let outcome = build.execute();
+        assert_eq!(outcome.errors, Vec::<String>::new(), "reverse={reverse}");
+
+        let compiled_app = fs::read_to_string(out.join("xaml/compiled_app.rs")).expect("compiled_app.rs");
+        // Both transitively merged keys (`RadiusMd` from Radii and `SemanticAccent` from Semantic)
+        // are inlined into `App.xaml`.
+        assert!(compiled_app.contains("\"RadiusMd\""), "missing Radii key in compiled_app.rs:\n{compiled_app}");
+        assert!(
+            compiled_app.contains("\"SemanticAccent\""),
+            "missing Semantic key in compiled_app.rs:\n{compiled_app}"
+        );
+        // `ResourceInclude` to standalone `Palette.xaml` calls its compiled function via `crate::`.
+        assert!(
+            compiled_app.contains("crate::compiled_palette::build_shadow_palette_xaml"),
+            "missing cross-group ResourceInclude call in compiled_app.rs:\n{compiled_app}"
+        );
+        // Standalone dictionaries are NOT duplicated into `compiled_app.rs`.
+        assert!(
+            !compiled_app.contains("fn build_shadow_radii_xaml")
+                && !compiled_app.contains("fn build_shadow_semantic_xaml")
+                && !compiled_app.contains("fn build_shadow_palette_xaml"),
+            "standalone dictionary build function duplicated in compiled_app.rs:\n{compiled_app}"
+        );
+
+        let compiled_semantic =
+            fs::read_to_string(out.join("xaml/compiled_semantic.rs")).expect("compiled_semantic.rs");
+        assert!(compiled_semantic.contains("\"RadiusMd\""), "{compiled_semantic}");
+        assert!(!compiled_semantic.contains("fn build_shadow_radii_xaml"), "{compiled_semantic}");
+
+        let mod_rs = fs::read_to_string(out.join("xaml/mod.rs")).expect("mod.rs");
+        for uri in [
+            "\"ferres://app/shadow/Radii.xaml\"",
+            "\"ferres://app/shadow/Semantic.xaml\"",
+            "\"ferres://app/shadow/Palette.xaml\"",
+            "\"ferres://app/App.xaml\"",
+        ] {
+            assert_eq!(
+                mod_rs.matches(uri).count(),
+                1,
+                "expected {uri} exactly once in mod.rs (reverse={reverse}):\n{mod_rs}"
+            );
+        }
+        // Caller module order is preserved in `mod.rs`.
+        let pos_app = mod_rs.find("pub mod compiled_app;").expect("compiled_app");
+        let pos_radii = mod_rs.find("pub mod compiled_radii").expect("compiled_radii");
+        if reverse {
+            assert!(pos_app < pos_radii, "reverse caller order not preserved:\n{mod_rs}");
+        } else {
+            assert!(pos_radii < pos_app, "forward caller order not preserved:\n{mod_rs}");
+        }
+    }
+}

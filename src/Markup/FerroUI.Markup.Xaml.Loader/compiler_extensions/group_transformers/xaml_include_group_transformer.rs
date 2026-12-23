@@ -74,9 +74,22 @@ pub const COMPILED_RESOURCES_TYPE_NAME: &str = "CompiledFerroXaml.!FerroResource
 #[derive(Default)]
 pub struct XamlRuntimeIncludeFallback {
     can_load: std::cell::RefCell<Option<Rc<dyn Fn(&str) -> bool>>>,
+    public_compiled: std::cell::RefCell<Option<Rc<dyn Fn(&str) -> bool>>>,
 }
 
 impl XamlRuntimeIncludeFallback {
+    /// Exact public compiled-document lookup, separate from source-asset fallback.
+    /// A missing public build method must not turn an embedded private source asset
+    /// into permission to bypass its compiled visibility.
+    pub fn set_public_compiled(&self, lookup: Option<Rc<dyn Fn(&str) -> bool>>) {
+        *self.public_compiled.borrow_mut() = lookup;
+    }
+
+    fn applies_public_compiled(context: &AstGroupTransformationContext, uri: &str) -> bool {
+        let lookup = context.configuration().get_extra::<Self>()
+            .ok().and_then(|fallback| fallback.public_compiled.borrow().clone());
+        lookup.is_some_and(|lookup| lookup(uri))
+    }
     /// Installs (or with `None` removes) the predicate: whether the document with the
     /// absolute URI can be loaded at run time.
     pub fn set(&self, can_load: Option<Rc<dyn Fn(&str) -> bool>>) {
@@ -283,7 +296,7 @@ impl IXamlAstGroupTransformer for FerroXamlIncludeTransformer {
         };
 
         let (asset_path_uri, source_uri_node) =
-            Self::resolve_source_from_xaml_include(context, &node_type_name, &source_property, false)?;
+            Self::resolve_source_from_xaml_include(context, &node_type_name, &source_property, false, None)?;
         let Some(asset_path_uri) = asset_path_uri else {
             return Ok(node);
         };
@@ -382,6 +395,7 @@ impl IXamlAstGroupTransformer for FerroXamlIncludeTransformer {
         };
 
         let relative_name = format!("Build:{}", &asset_path[assembly_name_separator..]);
+        let declared_build_method = ava_res_type.find_method(|m| m.name() == relative_name);
         let build_method = ava_res_type.find_method(|m| m.name() == relative_name && m.is_public());
         if let Some(build_method) = build_method {
             return Self::from_method(
@@ -407,6 +421,13 @@ impl IXamlAstGroupTransformer for FerroXamlIncludeTransformer {
             );
         }
 
+        // A runtime projection may know the assembly's resource type but not the
+        // generated build methods. Only an exact public compiled registration may
+        // defer this branch; neither source bytes nor a known private method qualify.
+        if declared_build_method.is_none()
+            && XamlRuntimeIncludeFallback::applies_public_compiled(context, &asset_path_uri) {
+            return Ok(node);
+        }
         context.report_transform_error_node(
             &format!(
                 "Unable to resolve XAML resource \"{asset_path_uri}\" in the \"{assembly}\" assembly. Make sure this file exists and is public."
@@ -509,15 +530,18 @@ impl FerroXamlIncludeTransformer {
     }
 
     /// `ResolveSourceFromXamlInclude(context, nodeTypeName, sourceProperty,
-    /// strictSourceValueType)`: the absolute, unescaped URI of the included document and the
-    /// node the source came from. The URI is `None` when the source cannot be resolved at
+    /// strictSourceValueType, documentUri)`: the absolute, unescaped URI of the included document
+    /// and the node the source came from. The URI is `None` when the source cannot be resolved at
     /// compile time (a diagnostic has been reported: an error when
-    /// `strict_source_value_type`, a warning otherwise).
+    /// `strict_source_value_type`, a warning otherwise). A relative source is resolved against
+    /// `document_uri`, or the current document when it is `None` (a merged document is
+    /// flattened before it is the current one, with its own URI as the base).
     pub fn resolve_source_from_xaml_include(
         context: &AstGroupTransformationContext,
         node_type_name: &str,
         source_property: &Rc<XamlPropertyAssignmentNode>,
         strict_source_value_type: bool,
+        document_uri: Option<&str>,
     ) -> XamlResult<(Option<String>, Option<Rc<dyn IXamlAstNode>>)> {
         let on_invalid_source = |node: &Option<Rc<dyn IXamlAstNode>>| -> XamlResult<()> {
             context.report_diagnostic_at(
@@ -603,9 +627,9 @@ impl FerroXamlIncludeTransformer {
             }
             Some(url) => url.clone(),
             None => {
-                let base_url = context
-                    .current_document()
-                    .and_then(|d| d.uri())
+                let base_url = document_uri
+                    .map(str::to_string)
+                    .or_else(|| context.current_document().and_then(|d| d.uri()))
                     .ok_or_else(|| XamlError::invalid_operation("CurrentDocument URI is null."))?;
                 let base_url = UriRef::parse_absolute(&base_url).map_err(uri_format_exception)?;
                 reference.resolve(&base_url).map_err(uri_format_exception)?

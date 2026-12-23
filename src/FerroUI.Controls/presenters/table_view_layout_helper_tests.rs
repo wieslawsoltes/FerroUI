@@ -337,3 +337,43 @@ fn reset_actual_widths_sets_all_widths_to_nan() {
     assert!(columns.get(0).actual_width().is_nan());
     assert!(columns.get(1).actual_width().is_nan());
 }
+
+/// Frozen columns (WinUI's `FrozenEdge`): a leading column stays at the left of the viewport
+/// once the row scrolls past it, after the leading columns before it; a trailing column stays at
+/// the right of the viewport; neither moves while it is where it would be anyway.
+#[test]
+fn arrange_row_frozen_keeps_frozen_columns_at_the_edges_of_the_viewport() {
+    use crate::{Border, Panel, TableViewFrozenEdge};
+    use ferroui_base::{Rect, Size};
+    let _scope = test_scope();
+    let columns = list([column(pixels(50.0)), column(pixels(100.0)), column(pixels(100.0)), column(pixels(60.0))]);
+    columns.get(0).set_frozen_edge(TableViewFrozenEdge::Leading);
+    columns.get(3).set_frozen_edge(TableViewFrozenEdge::Trailing);
+    TableViewLayoutHelper::update_actual_widths(&columns, 310.0, false, 1.0);
+    assert!(TableViewLayoutHelper::has_frozen(&columns));
+    let panel = Panel::new();
+    let cells = panel.children();
+    for _ in 0..4 {
+        cells.add(Border::new().upcast::<crate::Control>());
+    }
+    for cell in cells.snapshot().iter() {
+        cell.measure(Size::new(f64::INFINITY, 20.0));
+    }
+    let bounds = |cells: &crate::Controls| -> Vec<Rect> { cells.snapshot().iter().map(|c| c.bounds()).collect() };
+
+    // Not scrolled, in a viewport wider than the row: every column at its place.
+    TableViewLayoutHelper::arrange_row_frozen(&columns, &cells, Size::new(310.0, 20.0), 0.0, (0.0, 400.0));
+    let at = bounds(&cells);
+    assert_eq!(at.iter().map(|r| r.x).collect::<Vec<_>>(), [0.0, 50.0, 150.0, 250.0]);
+
+    // Scrolled by 20 in a viewport of 200 (20 to 220): the first column stays at the left of the
+    // viewport, the last at its right; the others scroll.
+    TableViewLayoutHelper::arrange_row_frozen(&columns, &cells, Size::new(310.0, 20.0), 0.0, (20.0, 200.0));
+    let at = bounds(&cells);
+    assert_eq!(at.iter().map(|r| r.x).collect::<Vec<_>>(), [20.0, 50.0, 150.0, 160.0]);
+
+    // The headers use the same rule with their own offset and the viewport at zero.
+    TableViewLayoutHelper::arrange_row_frozen(&columns, &cells, Size::new(150.0, 20.0), -120.0, (0.0, 150.0));
+    let at = bounds(&cells);
+    assert_eq!(at.iter().map(|r| r.x).collect::<Vec<_>>(), [0.0, -70.0, 30.0, 90.0]);
+}

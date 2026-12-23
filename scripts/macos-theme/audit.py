@@ -106,6 +106,13 @@ def semantic_tree(root: ET.Element):
     )
 
 
+def normalized_type_name(value: str) -> str:
+    value = normalized(value).strip()
+    if ":" in value:
+        return value.rsplit(":", 1)[-1]
+    return value
+
+
 def exported_themes(root: ET.Element) -> list[dict[str, str]]:
     """Collect public resource themes, excluding private templates and previews."""
     result = []
@@ -115,8 +122,13 @@ def exported_themes(root: ET.Element) -> list[dict[str, str]]:
             return
         if name == "ControlTheme":
             key = node.get(XAML_KEY, "")
-            if IMPLICIT_THEME.fullmatch(key):
-                result.append({"key": normalized(key), "target_type": normalized(node.get("TargetType", ""))})
+            match = IMPLICIT_THEME.fullmatch(key)
+            if match:
+                type_name = normalized_type_name(match.group(1))
+                result.append({
+                    "key": f"{{x:Type {type_name}}}",
+                    "target_type": normalized_type_name(node.get("TargetType", "")),
+                })
             return
         for child in node:
             visit(child)

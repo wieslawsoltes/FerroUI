@@ -243,7 +243,7 @@ impl TemplatedControlImpl for MaterialTimePicker {
                             }
                         }
                     }
-                });
+                }).detach();
                 this.subscriptions.borrow_mut().push(Subscription::new(subscription));
                 if role < 2 {
                     let owner = weak.clone();

@@ -32,6 +32,8 @@ pub mod i_wayland_xdg_top_level_export;
 #[cfg(target_os = "linux")]
 pub mod popup_impl;
 #[cfg(target_os = "linux")]
+pub mod wayland_native_control_host;
+#[cfg(target_os = "linux")]
 mod popup_impl_sink;
 #[cfg(target_os = "linux")]
 pub mod wayland_conversion_extensions;
@@ -70,10 +72,10 @@ pub mod xkb_compose_table;
 pub mod xkb_context;
 
 pub use ferro_wayland_exception::FerroWaylandError;
-#[allow(deprecated)]
-pub use ferro_wayland_exception::{
-    FerroWaylandException, FerroWaylandFlushException, FerroWaylandNetworkException, FerroWaylandPollException,
-    FerroWaylandProtocolErrorException, FerroWaylandReadException,
-};
 pub use ferro_wayland_platform_extensions::FerroWaylandPlatformExtensions;
-pub use wayland_platform_options::WaylandPlatformOptions;
+pub use wayland_platform_options::{WaylandPlatformOptions, WaylandRenderingMode};
+#[cfg(feature = "dawn")]
+pub use server::transient::rendering::wayland_dawn::{
+    prepare_wayland_dawn_options, resolve_wayland_dawn_backends, WaylandDawnPlatformGraphics,
+    WaylandDawnSurface, WaylandDawnSurfaceBinding, WaylandDawnSurfaceFactory, WaylandDawnSurfaceHooks,
+};

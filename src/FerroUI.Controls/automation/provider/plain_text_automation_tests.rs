@@ -2,7 +2,7 @@
 //! upstream's text box peer has the value pattern only.
 
 use super::{
-    ITextProvider, ITextProvider2, ITextRangeProvider, IValueProvider, ProviderError,
+    text_caret_ops, ITextProvider, ITextProvider2, ITextRangeProvider, IValueProvider, ProviderError,
     SupportedTextSelection, TextAttribute, TextAttributeValue, TextPatternRangeEndpoint as Endpoint, TextProviderError,
     TextUnit,
 };
@@ -304,4 +304,62 @@ fn text_and_selection_changes_are_observed_until_disposed() {
     text_box.set_caret_index(1);
     assert_eq!(changes.get(), 1);
     assert_eq!(selections.get(), before);
+}
+
+#[test]
+fn ranges_report_their_utf16_offsets_for_the_native_caret() {
+    let _scope = test_scope();
+    let text_box = TextBox::new();
+    text_box.set_text(Some("a😀b plain"));
+    let text = provider(&text_box);
+    assert_eq!(text.document_range().unwrap().text_offsets().unwrap(), Some(0..10));
+    assert_eq!(found(&*text, "😀").text_offsets().unwrap(), Some(1..3));
+    assert_eq!(found(&*text, "plain").text_offsets().unwrap(), Some(5..10));
+    text_box.set_caret_index(4);
+    let caret = peer_text2(&text_box).get_caret_range().unwrap().range.unwrap();
+    assert_eq!(caret.text_offsets().unwrap(), Some(4..4));
+}
+
+fn peer_text2(text_box: &TextBox) -> Rc<dyn ITextProvider2> {
+    ControlAutomationPeer::create_peer_for_element(text_box)
+        .get_provider::<dyn ITextProvider2>()
+        .expect("a text box exposes the Text2 pattern")
+}
+
+#[test]
+fn the_caret_reads_of_a_native_bridge_follow_the_text_box() {
+    let _scope = test_scope();
+    let text_box = TextBox::new();
+    text_box.set_text(Some("a😀b plain"));
+    let peer = ControlAutomationPeer::create_peer_for_element(&text_box);
+    let caret = text_caret_ops().expect("the peer of a text box installs the caret reads");
+    assert_eq!(caret.document_span(&peer), Some(0..10));
+    text_box.set_caret_index(4);
+    assert_eq!(caret.selection_span(&peer), Some(4..4));
+    text_box.set_selection_start(5);
+    text_box.set_selection_end(10);
+    assert_eq!(caret.selection_span(&peer), Some(5..10));
+    assert_eq!(caret.string(&peer, 5..10).as_deref(), Some("plain"));
+    assert_eq!(caret.string(&peer, 1..3).as_deref(), Some("😀"));
+    assert_eq!(caret.string(&peer, 4..4).as_deref(), Some(""));
+    // A span that splits a surrogate pair or leaves the text is not answered.
+    assert_eq!(caret.string(&peer, 1..2), None);
+    assert_eq!(caret.string(&peer, 9..11), None);
+
+    let moves = Rc::new(Cell::new(0));
+    let sink = moves.clone();
+    let selection = caret
+        .selection_changed(&peer, Rc::new(move || sink.set(sink.get() + 1)))
+        .expect("a text box reports its selection changes");
+    text_box.set_caret_index(2);
+    assert_eq!(moves.get(), 1);
+    selection.dispose();
+    text_box.set_caret_index(3);
+    assert_eq!(moves.get(), 1);
+
+    // A password box offers no text provider, so nothing of its text is read.
+    text_box.set_password_char('*');
+    assert_eq!(caret.document_span(&peer), None);
+    assert_eq!(caret.selection_span(&peer), None);
+    assert_eq!(caret.string(&peer, 0..1), None);
 }

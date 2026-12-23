@@ -222,18 +222,6 @@ impl Hyperlink {
         instantiate(value)
     }
 
-    pub(crate) fn with_behavior_from(source: &Self) -> Ref<Self> {
-        let mut value = Self::construct();
-        value.click_handlers = source.click_handlers.clone();
-        value.navigation_handlers = source.navigation_handlers.clone();
-        let link = instantiate(value);
-        link.set_is_tab_stop(source.is_tab_stop());
-        link.set_tab_index(source.tab_index());
-        link.set_is_visited(source.is_visited());
-        link.set_underline_style(source.underline_style());
-        link
-    }
-
     pub fn with_text(text: &str, navigate_uri: Option<&str>) -> Ref<Self> {
         let link = Self::new();
         link.add_child_text(text);

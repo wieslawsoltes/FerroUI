@@ -15,7 +15,7 @@ fn scan() -> Scan {
     );
     options.extern_crates = vec![
         "ferrodock_model".into(),
-        "ferrodock_serializer_system_text_json".into(),
+        "ferrodock_serializer_json".into(),
     ];
     let scan = scan_crate(&options);
     let errors: Vec<_> = scan.diagnostics_of(Severity::Error).collect();
@@ -41,7 +41,7 @@ fn compilation() -> Compilation {
 #[test]
 fn real_scan_resolves_aliased_and_qualified_markers_preserving_order_duplicates_and_spans() {
     let scan = scan();
-    let attributes=parse(&scan,"generate_json!();\nregister_json!(Payload);\n::ferrodock_serializer_system_text_json::dock_json_serializable!(crate::payload_models::Generic<i32>);\nregister_json!(Payload);").unwrap();
+    let attributes=parse(&scan,"generate_json!();\nregister_json!(Payload);\n::ferrodock_serializer_json::dock_json_serializable!(crate::payload_models::Generic<i32>);\nregister_json!(Payload);").unwrap();
     assert!(attributes.activated);
     assert_eq!(
         attributes.activation_location.as_deref(),
@@ -122,7 +122,7 @@ fn assembly_scope_and_cfg_selection_are_enforced_without_expanding_arbitrary_mac
             &scan,
             nested,
             "nested.rs",
-            "::ferrodock_serializer_system_text_json::dock_json_source_generation!();"
+            "::ferrodock_serializer_json::dock_json_source_generation!();"
         )
         .unwrap_err()
         .0

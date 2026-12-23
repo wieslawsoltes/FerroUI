@@ -171,47 +171,61 @@ mod tests {
                     let trace = trace.clone();
                     let done = done.clone();
                     let failure = failure.clone();
-                    subscriptions.push(nodes[index].property_changed(move |e| {
-                        if e.property() != InputElement::is_tab_stop_property().as_property() {
-                            return;
-                        }
-                        trace.borrow_mut().push(["a", "b", "c"][index]);
-                        if index != trigger || done.replace(true) {
-                            return;
-                        }
-                        match action.as_str() {
-                            "add" => panel.children().add(all[2].clone()),
-                            "insert" => panel.children().insert(0, all[2].clone()),
-                            "remove-current" => {
-                                assert!(panel.children().remove(all[index].clone()));
-                            }
-                            "remove-other" => {
-                                assert!(panel.children().remove(all[1 - index].clone()));
-                            }
-                            "clear" => panel.children().clear(),
-                            "replace-current" => panel.children().set(index, all[2].clone()),
-                            "replace-other" => panel.children().set(1 - index, all[2].clone()),
-                            "move" => panel.children().move_item(0, 1),
-                            "no-op-remove" => {
-                                assert!(!panel.children().remove(all[2].clone()));
-                            }
-                            "same-replace" => panel.children().set(index, all[index].clone()),
-                            "same-move" => panel.children().move_item(index, index),
-                            "reenter" => {
-                                FocusNeutral::apply(&panel);
-                            }
-                            "add-and-reenter" => {
-                                panel.children().add(all[2].clone());
-                                FocusNeutral::apply(&panel);
-                            }
-                            "throw-before" => std::panic::resume_unwind(Box::new(failure.clone())),
-                            "throw-after" => {
-                                panel.children().clear();
-                                std::panic::resume_unwind(Box::new(failure.clone()));
-                            }
-                            other => panic!("Unknown source action {other}"),
-                        }
-                    }));
+                    subscriptions.push(
+                        nodes[index]
+                            .property_changed(move |e| {
+                                if e.property()
+                                    != InputElement::is_tab_stop_property().as_property()
+                                {
+                                    return;
+                                }
+                                trace.borrow_mut().push(["a", "b", "c"][index]);
+                                if index != trigger || done.replace(true) {
+                                    return;
+                                }
+                                match action.as_str() {
+                                    "add" => panel.children().add(all[2].clone()),
+                                    "insert" => panel.children().insert(0, all[2].clone()),
+                                    "remove-current" => {
+                                        assert!(panel.children().remove(all[index].clone()));
+                                    }
+                                    "remove-other" => {
+                                        assert!(panel.children().remove(all[1 - index].clone()));
+                                    }
+                                    "clear" => panel.children().clear(),
+                                    "replace-current" => {
+                                        panel.children().set(index, all[2].clone())
+                                    }
+                                    "replace-other" => {
+                                        panel.children().set(1 - index, all[2].clone())
+                                    }
+                                    "move" => panel.children().move_item(0, 1),
+                                    "no-op-remove" => {
+                                        assert!(!panel.children().remove(all[2].clone()));
+                                    }
+                                    "same-replace" => {
+                                        panel.children().set(index, all[index].clone())
+                                    }
+                                    "same-move" => panel.children().move_item(index, index),
+                                    "reenter" => {
+                                        FocusNeutral::apply(&panel);
+                                    }
+                                    "add-and-reenter" => {
+                                        panel.children().add(all[2].clone());
+                                        FocusNeutral::apply(&panel);
+                                    }
+                                    "throw-before" => {
+                                        std::panic::resume_unwind(Box::new(failure.clone()))
+                                    }
+                                    "throw-after" => {
+                                        panel.children().clear();
+                                        std::panic::resume_unwind(Box::new(failure.clone()));
+                                    }
+                                    other => panic!("Unknown source action {other}"),
+                                }
+                            })
+                            .detach(),
+                    );
                 }
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     FocusNeutral::apply(&panel)

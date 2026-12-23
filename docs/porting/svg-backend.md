@@ -2,7 +2,7 @@
 
 ## 1. Purpose and architecture
 
-`ferroui-svg` is a headless export backend layered on `ferroui-skia`. It records the normal FerroUI
+`ferroui-skia-svg` is a headless export backend layered on `ferroui-skia`. It records the normal FerroUI
 drawing contract, reuses Skia's geometry, brushes, glyph shaping output and compositing, and emits
 an editable SVG document where the captured operation set permits it. It does not replace the
 application's geometry/font/bitmap factories: those remain Skia resources.
@@ -269,8 +269,7 @@ slices between characters needing XML entities. A deduplication pass with no ali
 empty-definition cleanup and skips the unnecessary alias rewrite and ID reassignment. These
 optimizations preserve the validated output bytes and designer-facing structure.
 
-See the [review and validation findings](svg-review.md) and the [release performance report](svg-performance.md)
-for the corrected baseline, workload definitions, measurements, memory tradeoffs and fixture checks.
+Use `cargo run --release -p ferroui-skia-svg --example export_bench` to reproduce timing and memory measurements across the geometry, definitions, text, bitmap, and raster workloads.
 
 Resource interning uses hashed structural keys with equality checks. It considers inherited
 context and independent child IDs before deduplicating definitions. Hash-map iteration never
@@ -295,7 +294,7 @@ the example's benchmark reports workload, profile and measured bytes/time.
 
 ```rust
 use ferroui_base::{Size, Vector};
-use ferroui_svg::{
+use ferroui_skia_svg::{
     SvgDocument, SvgExplodedView, SvgExportOptions, SvgFidelity,
     SvgLayerOptions, SvgView,
 };
@@ -335,7 +334,7 @@ To integrate an export surface with a custom top-level host:
 
 ```rust
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_svg::{SvgExportOptions, SvgSurface};
+use ferroui_skia_svg::{SvgExportOptions, SvgSurface};
 use std::sync::Arc;
 
 let capture = SvgSurface::new(SvgExportOptions::default())?;
@@ -355,21 +354,21 @@ mid-export, the published frame retains the revision that actually produced it.
 
 ## 8. Reproducible examples and validation
 
-The executable example is `src/Svg/FerroUI.Svg/examples/layered_export.rs`. It draws a technical
+The executable example is `src/Skia/FerroUI.Skia.Svg/examples/layered_export.rs`. It draws a technical
 product plate with distinct chassis, electronics, display and cover layers through FerroUI's
 normal primitives, paths, gradients and glyph runs. It requests `VectorOnly` for its primary
 examples so a regression cannot silently replace the illustration with an image.
 
 ```sh
-cargo test --locked -p ferroui-svg --lib
-cargo test --locked -p ferroui-svg --features media3d --lib
+cargo test --locked -p ferroui-skia-svg --lib
+cargo test --locked -p ferroui-skia-svg --features media3d --lib
 cargo test --locked -p ferroui-base --lib full_frame_render_tests
-cargo test --locked -p ferroui-skia --lib bitmap_cpu_export_tests
-cargo test --locked -p ferroui-skia --lib native_lease_tests
-cargo clippy --locked -p ferroui-svg --all-targets --all-features --no-deps -- -D warnings
-cargo run --locked -p ferroui-svg --example layered_export -- samples/SvgExport/output
-cargo run --release --locked -p ferroui-svg --example layered_export -- /tmp/svg-check --reference --benchmark
-python3 src/Svg/FerroUI.Svg/examples/validate_exports.py /tmp/svg-check --preview-dir /tmp/svg-preview
+cargo test --locked -p ferroui-skia-core --lib bitmap_cpu_export_tests
+cargo test --locked -p ferroui-skia-core --lib native_lease_tests
+cargo clippy --locked -p ferroui-skia-svg --all-targets --all-features --no-deps -- -D warnings
+cargo run --locked -p ferroui-skia-svg --example layered_export -- target/svg-export
+cargo run --release --locked -p ferroui-skia-svg --example layered_export -- target/svg-check --reference --benchmark
+python3 src/Skia/FerroUI.Skia.Svg/examples/validate_exports.py target/svg-check --preview-dir target/svg-preview
 ```
 
 The unit tests exercise actual Skia recordings, not only string snapshots: clips/transforms,
@@ -381,16 +380,10 @@ trips. The normal example can be rendered by an independent SVG renderer and com
 between independent rasterizers must be separated from structural missing content.
 The validation script checks duplicate IDs and local references, renders the variants with
 Inkscape, and reports RGB error metrics when the raster reference is present. It can use
-Pillow/NumPy or its standard-library PNG decoder. See `samples/SvgExport/README.md` for the checked
-example workload and measured results.
+Pillow/NumPy or its standard-library PNG decoder.
 
-The correctness review was validated on Linux with 89 passing SVG tests in the default build and
-89 in the `media3d` build, three passing Base compositor tests, and 603 passing Skia library tests
-(nine existing ignored tests) under a controlled Noto font setup. The feature-enabled run checks
-actual 3D triangle pixels; the feature-disabled run checks the missing-executor error, accounting
-for Cargo feature unification. [The review report](svg-review.md) describes fixes, real compositor
-coverage, font-environment requirements and validation boundaries. These local results do not
-substitute for the repository's separate cross-platform CI.
+The unit and integration tests run across both default and `media3d` configurations (the feature-enabled
+run verifies rendered 3D scene pixels; the feature-disabled run verifies the missing-executor error).
 
 ## 9. Primary format and implementation references
 

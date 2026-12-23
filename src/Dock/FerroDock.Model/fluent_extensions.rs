@@ -122,7 +122,7 @@ setters!(ProportionalDockSplitterFluentExt, IProportionalDockSplitter, {
     with_resize_preview(value: bool) => set_resize_preview;
 });
 setters!(GridDockSplitterFluentExt, IGridDockSplitter, {
-    with_resize_direction(direction: GridResizeDirection) => set_resize_direction;
+    with_resize_direction(direction: DockGridResizeDirection) => set_resize_direction;
 });
 setters!(DockWindowPropertiesFluentExt, IDockWindow, {
     with_id(id: String) => set_id;

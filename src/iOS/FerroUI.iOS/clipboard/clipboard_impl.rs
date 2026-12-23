@@ -160,6 +160,13 @@ impl IClipboardImpl for ClipboardImpl {
     fn as_owned_clipboard_impl(&self) -> Option<&dyn IOwnedClipboardImpl> {
         Some(self)
     }
+
+    // The change count of the pasteboard also tells about the changes of other applications, which
+    // `UIPasteboardChangedNotification` does not: the clipboard compares it while the application
+    // listens.
+    fn change_count(&self) -> Option<i64> {
+        Some(self.state.change_count() as i64)
+    }
 }
 
 impl IOwnedClipboardImpl for ClipboardImpl {

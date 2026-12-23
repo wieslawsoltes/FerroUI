@@ -24,7 +24,7 @@ use super::dbus::types::AtSpiAttributeSet;
 use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::automation::provider::{
     IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider, IRootProvider, IScrollProvider,
-    ISelectionItemProvider, ISelectionProvider, IToggleProvider, IValueProvider, ToggleState,
+    ISelectionItemProvider, ISelectionProvider, ITextProvider, IToggleProvider, IValueProvider, ToggleState,
 };
 use ferroui_controls::automation::{
     AutomationElementIdentifiers, AutomationProperties, AutomationPropertyChangedEventArgs, ExpandCollapsePatternIdentifiers,
@@ -204,15 +204,21 @@ impl AtSpiNode {
             handlers.selection = Some(selection);
         }
 
-        if let (Some(value_provider), false) = (peer.get_provider::<dyn IValueProvider>(), has_range_value) {
+        let text_value = if has_range_value {
+            None
+        } else {
+            peer.get_provider::<dyn IValueProvider>()
+        };
+        if text_value.is_some() || peer.get_provider::<dyn ITextProvider>().is_some() {
             let text = Rc::new(AtSpiTextHandler::new(node.clone()));
+            text.observe_text();
             targets.push(text.clone());
             handlers.text = Some(text);
-            if !value_provider.is_read_only() {
-                let editable_text = Rc::new(AtSpiEditableTextHandler::new(node.clone()));
-                targets.push(editable_text.clone());
-                handlers.editable_text = Some(editable_text);
-            }
+        }
+        if text_value.is_some_and(|provider| !provider.is_read_only()) {
+            let editable_text = Rc::new(AtSpiEditableTextHandler::new(node.clone()));
+            targets.push(editable_text.clone());
+            handlers.editable_text = Some(editable_text);
         }
 
         if peer.get_automation_control_type() == AutomationControlType::Image {
@@ -256,7 +262,8 @@ impl AtSpiNode {
 
     /// Builds the AT-SPI object attributes reported for a peer: the attributes shared by
     /// `Accessible.GetAttributes` and Collection matching.
-    pub(crate) fn get_attributes(peer: &Ref<AutomationPeer>) -> AtSpiAttributeSet {
+    pub(crate) fn get_attributes(&self) -> AtSpiAttributeSet {
+        let peer = self.peer();
         let mut attrs = AtSpiAttributeSet::new();
         attrs.insert("toolkit".to_string(), TOOLKIT_NAME.to_string());
 
@@ -292,6 +299,10 @@ impl AtSpiNode {
             if size > 0 {
                 attrs.insert("setsize".to_string(), size.to_string());
             }
+        }
+
+        if let Some(window_id) = self.as_root().and_then(RootAtSpiNode::x11_window_id) {
+            attrs.insert("ferroui-window-handle".to_string(), window_id.to_string());
         }
 
         attrs
@@ -345,31 +356,60 @@ impl AtSpiNode {
         }
     }
 
-    // Present a selection container's realized item containers as its direct
-    // AT-SPI children so SelectChild-by-index and parent lookups work.
+    // Keep a selection container's items addressable by child index. Promote
+    // only branches containing its items, keeping other controls in tree order.
     fn get_child_peers(&self) -> Vec<Ref<AutomationPeer>> {
         let children = self.peer.get_children();
         if self.peer.get_provider::<dyn ISelectionProvider>().is_none() {
             return children.to_vec();
         }
 
-        let mut items = Vec::new();
-        Self::collect_selection_item_peers(&children, &mut items);
-        if items.is_empty() {
-            children.to_vec()
-        } else {
-            items
-        }
+        let mut projected = Vec::new();
+        self.project_selection_children(&children, &mut projected);
+        projected
     }
 
-    fn collect_selection_item_peers(peers: &[Ref<AutomationPeer>], result: &mut Vec<Ref<AutomationPeer>>) {
-        for peer in peers {
-            if peer.get_provider::<dyn ISelectionItemProvider>().is_some() {
-                result.push(peer.clone());
-            } else {
-                Self::collect_selection_item_peers(&peer.get_children(), result);
+    fn project_selection_children(
+        &self,
+        children: &[Ref<AutomationPeer>],
+        projected: &mut Vec<Ref<AutomationPeer>>,
+    ) -> bool {
+        let mut has_items = false;
+        for child in children {
+            if let Some(item) = child.get_provider::<dyn ISelectionItemProvider>() {
+                has_items |= self.owns_selection_item(&*item);
+            } else if child.get_provider::<dyn ISelectionProvider>().is_none() {
+                let start = projected.len();
+                if self.project_selection_children(&child.get_children(), projected) {
+                    has_items = true;
+                    continue;
+                }
+                projected.truncate(start);
             }
+            projected.push(child.clone());
         }
+        has_items
+    }
+
+    pub(crate) fn selection_item(
+        &self,
+        peer: &AutomationPeer,
+    ) -> Option<Rc<dyn ISelectionItemProvider>> {
+        peer.get_provider::<dyn ISelectionItemProvider>()
+            .filter(|item| self.owns_selection_item(&**item))
+    }
+
+    fn owns_selection_item(&self, item: &dyn ISelectionItemProvider) -> bool {
+        Self::selection_item_belongs(item.selection_container_peer().as_ref(), self.peer())
+    }
+
+    /// An item that names no container (a radio button of a group) belongs to the selection
+    /// provider it is under; an item that names one belongs to that container only.
+    pub(crate) fn selection_item_belongs(
+        container: Option<&Ref<AutomationPeer>>,
+        peer: &Ref<AutomationPeer>,
+    ) -> bool {
+        container.is_none_or(|container| container == peer)
     }
 
     pub(crate) fn ensure_children(&self) -> Vec<Rc<AtSpiNode>> {

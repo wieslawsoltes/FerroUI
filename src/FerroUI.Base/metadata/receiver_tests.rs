@@ -8,7 +8,7 @@ use crate::metadata::{
     from_markup_value, MarkupArguments, MarkupDelegate, MarkupInvoke, MarkupInvokeError,
     MarkupProperty, MarkupTyped, MarkupValue,
 };
-use crate::{BoxedValue, FerroObject, FerroObjectImpl, Ref, StaticType};
+use crate::{BoxedValue, FerroObject, FerroObjectImpl, Ref};
 use std::cell::{Cell, RefCell};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;

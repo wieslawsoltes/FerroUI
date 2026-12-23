@@ -235,9 +235,8 @@ let _ = view_model.open_page().execute_default().subscribe_next(|_| {});
 A view is a markup document whose root is one of the reactive classes of the integration: `ReactiveUserControlBase` or `ReactiveWindowBase`. FerroUI classes are not generic, so the root is the non-generic class, and the code-behind types it with its view model through `ReactiveUserControl::<VM>::from_control` or `ReactiveWindow::<VM>::from_control`. From ReactiveUIExample:
 
 ```xml
-<rxui:ReactiveUserControlBase xmlns="https://github.com/ferroui"
+<ReactiveUserControlBase xmlns="https://github.com/ferroui"
                               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                              xmlns:rxui="using:ReactiveUI.FerroUI"
                               xmlns:vm="using:ReactiveUIExample.ViewModels"
                               x:Class="ReactiveUIExample.Views.DynamicDataView"
                               x:DataType="vm:DynamicDataViewModel">

@@ -134,8 +134,8 @@
    "key": "{AnnotatedScrollBar}",
    "kind": "Style",
    "target_type": "AnnotatedScrollBar",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -144,8 +144,8 @@
    "key": "AnnotatedScrollBarTooltipMaxWidth",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -154,8 +154,8 @@
    "key": "AnnotatedScrollBarTooltipMinHeight",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -164,8 +164,8 @@
    "key": "LabelsGridMinWidth",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -174,8 +174,8 @@
    "key": "ScrollButtonFontSize",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -184,8 +184,8 @@
    "key": "ScrollButtonStyle",
    "kind": "Style",
    "target_type": "RepeatButton",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -194,8 +194,8 @@
    "key": "ThumbCornerRadius",
    "kind": "CornerRadius",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -204,8 +204,8 @@
    "key": "ThumbHeight",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -214,8 +214,8 @@
    "key": "ThumbWidth",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -224,8 +224,8 @@
    "key": "ScrollButtonBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -234,8 +234,8 @@
    "key": "ScrollButtonBorderBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -244,8 +244,8 @@
    "key": "ScrollButtonForeground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -254,8 +254,8 @@
    "key": "ScrollButtonForegroundDisabled",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -264,8 +264,8 @@
    "key": "ScrollButtonForegroundPointerOver",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -274,8 +274,8 @@
    "key": "ScrollButtonForegroundPressed",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -284,8 +284,8 @@
    "key": "ScrollButtonStyleBorderThickness",
    "kind": "Thickness",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -294,8 +294,8 @@
    "key": "VerticalThumbBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -304,8 +304,8 @@
    "key": "ScrollButtonBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -314,8 +314,8 @@
    "key": "ScrollButtonBorderBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -324,8 +324,8 @@
    "key": "ScrollButtonForeground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -334,8 +334,8 @@
    "key": "ScrollButtonForegroundDisabled",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -344,8 +344,8 @@
    "key": "ScrollButtonForegroundPointerOver",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -354,8 +354,8 @@
    "key": "ScrollButtonForegroundPressed",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -364,8 +364,8 @@
    "key": "ScrollButtonStyleBorderThickness",
    "kind": "Thickness",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -374,8 +374,8 @@
    "key": "VerticalThumbBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -384,8 +384,8 @@
    "key": "ScrollButtonBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -394,8 +394,8 @@
    "key": "ScrollButtonBorderBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -404,8 +404,8 @@
    "key": "ScrollButtonForeground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -414,8 +414,8 @@
    "key": "ScrollButtonForegroundDisabled",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -424,8 +424,8 @@
    "key": "ScrollButtonForegroundPointerOver",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -434,8 +434,8 @@
    "key": "ScrollButtonForegroundPressed",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -444,8 +444,8 @@
    "key": "ScrollButtonStyleBorderThickness",
    "kind": "Thickness",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -454,8 +454,8 @@
    "key": "VerticalThumbBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -674,8 +674,8 @@
    "key": "DefaultBreadcrumbBarItemStyle",
    "kind": "Style",
    "target_type": "BreadcrumbBarItem",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -684,8 +684,8 @@
    "key": "{BreadcrumbBarItem}",
    "kind": "Style",
    "target_type": "BreadcrumbBarItem",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -694,8 +694,8 @@
    "key": "{BreadcrumbBar}",
    "kind": "Style",
    "target_type": "BreadcrumbBar",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -704,8 +704,8 @@
    "key": "BreadcrumbBarBackgroundBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -714,8 +714,8 @@
    "key": "BreadcrumbBarBorderBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -724,8 +724,8 @@
    "key": "BreadcrumbBarChevronFontSize",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -734,8 +734,8 @@
    "key": "BreadcrumbBarChevronLeftToRight",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -744,8 +744,8 @@
    "key": "BreadcrumbBarChevronPadding",
    "kind": "Thickness",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -754,8 +754,8 @@
    "key": "BreadcrumbBarChevronRightToLeft",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -764,8 +764,8 @@
    "key": "BreadcrumbBarCurrentDisabledForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -774,8 +774,8 @@
    "key": "BreadcrumbBarCurrentFocusForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -784,8 +784,8 @@
    "key": "BreadcrumbBarCurrentHoverForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -794,8 +794,8 @@
    "key": "BreadcrumbBarCurrentNormalForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -804,8 +804,8 @@
    "key": "BreadcrumbBarCurrentPressedForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -814,8 +814,8 @@
    "key": "BreadcrumbBarDisabledForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -824,8 +824,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -834,8 +834,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackgroundDisabled",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -844,8 +844,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackgroundPointerOver",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -854,8 +854,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackgroundPressed",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -864,8 +864,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -874,8 +874,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -884,8 +884,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -894,8 +894,8 @@
    "key": "BreadcrumbBarEllipsisFlyoutPresenterBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -904,8 +904,8 @@
    "key": "BreadcrumbBarEllipsisFlyoutPresenterBorderBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -914,8 +914,8 @@
    "key": "BreadcrumbBarEllipsisFlyoutPresenterBorderThemeThickness",
    "kind": "Thickness",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -924,8 +924,8 @@
    "key": "BreadcrumbBarFocusForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -934,8 +934,8 @@
    "key": "BreadcrumbBarForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -944,8 +944,8 @@
    "key": "BreadcrumbBarHoverForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -954,8 +954,8 @@
    "key": "BreadcrumbBarItemFontWeight",
    "kind": "FontWeight",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -964,8 +964,8 @@
    "key": "BreadcrumbBarItemThemeFontSize",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -974,8 +974,8 @@
    "key": "BreadcrumbBarNormalForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -984,8 +984,8 @@
    "key": "BreadcrumbBarPressedForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -994,8 +994,8 @@
    "key": "BreadcrumbBarBackgroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1004,8 +1004,8 @@
    "key": "BreadcrumbBarBorderBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1014,8 +1014,8 @@
    "key": "BreadcrumbBarChevronFontSize",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1024,8 +1024,8 @@
    "key": "BreadcrumbBarChevronLeftToRight",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1034,8 +1034,8 @@
    "key": "BreadcrumbBarChevronPadding",
    "kind": "Thickness",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1044,8 +1044,8 @@
    "key": "BreadcrumbBarChevronRightToLeft",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1054,8 +1054,8 @@
    "key": "BreadcrumbBarCurrentDisabledForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1064,8 +1064,8 @@
    "key": "BreadcrumbBarCurrentFocusForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1074,8 +1074,8 @@
    "key": "BreadcrumbBarCurrentHoverForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1084,8 +1084,8 @@
    "key": "BreadcrumbBarCurrentNormalForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1094,8 +1094,8 @@
    "key": "BreadcrumbBarCurrentPressedForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1104,8 +1104,8 @@
    "key": "BreadcrumbBarDisabledForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1114,8 +1114,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1124,8 +1124,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackgroundDisabled",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1134,8 +1134,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackgroundPointerOver",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1144,8 +1144,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackgroundPressed",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1154,8 +1154,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1164,8 +1164,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1174,8 +1174,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1184,8 +1184,8 @@
    "key": "BreadcrumbBarEllipsisFlyoutPresenterBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1194,8 +1194,8 @@
    "key": "BreadcrumbBarEllipsisFlyoutPresenterBorderBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1204,8 +1204,8 @@
    "key": "BreadcrumbBarEllipsisFlyoutPresenterBorderThemeThickness",
    "kind": "Thickness",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1214,8 +1214,8 @@
    "key": "BreadcrumbBarFocusForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1224,8 +1224,8 @@
    "key": "BreadcrumbBarForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1234,8 +1234,8 @@
    "key": "BreadcrumbBarHoverForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1244,8 +1244,8 @@
    "key": "BreadcrumbBarItemFontWeight",
    "kind": "FontWeight",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1254,8 +1254,8 @@
    "key": "BreadcrumbBarItemThemeFontSize",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1264,8 +1264,8 @@
    "key": "BreadcrumbBarNormalForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1274,8 +1274,8 @@
    "key": "BreadcrumbBarPressedForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1284,8 +1284,8 @@
    "key": "BreadcrumbBarBackgroundBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1294,8 +1294,8 @@
    "key": "BreadcrumbBarBorderBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1304,8 +1304,8 @@
    "key": "BreadcrumbBarChevronFontSize",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1314,8 +1314,8 @@
    "key": "BreadcrumbBarChevronLeftToRight",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1324,8 +1324,8 @@
    "key": "BreadcrumbBarChevronPadding",
    "kind": "Thickness",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1334,8 +1334,8 @@
    "key": "BreadcrumbBarChevronRightToLeft",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1344,8 +1344,8 @@
    "key": "BreadcrumbBarCurrentDisabledForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1354,8 +1354,8 @@
    "key": "BreadcrumbBarCurrentFocusForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1364,8 +1364,8 @@
    "key": "BreadcrumbBarCurrentHoverForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1374,8 +1374,8 @@
    "key": "BreadcrumbBarCurrentNormalForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1384,8 +1384,8 @@
    "key": "BreadcrumbBarCurrentPressedForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1394,8 +1394,8 @@
    "key": "BreadcrumbBarDisabledForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1404,8 +1404,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1414,8 +1414,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackgroundDisabled",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1424,8 +1424,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackgroundPointerOver",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1434,8 +1434,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemBackgroundPressed",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1444,8 +1444,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemForegroundDisabled",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1454,8 +1454,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemForegroundPointerOver",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1464,8 +1464,8 @@
    "key": "BreadcrumbBarEllipsisDropDownItemForegroundPressed",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1474,8 +1474,8 @@
    "key": "BreadcrumbBarEllipsisFlyoutPresenterBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1484,8 +1484,8 @@
    "key": "BreadcrumbBarEllipsisFlyoutPresenterBorderBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1494,8 +1494,8 @@
    "key": "BreadcrumbBarEllipsisFlyoutPresenterBorderThemeThickness",
    "kind": "Thickness",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1504,8 +1504,8 @@
    "key": "BreadcrumbBarFocusForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1514,8 +1514,8 @@
    "key": "BreadcrumbBarForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1524,8 +1524,8 @@
    "key": "BreadcrumbBarHoverForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1534,8 +1534,8 @@
    "key": "BreadcrumbBarItemFontWeight",
    "kind": "FontWeight",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1544,8 +1544,8 @@
    "key": "BreadcrumbBarItemThemeFontSize",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1554,8 +1554,8 @@
    "key": "BreadcrumbBarNormalForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -1564,8 +1564,8 @@
    "key": "BreadcrumbBarPressedForegroundBrush",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "BreadcrumbBar: no FerroUI control.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -64104,9 +64104,9 @@
    "key": "MUX_NavigationViewItemPresenterStyleWhenOnTopPaneOverflow",
    "kind": "Style",
    "target_type": "NavigationViewItemPresenter",
-   "status": "pending",
+   "status": "ported",
    "reason": null,
-   "batch": "B5"
+   "batch": null
   },
   {
    "document": "controls/dev/NavigationView/NavigationView_themeresources.xaml",
@@ -64444,9 +64444,9 @@
    "key": "NavigationViewOverflowButtonNoLabelStyleWhenPaneOnTop",
    "kind": "Style",
    "target_type": "Button",
-   "status": "pending",
-   "reason": null,
-   "batch": "B5"
+   "status": "waived",
+   "reason": "The style of OverflowButtonNoLabel (OverflowLabelGroup), chosen by OverflowLabelMode NoLabel, which FerroUI's NavigationView does not have: the overflow button is always NavigationViewOverflowButtonStyleWhenPaneOnTop (Controls/NavigationView.xaml), from which the NoLabel style differs only in the vertical alignment of the button.",
+   "batch": null
   },
   {
    "document": "controls/dev/NavigationView/NavigationView_themeresources.xaml",
@@ -64454,9 +64454,9 @@
    "key": "NavigationViewOverflowButtonStyleWhenPaneOnTop",
    "kind": "Style",
    "target_type": "Button",
-   "status": "pending",
+   "status": "ported",
    "reason": null,
-   "batch": "B5"
+   "batch": null
   },
   {
    "document": "controls/dev/NavigationView/NavigationView_themeresources.xaml",
@@ -69674,8 +69674,8 @@
    "key": "DefaultScrollViewStyle",
    "kind": "Style",
    "target_type": "ScrollView",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69684,8 +69684,8 @@
    "key": "{ScrollView}",
    "kind": "Style",
    "target_type": "ScrollView",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69694,8 +69694,8 @@
    "key": "ScrollViewScrollBarsMargin",
    "kind": "Thickness",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69704,8 +69704,8 @@
    "key": "ScrollViewScrollBarsNoTouchDuration",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69714,8 +69714,8 @@
    "key": "ScrollViewScrollBarsSeparatorContractDelay",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69724,8 +69724,8 @@
    "key": "ScrollViewScrollBarsSeparatorContractDelayDisabled",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69734,8 +69734,8 @@
    "key": "ScrollViewScrollBarsSeparatorContractDelayWithoutAnimation",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69744,8 +69744,8 @@
    "key": "ScrollViewScrollBarsSeparatorContractDuration",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69754,8 +69754,8 @@
    "key": "ScrollViewScrollBarsSeparatorDisplayDelayWithoutAnimation",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69764,8 +69764,8 @@
    "key": "ScrollViewScrollBarsSeparatorExpandDelay",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69774,8 +69774,8 @@
    "key": "ScrollViewScrollBarsSeparatorExpandDelayWithoutAnimation",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69784,8 +69784,8 @@
    "key": "ScrollViewScrollBarsSeparatorExpandDuration",
    "kind": "x:String",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69794,8 +69794,8 @@
    "key": "ScrollViewScrollBarsSeparatorBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69804,8 +69804,8 @@
    "key": "ScrollViewScrollBarsSeparatorBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -69814,8 +69814,8 @@
    "key": "ScrollViewScrollBarsSeparatorBackground",
    "kind": "StaticResource",
    "target_type": "",
-   "status": "waived",
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -77725,7 +77725,7 @@
    "kind": "Style",
    "target_type": "RichTextBlock",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -77735,7 +77735,7 @@
    "kind": "Style",
    "target_type": "RichTextBlock",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -77835,7 +77835,7 @@
    "kind": "Style",
    "target_type": "ContentPresenter",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -77845,7 +77845,7 @@
    "kind": "Style",
    "target_type": "TextBlock",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -77855,7 +77855,7 @@
    "kind": "Style",
    "target_type": "GridViewItem",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -77895,7 +77895,7 @@
    "kind": "Style",
    "target_type": "MenuFlyoutItem",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -77905,7 +77905,7 @@
    "kind": "Style",
    "target_type": "MenuFlyoutItem",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -77915,7 +77915,7 @@
    "kind": "DataTemplate",
    "target_type": "",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -78125,7 +78125,7 @@
    "kind": "Style",
    "target_type": "AppBarElementContainer",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -78135,7 +78135,7 @@
    "kind": "Style",
    "target_type": "AppBar",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -78174,8 +78174,8 @@
    "key": "{GridViewHeaderItem}",
    "kind": "Style",
    "target_type": "GridViewHeaderItem",
-   "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -78195,7 +78195,7 @@
    "kind": "Style",
    "target_type": "GroupItem",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -78205,7 +78205,7 @@
    "kind": "Style",
    "target_type": "HubSection",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -78215,7 +78215,7 @@
    "kind": "Style",
    "target_type": "Hub",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -78225,7 +78225,7 @@
    "kind": "Style",
    "target_type": "ListPickerFlyoutPresenter",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -78234,8 +78234,8 @@
    "key": "{ListViewHeaderItem}",
    "kind": "Style",
    "target_type": "ListViewHeaderItem",
-   "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -78265,7 +78265,7 @@
    "kind": "Style",
    "target_type": "PickerFlyoutPresenter",
    "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
    "batch": null
   },
   {
@@ -78274,8 +78274,8 @@
    "key": "{SemanticZoom}",
    "kind": "Style",
    "target_type": "SemanticZoom",
-   "status": "waived",
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -79055,7 +79055,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79065,7 +79065,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79075,7 +79075,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79085,7 +79085,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79185,7 +79185,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79195,7 +79195,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79205,7 +79205,7 @@
    "kind": "FontWeight",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79215,7 +79215,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79225,7 +79225,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79235,7 +79235,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79245,7 +79245,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79255,7 +79255,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79265,7 +79265,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79275,7 +79275,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79285,7 +79285,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79295,7 +79295,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79305,7 +79305,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79315,7 +79315,7 @@
    "kind": "FontWeight",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79325,7 +79325,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79405,7 +79405,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79415,7 +79415,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79425,7 +79425,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79435,7 +79435,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79445,7 +79445,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79455,7 +79455,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79465,7 +79465,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79475,7 +79475,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79485,7 +79485,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79495,7 +79495,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79505,7 +79505,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79515,7 +79515,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79525,7 +79525,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79535,7 +79535,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79545,7 +79545,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79605,7 +79605,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79615,7 +79615,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79625,7 +79625,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79635,7 +79635,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79645,7 +79645,7 @@
    "kind": "FontFamily",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79655,7 +79655,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79665,7 +79665,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79675,7 +79675,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79685,7 +79685,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79695,7 +79695,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79705,7 +79705,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79715,7 +79715,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79725,7 +79725,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79765,7 +79765,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79775,7 +79775,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79785,7 +79785,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -79795,7 +79795,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -80125,7 +80125,7 @@
    "kind": "FontFamily",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -80135,7 +80135,7 @@
    "kind": "FontFamily",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -80145,7 +80145,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -80155,7 +80155,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -80165,7 +80165,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -80184,8 +80184,8 @@
    "key": "SemanticZoomButtonBackgroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -80194,8 +80194,8 @@
    "key": "SemanticZoomButtonBorderThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -80204,8 +80204,8 @@
    "key": "SemanticZoomButtonFontSize",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -80214,8 +80214,8 @@
    "key": "SemanticZoomButtonForegroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -80224,8 +80224,8 @@
    "key": "SemanticZoomButtonPointerOverBackgroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -80234,8 +80234,8 @@
    "key": "SemanticZoomButtonPointerOverBorderThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -80244,8 +80244,8 @@
    "key": "SemanticZoomButtonPointerOverForegroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -80254,8 +80254,8 @@
    "key": "SemanticZoomButtonPressedBackgroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -80264,8 +80264,8 @@
    "key": "SemanticZoomButtonPressedBorderThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -80274,8 +80274,8 @@
    "key": "SemanticZoomButtonPressedForegroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -82855,7 +82855,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -82865,7 +82865,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -82875,7 +82875,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -82885,7 +82885,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -82985,7 +82985,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -82995,7 +82995,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83005,7 +83005,7 @@
    "kind": "FontWeight",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83015,7 +83015,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83025,7 +83025,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83035,7 +83035,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83045,7 +83045,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83055,7 +83055,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83065,7 +83065,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83075,7 +83075,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83085,7 +83085,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83095,7 +83095,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83105,7 +83105,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83115,7 +83115,7 @@
    "kind": "FontWeight",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83125,7 +83125,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83205,7 +83205,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83215,7 +83215,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83225,7 +83225,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83235,7 +83235,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83245,7 +83245,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83255,7 +83255,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83265,7 +83265,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83275,7 +83275,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83285,7 +83285,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83295,7 +83295,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83305,7 +83305,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83315,7 +83315,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83325,7 +83325,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83335,7 +83335,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83345,7 +83345,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83405,7 +83405,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83415,7 +83415,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83425,7 +83425,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83435,7 +83435,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83445,7 +83445,7 @@
    "kind": "FontFamily",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83455,7 +83455,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83465,7 +83465,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83475,7 +83475,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83485,7 +83485,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83495,7 +83495,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83505,7 +83505,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83515,7 +83515,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83525,7 +83525,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83565,7 +83565,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83575,7 +83575,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83585,7 +83585,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83595,7 +83595,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83925,7 +83925,7 @@
    "kind": "FontFamily",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83935,7 +83935,7 @@
    "kind": "FontFamily",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83945,7 +83945,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83955,7 +83955,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83965,7 +83965,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -83984,8 +83984,8 @@
    "key": "SemanticZoomButtonBackgroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -83994,8 +83994,8 @@
    "key": "SemanticZoomButtonBorderThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -84004,8 +84004,8 @@
    "key": "SemanticZoomButtonFontSize",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -84014,8 +84014,8 @@
    "key": "SemanticZoomButtonForegroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -84024,8 +84024,8 @@
    "key": "SemanticZoomButtonPointerOverBackgroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -84034,8 +84034,8 @@
    "key": "SemanticZoomButtonPointerOverBorderThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -84044,8 +84044,8 @@
    "key": "SemanticZoomButtonPointerOverForegroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -84054,8 +84054,8 @@
    "key": "SemanticZoomButtonPressedBackgroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -84064,8 +84064,8 @@
    "key": "SemanticZoomButtonPressedBorderThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -84074,8 +84074,8 @@
    "key": "SemanticZoomButtonPressedForegroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -86835,7 +86835,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -86845,7 +86845,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -86855,7 +86855,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -86865,7 +86865,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -86965,7 +86965,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -86975,7 +86975,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -86985,7 +86985,7 @@
    "kind": "FontWeight",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -86995,7 +86995,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87005,7 +87005,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87015,7 +87015,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87025,7 +87025,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87035,7 +87035,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87045,7 +87045,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87055,7 +87055,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87065,7 +87065,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87075,7 +87075,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87085,7 +87085,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87095,7 +87095,7 @@
    "kind": "FontWeight",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87105,7 +87105,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87185,7 +87185,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87195,7 +87195,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87205,7 +87205,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87215,7 +87215,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87225,7 +87225,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87235,7 +87235,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87245,7 +87245,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87255,7 +87255,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87265,7 +87265,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87275,7 +87275,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87285,7 +87285,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87295,7 +87295,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87305,7 +87305,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87315,7 +87315,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87325,7 +87325,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87385,7 +87385,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87395,7 +87395,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87405,7 +87405,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87415,7 +87415,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87425,7 +87425,7 @@
    "kind": "FontFamily",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87435,7 +87435,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87445,7 +87445,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87455,7 +87455,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87465,7 +87465,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87475,7 +87475,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87485,7 +87485,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87495,7 +87495,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87505,7 +87505,7 @@
    "kind": "SolidColorBrush",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87545,7 +87545,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87555,7 +87555,7 @@
    "kind": "StaticResource",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87565,7 +87565,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87575,7 +87575,7 @@
    "kind": "x:Double",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87905,7 +87905,7 @@
    "kind": "FontFamily",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87915,7 +87915,7 @@
    "kind": "FontFamily",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87925,7 +87925,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87935,7 +87935,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87945,7 +87945,7 @@
    "kind": "Thickness",
    "target_type": "",
    "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
    "batch": null
   },
   {
@@ -87964,8 +87964,8 @@
    "key": "SemanticZoomButtonBackgroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -87974,8 +87974,8 @@
    "key": "SemanticZoomButtonBorderThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -87984,8 +87984,8 @@
    "key": "SemanticZoomButtonFontSize",
    "kind": "x:Double",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -87994,8 +87994,8 @@
    "key": "SemanticZoomButtonForegroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -88004,8 +88004,8 @@
    "key": "SemanticZoomButtonPointerOverBackgroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -88014,8 +88014,8 @@
    "key": "SemanticZoomButtonPointerOverBorderThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -88024,8 +88024,8 @@
    "key": "SemanticZoomButtonPointerOverForegroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -88034,8 +88034,8 @@
    "key": "SemanticZoomButtonPressedBackgroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -88044,8 +88044,8 @@
    "key": "SemanticZoomButtonPressedBorderThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -88054,8 +88054,8 @@
    "key": "SemanticZoomButtonPressedForegroundThemeBrush",
    "kind": "SolidColorBrush",
    "target_type": "",
-   "status": "waived",
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "status": "ported",
+   "reason": null,
    "batch": null
   },
   {
@@ -90058,8 +90058,10 @@
  "port_documents": [
   "WinUITheme.xaml",
   "Controls/AdornerLayer.xaml",
+  "Controls/AnnotatedScrollBar.xaml",
   "Controls/AutoCompleteBox.xaml",
   "Controls/AutoSuggestBox.xaml",
+  "Controls/BreadcrumbBar.xaml",
   "Controls/Button.xaml",
   "Controls/ButtonSpinner.xaml",
   "Controls/Calendar.xaml",
@@ -90074,6 +90076,7 @@
   "Controls/ComboBox.xaml",
   "Controls/ComboBoxItem.xaml",
   "Controls/CommandBar.xaml",
+  "Controls/ContentDialog.xaml",
   "Controls/ContentPage.xaml",
   "Controls/ContextMenu.xaml",
   "Controls/DataValidationErrors.xaml",
@@ -90127,8 +90130,10 @@
   "Controls/RevealStyles.xaml",
   "Controls/RichEditBox.xaml",
   "Controls/ScrollBar.xaml",
+  "Controls/ScrollView.xaml",
   "Controls/ScrollViewer.xaml",
   "Controls/SelectableTextBlock.xaml",
+  "Controls/SemanticZoom.xaml",
   "Controls/Separator.xaml",
   "Controls/Slider.xaml",
   "Controls/SplitButton.xaml",
@@ -90139,6 +90144,7 @@
   "Controls/TabItem.xaml",
   "Controls/TabStrip.xaml",
   "Controls/TabStripItem.xaml",
+  "Controls/TabView.xaml",
   "Controls/TabbedPage.xaml",
   "Controls/TableView.xaml",
   "Controls/TableViewCell.xaml",
@@ -90163,10 +90169,12 @@
   "Controls/WindowNotificationManager.xaml",
   "DensityStyles/Compact.xaml",
   "Resources/AcrylicBrush_themeresources.xaml",
+  "Resources/AnnotatedScrollBar_themeresources.xaml",
   "Resources/AppBarButton_themeresources.xaml",
   "Resources/AppBarSeparator_themeresources.xaml",
   "Resources/AppBarToggleButton_themeresources.xaml",
   "Resources/AutoSuggestBox_themeresources.xaml",
+  "Resources/BreadcrumbBar_themeresources.xaml",
   "Resources/Button_themeresources.xaml",
   "Resources/CalendarDatePicker_themeresources.xaml",
   "Resources/CalendarView_themeresources.xaml",
@@ -90218,6 +90226,7 @@
   "Resources/RevealBrush_themeresources.xaml",
   "Resources/RichEditBox_themeresources.xaml",
   "Resources/ScrollBar_themeresources.xaml",
+  "Resources/ScrollView_themeresources.xaml",
   "Resources/ScrollViewer_themeresources.xaml",
   "Resources/SelectorBar_themeresources.xaml",
   "Resources/Slider_themeresources.xaml",
@@ -90666,7 +90675,8 @@
    "themes": [
     "{GridView}",
     "{GridViewItem}",
-    "DefaultGridViewItemStyle"
+    "DefaultGridViewItemStyle",
+    "{GridViewHeaderItem}"
    ],
    "batch": "B3",
    "winui": "GridView: {GridView} (generic.xaml), {GridViewItem} and DefaultGridViewItemStyle (GridViewItem_themeresources.xaml; the chrome of ListViewItemPresenter drawn with elements). A WinUI control in ferroui-controls (docs/porting/winui-calculator-gaps.md, LV-2); the Fluent theme has no document for it.",
@@ -90678,7 +90688,8 @@
    "document": "ListView.xaml",
    "themes": [
     "{ListView}",
-    "{ListViewItem}"
+    "{ListViewItem}",
+    "{ListViewHeaderItem}"
    ],
    "batch": "B3",
    "winui": "ListView: {ListView} (generic.xaml) and {ListViewItem} (ListViewItem_themeresources.xaml, based on DefaultListViewItemStyle of ListBoxItem.xaml). A WinUI control in ferroui-controls (docs/porting/winui-calculator-gaps.md, LV-1); the Fluent theme has no document for it.",
@@ -90707,7 +90718,7 @@
    "winui": "No WinUI control: built from the ListViewItem (ListViewItem_themeresources.xaml), TextBox, Button and ContentDialog (DefaultContentDialogStyle) styles.",
    "status": "ported",
    "deviations": 15,
-   "date": "2026-10-17"
+   "date": "2026-11-27"
   },
   {
    "document": "Menu.xaml",
@@ -90774,7 +90785,7 @@
    "winui": "NavigationView: {NavigationView}, {NavigationViewItem}, {NavigationViewItemHeader}, {NavigationViewItemSeparator} (NavigationView.xaml), MUX_NavigationViewItemPresenterStyleWhenOnLeftPane and MUX_NavigationViewItemPresenterStyleWhenOnTopPane folded into the item, MUX_NavigationViewSettingsItemStyleWhenOnTopPane, NavigationViewPaneSearchButtonStyle (NavigationView_themeresources.xaml), with PaneToggleButtonStyle of DrawerPage.xaml and the back button styles of NavigationPage.xaml. A WinUI control in ferroui-controls (docs/porting/winui-controls.md); the Fluent theme has no document for it.",
    "status": "ported",
    "deviations": 33,
-   "date": "2026-11-11"
+   "date": "2026-11-24"
   },
   {
    "document": "NotificationCard.xaml",
@@ -90834,6 +90845,40 @@
    "status": "ported",
    "deviations": 0,
    "date": "2026-11-18"
+  },
+  {
+   "document": "ScrollView.xaml",
+   "themes": [
+    "{ScrollView}"
+   ],
+   "batch": "B6",
+   "winui": "ScrollView: {ScrollView} (ScrollView.xaml, DefaultScrollViewStyle; ScrollView_themeresources.xaml). A WinUI control in ferroui-controls (docs/porting/winui-controls.md, section 10.12); the Fluent theme has no document for it.",
+   "status": "ported",
+   "deviations": 0,
+   "date": "not committed"
+  },
+  {
+   "document": "AnnotatedScrollBar.xaml",
+   "themes": [
+    "{AnnotatedScrollBar}"
+   ],
+   "batch": "B6",
+   "winui": "AnnotatedScrollBar: {AnnotatedScrollBar} (AnnotatedScrollBar.xaml; AnnotatedScrollBar_themeresources.xaml with ScrollButtonStyle). A WinUI control in ferroui-controls (docs/porting/winui-controls.md, section 10.13); the Fluent theme has no document for it.",
+   "status": "ported",
+   "deviations": 0,
+   "date": "not committed"
+  },
+  {
+   "document": "BreadcrumbBar.xaml",
+   "themes": [
+    "{BreadcrumbBar}",
+    "{BreadcrumbBarItem}"
+   ],
+   "batch": "B6",
+   "winui": "BreadcrumbBar: {BreadcrumbBar} and {BreadcrumbBarItem} (BreadcrumbBar.xaml, DefaultBreadcrumbBarItemStyle; BreadcrumbBar_themeresources.xaml). A WinUI control in ferroui-controls (docs/porting/winui-controls.md, section 10.11); the Fluent theme has no document for it.",
+   "status": "ported",
+   "deviations": 0,
+   "date": "2026-11-26"
   },
   {
    "document": "NumericUpDown.xaml",
@@ -90987,7 +91032,7 @@
    "winui": "PipsPager: {PipsPager} (PipsPager.xaml), PipsPagerNavigationButtonBaseStyle, PipsPagerPreviousPageButtonStyle, PipsPagerNextPageButtonStyle, PipsPagerButtonBaseStyle, PipsPagerSelectedPipButtonStyle, PipsPagerNormalPipButtonStyle (PipsPager_themeresources.xaml).",
    "status": "ported",
    "deviations": 12,
-   "date": "2026-10-17"
+   "date": "2026-11-23"
   },
   {
    "document": "PopupRoot.xaml",
@@ -91009,7 +91054,7 @@
    "winui": "ProgressBar: {ProgressBar} (ProgressBar.xaml, ProgressBar_themeresources.xaml), DefaultProgressBarStyle (Deprecated_themeresources.xaml).",
    "status": "ported",
    "deviations": 10,
-   "date": "2026-10-16"
+   "date": "2026-11-23"
   },
   {
    "document": "ProgressRing.xaml",
@@ -91100,6 +91145,17 @@
    "date": "2026-10-16"
   },
   {
+   "document": "SemanticZoom.xaml",
+   "themes": [
+    "{SemanticZoom}"
+   ],
+   "batch": "B6",
+   "winui": "SemanticZoom: {SemanticZoom} (generic.xaml; the ScrollViewer of DirectManipulation left out). A WinUI control in ferroui-controls (docs/porting/winui-controls.md, section 10.20); the Fluent theme has no document for it.",
+   "status": "ported",
+   "deviations": 0,
+   "date": "not committed"
+  },
+  {
    "document": "Separator.xaml",
    "themes": [
     "{Separator}"
@@ -91164,6 +91220,20 @@
    "status": "ported",
    "deviations": 13,
    "date": "2026-10-17"
+  },
+  {
+   "document": "TabView.xaml",
+   "themes": [
+    "{TabView}",
+    "{TabViewListView}",
+    "{TabViewItem}",
+    "TabViewScrollViewerStyle"
+   ],
+   "batch": "B5",
+   "winui": "TabView: {TabView} (DefaultTabViewStyle), {TabViewListView} and {TabViewItem} of TabView.xaml, TabScrollViewerStyle as TabViewScrollViewerStyle (TabView_themeresources.xaml). A WinUI control in ferroui-controls (src/FerroUI.Controls/tab_view); the button styles are the ones of TabControl.xaml.",
+   "status": "ported",
+   "deviations": 0,
+   "date": "2026-11-26"
   },
   {
    "document": "TabStrip.xaml",
@@ -91399,7 +91469,9 @@
    "date": "2026-10-16"
   }
  ],
- "unmapped_fluent_documents": [],
+ "unmapped_fluent_documents": [
+  "IconResources.xaml"
+ ],
  "batches": {
   "F": "Foundation: the crate, the resources, the window and popup hosts, and the button, check box, radio button, text box and scroll viewer families",
   "B1": "Primitives and simple content",
@@ -91432,6 +91504,13 @@
    "items": 6
   },
   {
+   "document": "controls/dev/NavigationView/NavigationView_themeresources.xaml",
+   "key": "NavigationViewOverflowButtonNoLabelStyleWhenPaneOnTop",
+   "variant": null,
+   "reason": "The style of OverflowButtonNoLabel (OverflowLabelGroup), chosen by OverflowLabelMode NoLabel, which FerroUI's NavigationView does not have: the overflow button is always NavigationViewOverflowButtonStyleWhenPaneOnTop (Controls/NavigationView.xaml), from which the NoLabel style differs only in the vertical alignment of the button.",
+   "items": 1
+  },
+  {
    "document": "controls/dev/CommonStyles/Deprecated_themeresources.xaml",
    "key": "re:MUX_NavigationViewItemPresenterStyle.*WithRevealFocus",
    "variant": null,
@@ -91461,17 +91540,17 @@
   },
   {
    "document": "dxaml/xcp/dxaml/themes/generic.xaml",
-   "key": "re:\\{(Hub|HubSection|SemanticZoom|ListViewHeaderItem|GridViewHeaderItem|GroupItem|AppBar|AppBarElementContainer|ListPickerFlyoutPresenter|PickerFlyoutPresenter)\\}|GridViewItemExpanded|FlyoutPickerListViewItemContentPresenterStyle|FlyoutPickerTitleTextBlockStyle|ListPickerFlyoutPresenterContentTemplate|BaseRichTextBlockStyle|BodyRichTextBlockStyle|LanguageSwitcherMenuFlyoutItemStyle|LanguageSwitcherMenuFlyoutSettingsRowStyle",
+   "key": "re:\\{(Hub|HubSection|ListViewHeaderItem|GridViewHeaderItem|GroupItem|AppBar|AppBarElementContainer|ListPickerFlyoutPresenter|PickerFlyoutPresenter)\\}|GridViewItemExpanded|FlyoutPickerListViewItemContentPresenterStyle|FlyoutPickerTitleTextBlockStyle|ListPickerFlyoutPresenterContentTemplate|BaseRichTextBlockStyle|BodyRichTextBlockStyle|LanguageSwitcherMenuFlyoutItemStyle|LanguageSwitcherMenuFlyoutSettingsRowStyle",
    "variant": null,
-   "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
-   "items": 18
+   "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu).",
+   "items": 15
   },
   {
    "document": "dxaml/xcp/dxaml/themes/generic.xaml",
-   "key": "re:(Hub|SemanticZoom|ListViewHeader|GridViewHeader|ListPickerFlyout|PickerFlyout|FlyoutPicker|RichTextBlock|LanguageSwitcher|IMECandidate|KeyTip|Phone).*",
+   "key": "re:(Hub|ListViewHeader|GridViewHeader|ListPickerFlyout|PickerFlyout|FlyoutPicker|RichTextBlock|LanguageSwitcher|IMECandidate|KeyTip|Phone).*",
    "variant": null,
-   "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
-   "items": 198
+   "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme).",
+   "items": 168
   },
   {
    "document": "controls/dev/MapControl/MapControl.xaml",
@@ -91502,20 +91581,6 @@
    "items": 2
   },
   {
-   "document": "controls/dev/AnnotatedScrollBar/AnnotatedScrollBar.xaml",
-   "key": "*",
-   "variant": null,
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
-   "items": 1
-  },
-  {
-   "document": "controls/dev/AnnotatedScrollBar/AnnotatedScrollBar_themeresources.xaml",
-   "key": "*",
-   "variant": null,
-   "reason": "AnnotatedScrollBar: no FerroUI control.",
-   "items": 32
-  },
-  {
    "document": "controls/dev/ItemsView/ItemsView.xaml",
    "key": "*",
    "variant": null,
@@ -91535,20 +91600,6 @@
    "variant": null,
    "reason": "ItemContainer (the container of ItemsView): no FerroUI control.",
    "items": 50
-  },
-  {
-   "document": "controls/dev/Breadcrumb/BreadcrumbBar.xaml",
-   "key": "*",
-   "variant": null,
-   "reason": "BreadcrumbBar: no FerroUI control.",
-   "items": 3
-  },
-  {
-   "document": "controls/dev/Breadcrumb/BreadcrumbBar_themeresources.xaml",
-   "key": "*",
-   "variant": null,
-   "reason": "BreadcrumbBar: no FerroUI control.",
-   "items": 87
   },
   {
    "document": "controls/dev/ColorPicker/ColorPicker.xaml",
@@ -91605,20 +91656,6 @@
    "variant": null,
    "reason": "ImageIcon: no FerroUI control.",
    "items": 0
-  },
-  {
-   "document": "controls/dev/ScrollView/ScrollView.xaml",
-   "key": "*",
-   "variant": null,
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
-   "items": 2
-  },
-  {
-   "document": "controls/dev/ScrollView/ScrollView_themeresources.xaml",
-   "key": "*",
-   "variant": null,
-   "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer.",
-   "items": 13
   },
   {
    "document": "*",
@@ -91891,8 +91928,28 @@
    "ferroui": "InfoBadge",
    "batch": "B1"
   },
+  "SemanticZoom": {
+   "ferroui": "SemanticZoom",
+   "batch": "B6"
+  },
   "SwipeControl": {
    "ferroui": "SwipeControl",
+   "batch": "B6"
+  },
+  "ScrollView": {
+   "ferroui": "ScrollView",
+   "batch": "B6"
+  },
+  "AnnotatedScrollBar": {
+   "ferroui": "AnnotatedScrollBar",
+   "batch": "B6"
+  },
+  "BreadcrumbBar": {
+   "ferroui": "BreadcrumbBar",
+   "batch": "B6"
+  },
+  "BreadcrumbBarItem": {
+   "ferroui": "BreadcrumbBarItem",
    "batch": "B6"
   },
   "InfoBar": {

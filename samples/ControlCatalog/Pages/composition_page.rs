@@ -297,7 +297,7 @@ impl CompositionPage {
             if a.property() == Visual::bounds_property().as_property() {
                 update();
             }
-        });
+        }).detach();
     }
 
     fn attach_custom_visual(&self, v: &Visual) {
@@ -345,7 +345,7 @@ impl CompositionPage {
             if a.property() == Visual::bounds_property().as_property() {
                 update();
             }
-        });
+        }).detach();
     }
 
     // Deviation (DEVIATIONS.md, ControlCatalog sample): blocks the UI thread, as upstream's

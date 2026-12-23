@@ -73,6 +73,12 @@ final class FerroAccessHelper extends View.AccessibilityDelegate {
         host.onInitializeAccessibilityNodeInfo(info);
         // The children of the host view are the virtual views of the children of the root peer.
         nativePopulateHost(nativeHandle, info, host);
+        // The host view receives the key events of its virtual views. Reported as a second node
+        // with the input focus, it can replace the focused virtual view in the accessibility
+        // cache of the system: one node has the input focus at this boundary.
+        if (nativeFindFocus(nativeHandle, AccessibilityNodeInfo.FOCUS_INPUT) != INVALID_ID) {
+            info.setFocused(false);
+        }
         return info;
     }
 

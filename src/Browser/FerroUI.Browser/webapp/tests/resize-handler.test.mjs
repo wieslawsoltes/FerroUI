@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { transform } from "esbuild";
+import { build } from "esbuild";
 
-const source = await readFile(new URL("../modules/ferroui/rendering/resizeHandler.ts", import.meta.url), "utf8");
-const { code } = await transform(source, { loader: "ts", format: "esm", target: "es2020" });
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`;
+const bundled = await build({
+    entryPoints: [fileURLToPath(new URL("../modules/ferroui/rendering/resizeHandler.ts", import.meta.url))],
+    bundle: true,
+    write: false,
+    format: "esm",
+    target: "es2020"
+});
+const moduleUrl = `data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`;
 let sequence = 0;
 
 class Events extends EventTarget {

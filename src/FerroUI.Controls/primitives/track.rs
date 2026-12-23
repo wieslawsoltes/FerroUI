@@ -27,6 +27,7 @@ pub struct Track {
     last_drag: Cell<Vector>,
     thumb_center_offset: Cell<f64>,
     density: Cell<f64>,
+    thumb_drag_started_token: Cell<Option<RoutedEventHandlerToken>>,
     thumb_drag_delta_token: Cell<Option<RoutedEventHandlerToken>>,
     thumb_drag_completed_token: Cell<Option<RoutedEventHandlerToken>>,
 }
@@ -319,6 +320,7 @@ impl Track {
             last_drag: Cell::new(Vector::default()),
             thumb_center_offset: Cell::new(0.0),
             density: Cell::new(0.0),
+            thumb_drag_started_token: Cell::new(None),
             thumb_drag_delta_token: Cell::new(None),
             thumb_drag_completed_token: Cell::new(None),
         }
@@ -541,6 +543,9 @@ impl Track {
         let (old_thumb, new_thumb) = e.get_old_and_new_value::<Option<Ref<Thumb>>>();
 
         if let Some(old_thumb) = old_thumb {
+            if let Some(token) = self.thumb_drag_started_token.take() {
+                old_thumb.remove_handler(Thumb::drag_started_event(), token);
+            }
             if let Some(token) = self.thumb_drag_delta_token.take() {
                 old_thumb.remove_handler(Thumb::drag_delta_event(), token);
             }
@@ -551,7 +556,16 @@ impl Track {
             self.visual_children().remove(&old_thumb.upcast());
         }
 
+        self.last_drag.set(Vector::default());
+        self.deferred_thumb_drag.set(None);
+
         if let Some(new_thumb) = new_thumb {
+            let weak = self.to_ref().downgrade();
+            self.thumb_drag_started_token.set(Some(new_thumb.drag_started(move |_, _| {
+                if let Some(this) = weak.upgrade() {
+                    this.last_drag.set(Vector::default());
+                }
+            })));
             let weak = self.to_ref().downgrade();
             self.thumb_drag_delta_token.set(Some(new_thumb.drag_delta(move |_, e| {
                 if let Some(this) = weak.upgrade() {
@@ -562,6 +576,7 @@ impl Track {
             self.thumb_drag_completed_token.set(Some(new_thumb.drag_completed(move |_, _| {
                 if let Some(this) = weak.upgrade() {
                     this.apply_deferred_thumb_drag();
+                    this.last_drag.set(Vector::default());
                 }
             })));
             StyledElement::logical_children(self).add(new_thumb.clone().upcast());
@@ -588,16 +603,24 @@ impl Track {
             return;
         }
 
+        // Thumb reports displacement from its current drag anchor. Until the
+        // next arrange moves the thumb and adjusts that anchor, the vector
+        // still includes movement already applied by earlier pointer events.
+        // Consume only the remainder, independently of input/render timing.
+        let vector = e.vector - self.last_drag.get();
         if self.defer_thumb_drag() {
-            self.deferred_thumb_drag.set(Some(e.vector));
+            self.deferred_thumb_drag.set(Some(vector));
             self.invalidate_arrange();
         } else {
-            self.apply_thumb_drag(e.vector);
+            self.apply_thumb_drag(vector);
         }
     }
 
     fn apply_thumb_drag(&self, vector: Vector) {
         let delta = self.value_from_distance(vector.x, vector.y);
+        if !delta.is_finite() || delta == 0.0 {
+            return;
+        }
         let factor = vector / delta;
         let old_value = self.value();
 
@@ -606,10 +629,10 @@ impl Track {
             MathUtilities::clamp(self.value() + delta, self.minimum(), self.maximum()),
         );
 
-        // Record the part of the drag that actually had effect as the last
-        // drag delta. Due to clamping, we need to compare the two values
-        // instead of using the drag delta.
-        self.last_drag.set(factor * (self.value() - old_value));
+        // Accumulate accepted movement until arrange consumes it. Clamping
+        // can reject part of a move; that part must remain in Thumb's anchor
+        // so that reversing at an edge does not jump away from the pointer.
+        self.last_drag.set(self.last_drag.get() + factor * (self.value() - old_value));
     }
 
     fn apply_deferred_thumb_drag(&self) {

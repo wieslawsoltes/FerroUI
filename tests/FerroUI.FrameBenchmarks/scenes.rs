@@ -24,8 +24,9 @@ use ferroui_controls::shapes::Polyline;
 use ferroui_controls::templates::{FuncDataTemplate, FuncTemplate};
 use ferroui_controls::{
     Border, Button, Canvas, CheckBox, Control, ControlImpl, Grid, ItemsControl, ItemsControlImpl, ItemsSource, Panel,
-    ScrollViewer, Slider, StackPanel, TextBlock, TextBox, VirtualizingStackPanel, WrapPanel,
+    ScrollViewer, Slider, StackPanel, TextBlock, TextBox, ThemeVariantScope, VirtualizingStackPanel, WrapPanel,
 };
+use ferroui_base::styling::ThemeVariant;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -88,6 +89,13 @@ pub const SCENES: &[Scene] = &[
         pointer: false,
         guards: "a still wall of tiles under a clock and a moving cursor: dirty regions, unchanged \
                  drawings not recorded or sent again (sections 9.10, 9.13, 9.14)",
+    },
+    Scene {
+        name: "wall+clock",
+        build: wall_clock,
+        pointer: false,
+        guards: "the still wall with only its clock changing, a small element in the top rows: a frame \
+                 that changes one band of a pipelined layer draws that band only (#1361)",
     },
     Scene {
         name: "wall+pointer",
@@ -176,6 +184,14 @@ pub const SCENES: &[Scene] = &[
                  the layout up to the root: what is laid out again and draws what it drew is not drawn \
                  again, and the frame draws the label (sections 9.53, 9.54)",
     },
+    Scene {
+        name: "theme_switch",
+        build: theme_switch,
+        pointer: false,
+        guards: "a dense form of themed controls switching Light and Dark theme variants every frame: \
+                 theme propagation, DynamicResource lookup and casting, TemplateBinding dispatch, \
+                 shared brush handler churn, zero-layout color repaint, and single-pass rendering",
+    },
 ];
 
 /// The scenes whose start is measured phase by phase (`tests/frames.rs`, `startup/<name>`): the
@@ -211,12 +227,23 @@ pub const WARM_UP: Scene = Scene {
     guards: "nothing: it is not measured",
 };
 
-/// The scene named `name`: a scene of the frames, or `startup/<name>` for a scene of the start.
+/// The scene named `name`: a scene of the frames, or `startup/<name>` for a scene of the start;
+/// with the feature `pdf`, a scene of the PDF control as well.
 pub fn scene(name: &str) -> Option<&'static Scene> {
     match name.strip_prefix("startup/") {
         Some(name) => STARTUP_SCENES.iter().find(|scene| scene.name == name),
-        None => SCENES.iter().find(|scene| scene.name == name),
+        None => SCENES.iter().find(|scene| scene.name == name).or_else(|| pdf_scene(name)),
     }
+}
+
+#[cfg(feature = "pdf")]
+fn pdf_scene(name: &str) -> Option<&'static Scene> {
+    crate::pdf_scenes::PDF_SCENES.iter().find(|scene| scene.name == name)
+}
+
+#[cfg(not(feature = "pdf"))]
+fn pdf_scene(_name: &str) -> Option<&'static Scene> {
+    None
 }
 
 fn brush(argb: u32) -> Rc<dyn IBrush> {
@@ -552,6 +579,16 @@ fn tile_of(
 }
 
 fn wall() -> Ref<Control> {
+    wall_with(true)
+}
+
+/// The still wall with its clock and without the cursor: the only change of a frame is a few
+/// rows at the top.
+fn wall_clock() -> Ref<Control> {
+    wall_with(false)
+}
+
+fn wall_with(cursor_moves: bool) -> Ref<Control> {
     let white = brush(0xFFFFFFFF);
     let blue = brush(0xFF1E40AF);
     let red = brush(0xFFDC2626);
@@ -568,11 +605,15 @@ fn wall() -> Ref<Control> {
     let shift = TranslateTransform::new();
     cursor.set_render_transform(Some((&shift).into()));
     canvas.children().add(&clock);
-    canvas.children().add(&cursor);
+    if cursor_moves {
+        canvas.children().add(&cursor);
+    }
     let update = move |frame: i32| {
         clock.set_text(Some(&format!("frame {frame:06}")));
-        shift.set_x(200.0 + 400.0 * wave(frame, 300));
-        shift.set_y(100.0 + 300.0 * wave(frame, 220));
+        if cursor_moves {
+            shift.set_x(200.0 + 400.0 * wave(frame, 300));
+            shift.set_y(100.0 + 300.0 * wave(frame, 220));
+        }
     };
     update(0);
     Clock::follow(update);
@@ -1131,6 +1172,68 @@ fn pile() -> Ref<Control> {
         was.set(now);
     });
     root(&canvas)
+}
+
+// --- theme switching ------------------------------------------------------------------------------
+
+const THEME_SWITCH_ROWS: usize = 30;
+
+fn theme_switch() -> Ref<Control> {
+    let scope = ThemeVariantScope::new();
+    scope.set_requested_theme_variant(Some(ThemeVariant::light()));
+    let rows = StackPanel::new();
+    rows.set_spacing(4.0);
+    rows.set_margin(Thickness::uniform(8.0));
+    for index in 0..THEME_SWITCH_ROWS {
+        let row = StackPanel::new();
+        row.set_orientation(Orientation::Horizontal);
+        row.set_spacing(10.0);
+
+        let title = TextBlock::new();
+        title.set_text(Some(&format!("Control row {index:03}")));
+        title.set_width(120.0);
+        title.set_vertical_alignment(VerticalAlignment::Center);
+
+        let button = Button::new();
+        button.set_content(Some(Rc::new(format!("Action {index:02}")) as BoxedValue));
+
+        let check = CheckBox::new();
+        check.set_content(Some(Rc::new(String::from("Enabled")) as BoxedValue));
+        check.set_is_checked(Some(index % 2 == 0));
+
+        let input = TextBox::new();
+        input.set_text(Some(&format!("Sample value {index:03}")));
+        input.set_width(200.0);
+
+        let slider = Slider::new();
+        slider.set_minimum(0.0);
+        slider.set_maximum(100.0);
+        slider.set_range_value(((index * 7) % 100) as f64);
+        slider.set_width(160.0);
+
+        let badge = TextBlock::new();
+        badge.set_text(Some(if index % 3 == 0 { "Active" } else { "Ready" }));
+        badge.set_vertical_alignment(VerticalAlignment::Center);
+
+        row.children().add(&title);
+        row.children().add(&button);
+        row.children().add(&check);
+        row.children().add(&input);
+        row.children().add(&slider);
+        row.children().add(&badge);
+        rows.children().add(&row);
+    }
+    let scroller = ScrollViewer::new();
+    scroller.set_content(Some(Control::boxed(&rows)));
+    scroller.set_vertical_scroll_bar_visibility(ScrollBarVisibility::Hidden);
+    scroller.set_horizontal_scroll_bar_visibility(ScrollBarVisibility::Disabled);
+    scope.set_child(&scroller.upcast::<Control>());
+    let scope_for_clock = scope.clone();
+    Clock::follow(move |frame| {
+        let variant = if frame % 2 == 0 { ThemeVariant::light() } else { ThemeVariant::dark() };
+        scope_for_clock.set_requested_theme_variant(Some(variant));
+    });
+    root(&scope)
 }
 
 // --- the warm-up ----------------------------------------------------------------------------------

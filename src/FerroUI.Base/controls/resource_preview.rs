@@ -102,6 +102,10 @@ mod development {
             drop(retired);
         }
     }
+    pub(super) fn is_active() -> bool {
+        CURRENT.with(|current| current.borrow().is_some())
+            || RESOLVERS.with(|resolvers| !resolvers.borrow().is_empty())
+    }
     pub(super) fn candidate(original: &dyn IResourceNode) -> Option<Rc<dyn IResourceNode>> {
         let factory = CURRENT.with(|current| {
             current
@@ -119,6 +123,20 @@ mod development {
 #[cfg(all(debug_assertions, feature = "hot-reload"))]
 pub use development::{ResourcePreviewGuard, ResourcePreviewResolver, ResourcePreviewScope};
 
+/// Whether a development hot-reload preview scope or resolver is active on this thread.
+/// Resource caches must bypass both reads and writes while active so preview candidates are
+/// observed without polluting live caches.
+#[doc(hidden)]
+#[inline]
+pub fn is_active() -> bool {
+    #[cfg(all(debug_assertions, feature = "hot-reload"))]
+    {
+        return development::is_active();
+    }
+    #[cfg(not(all(debug_assertions, feature = "hot-reload")))]
+    false
+}
+
 /// Resolves a resource against the active candidate, or the original provider.
 #[inline]
 pub fn lookup(
@@ -131,4 +149,31 @@ pub fn lookup(
         return candidate.try_get_resource(key, theme);
     }
     node.try_get_resource(key, theme)
+}
+
+/// Like [`lookup`], also returning whether the resolved entry is theme-invariant.
+#[doc(hidden)]
+#[inline]
+pub fn lookup_with_variance(
+    node: &dyn IResourceNode,
+    key: &ResourceKey,
+    theme: Option<&ThemeVariant>,
+) -> Option<(ResourceValue, bool)> {
+    #[cfg(all(debug_assertions, feature = "hot-reload"))]
+    if let Some(candidate) = development::candidate(node) {
+        return candidate.try_get_resource_with_variance(key, theme);
+    }
+    node.try_get_resource_with_variance(key, theme)
+}
+
+/// Returns `(contains_key, may_vary_by_theme)` for `key` on `node` (or its active preview
+/// candidate) without materializing deferred resources.
+#[doc(hidden)]
+#[inline]
+pub fn resource_key_variance(node: &dyn IResourceNode, key: &ResourceKey) -> (bool, bool) {
+    #[cfg(all(debug_assertions, feature = "hot-reload"))]
+    if let Some(candidate) = development::candidate(node) {
+        return candidate.resource_key_variance((key,));
+    }
+    node.resource_key_variance((key,))
 }

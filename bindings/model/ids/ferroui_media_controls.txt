@@ -1,0 +1,24 @@
+# The stable IDs of the generated items of `ferroui_media_controls` (append-only; written by ferroui-capi-gen).
+1	function ferroui_media_controls::register_types
+2	class ferroui_media_controls::RendererHost
+3	struct ferroui_media_controls::ImportedTextureFrame
+4	trait ferroui_media_controls::TextureFrameImporter
+5	trait_method ferroui_media_controls::TextureFrameImporter::import
+6	class ferroui_media_controls::TexturePresenter
+7	struct ferroui_media_controls::FrameLayout
+8	function ferroui_media_controls::frame_layout
+9	struct ferroui_media_controls::VideoBrush
+10	constructor ferroui_media_controls::RendererHost::new
+11	method ferroui_media_controls::RendererHost::output
+12	method ferroui_media_controls::RendererHost::invalidate_renderer
+13	method ferroui_media_controls::RendererHost::viewport_point
+14	constructor ferroui_media_controls::TexturePresenter::new
+15	method ferroui_media_controls::TexturePresenter::stretch
+16	method ferroui_media_controls::TexturePresenter::set_stretch
+17	method ferroui_media_controls::TexturePresenter::set_frame_source
+18	method ferroui_media_controls::TexturePresenter::invalidate_device
+19	method ferroui_media_controls::TexturePresenter::present_latest
+20	constructor ferroui_media_controls::VideoBrush::new
+21	method ferroui_media_controls::VideoBrush::brush
+22	method ferroui_media_controls::VideoBrush::attach
+23	method ferroui_media_controls::VideoBrush::detach

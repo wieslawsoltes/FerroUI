@@ -59,12 +59,16 @@ mod tests {
     /// is a test or a designer stand-in, which builds with every unit of the themes.
     #[test]
     fn the_table_is_in_step_with_the_window_backends() {
-        let holds = |os: &str| NOT_CREATED_ON.contains(&format!("target_os = \"{os}\"").as_str());
+        let holds = |target: &str| {
+            NOT_CREATED_ON.contains(&format!("target_os = \"{target}\"").as_str())
+                || NOT_CREATED_ON.contains(&format!("target_arch = \"{target}\"").as_str())
+        };
         let backends: &[(&str, &[&str])] = &[
             ("FerroUI.Native/window_impl.rs", &["macos"]),
             ("Windows/FerroUI.Win32/window_impl.rs", &["windows"]),
             ("FerroUI.X11/x11_window.rs", &["linux", "freebsd"]),
             ("FerroUI.Wayland/window_impl.rs", &["linux", "freebsd"]),
+            ("Browser/FerroUI.Browser/browser_window_impl.rs", &["wasm32"]),
         ];
         for (file, targets) in backends {
             let text = std::fs::read_to_string(sources().join(file)).unwrap_or_else(|error| panic!("{file}: {error}"));

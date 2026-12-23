@@ -21,8 +21,22 @@ pub struct Bitmap {
 
 /// Wraps a platform bitmap in a counted reference that disposes it when the
 /// last reference is released.
+///
+/// The bitmap and the bytes of its pixels are counted in the memory diagnostics (#1909) until it
+/// is released.
 pub(crate) fn create_bitmap_ref(platform_impl: std::sync::Arc<crate::platform::SharedBitmapImpl>) -> RefCounted<crate::platform::SharedBitmapImpl> {
     let item = platform_impl.clone();
+    #[cfg(any(feature = "memory-diagnostics", test))]
+    {
+        let size = platform_impl.pixel_size();
+        let bytes = size.width.max(0) as u64 * size.height.max(0) as u64 * 4;
+        crate::diagnostics::memory_diagnostics::bitmap_created(bytes);
+        RefCountable::create(platform_impl, move || {
+            item.dispose();
+            crate::diagnostics::memory_diagnostics::bitmap_released(bytes);
+        })
+    }
+    #[cfg(not(any(feature = "memory-diagnostics", test)))]
     RefCountable::create(platform_impl, move || item.dispose())
 }
 
@@ -62,6 +76,77 @@ impl Bitmap {
             destination_size,
             interpolation_mode,
         ))
+    }
+
+    /// Decodes `bytes` to `width` and `height` in device pixels on this thread: 0 for both is the
+    /// image's own size, one of them keeps the aspect ratio ([`decode_to_width`](Self::decode_to_width),
+    /// [`decode_to_height`](Self::decode_to_height)), and both is exactly that size.
+    pub fn decode_to_size(
+        bytes: &[u8],
+        width: i32,
+        height: i32,
+        interpolation_mode: BitmapInterpolationMode,
+    ) -> std::io::Result<Bitmap> {
+        let render_interface = platform::render_interface();
+        platform::load_to_size(&*render_interface, bytes, width, height, interpolation_mode)
+            .map(Bitmap::from_impl)
+    }
+
+    /// Decodes `bytes` without stalling the thread that awaits it (#1908), to the size of
+    /// [`decode_to_size`](Self::decode_to_size). Called on the UI thread; the future is awaited
+    /// there.
+    ///
+    /// When the backend decodes on any thread
+    /// ([`set_backend_bitmap_decoder`](crate::platform::set_backend_bitmap_decoder):
+    /// Skia, Vello, Quartz, and Direct2D), the bytes are decoded on a worker thread straight into a bitmap of the
+    /// backend, and the UI thread only takes the result. Otherwise (a backend that does not, or a
+    /// target without threads) the [`IAsyncBitmapDecoder`](crate::platform::IAsyncBitmapDecoder)
+    /// of the platform decodes when there is one (the browser), and the image is decoded on the UI
+    /// thread when the future is polled when there is none or it fails.
+    /// Dropping the future before the worker starts skips the decoding.
+    pub fn decode_async(
+        bytes: Vec<u8>,
+        width: i32,
+        height: i32,
+        interpolation_mode: BitmapInterpolationMode,
+    ) -> impl std::future::Future<Output = std::io::Result<Bitmap>> + 'static {
+        let decoder = platform::current_backend_bitmap_decoder();
+        let platform_decoder = platform::current_async_bitmap_decoder();
+        let bytes = std::sync::Arc::new(bytes);
+        async move {
+            if let Some(decoder) = decoder {
+                let (sender, receiver) = ferroui_system::task::oneshot::channel();
+                let job_bytes = bytes.clone();
+                let job = move || {
+                    // The image no longer wants the bitmap: nothing to decode.
+                    if sender.is_closed() {
+                        return;
+                    }
+                    let _ = sender.send(decoder.decode(&job_bytes, width, height, interpolation_mode));
+                };
+                if super::image_workers::run(job).is_ok() {
+                    return match receiver.await {
+                        Ok(result) => result.map(Bitmap::from_impl),
+                        Err(_) => Err(std::io::Error::other("the decoder stopped without a result")),
+                    };
+                }
+            }
+            if let Some(platform_decoder) = platform_decoder {
+                // A format or a size the platform cannot decode is tried again here.
+                if let Ok(image) = platform_decoder.decode(&bytes, width, height, interpolation_mode).await {
+                    return Ok(Bitmap::from_decoded(image));
+                }
+            }
+            Bitmap::decode_to_size(&bytes, width, height, interpolation_mode)
+        }
+    }
+
+    /// Creates a bitmap of an image decoded elsewhere (#1908): by the application's own decoder on
+    /// a worker thread, or by the decoder of the platform. Called on the UI thread. The pixels are
+    /// copied into a bitmap of the backend, and a format it cannot hold is converted to RGBA8888,
+    /// as [`from_pixels`](Self::from_pixels) does.
+    pub fn from_decoded(image: crate::platform::DecodedImage) -> Bitmap {
+        Bitmap::from_pixels(image.format, image.alpha_format, &image.pixels, image.size, image.dpi, image.stride)
     }
 
     /// Loads a bitmap from a file.
@@ -302,6 +387,14 @@ impl Bitmap {
     ///
     /// Panics when the pixels of the bitmap cannot be read.
     pub fn copy_pixels_to_framebuffer(&self, buffer: &dyn ILockedFramebuffer) {
+        let size = self.pixel_size();
+        if buffer.size().width < size.width || buffer.size().height < size.height {
+            panic!("The buffer is smaller than the bitmap.");
+        }
+        if (buffer.row_bytes() as i64) < (size.width as i64 * buffer.format().bits_per_pixel() as i64 + 7) / 8 {
+            panic!("The buffer row size is too small.");
+        }
+
         let item = self.platform_impl.item();
         let readable = match item.as_readable_bitmap() {
             Some(readable) if readable.format().is_some() && readable.alpha_format().is_some() => readable,
@@ -333,7 +426,8 @@ impl Bitmap {
             fb.dispose();
         } else {
             let fb = readable.lock();
-            let (source_rect, stride) = (PixelRect::from_size(fb.size()), fb.row_bytes());
+            // The rows of the destination are `buffer.row_bytes()` apart, whatever the source's are.
+            let (source_rect, stride) = (PixelRect::from_size(fb.size()), buffer.row_bytes());
             let buffer_size = (buffer.row_bytes() as i64 * buffer.size().height as i64).max(0) as usize;
             buffer.with_data(&mut |dest| {
                 let length = buffer_size.min(dest.len());

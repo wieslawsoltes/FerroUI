@@ -393,7 +393,7 @@ impl DBusMenuExporterImpl {
             if let Some(this) = this.upgrade() {
                 this.queue_reset();
             }
-        });
+        }).detach();
         self.item_subscriptions.borrow_mut().push(Subscription::new(subscription));
         self.ensure_subscribed(menu_of(item));
         id

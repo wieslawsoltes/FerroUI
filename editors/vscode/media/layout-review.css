@@ -1,0 +1,31 @@
+#layout-review {
+    box-sizing: border-box;
+    inline-size: min(840px, calc(100vw - 24px));
+    max-block-size: calc(100vh - 24px);
+    padding: 14px;
+    overflow: auto;
+    background: var(--vscode-editorWidget-background);
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+    border: 1px solid var(--vscode-editorWidget-border, var(--vscode-contrastBorder, transparent));
+    border-radius: 6px;
+}
+
+#layout-review::backdrop { background: var(--vscode-widget-shadow, #0006); }
+#layout-review header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#layout-review h2 { margin: 0; font-size: 1.15em; font-weight: 600; }
+#layout-review p { margin: 6px 0 12px; }
+.layout-review-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; }
+.layout-review-comparison figure { margin: 0; min-inline-size: 0; border: 1px solid var(--vscode-panel-border); }
+.layout-review-comparison figcaption { padding: 5px 8px; background: var(--vscode-editor-background); }
+.layout-review-comparison img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: 42vh;
+    object-fit: contain;
+    background: var(--artboard-background);
+}
+#layout-review details { padding-block-start: 8px; }
+#layout-review summary { cursor: pointer; }
+#layout-review ul { margin-block: 4px; padding-inline-start: 20px; overflow-wrap: anywhere; }
+#layout-review footer { display: flex; justify-content: flex-end; padding-block-start: 12px; }

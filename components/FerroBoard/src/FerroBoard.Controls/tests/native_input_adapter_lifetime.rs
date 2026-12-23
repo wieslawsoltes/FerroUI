@@ -202,14 +202,16 @@ fn earlier_selection_observer_can_release_adapter_without_moving_the_caret() {
         Dispatcher::current_dispatcher().run_jobs(None);
         let slot = Rc::new(RefCell::new(None::<Rc<dyn ITextInputTarget>>));
         let owner = Rc::downgrade(&slot);
-        let observer = field.property_changed(move |change| {
-            if (change.property() == TextBox::selection_start_property().as_property()
-                || change.property() == TextBox::selection_end_property().as_property())
-                && let Some(slot) = owner.upgrade()
-            {
-                slot.borrow_mut().take();
-            }
-        });
+        let observer = field
+            .property_changed(move |change| {
+                if (change.property() == TextBox::selection_start_property().as_property()
+                    || change.property() == TextBox::selection_end_property().as_property())
+                    && let Some(slot) = owner.upgrade()
+                {
+                    slot.borrow_mut().take();
+                }
+            })
+            .detach();
         let target = TextBoxInputTarget::new(field.clone(), None).unwrap();
         let weak = Rc::downgrade(&target);
         let changes = Rc::new(Cell::new(0));

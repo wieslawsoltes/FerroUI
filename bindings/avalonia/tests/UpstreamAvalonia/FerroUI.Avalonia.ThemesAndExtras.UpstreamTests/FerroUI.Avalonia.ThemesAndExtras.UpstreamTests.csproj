@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS0618;CS0612;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8619;CS8620;CS8625;CS0067;CS0169;CS0414;CS0108;CS0219;CS1998;xUnit1026;xUnit1031;xUnit1051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" Version="3.2.2" />
+    <PackageReference Include="Moq" Version="4.20.72" />
+    <PackageReference Include="System.Reactive" Version="6.1.0" />
+    <PackageReference Include="Microsoft.Reactive.Testing" Version="6.1.0" />
+    <ProjectReference Include="../FerroUI.Avalonia.UpstreamTests.Harness/FerroUI.Avalonia.UpstreamTests.Harness.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests')">
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/**/*.cs" Link="Upstream/Themes/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/Properties/AssemblyInfo.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('../../../../../third_party/Avalonia/tests/Avalonia.LeakTests')">
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/**/*.cs" Link="Upstream/LeakTests/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/Properties/AssemblyInfo.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/testproject/**/*.cs" />
+  </ItemGroup>
+  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes -->
+  <ItemGroup>
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/BindingExpressionExtensions.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/BindingExpressionTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/ControlTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/DataContextTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/TransitionTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/ControlThemeTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/DataValidationErrorsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/Fluent2ColorPaletteResourcesTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/Fluent2ContentPageTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/Fluent2DrawerPageTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/Fluent2NavigationPageTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/Fluent2SplitViewTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/Fluent2TabItemTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/PublicApiTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/ResourceDictionaryTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/ThemeClassTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/Utilities/ControlThemeExtensions.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/Utilities/ResourceExtensions.cs" />
+  </ItemGroup>
+</Project>
+

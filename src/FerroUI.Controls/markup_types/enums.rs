@@ -3,6 +3,7 @@
 //! enumeration (and set of flags) that markup can name or that is the type of
 //! a property, with the member names of the managed original.
 
+use crate::ContentDialogButton;
 use crate::automation::peers::*;
 use crate::automation::*;
 use crate::chrome::*;
@@ -43,7 +44,7 @@ ferro_markup_enum!(
 );
 ferro_markup_enum!(
     AutomationLandmarkType {
-        Banner, Complementary, ContentInfo, Region, Form, Main, Navigation, Search,
+        Banner, Complementary, ContentInfo, Region, Form, Main, Navigation, Search, Custom,
     },
     { namespace: "FerroUI.Automation.Peers" }
 );
@@ -173,6 +174,7 @@ ferro_markup_enum!(
 ferro_markup_enum!(SplitViewPanePlacement { Left, Right, Top, Bottom }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(TabPlacement { Auto, Top, Bottom, Left, Right }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(TickBarPlacement { Left, Top, Right, Bottom }, { namespace: "FerroUI.Controls" });
+ferro_markup_enum!(SliderSnapsTo { StepValues, Ticks }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(TickPlacement { None, TopLeft, BottomRight, Outside }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(flags ValidSpinDirections {
     None = ValidSpinDirections::NONE,
@@ -219,12 +221,16 @@ ferro_markup_enum!(
 );
 ferro_markup_enum!(WindowStartupLocation { Manual, CenterScreen, CenterOwner }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(WindowState { Normal, Minimized, Maximized, FullScreen }, { namespace: "FerroUI.Controls" });
+ferro_markup_enum!(PipsPagerButtonVisibility { Visible, VisibleOnPointerOver, Collapsed }, { namespace: "FerroUI.Controls" });
+ferro_markup_enum!(PipsPagerWrapMode { None, Wrap }, { namespace: "FerroUI.Controls" });
+ferro_markup_enum!(ContentDialogButton { None, Primary, Secondary, Close }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(
     WrapPanelItemsAlignment {
         Start, Center, End, Justify, Stretch, StretchAll,
     },
     { namespace: "FerroUI.Controls" }
 );
+ferro_markup_enum!(WrapPanelItemsStretch { None, Last }, { namespace: "FerroUI.Controls" });
 
 // FerroUI.Controls.Chrome
 ferro_markup_enum!(flags TitleBarDecorations {
@@ -289,6 +295,12 @@ ferro_markup_enum!(
 );
 ferro_markup_enum!(SnapPointsAlignment { Near, Center, Far }, { namespace: "FerroUI.Controls.Primitives" });
 ferro_markup_enum!(SnapPointsType { None, Mandatory, MandatorySingle }, { namespace: "FerroUI.Controls.Primitives" });
+ferro_markup_enum!(
+    ThumbDragStartPolicy {
+        AnyPress, PrimaryPressWhenIdle,
+    },
+    { namespace: "FerroUI.Controls.Primitives" }
+);
 
 // FerroUI.Controls.Primitives.PopupPositioning
 ferro_markup_enum!(flags PopupAnchor {
@@ -375,6 +387,7 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <SplitViewPanePlacement as MarkupTyped>::MARKUP,
     <TabPlacement as MarkupTyped>::MARKUP,
     <TickBarPlacement as MarkupTyped>::MARKUP,
+    <SliderSnapsTo as MarkupTyped>::MARKUP,
     <TickPlacement as MarkupTyped>::MARKUP,
     <ValidSpinDirections as MarkupTyped>::MARKUP,
     <Win32HitTestValue as MarkupTyped>::MARKUP,
@@ -386,7 +399,11 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <WindowResizeReason as MarkupTyped>::MARKUP,
     <WindowStartupLocation as MarkupTyped>::MARKUP,
     <WindowState as MarkupTyped>::MARKUP,
+    <PipsPagerButtonVisibility as MarkupTyped>::MARKUP,
+    <PipsPagerWrapMode as MarkupTyped>::MARKUP,
+    <ContentDialogButton as MarkupTyped>::MARKUP,
     <WrapPanelItemsAlignment as MarkupTyped>::MARKUP,
+    <WrapPanelItemsStretch as MarkupTyped>::MARKUP,
     <TitleBarDecorations as MarkupTyped>::MARKUP,
     <Corners as MarkupTyped>::MARKUP,
     <NotificationPosition as MarkupTyped>::MARKUP,
@@ -397,13 +414,14 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <ScrollEventType as MarkupTyped>::MARKUP,
     <SnapPointsAlignment as MarkupTyped>::MARKUP,
     <SnapPointsType as MarkupTyped>::MARKUP,
+    <ThumbDragStartPolicy as MarkupTyped>::MARKUP,
     <PopupAnchor as MarkupTyped>::MARKUP,
     <PopupGravity as MarkupTyped>::MARKUP,
     <PopupPositionerConstraintAdjustment as MarkupTyped>::MARKUP,
 ];
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<AccessibilityView>();
     ValueTypes::register_used::<AutomationLiveSetting>();
@@ -451,6 +469,7 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<SplitViewPanePlacement>();
     ValueTypes::register_used::<TabPlacement>();
     ValueTypes::register_used::<TickBarPlacement>();
+    ValueTypes::register_used::<SliderSnapsTo>();
     ValueTypes::register_used::<TickPlacement>();
     ValueTypes::register_used::<ValidSpinDirections>();
     ValueTypes::register_used::<Win32HitTestValue>();
@@ -462,7 +481,11 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<WindowResizeReason>();
     ValueTypes::register_used::<WindowStartupLocation>();
     ValueTypes::register_used::<WindowState>();
+    ValueTypes::register_used::<PipsPagerButtonVisibility>();
+    ValueTypes::register_used::<PipsPagerWrapMode>();
+    ValueTypes::register_used::<ContentDialogButton>();
     ValueTypes::register_used::<WrapPanelItemsAlignment>();
+    ValueTypes::register_used::<WrapPanelItemsStretch>();
     ValueTypes::register_used::<TitleBarDecorations>();
     ValueTypes::register_used::<Corners>();
     ValueTypes::register_used::<NotificationPosition>();
@@ -473,6 +496,7 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<ScrollEventType>();
     ValueTypes::register_used::<SnapPointsAlignment>();
     ValueTypes::register_used::<SnapPointsType>();
+    ValueTypes::register_used::<ThumbDragStartPolicy>();
     ValueTypes::register_used::<PopupAnchor>();
     ValueTypes::register_used::<PopupGravity>();
     ValueTypes::register_used::<PopupPositionerConstraintAdjustment>();
@@ -480,229 +504,229 @@ pub(super) fn register_value_type_table() {
 
 impl ferroui_base::data::core::ValueTypeRegistration for AccessibilityView {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AccessibilityView>();
+        ValueTypes::register_nullable_enum::<AccessibilityView>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for AutomationLiveSetting {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AutomationLiveSetting>();
+        ValueTypes::register_nullable_enum::<AutomationLiveSetting>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for ExpandCollapseState {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ExpandCollapseState>();
+        ValueTypes::register_nullable_enum::<ExpandCollapseState>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for IsOffscreenBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<IsOffscreenBehavior>();
+        ValueTypes::register_nullable_enum::<IsOffscreenBehavior>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for AutomationControlType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AutomationControlType>();
+        ValueTypes::register_nullable_enum::<AutomationControlType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for AutomationLandmarkType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AutomationLandmarkType>();
+        ValueTypes::register_nullable_enum::<AutomationLandmarkType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for AutoCompleteFilterMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AutoCompleteFilterMode>();
+        ValueTypes::register_nullable_enum::<AutoCompleteFilterMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for BarLayoutBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BarLayoutBehavior>();
+        ValueTypes::register_nullable_enum::<BarLayoutBehavior>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for CalendarDatePickerFormat {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<CalendarDatePickerFormat>();
+        ValueTypes::register_nullable_enum::<CalendarDatePickerFormat>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for CalendarMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<CalendarMode>();
+        ValueTypes::register_nullable_enum::<CalendarMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for CalendarSelectionMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<CalendarSelectionMode>();
+        ValueTypes::register_nullable_enum::<CalendarSelectionMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for ClickMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ClickMode>();
+        ValueTypes::register_nullable_enum::<ClickMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for CommandBarDefaultLabelPosition {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<CommandBarDefaultLabelPosition>();
+        ValueTypes::register_nullable_enum::<CommandBarDefaultLabelPosition>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for CommandBarOverflowButtonVisibility {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<CommandBarOverflowButtonVisibility>();
+        ValueTypes::register_nullable_enum::<CommandBarOverflowButtonVisibility>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for Dock {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<Dock>();
+        ValueTypes::register_nullable_enum::<Dock>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for DrawerBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<DrawerBehavior>();
+        ValueTypes::register_nullable_enum::<DrawerBehavior>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for DrawerLayoutBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<DrawerLayoutBehavior>();
+        ValueTypes::register_nullable_enum::<DrawerLayoutBehavior>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for DrawerPlacement {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<DrawerPlacement>();
+        ValueTypes::register_nullable_enum::<DrawerPlacement>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for ExpandDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ExpandDirection>();
+        ValueTypes::register_nullable_enum::<ExpandDirection>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for FeedbackType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FeedbackType>();
+        ValueTypes::register_nullable_enum::<FeedbackType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for FlexAlignContent {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FlexAlignContent>();
+        ValueTypes::register_nullable_enum::<FlexAlignContent>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for FlexAlignItems {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FlexAlignItems>();
+        ValueTypes::register_nullable_enum::<FlexAlignItems>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for FlexBasisKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FlexBasisKind>();
+        ValueTypes::register_nullable_enum::<FlexBasisKind>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for FlexDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FlexDirection>();
+        ValueTypes::register_nullable_enum::<FlexDirection>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for FlexJustifyContent {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FlexJustifyContent>();
+        ValueTypes::register_nullable_enum::<FlexJustifyContent>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for FlexWrap {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FlexWrap>();
+        ValueTypes::register_nullable_enum::<FlexWrap>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for FlyoutShowMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FlyoutShowMode>();
+        ValueTypes::register_nullable_enum::<FlyoutShowMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for GridResizeBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<GridResizeBehavior>();
+        ValueTypes::register_nullable_enum::<GridResizeBehavior>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for GridResizeDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<GridResizeDirection>();
+        ValueTypes::register_nullable_enum::<GridResizeDirection>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for GridUnitType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<GridUnitType>();
+        ValueTypes::register_nullable_enum::<GridUnitType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for InputPaneAwareBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<InputPaneAwareBehavior>();
+        ValueTypes::register_nullable_enum::<InputPaneAwareBehavior>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for Location {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<Location>();
+        ValueTypes::register_nullable_enum::<Location>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for MenuItemToggleType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<MenuItemToggleType>();
+        ValueTypes::register_nullable_enum::<MenuItemToggleType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for NavigationType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NavigationType>();
+        ValueTypes::register_nullable_enum::<NavigationType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for PlacementMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PlacementMode>();
+        ValueTypes::register_nullable_enum::<PlacementMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for PlatformInhibitionType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PlatformInhibitionType>();
+        ValueTypes::register_nullable_enum::<PlatformInhibitionType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for RefreshVisualizerOrientation {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<RefreshVisualizerOrientation>();
+        ValueTypes::register_nullable_enum::<RefreshVisualizerOrientation>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for RefreshVisualizerState {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<RefreshVisualizerState>();
+        ValueTypes::register_nullable_enum::<RefreshVisualizerState>();
     }
 }
 
@@ -714,7 +738,7 @@ impl ferroui_base::data::core::ValueTypeRegistration for SelectionMode {
 
 impl ferroui_base::data::core::ValueTypeRegistration for ShutdownMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ShutdownMode>();
+        ValueTypes::register_nullable_enum::<ShutdownMode>();
     }
 }
 
@@ -726,37 +750,43 @@ impl ferroui_base::data::core::ValueTypeRegistration for SizeToContent {
 
 impl ferroui_base::data::core::ValueTypeRegistration for SpinDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<SpinDirection>();
+        ValueTypes::register_nullable_enum::<SpinDirection>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for SplitViewDisplayMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<SplitViewDisplayMode>();
+        ValueTypes::register_nullable_enum::<SplitViewDisplayMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for SplitViewPanePlacement {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<SplitViewPanePlacement>();
+        ValueTypes::register_nullable_enum::<SplitViewPanePlacement>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for TabPlacement {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TabPlacement>();
+        ValueTypes::register_nullable_enum::<TabPlacement>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for TickBarPlacement {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TickBarPlacement>();
+        ValueTypes::register_nullable_enum::<TickBarPlacement>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for SliderSnapsTo {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable_enum::<SliderSnapsTo>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for TickPlacement {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TickPlacement>();
+        ValueTypes::register_nullable_enum::<TickPlacement>();
     }
 }
 
@@ -768,61 +798,85 @@ impl ferroui_base::data::core::ValueTypeRegistration for ValidSpinDirections {
 
 impl ferroui_base::data::core::ValueTypeRegistration for Win32HitTestValue {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<Win32HitTestValue>();
+        ValueTypes::register_nullable_enum::<Win32HitTestValue>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for WindowCloseReason {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowCloseReason>();
+        ValueTypes::register_nullable_enum::<WindowCloseReason>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for WindowClosingBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowClosingBehavior>();
+        ValueTypes::register_nullable_enum::<WindowClosingBehavior>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for WindowCornerPreference {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowCornerPreference>();
+        ValueTypes::register_nullable_enum::<WindowCornerPreference>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for WindowDecorations {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowDecorations>();
+        ValueTypes::register_nullable_enum::<WindowDecorations>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for WindowEdge {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowEdge>();
+        ValueTypes::register_nullable_enum::<WindowEdge>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for WindowResizeReason {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowResizeReason>();
+        ValueTypes::register_nullable_enum::<WindowResizeReason>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for WindowStartupLocation {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowStartupLocation>();
+        ValueTypes::register_nullable_enum::<WindowStartupLocation>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for WindowState {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowState>();
+        ValueTypes::register_nullable_enum::<WindowState>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for ContentDialogButton {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable_enum::<ContentDialogButton>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for PipsPagerButtonVisibility {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable_enum::<PipsPagerButtonVisibility>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for PipsPagerWrapMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable_enum::<PipsPagerWrapMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for WrapPanelItemsAlignment {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WrapPanelItemsAlignment>();
+        ValueTypes::register_nullable_enum::<WrapPanelItemsAlignment>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for WrapPanelItemsStretch {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable_enum::<WrapPanelItemsStretch>();
     }
 }
 
@@ -840,49 +894,49 @@ impl ferroui_base::data::core::ValueTypeRegistration for Corners {
 
 impl ferroui_base::data::core::ValueTypeRegistration for NotificationPosition {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NotificationPosition>();
+        ValueTypes::register_nullable_enum::<NotificationPosition>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for NotificationType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NotificationType>();
+        ValueTypes::register_nullable_enum::<NotificationType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for X11NetWmWindowType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<X11NetWmWindowType>();
+        ValueTypes::register_nullable_enum::<X11NetWmWindowType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for DateTimePickerPanelType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<DateTimePickerPanelType>();
+        ValueTypes::register_nullable_enum::<DateTimePickerPanelType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for ScrollBarVisibility {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ScrollBarVisibility>();
+        ValueTypes::register_nullable_enum::<ScrollBarVisibility>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for ScrollEventType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ScrollEventType>();
+        ValueTypes::register_nullable_enum::<ScrollEventType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for SnapPointsAlignment {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<SnapPointsAlignment>();
+        ValueTypes::register_nullable_enum::<SnapPointsAlignment>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for SnapPointsType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<SnapPointsType>();
+        ValueTypes::register_nullable_enum::<SnapPointsType>();
     }
 }
 
@@ -904,3 +958,8 @@ impl ferroui_base::data::core::ValueTypeRegistration for PopupPositionerConstrai
     }
 }
 
+impl ferroui_base::data::core::ValueTypeRegistration for ThumbDragStartPolicy {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable_enum::<ThumbDragStartPolicy>();
+    }
+}

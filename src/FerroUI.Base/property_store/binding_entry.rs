@@ -283,6 +283,8 @@ impl<T: StyledValue> IDisposable for BindingEntry<T> {
     fn dispose(&self) {
         self.unsubscribe();
         self.binding_completed();
+        *self.value.borrow_mut() = None;
+        *self.default_value.borrow_mut() = None;
     }
 }
 

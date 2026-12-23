@@ -1,7 +1,7 @@
 use crate::presenters::ScrollContentPresenter;
 use crate::primitives::{register_logical_scrollable, ILogicalScrollable};
 use crate::utils::TimeUtils;
-use crate::{Control, ControlImpl, Controls, ListBoxItem, Panel, PanelImpl};
+use crate::{Control, ControlImpl, Controls, HapticFeedback, HapticFeedbackType, ListBoxItem, Panel, PanelImpl};
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::input::{
     IScrollable, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, NavigationDirection, ScrollGestureEndedEventArgs,
@@ -153,6 +153,14 @@ impl FerroObjectImpl for DateTimePickerPanel {
 
             this.update_helper_info();
             this.has_init.set(false);
+        } else if change.property() == Visual::bounds_property().as_property() {
+            let (old, new) = change.get_old_and_new_value::<Rect>();
+            if old.size() != new.size() {
+                // Bounds is assigned after arrange_override. Publish the real
+                // viewport together with its centered scroll extent, including
+                // later resizes which do not reinitialize the item ring.
+                this.raise_scroll_invalidated();
+            }
         }
     }
 }
@@ -200,18 +208,25 @@ impl LayoutableImpl for DateTimePickerPanel {
 
         let item_height = this.item_height();
         let init_y = (available_size.height / 2.0) - (item_height / 2.0);
-        this.num_items_above_below_selected.set((init_y / item_height).ceil() as i32 + 1);
+        let items_above_below = (init_y / item_height).ceil() as i32 + 1;
+        let window_changed = this.num_items_above_below_selected.replace(items_above_below) != items_above_below;
 
         let children = this.children();
-
+        let previous_count = children.count();
         this.create_or_destroy_items(&children);
 
         for child in children.snapshot().iter() {
             child.measure(available_size);
         }
 
-        if !this.has_init.get() {
+        if !this.has_init.get() || window_changed || children.count() != previous_count {
+            // A resize can move the first realized value or grow the pool
+            // without changing the selection. Rebind retained/new containers
+            // to that window before arranging them, otherwise the selected
+            // value keeps its old slot and moves away from the center.
             this.update_items();
+        }
+        if !this.has_init.get() {
             this.raise_scroll_invalidated();
             this.has_init.set(true);
         }
@@ -618,9 +633,19 @@ impl DateTimePickerPanel {
 
         // Setting selection will handle all invalidation
         let new_sel = (self.offset.get().y / self.item_height()) % f64::from(self.total_items.get());
+        let previous = self.selected_value();
         self.suppress_update_offset.set(true);
         self.set_selected_value(new_sel as i32 * self.increment() + self.minimum_value());
         self.suppress_update_offset.set(false);
+        self.selection_moved(previous);
+    }
+
+    /// Not upstream (#1835): the haptic feedback of the wheel moving to another item, scrolled
+    /// or tapped.
+    fn selection_moved(&self, previous: i32) {
+        if self.selected_value() != previous {
+            HapticFeedback::perform(self, HapticFeedbackType::SelectionChanged);
+        }
     }
 
     /// Moves a range of the children. A move of no items, or to the index
@@ -666,7 +691,18 @@ impl DateTimePickerPanel {
     }
 
     pub fn extent(&self) -> Size {
-        self.extent.get()
+        let extent = self.extent.get();
+        if self.should_loop() {
+            extent
+        } else {
+            // The first and last items can both occupy the center of the
+            // viewport. Include that leading/trailing space in the public
+            // extent so a ScrollViewer allows every offset from zero through
+            // the last item's index * pitch, even when the viewport is taller
+            // than the item range (for example the two AM/PM values).
+            // Keep the private item extent unchanged for keyboard limits.
+            extent.with_height((extent.height - self.item_height()).max(0.0) + self.viewport().height)
+        }
     }
 
     pub fn viewport(&self) -> Size {
@@ -872,7 +908,9 @@ impl DateTimePickerPanel {
         };
         let tag: &dyn AnyValue = &*tag;
         if let Some(tag) = tag.downcast_ref::<i32>() {
+            let previous = self.selected_value();
             self.set_selected_value(*tag);
+            self.selection_moved(previous);
             e.set_handled(true);
         }
     }

@@ -6,7 +6,12 @@ name: Linux framebuffer
 # gh workflow run linuxfb.yml --ref <branch>
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/Linux/**'
       - 'src/FerroUI.Mcp/**'
@@ -30,6 +35,28 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   # The Linux framebuffer platform (docs/porting/linux-framebuffer-platform.md, section 10). The crate
   # is developed on a Mac; this job builds and tests it on Linux (the dispatcher's loop on a real event
   # poll among the tests) and runs the smoke mode of its example: against a plain file as the
@@ -38,6 +65,8 @@ jobs:
   # (uinput). The step that looks for them says what the kernel of the runner has; what is missing is
   # skipped with a reason. A real board with a panel and a touch screen is not covered by any of this.
   linuxfb:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Build and test (Linux framebuffer, virtual devices)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -46,6 +75,8 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: 0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -57,6 +88,9 @@ jobs:
       # vkms in software (its kms_swrast driver, in libgl1-mesa-dri).
       - name: System packages
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libfontconfig1-dev libfreetype6-dev fonts-dejavu-core pkg-config kmod libinput10 \
@@ -82,9 +116,12 @@ jobs:
         run: |
           sudo sh scripts/linuxfb/smoke.sh target/debug/examples/linuxfb_smoke "$RUNNER_TEMP/linuxfb-smoke" "$RUNNER_TEMP/linuxfb-devices"
       # The catalog on the virtual framebuffer: the content of the device per page, as pictures
-      # (the memory of the framebuffer device, read from its node).
+      # (the memory of the framebuffer device, read from its node). Built with the Skia backend, as
+      # the catalog smoke runs of ci.yml and wayland.yml: the default backend of the catalog
+      # (ProGPU) draws no OpenGL surface, the only surface of the DRM output, and on this runner it
+      # renders on the software Vulkan device, whose first frames take seconds.
       - name: Build the ControlCatalog
-        run: cargo build --locked -p control-catalog-desktop --features mcp,cdp
+        run: cargo build --locked -p control-catalog-desktop --no-default-features --features skia,mcp,cdp
       - name: Inspect and drive the headless ControlCatalog over MCP
         timeout-minutes: 5
         run: python3 scripts/test-mcp.py

@@ -42,7 +42,7 @@ fn compiled_dock_inheritance_live_count_two_way_fields_policy_resources_and_orig
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
@@ -116,7 +116,7 @@ fn compiled_dock_inheritance_live_count_two_way_fields_policy_resources_and_orig
                 let editor = panel.find_descendant_of_type::<TextBox>(false).unwrap();
                 editor.set_text(Some("Edited empty"));
                 assert_eq!(
-                    ferrodock_controls_recycling::from_recycling_value(
+                    ferrodock::controls::recycling::from_recycling_value(
                         &dock.empty_content().unwrap()
                     )
                     .downcast_ref::<String>()

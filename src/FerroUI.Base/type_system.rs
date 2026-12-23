@@ -97,11 +97,18 @@ pub struct TypeInfo {
     class_init: Option<fn()>,
     /// The default constructor, kept only with the type tables
     /// ([`with_constructor`](Self::with_constructor)).
-    #[cfg(all(feature = "type-tables", not(ferroui_bounded_reflection)))]
+    #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
     constructor: Option<fn() -> Ref<FerroObject>>,
+    /// The registration of the properties the type registers on their first
+    /// use, kept only with the tables of types
+    /// ([`with_first_use_properties`](Self::with_first_use_properties)).
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+    first_use_properties: Option<fn()>,
     handles: Option<fn() -> [TypeId; 2]>,
+    #[cfg(not(ferroui_no_reflection))]
     handle_registration: Option<fn()>,
     interfaces: &'static [TypeOf],
+    #[cfg(not(ferroui_no_reflection))]
     markup: Option<&'static MarkupType>,
     /// What the change handlers of the class itself do with an inherited value
     /// ([`ChangeHandlerLayer`]).
@@ -231,11 +238,15 @@ impl TypeInfo {
             identity: None,
             module_path: "",
             class_init: None,
-            #[cfg(all(feature = "type-tables", not(ferroui_bounded_reflection)))]
+            #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
             constructor: None,
+            #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+            first_use_properties: None,
             handles: None,
+            #[cfg(not(ferroui_no_reflection))]
             handle_registration: None,
             interfaces: &[],
+            #[cfg(not(ferroui_no_reflection))]
             markup: None,
             change_handlers: ChangeHandlerLayer::Unknown,
         }
@@ -310,7 +321,7 @@ impl TypeInfo {
     /// creates an instance as its parameterless `new()` does.
     ///
     /// The type keeps it only with the tables of types (the feature
-    /// `type-tables` of this crate, which the run-time XAML loader, the
+    /// `full-reflection` of this crate, which the run-time XAML loader, the
     /// designer, DevTools and hot reload enable): those builds create any
     /// class by reflection. Without the feature the constructor is dropped
     /// here, so a runtime type names no constructor and the linker leaves out
@@ -321,7 +332,7 @@ impl TypeInfo {
     /// it statically ([`DefaultConstructible`]), or makes its constructor
     /// reachable by reflection with
     /// [`register_constructor`](Self::register_constructor).
-    #[cfg(all(feature = "type-tables", not(ferroui_bounded_reflection)))]
+    #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
     pub const fn with_constructor(mut self, constructor: Option<fn() -> Ref<FerroObject>>) -> Self {
         self.constructor = constructor;
         self
@@ -329,9 +340,40 @@ impl TypeInfo {
 
     /// Without the tables of types the constructor is not kept; see the
     /// other definition.
-    #[cfg(not(all(feature = "type-tables", not(ferroui_bounded_reflection))))]
+    #[cfg(not(all(feature = "full-reflection", not(ferroui_bounded_reflection))))]
     pub const fn with_constructor(self, constructor: Option<fn() -> Ref<FerroObject>>) -> Self {
         let _ = constructor;
+        self
+    }
+
+    /// Attaches the registration of the properties the type registers on
+    /// their first use rather than with its static initialisation: the
+    /// `on_first_use` list of its [`ferro_properties!`] block, which a build
+    /// that never uses them does not link.
+    ///
+    /// The type keeps it only with the tables of types (the feature
+    /// `full-reflection` of this crate), as it keeps its default constructor
+    /// ([`with_constructor`](Self::with_constructor)). The lookups of the
+    /// property registry then register such a property before they answer
+    /// ([`ensure_first_use_properties`](Self::ensure_first_use_properties)),
+    /// so that markup loaded at run time, the run-time type system and the
+    /// tools find it by owner type and name as they find the other properties
+    /// of the type. Creating an instance does not register it. Without the
+    /// feature the registration is dropped here and nothing names it: such a
+    /// property is known once it is used. [`ferro_class!`] and
+    /// [`ferro_static_type!`] pass it to this function in the crate of the
+    /// type.
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+    pub const fn with_first_use_properties(mut self, register: Option<fn()>) -> Self {
+        self.first_use_properties = register;
+        self
+    }
+
+    /// Without the tables of types the registration of the properties
+    /// registered on first use is not kept; see the other definition.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
+    pub const fn with_first_use_properties(self, register: Option<fn()>) -> Self {
+        let _ = register;
         self
     }
 
@@ -352,8 +394,14 @@ impl TypeInfo {
     /// of types ([`register_all`](Self::register_all)) has it on every thread,
     /// initialised or not, because a property of another class may hold the
     /// null of its handle before anything creates an instance of it.
+    #[cfg(not(ferroui_no_reflection))]
     pub const fn with_handle_registration(mut self, handle_registration: fn()) -> Self {
         self.handle_registration = Some(handle_registration);
+        self
+    }
+
+    #[cfg(ferroui_no_reflection)]
+    pub const fn with_handle_registration(self, _handle_registration: fn()) -> Self {
         self
     }
 
@@ -366,8 +414,14 @@ impl TypeInfo {
 
     /// Attaches the markup metadata of the class ([`ferro_class_info!`],
     /// `markup`).
+    #[cfg(not(ferroui_no_reflection))]
     pub const fn with_markup(mut self, markup: Option<&'static MarkupType>) -> Self {
         self.markup = markup;
+        self
+    }
+
+    #[cfg(ferroui_no_reflection)]
+    pub const fn with_markup(self, _markup: Option<&'static MarkupType>) -> Self {
         self
     }
 
@@ -449,6 +503,10 @@ impl TypeInfo {
     /// accessor of the type is first called and by the property registry when
     /// it is asked about the type; call it directly where the static
     /// constructor of a type must have run before none of these happened.
+    ///
+    /// The properties a type registers on their first use (the `on_first_use`
+    /// list of its [`ferro_properties!`] block) are not registered here; see
+    /// [`ensure_first_use_properties`](Self::ensure_first_use_properties).
     #[inline]
     pub fn ensure_class_init(&self) {
         let mut current = Some(self);
@@ -462,10 +520,36 @@ impl TypeInfo {
         }
     }
 
+    /// Registers, on the current thread, the properties the type and its base
+    /// types register on their first use (the `on_first_use` lists of their
+    /// [`ferro_properties!`] blocks), after their static initialisation. Each
+    /// is registered once, as its accessor registers it.
+    ///
+    /// Only with the tables of types (the feature `full-reflection` of this
+    /// crate, [`with_first_use_properties`](Self::with_first_use_properties));
+    /// without them it does nothing, and such a property is known once it is
+    /// used. The lookups of the property registry call it with
+    /// [`ensure_class_init`](Self::ensure_class_init), so that reflection
+    /// lists and finds such a property as it does the others; creating an
+    /// instance does not call it.
+    #[inline]
+    pub fn ensure_first_use_properties(&self) {
+        #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+        {
+            let mut current = Some(self);
+            while let Some(type_) = current {
+                if let Some(register) = type_.first_use_properties {
+                    register();
+                }
+                current = type_.base;
+            }
+        }
+    }
+
     /// The default constructor of the class (see [`ferro_class_info!`]):
     /// creates an instance as the parameterless `new()` of the class does.
     ///
-    /// With the tables of types (the feature `type-tables`), the constructor
+    /// With the tables of types (the feature `full-reflection`), the constructor
     /// of every class that declares one. Without them a runtime type names
     /// no constructor ([`with_constructor`](Self::with_constructor)): this is
     /// the constructor registered for the class with
@@ -527,11 +611,11 @@ impl TypeInfo {
     /// tables of types, none without them.
     #[inline]
     fn stored_constructor(&self) -> Option<fn() -> Ref<FerroObject>> {
-        #[cfg(all(feature = "type-tables", not(ferroui_bounded_reflection)))]
+        #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
         {
             self.constructor
         }
-        #[cfg(not(all(feature = "type-tables", not(ferroui_bounded_reflection))))]
+        #[cfg(not(all(feature = "full-reflection", not(ferroui_bounded_reflection))))]
         {
             None
         }
@@ -561,7 +645,14 @@ impl TypeInfo {
     /// none; the metadata of its base classes still applies to it.
     #[inline]
     pub fn markup(&self) -> Option<&'static MarkupType> {
-        self.markup
+        #[cfg(not(ferroui_no_reflection))]
+        {
+            self.markup
+        }
+        #[cfg(ferroui_no_reflection)]
+        {
+            None
+        }
     }
 
     /// The name of the content property of the class: the one it declares,
@@ -569,7 +660,7 @@ impl TypeInfo {
     pub fn content_property(&self) -> Option<&'static str> {
         let mut current = Some(self);
         while let Some(type_) = current {
-            if let Some(content) = type_.markup.and_then(|m| m.content_property) {
+            if let Some(content) = type_.markup().and_then(|m| m.content_property) {
                 return Some(content);
             }
             current = type_.base;
@@ -605,6 +696,7 @@ impl TypeInfo {
         }
         write_registry().insert(type_);
         // As for the types of a table: see `register_all`.
+        #[cfg(not(ferroui_no_reflection))]
         if let Some(handle_registration) = type_.handle_registration {
             crate::data::core::ValueTypes::register_global(handle_registration);
         }
@@ -634,18 +726,18 @@ impl TypeInfo {
     /// Registers the table of types of a crate of the framework, at start-up
     /// from the crate's `register_types()` function; as
     /// [`register_all`](Self::register_all). Without the feature
-    /// `type-tables` the table is trimmed: this does nothing, and what only
+    /// `full-reflection` the table is trimmed: this does nothing, and what only
     /// the table reaches is left out of the binary. An application registers
     /// its own types with [`register_all`](Self::register_all), which always
     /// registers.
-    #[cfg(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     #[inline(always)]
     pub fn register_table(types: &[&'static TypeInfo]) {
         Self::register_all_tables(types);
     }
 
-    /// Trimmed (without `type-tables`): the table is not kept.
-    #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
+    /// Trimmed (without `full-reflection`): the table is not kept.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
     #[inline(always)]
     pub fn register_table(types: &[&'static TypeInfo]) {
         let _ = types;
@@ -658,6 +750,7 @@ impl TypeInfo {
                 registry.insert(type_);
             }
         }
+        #[cfg(not(ferroui_no_reflection))]
         for type_ in types {
             if let Some(handle_registration) = type_.handle_registration {
                 crate::data::core::ValueTypes::register_global(handle_registration);
@@ -708,6 +801,30 @@ impl TypeInfo {
     pub fn all_rust_paths() -> Vec<(&'static TypeInfo, &'static str)> {
         read_registry().rust_paths.values().copied().collect()
     }
+
+    /// Whether this build registers the tables of types of every crate of the framework at
+    /// start-up (full reflection, the feature `full-reflection` of this crate, which
+    /// `full-themes` and so the run-time XAML loader, hot reload, the designer and the tools
+    /// enable): every class is then found by name and created by reflection. Without it
+    /// (bounded reflection, the default, docs/binary-size.md, section 4.34) a type is found by
+    /// name once the application registered it ([`register_all`](Self::register_all)) or used
+    /// it (its class was initialised), and a miss is reported as [`TypeNotFound`].
+    pub const FULL_REFLECTION: bool = cfg!(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test));
+
+    /// Whether this build looks types and their members up by name beyond its own uses: the
+    /// feature `type-tables` of this crate (bounded or full reflection: the run-time XAML loader,
+    /// hot reload, the designer, the tools, the behaviors' member lookup, the declarative View
+    /// API) or `compiler-metadata` (the markup compiler, which resolves the names of compiled
+    /// documents against the registered properties).
+    ///
+    /// A class may keep a property out of its static initialisation where this is `false` and
+    /// register it on its first use instead, when the property is needed only by a feature the
+    /// application opts into (`IsTextScaleFactorEnabled` of the text controls, #1829): a build
+    /// that looks names up finds it as every other property, and compiled markup, which names the
+    /// accessor of the property, registers it when it sets it. Without either feature a lookup
+    /// by name finds such a property once it was used, as a type is found once it was used
+    /// (docs/binary-size.md, section 4.34).
+    pub const LOOKUP_BY_NAME: bool = cfg!(any(feature = "type-tables", feature = "compiler-metadata", test));
 
     /// Finds a known type by namespace and name.
     pub fn find(namespace: &str, name: &str) -> Option<&'static TypeInfo> {
@@ -783,6 +900,50 @@ impl fmt::Display for TypeInfo {
         f.write_str(self.name)
     }
 }
+
+/// A type looked up by name that this build does not know, as an error that says why
+/// (docs/binary-size.md, section 4.34): with bounded reflection, the default, a type is known
+/// once the application registered it or used it, and the message says how to register it or
+/// to opt into full reflection; with full reflection no crate declares a type of the name.
+///
+/// What looks a type up by name reports a miss with this error instead of treating it as a
+/// missing member: the attached owners of the behaviors and of the property paths of
+/// storyboards.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TypeNotFound {
+    name: String,
+}
+
+impl TypeNotFound {
+    /// The error for the type `name` (a name alone, or with its namespace).
+    pub fn new(name: impl Into<String>) -> Self {
+        Self { name: name.into() }
+    }
+
+    /// The name that was looked up.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+impl fmt::Display for TypeNotFound {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if TypeInfo::FULL_REFLECTION {
+            write!(f, "the type '{}' is not known: no registered crate declares a type of that name", self.name)
+        } else {
+            write!(
+                f,
+                "the type '{}' is not known: this build uses bounded reflection, which finds a type by name \
+                 only once the application has registered it (TypeInfo::register_all) or used it; register \
+                 the type, or enable the feature `full-reflection` of ferroui-base (docs/binary-size.md, \
+                 section 4.34)",
+                self.name
+            )
+        }
+    }
+}
+
+impl std::error::Error for TypeNotFound {}
 
 /// The process-wide table of known types. Runtime types are immutable
 /// statics, so unlike the property registry the table is not per thread.
@@ -872,6 +1033,9 @@ pub trait ClassDefaults {
 
     #[doc(hidden)]
     const __MARKUP: Option<&'static MarkupType> = None;
+
+    #[doc(hidden)]
+    const __FIRST_USE_PROPERTIES: Option<fn()> = None;
 
     #[doc(hidden)]
     #[inline]
@@ -1140,6 +1304,20 @@ pub struct Ref<T: ObjectType> {
 }
 
 impl<T: ObjectType> Ref<T> {
+    #[inline(always)]
+    pub(crate) fn into_erased(self) -> Rc<dyn Any> {
+        self.ptr
+    }
+
+    /// Re-tags an erased handle known to point to an instance of `T` (or a subclass).
+    ///
+    /// # Safety
+    /// `ptr` must point to a `FerroObject` whose runtime class is `T` or derives from `T`.
+    #[inline(always)]
+    pub(crate) unsafe fn from_erased_unchecked(ptr: Rc<dyn Any>) -> Self {
+        Ref { ptr, _marker: PhantomData }
+    }
+
     /// Converts the handle to a handle of a base class.
     #[inline]
     pub fn upcast<U: ObjectType>(self) -> Ref<U>
@@ -1203,6 +1381,15 @@ impl<T: ObjectType> Ref<T> {
         object.get_type().derives_from(U::IDENTITY)
     }
 
+    /// Reconstructs a `Ref<T>` from an already-validated `Rc<dyn Any>` handle.
+    ///
+    /// # Safety
+    /// `ptr` must point to an object whose runtime class derives from `T`.
+    #[inline]
+    pub(crate) unsafe fn from_checked_ptr(ptr: Rc<dyn Any>) -> Self {
+        Self { ptr, _marker: PhantomData }
+    }
+
     /// Creates a weak reference to the object.
     #[inline]
     pub fn downgrade(&self) -> WeakRef<T> {
@@ -1240,6 +1427,14 @@ impl<T: ObjectType> Deref for Ref<T> {
         // the allocation holds an object whose class is `T` or derives from
         // it, and `ObjectType` guarantees `T` is at offset zero of it.
         unsafe { &*(Rc::as_ptr(&self.ptr) as *const T) }
+    }
+}
+
+impl Ref<FerroObject> {
+    /// Non-generic runtime class check + handle clone, compiled once instead of per target class.
+    #[inline(never)]
+    pub(crate) fn clone_if_derives(&self, target: &'static TypeIdentity) -> Option<Rc<dyn Any>> {
+        (**self).get_type().derives_from(target).then(|| self.ptr.clone())
     }
 }
 
@@ -1281,6 +1476,7 @@ pub const WEAK_REFERENCE_TAG: usize = 0x5745_414B_5245_4631_u64 as usize;
 
 /// A weak reference to an object of class `T` or a class derived from it.
 #[cfg_attr(feature = "tagged-weak-references", repr(C))]
+#[cfg_attr(not(feature = "tagged-weak-references"), repr(transparent))]
 pub struct WeakRef<T: ObjectType> {
     ptr: Weak<dyn Any>,
     #[cfg(feature = "tagged-weak-references")]
@@ -1297,6 +1493,18 @@ impl<T: ObjectType> WeakRef<T> {
             tag: WEAK_REFERENCE_TAG,
             _marker: PhantomData,
         }
+    }
+
+    #[inline(always)]
+    pub(crate) fn into_erased(self) -> Weak<dyn Any> {
+        self.ptr
+    }
+
+    /// # Safety
+    /// `ptr` must be empty or point to a `FerroObject` whose runtime class is `T` or derives from `T`.
+    #[inline(always)]
+    pub(crate) unsafe fn from_erased_unchecked(ptr: Weak<dyn Any>) -> Self {
+        Self::of(ptr)
     }
 }
 
@@ -1573,6 +1781,11 @@ macro_rules! ferro_class {
                     use $crate::ClassDefaults as _;
                     <$name>::__CONSTRUCTOR
                 })
+                .with_first_use_properties({
+                    #[allow(unused_imports)]
+                    use $crate::ClassDefaults as _;
+                    <$name>::__FIRST_USE_PROPERTIES
+                })
                 .with_handles(|| {
                     [
                         ::std::any::TypeId::of::<$crate::Ref<$name>>(),
@@ -1597,6 +1810,9 @@ macro_rules! ferro_class {
 
         impl $name {
             /// The runtime type of this class.
+            // Generated for every class: a class the crate that declares it never names by its
+            // runtime type would warn in that crate.
+            #[allow(dead_code)]
             pub const TYPE: &'static $crate::TypeInfo = <$name as $crate::StaticType>::TYPE;
 
             /// The identity of this class, which type checks compare (#612).
@@ -1607,6 +1823,8 @@ macro_rules! ferro_class {
             };
 
             /// Returns a strong reference to this object.
+            // Generated for every class, like `TYPE`: not every class takes a reference to itself.
+            #[allow(dead_code)]
             #[inline]
             pub fn to_ref(&self) -> $crate::Ref<$name> {
                 $crate::FerroObject::ref_of(self)
@@ -1796,7 +2014,7 @@ macro_rules! ferro_class {
 ///   instance. It implements [`DefaultConstructible`] for the class, the
 ///   static path to the constructor, and becomes
 ///   [`TypeInfo::default_constructor`] with the tables of types (the feature
-///   `type-tables`; see [`TypeInfo::with_constructor`]).
+///   `full-reflection`; see [`TypeInfo::with_constructor`]).
 /// * `interfaces` lists the handle types `I` that `Ref<Class>` converts to
 ///   with `Into<I>`, or, as `I => function`, with the given
 ///   `fn(Ref<Class>) -> I` (for an interface of another crate, for which
@@ -1949,7 +2167,12 @@ macro_rules! ferro_static_type {
                 }
                 static TYPE: $crate::TypeInfo = $crate::TypeInfo::new(stringify!($name), None)
                     .with_module_path(::std::module_path!())
-                    .with_class_init(class_init);
+                    .with_class_init(class_init)
+                    .with_first_use_properties({
+                        #[allow(unused_imports)]
+                        use $crate::ClassDefaults as _;
+                        <$name>::__FIRST_USE_PROPERTIES
+                    });
                 &TYPE
             };
         }

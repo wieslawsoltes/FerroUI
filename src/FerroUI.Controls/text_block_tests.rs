@@ -16,8 +16,8 @@ use ferroui_base::input::InputElement;
 use ferroui_base::data::{BindingMode, TemplateBinding};
 use ferroui_base::layout::{HorizontalAlignment, LayoutHelper, VerticalAlignment};
 use ferroui_base::media::{
-    Brushes, DrawingImage, FlowDirection, FontStyle, GeometryDrawing, IImage, RectangleGeometry, TextAlignment,
-    TextDecorations, TextTrimming, TextWrapping,
+    Brushes, DrawingImage, FlowDirection, FontManager, FontStyle, GeometryDrawing, IImage, RectangleGeometry,
+    TextAlignment, TextDecorations, TextTrimming, TextWrapping,
 };
 use ferroui_base::{Rect, Ref, Size, StyledElement, Thickness, Visual};
 use std::rc::Rc;
@@ -38,6 +38,81 @@ fn inlines_of(inlines: impl IntoIterator<Item = Ref<crate::documents::Inline>>) 
 
 fn infinity() -> Size {
     Size::new(f64::INFINITY, f64::INFINITY)
+}
+
+/// Text blocks with the same typeface, size and brush share their run properties, and so the
+/// glyph typeface those found once; a change of the fonts lets the shared ones go, so that a
+/// block made again (a web font face that loaded, a collection added, removed or replaced)
+/// finds its typeface with the new fonts.
+#[test]
+fn shared_run_properties_are_let_go_when_the_fonts_change() {
+    let _scope = test_scope();
+    let _text = TextTestScope::new();
+    let first = text_block("Shared");
+    let kept = first.default_run_properties();
+    assert!(Rc::ptr_eq(&kept, &text_block("Shared").default_run_properties()));
+
+    FontManager::current().invalidate_glyph_typefaces();
+    let after = text_block("Shared").default_run_properties();
+    assert!(!Rc::ptr_eq(&kept, &after));
+    assert!(Rc::ptr_eq(&after, &text_block("Shared").default_run_properties()));
+}
+
+/// A new foreground is laid out from the kept runs: nothing is shaped again.
+#[cfg(feature = "perf-counters")]
+#[test]
+fn a_new_foreground_does_not_shape_a_plain_text_again() {
+    use ferroui_base::diagnostics::perf_counters::{self, PerfCounter};
+
+    let _scope = test_scope();
+    let _text = TextTestScope::new();
+    let target = text_block("Hello kept shaping");
+    target.set_foreground(Some(Brushes::red()));
+    target.measure(Size::new(200.0, 200.0));
+    let _ = target.text_layout();
+
+    let before = perf_counters::snapshot();
+    target.set_foreground(Some(Brushes::blue()));
+    target.measure(Size::new(200.0, 200.0));
+    let _ = target.text_layout();
+    let counted = perf_counters::snapshot().since(&before);
+    assert_eq!(0, counted.get(PerfCounter::TextRunCacheMisses));
+    assert!(counted.get(PerfCounter::TextRunCacheHits) >= 1);
+}
+
+#[test]
+fn a_new_foreground_and_new_decorations_reach_the_kept_shaping_of_a_plain_text() {
+    use ferroui_base::media::text_formatting::{ShapedTextRun, TextLine};
+
+    let _scope = test_scope();
+    let _text = TextTestScope::new();
+    let red: Rc<dyn ferroui_base::media::IBrush> = Brushes::red();
+    let blue: Rc<dyn ferroui_base::media::IBrush> = Brushes::blue();
+    let target = text_block("Hello");
+    target.set_foreground(Some(red.clone()));
+    target.measure(Size::new(200.0, 200.0));
+    let style = |target: &TextBlock| {
+        let layout = target.text_layout();
+        let lines = layout.text_lines();
+        let line: &dyn TextLine = &*lines[0];
+        let runs = line.text_runs();
+        let run = runs[0].downcast_ref::<ShapedTextRun>().expect("a shaped run");
+        (run.run_properties().foreground_brush().cloned(), run.run_properties().text_decorations().cloned())
+    };
+    assert!(style(&target).0.is_some_and(|brush| Rc::ptr_eq(&brush, &red)));
+    // The runs of a text block end with the end of the paragraph, which a restyle keeps.
+    assert!(target.text_run_cache().restyle(Some(&red), None));
+
+    target.set_foreground(Some(blue.clone()));
+    target.measure(Size::new(200.0, 200.0));
+    assert!(style(&target).0.is_some_and(|brush| Rc::ptr_eq(&brush, &blue)));
+
+    target.set_text_decorations(Some(TextDecorations::underline()));
+    target.measure(Size::new(200.0, 200.0));
+    assert!(style(&target).1.is_some());
+    target.set_text_decorations(None);
+    target.measure(Size::new(200.0, 200.0));
+    assert!(style(&target).1.is_none());
 }
 
 #[test]
@@ -1940,4 +2015,125 @@ fn text_blocks_of_the_same_font_and_brush_share_their_run_properties() {
     second.set_font_size(first.font_size() * 2.0);
     assert!(same(&second.default_run_properties(), &larger.default_run_properties()));
     assert!(same(&first.default_run_properties(), &before));
+}
+
+/// `FontVariations` (upstream dfee7f224b) is inherited like the other font properties and folded
+/// into the typeface of the text; a change makes other run properties, and empty settings are the
+/// design defaults.
+#[test]
+fn font_variations_are_inherited_into_the_typeface_of_the_text() {
+    let _scope = test_scope();
+    let border = Border::new();
+    let block = text_block("variable");
+    border.set_child(&block);
+    assert!(block.default_run_properties().typeface().font_variations().is_none());
+
+    let bold: ferroui_base::media::FontVariationSettings = "wght=700, wdth=85".parse().unwrap();
+    TextElement::set_font_variations_on(&border, Some(bold.clone()));
+    assert_eq!(block.font_variations(), Some(bold.clone()));
+    let properties = block.default_run_properties();
+    assert_eq!(properties.typeface().font_variations(), Some(&bold));
+
+    block.set_font_variations(Some("wght=300".parse().unwrap()));
+    let light = block.default_run_properties();
+    assert!(!Rc::ptr_eq(&properties, &light));
+    assert_eq!(light.typeface().font_variations().map(ToString::to_string).as_deref(), Some("wght=300"));
+
+    block.set_font_variations(Some(ferroui_base::media::FontVariationSettings::empty()));
+    assert!(block.default_run_properties().typeface().font_variations().is_none());
+}
+
+/// WinUI's `IsTextTrimmed` (#1258): set from the layout of the last measure or arrange, with one
+/// `IsTextTrimmedChanged` for each change, and false for text that is clipped without trimming.
+#[test]
+fn is_text_trimmed_follows_the_layout_and_is_raised_on_each_change() {
+    let _scope = test_scope();
+    let block = text_block("Lorem ipsum dolor sit amet elit");
+    block.set_text_trimming(<dyn TextTrimming>::character_ellipsis());
+    let changes = std::rc::Rc::new(std::cell::Cell::new(0));
+    let counter = changes.clone();
+    block.add_handler(TextBlock::is_text_trimmed_changed_event(), move |_, _| {
+        counter.set(counter.get() + 1);
+    });
+
+    block.measure(Size::new(30.0, f64::INFINITY));
+    assert!(block.is_text_trimmed());
+    assert_eq!(changes.get(), 1);
+    // Another measure that trims as well changes nothing.
+    block.measure(Size::new(31.0, f64::INFINITY));
+    assert_eq!(changes.get(), 1);
+    block.measure(Size::INFINITY);
+    assert!(!block.is_text_trimmed());
+    assert_eq!(changes.get(), 2);
+
+    let clipped = text_block("Lorem ipsum dolor sit amet elit");
+    clipped.measure(Size::new(30.0, f64::INFINITY));
+    assert!(!clipped.is_text_trimmed(), "without trimming the text is clipped, not trimmed");
+}
+
+#[test]
+fn foreground_change_on_plain_text_block_skips_layout_and_updates_layout_on_demand() {
+    use ferroui_base::media::IBrush;
+    let _scope = test_scope();
+    let light_brush: Rc<dyn IBrush> = Rc::new(
+        ferroui_base::media::immutable::ImmutableSolidColorBrush::new(ferroui_base::media::Colors::BLACK),
+    );
+    let dark_brush: Rc<dyn IBrush> = Rc::new(
+        ferroui_base::media::immutable::ImmutableSolidColorBrush::new(ferroui_base::media::Colors::WHITE),
+    );
+
+    let block = text_block("Theme Switch Text");
+    block.set_foreground(Some(light_brush));
+    block.measure(Size::new(200.0, 100.0));
+    block.arrange(Rect::new(0.0, 0.0, 200.0, 100.0));
+    assert!(block.is_measure_valid());
+    assert!(block.is_arrange_valid());
+
+    // Changing only Foreground on a plain TextBlock must NOT invalidate measure or arrange.
+    block.set_foreground(Some(dark_brush.clone()));
+    assert!(block.is_measure_valid(), "color-only Foreground change should not invalidate measure");
+    assert!(block.is_arrange_valid(), "color-only Foreground change should not invalidate arrange");
+
+    // Inspecting `text_layout()` lazily rebuilds with the updated foreground brush.
+    let layout = block.text_layout();
+    assert!(!layout.text_lines().is_empty());
+    let runs = layout.text_lines()[0].text_runs();
+    let run_fg = runs
+        .iter()
+        .find_map(|r| r.properties().and_then(|p| p.foreground_brush()));
+    assert!(run_fg.is_some());
+    assert!(Rc::ptr_eq(run_fg.as_ref().unwrap(), &dark_brush));
+}
+
+#[test]
+fn shape_stroke_color_change_skips_measure_but_presence_change_invalidates_measure() {
+    use ferroui_base::media::IBrush;
+    let _scope = test_scope();
+    let rect = crate::shapes::Rectangle::new();
+    rect.set_width(80.0);
+    rect.set_height(40.0);
+    rect.set_stroke_thickness(2.0);
+    let red: Rc<dyn IBrush> = Rc::new(
+        ferroui_base::media::immutable::ImmutableSolidColorBrush::new(ferroui_base::media::Colors::RED),
+    );
+    let blue: Rc<dyn IBrush> = Rc::new(
+        ferroui_base::media::immutable::ImmutableSolidColorBrush::new(ferroui_base::media::Colors::BLUE),
+    );
+
+    rect.set_stroke(Some(red));
+    rect.measure(Size::new(200.0, 100.0));
+    rect.arrange(Rect::new(0.0, 0.0, 80.0, 40.0));
+    // First arrange changes Bounds (0x0 -> 80x40), which triggers Rectangle::affects_geometry;
+    // settle layout once at steady bounds before testing color-only Stroke swaps.
+    rect.measure(Size::new(200.0, 100.0));
+    rect.arrange(Rect::new(0.0, 0.0, 80.0, 40.0));
+    assert!(rect.is_measure_valid());
+
+    // Swapping one non-null stroke brush for another keeps measure valid (color-only repaint).
+    rect.set_stroke(Some(blue));
+    assert!(rect.is_measure_valid(), "Some -> Some stroke swap must not invalidate measure");
+
+    // Removing the stroke changes stroke presence and must invalidate measure.
+    rect.set_stroke(None);
+    assert!(!rect.is_measure_valid(), "Some -> None stroke change must invalidate measure");
 }

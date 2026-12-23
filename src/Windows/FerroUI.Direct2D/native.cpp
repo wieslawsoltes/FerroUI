@@ -55,8 +55,9 @@ struct DrawCommand {
     double matrix[6],params[4];
     Ptr resource;double shift;
     int textAliased,fillEvenOdd;
+    double shape[6];
 };
-static_assert(sizeof(DrawCommand)==120,"Rust/native draw command layout mismatch");
+static_assert(sizeof(DrawCommand)==168,"Rust/native draw command layout mismatch");
 static void check(HRESULT hr) {
     if (FAILED(hr)) {
         char message[64]; sprintf_s(message, "Windows graphics HRESULT 0x%08lx", hr);
@@ -128,8 +129,8 @@ struct GlyphAtlasPage {
     bool ready=false;
 };
 class GlyphAtlas {
-    static constexpr UINT side=256;
-    static constexpr size_t pageLimit=64;
+    static constexpr UINT side=1024;
+    static constexpr size_t pageLimit=32;
     ComPtr<ID2D1DeviceContext> context;
     ComPtr<ID2D1SolidColorBrush> brush;
     D2D1_COLOR_F color{};
@@ -138,6 +139,20 @@ class GlyphAtlas {
     uint64_t clock=0;
     uint64_t frame=0;
     bool active=false,disabled=false;
+    bool commitBuildingPage() {
+        if(!building)return true;
+        auto page=std::move(building);
+        HRESULT hr=context->EndDraw();
+        context->SetTarget(nullptr);
+        if(FAILED(hr)) { disable();return false; }
+        page->ready=true;
+        touch(*page);
+        if(pages.size()==pageLimit) {
+            auto oldest=std::min_element(pages.begin(),pages.end(),[](const auto& a,const auto& b){return a->used<b->used;});
+            *oldest=std::move(page);
+        } else pages.push_back(std::move(page));
+        return true;
+    }
 public:
     void begin() { active=!disabled;++frame; }
     bool recording() const { return active; }
@@ -151,7 +166,11 @@ public:
         if(!width||!height||width>side||height>side)return false;
         UINT x=building?building->x:0,y=building?building->y:0,row=building?building->rowHeight:0;
         if(x+width>side) {x=0;y+=row;row=0;}
-        if(y+height>side)return false;
+        if(y+height>side) {
+            // Roll over mid-frame to a fresh atlas page instead of dropping remaining glyphs.
+            if(!commitBuildingPage())return false;
+            x=0;y=0;row=0;
+        }
         // An integer shift must preserve the exact fractional raster phase.
         double dx=(double)x-destination.left,dy=(double)y-destination.top;
         float tx=(float)(matrix._31+dx),ty=(float)(matrix._32+dy);
@@ -187,17 +206,7 @@ public:
     }
     void finish() {
         active=false;
-        if(!building)return;
-        auto page=std::move(building);
-        HRESULT hr=context->EndDraw();
-        context->SetTarget(nullptr);
-        if(FAILED(hr)) { disable();return; }
-        page->ready=true;
-        touch(*page);
-        if(pages.size()==pageLimit) {
-            auto oldest=std::min_element(pages.begin(),pages.end(),[](const auto& a,const auto& b){return a->used<b->used;});
-            *oldest=std::move(page);
-        } else pages.push_back(std::move(page));
+        commitBuildingPage();
     }
     void reset() {
         active=disabled=false;
@@ -283,6 +292,9 @@ struct Engine {
     uint64_t generation=1;
     ComPtr<ID3D11ComputeShader> filterShader;
     ComPtr<ID3D11ShaderResourceView> neutralShaderInput;
+    ComPtr<ID3D11SamplerState> kernelBorderSampler;
+    ComPtr<ID3D11SamplerState> kernelClampSampler;
+    ComPtr<ID3D11RasterizerState> customShaderRasterizer;
     ComPtr<IDWriteFactory5> fonts;
     ComPtr<IDWriteTextAnalyzer> analyzer;
     ComPtr<IDWriteTextAnalyzer1> analyzer1;
@@ -355,12 +367,14 @@ struct Engine {
         boxShadows.clear();
         framePool.clear();pooledBytes=0;
         filterShader.Reset();neutralShaderInput.Reset();
+        kernelBorderSampler.Reset();kernelClampSampler.Reset();customShaderRasterizer.Reset();
         adopt(std::move(made));++generation;
     }
     ~Engine() {
         // Cached device children must release while their device and immediate
         // context are still alive, rather than in reverse member order.
         glyphAtlas.reset();boxShadows.clear();framePool.clear();pooledBytes=0;filterShader.Reset();neutralShaderInput.Reset();
+        kernelBorderSampler.Reset();kernelClampSampler.Reset();customShaderRasterizer.Reset();
         if(immediate){immediate->ClearState();immediate->Flush();}
         if(fonts&&loader)fonts->UnregisterFontFileLoader(loader.Get());
     }
@@ -416,7 +430,6 @@ struct ShapeScratchLease {
 struct Font : Object {
     ComPtr<IDWriteFontFace> face;
     ComPtr<IDWriteFontFile> file;
-    std::shared_ptr<std::vector<uint8_t>> bytes;
     std::wstring family;
     // Font faces (including each variation instance) are immutable. Keep a
     // bounded design-unit cache, shared by runs at every requested em size.
@@ -520,11 +533,14 @@ struct PositionedGlyphRun : Object {
     DWRITE_GLYPH_RUN run() const {return {face.Get(),size,(UINT32)ids.size(),ids.data(),advances.data(),offsets.data(),FALSE,0};}
     bool bounds(Frame& frame,const D2D1_MATRIX_3X2_F& matrix,const D2D1_MATRIX_3X2_F& current,double shift,int alias,D2D1_RECT_F& result) const;
 };
+// Holds font bytes owned by the caller: DirectWrite keeps this object while it reads them.
 class FontBytes final : public IUnknown {
     std::atomic<ULONG> refs{1};
+    void* context;
+    void (*release)(void*);
 public:
-    std::shared_ptr<std::vector<uint8_t>> bytes;
-    explicit FontBytes(std::shared_ptr<std::vector<uint8_t>> b):bytes(std::move(b)) {}
+    FontBytes(void* c,void (*r)(void*)):context(c),release(r) {}
+    ~FontBytes() { release(context); }
     IFACEMETHOD(QueryInterface)(REFIID iid,void** out) override { *out=nullptr;if(iid!=__uuidof(IUnknown))return E_NOINTERFACE;*out=this;AddRef();return S_OK; }
     IFACEMETHOD_(ULONG,AddRef)() override { return ++refs; }
     IFACEMETHOD_(ULONG,Release)() override { auto count=--refs;if(!count)delete this;return count; }
@@ -622,12 +638,12 @@ API Ptr d2_font_family_faces(const char* family) try { std::lock_guard<std::recu
         result+=std::to_string(f->GetWeight())+","+std::to_string(style)+","+std::to_string(f->GetStretch())+"\n";
     } return new Data(result);
 } CATCH_PTR
-API Ptr d2_font_data(const uint8_t* bytes,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
-    if(n>UINT32_MAX) return nullptr;
+API Ptr d2_font_data(const uint8_t* bytes,size_t n,void* context,void (*release)(void*)) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    // The owner calls `release` when DirectWrite is done with the bytes, or at once on failure.
+    ComPtr<IUnknown> owner;owner.Attach(new FontBytes(context,release));
+    if(!bytes||!n||n>UINT32_MAX) return nullptr;
     auto result=std::make_unique<Font>();
-    result->bytes=std::make_shared<std::vector<uint8_t>>(bytes,bytes+n);
-    ComPtr<IUnknown> owner;owner.Attach(new FontBytes(result->bytes));
-    check(engine().loader->CreateInMemoryFontFileReference(engine().fonts.Get(),result->bytes->data(),(UINT32)n,owner.Get(),&result->file));
+    check(engine().loader->CreateInMemoryFontFileReference(engine().fonts.Get(),bytes,(UINT32)n,owner.Get(),&result->file));
     BOOL supported=FALSE; DWRITE_FONT_FILE_TYPE type; DWRITE_FONT_FACE_TYPE faceType; UINT32 faces=0;
     check(result->file->Analyze(&supported,&type,&faceType,&faces)); if(!supported||!faces) return nullptr;
     auto file=result->file.Get();
@@ -638,7 +654,7 @@ API Ptr d2_font_data(const uint8_t* bytes,size_t n) try { std::lock_guard<std::r
 } CATCH_PTR
 API Ptr d2_font_variations(Ptr p,const uint32_t* tags,const double* values,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto original=static_cast<Font*>(p); auto result=std::make_unique<Font>();
-    result->face=original->face; result->bytes=original->bytes; result->file=original->file; result->family=original->family;
+    result->face=original->face; result->file=original->file; result->family=original->family;
     if(n) {
         ComPtr<IDWriteFontFace5> face5; check(original->face.As(&face5));
         ComPtr<IDWriteFontResource> resource; check(face5->GetFontResource(&resource));
@@ -657,6 +673,42 @@ API Ptr d2_font_variations(Ptr p,const uint32_t* tags,const double* values,size_
     }
     return result.release();
 } CATCH_PTR
+// The simulations DirectWrite applies inside the face (DWRITE_FONT_SIMULATIONS: bold 1, oblique 2),
+// which it draws itself (upstream 80659c4c3e).
+API int d2_font_simulations(Ptr p) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    return (int)static_cast<Font*>(p)->face->GetSimulations();
+} catch(...) { return 0; }
+// The axes of a variable face: per axis its tag (big-endian, as OpenType writes it), the value of
+// this face, the range, the default and whether the font hides it. Writes at most `capacity` axes
+// and returns how many the face has: 0 for a face without variations, which DirectWrite also gives
+// implicit axis values. Only the axes that vary (those of `fvar`) are reported, as on the other
+// backends: DirectWrite also lists the implicit ones of the face (`ital`, `slnt`) with an empty range.
+API size_t d2_font_axes(Ptr p,uint32_t* tags,double* values,double* mins,double* defaults,double* maxes,uint8_t* hidden,size_t capacity) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    auto f=static_cast<Font*>(p); ComPtr<IDWriteFontFace5> face5;
+    if(FAILED(f->face.As(&face5)) || !face5->HasVariations()) return 0;
+    ComPtr<IDWriteFontResource> resource; check(face5->GetFontResource(&resource));
+    UINT32 n=resource->GetFontAxisCount(); if(!n || face5->GetFontAxisValueCount()!=n) return 0;
+    std::vector<DWRITE_FONT_AXIS_VALUE> current(n),defaultValues(n); std::vector<DWRITE_FONT_AXIS_RANGE> ranges(n);
+    check(face5->GetFontAxisValues(current.data(),n));
+    check(resource->GetDefaultFontAxisValues(defaultValues.data(),n));
+    check(resource->GetFontAxisRanges(ranges.data(),n));
+    size_t count=0;
+    for(UINT32 i=0;i<n;++i) {
+        auto attributes=resource->GetFontAxisAttributes(i);
+        if(!(attributes&DWRITE_FONT_AXIS_ATTRIBUTES_VARIABLE)) continue;
+        if(count<capacity) {
+            tags[count]=_byteswap_ulong(ranges[i].axisTag);
+            auto value=std::find_if(current.begin(),current.end(),[&](auto v){return v.axisTag==ranges[i].axisTag;});
+            auto standard=std::find_if(defaultValues.begin(),defaultValues.end(),[&](auto v){return v.axisTag==ranges[i].axisTag;});
+            defaults[count]=standard==defaultValues.end()?ranges[i].minValue:standard->value;
+            values[count]=value==current.end()?defaults[count]:value->value;
+            mins[count]=ranges[i].minValue; maxes[count]=ranges[i].maxValue;
+            hidden[count]=(attributes&DWRITE_FONT_AXIS_ATTRIBUTES_HIDDEN)?1:0;
+        }
+        ++count;
+    }
+    return count;
+} catch(...) { return 0; }
 API Ptr d2_font_table(Ptr p,uint32_t tag) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto f=static_cast<Font*>(p); const void* data=nullptr; UINT32 n=0; void* context=nullptr; BOOL exists=FALSE;
     check(f->face->TryGetFontTable(_byteswap_ulong(tag),&data,&n,&context,&exists));
@@ -690,6 +742,49 @@ public:
     IFACEMETHOD(SetBidiLevel)(UINT32,UINT32,UINT8,UINT8) override { return S_OK; }
     IFACEMETHOD(SetNumberSubstitution)(UINT32,UINT32,IDWriteNumberSubstitution*) override { return S_OK; }
 };
+static bool paragraphBreak(uint16_t ch) { return ch==10||ch==13||ch==0x2028||ch==0x2029; }
+static std::vector<Analysis::Run> scriptRuns(const uint16_t* text,size_t begin,size_t end,
+        const std::wstring& locale,bool rtl) {
+    Analysis analysis((const WCHAR*)text+begin,(UINT32)(end-begin),locale.c_str(),rtl);
+    check(engine().analyzer->AnalyzeScript(&analysis,0,analysis.length,&analysis));
+    std::vector<Analysis::Run> runs;
+    for(auto run:analysis.runs) {
+        run.start+=(UINT32)begin;
+        // Joining does not cross paragraph delimiters, even when script analysis
+        // groups identical scripts across them.
+        UINT32 start=run.start,stop=run.start+run.length;
+        for(UINT32 i=start;i<stop;++i)if(paragraphBreak(text[i])) {
+            if(i>start)runs.push_back({start,i-start,run.script});
+            runs.push_back({i,1,run.script});start=i+1;
+        }
+        if(start<stop)runs.push_back({start,stop-start,run.script});
+    }
+    return runs;
+}
+struct ShapeAnalysis : Object {
+    const uint16_t* text;
+    size_t length;
+    std::wstring locale;
+    bool rtl;
+    std::vector<Analysis::Run> runs;
+    ShapeAnalysis(const uint16_t* text,size_t length,std::wstring locale,bool rtl,
+            std::vector<Analysis::Run> runs):text(text),length(length),locale(std::move(locale)),
+            rtl(rtl),runs(std::move(runs)) {}
+};
+API Ptr d2_analyze_shape_owner(const uint16_t* text,size_t n,const char* language,int rtl) try {
+    std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    if(!n||n>UINT32_MAX||std::any_of(text,text+n,paragraphBreak))return nullptr;
+    auto locale=localeName(language);
+    auto runs=scriptRuns(text,0,n,locale,rtl!=0);
+    // Binary lookup requires logical, nonoverlapping runs covering the owner.
+    size_t end=0;
+    for(const auto& run:runs) {
+        if(run.start!=end||!run.length||run.length>n-end)return nullptr;
+        end+=run.length;
+    }
+    if(end!=n)return nullptr;
+    return new ShapeAnalysis(text,n,std::move(locale),rtl!=0,std::move(runs));
+} CATCH_PTR
 API Ptr d2_font_match(Ptr p,const uint16_t* text,size_t n,const char* language) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     if(!n || n>UINT32_MAX) return nullptr;
     auto locale=localeName(language);
@@ -708,7 +803,7 @@ API Ptr d2_font_match(Ptr p,const uint16_t* text,size_t n,const char* language) 
 } CATCH_PTR
 static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t start,size_t length,const char* language,
         double size,int rtl,const uint32_t* tags,const int* values,const uint32_t* featureStarts,const uint32_t* featureEnds,
-        size_t features,Ptr info,void(*emit)(Ptr,Glyph)) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+        size_t features,Ptr ownerAnalysis,Ptr info,void(*emit)(Ptr,Glyph)) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     NativeTiming timing(10);
     if(n>UINT32_MAX || start>n || length>n-start) return 0;
     if(!length) return 1;
@@ -760,13 +855,17 @@ static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t st
             return 1;
         }
     }
-    auto paragraphBreak=[](uint16_t ch){return ch==10||ch==13||ch==0x2028||ch==0x2029;};
-    size_t contextStart=start,contextEnd=start+length;
-    while(contextStart&&!paragraphBreak(text[contextStart-1]))--contextStart;
-    while(contextEnd<n&&!paragraphBreak(text[contextEnd]))++contextEnd;
-    Analysis analysis((const WCHAR*)text+contextStart,(UINT32)(contextEnd-contextStart),locale.c_str(),rtl!=0);
+    const auto* cached=static_cast<const ShapeAnalysis*>(ownerAnalysis);
+    if(cached&&(cached->text!=text||cached->length!=n||cached->rtl!=(rtl!=0)||cached->locale!=locale))cached=nullptr;
+    std::vector<Analysis::Run> localRuns;
+    if(!cached) {
+        size_t contextStart=start,contextEnd=start+length;
+        while(contextStart&&!paragraphBreak(text[contextStart-1]))--contextStart;
+        while(contextEnd<n&&!paragraphBreak(text[contextEnd]))++contextEnd;
+        localRuns=scriptRuns(text,contextStart,contextEnd,locale,rtl!=0);
+    }
+    const auto& runs=cached?cached->runs:localRuns;
     auto analyzer=engine().analyzer.Get();
-    check(analyzer->AnalyzeScript(&analysis,0,analysis.length,&analysis));
     struct FeatureRanges {
         std::vector<std::vector<DWRITE_FONT_FEATURE>> data;
         std::vector<DWRITE_TYPOGRAPHIC_FEATURES> descriptions;
@@ -812,19 +911,12 @@ static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t st
         return ranges;
     };
     auto& result=scratch.result;result.clear();result.reserve(std::min(length,(size_t)256));
-    std::vector<Analysis::Run> runs;
-    for(auto run:analysis.runs) {
-        run.start+=(UINT32)contextStart;
-        // Script analysis can group identical scripts across paragraph delimiters.
-        // Joining does not cross those delimiters, and each paragraph owns its clusters.
-        UINT32 begin=run.start,end=run.start+run.length;
-        for(UINT32 i=begin;i<end;++i)if(paragraphBreak(text[i])) {
-            if(i>begin)runs.push_back({begin,i-begin,run.script});
-            runs.push_back({i,1,run.script});begin=i+1;
-        }
-        if(begin<end)runs.push_back({begin,end-begin,run.script});
-    }
-    for(auto run:runs) {
+    auto first=cached?std::partition_point(runs.begin(),runs.end(),[&](const auto& run) {
+        return run.start+run.length<=start;
+    }):runs.begin();
+    for(auto current=first;current!=runs.end();++current) {
+        const auto& run=*current;
+        if(cached&&run.start>=start+length)break;
         if(run.start>=start+length || run.start+run.length<=start) continue;
         // DirectWrite's cluster map is 16 bit and some implementations reject
         // smaller runs too. Keep the full context where it fits; for long runs,
@@ -901,15 +993,15 @@ static int shapeCore(bool optimize,Ptr p,const uint16_t* text,size_t n,size_t st
 } catch(const std::exception& e) { fprintf(stderr,"DirectWrite: %s\n",e.what()); return 0; }
 API int d2_shape(Ptr p,const uint16_t* text,size_t n,size_t start,size_t length,const char* language,
         double size,int rtl,const uint32_t* tags,const int* values,const uint32_t* featureStarts,const uint32_t* featureEnds,
-        size_t features,Ptr info,void(*emit)(Ptr,Glyph)) {
-    return shapeCore(true,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,info,emit);
+        size_t features,Ptr ownerAnalysis,Ptr info,void(*emit)(Ptr,Glyph)) {
+    return shapeCore(true,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,ownerAnalysis,info,emit);
 }
 // Independent full-pipeline reference for exact shaping regression tests. It
 // deliberately bypasses both optimization and the shape-result cache.
 API int d2_shape_reference(Ptr p,const uint16_t* text,size_t n,size_t start,size_t length,const char* language,
         double size,int rtl,const uint32_t* tags,const int* values,const uint32_t* featureStarts,const uint32_t* featureEnds,
-        size_t features,Ptr info,void(*emit)(Ptr,Glyph)) {
-    return shapeCore(false,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,info,emit);
+        size_t features,Ptr,Ptr info,void(*emit)(Ptr,Glyph)) {
+    return shapeCore(false,p,text,n,start,length,language,size,rtl,tags,values,featureStarts,featureEnds,features,nullptr,info,emit);
 }
 API Ptr d2_path(const Command* commands,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     NativeTiming timing(12);
@@ -1010,6 +1102,7 @@ struct Clip {
 struct GlyphBatch {
     ComPtr<IDWriteFontFace> face;
     float size=0;
+    float scale=1.f;
     D2D1_COLOR_F color{};
     D2D1_TEXT_ANTIALIAS_MODE mode{};
     std::vector<uint16_t> ids;
@@ -1019,7 +1112,7 @@ struct GlyphBatch {
     D2D1_RECT_F rowInk{};
     float inkTop=std::numeric_limits<float>::infinity(),inkBottom=-std::numeric_limits<float>::infinity();
     bool disjointRow=false;
-    void clear(){ids.clear();advances.clear();offsets.clear();ink.clear();face.Reset();disjointRow=false;inkTop=std::numeric_limits<float>::infinity();inkBottom=-std::numeric_limits<float>::infinity();}
+    void clear(){ids.clear();advances.clear();offsets.clear();ink.clear();face.Reset();scale=1.f;disjointRow=false;inkTop=std::numeric_limits<float>::infinity();inkBottom=-std::numeric_limits<float>::infinity();}
 };
 struct Frame {
     ComPtr<ID3D11Device> deviceOwner;
@@ -1256,16 +1349,20 @@ static ComPtr<ID2D1Bitmap1> runKernel(Surface& s,int kind,const float* data,size
     ComPtr<ID3D11Texture2D> target;check(e.d3d->CreateTexture2D(&out,nullptr,&target));ComPtr<ID3D11UnorderedAccessView> view;
     check(e.d3d->CreateUnorderedAccessView(target.Get(),nullptr,&view));
     if(!e.filterShader)check(e.d3d->CreateComputeShader(ferro_effect_shader,sizeof(ferro_effect_shader),nullptr,&e.filterShader));
-    D3D11_SAMPLER_DESC sampler{};sampler.Filter=D3D11_FILTER_MIN_MAG_MIP_LINEAR;sampler.MaxLOD=D3D11_FLOAT32_MAX;
-    sampler.AddressU=sampler.AddressV=sampler.AddressW=D3D11_TEXTURE_ADDRESS_BORDER;ComPtr<ID3D11SamplerState> border,clamp;
-    check(e.d3d->CreateSamplerState(&sampler,&border));sampler.AddressU=sampler.AddressV=sampler.AddressW=D3D11_TEXTURE_ADDRESS_CLAMP;check(e.d3d->CreateSamplerState(&sampler,&clamp));
+    if(!e.kernelBorderSampler||!e.kernelClampSampler) {
+        D3D11_SAMPLER_DESC sampler{};sampler.Filter=D3D11_FILTER_MIN_MAG_MIP_LINEAR;sampler.MaxLOD=D3D11_FLOAT32_MAX;
+        sampler.AddressU=sampler.AddressV=sampler.AddressW=D3D11_TEXTURE_ADDRESS_BORDER;
+        check(e.d3d->CreateSamplerState(&sampler,&e.kernelBorderSampler));
+        sampler.AddressU=sampler.AddressV=sampler.AddressW=D3D11_TEXTURE_ADDRESS_CLAMP;
+        check(e.d3d->CreateSamplerState(&sampler,&e.kernelClampSampler));
+    }
     // Preserve the immediate context's compute state for other native users.
     ID3D11ShaderResourceView* oldViews[3]{};ID3D11UnorderedAccessView* oldOutput=nullptr;ID3D11SamplerState* oldSamplers[2]{};
     ID3D11Buffer* oldConstants=nullptr;ID3D11ComputeShader* oldShader=nullptr;ID3D11ClassInstance* oldInstances[256]{};UINT instanceCount=256;
     e.immediate->CSGetShaderResources(0,3,oldViews);e.immediate->CSGetUnorderedAccessViews(0,1,&oldOutput);
     e.immediate->CSGetSamplers(0,2,oldSamplers);e.immediate->CSGetConstantBuffers(0,1,&oldConstants);e.immediate->CSGetShader(&oldShader,oldInstances,&instanceCount);
     ID3D11ShaderResourceView* views[]={source.Get(),second.Get(),uniforms.Get()};ID3D11UnorderedAccessView* outputs[]={view.Get()};
-    ID3D11SamplerState* samplers[]={border.Get(),clamp.Get()};ID3D11Buffer* constantBuffers[]={constants.Get()};
+    ID3D11SamplerState* samplers[]={e.kernelBorderSampler.Get(),e.kernelClampSampler.Get()};ID3D11Buffer* constantBuffers[]={constants.Get()};
     e.immediate->CSSetShader(e.filterShader.Get(),nullptr,0);e.immediate->CSSetShaderResources(0,3,views);e.immediate->CSSetUnorderedAccessViews(0,1,outputs,nullptr);
     e.immediate->CSSetSamplers(0,2,samplers);e.immediate->CSSetConstantBuffers(0,1,constantBuffers);e.immediate->Dispatch((width+7)/8,(height+7)/8,1);
     ID3D11ShaderResourceView* emptyViews[3]{};ID3D11UnorderedAccessView* emptyOutput=nullptr;
@@ -1510,7 +1607,7 @@ static std::shared_ptr<GlyphAtlasPage> rasterGlyph(Engine& e,Frame& frame,const 
     D2D1_COLOR_F paint,D2D1_RECT_F& source,D2D1_RECT_F& destination) {
     auto& atlas=e.glyphAtlas;
     if(!atlas.recording()||glyphs.color||glyphs.ids.empty()||glyphs.ids.size()>128||paint.a!=1.f||
-        matrix._11<=1.f||matrix._11>4.f||matrix._11!=matrix._22||matrix._12!=0||matrix._21!=0||
+        matrix._11<1.f||matrix._11>4.f||matrix._11!=matrix._22||matrix._12!=0||matrix._21!=0||
         !std::isfinite(matrix._31)||!std::isfinite(matrix._32)||fabs(matrix._31)>16384||fabs(matrix._32)>16384)return {};
     float x=(float)(int)matrix._31,y=(float)(int)matrix._32;
     auto normalized=matrix;normalized._31-=x;normalized._32-=y;
@@ -1606,13 +1703,8 @@ API void d2_draw_positioned_glyph_run(Ptr p,Ptr glyphs,double shift,int aliased,
 API void d2_glyphs(Ptr p,Ptr font,double size,const uint16_t* ids,const double* positions,size_t n,double r,double g,double b,double a) try {std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     NativeTiming timing(7);PositionedGlyphRun run(*static_cast<Font*>(font),size,ids,positions,n);drawGlyphs(surface(p).frame(),run,0,r,g,b,a);
 } CATCH_VOID
-static bool fillWithinClip(Path& path,const D2D1_MATRIX_3X2_F& matrix,const D2D1_RECT_F& clip) {
+static bool rectWithinClip(const D2D1_RECT_F& local,const D2D1_MATRIX_3X2_F& matrix,const D2D1_RECT_F& clip) {
     if(matrix._12!=0||matrix._21!=0||matrix._11<=0||matrix._22<=0)return false;
-    if(!path.hasLocalBounds) {
-        if(FAILED(path.geometry->GetBounds(nullptr,&path.localBounds)))return false;
-        path.hasLocalBounds=true;
-    }
-    const auto& local=path.localBounds;
     const double left=(double)local.left*matrix._11,top=(double)local.top*matrix._22;
     const double right=(double)local.right*matrix._11,bottom=(double)local.bottom*matrix._22;
     constexpr double limit=1<<20;
@@ -1621,6 +1713,14 @@ static bool fillWithinClip(Path& path,const D2D1_MATRIX_3X2_F& matrix,const D2D1
     // Keep a full device pixel for coverage and float transform rounding.
     return left+matrix._31>=clip.left+1.&&top+matrix._32>=clip.top+1.&&
         right+matrix._31<=clip.right-1.&&bottom+matrix._32<=clip.bottom-1.;
+}
+static bool fillWithinClip(Path& path,const D2D1_MATRIX_3X2_F& matrix,const D2D1_RECT_F& clip) {
+    if(matrix._12!=0||matrix._21!=0||matrix._11<=0||matrix._22<=0)return false;
+    if(!path.hasLocalBounds) {
+        if(FAILED(path.geometry->GetBounds(nullptr,&path.localBounds)))return false;
+        path.hasLocalBounds=true;
+    }
+    return rectWithinClip(path.localBounds,matrix,clip);
 }
 API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto& e=engine();auto& s=surface(p);auto& f=s.frame();auto dc=f.dc.Get();
@@ -1636,7 +1736,8 @@ API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std:
         if(group.ids.empty())return;
         NativeTiming timing(18);
         auto old=dc->GetTextAntialiasMode();
-        setActual(Matrix3x2F::Identity());dc->SetTextAntialiasMode(group.mode);
+        setActual(group.scale==1.f?Matrix3x2F::Identity():Matrix3x2F::Scale(group.scale,group.scale));
+        dc->SetTextAntialiasMode(group.mode);
         DWRITE_GLYPH_RUN run{group.face.Get(),group.size,(UINT32)group.ids.size(),group.ids.data(),group.advances.data(),group.offsets.data(),FALSE,0};
         dc->DrawGlyphRun(Point2F(0,0),&run,f.solid(group.color),DWRITE_MEASURING_MODE_NATURAL);
         dc->SetTextAntialiasMode(old);group.clear();
@@ -1697,11 +1798,14 @@ API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std:
                 bool inside=hasInk&&ink.left>=clipInterior.left&&ink.top>=clipInterior.top&&ink.right<=clipInterior.right&&ink.bottom<=clipInterior.bottom;
                 if(!inside){flush();applyPendingClips();}
             }
-            // Combine only monochrome, non-overlapping runs whose positions
-            // remain exact when integer translations are folded into offsets.
-            // Fractional DPI, affine transforms, overlapping ink and color text
-            // retain the original draw path. Applied clip changes flush first.
-            bool combine=primitive==D2D1_PRIMITIVE_BLEND_SOURCE_OVER&&!glyphs.color&&glyphs.positionedAdvances&&glyphs.ids.size()<=8192&&matrix._11==1&&matrix._22==1&&matrix._12==0&&matrix._21==0
+            // Combine monochrome, non-overlapping runs whose positions remain bit-exact when
+            // integer translations are folded into offsets under exact power-of-two uniform scales
+            // (covering 100%, 200%, 400% DPI). Fractional DPI, affine transforms, overlapping ink
+            // and color text retain the original draw path. Applied clip changes flush first.
+            const float uniformScale=matrix._11;
+            const bool exactScale=(uniformScale==1.f||uniformScale==2.f||uniformScale==4.f||uniformScale==0.5f)
+                &&matrix._22==uniformScale&&matrix._12==0&&matrix._21==0;
+            bool combine=primitive==D2D1_PRIMITIVE_BLEND_SOURCE_OVER&&!glyphs.color&&glyphs.positionedAdvances&&glyphs.ids.size()<=8192&&exactScale
                 &&fabs(matrix._31)<16384&&fabs(matrix._32)<16384&&matrix._31==(int)matrix._31&&matrix._32==(int)matrix._32;
             double pen=0;
             for(size_t j=0;j<glyphs.ids.size()&&combine;++j){
@@ -1717,7 +1821,7 @@ API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std:
                 dc->DrawBitmap(raster->bitmap.Get(),destination,1.f,D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR,source);
             } else if(combine){
                 if(nativeProfiling)++nativeTimingCounts[19];
-                if(group.face.Get()!=glyphs.face.Get()||group.size!=glyphs.size||memcmp(&paint,&group.color,sizeof(paint))||group.mode!=mode)flush();
+                if(group.face.Get()!=glyphs.face.Get()||group.size!=glyphs.size||group.scale!=uniformScale||memcmp(&paint,&group.color,sizeof(paint))||group.mode!=mode)flush();
                 bool outside=ink.top>=group.inkBottom||ink.bottom<=group.inkTop;
                 bool rowGap=group.disjointRow&&ink.top==group.rowInk.top&&ink.bottom==group.rowInk.bottom
                     &&(ink.left>=group.rowInk.right||ink.right<=group.rowInk.left);
@@ -1725,12 +1829,14 @@ API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std:
                 // still check the original rectangles, avoiding extra flushes.
                 if(!outside&&!rowGap)for(auto& previous:group.ink)if(ink.left<previous.right&&ink.right>previous.left&&ink.top<previous.bottom&&ink.bottom>previous.top){flush();break;}
                 if(group.ids.size()+glyphs.ids.size()>8192)flush();
-                group.face=glyphs.face;group.size=glyphs.size;group.color=paint;group.mode=mode;
+                group.face=glyphs.face;group.size=glyphs.size;group.scale=uniformScale;group.color=paint;group.mode=mode;
+                const float invTx=matrix._31/uniformScale;
+                const float invTy=matrix._32/uniformScale;
                 pen=0;
                 for(size_t j=0;j<glyphs.ids.size();++j){
                     group.ids.push_back(glyphs.ids[j]);group.advances.push_back(0);
-                    float x=(float)((float)glyphs.x+pen+glyphs.offsets[j].advanceOffset)+matrix._31;
-                    float y=(float)(glyphs.y+c.shift)-glyphs.offsets[j].ascenderOffset+matrix._32;
+                    float x=(float)((float)glyphs.x+pen+glyphs.offsets[j].advanceOffset)+invTx;
+                    float y=(float)(glyphs.y+c.shift)-glyphs.offsets[j].ascenderOffset+invTy;
                     group.offsets.push_back({x,-y});pen+=glyphs.advances[j];
                 }
                 if(group.ink.empty()||group.rowInk.top!=ink.top||group.rowInk.bottom!=ink.bottom) {
@@ -1761,6 +1867,42 @@ API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std:
             f.clips.push_back(clip);
             Surface::applyClip(f,clip);
         }
+        else if(c.kind==5) {
+            flush();
+            auto rect=RectF((float)c.shape[0],(float)c.shape[1],(float)c.shape[2],(float)c.shape[3]);
+            if(pendingClips()&&!rectWithinClip(rect,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            dc->FillRectangle(rect,f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])));
+            ++statistics[1];
+        }
+        else if(c.kind==6) {
+            flush();
+            auto rect=RectF((float)c.shape[0],(float)c.shape[1],(float)c.shape[2],(float)c.shape[3]);
+            if(pendingClips()&&!rectWithinClip(rect,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            auto rounded=RoundedRect(rect,(float)c.shape[4],(float)c.shape[5]);
+            dc->FillRoundedRectangle(rounded,f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])));
+            ++statistics[1];
+        }
+        else if(c.kind==7) {
+            flush();
+            float cx=(float)c.shape[0],cy=(float)c.shape[1],rx=(float)c.shape[2],ry=(float)c.shape[3];
+            auto bounds=RectF(cx-rx,cy-ry,cx+rx,cy+ry);
+            if(pendingClips()&&!rectWithinClip(bounds,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            dc->FillEllipse(Ellipse(Point2F(cx,cy),rx,ry),f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])));
+            ++statistics[1];
+        }
+        else if(c.kind==8) {
+            flush();
+            float x0=(float)c.shape[0],y0=(float)c.shape[1],x1=(float)c.shape[2],y1=(float)c.shape[3],w=(float)c.shape[4];
+            float pad=w*0.5f+1.f;
+            auto bounds=RectF(std::min(x0,x1)-pad,std::min(y0,y1)-pad,std::max(x0,x1)+pad,std::max(y0,y1)+pad);
+            if(pendingClips()&&!rectWithinClip(bounds,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            dc->DrawLine(Point2F(x0,y0),Point2F(x1,y1),f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])),w,nullptr);
+            ++statistics[1];
+        }
         else throw std::runtime_error("Invalid native drawing command");
     }
     // A snapshot, effect, non-batched draw or automatic capacity flush may
@@ -1782,22 +1924,150 @@ API int d2_read_pixels(Ptr p,uint8_t* out,size_t length) try { std::lock_guard<s
 API void d2_write_pixels(Ptr p,const uint8_t* data,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     ++statistics[5];
     auto& s=surface(p); if(n!=(size_t)s.width*s.height*4) throw std::runtime_error("Invalid bitmap upload size");
-    auto& f=s.frame(); ComPtr<ID2D1Bitmap1> image;
-    auto properties=BitmapProperties1(D2D1_BITMAP_OPTIONS_NONE,PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,D2D1_ALPHA_MODE_PREMULTIPLIED));
-    check(f.dc->CreateBitmap(SizeU(s.width,s.height),data,s.width*4,&properties,&image)); replaceImage(s,image.Get());
+    if(s.generation!=engine().generation) throw std::runtime_error("Stale Direct2D device generation");
+    s.cachedSnapshot.Reset();
+    auto& f=*s.frames.back();
+    bool active=f.drawing;
+    if(active) { suspendClips(f); f.end(); }
+    check(f.bitmap->CopyFromMemory(nullptr,data,s.width*4));
+    if(active) { f.begin(); for(auto& clip:f.clips) Surface::applyClip(f,clip); }
 } CATCH_VOID
-API Ptr d2_decode(const uint8_t* data,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
-    ++statistics[5];
+static Ptr decodeWicSurface(const uint8_t* data,size_t n,int dimension,int is_width,int mode) {
     if(n>UINT32_MAX) return nullptr;
     ComPtr<IWICStream> stream; check(engine().wic->CreateStream(&stream)); check(stream->InitializeFromMemory(const_cast<BYTE*>(data),(DWORD)n));
     ComPtr<IWICBitmapDecoder> decoder; check(engine().wic->CreateDecoderFromStream(stream.Get(),nullptr,WICDecodeMetadataCacheOnLoad,&decoder));
     ComPtr<IWICBitmapFrameDecode> frame; check(decoder->GetFrame(0,&frame)); UINT w=0,h=0; check(frame->GetSize(&w,&h));
-    if(!w||!h||w>16384||h>16384) return nullptr;
+    if(!w||!h) return nullptr;
+    ComPtr<IWICBitmapSource> source=frame;
+    UINT outW=w,outH=h;
+    if(dimension>0) {
+        if(is_width) {
+            outW=(UINT)dimension;
+            outH=(UINT)std::max(1.0,floor((double)h*(double)dimension/(double)w));
+        } else {
+            outW=(UINT)std::max(1.0,floor((double)w*(double)dimension/(double)h));
+            outH=(UINT)dimension;
+        }
+        if(outW!=w||outH!=h) {
+            ComPtr<IWICBitmapScaler> scaler;
+            check(engine().wic->CreateBitmapScaler(&scaler));
+            WICBitmapInterpolationMode wicMode=WICBitmapInterpolationModeFant;
+            if(mode==0||mode==1) wicMode=WICBitmapInterpolationModeNearestNeighbor;
+            else if(mode==2) wicMode=WICBitmapInterpolationModeLinear;
+            else if(mode>=3) wicMode=WICBitmapInterpolationModeHighQualityCubic;
+            check(scaler->Initialize(frame.Get(),outW,outH,wicMode));
+            source=scaler;
+        }
+    }
+    if(!outW||!outH||outW>16384||outH>16384) return nullptr;
     ComPtr<IWICFormatConverter> converter; check(engine().wic->CreateFormatConverter(&converter));
-    check(converter->Initialize(frame.Get(),GUID_WICPixelFormat32bppPBGRA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom));
-    auto result=std::make_unique<Surface>(w,h); ComPtr<ID2D1Bitmap1> image;
-    check(result->frame().dc->CreateBitmapFromWicBitmap(converter.Get(),nullptr,&image)); replaceImage(*result,image.Get()); return result.release();
+    check(converter->Initialize(source.Get(),GUID_WICPixelFormat32bppPBGRA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom));
+    std::vector<uint8_t> pixels((size_t)outW*outH*4);
+    check(converter->CopyPixels(nullptr,outW*4,(UINT)pixels.size(),pixels.data()));
+    auto result=std::make_unique<Surface>(outW,outH);
+    auto& f=*result->frames.back();
+    if(f.drawing) { suspendClips(f); f.end(); }
+    check(f.bitmap->CopyFromMemory(nullptr,pixels.data(),outW*4));
+    return result.release();
+}
+API Ptr d2_decode(const uint8_t* data,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    ++statistics[5];
+    return decodeWicSurface(data,n,0,1,2);
 } CATCH_PTR
+API Ptr d2_decode_scaled(const uint8_t* data,size_t n,int dimension,int is_width,int mode) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    ++statistics[5];
+    if(dimension<=0) return nullptr;
+    return decodeWicSurface(data,n,dimension,is_width,mode);
+} CATCH_PTR
+// Decoding on the image workers (#1908): WIC on the calling thread, without the native lock, so a
+// large image decodes while the UI thread and the renderer go on. Each thread that decodes has its
+// own imaging factory, created on its first image. A thread of the image workers has no apartment:
+// its first decode takes a usage of the MTA for the process (CoIncrementMTAUsage), which gives it the
+// implicit MTA. That usage is kept until the process ends: the workers live as long as it, and a
+// usage is not given back from the end of a thread.
+struct WicThreadFactory {
+    ComPtr<IWICImagingFactory> factory;
+    IWICImagingFactory* get() {
+        if(!factory) {
+            CO_MTA_USAGE_COOKIE cookie{}; check(CoIncrementMTAUsage(&cookie));
+            check(CoCreateInstance(CLSID_WICImagingFactory2,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory)));
+        }
+        return factory.Get();
+    }
+};
+static IWICImagingFactory* threadWic() { thread_local WicThreadFactory value; return value.get(); }
+// An image being decoded on a worker: the memory stream over the bytes of the caller (which stay
+// alive until d2_wic_close) and its first frame.
+struct WicDecode {
+    ComPtr<IWICImagingFactory> factory;
+    ComPtr<IWICStream> stream;
+    ComPtr<IWICBitmapDecoder> decoder;
+    ComPtr<IWICBitmapFrameDecode> frame;
+};
+// Opens the image in `data` and gives its size in pixels, or nullptr when WIC cannot read it.
+API void* d2_wic_open(const uint8_t* data,size_t n,uint32_t* width,uint32_t* height) try {
+    if(n>UINT32_MAX) return nullptr;
+    auto result=std::make_unique<WicDecode>(); result->factory=threadWic();
+    check(result->factory->CreateStream(&result->stream)); check(result->stream->InitializeFromMemory(const_cast<BYTE*>(data),(DWORD)n));
+    check(result->factory->CreateDecoderFromStream(result->stream.Get(),nullptr,WICDecodeMetadataCacheOnDemand,&result->decoder));
+    check(result->decoder->GetFrame(0,&result->frame)); UINT w=0,h=0; check(result->frame->GetSize(&w,&h));
+    if(!w||!h) return nullptr;
+    *width=w; *height=h; return result.release();
+} catch(const std::exception& e) { ++statistics[8]; fprintf(stderr,"Direct2D: %s\n",e.what()); return nullptr; }
+// Decodes the opened image to `width` x `height` premultiplied BGRA rows of `width * 4` bytes in
+// `pixels`, scaled with the WIC interpolation mode `mode` when the size differs from the image's
+// own. An image without transparency is scaled before it is converted, so a codec that scales
+// while it decodes (JPEG) does; one with transparency is premultiplied first, so the scaling does
+// not bleed the color of transparent pixels. 0 on failure.
+API int d2_wic_copy(void* opened,uint32_t width,uint32_t height,int mode,uint8_t* pixels,size_t length) try {
+    if(!opened||!width||!height||length!=(size_t)width*height*4||length>UINT32_MAX) return 0;
+    auto& image=*static_cast<WicDecode*>(opened); auto* factory=image.factory.Get();
+    UINT w=0,h=0; check(image.frame->GetSize(&w,&h));
+    bool scale=w!=width||h!=height;
+    BOOL transparent=TRUE; WICPixelFormatGUID format{}; check(image.frame->GetPixelFormat(&format));
+    ComPtr<IWICComponentInfo> info; ComPtr<IWICPixelFormatInfo2> formatInfo;
+    if(SUCCEEDED(factory->CreateComponentInfo(format,&info))&&SUCCEEDED(info.As(&formatInfo))) formatInfo->SupportsTransparency(&transparent);
+    auto interpolation=static_cast<WICBitmapInterpolationMode>(std::clamp(mode,0,4));
+    ComPtr<IWICBitmapSource> source=image.frame;
+    auto scaled=[&](IWICBitmapSource* input){ ComPtr<IWICBitmapScaler> scaler; check(factory->CreateBitmapScaler(&scaler));
+        check(scaler->Initialize(input,width,height,interpolation)); return ComPtr<IWICBitmapSource>(scaler); };
+    if(scale&&!transparent) source=scaled(source.Get());
+    ComPtr<IWICFormatConverter> converter; check(factory->CreateFormatConverter(&converter));
+    check(converter->Initialize(source.Get(),GUID_WICPixelFormat32bppPBGRA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom));
+    source=converter;
+    if(scale&&transparent) source=scaled(source.Get());
+    check(source->CopyPixels(nullptr,width*4,(UINT)length,pixels)); return 1;
+} catch(const std::exception& e) { ++statistics[8]; fprintf(stderr,"Direct2D: %s\n",e.what()); return 0; }
+API void d2_wic_close(void* opened) { delete static_cast<WicDecode*>(opened); }
+API void d2_trim_memory(int level) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    if(nativeShuttingDown) return;
+    auto& e=engine();
+    if(level>=1) {
+        e.framePool.clear();
+        e.pooledBytes=0;
+        e.boxShadows.clear();
+        for(auto& entry:e.solidStrokeStyles)entry={};
+        if(!e.shortShapes.busy) {
+            e.shortShapes.clusters.clear();e.shortShapes.clusters.shrink_to_fit();
+            e.shortShapes.ids.clear();e.shortShapes.ids.shrink_to_fit();
+            e.shortShapes.tp.clear();e.shortShapes.tp.shrink_to_fit();
+            e.shortShapes.gp.clear();e.shortShapes.gp.shrink_to_fit();
+            e.shortShapes.source.clear();e.shortShapes.source.shrink_to_fit();
+            e.shortShapes.advances.clear();e.shortShapes.advances.shrink_to_fit();
+            e.shortShapes.offsets.clear();e.shortShapes.offsets.shrink_to_fit();
+            e.shortShapes.result.clear();e.shortShapes.result.shrink_to_fit();
+        }
+    }
+    if(level>=2) {
+        e.glyphAtlas.reset();
+    }
+    if(e.d3d) {
+        ComPtr<IDXGIDevice3> dxgi3;
+        if(SUCCEEDED(e.d3d.As(&dxgi3))&&dxgi3) {
+            dxgi3->Trim();
+        }
+    }
+} CATCH_VOID
 API size_t d2_image_width(Ptr p) { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex); return p?static_cast<Surface*>(p)->width:0; }
 API size_t d2_image_height(Ptr p) { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex); return p?static_cast<Surface*>(p)->height:0; }
 API Ptr d2_encode(Ptr p,int jpeg,double quality) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
@@ -1895,6 +2165,8 @@ API int d2_present(Ptr window,Ptr source) try { std::lock_guard<std::recursive_m
         desc.AlphaMode=DXGI_ALPHA_MODE_PREMULTIPLIED;desc.Scaling=DXGI_SCALING_STRETCH;
         check(e.dxgiFactory->CreateSwapChainForComposition(e.d3d.Get(),&desc,nullptr,&w.chain));
         ComPtr<IDXGIDevice> dxgi;check(e.d3d.As(&dxgi));
+        // Keep the default DXGI maximum frame latency: capping it to 1 serializes CPU/GPU
+        // submission across Present(0, 0) on the flip-sequential composition swap chain.
         check(DCompositionCreateDevice(dxgi.Get(),IID_PPV_ARGS(&w.compositor)));
         check(w.compositor->CreateTargetForHwnd(w.hwnd,TRUE,&w.target));
         check(w.compositor->CreateVisual(&w.visual));check(w.visual->SetContent(w.chain.Get()));
@@ -2164,8 +2436,15 @@ static int convertFrame(Ptr destination,Ptr source,int rec709,int flipped,int op
     auto properties=BitmapProperties1(D2D1_BITMAP_OPTIONS_NONE,PixelFormat(desc.Format,opaque?D2D1_ALPHA_MODE_IGNORE:D2D1_ALPHA_MODE_PREMULTIPLIED));
     check(f.dc->CreateBitmapFromDxgiSurface(dxgi.Get(),&properties,&image));ComPtr<ID2D1Image> output=image;
     if(rec709) {
-        std::vector<float> curve(1024);
-        for(size_t i=0;i<curve.size();++i) {double x=(double)i/(curve.size()-1);double linear=x<0.081?x/4.5:std::pow((x+0.099)/1.099,1/0.45);curve[i]=(float)(linear<=0.0031308?12.92*linear:1.055*std::pow(linear,1/2.4)-0.055);}
+        static const std::array<float,1024> curve=[]{
+            std::array<float,1024> lut{};
+            for(size_t i=0;i<lut.size();++i) {
+                double x=(double)i/(lut.size()-1);
+                double linear=x<0.081?x/4.5:std::pow((x+0.099)/1.099,1/0.45);
+                lut[i]=(float)(linear<=0.0031308?12.92*linear:1.055*std::pow(linear,1/2.4)-0.055);
+            }
+            return lut;
+        }();
         auto transfer=effect(f,CLSID_D2D1TableTransfer,output.Get());
         for(auto property:{D2D1_TABLETRANSFER_PROP_RED_TABLE,D2D1_TABLETRANSFER_PROP_GREEN_TABLE,D2D1_TABLETRANSFER_PROP_BLUE_TABLE})
             check(transfer->SetValue(property,D2D1_PROPERTY_TYPE_BLOB,(const BYTE*)curve.data(),(UINT32)(curve.size()*4)));
@@ -2349,8 +2628,11 @@ API void d2_gpu_shader_apply(Ptr destination,Ptr raw,const uint8_t* uniforms,siz
     check(e.d3d->CreateRenderTargetView(target.Get(),nullptr,&view));ID3D11RenderTargetView* targets[]={view.Get()};
     float transparent[4]{};e.immediate->ClearRenderTargetView(view.Get(),transparent);e.immediate->OMSetRenderTargets(1,targets,nullptr);
     D3D11_VIEWPORT viewport{0,0,(float)width,(float)height,0,1};e.immediate->RSSetViewports(1,&viewport);
-    D3D11_RASTERIZER_DESC raster{};raster.FillMode=D3D11_FILL_SOLID;raster.CullMode=D3D11_CULL_NONE;raster.DepthClipEnable=TRUE;
-    ComPtr<ID3D11RasterizerState> rasterizer;check(e.d3d->CreateRasterizerState(&raster,&rasterizer));e.immediate->RSSetState(rasterizer.Get());
+    if(!e.customShaderRasterizer) {
+        D3D11_RASTERIZER_DESC raster{};raster.FillMode=D3D11_FILL_SOLID;raster.CullMode=D3D11_CULL_NONE;raster.DepthClipEnable=TRUE;
+        check(e.d3d->CreateRasterizerState(&raster,&e.customShaderRasterizer));
+    }
+    e.immediate->RSSetState(e.customShaderRasterizer.Get());
     e.immediate->IASetInputLayout(nullptr);e.immediate->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     e.immediate->VSSetShader(shader->vertex.Get(),nullptr,0);e.immediate->PSSetShader(shader->fragment.Get(),nullptr,0);e.immediate->Draw(3,0);
     e.immediate->OMSetRenderTargets(0,nullptr,nullptr);std::vector<ID3D11ShaderResourceView*> none(views.size());e.immediate->PSSetShaderResources(0,(UINT)none.size(),none.data());

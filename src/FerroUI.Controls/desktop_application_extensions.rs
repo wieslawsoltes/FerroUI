@@ -24,7 +24,7 @@ impl Application {
     pub fn run(&self, closable: &dyn ICloseable) {
         let cts = CancellationToken::new();
         let source = cts.clone();
-        closable.closed(Rc::new(move || source.cancel()));
+        closable.closed(Rc::new(move || source.cancel())).detach();
 
         self.run_with_token(&cts);
     }

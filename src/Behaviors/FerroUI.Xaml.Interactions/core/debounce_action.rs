@@ -112,7 +112,7 @@ impl StyledElementActionImpl for DebounceAction {
                     if let Some(action) = action.upgrade() {
                         action.timer_tick();
                     }
-                });
+                }).detach();
                 (new_timer, tick)
             });
             timer.clone()

@@ -21,12 +21,15 @@
 pub mod automation;
 pub mod interop;
 pub mod log;
+#[cfg(all(target_os = "android", feature = "live-inspector"))]
+pub mod live_inspector;
 pub mod platform;
 
 mod android_platform;
 mod android_runtime_platform;
 mod application_lifetime;
 mod cursor_factory;
+mod android_access_role_helper;
 mod explore_by_touch_helper;
 mod ferro_access_helper;
 mod i_activity_result_handler;
@@ -34,6 +37,7 @@ mod i_android_navigation_service;
 mod i_ferro_activity;
 mod i_init_editor_info;
 mod platform_icon_loader;
+mod spell_checker;
 mod stubs;
 
 #[cfg(target_os = "android")]
@@ -58,13 +62,21 @@ mod ferro_view;
 mod ferro_view_input;
 
 pub use android_platform::{AndroidPlatformOptions, AndroidRenderingMode};
+#[cfg(feature = "dawn")]
+pub use platform::dawn::{
+    prepare_android_dawn_options, resolve_android_dawn_backends, AndroidDawnLifecycleState,
+    AndroidDawnPlatformGraphics, AndroidDawnSupport, AndroidDawnSurface, AndroidDawnSurfaceFactory,
+    AndroidDawnSurfaceHooks, AndroidNativeWindowGuard,
+};
 pub use application_lifetime::ApplicationLifetime;
 pub use cursor_factory::CursorFactory;
 pub use i_activity_result_handler::{
     ActivityResultHandler, IActivityResultHandler, Intent, RequestPermissionsResultHandler, PERMISSION_DENIED,
     PERMISSION_GRANTED, RESULT_CANCELED, RESULT_FIRST_USER, RESULT_OK,
 };
-pub use i_android_navigation_service::{AndroidBackRequestedEventArgs, IActivityNavigationService};
+pub use i_android_navigation_service::{
+    AndroidBackEvent, AndroidBackGesturePhase, AndroidBackRequestedEventArgs, IActivityNavigationService,
+};
 pub use i_ferro_activity::IFerroActivity;
 pub use platform_icon_loader::PlatformIconLoader;
 pub use stubs::{PlatformIconLoaderStub, WindowingPlatformStub};
@@ -89,6 +101,8 @@ pub use ferro_main_activity::FerroMainActivity;
 pub use ferro_view::FerroView;
 #[cfg(target_os = "android")]
 pub use interop::natives::on_load;
+#[cfg(target_os = "android")]
+pub use spell_checker::AndroidSpellChecker;
 
 /// Makes a shared library the native side of an Android application.
 ///

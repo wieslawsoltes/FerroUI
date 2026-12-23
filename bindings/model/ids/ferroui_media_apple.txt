@@ -1,0 +1,4 @@
+# The stable IDs of the generated items of `ferroui_media_apple` (append-only; written by ferroui-capi-gen).
+1	function ferroui_media_apple::frame_surface
+2	struct ferroui_media_apple::PixelBuffer
+3	method ferroui_media_apple::PixelBuffer::surface

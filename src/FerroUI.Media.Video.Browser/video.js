@@ -134,6 +134,8 @@ export function openUrl(text) {
     return new BrowserVideo(url.href,undefined);
 }
 export function openResource(encoded,contentType) {
-    const url=URL.createObjectURL(new Blob([encoded],{type:contentType}));
+    const bytes=ArrayBuffer.isView(encoded)&&typeof SharedArrayBuffer==="function"&&encoded.buffer instanceof SharedArrayBuffer
+        ?new Uint8Array(encoded.buffer,encoded.byteOffset,encoded.byteLength).slice():encoded;
+    const url=URL.createObjectURL(new Blob([bytes],{type:contentType}));
     try {return new BrowserVideo(url,url);} catch(error) {URL.revokeObjectURL(url);throw error;}
 }

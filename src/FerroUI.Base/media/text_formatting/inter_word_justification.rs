@@ -112,7 +112,8 @@ impl JustificationProperties for InterWordJustification {
             return;
         };
 
-        let paragraph_width = self.width;
+        // An indented line is aligned within the paragraph width minus its indent, so that is what it fills.
+        let paragraph_width = self.width - line_impl.line_indent();
 
         if paragraph_width.is_infinite() {
             return;
@@ -227,13 +228,22 @@ impl JustificationProperties for InterWordJustification {
 
                 let glyph_run = shaped_text.glyph_run();
 
+                if writable_buffer.length() == 0 {
+                    continue;
+                }
+
                 let offset = 0.max(current_position - glyph_run.metrics().first_cluster);
                 let glyph_index = glyph_run.find_glyph_index(character_index - offset);
                 let glyph_info = writable_buffer.get(glyph_index);
 
                 writable_buffer.set(
                     glyph_index,
-                    GlyphInfo::new(glyph_info.glyph_index, glyph_info.glyph_cluster, glyph_info.glyph_advance + spacing),
+                    GlyphInfo::with_offset(
+                        glyph_info.glyph_index,
+                        glyph_info.glyph_cluster,
+                        glyph_info.glyph_advance + spacing,
+                        glyph_info.glyph_offset,
+                    ),
                 );
             }
 
@@ -241,8 +251,6 @@ impl JustificationProperties for InterWordJustification {
                 let justified_run: Rc<dyn TextRun> = Rc::new(shaped_text.with_shaped_buffer(writable_buffer));
 
                 line_impl.replace_text_run(run_index, justified_run);
-
-                shaped_text.dispose();
             }
         }
     }

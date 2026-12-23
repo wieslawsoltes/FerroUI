@@ -478,10 +478,11 @@ conversion, or that the panic comes from a third-party crate.
 - **A rendering mode the backend cannot render with** (`ferroui-skia`
   `platform_render_interface.rs:115`, `create_gpu`): forcing the OpenGL mode of the macOS native
   backend (`FERROUI_SMOKE_RENDERING=opengl` of the catalog) with a Skia build without Ganesh GL
-  (the default macOS build, Graphite on Metal) panics on the render thread with "Graphics context
-  of type is not supported", which aborts with `panic = "abort"`. The default modes are not
-  affected. A fallible `create_backend_context`, falling back to software, or a platform that
-  offers only the modes the backend renders, is its own step.
+  (the default macOS build, Graphite on Metal) panicked on the render thread with "Graphics
+  context of type is not supported". The default modes were not affected. Converted in 0.6: the
+  macOS and iOS platforms ask `IPlatformRenderInterface::supports_open_gl` and go on to the next
+  mode. A list with no other mode ends at start-up with an error that names the cause; it does
+  not fall back to software rendering, which the application did not ask for.
 - **Run-time loading of application XAML outside a scope** (5.1): converted in 0.6, the load
   has its own scope and returns the error (11.2).
 
@@ -826,7 +827,7 @@ returns as `Err(Canceled)`); no public signature changes. Test harness only.
 | `remote_viewing/vnc/server/vnc_server_session.rs:656` | `VncServerSession::framebuffer_send_changes` | catches a panic of the framebuffer source (`capture`, on the UI thread for the headless source) and logs it | B | no change: a panicking source aborts instead of being logged |
 | `remote_viewing/vnc/server/vnc_server_session.rs:1091` | `VncServerSession::thread_main` | catches a panic of the session thread (protocol, event handlers of the host); logs and closes | B | no change: protocol and I/O errors are `VncError` values; a panic aborts instead of closing the session |
 
-### ferrodock-ferro (`src/Dock/FerroDock.Ferro`)
+### ferrodock-ferro (`src/Dock/FerroDock`)
 
 | File:line | Function | Catches or raises | Class | With abort |
 |---|---|---|---|---|
@@ -841,7 +842,7 @@ Tests (T): 15 sites in test files: `controls/container_control_tests.rs` 3,
 `controls/delayed_uniform_tab_panel_tests.rs`, `controls/managed_dockable_base_tests.rs`,
 `model_items_tests.rs`, `diagnostics/dock_diagnostic_events_tests.rs`.
 
-### ferrodock-ferro-diagnostics (`src/Dock/FerroDock.Ferro.Diagnostics`)
+### ferrodock-ferro-diagnostics (`src/Dock/FerroDock/diagnostics`)
 
 Tests (T): 1 site in `selection_overlay_tests.rs`.
 
@@ -859,7 +860,7 @@ Tests (T): 1 site in `selection_overlay_tests.rs`.
 Tests (T): 14 sites in test files: `collections/list_tests.rs` 9, `factory_base_tests.rs` 2,
 `collections/read_only_tests.rs` 2, `core/model_contract_tests.rs` 1.
 
-### ferrodock-model-ferro (`src/Dock/FerroDock.Model.Ferro`)
+### ferrodock-model-ferro (`src/Dock/FerroDock/model`)
 
 Tests (T): 1 site in `factory_operations_tests.rs`.
 
@@ -876,7 +877,7 @@ each in `nullable_state_tests.rs`, `document_dock_tests.rs`, `nullable_mutation_
 `nullable_move_tests.rs`, `nullable_hidden_tests.rs`, `factory_init_tests.rs`,
 `factory_split_tests.rs`, `factory_float_tests.rs`.
 
-### ferrodock-model-reactiveui-services (`src/Dock/FerroDock.Model.ReactiveUI.Services`)
+### ferrodock-model-reactiveui, module `services` (`src/Dock/FerroDock.Model.ReactiveUI/services`)
 
 These catches reproduce the C# rule that an exception of an `async` method, synchronous or not,
 faults the returned task: a panic of the application code becomes an `ObservableError`
@@ -897,18 +898,18 @@ test files `navigation/navigation_tests.rs` 3, `overlays/hosting/hosting_tests.r
 `overlays/controls/busy_root_dock_tests.rs`, `overlays/services/overlay_stack_tests.rs`,
 `lifecycle/dock_activation_bridge_tests.rs`, `threading/main_thread_dispatcher_tests.rs`.
 
-### ferrodock-serializer-system-text-json (`src/Dock/FerroDock.Serializer.SystemTextJson`)
+### ferrodock-serializer-system-text-json (`src/Dock/FerroDock.Serializer.Json`)
 
 | File:line | Function | Catches or raises | Class | With abort |
 |---|---|---|---|---|
 | `dock_serializer.rs:113` | `using_stream` | catches a panic of the serialization around the stream of the application | B | no change: the `using` of the reference; errors are `SerializationResult` values, and the stream is not closed on abort |
 | `dock_serializer.rs:117` | same | raises it again after closing the stream | R | no change (belongs to :113) |
 
-### ferrodock-settings (`src/Dock/FerroDock.Settings`)
+### ferrodock-settings (`src/Dock/FerroDock/settings`)
 
 Tests (T): 3 sites in `settings_tests.rs`.
 
-### ferrodock-controls-proportional-stack-panel (`src/Dock/FerroDock.Controls.ProportionalStackPanel`)
+### ferrodock-controls-proportional-stack-panel (`src/Dock/FerroDock/controls/proportional_stack_panel`)
 
 Tests (T): 2 sites in `tests.rs`.
 

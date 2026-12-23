@@ -496,6 +496,8 @@ pub(super) fn register_value_types() {
     });
     ValueTypes::register_cast::<Rc<Bitmap>, Rc<dyn crate::media::IImage>>(|bitmap| bitmap.clone());
     ValueTypes::register_cast::<Rc<Bitmap>, Rc<dyn crate::media::IImageBrushSource>>(|bitmap| bitmap.clone());
+    ValueTypes::register_cast::<Rc<crate::media::imaging::AsyncBitmapImage>, Rc<dyn crate::media::IImage>>(|image| image.clone());
+    ValueTypes::register_cast::<Rc<crate::media::imaging::AsyncBitmapImage>, Rc<dyn crate::media::IImageBrushSource>>(|image| image.clone());
     ValueTypes::register_nullable::<CompiledBindingPath>();
     // An immutable brush is a brush.
     ValueTypes::register_cast::<Rc<ImmutableSolidColorBrush>, Rc<dyn IBrush>>(|brush| brush.clone());
@@ -505,7 +507,7 @@ pub(super) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::data::DataValidationError>();
     ValueTypes::register_used::<Bitmap>();

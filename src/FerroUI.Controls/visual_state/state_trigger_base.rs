@@ -213,6 +213,11 @@ impl AdaptiveTrigger {
         self.set_value(Self::min_window_height_property(), value);
     }
 
+    /// Whether this trigger qualifies at the given native or virtual window size.
+    pub fn qualifies_at(&self, viewport: Size) -> bool {
+        self.adaptive_qualification(Some(viewport)).is_some()
+    }
+
     /// WinUI's `MultiQualifier` of a `MinWidthQualifier` and a `MinHeightQualifier`
     /// (`QualifierFactory.cpp`): a negative value is no condition; no condition at all never
     /// qualifies.

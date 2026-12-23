@@ -318,7 +318,7 @@ fn unrealized_children_expose_a_chevron_and_support_lazy_population() {
                 }
             }
         }
-    });
+    }).detach();
     let invoked = Rc::new(Cell::new(0));
     let seen = invoked.clone();
     let _invocation = item.invoked(move || seen.set(seen.get() + 1));

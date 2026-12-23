@@ -35,6 +35,7 @@ mod browser_web_gl_render_target;
 mod render_statistics;
 mod render_target_browser_surface;
 mod render_worker;
+mod skia_web_gpu_render_target;
 mod web_gl_frame_completion;
 mod web_render_target;
 
@@ -48,8 +49,13 @@ pub use browser_web_gl_render_target::{BrowserWebGlRenderTarget, WebGlContext};
 pub use render_statistics::RenderStatistics;
 pub use render_target_browser_surface::RenderTargetBrowserSurface;
 pub use render_worker::RenderWorker;
+pub use skia_web_gpu_render_target::{
+    SkiaWebGpuContext, SkiaWebGpuDevice, SkiaWebGpuHandles, SkiaWebGpuRenderTarget,
+    SkiaWebGpuRuntimeBridge,
+};
 pub use web_gl_frame_completion::schedule_webgl_completion;
 pub use web_render_target::{
     get_render_target, initialize_worker, remove_render_target, BrowserRenderTarget,
     PENDING_RENDER_THREAD,
 };
+pub(crate) use web_render_target::set_fail_if_major_performance_caveat;

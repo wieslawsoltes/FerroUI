@@ -8,7 +8,7 @@ use objc2::rc::Retained;
 use objc2_quartz_core::CAMetalLayer;
 use std::any::{Any, TypeId};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 /// The Metal layer of a view, for the thread that renders.
@@ -39,6 +39,14 @@ pub(crate) struct SurfaceShared {
     frames_presented: AtomicU64,
     /// The number of frames that were begun.
     frames_begun: AtomicU64,
+    /// Lock-free flag mirrored from `capture` so steady frames skip mutex locking.
+    capture_pending: AtomicBool,
+    /// Whether an off-thread (render thread) frame has been submitted since the last main-thread
+    /// synchronous drain.
+    has_off_thread_render: AtomicBool,
+    /// Monotonic generation incremented each time `presentsWithTransaction` is enabled on the main
+    /// thread so deferred `dispatch_async(main_queue)` teardown never clears a newer transaction.
+    transaction_generation: AtomicU64,
     /// Who waits for the pixels of the next frame.
     capture: Mutex<Option<Box<dyn FnOnce(FrameCapture) + Send>>>,
 }
@@ -49,6 +57,9 @@ impl SurfaceShared {
             pending_layout: Mutex::new((PixelSize::new(1, 1), 1.0)),
             frames_presented: AtomicU64::new(0),
             frames_begun: AtomicU64::new(0),
+            capture_pending: AtomicBool::new(false),
+            has_off_thread_render: AtomicBool::new(false),
+            transaction_generation: AtomicU64::new(0),
             capture: Mutex::new(None),
         })
     }
@@ -62,31 +73,53 @@ impl SurfaceShared {
     }
 
     pub(crate) fn frames_presented(&self) -> u64 {
-        self.frames_presented.load(Ordering::SeqCst)
+        self.frames_presented.load(Ordering::Acquire)
     }
 
     pub(crate) fn frames_begun(&self) -> u64 {
-        self.frames_begun.load(Ordering::SeqCst)
+        self.frames_begun.load(Ordering::Acquire)
     }
 
     pub(crate) fn frame_begun(&self) {
-        self.frames_begun.fetch_add(1, Ordering::SeqCst);
+        self.frames_begun.fetch_add(1, Ordering::Relaxed);
     }
 
     pub(crate) fn frame_presented(&self) {
-        self.frames_presented.fetch_add(1, Ordering::SeqCst);
+        self.frames_presented.fetch_add(1, Ordering::Release);
+    }
+
+    pub(crate) fn mark_off_thread_render(&self) {
+        self.has_off_thread_render.store(true, Ordering::Release);
+    }
+
+    pub(crate) fn take_off_thread_render(&self) -> bool {
+        self.has_off_thread_render.swap(false, Ordering::AcqRel)
+    }
+
+    pub(crate) fn bump_transaction_generation(&self) -> u64 {
+        self.transaction_generation.fetch_add(1, Ordering::AcqRel).wrapping_add(1)
+    }
+
+    pub(crate) fn transaction_generation(&self) -> u64 {
+        self.transaction_generation.load(Ordering::Acquire)
     }
 
     pub(crate) fn request_capture(&self, callback: Box<dyn FnOnce(FrameCapture) + Send>) {
         *self.capture.lock().unwrap_or_else(PoisonError::into_inner) = Some(callback);
+        self.capture_pending.store(true, Ordering::Release);
     }
 
     pub(crate) fn capture_requested(&self) -> bool {
-        self.capture.lock().unwrap_or_else(PoisonError::into_inner).is_some()
+        self.capture_pending.load(Ordering::Acquire)
     }
 
     pub(crate) fn take_capture(&self) -> Option<Box<dyn FnOnce(FrameCapture) + Send>> {
-        self.capture.lock().unwrap_or_else(PoisonError::into_inner).take()
+        if !self.capture_pending.load(Ordering::Acquire) {
+            return None;
+        }
+        let cb = self.capture.lock().unwrap_or_else(PoisonError::into_inner).take();
+        self.capture_pending.store(false, Ordering::Release);
+        cb
     }
 }
 

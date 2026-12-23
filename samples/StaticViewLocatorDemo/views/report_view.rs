@@ -1,7 +1,6 @@
 //! Port of `Views/ReportView` (markup): a report of the reports page.
 
 use crate::class_prelude::*;
-use crate::located_view;
 
 use crate::view_models::{ReportViewModel, ViewModelBase};
 use ferroui_base::media::FontWeight;

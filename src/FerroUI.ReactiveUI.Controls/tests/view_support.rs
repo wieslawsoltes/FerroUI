@@ -8,7 +8,7 @@
 #![allow(dead_code)]
 
 use crate::{register_binding_integration, AutoDataTemplateBindingHook, FerroActivationForViewFetcher};
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{BoxedValue, Ref};
@@ -149,20 +149,20 @@ impl IApplicationLifetime for ControlledLifetime {
 }
 
 impl IControlledApplicationLifetime for ControlledLifetime {
-    fn startup(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Rc<dyn IDisposable> {
+    fn startup(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Subscription {
         let token = self.startup.add(handler);
         let handlers = self.startup.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             let _ = handlers.remove(token);
-        })
+        }))
     }
 
-    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Rc<dyn IDisposable> {
+    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Subscription {
         let token = self.exit.add(handler);
         let handlers = self.exit.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             let _ = handlers.remove(token);
-        })
+        }))
     }
 
     fn shutdown(&self, exit_code: i32) {

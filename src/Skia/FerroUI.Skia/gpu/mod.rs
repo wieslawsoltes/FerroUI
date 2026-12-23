@@ -1,28 +1,47 @@
 //! The GPU abstraction of the backend.
 //!
-//! [`ISkiaGpu`] turns a platform graphics context into Skia render targets
-//! and surfaces. Its Skia GPU context is exposed through [`ISkiaGrContext`],
-//! which hides whether Skia runs on Graphite or Ganesh.
+//! [`ISkiaGpu`] turns a platform graphics context into Skia render targets and surfaces. Its Skia
+//! GPU context is exposed through [`ISkiaGrContext`], which hides whether Skia runs on Graphite or
+//! Ganesh.
 
-#[cfg(any(ferro_skia_ganesh_gl, ferro_skia_vulkan))]
-pub mod ganesh;
-#[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))]
-pub mod graphite;
-#[cfg(target_vendor = "apple")]
-pub mod metal;
+#[cfg(feature = "dawn-interop")]
+pub mod dawn;
+#[cfg(ferro_skia_has_ganesh)]
+pub mod ganesh {
+    pub use ferroui_skia_ganesh::GaneshGrContext;
+}
+#[cfg(ferro_skia_has_graphite)]
+pub use ferroui_skia_graphite::graphite;
+#[cfg(any(ferro_skia_has_graphite_metal, ferro_skia_has_ganesh_metal))]
+pub mod metal {
+    #[cfg(ferro_skia_has_graphite_metal)]
+    pub use ferroui_skia_graphite::metal::*;
+    #[cfg(all(ferro_skia_has_graphite_metal, ferro_skia_has_ganesh_metal))]
+    pub use ferroui_skia_ganesh::metal::{
+        GaneshMetalExternalObjectsFeature, GaneshMetalRenderSession, GaneshMetalRenderTarget,
+        GaneshMetalSkiaGpu,
+    };
+    #[cfg(all(ferro_skia_has_ganesh_metal, not(ferro_skia_has_graphite_metal)))]
+    pub use ferroui_skia_ganesh::metal::{
+        AutoReleasePool, GaneshMetalExternalObjectsFeature,
+        GaneshMetalExternalObjectsFeature as SkiaMetalExternalObjectsFeature,
+        GaneshMetalRenderSession, GaneshMetalRenderSession as SkiaMetalRenderSession,
+        GaneshMetalRenderTarget, GaneshMetalRenderTarget as SkiaMetalRenderTarget,
+        GaneshMetalSkiaGpu, GaneshMetalSkiaGpu as SkiaMetalGpu, ImportedImage, ImportedSemaphore,
+    };
+}
+#[cfg(feature = "opengl")]
 pub mod open_gl;
-#[cfg(ferro_skia_vulkan)]
-pub mod vulkan;
+#[cfg(any(ferro_skia_has_ganesh_vulkan, ferro_skia_has_graphite_vulkan))]
+pub mod vulkan {
+    #[cfg(ferro_skia_has_ganesh_vulkan)]
+    pub use ferroui_skia_ganesh::vulkan::*;
+    #[cfg(ferro_skia_has_graphite_vulkan)]
+    pub use ferroui_skia_graphite::vulkan::*;
+}
 
-mod i_skia_gpu;
-mod i_skia_gpu_render_session;
-mod i_skia_gpu_render_target;
-mod i_skia_gr_context;
-mod skia_gpu_render_target;
-
-pub use i_skia_gpu::{ISkiaGpu, ISkiaSurface, ScopedGrContext};
-pub use i_skia_gpu_render_session::{ISkiaGpuRenderSession, SkiaSurfaceOrigin};
-pub use i_skia_gpu_render_target::ISkiaGpuRenderTarget;
-pub(crate) use i_skia_gr_context::next_frame_context_id;
-pub use i_skia_gr_context::{drawable_image, needs_mipmaps, ISkiaGrContext, SkiaGpuBackend, SkiaPrewarm};
-pub use skia_gpu_render_target::SkiaGpuRenderTarget;
+pub use ferroui_skia_core::gpu::{
+    drawable_image, needs_mipmaps, ISkiaGpu, ISkiaGpuRenderSession, ISkiaGpuRenderTarget,
+    ISkiaGrContext, ISkiaSurface, ScopedGrContext, SkiaGpuBackend, SkiaGpuRenderTarget,
+    SkiaPrewarm, SkiaSurfaceOrigin,
+};

@@ -13,7 +13,7 @@ pub use factory_impl::FactoryImpl;
 /// Types used by the inherited implementation macro.
 #[doc(hidden)]
 pub mod __private {
-    pub use ferrodock_controls_recycling_model::IControlRecyclingIdProvider;
+    pub use ferrodock_model::recycling::IControlRecyclingIdProvider;
     pub use ferrodock_model::collections::ListHandle;
     pub use ferrodock_model::controls::IRootDock;
     pub use ferrodock_model::controls::*;
@@ -115,7 +115,8 @@ mod dock_workspace_tests;
 #[cfg(test)]
 mod fluent_tests;
 
-/// UI-independent service contracts for reactive docking applications.
+/// The services of reactive docking applications: the dispatcher contract of the models, window
+/// lifecycle, navigation, overlays and dispatchers.
 pub mod services;
 
 #[cfg(test)]

@@ -31,6 +31,19 @@ fn namespaces_change_only_declarations_not_comments_literals_cdata_or_text() {
 }
 
 #[test]
+fn conditional_namespaces_map_their_base_and_keep_the_condition() {
+    let condition = "?cond:FeatureFlagCondition(NewExperience)";
+    let original = format!(
+        "<Grid xmlns='{WINUI_PRESENTATION_NAMESPACE}' xmlns:new='{WINUI_PRESENTATION_NAMESPACE}{condition}'>\
+         <new:Button Content='a'/></Grid>"
+    );
+    let result = migrate_winui_xaml(&original, &WinUIXamlOptions::default()).unwrap();
+    assert!(!result.has_errors());
+    assert!(result.xaml.contains(&format!("xmlns:new='{FERRO_XML_NAMESPACE}{condition}'")), "{}", result.xaml);
+    assert!(result.xaml.contains("<new:Button"), "{}", result.xaml);
+}
+
+#[test]
 fn native_documents_are_identity_and_migration_is_idempotent() {
     let original = "<TextBox xmlns='https://github.com/ferroui' Text='{Binding Name}'/>";
     let result = migrate_winui_xaml(original, &WinUIXamlOptions::default()).unwrap();
@@ -77,18 +90,26 @@ fn source_page_maps_to_native_frame_page_with_balanced_property_elements() {
     assert_eq!(elements[3].tag_name().name(), "Frame");
 }
 
+/// WinUI's ColorPicker is the native ColorPicker with its inline presentation (#1449): the
+/// display mode, WinUI's #AARRGGBB hex input and WinUI's default of no alpha editors are
+/// written into the element, the renamed members follow, and property element owners and type
+/// references name the native ColorPicker.
 #[test]
-fn inline_color_picker_maps_to_color_view_and_preserves_property_element_owners() {
+fn inline_color_picker_maps_to_the_native_color_picker_with_winui_defaults() {
     let input = source("<ColorPicker Color='Red' IsColorSliderVisible='False' IsColorChannelTextInputVisible='True'><ColorPicker.ColorSpectrumShape>Ring</ColorPicker.ColorSpectrumShape></ColorPicker><Grid Tag='{x:Type ColorPicker}'/>");
     let result = migrate_winui_xaml(&input, &WinUIXamlOptions::default()).unwrap();
     assert!(!result.has_errors(), "{:?}", result.diagnostics);
     let document = Document::parse(&result.xaml).unwrap();
-    let picker = document.descendants().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorView"))).unwrap();
+    let picker = document.descendants().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorPicker"))).unwrap();
     assert_eq!(picker.attribute("Color"), Some("Red"));
+    assert_eq!(picker.attribute("DisplayMode"), Some("Inline"));
+    assert_eq!(picker.attribute("HexInputAlphaPosition"), Some("Leading"));
+    assert_eq!(picker.attribute("IsAlphaVisible"), Some("False"));
     assert_eq!(picker.attribute("IsColorSpectrumSliderVisible"), Some("False"));
     assert_eq!(picker.attribute("IsComponentTextInputVisible"), Some("True"));
-    assert!(picker.children().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorView.ColorSpectrumShape"))));
-    assert!(result.xaml.contains(":ColorView}"));
+    assert!(picker.children().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorPicker.ColorSpectrumShape"))));
+    assert!(result.xaml.contains(":ColorPicker}"));
+    assert!(!result.xaml.contains("ColorView"));
     let notice = result.diagnostics.iter().find(|diagnostic| diagnostic.code == "WXAML2006").unwrap();
     assert_eq!(&input[notice.span.bytes.clone()], "ColorPicker");
     let repeated = migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap();
@@ -107,8 +128,8 @@ fn color_picker_member_renames_apply_to_property_elements_and_explicit_overrides
         assert!(!result.has_errors(), "{:?}", result.diagnostics);
         let document = Document::parse(&result.xaml).unwrap();
         for (member, text) in [
-            ("ColorView.IsColorSpectrumSliderVisible", "False"),
-            ("ColorView.IsComponentTextInputVisible", "True"),
+            ("ColorPicker.IsColorSpectrumSliderVisible", "False"),
+            ("ColorPicker.IsComponentTextInputVisible", "True"),
         ] {
             let element = document.descendants().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, member))).unwrap();
             assert_eq!(element.text(), Some(text));
@@ -121,8 +142,8 @@ fn color_picker_member_renames_apply_to_property_elements_and_explicit_overrides
         let mapped = migrate_winui_xaml(&input, &options).unwrap();
         assert!(!mapped.has_errors());
         let document = Document::parse(&mapped.xaml).unwrap();
-        assert!(document.descendants().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorView.ShowSourceSlider"))));
-        assert!(!document.descendants().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorView.IsColorSpectrumSliderVisible"))));
+        assert!(document.descendants().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorPicker.ShowSourceSlider"))));
+        assert!(!document.descendants().any(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorPicker.IsColorSpectrumSliderVisible"))));
     }
 }
 
@@ -146,7 +167,7 @@ fn native_hosts_resolve_source_type_references_without_importing_binding_or_exte
     let children: Vec<_> = document.root_element().children().filter(Node::is_element).collect();
     let target = children[0].attribute("TargetType").unwrap();
     let (prefix, name) = target.split_once(':').unwrap();
-    assert_eq!(name, "ColorView");
+    assert_eq!(name, "ColorPicker");
     assert_eq!(children[0].lookup_namespace_uri(Some(prefix)), Some(CONTROLS_NAMESPACE));
     assert_eq!(children[1].attribute((XAML_NAMESPACE, "DataType")), Some(target));
     assert_eq!(children[2].attribute("Tag"), Some(format!("{{x:Type {target}}}").as_str()));
@@ -204,23 +225,69 @@ fn type_reference_scans_reject_excessive_nested_extensions_in_native_hosts() {
     assert!(result.into_xaml().is_err());
 }
 
+/// The members of WinUI's ColorPicker that the native ColorPicker has under the same name keep
+/// it, in attributes and property elements, without diagnostics: the More button, the alpha
+/// slider and text input, Orientation and PreviousColor (#1449). IsAlphaEnabled is
+/// IsAlphaVisible, and a document that sets it gets no default for it.
 #[test]
-fn color_picker_alpha_and_editor_contracts_require_explicit_adaptation() {
-    for member in ["IsAlphaEnabled", "IsMoreButtonVisible", "IsAlphaSliderVisible", "IsAlphaTextInputVisible"] {
-        for body in [
-            format!("<ColorPicker {member}='False'/>"),
-            format!("<ColorPicker><ColorPicker.{member}>False</ColorPicker.{member}></ColorPicker>"),
-            format!("<c:ColorPicker xmlns:c='using:Microsoft.UI.Xaml.Controls' {member}='True'/>"),
-        ] {
+fn color_picker_members_map_to_the_native_color_picker() {
+    for (member, value, target) in [
+        ("IsMoreButtonVisible", "True", "IsMoreButtonVisible"),
+        ("IsAlphaSliderVisible", "False", "IsAlphaSliderVisible"),
+        ("IsAlphaTextInputVisible", "False", "IsAlphaTextInputVisible"),
+        ("Orientation", "Horizontal", "Orientation"),
+        ("PreviousColor", "#FF0078D4", "PreviousColor"),
+        ("IsAlphaEnabled", "True", "IsAlphaVisible"),
+    ] {
+        for (index, body) in [
+            format!("<ColorPicker {member}='{value}'/>"),
+            format!("<ColorPicker><ColorPicker.{member}>{value}</ColorPicker.{member}></ColorPicker>"),
+            format!("<c:ColorPicker xmlns:c='using:Microsoft.UI.Xaml.Controls' {member}='{value}'/>"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
             let input = source(&body);
             let result = migrate_winui_xaml(&input, &WinUIXamlOptions::default()).unwrap();
-            let errors: Vec<_> = result.diagnostics.iter().filter(|diagnostic| diagnostic.code == "WXAML1012").collect();
-            assert_eq!(errors.len(), 1, "{body}: {:?}", result.diagnostics);
-            assert!(result.has_errors());
-            assert!(input[errors[0].span.bytes.clone()].contains(member));
-            assert!(result.xaml.contains(member), "Unsupported input must remain visible");
+            assert!(!result.has_errors(), "{body}: {:?}", result.diagnostics);
+            assert!(result.diagnostics.iter().all(|diagnostic| diagnostic.code == "WXAML2006"), "{body}: {:?}", result.diagnostics);
+            let document = Document::parse(&result.xaml).unwrap();
+            let picker = document.descendants().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorPicker"))).unwrap();
+            let written = if index == 1 {
+                let element = picker.children().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, format!("ColorPicker.{target}").as_str())));
+                element.and_then(|element| element.text())
+            } else {
+                picker.attribute(target)
+            };
+            assert_eq!(written, Some(value), "{body}: {}", result.xaml);
+            assert_eq!(picker.attribute("DisplayMode"), Some("Inline"), "{body}");
+            let alpha_default = picker.attribute("IsAlphaVisible");
+            if member == "IsAlphaEnabled" {
+                assert_ne!(alpha_default, Some("False"), "{body}: the document sets the alpha editors");
+            } else {
+                assert_eq!(alpha_default, Some("False"), "{body}: WinUI's default, no alpha editors");
+            }
+            let repeated = migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap();
+            assert_eq!(repeated.xaml, result.xaml, "{body}");
         }
     }
+}
+
+/// The old mapping is kept where a document asks for it: an explicit type mapping to the
+/// native ColorView writes ColorView, with none of the inline defaults.
+#[test]
+fn color_picker_maps_to_color_view_only_by_an_explicit_type_mapping() {
+    let input = source("<ColorPicker Color='Red' IsAlphaEnabled='False'/>");
+    let mut options = WinUIXamlOptions::default();
+    options.types.push(WinUIXamlTypeMapping::new(WINUI_PRESENTATION_NAMESPACE, "ColorPicker", CONTROLS_NAMESPACE, "ColorView"));
+    let result = migrate_winui_xaml(&input, &options).unwrap();
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let view = document.descendants().find(|node| node.has_tag_name((CONTROLS_NAMESPACE, "ColorView"))).unwrap();
+    assert_eq!(view.attribute("Color"), Some("Red"));
+    assert_eq!(view.attribute("IsAlphaEnabled"), Some("False"));
+    assert_eq!(view.attribute("DisplayMode"), None);
+    assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
 }
 
 #[test]
@@ -246,6 +313,9 @@ fn color_picker_explicit_host_policies_take_precedence_over_inline_adaptation() 
     let result = migrate_winui_xaml("<c:ColorPicker xmlns:c='using:Microsoft.UI.Xaml.Controls' IsAlphaEnabled='False'/>", &options).unwrap();
     assert!(!result.has_errors(), "{:?}", result.diagnostics);
     assert!(result.diagnostics.iter().any(|diagnostic| diagnostic.code == "WXAML2006"));
+    // The reviewed member mapping wins over the IsAlphaVisible rename and its default.
+    assert!(result.xaml.contains("IsAlphaEnabled='False'"), "{}", result.xaml);
+    assert!(!result.xaml.contains("IsAlphaVisible"), "{}", result.xaml);
 }
 
 #[test]
@@ -270,6 +340,20 @@ fn implemented_controls_use_the_native_controls_namespace() {
     }
 }
 
+/// WinUI's XamlUICommand and StandardUICommand (docs/porting/winui-controls.md, section 10.16)
+/// with their keyboard accelerators are the commands of ferroui-controls.
+#[test]
+fn ui_commands_use_the_native_controls_namespace() {
+    let result = migrate(
+        "<XamlUICommand Label='Run'><XamlUICommand.KeyboardAccelerators><KeyboardAccelerator Key='R' Modifiers='Control'/></XamlUICommand.KeyboardAccelerators></XamlUICommand><StandardUICommand Kind='Delete'/><CommandBarFlyout/>",
+    );
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let doc = Document::parse(&result.xaml).unwrap();
+    for element in doc.descendants().filter(Node::is_element).skip(1) {
+        assert_eq!(element.tag_name().namespace(), Some(CONTROLS_NAMESPACE), "{}", element.tag_name().name());
+    }
+}
+
 #[test]
 fn feedback_controls_and_item_descriptions_migrate_without_global_type_replacement() {
     let result = migrate("<InfoBadge Value='7'><InfoBadge.IconSource><FontIconSource Glyph='A'/></InfoBadge.IconSource></InfoBadge><ProgressRing IsIndeterminate='False' Value='42'/><RatingControl PlaceholderValue='2.5'><RatingControl.ItemInfo><RatingItemFontInfo Glyph='B' UnsetGlyph='C'/></RatingControl.ItemInfo></RatingControl><RatingItemImageInfo/><RatingItemInfo/><InfoBadgeTemplateSettings/><ProgressRingTemplateSettings/>");
@@ -281,6 +365,18 @@ fn feedback_controls_and_item_descriptions_migrate_without_global_type_replaceme
             _ => CONTROLS_NAMESPACE,
         };
         assert_eq!(element.tag_name().namespace(), Some(expected));
+    }
+    assert_eq!(migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap().xaml, result.xaml);
+}
+
+#[test]
+fn breadcrumb_bar_and_its_items_migrate_to_the_native_controls() {
+    let result = migrate("<BreadcrumbBar><BreadcrumbBar.ItemTemplate><DataTemplate><BreadcrumbBarItem Content='{Binding}'/></DataTemplate></BreadcrumbBar.ItemTemplate></BreadcrumbBar>");
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    for name in ["BreadcrumbBar", "BreadcrumbBarItem"] {
+        let element = document.descendants().find(|node| node.tag_name().name() == name).unwrap();
+        assert_eq!(element.tag_name().namespace(), Some(CONTROLS_NAMESPACE));
     }
     assert_eq!(migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap().xaml, result.xaml);
 }
@@ -1067,4 +1163,222 @@ fn migrated_template_xbind_uses_each_deferred_instance_and_typed_item() {
         &XBindings::get_for_root(&first).unwrap(),
         &XBindings::get_for_root(&second).unwrap()
     ));
+}
+
+// A panel with a border or an inset is wrapped in a Border (#1349).
+
+const WINUI_ROOT: &str = "xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' \
+xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'";
+
+fn panel_border_document(panel: &str) -> String {
+    format!(
+        "<Grid {WINUI_ROOT} RowDefinitions='10,*' Width='200' Height='160'>\
+         <{panel} x:Name='Panel' Grid.Row='1' Margin='5' BorderThickness='2' BorderBrush='Green' \
+         CornerRadius='4' Padding='3,4' Background='Red'>\
+         <Border x:Name='Leaf' Width='20' Height='10' HorizontalAlignment='Left' VerticalAlignment='Top'/>\
+         </{panel}></Grid>"
+    )
+}
+
+fn panel_border_explicit(panel: &str) -> String {
+    format!(
+        "<Grid {WINUI_ROOT} RowDefinitions='10,*' Width='200' Height='160'>\
+         <Border Grid.Row='1' Margin='5' BorderThickness='2' BorderBrush='Green' CornerRadius='4' \
+         Padding='3,4' Background='Red'><{panel} x:Name='Panel'>\
+         <Border x:Name='Leaf' Width='20' Height='10' HorizontalAlignment='Left' VerticalAlignment='Top'/>\
+         </{panel}></Border></Grid>"
+    )
+}
+
+/// Loads a document, lays it out, and gives the bounds of the named panel and leaf relative to
+/// the root.
+fn panel_border_layout(xaml: &str) -> (ferroui_base::Rect, ferroui_base::Rect) {
+    use ferroui_base::{Point, Rect, Ref, Size};
+    use ferroui_controls::Control;
+    let root: Ref<Control> = crate::parse_winui_as(xaml, None, &WinUIXamlOptions::default()).unwrap();
+    root.measure(Size::new(200.0, 160.0));
+    root.arrange(Rect::new(0.0, 0.0, 200.0, 160.0));
+    let place = |name: &str| {
+        let control = root.get_control::<Control>(name);
+        let origin = control.translate_point(Point::new(0.0, 0.0), &root).unwrap();
+        Rect::new(origin.x, origin.y, control.bounds().width, control.bounds().height)
+    };
+    (place("Panel"), place("Leaf"))
+}
+
+#[test]
+fn a_panel_with_a_border_or_an_inset_is_wrapped_in_a_border() {
+    let input = format!(
+        "<Grid {WINUI_ROOT}><StackPanel x:Name='P' Grid.Row='1' Margin='2' Visibility='Collapsed' \
+         BorderThickness='1' BorderBrush='Green' CornerRadius='4' Padding='3' Spacing='6' \
+         ToolTipService.ToolTip='Tip'><TextBlock/></StackPanel><Grid Padding='1'/></Grid>"
+    );
+    let result = migrate_winui_xaml(&input, &WinUIXamlOptions::default()).unwrap();
+    let root = WINUI_ROOT.replace(WINUI_PRESENTATION_NAMESPACE, FERRO_XML_NAMESPACE);
+    let expected = format!(
+        "<Grid {root}><Border Grid.Row='1' Margin='2' IsVisible='False' BorderThickness='1' \
+         BorderBrush='Green' CornerRadius='4' Padding='3'><StackPanel x:Name='P' Spacing='6' \
+         ToolTipService.ToolTip='Tip'><TextBlock/></StackPanel></Border><Border Padding='1'><Grid/></Border></Grid>"
+    );
+    assert_eq!(result.xaml, expected);
+    let notices: Vec<_> = result.diagnostics.iter().filter(|diagnostic| diagnostic.code == "WXAML2007").collect();
+    assert_eq!(notices.len(), 2);
+    assert!(notices.iter().all(|notice| notice.severity == WinUIXamlDiagnosticSeverity::Adaptation));
+    assert!(notices[0].message.contains("BorderThickness, BorderBrush, CornerRadius, Padding"));
+    // The result has no panel with a border left: migrating it again changes nothing.
+    let again = migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap();
+    assert_eq!(again.xaml, result.xaml);
+    assert!(result.into_xaml().is_ok());
+}
+
+#[test]
+fn a_wrapped_panel_lays_out_as_with_an_explicit_border() {
+    for panel in ["StackPanel", "Grid", "RelativePanel"] {
+        assert_eq!(
+            panel_border_layout(&panel_border_document(panel)),
+            panel_border_layout(&panel_border_explicit(panel)),
+            "{panel}"
+        );
+    }
+    // Each member on its own.
+    for member in ["BorderThickness='2'", "BorderBrush='Green'", "CornerRadius='4'", "Padding='3,4'"] {
+        for panel in ["StackPanel", "Grid", "RelativePanel"] {
+            let leaf = "<Border x:Name='Leaf' Width='20' Height='10' HorizontalAlignment='Left' \
+                        VerticalAlignment='Top'/>";
+            let imported = format!("<Grid {WINUI_ROOT}><{panel} x:Name='Panel' {member}>{leaf}</{panel}></Grid>");
+            let explicit =
+                format!("<Grid {WINUI_ROOT}><Border {member}><{panel} x:Name='Panel'>{leaf}</{panel}></Border></Grid>");
+            assert_eq!(panel_border_layout(&imported), panel_border_layout(&explicit), "{panel} {member}");
+        }
+    }
+}
+
+#[test]
+fn a_wrapped_panel_keeps_its_name_and_its_border_takes_the_attached_members() {
+    use ferroui_base::Ref;
+    use ferroui_controls::{Border, Control, Grid, StackPanel};
+    let root: Ref<Control> =
+        crate::parse_winui_as(&panel_border_document("StackPanel"), None, &WinUIXamlOptions::default()).unwrap();
+    let panel = root.get_control::<StackPanel>("Panel");
+    let border = panel.parent().and_then(|parent| parent.cast::<Border>()).expect("the Border around the panel");
+    assert_eq!(Grid::get_row(&border), 1);
+    assert_eq!(Grid::get_row(&panel), 0);
+    assert!(border.border_brush().is_some() && border.background().is_some());
+    assert!(panel.background().is_none());
+}
+
+#[test]
+fn the_root_of_a_template_and_of_the_document_can_be_wrapped() {
+    use ferroui_base::Ref;
+    use ferroui_controls::templates::IDataTemplate;
+    use ferroui_controls::{Border, ContentControl, Control, StackPanel};
+    let template = format!(
+        "<ContentControl {WINUI_ROOT}><ContentControl.ContentTemplate><DataTemplate>\
+         <StackPanel x:Name='Root' Padding='4' Grid.Column='1'/></DataTemplate>\
+         </ContentControl.ContentTemplate></ContentControl>"
+    );
+    let host: Ref<Control> = crate::parse_winui_as(&template, None, &WinUIXamlOptions::default()).unwrap();
+    let template: std::rc::Rc<dyn IDataTemplate> =
+        host.cast::<ContentControl>().unwrap().content_template().expect("the template");
+    let built = template.build(&None).expect("the template root");
+    let border = built.cast::<Border>().expect("a Border at the root of the template");
+    assert_eq!(ferroui_controls::Grid::get_column(&border), 1);
+    let panel = border.child().and_then(|child| child.cast::<StackPanel>()).expect("the panel in the Border");
+    assert_eq!(panel.name().as_deref(), Some("Root"));
+
+    // The root of the document, as the ScratchPad page of the gallery loads its default markup.
+    let scratch = format!(
+        "<StackPanel {WINUI_ROOT} BorderThickness=\"1\" BorderBrush=\"Green\" CornerRadius=\"4\" Padding=\"3\">\n    \
+         <!-- Note: {{x:Bind}} is not supported in Scratch Pad. -->\n    \
+         <TextBlock>This is a sample TextBlock.</TextBlock>\n    <Button Content=\"Click me!\"/>\n\n    \
+         <!-- Note: Syntax highlighting updates on 'Load'. -->\n</StackPanel>"
+    );
+    let result = migrate_winui_xaml(&scratch, &WinUIXamlOptions::default()).unwrap();
+    assert!(result.xaml.starts_with("<Border xmlns="), "{}", result.xaml);
+    assert!(result.diagnostics.iter().all(|diagnostic| diagnostic.severity != WinUIXamlDiagnosticSeverity::Error));
+    let root: Ref<Control> = crate::parse_winui_as(&scratch, None, &WinUIXamlOptions::default()).unwrap();
+    let border = root.cast::<Border>().expect("a Border at the root");
+    let panel = border.child().and_then(|child| child.cast::<StackPanel>()).expect("the panel");
+    assert_eq!(panel.children().count(), 2);
+
+    // A generated prefix is declared on the Border that is the new root.
+    let generated = migrate_winui_xaml(
+        &format!("<StackPanel {WINUI_ROOT} Padding='1'><Frame/></StackPanel>"),
+        &WinUIXamlOptions::default(),
+    )
+    .unwrap();
+    let document = Document::parse(&generated.xaml).unwrap();
+    assert_eq!(document.root_element().tag_name().name(), "Border");
+    let frame = document.descendants().find(|node| node.tag_name().name() == "Frame").unwrap();
+    assert_eq!(frame.tag_name().namespace(), Some(CONTROLS_NAMESPACE));
+}
+
+#[test]
+fn a_panel_border_that_cannot_be_moved_is_reported() {
+    let class = format!("<StackPanel {WINUI_ROOT} x:Class='App.Panel' Padding='1'/>");
+    let result = migrate_winui_xaml(&class, &WinUIXamlOptions::default()).unwrap();
+    let migrated = class.replace(WINUI_PRESENTATION_NAMESPACE, FERRO_XML_NAMESPACE);
+    assert_eq!(result.xaml, migrated, "only the namespace changes");
+    assert!(result.diagnostics.iter().any(|diagnostic| diagnostic.code == "WXAML1013"));
+    let element = migrate(
+        "<StackPanel><StackPanel.BorderBrush><SolidColorBrush Color='Red'/></StackPanel.BorderBrush></StackPanel>",
+    );
+    assert!(element.diagnostics.iter().any(|diagnostic| diagnostic.code == "WXAML1013"));
+    // Other panels and a panel of another namespace are left alone.
+    let other = migrate("<Canvas Background='Red'/><StackPanel Spacing='2'/>");
+    assert!(other.diagnostics.iter().all(|diagnostic| diagnostic.code != "WXAML2007"));
+}
+
+#[test]
+fn variable_sized_wrap_grid_and_its_spans_stay_in_the_default_namespace() {
+    let result = migrate(
+        "<VariableSizedWrapGrid Orientation='Horizontal' MaximumRowsOrColumns='3' ItemHeight='44' ItemWidth='44'>\
+         <Rectangle VariableSizedWrapGrid.RowSpan='2' VariableSizedWrapGrid.ColumnSpan='2'/></VariableSizedWrapGrid>",
+    );
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let grid = document.descendants().find(|node| node.tag_name().name() == "VariableSizedWrapGrid").unwrap();
+    assert_eq!(grid.tag_name().namespace(), Some(FERRO_XML_NAMESPACE));
+    let tile = document.descendants().find(|node| node.tag_name().name() == "Rectangle").unwrap();
+    assert_eq!(tile.attribute("VariableSizedWrapGrid.RowSpan"), Some("2"));
+    assert_eq!(tile.attribute("VariableSizedWrapGrid.ColumnSpan"), Some("2"));
+}
+
+#[test]
+fn scroll_view_and_its_presenter_migrate_to_the_native_controls() {
+    let result = migrate(
+        "<ScrollView xmlns:primitives='using:Microsoft.UI.Xaml.Controls.Primitives' ContentOrientation='None' ZoomMode='Enabled'><primitives:ScrollPresenter/></ScrollView>",
+    );
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let view = document.descendants().find(|node| node.tag_name().name() == "ScrollView").unwrap();
+    assert_eq!(view.tag_name().namespace(), Some(CONTROLS_NAMESPACE));
+    let presenter = document.descendants().find(|node| node.tag_name().name() == "ScrollPresenter").unwrap();
+    assert_eq!(presenter.tag_name().namespace(), Some("using:FerroUI.Controls.Primitives"));
+    assert_eq!(migrate_winui_xaml(&result.xaml, &WinUIXamlOptions::default()).unwrap().xaml, result.xaml);
+}
+
+#[test]
+fn annotated_scroll_bar_migrates_to_the_native_control() {
+    let result = migrate("<AnnotatedScrollBar SmallChange='20'/>");
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let bar = document.descendants().find(|node| node.tag_name().name() == "AnnotatedScrollBar").unwrap();
+    assert_eq!(bar.tag_name().namespace(), Some(CONTROLS_NAMESPACE));
+    assert_eq!(bar.attribute("SmallChange"), Some("20"));
+}
+
+#[test]
+fn semantic_zoom_and_its_views_stay_in_the_default_namespace() {
+    let result = migrate(
+        "<SemanticZoom IsZoomedInViewActive='False' CanChangeViews='True'>\
+         <SemanticZoom.ZoomedInView><GridView/></SemanticZoom.ZoomedInView>\
+         <SemanticZoom.ZoomedOutView><ListView/></SemanticZoom.ZoomedOutView></SemanticZoom>",
+    );
+    assert!(!result.has_errors(), "{:?}", result.diagnostics);
+    let document = Document::parse(&result.xaml).unwrap();
+    let zoom = document.descendants().find(|node| node.tag_name().name() == "SemanticZoom").unwrap();
+    assert_eq!(zoom.tag_name().namespace(), Some(FERRO_XML_NAMESPACE));
+    assert_eq!(zoom.attribute("IsZoomedInViewActive"), Some("False"));
+    assert!(document.descendants().any(|node| node.tag_name().name() == "SemanticZoom.ZoomedOutView"));
 }

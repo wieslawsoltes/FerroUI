@@ -13,11 +13,20 @@
 // target/browser-build-cache/compression. Reports of a combined site can reuse both component
 // reports without running Brotli -11 again. The report is identical with --no-cache.
 //
+// A site packaged with brotli (`scripts/build-browser.sh --brotli`, #1550) has `<module>.wasm.br`
+// files: their row gives the file as it is sent, and the module is the decoded file. A last table
+// gives the bytes on the wire of each module, what a visitor downloads: the gzip size of a `.wasm`
+// (a static host compresses it with gzip), or the `.wasm.br` file and the decoder (its module and
+// script with gzip; a browser that decodes brotli itself fetches neither).
+//
 // Megabytes are 1,000,000 bytes. With --github-output the raw and the gzip size in bytes of the
 // WebAssembly modules of the site (summed, when there are several) are appended to the file as the
-// outputs `wasm_raw_bytes` and `wasm_gzip_bytes` of a GitHub Actions step (pass "$GITHUB_OUTPUT").
+// outputs `wasm_raw_bytes` and `wasm_gzip_bytes` of a GitHub Actions step (pass "$GITHUB_OUTPUT"),
+// and their bytes on the wire as `wasm_wire_bytes` (summed) and `wasm_wire_max_bytes` (the largest
+// module: what one visit downloads at most, for a size budget of a site with two modules).
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { CompressionCache } from "./compression-cache.mjs";
 
@@ -66,6 +75,9 @@ const total = [0, 0, 0];
 const assetDirectories = new Map();
 const wasm = [0, 0];
 const sizesOf = new Map();
+// The files of the brotli decoder of a site packaged with brotli.
+const DECODER = ["ferroui-brotli.wasm", "ferroui-brotli.js"];
+const isModule = (name) => (name.endsWith(".wasm") || name.endsWith(".wasm.br")) && !DECODER.includes(name.split("/").pop());
 // The files are compressed on the thread pool of Node.js, several at a time (and the two
 // compressions of a file at the same time): brotli at its highest level is most of the run.
 const compression = new CompressionCache(cacheDirectory);
@@ -78,7 +90,7 @@ for (const [index, name] of files.entries()) {
     const sizes = compressed[index];
     sizes.forEach((value, i) => { total[i] += value; });
     sizesOf.set(name, sizes);
-    if (name.endsWith(".wasm")) { wasm[0] += sizes[0]; wasm[1] += sizes[1]; }
+    if (isModule(name) && name.endsWith(".wasm")) { wasm[0] += sizes[0]; wasm[1] += sizes[1]; }
     const directory = assetDirectoryOf(name);
     if (directory === undefined) {
         console.log(`| \`${name}\` | ${sizes.map(size).join(" | ")} |`);
@@ -125,6 +137,31 @@ for (const { name, manifest } of manifests) {
     row("all", Object.keys(manifest.files));
 }
 
+// The bytes on the wire of each module. A `.wasm.br` file is decoded to measure the module it
+// carries; a site that keeps the plain `.wasm` beside it (--keep-raw-wasm) sends the `.wasm.br`.
+const decoderWire = DECODER.filter((name) => sizesOf.has(name)).reduce((sum, name) => sum + sizesOf.get(name)[1], 0);
+const wire = [];
+for (const name of files.filter(isModule).sort()) {
+    if (name.endsWith(".wasm.br")) {
+        const decoded = await compression.measure(zlib.brotliDecompressSync(fs.readFileSync(path.join(site, name))));
+        const plain = name.slice(0, -3);
+        if (!sizesOf.has(plain)) { wasm[0] += decoded[0]; wasm[1] += decoded[1]; }
+        wire.push({ module: plain, raw: decoded[0], gzip: decoded[1], sent: `\`${name}\`, and the decoder with gzip`, bytes: sizesOf.get(name)[0] + decoderWire });
+    } else if (!sizesOf.has(`${name}.br`)) {
+        wire.push({ module: name, raw: sizesOf.get(name)[0], gzip: sizesOf.get(name)[1], sent: "with gzip", bytes: sizesOf.get(name)[1] });
+    }
+}
+if (wire.length > 0) {
+    console.log("");
+    console.log("Bytes on the wire of each WebAssembly module (a visitor downloads one):");
+    console.log("");
+    console.log("| Module | Raw | gzip -9 | Sent | On the wire |");
+    console.log("|---|---:|---:|---|---:|");
+    for (const row of wire) console.log(`| \`${row.module}\` | ${size(row.raw)} | ${size(row.gzip)} | ${row.sent} | ${size(row.bytes)} |`);
+}
+
 if (githubOutput !== undefined) {
-    fs.appendFileSync(githubOutput, `wasm_raw_bytes=${wasm[0]}\nwasm_gzip_bytes=${wasm[1]}\n`);
+    const wireBytes = wire.reduce((sum, row) => sum + row.bytes, 0);
+    const wireMax = Math.max(0, ...wire.map((row) => row.bytes));
+    fs.appendFileSync(githubOutput, `wasm_raw_bytes=${wasm[0]}\nwasm_gzip_bytes=${wasm[1]}\nwasm_wire_bytes=${wireBytes}\nwasm_wire_max_bytes=${wireMax}\n`);
 }

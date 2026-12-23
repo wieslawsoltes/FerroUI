@@ -7,7 +7,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <Design.PreviewWith>
     <Border Padding="20">
@@ -20,6 +19,40 @@
   </Design.PreviewWith>
 
   <!-- DeleteButtonStyle of the template of DefaultTextBoxStyle. -->
+  <!-- The touch text menus of the framework (#1801), on a phone when TextMenu.UseSystemMenu is
+       false or the platform has no text menu: one opaque row, without keyboard shortcuts. -->
+  <MenuFlyout x:Key="TouchTextBoxContextFlyout"
+              FlyoutPresenterTheme="{StaticResource TouchMenuFlyoutPresenter}"
+              ItemContainerTheme="{StaticResource TouchMenuItem}">
+    <MenuItem Header="{DynamicResource StringTextFlyoutCutText}"
+              Command="{Binding $parent[TextBox].Cut}"
+              IsEnabled="{Binding $parent[TextBox].CanCut}"
+              IsVisible="{Binding $parent[TextBox].CanCut}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutCopyText}"
+              Command="{Binding $parent[TextBox].Copy}"
+              IsEnabled="{Binding $parent[TextBox].CanCopy}"
+              IsVisible="{Binding $parent[TextBox].CanCopy}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutPasteText}"
+              Command="{Binding $parent[TextBox].Paste}"
+              IsEnabled="{Binding $parent[TextBox].CanPaste}"
+              IsVisible="{Binding $parent[TextBox].CanPaste}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutSelectAllText}"
+              Command="{Binding $parent[TextBox].SelectAll}"
+              IsVisible="{Binding $parent[TextBox].Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </MenuFlyout>
+
+  <MenuFlyout x:Key="TouchPasswordBoxContextFlyout"
+              FlyoutPresenterTheme="{StaticResource TouchMenuFlyoutPresenter}"
+              ItemContainerTheme="{StaticResource TouchMenuItem}">
+    <MenuItem Header="{DynamicResource StringTextFlyoutPasteText}"
+              Command="{Binding $parent[TextBox].Paste}"
+              IsEnabled="{Binding $parent[TextBox].CanPaste}"
+              IsVisible="{Binding $parent[TextBox].CanPaste}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutSelectAllText}"
+              Command="{Binding $parent[TextBox].SelectAll}"
+              IsVisible="{Binding $parent[TextBox].Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </MenuFlyout>
+
   <ControlTheme x:Key="TextBoxDeleteButtonStyle" TargetType="Button">
     <Setter Property="Template">
       <ControlTemplate>
@@ -214,23 +247,23 @@
     <Setter Property="ClipToBounds" Value="False" />
     <Setter Property="CornerRadius" Value="4,4,0,0" />
     <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
-    <Setter Property="ContextFlyout" Value="{StaticResource TextBoxContextFlyout}" />
+    <Setter Property="ContextFlyout" Value="{OnFormFactor Default={StaticResource TextBoxContextFlyout}, Mobile={StaticResource TouchTextBoxContextFlyout}}" />
     <Setter Property="AutomationProperties.HelpText" Value="{Binding $self.(MaterialTextField.AutomationDescription)}" />
     <Setter Property="Template">
       <ControlTemplate>
         <DataValidationErrors x:Name="MaterialValidationRoot" ClipToBounds="False">
-          <material:MaterialTextFieldLayout x:Name="MaterialFieldLayout"
+          <MaterialTextFieldLayout x:Name="MaterialFieldLayout"
                     ContentPadding="{TemplateBinding Padding}"
                     ContainerMinHeight="{TemplateBinding MinHeight}">
-            <material:MaterialTextFieldLayout.Transitions>
+            <MaterialTextFieldLayout.Transitions>
               <Transitions>
-                <material:MaterialDoubleTransition Property="LabelProgress"
+                <MaterialDoubleTransition Property="LabelProgress"
                     Duration="{DynamicResource MaterialMotionFastSpatialDuration}"
                     Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
               </Transitions>
-            </material:MaterialTextFieldLayout.Transitions>
-            <material:MaterialTextFieldBorder x:Name="BorderElement"
-                    material:MaterialTextFieldLayout.Slot="Container"
+            </MaterialTextFieldLayout.Transitions>
+            <MaterialTextFieldBorder x:Name="BorderElement"
+                    MaterialTextFieldLayout.Slot="Container"
                     Background="{TemplateBinding Background}"
                     BackgroundSizing="{TemplateBinding BackgroundSizing}"
                     BorderBrush="{TemplateBinding BorderBrush}"
@@ -242,37 +275,37 @@
                 <Transitions>
                   <BrushTransition Property="Background" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
                   <BrushTransition Property="BorderBrush" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
-                  <material:MaterialThicknessTransition Property="BorderThickness" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
+                  <MaterialThicknessTransition Property="BorderThickness" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
                 </Transitions>
               </Border.Transitions>
-            </material:MaterialTextFieldBorder>
+            </MaterialTextFieldBorder>
             <TextBlock x:Name="MaterialFloatingLabel"
-                       material:MaterialTextFieldLayout.Slot="Label"
+                       MaterialTextFieldLayout.Slot="Label"
                        Text="{TemplateBinding PlaceholderText}" FontSize="16" LineHeight="24" LetterSpacing="0.5"
                        Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}"
                        IsHitTestVisible="False" IsVisible="False"
                        AutomationProperties.AccessibilityView="Raw" />
             <ContentPresenter x:Name="InnerLeftContentPresenter"
-                              material:MaterialTextFieldLayout.Slot="InnerLeading"
+                              MaterialTextFieldLayout.Slot="InnerLeading"
                               IsVisible="{TemplateBinding InnerLeftContent, Converter={x:Static ObjectConverters.IsNotNull}}"
                               Content="{TemplateBinding InnerLeftContent}"
                               VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
             <ContentPresenter x:Name="MaterialLeadingIcon"
-                              material:MaterialTextFieldLayout.Slot="Leading"
-                              Content="{TemplateBinding (material:MaterialTextField.LeadingIcon)}"
-                              IsVisible="{TemplateBinding (material:MaterialTextField.LeadingIcon), Converter={x:Static ObjectConverters.IsNotNull}}"
+                              MaterialTextFieldLayout.Slot="Leading"
+                              Content="{TemplateBinding (MaterialTextField.LeadingIcon)}"
+                              IsVisible="{TemplateBinding (MaterialTextField.LeadingIcon), Converter={x:Static ObjectConverters.IsNotNull}}"
                               MinWidth="48" MinHeight="48"
                               Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}"
                               HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
             <TextBlock x:Name="MaterialPrefix"
-                       material:MaterialTextFieldLayout.Slot="Prefix"
-                       Text="{TemplateBinding (material:MaterialTextField.Prefix)}"
-                       IsVisible="{TemplateBinding (material:MaterialTextField.Prefix), Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       MaterialTextFieldLayout.Slot="Prefix"
+                       Text="{TemplateBinding (MaterialTextField.Prefix)}"
+                       IsVisible="{TemplateBinding (MaterialTextField.Prefix), Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                        Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}"
                        FontSize="{TemplateBinding FontSize}" LineHeight="{TemplateBinding LineHeight}"
                        LetterSpacing="{TemplateBinding LetterSpacing}" IsHitTestVisible="False" />
             <ScrollViewer x:Name="PART_ScrollViewer"
-                          material:MaterialTextFieldLayout.Slot="Editor"
+                          MaterialTextFieldLayout.Slot="Editor"
                           HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
                           VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}"
                           IsDeferredScrollingEnabled="{TemplateBinding (ScrollViewer.IsDeferredScrollingEnabled)}"
@@ -301,7 +334,7 @@
               </ScrollViewer.Styles>
             </ScrollViewer>
             <TextBlock x:Name="PlaceholderTextContentPresenter"
-                       material:MaterialTextFieldLayout.Slot="Placeholder"
+                       MaterialTextFieldLayout.Slot="Placeholder"
                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                        Foreground="{TemplateBinding PlaceholderForeground}"
                        Text="{TemplateBinding PlaceholderText}"
@@ -309,50 +342,50 @@
                        TextWrapping="{TemplateBinding TextWrapping}"
                        IsVisible="False" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
             <TextBlock x:Name="MaterialSuffix"
-                       material:MaterialTextFieldLayout.Slot="Suffix"
-                       Text="{TemplateBinding (material:MaterialTextField.Suffix)}"
-                       IsVisible="{TemplateBinding (material:MaterialTextField.Suffix), Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       MaterialTextFieldLayout.Slot="Suffix"
+                       Text="{TemplateBinding (MaterialTextField.Suffix)}"
+                       IsVisible="{TemplateBinding (MaterialTextField.Suffix), Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                        Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}"
                        FontSize="{TemplateBinding FontSize}" LineHeight="{TemplateBinding LineHeight}"
                        LetterSpacing="{TemplateBinding LetterSpacing}" IsHitTestVisible="False" />
-            <Button x:Name="DeleteButton" material:MaterialTextFieldLayout.Slot="Clear"
+            <Button x:Name="DeleteButton" MaterialTextFieldLayout.Slot="Clear"
                     Theme="{StaticResource TextBoxDeleteButtonStyle}"
                     Command="{Binding $parent[TextBox].Clear}"
                     CornerRadius="24" Padding="0" Focusable="False" IsVisible="False"
                     FontSize="{TemplateBinding FontSize}" Width="48" Height="48" />
-            <ToggleButton x:Name="RevealButton" material:MaterialTextFieldLayout.Slot="Reveal"
+            <ToggleButton x:Name="RevealButton" MaterialTextFieldLayout.Slot="Reveal"
                           Theme="{StaticResource PasswordBoxRevealButtonStyle}"
                           IsChecked="{TemplateBinding RevealPassword, Mode=TwoWay}"
                           CornerRadius="24" Padding="0" Focusable="False" IsVisible="False"
                           FontSize="{TemplateBinding FontSize}" Width="48" Height="48" />
             <ContentPresenter x:Name="MaterialTrailingIcon"
-                              material:MaterialTextFieldLayout.Slot="Trailing"
-                              Content="{TemplateBinding (material:MaterialTextField.TrailingIcon)}"
-                              IsVisible="{TemplateBinding (material:MaterialTextField.TrailingIcon), Converter={x:Static ObjectConverters.IsNotNull}}"
+                              MaterialTextFieldLayout.Slot="Trailing"
+                              Content="{TemplateBinding (MaterialTextField.TrailingIcon)}"
+                              IsVisible="{TemplateBinding (MaterialTextField.TrailingIcon), Converter={x:Static ObjectConverters.IsNotNull}}"
                               MinWidth="48" MinHeight="48"
                               Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}"
                               HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
             <ContentPresenter x:Name="InnerRightContentPresenter"
-                              material:MaterialTextFieldLayout.Slot="InnerTrailing"
+                              MaterialTextFieldLayout.Slot="InnerTrailing"
                               IsVisible="{TemplateBinding InnerRightContent, Converter={x:Static ObjectConverters.IsNotNull}}"
                               Content="{TemplateBinding InnerRightContent}"
                               VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-            <Grid x:Name="MaterialSupportingRow" material:MaterialTextFieldLayout.Slot="Supporting"
+            <Grid x:Name="MaterialSupportingRow" MaterialTextFieldLayout.Slot="Supporting"
                   ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="False">
               <TextBlock x:Name="MaterialSupportingText" Grid.Column="0"
-                         Text="{TemplateBinding (material:MaterialTextField.AssistiveText)}"
-                         IsVisible="{TemplateBinding (material:MaterialTextField.AssistiveText), Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                         Text="{TemplateBinding (MaterialTextField.AssistiveText)}"
+                         IsVisible="{TemplateBinding (MaterialTextField.AssistiveText), Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                          Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}"
                          FontSize="12" LineHeight="16" LetterSpacing="0.4" MinHeight="16"
                          TextWrapping="Wrap" AutomationProperties.AccessibilityView="Raw" />
               <TextBlock x:Name="MaterialCharacterCounter" Grid.Column="1"
-                         Text="{TemplateBinding (material:MaterialTextField.CounterText)}"
-                         IsVisible="{TemplateBinding (material:MaterialTextField.CounterText), Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                         Text="{TemplateBinding (MaterialTextField.CounterText)}"
+                         IsVisible="{TemplateBinding (MaterialTextField.CounterText), Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                          Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}"
                          FontSize="12" LineHeight="16" LetterSpacing="0.4" MinHeight="16"
                          AutomationProperties.AccessibilityView="Raw" />
             </Grid>
-          </material:MaterialTextFieldLayout>
+          </MaterialTextFieldLayout>
         </DataValidationErrors>
       </ControlTemplate>
     </Setter>
@@ -363,7 +396,7 @@
     <Style Selector="^.compactWidth"><Setter Property="MinWidth" Value="120" /></Style>
     <Style Selector="^[AcceptsReturn=True]">
       <Setter Property="VerticalContentAlignment" Value="Top" />
-      <Style Selector="^ /template/ material|MaterialTextFieldLayout#MaterialFieldLayout">
+      <Style Selector="^ /template/ MaterialTextFieldLayout#MaterialFieldLayout">
         <Setter Property="SingleLine" Value="False" />
       </Style>
     </Style>
@@ -393,7 +426,7 @@
     <Style Selector="^:material-label">
       <Setter Property="AutomationProperties.Name" Value="{Binding $self.(MaterialTextField.Label)}" />
       <Style Selector="^ /template/ TextBlock#MaterialFloatingLabel">
-        <Setter Property="Text" Value="{TemplateBinding (material:MaterialTextField.Label)}" />
+        <Setter Property="Text" Value="{TemplateBinding (MaterialTextField.Label)}" />
       </Style>
     </Style>
     <Style Selector="^.floatingLabel /template/ TextBlock#PlaceholderTextContentPresenter">
@@ -408,7 +441,7 @@
     <Style Selector="^.floatingLabel:empty:not(TextBox:focus) /template/ TextBlock#MaterialPrefix, ^.floatingLabel:empty:not(TextBox:focus) /template/ TextBlock#MaterialSuffix, ^:material-label:empty:not(TextBox:focus) /template/ TextBlock#MaterialPrefix, ^:material-label:empty:not(TextBox:focus) /template/ TextBlock#MaterialSuffix">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="^:focus /template/ material|MaterialTextFieldLayout#MaterialFieldLayout, ^:not(TextBox:empty) /template/ material|MaterialTextFieldLayout#MaterialFieldLayout">
+    <Style Selector="^:focus /template/ MaterialTextFieldLayout#MaterialFieldLayout, ^:not(TextBox:empty) /template/ MaterialTextFieldLayout#MaterialFieldLayout">
       <Setter Property="LabelProgress" Value="1" />
     </Style>
     <Style Selector="^:focus /template/ TextBlock#MaterialFloatingLabel">
@@ -421,7 +454,7 @@
       <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="{DynamicResource MaterialOutlineBrush}" /><Setter Property="CornerRadius" Value="4" />
     </Style>
-    <Style Selector="^.outlined /template/ material|MaterialTextFieldLayout#MaterialFieldLayout">
+    <Style Selector="^.outlined /template/ MaterialTextFieldLayout#MaterialFieldLayout">
       <Setter Property="IsOutlined" Value="True" />
     </Style>
     <Style Selector="^.outlined:focus /template/ Border#BorderElement">
@@ -462,7 +495,7 @@
        DefaultTextBoxStyle, as the source repeats them. -->
   <ControlTheme x:Key="DefaultPasswordBoxStyle" TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
     <Setter Property="PasswordChar" Value="&#x25CF;" />
-    <Setter Property="ContextFlyout" Value="{StaticResource PasswordBoxContextFlyout}" />
+    <Setter Property="ContextFlyout" Value="{OnFormFactor Default={StaticResource PasswordBoxContextFlyout}, Mobile={StaticResource TouchPasswordBoxContextFlyout}}" />
     <!-- ButtonCollapsed: a password box has no delete button. -->
     <Style Selector="^[AcceptsReturn=False][IsReadOnly=False][TextWrapping=NoWrap]:focus:not(TextBox:empty) /template/ Button#DeleteButton">
       <Setter Property="IsVisible" Value="False" />
@@ -478,7 +511,7 @@
   <ControlTheme x:Key="MaterialOutlinedTextField" TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
     <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="1" />
     <Setter Property="BorderBrush" Value="{DynamicResource MaterialOutlineBrush}" /><Setter Property="CornerRadius" Value="4" />
-    <Style Selector="^ /template/ material|MaterialTextFieldLayout#MaterialFieldLayout"><Setter Property="IsOutlined" Value="True" /></Style>
+    <Style Selector="^ /template/ MaterialTextFieldLayout#MaterialFieldLayout"><Setter Property="IsOutlined" Value="True" /></Style>
     <Style Selector="^:focus /template/ Border#BorderElement"><Setter Property="BorderThickness" Value="2" /></Style>
     <Style Selector="^:disabled /template/ Border#BorderElement"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="1" /></Style>
   </ControlTheme>

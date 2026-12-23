@@ -27,6 +27,22 @@ pub trait IVulkanKhrSurfacePlatformSurface: IPlatformRenderSurface {
 
     /// Releases the surface.
     fn dispose(&self);
+
+    /// Optional hook invoked immediately before `vkQueuePresentKHR` presents a frame.
+    ///
+    /// Windowing platforms whose protocol requires staging double-buffered surface state
+    /// right before the driver's implicit surface commit (such as Wayland's `ack_configure`,
+    /// viewport/buffer scale, and `wl_surface.frame`) override this hook.
+    fn on_before_present(&self) {}
+
+    /// Optional hook invoked after `vkQueuePresentKHR` accepts a frame (`SUCCESS` or
+    /// `SUBOPTIMAL_KHR`).
+    fn on_after_present(&self) {}
+
+    /// Optional hook invoked when `vkQueuePresentKHR` does not present a frame
+    /// (`ERROR_OUT_OF_DATE_KHR`, `ERROR_SURFACE_LOST_KHR`, or another error), allowing
+    /// platforms to roll back state staged in [`on_before_present`](Self::on_before_present).
+    fn on_present_aborted(&self) {}
 }
 
 /// The render surface viewed as a surface with a `VkSurfaceKHR`, when it is

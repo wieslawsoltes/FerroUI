@@ -22,6 +22,7 @@ mod transition_tests;
 mod state_mapper_tests;
 
 pub(crate) use applied_setters::{AppliedSetters, Names};
+pub use applied_setters::VisualStateSetterInspection;
 pub(crate) use state_trigger_base::TriggerRank;
 pub use state_trigger_base::{AdaptiveTrigger, StateTrigger, StateTriggerBase};
 pub use visual_state::VisualState;

@@ -29,7 +29,9 @@
 //! Apple on ARM always keep; on other targets, and without the feature,
 //! nothing is recorded and [`take`] returns nothing.
 
-/// The frames kept of a call stack, from the allocation outwards.
+/// The frames kept of a call stack, from the allocation outwards (only the recorder
+/// keeps call stacks).
+#[cfg(all(feature = "count-allocations", target_os = "macos", target_arch = "aarch64"))]
 pub const FRAMES: usize = 48;
 
 /// The blocks still alive that one call stack allocated.

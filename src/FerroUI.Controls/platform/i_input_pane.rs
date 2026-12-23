@@ -24,11 +24,22 @@ pub trait IInputPane {
 
 /// A base implementation of [`IInputPane`] for platform backends: keeps the
 /// state and raises the state changed event.
-#[derive(Default)]
+///
+/// Creating one turns on the padding of the top levels for the input pane
+/// ([`TopLevel::enable_input_pane_padding`](crate::TopLevel::enable_input_pane_padding)):
+/// a platform that has an input pane creates it, one without does not, so
+/// only its applications keep the padding.
 pub struct InputPaneBase {
     state: Cell<InputPaneState>,
     occluded_rect: Cell<Rect>,
     state_changed: Rc<HandlerList<dyn Fn(&InputPaneStateEventArgs)>>,
+}
+
+impl Default for InputPaneBase {
+    fn default() -> Self {
+        crate::TopLevel::enable_input_pane_padding();
+        Self { state: Cell::default(), occluded_rect: Cell::default(), state_changed: Rc::default() }
+    }
 }
 
 impl InputPaneBase {

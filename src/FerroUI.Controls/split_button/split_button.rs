@@ -329,14 +329,14 @@ impl ICommandSource for SplitButtonHandle {
 }
 
 impl IClickableControl for SplitButtonHandle {
-    fn click(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Rc<dyn IDisposable> {
+    fn click(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Subscription {
         let token = self.0.click(move |_, e| handler(e));
         let button = self.0.downgrade();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(button) = button.upgrade() {
                 button.remove_handler(SplitButton::click_event(), token);
             }
-        })
+        }))
     }
 
     fn raise_click(&self) {
@@ -559,6 +559,10 @@ impl SplitButton {
     /// Opens the secondary button's flyout.
     pub fn open_flyout(&self) {
         if let Some(flyout) = self.flyout() {
+            // The picker of the platform in place of a flyout that is a picker (#1852).
+            if crate::PlatformPicker::try_show_for_button_flyout(self, &flyout) {
+                return;
+            }
             flyout.show_at(self);
         }
     }

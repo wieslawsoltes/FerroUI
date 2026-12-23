@@ -13,7 +13,7 @@ use super::{
     TreeDataGridExpanderCell, TreeDataGridRow, TreeDataGridRowsPresenter, TreeDataGridTemplateCell, TreeDataGridTextCell,
 };
 use crate::models::{CellRef, CheckBoxCell, ColumnRef, TemplateCell};
-use ferroui_base::{Ref, StyledElement, TypeInfo};
+use ferroui_base::{Ref, StyledElement, TypeInfo, WeakRef};
 use ferroui_controls::{Control, Panel};
 use ferroui_treedatagrid_core::models::RowRef;
 use std::any::Any;
@@ -155,7 +155,20 @@ impl TreeDataGridElementFactory {
         let parent = element.parent();
         let is_panel = parent.as_ref().is_some_and(|parent| parent.is::<Panel>());
 
-        self.recycle_pools.borrow_mut().get_or_insert(recycle_key).add(element.clone(), parent, is_panel);
+        let evicted = self
+            .recycle_pools
+            .borrow_mut()
+            .get_or_insert(recycle_key)
+            .add(element.clone(), parent, is_panel);
+        if let Some((evicted_element, Some(old_panel))) = evicted {
+            old_panel.children().remove(&evicted_element);
+        }
+    }
+
+    /// Drops all elements currently retained in the factory's recycle pools.
+    pub fn clear(&self) {
+        let drained = std::mem::take(&mut *self.recycle_pools.borrow_mut());
+        drop(drained);
     }
 
     /// Determines whether an existing element can be reused for the supplied data without returning
@@ -255,11 +268,19 @@ impl TreeDataGridElementFactory {
     }
 }
 
+const MAX_POOLED_PER_KEY: usize = 64;
+
+#[inline]
+fn parent_key(parent: &Ref<StyledElement>) -> usize {
+    (&**parent) as *const StyledElement as usize
+}
+
 /// An element in a pool: listed in the bucket of its parent and, when it can be reparented, in the
 /// fallback list. Both lists are intrusive, so that taking an element out of either is O(1).
 struct Entry {
     element: Ref<Control>,
-    parent: Option<Ref<StyledElement>>,
+    parent: Option<WeakRef<StyledElement>>,
+    parent_key: Option<usize>,
     parent_previous: Option<usize>,
     parent_next: Option<usize>,
     is_fallback: bool,
@@ -327,7 +348,8 @@ impl RecyclePools {
 struct RecyclePool {
     entries: Vec<Option<Entry>>,
     free: Vec<usize>,
-    by_parent: FxHashMap<Ref<StyledElement>, ParentBucket>,
+    len: usize,
+    by_parent: FxHashMap<usize, ParentBucket>,
     fallback_first: Option<usize>,
     fallback_last: Option<usize>,
 }
@@ -337,10 +359,39 @@ impl RecyclePool {
         self.entries[id].as_mut().expect("a pooled entry")
     }
 
-    fn add(&mut self, element: Ref<Control>, parent: Option<Ref<StyledElement>>, parent_is_panel: bool) {
+    fn take_entry(&mut self, id: usize) -> Entry {
+        self.remove(id);
+        let entry = self.entries[id].take().expect("a pooled entry");
+        self.free.push(id);
+        self.len -= 1;
+        entry
+    }
+
+    fn add(
+        &mut self,
+        element: Ref<Control>,
+        parent: Option<Ref<StyledElement>>,
+        parent_is_panel: bool,
+    ) -> Option<(Ref<Control>, Option<Ref<Panel>>)> {
+        let evicted = if self.len >= MAX_POOLED_PER_KEY {
+            let evict_id = self
+                .fallback_first
+                .or_else(|| self.entries.iter().position(Option::is_some));
+            evict_id.map(|id| {
+                let evicted = self.take_entry(id);
+                let old_panel = evicted.element.parent().and_then(|p| p.cast::<Panel>());
+                (evicted.element, old_panel)
+            })
+        } else {
+            None
+        };
+
+        let p_key = parent.as_ref().map(parent_key);
+        let p_weak = parent.as_ref().map(Ref::downgrade);
         let entry = Entry {
             element,
-            parent: parent.clone(),
+            parent: p_weak,
+            parent_key: p_key,
             parent_previous: None,
             parent_next: None,
             is_fallback: false,
@@ -358,9 +409,10 @@ impl RecyclePool {
                 self.entries.len() - 1
             }
         };
+        self.len += 1;
 
-        if let Some(parent) = &parent {
-            let bucket = self.by_parent.entry(parent.clone()).or_default();
+        if let Some(key) = p_key {
+            let bucket = self.by_parent.entry(key).or_default();
             let last = bucket.last;
             bucket.last = Some(id);
             if last.is_none() {
@@ -375,16 +427,31 @@ impl RecyclePool {
         if parent.is_none() || parent_is_panel {
             self.add_fallback(id);
         }
+
+        evicted
     }
 
     /// Takes an element, preferring one recycled from `parent`. Returns the element and, when it
     /// was recycled from another panel, that panel, which the caller removes it from.
     fn try_take(&mut self, parent: &Ref<StyledElement>) -> Option<(Ref<Control>, Option<Ref<Panel>>)> {
-        let id = self.by_parent.get(parent).and_then(|bucket| bucket.first).or(self.fallback_first)?;
+        let key = parent_key(parent);
+        let mut candidate = None;
+        while let Some(id) = self.by_parent.get(&key).and_then(|bucket| bucket.first) {
+            let matches = self.entries[id]
+                .as_ref()
+                .and_then(|entry| entry.parent.as_ref())
+                .and_then(WeakRef::upgrade)
+                .is_some_and(|stored| stored.ptr_eq(parent));
+            if matches {
+                candidate = Some(id);
+                break;
+            }
+            // Stale bucket entry from a dropped parent (or ABA address reuse): discard it.
+            let _ = self.take_entry(id);
+        }
 
-        self.remove(id);
-        let entry = self.entries[id].take().expect("a pooled entry");
-        self.free.push(id);
+        let id = candidate.or(self.fallback_first)?;
+        let entry = self.take_entry(id);
 
         let old_panel = entry
             .element
@@ -396,19 +463,19 @@ impl RecyclePool {
     }
 
     fn remove(&mut self, id: usize) {
-        let (parent, previous, next) = {
+        let (key, previous, next) = {
             let entry = self.entry(id);
-            (entry.parent.clone(), entry.parent_previous.take(), entry.parent_next.take())
+            (entry.parent_key, entry.parent_previous.take(), entry.parent_next.take())
         };
 
-        if let Some(parent) = parent {
+        if let Some(key) = key {
             if let Some(previous) = previous {
                 self.entry(previous).parent_next = next;
             }
             if let Some(next) = next {
                 self.entry(next).parent_previous = previous;
             }
-            let empty = match self.by_parent.get_mut(&parent) {
+            let empty = match self.by_parent.get_mut(&key) {
                 Some(bucket) => {
                     if previous.is_none() {
                         bucket.first = next;
@@ -421,7 +488,7 @@ impl RecyclePool {
                 None => false,
             };
             if empty {
-                self.by_parent.remove(&parent);
+                self.by_parent.remove(&key);
             }
         }
 
@@ -462,5 +529,47 @@ impl RecyclePool {
             Some(next) => self.entry(next).fallback_previous = previous,
             None => self.fallback_last = previous,
         }
+    }
+}
+
+#[cfg(test)]
+mod memory_tests {
+    use super::*;
+    use ferroui_controls::StackPanel;
+
+    #[test]
+    fn recycle_pool_does_not_retain_parent_and_bounds_pool_size() {
+        let factory = TreeDataGridElementFactory::new();
+        let panel_weak = {
+            let panel = StackPanel::new();
+            let weak = panel.downgrade();
+            let child = Control::new();
+            panel.children().add(child.clone());
+            factory.recycle_element(&child);
+            panel.children().remove(&child);
+            weak
+        };
+        assert!(panel_weak.upgrade().is_none(), "factory recycle pool must not hold a strong parent ref");
+
+        let mut first_weak = None;
+        for i in 0..80 {
+            let ctrl = Control::new();
+            if i == 0 {
+                first_weak = Some(ctrl.downgrade());
+            }
+            factory.recycle_element(&ctrl);
+        }
+        assert!(
+            first_weak.unwrap().upgrade().is_none(),
+            "oldest pooled element must be evicted once per-key cap is exceeded"
+        );
+
+        let last = Control::new();
+        let last_weak = last.downgrade();
+        factory.recycle_element(&last);
+        drop(last);
+        assert!(last_weak.upgrade().is_some());
+        factory.clear();
+        assert!(last_weak.upgrade().is_none(), "clear() must drop all pooled elements");
     }
 }

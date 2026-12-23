@@ -1,7 +1,6 @@
 //! Port of `Views/SettingsView` (markup): three switches of the settings.
 
 use crate::class_prelude::*;
-use crate::located_view;
 
 use crate::view_models::SettingsViewModel;
 use ferroui_controls::primitives::ToggleButton;

@@ -304,32 +304,57 @@ impl RenderTarget {
 
         *slot.egl_image.borrow_mut() = Some(EglImage::new(egl_display, image_handle));
 
-        // Create wl_buffer via zwp_linux_buffer_params_v1, answered on a round trip of its
-        // own (the temporary queue of the reference): the listener of the parameters takes
-        // the buffer, which goes on the queue of the worker with its release listener.
+        // Create wl_buffer via zwp_linux_buffer_params_v1. Prefer `create_immed` (protocol v2+)
+        // to avoid 4 synchronous Wayland round-trips per swapchain creation/resize; fall back to
+        // async `create` + roundtrip only on v1 compositors.
         let release_listener = BufferReleaseListener { target: ThreadBound::new((self.this.clone(), Rc::downgrade(slot))) };
-        let result = Arc::new(DmaBufCreateParamsListener {
-            buffer_release_listener: queue_handle.make_data::<WlBuffer, _>(release_listener),
-            buffer: Mutex::new(None),
-        });
-        let args: ZwpLinuxBufferParamsV1 = self
-            .wayland_display
-            .linux_dmabuf()
-            .send_constructor(zwp_linux_dmabuf_v1::Request::CreateParams {}, result.clone())
-            .map_err(|_| OpenGlError::new("The Wayland connection of the swapchain is gone"))?;
-        if let Some(fds) = slot.dma_buf_fds.borrow().as_ref() {
-            for (p, (fd, (offset, stride))) in fds.iter().zip(planes.iter().map(|(_, offset, stride)| (*offset, *stride))).enumerate() {
-                let modifier = slot.modifier.get();
-                args.add(fd.as_fd(), p as u32, offset, stride, (modifier >> 32) as u32, (modifier & 0xFFFF_FFFF) as u32);
+        let buffer = if self.wayland_display.linux_dmabuf().version() >= 2 {
+            let args = self.wayland_display.linux_dmabuf().create_params(queue_handle, ());
+            if let Some(fds) = slot.dma_buf_fds.borrow().as_ref() {
+                for (p, (fd, (offset, stride))) in
+                    fds.iter().zip(planes.iter().map(|(_, offset, stride)| (*offset, *stride))).enumerate()
+                {
+                    let modifier = slot.modifier.get();
+                    args.add(fd.as_fd(), p as u32, offset, stride, (modifier >> 32) as u32, (modifier & 0xFFFF_FFFF) as u32);
+                }
             }
-        }
-        args.create(size.width, size.height, format, zwp_linux_buffer_params_v1::Flags::empty());
-        let roundtrip = connection.roundtrip();
-        args.destroy();
-        roundtrip.map_err(|error| OpenGlError::new(error.to_string()))?;
-        let buffer = result.buffer.lock().unwrap_or_else(PoisonError::into_inner).take();
-        let Some(buffer) = buffer.and_then(|id| WlBuffer::from_id(connection, id).ok()) else {
-            return Err(OpenGlError::new("Unable to create DMA-BUF on Wayland server side"));
+            let buffer = args.create_immed(
+                size.width,
+                size.height,
+                format,
+                zwp_linux_buffer_params_v1::Flags::empty(),
+                queue_handle,
+                release_listener,
+            );
+            args.destroy();
+            buffer
+        } else {
+            let result = Arc::new(DmaBufCreateParamsListener {
+                buffer_release_listener: queue_handle.make_data::<WlBuffer, _>(release_listener),
+                buffer: Mutex::new(None),
+            });
+            let args: ZwpLinuxBufferParamsV1 = self
+                .wayland_display
+                .linux_dmabuf()
+                .send_constructor(zwp_linux_dmabuf_v1::Request::CreateParams {}, result.clone())
+                .map_err(|_| OpenGlError::new("The Wayland connection of the swapchain is gone"))?;
+            if let Some(fds) = slot.dma_buf_fds.borrow().as_ref() {
+                for (p, (fd, (offset, stride))) in
+                    fds.iter().zip(planes.iter().map(|(_, offset, stride)| (*offset, *stride))).enumerate()
+                {
+                    let modifier = slot.modifier.get();
+                    args.add(fd.as_fd(), p as u32, offset, stride, (modifier >> 32) as u32, (modifier & 0xFFFF_FFFF) as u32);
+                }
+            }
+            args.create(size.width, size.height, format, zwp_linux_buffer_params_v1::Flags::empty());
+            let roundtrip = connection.roundtrip();
+            args.destroy();
+            roundtrip.map_err(|error| OpenGlError::new(error.to_string()))?;
+            let buffer = result.buffer.lock().unwrap_or_else(PoisonError::into_inner).take();
+            let Some(buffer) = buffer.and_then(|id| WlBuffer::from_id(connection, id).ok()) else {
+                return Err(OpenGlError::new("Unable to create DMA-BUF on Wayland server side"));
+            };
+            buffer
         };
         *slot.wl_buffer.borrow_mut() = Some(buffer);
         Ok(())
@@ -404,7 +429,9 @@ impl RenderTarget {
         };
 
         let Some(captured_slot) = free_slot else {
-            panic!("No free buffer slots available in swapchain");
+            return Err(RenderTargetError::NotReady(RenderTargetNotReadyError::new_with_message(
+                "No free buffer slots available in swapchain",
+            )));
         };
 
         self.frame_counter.set(self.frame_counter.get() + 1);
@@ -681,6 +708,18 @@ impl BufferSlot {
             // SAFETY: the buffer object of this slot, destroyed once.
             unsafe { self.native.gbm_bo_destroy(bo as *mut c_void) };
         }
+    }
+}
+
+impl Dispatch<ZwpLinuxBufferParamsV1, ()> for WaylandWorkerState {
+    fn event(
+        _: &mut Self,
+        _: &ZwpLinuxBufferParamsV1,
+        _: zwp_linux_buffer_params_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
     }
 }
 

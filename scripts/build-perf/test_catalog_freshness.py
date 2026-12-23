@@ -83,10 +83,12 @@ class OutputAcceptanceTests(unittest.TestCase):
             root = Path(temporary)
             source, target, out = root / "source", root / "target", root / "target/generated"
             (out / "placeholder").mkdir(parents=True)
+            (out / "scanned").mkdir(parents=True)
             (out / "placeholder/App.xaml").write_bytes(b"<Application />\r\n")
             (out / "model.xamlmeta").write_text('{"model": 1}')
             (out / "assets.rs").write_text("first representation")
             (out / "xamlmeta-scan.txt").write_text("1 millisecond")
+            (out / "scanned/xamlmeta-scan.txt").write_text("2 milliseconds")
             (out / "unfamiliar.bin").write_bytes(b"opaque meaningful bytes")
             package = f"path+file://{source}/samples/ControlCatalog#control-catalog@0.1.0"
             messages = [{"reason": "build-script-executed", "package_id": package, "out_dir": str(out)}]
@@ -94,6 +96,7 @@ class OutputAcceptanceTests(unittest.TestCase):
             first = catalog.snapshot_outputs(messages, source, target, root / "one", metadata, package, helpers)
             (out / "assets.rs").write_text("equivalent different representation")
             (out / "xamlmeta-scan.txt").write_text("987 milliseconds")
+            (out / "scanned/xamlmeta-scan.txt").write_text("654 milliseconds")
             second = catalog.snapshot_outputs(messages, source, target, root / "two", metadata, package, helpers)
             self.assertEqual(first["first_party_semantic_files"], second["first_party_semantic_files"])
             self.assertEqual(first["generated_rust_and_metadata"], second["generated_rust_and_metadata"])
@@ -104,6 +107,7 @@ class OutputAcceptanceTests(unittest.TestCase):
             (out / "placeholder/App.xaml").write_bytes(b"<Application />\n")
             fourth = catalog.snapshot_outputs(messages, source, target, root / "four", metadata, package, helpers)
             self.assertNotEqual(third["first_party_semantic_files"], fourth["first_party_semantic_files"])
+            self.assertEqual(catalog.file_role(PACKAGE, PACKAGE, "scanned/xamlmeta-scan.txt"), "timing-diagnostic")
             self.assertEqual(catalog.file_role(PACKAGE, PACKAGE, "nested/xamlmeta-scan.txt"), "additional-first-party-output-compared")
             self.assertEqual(catalog.file_role("other", PACKAGE, "assets.rs"), "generated-semantic-output")
 
