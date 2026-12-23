@@ -93,6 +93,7 @@ struct RareState {
     initialized: HandlerList<dyn Fn()>,
     resources: OptionCell<Ref<ResourceDictionary>>,
     styles: OnceCell<Ref<Styles>>,
+    answers: shared_lookups::AnswersOfHost,
 }
 
 ferro_class! {
@@ -652,7 +653,7 @@ impl StyledElement {
     /// styles collection.
     pub fn styles(&self) -> Ref<Styles> {
         let make = || {
-            shared_lookups::begins(self.address());
+            self.begins_to_answer();
             self.styling_parent_changed();
             Styles::with_owner(self.to_ref())
         };
@@ -675,7 +676,7 @@ impl StyledElement {
             return resources;
         }
         let resources = ResourceDictionary::with_owner(self.to_ref());
-        shared_lookups::begins(self.address());
+        self.begins_to_answer();
         self.styling_parent_changed();
         self.rare().resources.set(Some(resources.clone()));
         resources
@@ -689,6 +690,7 @@ impl StyledElement {
 
     pub fn set_resources(&self, value: Ref<ResourceDictionary>) {
         let this = ResourceHostRef::Element(self.to_ref());
+        self.begins_to_answer();
         let old = self.rare().resources.take();
         self.styling_parent_changed();
         if let Some(old) = old {
@@ -754,6 +756,12 @@ impl StyledElement {
 
     fn address(&self) -> usize {
         std::ptr::from_ref(self) as usize
+    }
+
+    /// The element may have resources from now on: what one at its address answered before is no answer of it, and its own end with it.
+    fn begins_to_answer(&self) {
+        shared_lookups::begins(self.address());
+        self.rare().answers.begin(self.address());
     }
 
     /// Whether the element has a dictionary or styles at all.
