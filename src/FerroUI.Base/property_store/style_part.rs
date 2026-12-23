@@ -314,6 +314,9 @@ crate::ferro_thread_local! {
     static NEXT: RefCell<Vec<Next>> = const { RefCell::new(Vec::new()) };
 }
 
+/// The place of each change of an edge at an element that is given some of the properties by its own frames.
+type Places = SmallVec<[Place; 16]>;
+
 /// Properties that a look at every property gives a value that nobody asked for before, each with the place where it comes to it.
 type Unasked = SmallVec<[(Place, &'static FerroProperty); 4]>;
 
@@ -1192,6 +1195,7 @@ impl ValueStore {
         let edge = if from == to { Rc::new(Edge::nothing()) } else { edge };
         // Values the element is given itself (as by the bindings of a template) have their place among the rules: the
         // changes are told in the order of the reference, each with the value of all that gives it.
+        let mut places = Places::new();
         let edge = if !is_found && self.has_frames() && self.frames_have_one_of(&edge) {
             #[cfg(any(test, feature = "testing"))]
             GOING_BY.with(|by| {
@@ -1199,10 +1203,13 @@ impl ValueStore {
                 all[4] += 1;
                 by.set(all);
             });
-            self.in_reference_order(&edge, to.as_deref()).map_or(edge, Rc::new)
+            let (other, at) = self.in_reference_order(&edge, to.as_deref());
+            places = at;
+            other.map_or(edge, Rc::new)
         } else {
             edge
         };
+        let place_of = |index: usize| places.get(index).copied().or_else(|| edge.changes.get(index).map(|change| change.place));
         crate::perf_count!(FullValueReevaluations);
         #[cfg(feature = "language-binding")]
         let to = if turned { self.reached(from.as_ref(), to, true, Some(&*edge), false) } else { to };
@@ -1243,7 +1250,7 @@ impl ValueStore {
             unasked.iter().enumerate().map(|(index, (place, _))| (*place, edge.changes.len() + index)).collect();
         let mut next = 0;
         loop {
-            let waits = waiting.first().filter(|(place, _)| edge.changes.get(next).is_none_or(|change| *place < change.place));
+            let waits = waiting.first().filter(|(place, _)| place_of(next).is_none_or(|next| *place < next));
             let (place, index) = match waits {
                 Some(first) => {
                     let first = *first;
@@ -1251,7 +1258,7 @@ impl ValueStore {
                     first
                 }
                 None => {
-                    let Some(change) = edge.changes.get(next) else {
+                    let (Some(change), Some(place)) = (edge.changes.get(next), place_of(next)) else {
                         #[cfg(feature = "language-binding")]
                         if waiting_effects != 0 {
                             crate::language_binding::apply_effects(owner, waiting_effects);
@@ -1266,7 +1273,7 @@ impl ValueStore {
                         waiting_effects |= effects;
                         continue;
                     }
-                    (change.place, next - 1)
+                    (place, next - 1)
                 }
             };
             #[cfg(feature = "language-binding")]
@@ -1331,16 +1338,14 @@ impl ValueStore {
         rare.has_unasked.set(false);
         let (frames, values) = (rare.frames.borrow(), rare.effective_values.borrow());
         for frame in frames.iter().rev().filter(|frame| frame.is_active()) {
-            let (priority, at) = (frame.base().priority(), frame.base().frame_priority());
-            let is_before = |rule: &Rc<engine::Rule>| at > rule.rank || at == rule.rank && !frame.base().is_after_styles();
-            let before = to.map_or(0, |to| to.set().rules.iter().filter(|rule| is_before(rule)).count() as u32);
-            let place = before.checked_sub(1).map_or(Place::Front, |last| Place::Of(last, u32::MAX));
+            let priority = frame.base().priority();
+            let place = Self::place_of_frame(frame.base(), to.map_or(&[], |to| &to.set().rules));
             for index in 0..frame.base().entry_count() {
                 let property = frame.base().get_entry(index).property();
                 let id = property.id();
                 let is_given = Self::find(&values, id).is_some_and(|at| values[at].1.priority() <= priority || values[at].1.base_priority() <= priority)
                     || priority > BindingPriority::LocalValue && self.find_inline_index(id).is_some()
-                    || to.is_some_and(|to| to.on_for(id).next().is_some_and(|(rule, _)| is_before(&to.set().rules[rule as usize])))
+                    || to.is_some_and(|to| to.on_for(id).next().is_some_and(|(rule, entry)| Place::of(to, rule, entry) < place))
                     || unasked.iter().any(|(_, known)| known.id() == id);
                 if !is_given {
                     unasked.push((place, property));
@@ -1376,57 +1381,56 @@ impl ValueStore {
         Some((quiet, own.get()))
     }
 
-    /// The edge in the order in which the reference tells it to this element, where frames of the element give properties
-    /// that change: a change is told where a look, the strongest giver first, meets the giver of the new value: its rule,
-    /// the frame, or the end for a value that goes. `None` where that is the order of the edge already.
-    fn in_reference_order(&self, edge: &Edge, to: Option<&StyleState>) -> Option<Edge> {
-        let rare = self.rare.get()?;
+    /// Where a look at every property, the strongest giver first, comes to a frame of the element: behind the rules it meets before, those stronger than the
+    /// frame and those of its rank too where it came after styles.
+    fn place_of_frame(frame: &ValueFrameBase, rules: &[Rc<engine::Rule>]) -> Place {
+        let at = frame.frame_priority();
+        let before = rules.iter().filter(|rule| at > rule.rank || at == rule.rank && !frame.is_after_styles()).count() as u32;
+        before.checked_sub(1).map_or(Place::Front, |last| Place::Of(last, u32::MAX))
+    }
+
+    /// The order in which the reference tells an edge to this element, where frames of the element give properties that change: a change is told where a
+    /// look meets the giver of the new value: its rule, the frame, or the end for a value that goes. The edge in that order, where it is another one, and
+    /// the place of each change.
+    fn in_reference_order(&self, edge: &Edge, to: Option<&StyleState>) -> (Option<Edge>, Places) {
+        let mut places: Places = edge.changes.iter().map(|change| change.place).collect();
+        let Some(rare) = self.rare.get() else { return (None, places) };
         let frames = rare.frames.borrow();
         let rules: &[Rc<engine::Rule>] = to.map_or(&[], |to| &to.set().rules);
-        let count = rules.len() as i64;
-        // A look meets the rules stronger than a frame before it, and those of its rank too where it comes after styles.
-        let frame_at = |frame: &Rc<dyn ValueFrame>| {
-            let at = frame.base().frame_priority();
-            let after = frame.base().is_after_styles();
-            2 * rules.iter().filter(|rule| at > rule.rank || at == rule.rank && !after).count() as i64 - 1
-        };
-        // The place of each active frame among the rules, once for the edge.
-        let placed: SmallVec<[(&Rc<dyn ValueFrame>, i64); 4]> =
-            frames.iter().filter(|frame| frame.is_active()).map(|frame| (frame, frame_at(frame))).collect();
-        let key = |change: &engine::Change| -> (i64, i64) {
+        // The place of each active frame among the rules, once for the edge, the strongest first.
+        let placed: SmallVec<[(&ValueFrameBase, Place); 4]> =
+            frames.iter().rev().filter(|frame| frame.is_active()).map(|frame| (frame.base(), Self::place_of_frame(frame.base(), rules))).collect();
+        // Of two frames at one place the stronger comes first, and of a frame the entries as they are.
+        let key = |change: &engine::Change| -> (Place, usize, usize) {
             let id = change.property.id();
-            let rule = to.and_then(|to| to.on_for(id).next()).map(|(rule, place)| (2 * (count - 1 - i64::from(rule)), i64::from(place)));
-            let frame = placed
-                .iter()
-                .filter_map(|(frame, at)| {
-                    let (index, entry) = frame.base().entry_place(change.property)?;
-                    entry.has_value().then(|| (*at, index as i64))
-                })
-                .min();
-            match (rule, frame) {
-                (Some(rule), Some(frame)) => rule.min(frame),
-                (Some(at), None) | (None, Some(at)) => at,
-                (None, None) => (i64::MAX, i64::from(u32::MAX - id)),
-            }
+            let rule = to.and_then(|to| to.on_for(id).next().map(|(rule, place)| (Place::of(to, rule, place), 0, 0)));
+            let frame = placed.iter().enumerate().find_map(|(at, (frame, place))| {
+                let (index, entry) = frame.entry_place(change.property)?;
+                entry.has_value().then_some((*place, at, index))
+            });
+            rule.into_iter().chain(frame).min().unwrap_or((Place::Lost(u32::MAX - id), 0, 0))
         };
         // Most edges are in that order already: the keys are kept inline and checked as they are made.
         let rest = &edge.changes[edge.all_from..];
-        let mut keys: SmallVec<[(i64, i64); 16]> = SmallVec::with_capacity(rest.len());
+        let mut keys: SmallVec<[(Place, usize, usize); 16]> = SmallVec::with_capacity(rest.len());
         let mut is_sorted = true;
         for change in rest {
             let at = key(change);
             is_sorted &= keys.last().is_none_or(|last| *last <= at);
             keys.push(at);
         }
-        if is_sorted {
-            return None;
-        }
         let mut order: SmallVec<[u32; 16]> = (0..keys.len() as u32).collect();
-        order.sort_by_key(|index| keys[*index as usize]);
+        if !is_sorted {
+            order.sort_by_key(|index| keys[*index as usize]);
+        }
+        order.iter().zip(&mut places[edge.all_from..]).for_each(|(index, place)| *place = keys[*index as usize].0);
+        if is_sorted {
+            return (None, places);
+        }
         let mut changes: Vec<engine::Change> = Vec::with_capacity(edge.changes.len());
         changes.extend_from_slice(&edge.changes[..edge.all_from]);
         changes.extend(order.into_iter().map(|index| rest[index as usize].clone()));
-        Some(Edge::new(changes.into(), edge.all_from, edge.looks_at_all))
+        (Some(Edge::new(changes.into(), edge.all_from, edge.looks_at_all)), places)
     }
 
     /// Whether a frame of the element has an entry for the property.
@@ -1669,7 +1673,13 @@ impl ValueStore {
         if by_frame(at) || has_value(rule, place) {
             return None;
         }
-        Some(givers.next().map_or(Place::Lost(u32::MAX - id), |(_, _, place)| place))
+        let next = givers.next().map_or(Place::Lost(u32::MAX - id), |(_, _, place)| place);
+        let by_frame = self.rare.get().filter(|_| self.has_frames()).and_then(|rare| {
+            let frames = rare.frames.borrow();
+            let of_property = frames.iter().filter(|frame| frame.is_active() && frame.base().contains(change.property));
+            of_property.map(|frame| Self::place_of_frame(frame.base(), &state.set().rules)).filter(|place| *place > at).min()
+        });
+        Some(by_frame.map_or(next, |by_frame| by_frame.min(next)))
     }
 
     /// `going` is told until the result is dropped.

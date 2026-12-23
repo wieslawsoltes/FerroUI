@@ -125,7 +125,8 @@ first time. An edge also keeps, per place, the presence bits of the values still
 in a frame. Such a frame has a fixed rank against the rules: where it is weaker than the rule that
 gives the value, the change is told as without it; where it is stronger, or no rule gives the property
 any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
-to a look at the property.
+to a look at the property. Each change is told at the place where a look would meet its giver, a frame
+included (`place_of_frame`), so that what follows a handler goes on from there.
 
 **A template that names a missing resource.** Its expression has nothing to tell when it begins, and gives
 its property the default value from the next look at every property on: over the value of a style, and over

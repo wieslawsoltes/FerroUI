@@ -63881,7 +63881,7 @@
     {
       "id": "src.ferro_ui_base.style_turns_asks_in_order",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "Some\\(givers\\.next\\(\\)\\.map_or\\(Place::Lost\\(u32::MAX - id\\)",
+      "pattern": "let next = givers\\.next\\(\\)\\.map_or\\(Place::Lost\\(u32::MAX - id\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleAsking.setters_are_asked_in_the_order_of_a_look"
     },
     {
