@@ -5154,10 +5154,10 @@ fn composition_work_of_children_that_change_places() {
         children.move_item(3, 4);
     }));
     assert_order(&[3, 1, 5, 0, 4]);
-    // One with a composition visual is not in the list of items.
-    assert_listed(1, listed(&|| {
-        tiles[5].0.composition_visual().expect("in a tree");
-    }));
+    // One with a composition visual is not in the list of items: children that change places around it are listed.
+    tiles[5].0.composition_visual().expect("in a tree");
+    s.run_jobs();
+    assert_shows_what_is_below(&s, &s.root);
     let before = perf_counters::snapshot();
     children.move_item(2, 0);
     s.run_jobs();
