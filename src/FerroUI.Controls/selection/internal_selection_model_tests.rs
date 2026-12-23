@@ -6,7 +6,7 @@ use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::BoxedValue;
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 fn item(value: &str) -> Option<BoxedValue> {
@@ -326,6 +326,37 @@ fn kept_items_are_those_of_a_list_that_tells_of_every_item() {
                 }
             }
         }
+    }
+}
+
+/// An item that counts how often one of its kind is compared.
+#[derive(Clone)]
+struct ComparedItem(i32, Rc<Cell<usize>>);
+
+impl PartialEq for ComparedItem {
+    fn eq(&self, other: &Self) -> bool {
+        self.1.set(self.1.get() + 1);
+        self.0 == other.0
+    }
+}
+
+// Not from the reference tests: the second half of a long selection leaves it, as after a click with the shift key in the middle of it.
+#[test]
+fn items_that_leave_a_long_selection_are_not_compared_with_each_one_that_stays() {
+    for is_list_asked_for in [false, true] {
+        let compared = Rc::new(Cell::new(0));
+        let all = (0..1_000).map(|item| ComparedItem(item, compared.clone()));
+        let target = create_target_with(false, Some(ItemsSource::from(Rc::new(FerroList::from_items(all)))), false);
+        if is_list_asked_for {
+            target.writable_selected_items();
+        }
+        target.select_all();
+
+        compared.set(0);
+        target.deselect_range(500, 999);
+
+        assert!(compared.get() <= 4 * 1_000, "{} comparisons, the list asked for: {is_list_asked_for}", compared.get());
+        assert_eq!(500, target.items_in_selection_order().len());
     }
 }
 
