@@ -732,8 +732,11 @@ impl TreeDataGridPresenterBase {
         // An anchor that is not realized is placed by an estimate, and the scrolling does not
         // follow the elements to the places that gives them.
         if !viewport.anchor_is_realized {
-            for element in realized_elements.elements().iter().flatten() {
-                self.unregister_anchor_candidate(element);
+            // One by one, as for the arrange: a provider of an application may change the items.
+            for i in 0..realized_elements.count() {
+                if let Some(element) = realized_elements.element_at(i) {
+                    self.unregister_anchor_candidate(&element);
+                }
             }
         }
 

@@ -12,9 +12,10 @@ use crate::templates::{
 };
 use crate::test_support::{string_of, test_scope, TestRoot, TestScope};
 use crate::{
-    Border, Button, Canvas, CanvasImpl, ContentControl, Control, ControlImpl, Decorator, IItemsList, ItemsChangedEventArgs,
-    ItemsChangedHandler, ItemsControl, ItemsControlImpl, ItemsSource, LayoutTransformControl, ListBox, ListBoxItem, Panel,
-    PanelImpl, ScrollViewer, StackPanel, TextBlock, VirtualizingPanelImpl, VirtualizingStackPanel,
+    register_scroll_anchor_provider, Border, Button, Canvas, CanvasImpl, ContentControl, Control, ControlImpl, Decorator,
+    IItemsList, IScrollAnchorProvider, ItemsChangedEventArgs, ItemsChangedHandler, ItemsControl, ItemsControlImpl, ItemsSource,
+    LayoutTransformControl, ListBox, ListBoxItem, Panel, PanelImpl, ScrollViewer, StackPanel, TextBlock, VirtualizingPanelImpl,
+    VirtualizingStackPanel,
 };
 use ferroui_base::collections::FerroList;
 use ferroui_base::data::core::Value;
@@ -317,6 +318,50 @@ impl CountingPanel {
                 arranged.set(0);
             });
         }
+    }
+}
+
+/// A scroll anchor provider of an application, which does something when an element is taken from
+/// its candidates.
+#[repr(C)]
+struct ActingAnchorProvider {
+    base: Border,
+    on_unregister: RefCell<Option<Box<dyn FnOnce()>>>,
+}
+
+ferro_class!(ActingAnchorProvider: Border);
+ferro_impl_classes!(
+    ActingAnchorProvider: FerroObjectImpl,
+    StyledElementImpl,
+    VisualImpl,
+    LayoutableImpl,
+    InteractiveImpl,
+    InputElementImpl,
+    ControlImpl
+);
+
+impl IScrollAnchorProvider for ActingAnchorProvider {
+    fn current_anchor(&self) -> Option<Ref<Control>> {
+        None
+    }
+
+    fn register_anchor_candidate(&self, _element: &Ref<Control>) {}
+
+    fn unregister_anchor_candidate(&self, _element: &Ref<Control>) {
+        let act = self.on_unregister.take();
+        if let Some(act) = act {
+            act();
+        }
+    }
+}
+
+impl ActingAnchorProvider {
+    fn static_constructor() {
+        register_scroll_anchor_provider::<ActingAnchorProvider>();
+    }
+
+    fn new() -> Ref<Self> {
+        instantiate(Self { base: Border::construct(), on_unregister: RefCell::new(None) })
     }
 }
 
@@ -3813,6 +3858,38 @@ fn the_items_that_stay_in_view_keep_their_containers() {
         assert_eq!((4, 4), changes_of(&|| t.items_control.scroll_into_view(63), 54, 540.0), "one near it");
         assert_eq!((10, 10), changes_of(&|| t.items_control.scroll_into_view(90), 81, 810.0), "one far away");
     }
+}
+
+/// A scroll anchor provider of an application may change the items while the elements that stay in
+/// view are taken from its candidates.
+#[test]
+fn an_anchor_provider_may_change_the_items() {
+    let _app = app();
+    let items = Rc::new(FerroList::from_items((0..100).map(|x| format!("Item {x}"))));
+    let t = create_unrooted_target(|o| o.items = Some(items.clone().into()));
+    let presenter = t.scroll.content().as_ref().and_then(Control::from_boxed).expect("the items presenter");
+    t.scroll.set_content(None);
+    let provider = ActingAnchorProvider::new();
+    provider.set_child(presenter);
+    t.scroll.set_content(Some(Control::boxed(provider.clone())));
+    let root = create_root(Some(t.items_control.clone().upcast()), None, &[]);
+    root.execute_initial_layout_pass();
+    t.scroll.set_offset(Vector::new(0.0, 500.0));
+    layout(&t.target);
+    assert_eq!(range(50, 10), get_realized_indexes(&t.target, &t.items_control));
+
+    let changed = items.clone();
+    *provider.on_unregister.borrow_mut() = Some(Box::new(move || {
+        changed.set(55, "Other".to_string());
+    }));
+    items.insert(5, "New".to_string());
+    layout(&t.target);
+
+    assert_eq!("Other", items.get(55));
+    assert_eq!(range(50, 10), get_realized_indexes(&t.target, &t.items_control));
+    let container = t.items_control.container_from_index(55).and_then(|container| container.cast::<ContentPresenter>());
+    let content = container.expect("a container for the other item").content();
+    assert_eq!(Some("Other".to_string()), content.as_ref().and_then(string_of));
 }
 
 /// An element that was realized before it was in view, and came into view without a measure, is an anchor
