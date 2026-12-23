@@ -193,6 +193,9 @@ struct ValueStoreRareExt {
     has_unasked: Cell<bool>,
     /// Somebody ended an expression that a setter of a style gave the element (`note_ended`).
     has_ended: Cell<bool>,
+    /// A value was set over the one of a style or a frame (`is_set_over`).
+    #[cfg(feature = "language-binding")]
+    has_set_over: Cell<bool>,
     /// What the element keeps beside its state, when its styles need it.
     style_extra: RefCell<Option<style_part::StyleExtra>>,
     /// The state of an element that has this part; without it the store has the state itself.
@@ -1414,7 +1417,7 @@ impl ValueStore {
         self.value_changes(owner);
         let effective = self.get_or_add_effective_value(owner, property);
         #[cfg(feature = "language-binding")]
-        self.is_set_over(owner, property);
+        self.is_set_over(owner, property, effective.base_priority());
         cast_effective_value::<S>(&*effective).set_current_value_and_raise(owner, value);
     }
 

@@ -538,10 +538,14 @@ impl ValueStore {
             None => set,
         });
         #[cfg(feature = "language-binding")]
-        let set = set.map(|set| engine::found::for_element(set, self.keeps_found_alone()));
+        let keeps_found = self.keeps_found_alone() || set.as_ref().is_some_and(|set| self.has_set_over(set));
+        #[cfg(not(feature = "language-binding"))]
+        let keeps_found = false;
+        #[cfg(feature = "language-binding")]
+        let set = set.map(|set| engine::found::for_element(set, keeps_found));
         #[cfg(feature = "language-binding")]
         let gave = self.gave_by_itself(removed);
-        let is_renewed = self.prepare_extra(owner, set.as_ref(), removed, activated);
+        let is_renewed = self.prepare_extra(owner, set.as_ref(), removed, activated, keeps_found);
         let has_styles = |set: &StyleSet| set.has_kind(FrameType::Style);
         if self.has_frames() && set.as_ref().is_some_and(|set| has_styles(set)) && !self.style_now().is_some_and(|state| has_styles(state.set())) {
             // Frames of the same rank that are there already come before the styles.
@@ -634,7 +638,7 @@ impl ValueStore {
     /// Makes what the element keeps beside its state fit the set: the entries of rules that stay go with them, those of
     /// the others end, and the classes the rules ask for are listened to. `removed`: the kinds of rules whose entries end
     /// though the set has the rules. Whether some did.
-    fn prepare_extra(&self, owner: &FerroObject, set: Option<&Rc<StyleSet>>, removed: u8, activated: Vec<Activated>) -> bool {
+    fn prepare_extra(&self, owner: &FerroObject, set: Option<&Rc<StyleSet>>, removed: u8, activated: Vec<Activated>, keeps_found: bool) -> bool {
         let element = owner.downcast_ref::<StyledElement>();
         if let Some(element) = element {
             let asked = set.map_or(0, |set| set.asked());
@@ -647,9 +651,7 @@ impl ValueStore {
         let known = self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some());
         let asks_parent = set.is_some_and(|set| set.asks_parent());
         #[cfg(feature = "language-binding")]
-        let keeps_found = set.is_some_and(|set| set.is_alone()) && self.keeps_found_alone();
-        #[cfg(not(feature = "language-binding"))]
-        let keeps_found = false;
+        let keeps_found = keeps_found && set.is_some_and(|set| set.is_alone());
         let runs = |set: &StyleSet| asks_parent || !set.open.is_empty() || set.animated || keeps_found;
         // Entries come with the first one that is asked for.
         let needs = set.filter(|set| runs(set) || known && !set.own_entries.is_empty());
@@ -2250,10 +2252,8 @@ impl ValueStore {
     /// this element alone. Each goes on giving the same, and nothing is told.
     #[cfg(feature = "language-binding")]
     fn keep_found_alone(&self, owner: &FerroObject, state: StateRef) -> StateRef {
-        if !state.set().has_found() {
-            if state.set().is_alone() {
-                self.stay_alone(&state);
-            }
+        if state.set().is_alone() {
+            self.stay_alone(&state);
             return state;
         }
         // On its way to another state it goes on by looks, with what it knows of its rules.
@@ -2285,17 +2285,28 @@ impl ValueStore {
         next
     }
 
-    /// A value is set over the one of a style (`set_current_value`). Where that or another one for the property follows a resource, the element keeps what its
-    /// setters find by itself from now on: a look may give the property the value of a weaker setter, and that one then hears its resource, as an expression
-    /// listens while it gives the value.
+    /// A value is set over the one there is, of the priority `over` (`set_current_value`). Over that of a style or a frame, a look may give the property the
+    /// value of a weaker setter, and where that follows a resource it is heard then, as an expression listens while it gives the value. So an element
+    /// whose rules have such a setter for the property, on or off, keeps what its setters find by itself from now on, and one that gets such rules later
+    /// does it then ([`has_set_over`](Self::has_set_over)).
     #[cfg(feature = "language-binding")]
-    pub(super) fn is_set_over(&self, owner: &FerroObject, property: &FerroProperty) {
-        if !self.style_now().is_some_and(|state| state.may_follow_resource(property.id())) {
+    pub(super) fn is_set_over(&self, owner: &FerroObject, property: &FerroProperty, over: BindingPriority) {
+        // Nothing weaker takes over from a local value, nor from one that nothing gives.
+        if over <= BindingPriority::LocalValue || over >= BindingPriority::Inherited {
             return;
         }
-        if let Some(state) = self.rare.state() {
+        self.rare().has_set_over.set(true);
+        if let Some(state) = self.rare.state().filter(|state| state.set().may_find(property.id())) {
             self.keep_found_alone(owner, state);
         }
+    }
+
+    /// Whether the element has a value that was set over the one of a style or a frame, for a property that a setter of `set` gives a resource.
+    #[cfg(feature = "language-binding")]
+    fn has_set_over(&self, set: &StyleSet) -> bool {
+        self.rare.get().filter(|rare| rare.has_set_over.get()).is_some_and(|rare| {
+            rare.effective_values.borrow().iter().any(|(id, value)| value.is_overriden_current_value() && set.may_find(*id))
+        })
     }
 
     #[cfg(feature = "language-binding")]

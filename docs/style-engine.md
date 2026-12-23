@@ -286,9 +286,10 @@ animated rules, and the values it looked up by key.
     not foretold (`reached`, `by_looks`), as a handler may have led the element to another state by then.
 - **What happened to one element alone** is not shared. An element keeps its found values by itself from then
   on, for as long as it has rules (`keep_found_alone`), where somebody asks for the expression of a setter
-  that names a resource, as who has it may update or end it, and where a value is set over that of such a
-  setter (`set_current_value`): a look may give the property the value of a weaker setter then, which hears
-  its resource from that moment.
+  that names a resource, as who has it may update or end it, and where a value is set over that of a style
+  (`set_current_value`) for a property that one of the rules of the element, on or off, gives a resource
+  (`is_set_over`, and `has_set_over` where such rules come later): a look may give the property the value
+  of a weaker setter then, which hears its resource from that moment.
 - **The classes of the templated parent** (`ParentClasses`) are those of the control the rules came with. A
   part that is given to another control asks the former one for the rules it had, until they are applied
   anew, and the new one for those that come.

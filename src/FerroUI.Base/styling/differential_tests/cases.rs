@@ -394,6 +394,47 @@ fn a_weaker_rule_that_follows_a_current_value_hears_its_resource() {
     });
 }
 
+/// The same for a property that the elements below inherit: every value of it is one the element holds itself.
+#[test]
+fn the_rule_that_follows_a_current_value_of_an_inherited_property_hears_its_resource() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        resource(&resources, "second", 1001);
+        of.style_of(None, inherited(), "first");
+        of.style_of(None, inherited(), "second");
+        of.style(Some("one"), &[(other(), 11), (plain(), 13)]);
+        of.attach();
+        of.is(inherited(), 1001, data::BindingPriority::Style, &["DiffInherited 1 to 1001 Style"]);
+        of.part.set_current_value(inherited(), 60);
+        of.is(inherited(), 60, data::BindingPriority::Style, &["DiffInherited 1001 to 60 Style"]);
+        of.part.classes().add("one");
+        let told = ["DiffOther 4 to 11 StyleTrigger", "DiffPlain 3 to 13 StyleTrigger", "DiffInherited 60 to 1000 Style"];
+        of.is(inherited(), 1000, data::BindingPriority::Style, &told);
+        resource(&resources, "first", 1003);
+        of.is(inherited(), 1003, data::BindingPriority::Style, &["DiffInherited 1000 to 1003 Style"]);
+    });
+}
+
+/// The same where the weaker rule comes on after the value was set, and no resource was looked for until then.
+#[test]
+fn a_rule_that_comes_on_under_a_current_value_hears_its_resource() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(Some("two"), plain(), "first");
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.part.classes().add("one");
+        of.attach();
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
+        of.part.set_current_value(plain(), 60);
+        of.part.classes().add("two");
+        of.is(plain(), 1000, StyleTrigger, &["DiffPlain 10 to 60 StyleTrigger", "DiffPlain 60 to 1000 StyleTrigger"]);
+        resource(&resources, "first", 1001);
+        of.is(plain(), 1001, StyleTrigger, &["DiffPlain 1000 to 1001 StyleTrigger"]);
+    });
+}
+
 /// A value set over that of a rule that is off by now is replaced by what the resource of that rule becomes: the property has no other giver.
 #[test]
 fn a_current_value_hears_the_resource_of_its_rule_that_is_off() {
