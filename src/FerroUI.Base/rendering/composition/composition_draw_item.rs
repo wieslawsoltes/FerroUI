@@ -8,7 +8,7 @@
 //! in one order, that of the visual tree below it.
 //!
 //! The clip of an item cuts what is under its visual too, where that is items: they follow the
-//! item in the list, and it has their number (section 9.114). A visual that clips others and
+//! item in the list, and it has their number (section 9.115). A visual that clips others and
 //! draws nothing itself has an item without a drawing.
 //!
 //! Deviation (DEVIATIONS.md, Composition visuals): upstream creates a composition visual for
@@ -333,6 +333,25 @@ pub(crate) enum CompositionEntry {
     Item(Ref<Visual>, Rc<CompositionDrawItem>),
 }
 
+/// Where the list of the server and the one here differ: they have the same `first` items at the start and the same `last` items at the end.
+#[derive(Clone, Copy)]
+struct Replaced {
+    first: usize,
+    last: usize,
+    /// How many items the list of the server has.
+    sent: usize,
+}
+
+impl Replaced {
+    /// A list with as many items now, after a change that kept `first` items at its start and `last` ones at its end.
+    fn and(self, first: usize, last: usize, count: usize) -> Replaced {
+        let first = self.first.min(first);
+        // An item is counted at one end only.
+        let last = self.last.min(last).min(self.sent.min(count) - first);
+        Replaced { first, last, sent: self.sent }
+    }
+}
+
 /// The items of a composition visual, and what the server was not told of them yet.
 #[derive(Default)]
 pub(crate) struct DrawItemList {
@@ -340,8 +359,8 @@ pub(crate) struct DrawItemList {
     /// For each child visual, the number of items painted before it. A child without an entry
     /// is painted after every item.
     child_positions: RefCell<Vec<u32>>,
-    /// The list the server has, when `items` is another one.
-    sent: RefCell<Option<Vec<Rc<CompositionDrawItem>>>>,
+    /// What of the list the server has is another one in `items`.
+    replaced: Cell<Option<Replaced>>,
     positions_changed: Cell<bool>,
     /// An item cuts another number of the items after it than when the scopes were placed.
     scopes_changed: Cell<bool>,
@@ -354,7 +373,7 @@ pub(crate) struct DrawItemList {
 
 impl DrawItemList {
     pub(super) fn has_changes(&self) -> bool {
-        self.sent.borrow().is_some() || self.positions_changed.get() || !self.updated.borrow().is_empty()
+        self.replaced.get().is_some() || self.positions_changed.get() || !self.updated.borrow().is_empty()
     }
 
     pub(crate) fn count(&self) -> usize {
@@ -414,6 +433,16 @@ impl DrawItemList {
         }
     }
 
+    /// The items `from..to` changed places among themselves.
+    fn invalidate_hit_bounds_of(&self, from: usize, to: usize) {
+        let Some(mut known) = self.hit_bounds.take() else { return };
+        let chunks = from / HIT_TEST_ITEM_CHUNK..to.div_ceil(HIT_TEST_ITEM_CHUNK).min(known.len());
+        if let Some(chunks) = known.get_mut(chunks) {
+            chunks.fill(ChunkBounds::Stale);
+        }
+        self.hit_bounds.set(Some(known));
+    }
+
     /// The items from `index` on are others, or at other places of the list.
     fn invalidate_hit_bounds_from(&self, index: usize) {
         let Some(mut known) = self.hit_bounds.take() else { return };
@@ -442,15 +471,18 @@ impl DrawItemList {
         positions: Vec<u32>,
     ) -> bool {
         let mut changed = false;
-        // The items at the start of the list that stay.
-        let (count, kept) = {
+        // The items at the start of the list that stay, and those at its end.
+        let (count, kept, kept_last) = {
             let current = self.items.borrow();
             let stays = |(old, new): &(&Rc<CompositionDrawItem>, &Rc<CompositionDrawItem>)| {
                 Rc::ptr_eq(old, new) && new.is_held_by(holder)
             };
-            (current.len(), current.iter().zip(&items).take_while(stays).count())
+            let kept = current.iter().zip(&items).take_while(stays).count();
+            let rest = current.len().min(items.len()) - kept;
+            (current.len(), kept, current.iter().rev().zip(items.iter().rev()).take(rest).take_while(stays).count())
         };
         if count != items.len() || kept != count {
+            self.note_replaced(count, kept, kept_last, items.len());
             let old = std::mem::replace(&mut *self.items.borrow_mut(), items);
             for item in &old {
                 if item.is_held_by(holder) {
@@ -469,21 +501,13 @@ impl DrawItemList {
                     item.holder.set(None);
                 }
             }
-            let mut sent = self.sent.borrow_mut();
-            if sent.is_none() {
-                *sent = Some(old);
-            }
             self.invalidate_hit_bounds_from(kept);
-            self.scopes_changed.set(true);
             changed = true;
         }
-        if self.scopes_changed.replace(false) {
-            let items = self.items.borrow();
-            place_scopes(&items, 0, items.len(), |index, item, scope| {
-                let back = if scope == NO_SCOPE { 0 } else { index as u32 - scope };
-                item.scope.set(u8::try_from(back).expect("the clip of an item cuts few of the next items"));
-            });
-        }
+        // The items that stay at the start have their scopes, unless one of them cuts another number of items.
+        let count = self.count();
+        let from = if self.scopes_changed.replace(false) { 0 } else { kept };
+        self.place_scopes(from, count);
         if *self.child_positions.borrow() != positions {
             *self.child_positions.borrow_mut() = positions;
             self.positions_changed.set(true);
@@ -492,24 +516,59 @@ impl DrawItemList {
         changed
     }
 
+    /// Has `items` be in the places they have together in the list, in another order: they are what is under some neighbours of the visual tree.
+    /// `false` where they are not all the items of one range of the list, or a child visual is painted among them: nothing is done then.
+    pub(super) fn reorder(&self, holder: &CompositionVisual, items: &[Rc<CompositionDrawItem>]) -> bool {
+        let Some(from) = items.iter().map(|item| item.index.get()).min() else { return true };
+        let from = from as usize;
+        let to = from + items.len();
+        {
+            let mut list = self.items.borrow_mut();
+            // As many items as the range has, each at a place of it: they are the range.
+            let is_range = items.iter().all(|item| {
+                let index = item.index.get() as usize;
+                index < to && item.is_held_by(holder) && list.get(index).is_some_and(|listed| Rc::ptr_eq(listed, item))
+            });
+            if !is_range || self.child_positions.borrow().iter().any(|position| (from + 1..to).contains(&(*position as usize))) {
+                return false;
+            }
+            for (index, item) in (from..).zip(items) {
+                item.index.set(index as u32);
+                list[index] = item.clone();
+            }
+        }
+        let count = self.count();
+        self.note_replaced(count, from, count - to, count);
+        self.invalidate_hit_bounds_of(from, to);
+        self.place_scopes(from, to);
+        true
+    }
+
+    /// The list of `before` items has other ones between `first` ones at its start and `last` ones at its end, and `count` items now.
+    fn note_replaced(&self, before: usize, first: usize, last: usize, count: usize) {
+        let replaced = self.replaced.get().unwrap_or(Replaced { first: before, last: before, sent: before });
+        self.replaced.set(Some(replaced.and(first, last, count)));
+    }
+
+    /// Has the items `from..to` keep their scopes.
+    fn place_scopes(&self, from: usize, to: usize) {
+        place_scopes(&self.items.borrow(), from, to, |index, item, scope| {
+            let back = if scope == NO_SCOPE { 0 } else { index as u32 - scope };
+            item.scope.set(u8::try_from(back).expect("the clip of an item cuts few of the next items"));
+        });
+    }
+
     /// Writes what changed: the range of the list the server has that is replaced and the items
     /// that replace it, the positions of the child visuals when they changed, and what changed
     /// of the items that stay (`ServerDrawItems::deserialize` reads it).
     pub(super) fn serialize(&self, host: &CompositionVisual, writer: &mut BatchStreamWriter<'_>) {
         let items = self.items.borrow();
 
-        match self.sent.borrow_mut().take() {
-            Some(sent) => {
-                let stays = |old: &Rc<CompositionDrawItem>, new: &Rc<CompositionDrawItem>| {
-                    Rc::ptr_eq(old, new) && new.pending.get() & FRESH == 0
-                };
-                let prefix = sent.iter().zip(items.iter()).take_while(|(old, new)| stays(old, new)).count();
-                let rest = sent.len().min(items.len()) - prefix;
-                let suffix =
-                    sent.iter().rev().zip(items.iter().rev()).take(rest).take_while(|(old, new)| stays(old, new)).count();
-                let added = &items[prefix..items.len() - suffix];
-                writer.write(prefix as u32);
-                writer.write((sent.len() - prefix - suffix) as u32);
+        match self.replaced.take() {
+            Some(Replaced { first, last, sent }) => {
+                let added = &items[first..items.len() - last];
+                writer.write(first as u32);
+                writer.write((sent - first - last) as u32);
                 writer.write(added.len() as u32);
                 for item in added {
                     item.write_full(writer);

@@ -48,7 +48,7 @@ const ELIDED_DEFERRED_OFFSCREEN: u8 = 32;
 /// visual; changing its bounds bumps `DEFERRED_GEOMETRY_VERSION`.
 const ELIDED_HAS_DEFERRED: u8 = 64;
 /// A visual without a composition visual clipped to its bounds when what is below it was listed
-/// (section 9.114).
+/// (section 9.115).
 const ELIDED_CLIPS: u8 = 128;
 /// How many composition visuals, and how many visuals, the move of a visual without a
 /// composition visual re-positions below it before the visual gets a composition visual of
@@ -56,7 +56,7 @@ const ELIDED_CLIPS: u8 = 128;
 pub(crate) const ELIDED_MOVE_VISUALS: u32 = 16;
 const ELIDED_MOVE_NODES: u32 = 48;
 /// How many visuals may be under one that clips to its bounds and has no composition visual:
-/// more of them are found, drawn and left out as one by a composition visual (section 9.114).
+/// more of them are found, drawn and left out as one by a composition visual (section 9.115).
 const CLIPPED_NODES: u32 = 32;
 
 /// Base class for controls that provides rendering and related visual
@@ -485,6 +485,10 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
 impl StyledElementImpl for Visual {
     fn logical_children_collection_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<StyledElement>>) {
         Self::parent_logical_children_collection_changed(this, e);
+        // The order things are shown in is that of the visual children, which say so themselves when it changes.
+        if e.action == NotifyCollectionChangedAction::Move {
+            return;
+        }
         if let Some(source) = this.presentation_source() {
             source.renderer().recalculate_children(this);
         }
@@ -734,7 +738,7 @@ impl VisualImpl for Visual {
             let holds_items = composition_visual.holds_drawing_items();
             let mut entries = Vec::with_capacity(visual_children.len());
             // The visuals whose clip an item cannot be: a composition visual is under them, or
-            // much else (section 9.114).
+            // much else (section 9.115).
             let mut needed = Vec::new();
             this.list_composition_entries(&mut entries, &mut needed);
             if !holds_items {
@@ -1835,6 +1839,46 @@ impl Visual {
         COMPOSITION_VISUALS_ON_DEMAND.store(value, Ordering::Relaxed);
     }
 
+    /// Children of this visual changed places: has what they and the ones between drew change places in the list that shows it, so that nothing
+    /// else is listed again (section 9.128). `false` where it has to be: nothing was listed, the order is that of a Z index, or one of them has
+    /// a composition visual.
+    fn reorder_composition_items(&self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Visual>>) -> bool {
+        if self.has_non_uniform_z_index_children() {
+            return false;
+        }
+        let Some(source) = self.presentation_source() else { return false };
+        let Some(children) = self.visual_children_snapshot() else { return false };
+        // The place in `e` of what moved to the end is that of its last item (`FerroList::move_range`).
+        let between = match (usize::try_from(e.old_starting_index), usize::try_from(e.new_starting_index)) {
+            (Ok(old), Ok(new)) if new > old => children.get(old..=new),
+            (Ok(old), Ok(new)) => children.get(new..old + e.new_items.len()),
+            // Not said, as for an order that was made anew.
+            _ => None,
+        };
+        let Some(between) = between else { return false };
+        let above = if self.has_composition_visual() { None } else { self.nearest_composition_ancestor() };
+        let holder: &Visual = above.as_deref().unwrap_or(self);
+        let Some(shown) = holder.own_composition_visual().filter(|_| holder.composition_children_listed()) else {
+            return false;
+        };
+        let mut entries = Vec::new();
+        for child in between {
+            child.collect_composition_entry(&mut entries);
+        }
+        let items: Option<Vec<_>> = entries
+            .into_iter()
+            .map(|entry| match entry {
+                CompositionEntry::Item(_, item) => Some(item),
+                CompositionEntry::Visual(_) => None,
+            })
+            .collect();
+        if !items.is_some_and(|items| shown.reorder_draw_items(&items)) {
+            return false;
+        }
+        source.renderer().children_reordered(self);
+        true
+    }
+
     /// The nearest visual above this one that has a composition visual.
     pub(crate) fn nearest_composition_ancestor(&self) -> Option<Ref<Visual>> {
         let mut parent = self.visual_parent();
@@ -1864,7 +1908,7 @@ impl Visual {
     }
 
     /// For a visual that clips to its bounds: whether what is under it is a few visuals that are
-    /// drawn as items. Its clip is then one of its own item, which cuts theirs (section 9.114).
+    /// drawn as items. Its clip is then one of its own item, which cuts theirs (section 9.115).
     fn clips_few_drawings(&self) -> bool {
         // It was listed so. What came below since is found when it is listed again.
         self.composition_item.with(|item| item.is_some_and(|item| item.below() != 0))
@@ -2232,7 +2276,7 @@ impl Visual {
     /// [`collect_composition_entries`](Self::collect_composition_entries) for the lists of the
     /// composition visual of this visual: the items of the visuals that clip to their bounds are
     /// told how many of the entries after theirs they clip, and one that draws nothing gets an
-    /// item for its clip (section 9.114). `needed` are the visuals that clip more than an item
+    /// item for its clip (section 9.115). `needed` are the visuals that clip more than an item
     /// can.
     fn list_composition_entries(&self, out: &mut Vec<CompositionEntry>, needed: &mut Vec<Ref<Visual>>) {
         self.for_each_shown_child(&mut |child| child.list_composition_entry(out, needed));
@@ -3266,6 +3310,9 @@ impl Visual {
     }
 
     fn visual_children_changed(&self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Visual>>) {
+        if e.action == NotifyCollectionChangedAction::Move && self.reorder_composition_items(e) {
+            return;
+        }
         // What the composition visual of the visual shows below it is listed again (section
         // 9.42); a visual without one has the one above it told below.
         self.forget_composition_children();
@@ -3293,10 +3340,8 @@ impl Visual {
             NotifyCollectionChangedAction::Move | NotifyCollectionChangedAction::Reset => {
                 // The order of the children is the order of what shows them: a visual without
                 // a composition visual has the one above it that has one told (section 9.41).
-                if !self.has_composition_visual() {
-                    if let Some(source) = self.presentation_source() {
-                        source.renderer().recalculate_children(self);
-                    }
+                if let Some(source) = self.presentation_source() {
+                    source.renderer().recalculate_children(self);
                 }
             }
         }

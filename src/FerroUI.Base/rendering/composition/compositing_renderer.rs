@@ -703,7 +703,7 @@ impl CompositingRenderer {
     /// composition visual, which shows the new one in place of what the new one shows now.
     ///
     /// A visual between the two that clips to its bounds gets one as well: an item clips items
-    /// only (section 9.114).
+    /// only (section 9.115).
     fn created_in_pass(&self, visual: &Visual) {
         let mut ancestor = visual.visual_parent();
         while let Some(above) = ancestor.take_if(|above| !above.has_composition_visual()) {
@@ -725,7 +725,7 @@ impl CompositingRenderer {
     }
 
     /// What is below `visual`, which has no composition visual, is listed again when the visual
-    /// clips it to its bounds since it was listed, or does not any more (section 9.114).
+    /// clips it to its bounds since it was listed, or does not any more (section 9.115).
     fn list_around_when_clip_changed(&self, visual: &Visual) {
         if visual.clip_is_not_as_listed() {
             if let Some(holder) = visual.nearest_composition_ancestor() {
@@ -792,7 +792,7 @@ impl CompositingRenderer {
                 }
                 Some(item)
             }
-            // An item that is there for its clip alone (section 9.114).
+            // An item that is there for its clip alone (section 9.115).
             (_, Some(item)) if !item.has_data() => Some(item),
             // Nothing to show.
             (_, item) => {
@@ -1387,6 +1387,16 @@ impl IRenderer for CompositingRenderer {
             return;
         }
         self.sets.borrow_mut().add(VisualSet::RecalculateChildren, visual);
+        self.queue_update();
+    }
+
+    fn children_reordered(&self, _visual: &Visual) {
+        if self.is_disposed.get() {
+            return;
+        }
+        if self.updating.get() {
+            crate::refuse!(State, return, "Visual was invalidated during the render pass");
+        }
         self.queue_update();
     }
 

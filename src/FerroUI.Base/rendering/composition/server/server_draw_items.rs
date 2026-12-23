@@ -7,7 +7,7 @@
 //! in one order: `child_positions` says how many items come before each child.
 //!
 //! The clip of an item cuts the items of the visuals under its own as well, which follow it
-//! (section 9.114). An item keeps the nearest one whose clip cuts it, its scope, and a clip what
+//! (section 9.115). An item keeps the nearest one whose clip cuts it, its scope, and a clip what
 //! the clips around it leave of it: the bounds of an item are asked without a walk.
 
 use super::{IDirtyRectTracker, IServerRenderResource, IServerRenderResourceObserver, ServerCompositionVisual, ServerCompositor};
@@ -371,9 +371,8 @@ impl ServerDrawItems {
         let start = reader.read::<u32>() as usize;
         let remove = reader.read::<u32>() as usize;
         let count = reader.read::<u32>() as usize;
-        // The first of the items that are to be placed in the clips around them, when the list
-        // is another one.
-        let mut unplaced: Option<usize> = None;
+        // The items that are to be placed in the clips around them, when the list is another one.
+        let mut unplaced: Option<Range<usize>> = None;
         if remove != 0 || count != 0 {
             let mut added = Vec::with_capacity(count);
             for _ in 0..count {
@@ -383,6 +382,13 @@ impl ServerDrawItems {
             let start = start.min(items.len());
             let end = (start + remove).min(items.len());
             let mut removed = self.removed.borrow_mut();
+            // As many items as before: those after them stay where they are, and only what a clip among them cuts is placed again.
+            let mut placed_to = if end - start == count { end } else { usize::MAX };
+            if placed_to != usize::MAX {
+                for (index, (old, new)) in (start..).zip(items[start..end].iter().zip(&added)) {
+                    placed_to = placed_to.max(index + 1 + old.below().max(new.below()) as usize);
+                }
+            }
             for item in items.splice(start..end, added) {
                 if let Some(bounds) = item.announced.get() {
                     if removed.len() < REMOVED_RECTS {
@@ -392,15 +398,19 @@ impl ServerDrawItems {
                     }
                 }
             }
-            // The items from the first new one on are somewhere else among the items, and so
-            // in other ranges.
-            for (index, item) in items.iter().enumerate().skip(start) {
+            // The items from the first new one on, up to the last that may be somewhere else among the items, and so in other ranges.
+            for (index, item) in items.iter().enumerate().take(placed_to).skip(start) {
                 item.index.set(index as u32);
             }
             let mut ranges = self.ranges.borrow_mut();
-            ranges.truncate(start / RANGE);
-            ranges.resize(items.len().div_ceil(RANGE), ItemRange::CHANGED);
-            unplaced = Some(start);
+            if placed_to == usize::MAX {
+                ranges.truncate(start / RANGE);
+                ranges.resize(items.len().div_ceil(RANGE), ItemRange::CHANGED);
+            } else {
+                let changed = start / RANGE..placed_to.div_ceil(RANGE).min(ranges.len());
+                ranges[changed].fill(ItemRange::CHANGED);
+            }
+            unplaced = Some(start..placed_to);
         }
 
         if reader.read::<u8>() != 0 {
@@ -454,12 +464,16 @@ impl ServerDrawItems {
                 self.item_changed(index);
             }
         }
-        let from = unplaced.unwrap_or(usize::MAX);
-        for cut in clips.into_iter().filter(|cut| cut.start < from) {
-            self.place(cut);
+        // In the order of the list: an item is placed after the ones around it.
+        let unplaced = unplaced.unwrap_or(usize::MAX..usize::MAX);
+        for cut in clips.iter().filter(|cut| cut.start < unplaced.start) {
+            self.place(cut.clone());
         }
-        if from != usize::MAX {
-            self.place(from..usize::MAX);
+        if unplaced.start != usize::MAX {
+            self.place(unplaced.clone());
+        }
+        for cut in clips.into_iter().filter(|cut| cut.start >= unplaced.start && cut.end > unplaced.end) {
+            self.place(cut);
         }
 
         visual.set_has_draw_items(!self.items.borrow().is_empty());

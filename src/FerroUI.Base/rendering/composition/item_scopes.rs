@@ -1,5 +1,5 @@
 //! Which drawing items the clip of another item cuts (docs/porting/desktop-performance.md,
-//! section 9.114).
+//! section 9.115).
 //!
 //! The items of a composition visual are in the order they are painted in, which is the order of
 //! the visual tree below it: what is under a visual follows the visual, and nothing else is

@@ -65,7 +65,7 @@ impl VisualImpl for Border {
     }
 
     // The rounded clip of the immediate renderer (`IVisualWithRoundRectClip`
-    // upstream), and of a border without a composition visual (section 9.114).
+    // upstream), and of a border without a composition visual (section 9.115).
     fn clip_to_bounds_radius(this: &Self) -> Option<CornerRadius> {
         Some(this.corner_radius())
     }
