@@ -6431,9 +6431,13 @@ mod tests {
             })
             .pop().unwrap().source.unwrap()
         };
-        let native = emit("Content", XamlBackend::Native);
+        let native = super::theme_styles::with_resolved_template_bindings(false, || emit("Content", XamlBackend::Native));
         assert!(native.contains("__markup_ProvideValue_0"));
         assert!(native.contains(".is_some()"));
+        // Written as the binding it always is (#854).
+        let resolved = emit("Content", XamlBackend::Native);
+        assert!(resolved.contains("rt::bind_template_binding("));
+        assert!(!resolved.contains("__markup_ProvideValue_0"));
         let optimized = emit("Content", XamlBackend::Bytecode);
         assert!(!optimized.contains("__markup_ProvideValue_0"));
         assert!(!optimized.contains("::markup::TemplateBinding"));
