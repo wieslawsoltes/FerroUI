@@ -120,8 +120,11 @@ fn clips_that_wait_for_a_draw_they_change_give_the_pixels_of_clips_set_at_once()
         let mut drawn = [true, false].map(|holds| {
             let surface = surface();
             let mut context = context(CreateInfo { surface: Some(surface.clone()), ..CreateInfo::default() });
-            if !holds {
-                context.context_canvas_for_tests().hold_nothing();
+            let canvas = context.context_canvas_for_tests();
+            if holds {
+                canvas.hold_clips();
+            } else {
+                canvas.hold_nothing();
             }
             draw_scene(&mut context, seed, &runs);
             context.dispose();
@@ -150,8 +153,11 @@ fn clip_shaders_that_wait_for_a_draw_they_change_give_the_pixels_of_those_set_at
             let mut surface = surface();
             surface.canvas().clip_shader(everything.clone(), sk::ClipOp::Intersect);
             let mut context = context(CreateInfo { surface: Some(surface.clone()), ..CreateInfo::default() });
-            if !holds {
-                context.context_canvas_for_tests().hold_nothing();
+            let canvas = context.context_canvas_for_tests();
+            if holds {
+                canvas.hold_clips();
+            } else {
+                canvas.hold_nothing();
             }
             draw_scene(&mut context, seed, &runs);
             context.dispose();

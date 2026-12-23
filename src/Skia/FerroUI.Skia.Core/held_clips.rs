@@ -456,10 +456,11 @@ impl HeldClips {
         self.rounded_elements > 0
     }
 
+    /// Begins a clip. One that does not wait (`waits`) needs no answer to what it keeps.
     #[inline]
-    pub(crate) fn push_clip(&mut self, shape: ClipShape, device: &DeviceTransform, transform: Matrix) {
+    pub(crate) fn push_clip(&mut self, shape: ClipShape, device: &DeviceTransform, transform: Matrix, waits: bool) {
         self.rounded_elements += usize::from(shape.is_rounded_element());
-        let kept = shape.kept(device).rect();
+        let kept = if waits { shape.kept(device).rect() } else { DeviceRect::EMPTY };
         let below = match self.levels.last() {
             None => DeviceRect::EVERYTHING,
             Some(Level::Clip(below)) => below.all_kept,
@@ -530,23 +531,36 @@ impl HeldClips {
         self.applied[canvas] as usize
     }
 
-    /// Puts the clips up to `needed` on a canvas that has fewer. Returns whether its matrix changed.
-    pub(crate) fn apply(&mut self, index: usize, canvas: &sk::Canvas, needed: usize) -> bool {
+    /// Puts the clips up to `needed` on a canvas that has fewer. `now` is the transform of the context, and `has_it` says
+    /// whether the canvas has it; the answer is whether the canvas has it afterwards.
+    pub(crate) fn apply(
+        &mut self,
+        index: usize,
+        canvas: &sk::Canvas,
+        needed: usize,
+        now: &DeviceTransform,
+        has_it: bool,
+    ) -> bool {
         let applied = self.applied(index);
         if applied >= needed {
-            return false;
+            return has_it;
         }
+        // A control clips and draws under one transform, so the canvas mostly has the next one already.
+        let mut has = has_it.then_some(now);
         for level in &self.levels[applied..needed] {
             if let Level::Clip(clip) = level {
                 ferroui_base::perf_count!(SkiaClipsApplied);
                 // Before the state is saved: it is the transform of the context again when the clip is popped.
-                canvas.set_matrix(&clip.device.matrix());
+                if !has.is_some_and(|has| has.is_same(&clip.device)) {
+                    canvas.set_matrix(&clip.device.matrix());
+                }
                 canvas.save();
                 clip.shape.apply(canvas, &clip.device);
+                has = Some(&clip.device);
             }
         }
         self.applied[index] = needed as u32;
-        true
+        has.is_some_and(|has| has.is_same(now))
     }
 
     /// Takes every clip off a canvas; the levels are all clips.
@@ -580,7 +594,7 @@ mod tests {
         ]
         .map(|shape| {
             let mut clips = HeldClips::new(1);
-            clips.push_clip(shape, &device, Matrix::IDENTITY);
+            clips.push_clip(shape, &device, Matrix::IDENTITY, true);
             clips
         });
         let edges = |inset: i32| DeviceRect { left: 40, top: 20 + inset, right: 100, bottom: 80 - inset };

@@ -210,7 +210,12 @@ impl ContextCanvas {
             _ => None,
         };
         let records_frame = source.records_frame();
-        let holds_clips = records_frame || matches!(source, CanvasSource::Surface(_));
+        // The raster backend tests a draw against a rectangle for next to nothing, and it chooses how it rounds the edge
+        // of a curve by the clip around it: it has every clip, as upstream gives it.
+        let holds_clips = match &mut source {
+            CanvasSource::Surface(surface) => surface.peek_pixels().is_none(),
+            _ => records_frame,
+        };
         let clips = HeldClips::new(source.canvases());
         Self {
             source,
@@ -306,6 +311,12 @@ impl ContextCanvas {
         (self.holds_clips, self.merges_text) = (holds_clips, merges_text);
     }
 
+    /// Lets clips wait also on a surface of the raster backend, which shows whether a pixel changes.
+    #[cfg(test)]
+    pub(crate) fn hold_clips(&mut self) {
+        self.holds_clips = true;
+    }
+
     /// Whether the picture is one for a renderer that joins the shapes of a fill and its clips.
     #[cfg(test)]
     pub(crate) fn set_joins_shapes(&mut self, value: bool) {
@@ -337,10 +348,18 @@ impl ContextCanvas {
         self.clips.has_rounded_element()
     }
 
+    /// Whether something depends on the pixels a draw touches: a band, a clip or a text that waits.
+    #[inline]
+    fn asks_for_pixels(&self) -> bool {
+        self.source.canvases() > 1
+            || self.clips.applied(0) < self.clips.len()
+            || self.text.first().is_some_and(|text| !text.is_empty())
+    }
+
     /// What a draw within `bounds`, wider by `outset` pixels on every side, can touch.
     #[inline]
     pub(crate) fn reach(&mut self, every: bool, bounds: Rect, outset: f64) -> Reach {
-        if every || !self.holds() {
+        if every || !self.holds() || !self.asks_for_pixels() {
             return Reach::unknown(every);
         }
         Reach { every, bands: None, pixels: self.device().touched(bounds, outset) }
@@ -410,15 +429,15 @@ impl ContextCanvas {
         self.device();
         let device = self.device.as_ref().expect("the transform was made");
         let canvas = self.source.canvas(index);
+        let bit = 1 << index;
         if self.clips.applied(index) < self.clips.len() {
             let fill = fill.filter(|_| self.joins_shapes).map(|fill| (fill, device));
             let needed = self.clips.needed(pixels, fill);
-            if self.clips.apply(index, canvas, needed) {
-                self.stale |= 1 << index;
-            }
+            let has_it = self.clips.apply(index, canvas, needed, device, self.stale & bit == 0);
+            self.stale = if has_it { self.stale & !bit } else { self.stale | bit };
         }
-        if self.stale & (1 << index) != 0 {
-            self.stale &= !(1 << index);
+        if self.stale & bit != 0 {
+            self.stale &= !bit;
             ferroui_base::perf_count!(RenderCanvasTransformsApplied);
             canvas.set_matrix(&device.matrix());
         }
@@ -440,8 +459,8 @@ impl ContextCanvas {
         let options = GlyphRunImpl::resolve_text_options(options, render_options);
         let mut reach = Reach::unknown(every);
         let mut merged = None;
-        if !every && self.holds() {
-            let merges = self.merges_text && !GlyphRunImpl::draws_outlines();
+        let merges = self.merges_text && !GlyphRunImpl::draws_outlines();
+        if !every && self.holds() && (merges || self.asks_for_pixels()) {
             let device = self.device();
             let upright = device.scale_and_offset();
             reach.pixels = text_pixels(run, options, origin, device, upright);
@@ -559,7 +578,7 @@ impl ContextCanvas {
         }
         self.device();
         let device = self.device.as_ref().expect("the transform was made");
-        self.clips.push_clip(shape, device, transform);
+        self.clips.push_clip(shape, device, transform, holds);
         if !holds {
             self.settle();
         }
