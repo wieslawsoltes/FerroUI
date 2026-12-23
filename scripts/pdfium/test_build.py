@@ -185,5 +185,39 @@ class WindowsRuntimeTests(unittest.TestCase):
         for target in ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"):
             self.assertFalse([line for line in build.TARGETS[target]["link"] if "NODEFAULTLIB" in line], target)
 
+
+class IosAppleFxgeTests(unittest.TestCase):
+    def write(self, directory, text):
+        path = os.path.join(directory, build.IOS_FXGE_BUILD_GN)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+
+    def read(self, directory):
+        with open(os.path.join(directory, build.IOS_FXGE_BUILD_GN), encoding="utf-8", newline="") as handle:
+            return handle.read()
+
+    def test_ios_enables_apple_fxge_once(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.write(directory, 'source_set("fxge") {\n' + build.IOS_FXGE_MAC_BLOCK + "\n}\n")
+            build.enable_ios_apple_fxge(directory)
+            build.enable_ios_apple_fxge(directory)
+            text = self.read(directory)
+            self.assertEqual(text.count("if (is_apple) {"), 1)
+            self.assertNotIn("if (is_mac) {", text)
+
+    def test_changed_fxge_build_stops_the_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.write(directory, 'source_set("fxge") {}\n')
+            with self.assertRaises(SystemExit):
+                build.enable_ios_apple_fxge(directory)
+
+    def test_verify_apple_library_symbols_accepts_complete_and_rejects_missing(self):
+        complete = "\n".join(f"0000000000000100 T {sym}" for sym in build.APPLE_REQUIRED_DEFINED_SYMBOLS)
+        build.verify_apple_library_symbols("libpdfium.a", nm_output=complete)
+        with self.assertRaises(SystemExit):
+            build.verify_apple_library_symbols("libpdfium.a", nm_output="0000000000000100 T _FPDF_InitLibrary\n")
+
+
 if __name__ == "__main__":
     unittest.main()
