@@ -4,9 +4,9 @@
 //! the cursor, the decorations it wants drawn, where a point is on the screens, and the features it offers ([`NetPlatform`]).
 
 use crate::managed_events::{
-    MEMBER_TOP_LEVEL_PLATFORM_CURSOR, MEMBER_TOP_LEVEL_PLATFORM_DECORATIONS, MEMBER_TOP_LEVEL_PLATFORM_EDGE_TO_EDGE, MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_IS_OPEN,
-    MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_RECT, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN, MEMBER_TOP_LEVEL_PLATFORM_SAFE_AREA,
-    MEMBER_TOP_LEVEL_PLATFORM_SYSTEM_BAR_COLOR,
+    MEMBER_TOP_LEVEL_PLATFORM_CREATE_POPUP, MEMBER_TOP_LEVEL_PLATFORM_CURSOR, MEMBER_TOP_LEVEL_PLATFORM_DECORATIONS, MEMBER_TOP_LEVEL_PLATFORM_EDGE_TO_EDGE,
+    MEMBER_TOP_LEVEL_PLATFORM_GIVE_POPUP, MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_IS_OPEN, MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_RECT, MEMBER_TOP_LEVEL_PLATFORM_PLACE_POPUP,
+    MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN, MEMBER_TOP_LEVEL_PLATFORM_SAFE_AREA, MEMBER_TOP_LEVEL_PLATFORM_SYSTEM_BAR_COLOR,
 };
 use crate::managed_input::{asked_with, with_active, Laid};
 use crate::managed_media::easing_of;
@@ -22,13 +22,16 @@ use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
 use ferroui_base::platform::IPlatformHandle;
 use ferroui_capi_base::{opaque, FerroBasePixelPoint, FerroBasePixelRect, FerroBaseRect, FerroBaseSize, FerroBaseThickness};
 use ferroui_capi_controls::enums;
-use ferroui_controls::language_binding::{self, GivenPlatform};
+use ferroui_controls::language_binding::{self, GivenPlatform, GivenPopup};
 use ferroui_controls::platform::{
     CustomWindowStylesCallback, CustomWndProcHookCallback, IInputPane, IInsetsManager, ITopLevelImpl, IWin32OptionsTopLevelImpl, IWindowBaseImpl, IWindowImpl, InputPaneBase, InputPaneState, InputPaneStateEventArgs, InsetsManagerBase, PlatformRequestedDrawnDecoration, SafeAreaChangedArgs, Screen, ScreenHelper,
 };
 use ferroui_controls::embedding::EmbeddableControlRoot;
-use ferroui_controls::{FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
+use ferroui_controls::primitives::popup_positioning::PopupPositionerParameters;
+use ferroui_controls::primitives::PopupRoot;
+use ferroui_controls::{Control, FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
 use std::any::{Any, TypeId};
+use std::cell::Cell;
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::time::Duration;
@@ -62,6 +65,8 @@ struct NetPlatform {
     insets: Option<Rc<NetInsets>>,
     input_pane: Option<Rc<NetInputPane>>,
     input_method: Option<Rc<NetInputMethod>>,
+    /// Where this one, which is of a popup, was told last to place it.
+    placed: Cell<Option<(PopupPositionerParameters, Option<PixelPoint>)>>,
 }
 
 /// Has the platform of a window in .NET do something, or answer; `None` when the window is gone or .NET failed.
@@ -102,8 +107,47 @@ impl GivenPlatform for NetPlatform {
         ask(&self.window, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT, (point,))
     }
 
+    fn create_popup(&self) -> Option<Box<dyn GivenPopup>> {
+        let is_made = ask(&self.window, MEMBER_TOP_LEVEL_PLATFORM_CREATE_POPUP, ()).unwrap_or(false);
+        is_made.then(|| Box::new(NetPopup(Some(self.window.clone()))) as Box<dyn GivenPopup>)
+    }
+
+    fn place_popup(&self, parameters: &PopupPositionerParameters, window: Option<PixelPoint>) {
+        let place = Some((*parameters, window));
+        // One that follows its target is placed in every frame, mostly where it is.
+        if self.placed.replace(place) == place {
+            return;
+        }
+        let how = parameters.anchor().bits() | parameters.gravity().bits() << 4 | parameters.constraint_adjustment.bits() << 8;
+        let given = (parameters.size, parameters.deflate, parameters.anchor_rectangle, parameters.offset, how);
+        let _: Option<()> = ask(&self.window, MEMBER_TOP_LEVEL_PLATFORM_PLACE_POPUP, given);
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+/// The popup the platform of a window in .NET made last. .NET has it, until it is said whose it is; one of nobody goes.
+struct NetPopup(Option<WeakRef<TopLevel>>);
+
+impl NetPopup {
+    fn give(&mut self, root: Option<Ref<Control>>) {
+        if let Some(window) = self.0.take() {
+            let _: Option<()> = ask(&window, MEMBER_TOP_LEVEL_PLATFORM_GIVE_POPUP, (root,));
+        }
+    }
+}
+
+impl GivenPopup for NetPopup {
+    fn give_to(mut self: Box<Self>, root: &PopupRoot) {
+        self.give(Some(root.to_ref().upcast()));
+    }
+}
+
+impl Drop for NetPopup {
+    fn drop(&mut self) {
+        self.give(None);
     }
 }
 
@@ -243,6 +287,7 @@ pub unsafe extern "C" fn ferro_avalonia_top_level_has_platform(object: FerroHand
             insets: has_insets.then(|| Rc::new(NetInsets { window: window.downgrade(), own: InsetsManagerBase::new() })),
             input_pane: has_input_pane.then(|| Rc::new(NetInputPane { window: window.downgrade(), own: InputPaneBase::new() })),
             input_method,
+            placed: Cell::new(None),
         };
         language_binding::give_platform(&window, Rc::new(platform));
         Ok(())

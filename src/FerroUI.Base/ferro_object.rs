@@ -1828,7 +1828,13 @@ impl FerroObject {
 
         if e.is_effective_value_change() {
             crate::perf_count!(PropertyChangesEffective);
+            #[cfg(feature = "language-binding")]
+            let after = crate::language_binding::take_after_handlers(e.property());
             e.property().notify_changed(e);
+            #[cfg(feature = "language-binding")]
+            if let Some(tell) = after {
+                tell(self, e);
+            }
             self.tell_listeners(e);
         }
     }

@@ -2747,8 +2747,8 @@ has a composition visual once it is in a shown window (`FERRO_INVALID_STATE` bef
 advances with `ferro_animation_clock_advance(seconds)`, instead of the frames of the platform: a test
 steps an animation to exact times, and a host that renders frames at times of its own (the headless
 API of #2042) drives it. `ferro_animation_clock_attach(object, true)` makes it the clock of an element
-and its descendants, so their transitions and the animations of their styles follow it too. Runs keep
-the clock they started with.
+and its descendants, so their transitions and the animations of their styles follow it too; the object
+`0` stands for all elements without a clock of their own. Runs keep the clock they started with.
 
 ### 36.5 Tests and the sample
 
