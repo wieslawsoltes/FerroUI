@@ -2168,6 +2168,10 @@ fn gamepad_focus_engagement_ink_toolbar_and_visible_focus_indicator() {
     assert!(XYFocus::get_is_focus_engagement_enabled(&toolbar), "InkToolbar enables focus engagement");
     assert!(!XYFocus::get_is_focus_engaged(&toolbar), "InkToolbar starts disengaged");
 
+    // Enable framebuffer capture before focus moves so the unfocused InkToolbar frame is rendered
+    // deterministically when focus leaves InkToolbar (regardless of wall-clock animation timing).
+    shell._surface.set_capture_enabled(true);
+
     // Gamepad Up leaves unengaged InkToolbar to the option controls above it.
     assert!(toolbar.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
     shell.settle();
@@ -2181,15 +2185,12 @@ fn gamepad_focus_engagement_ink_toolbar_and_visible_focus_indicator() {
     );
 
     // Gamepad A engages InkToolbar and focuses a toolbar button with a visible focus indicator.
-    shell._surface.set_capture_enabled(true);
     let initial_btn = first_btn_in(&toolbar);
     let btn_origin = initial_btn
         .translate_point(Point::new(0.0, 0.0), &shell.window)
         .expect("InkToolbar button in window coords");
     let btn_rect = Rect::new(btn_origin.x, btn_origin.y, initial_btn.bounds().width, initial_btn.bounds().height);
-    // Render while focus is on `above` (NOT on InkToolbar or its button).
-    shell.window.invalidate_visual();
-    shell.settle();
+    // Capture while focus is on `above` (NOT on InkToolbar or its button).
     let frame_unfocused = shell._surface.snapshot_rgba().expect("unfocused frame captured");
 
     assert!(toolbar.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
