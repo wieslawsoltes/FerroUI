@@ -55,6 +55,9 @@ const ELIDED_CLIPS: u8 = 128;
 /// its own instead.
 pub(crate) const ELIDED_MOVE_VISUALS: u32 = 16;
 const ELIDED_MOVE_NODES: u32 = 48;
+/// How far a visual may stick out of the one above it and still be left out with that one. That one is more than 256 outside of the clip,
+/// which is as far as 64 visuals reach that all stick out of one another.
+const LEFT_OUT_OVERHANG: f64 = 4.0;
 /// How many visuals may be under one that clips to its bounds and has no composition visual:
 /// more of them are found, drawn and left out as one by a composition visual (section 9.115).
 const CLIPPED_NODES: u32 = 32;
@@ -2617,10 +2620,44 @@ impl Visual {
         }
     }
 
-    /// Whether an immediate or nearby ancestor already deferred this branch.
+    /// Whether the visual is left out with the one above it: that one is left out, and holds this one, so that this one is not seen before
+    /// that comes near the clip. One that is elsewhere is looked at where it is.
     #[inline]
+    pub(crate) fn is_left_out_with_parent(&self) -> bool {
+        self.visual_parent().is_some_and(|parent| parent.is_deferred_offscreen() && parent.keeps_near(self))
+    }
+
+    /// Whether the one above the visual is left out.
     pub(crate) fn has_deferred_offscreen_parent(&self) -> bool {
-        self.visual_parent().is_some_and(|p| p.is_deferred_offscreen())
+        self.visual_parent().is_some_and(|parent| parent.is_deferred_offscreen())
+    }
+
+    /// Whether something below the visual was left out for itself.
+    #[inline]
+    pub(crate) fn has_deferred_offscreen(&self) -> bool {
+        self.elided_state.get() & ELIDED_HAS_DEFERRED != 0
+    }
+
+    /// Whether `child` is seen only near the visual, which it is in or which clips it.
+    fn keeps_near(&self, child: &Visual) -> bool {
+        let (size, bounds) = (self.bounds().size(), child.bounds());
+        let is_in = bounds.x >= -LEFT_OUT_OVERHANG
+            && bounds.y >= -LEFT_OUT_OVERHANG
+            && bounds.x + bounds.width <= size.width + LEFT_OUT_OVERHANG
+            && bounds.y + bounds.height <= size.height + LEFT_OUT_OVERHANG;
+        is_in || self.clip_to_bounds()
+    }
+
+    /// Something of the visual changed, which is left out and stays so. What the one above does not hold any more, of the visual and those
+    /// directly below it, is not left out with that one from here on: it is added to `out`, with all that is left out with it.
+    pub(crate) fn part_from_what_is_left_out(&self, out: &mut Vec<Ref<Visual>>) {
+        if self.has_deferred_offscreen_parent() && !self.is_left_out_with_parent() {
+            self.wake_deferred_subtree(out);
+        } else if let Some(children) = self.visual_children_snapshot() {
+            for child in children.iter().filter(|child| child.is_deferred_offscreen() && !self.keeps_near(child)) {
+                child.wake_deferred_subtree(out);
+            }
+        }
     }
 
     /// Collects this visual and any descendants marked `ELIDED_DEFERRED_OFFSCREEN` for promotion.
