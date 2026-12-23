@@ -19,6 +19,7 @@ on:
       - 'samples/*.Android/**'
       - 'samples/GauntletBenchmark/**'
       - 'tests/FerroUI.FrameBenchmarks.Android/**'
+      - 'bindings/dotnet/native/**'
       - 'scripts/android/**'
       - '.github/workflows/android.yml'
   schedule:
@@ -165,6 +166,19 @@ jobs:
             echo "::group::Check $pkg (progpu-rust, Android armv7)"
             cargo check --locked -p "$pkg" --no-default-features --features progpu-rust --target armv7-linux-androideabi
             echo "::endgroup::"
+          done
+      # The library of the FerroUI.DotNet packages shares structs with .NET, whose places it checks as it
+      # compiles: with pointers of 64 bits, and of 32. Otherwise only the release would build it here.
+      - name: The library of the .NET packages (arm64 and 32-bit ARM, zero Skia)
+        shell: bash
+        env:
+          # The functions of the C ABI it calls, as in scripts/native_build.py.
+          FERROUI_CAPI_FUNCTIONS: ${{ github.workspace }}/bindings/dotnet/native/src
+        run: |
+          set -euo pipefail
+          . scripts/android/env.sh
+          for target in aarch64-linux-android armv7-linux-androideabi; do
+            cargo check --locked -p ferroui-avalonia-native --no-default-features --features slim-vello-android --target "$target"
           done
       # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
       - name: Compiler warnings
