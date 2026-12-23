@@ -590,6 +590,25 @@ fn with_backend(services: TestServices) -> TestServices {
 
     #[cfg(feature = "skia")]
     {
+        let bands = std::env::var("PERF_BANDS").ok().and_then(|value| value.trim().parse::<usize>().ok());
+        let pipelining = std::env::var("PERF_PIPELINING").ok().and_then(|value| {
+            match value.trim().to_ascii_lowercase().as_str() {
+                "on" => Some(ferroui_skia::SkiaFramePipelining::On),
+                "off" => Some(ferroui_skia::SkiaFramePipelining::Off),
+                "adaptive" => Some(ferroui_skia::SkiaFramePipelining::Adaptive),
+                _ => None,
+            }
+        });
+        if bands.is_some() || pipelining.is_some() {
+            let mut options = ferroui_skia::SkiaOptions::default();
+            if let Some(bands) = bands {
+                options.frame_pipelining_bands = bands;
+            }
+            if let Some(mode) = pipelining {
+                options.frame_pipelining = mode;
+            }
+            ferroui_skia::SkiaPlatform::initialize_with_options(options);
+        }
         services
             .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
             .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))

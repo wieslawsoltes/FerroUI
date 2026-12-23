@@ -51,4 +51,21 @@ theorem skia_shadow_offset_transform_scales_in_local_space (sx sy tx ty dx dy : 
     shadowOffsetTy 0 1 ty dx dy = dy + ty := by
   simp [shadowOffsetTx, shadowOffsetTy]
 
+/-- `src/Skia/FerroUI.Skia.Core/surface_render_target.rs` & `gpu/i_skia_gpu.rs` (`record_in_bands`, #1364):
+    `SurfaceRenderTarget::record_in_bands` fails closed (`false`) when the target is disposed or the
+    backing `ISkiaSurface` declines banded recording, and triggers whole-frame fallback iff declined. -/
+def surfaceRecordInBandsHandled (disposed surfaceSupportsBands : Bool) : Bool :=
+  !disposed && surfaceSupportsBands
+
+def surfaceNeedsWholeFrameFallback (disposed surfaceSupportsBands : Bool) : Bool :=
+  !surfaceRecordInBandsHandled disposed surfaceSupportsBands
+
+theorem skia_surface_record_in_bands_fail_closed_dispatch (disposed supports : Bool) :
+    surfaceRecordInBandsHandled true supports = false ∧
+    surfaceRecordInBandsHandled disposed false = false ∧
+    surfaceRecordInBandsHandled false true = true ∧
+    (surfaceRecordInBandsHandled disposed supports = true ↔
+      surfaceNeedsWholeFrameFallback disposed supports = false) := by
+  cases disposed <;> cases supports <;> decide
+
 end FerroLean.Src.Skia.FerroUISkiaCore.Root

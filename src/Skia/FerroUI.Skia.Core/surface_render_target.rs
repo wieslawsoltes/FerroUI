@@ -350,6 +350,45 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
         self.surface.set_frame_dirty_rows(rows);
     }
 
+    fn record_in_bands(
+        &self,
+        dirty_rows: Option<(i32, i32)>,
+        draw_band: &mut dyn FnMut(ferroui_base::platform::LtrbRect, &mut dyn IDrawingContextImpl),
+    ) -> bool {
+        let handled = self.surface.record_in_bands(dirty_rows, &mut |(left, top, right, bottom), canvas| {
+            let create_info = CreateInfo {
+                canvas: Some(canvas),
+                surface: None,
+                dpi: self.dpi,
+                scale_drawing_to_dpi: self.use_scaled_drawing,
+                disable_subpixel_text_rendering: self.disable_lcd_rendering,
+                text_rendering: self.text_rendering,
+                frame_text_rendering: self.frame_text_rendering.clone(),
+                gr_context: self.gr_context.clone(),
+                gpu: self.gpu.clone(),
+                ..CreateInfo::default()
+            };
+            let mut context = DrawingContextImpl::new(create_info, Vec::new());
+            draw_band(
+                ferroui_base::platform::LtrbRect::new(left as f64, top as f64, right as f64, bottom as f64),
+                &mut context,
+            );
+            context.dispose();
+        });
+        if handled {
+            self.version.set(self.version.get().wrapping_add(1));
+            if self.flush_on_frame_end {
+                if let Some(gpu) = &self.gpu {
+                    if let Some(scoped) = gpu.try_get_gr_context() {
+                        scoped.value().flush();
+                        scoped.dispose();
+                    }
+                }
+            }
+        }
+        handled
+    }
+
     fn is_corrupted(&self) -> bool {
         // Deviation (DEVIATIONS.md, Skia backend): a layer of the render target of a window is
         // also stale when the text rendering of the window's frames is no longer the one its
