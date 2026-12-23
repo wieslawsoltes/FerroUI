@@ -1216,6 +1216,7 @@ impl ValueStore {
                 all[4] += 1;
                 by.set(all);
             });
+            self.keep_over_frames(owner, &edge);
             let (other, at, unasked_at) = self.in_reference_order(&edge, to.as_deref(), &unasked);
             (places, before) = (at, unasked_at);
             other.map_or(edge, Rc::new)
@@ -1305,9 +1306,6 @@ impl ValueStore {
                 }
                 going.tells.set(property.id());
                 let known = self.get_or_promote_effective_value(owner, property);
-                if known.is_none() && self.keep_stronger_winner(owner, property, place) {
-                    continue;
-                }
                 self.reevaluate_effective_value(owner, property, known, None, false);
                 if self.was_diverted(owner, &going, property, place) {
                     return;
@@ -1354,8 +1352,8 @@ impl ValueStore {
     }
 
     /// The properties for which a look at every property, as every change of the rules has one, asks a frame of the element that nobody asked before, each
-    /// with the place where the look comes to it. From then on they have a value like any other: that of the frame, or that of a stronger rule, under which
-    /// the frame waits for its turn.
+    /// with the place where the look comes to it. From then on they have a value like any other. Under a stronger rule the frame waits for its turn
+    /// (`keep_over_frames`).
     fn take_unasked(&self, from: Option<&StyleState>, to: Option<&StyleState>) -> Unasked {
         let mut unasked = Unasked::new();
         let has_rules = |state: Option<&StyleState>| state.is_some_and(|state| !state.set().rules.is_empty());
@@ -1370,6 +1368,7 @@ impl ValueStore {
                 let id = property.id();
                 let is_given = Self::find(&values, id).is_some_and(|at| values[at].1.priority() <= priority || values[at].1.base_priority() <= priority)
                     || priority > BindingPriority::LocalValue && self.find_inline_index(id).is_some()
+                    || to.is_some_and(|to| to.on_for(id).next().is_some_and(|(rule, entry)| Place::of(to, rule, entry) < place))
                     || unasked.iter().any(|(_, known)| known.id() == id);
                 if !is_given {
                     unasked.push((place, property));
@@ -1379,12 +1378,14 @@ impl ValueStore {
         unasked
     }
 
-    /// Makes the value of a rule before `place` an effective value of the element. Whether there is one: it is told already.
-    fn keep_stronger_winner(&self, owner: &FerroObject, property: &FerroProperty, place: Place) -> bool {
-        let Some(state) = self.rare.state() else { return false };
-        let is_before = state.on_for(property.id()).next().is_some_and(|(rule, entry)| Place::of(&state, rule, entry) < place);
-        let winner = if is_before { state.winner(property.id()) } else { None };
-        winner.map(|winner| self.keep_winner(owner, winner)).is_some()
+    /// Makes the values that rules gave until now effective values of the element, for the properties of the edge that a frame of the element gives too. A
+    /// frame that has waited under the rule from the start was never asked, and a look finds it for a value that the element has.
+    fn keep_over_frames(&self, owner: &FerroObject, edge: &Edge) {
+        for change in edge.changes.iter().filter(|change| self.frames_give(change.property)) {
+            let id = change.property.id();
+            let has_none = self.find_inline_index(id).is_none() && !self.has_rare_value_for(id) && !self.is_under_template(id);
+            change.old.iter().filter(|_| has_none).for_each(|old| { self.keep_winner(owner, old); });
+        }
     }
 
     /// Which of the changes of an edge between two states nobody hears on this element, but for the properties that this element hears itself or has a

@@ -212,6 +212,23 @@ fn a_rule_that_comes_before_a_missing_resource_of_a_template_is_told_once() {
     });
 }
 
+/// So does a binding that comes while the stronger rule gives the value: it begins when that rule goes off.
+#[test]
+fn a_binding_that_comes_under_a_rule_has_its_turn_when_the_rule_goes_off() {
+    in_each_engine(|of| {
+        resource(&of.root.resources(), "first", 1000);
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.part.classes().add("one");
+        of.attach();
+        of.follows(plain(), "first");
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 1000, Template, &["DiffPlain 10 to 1000 Template"]);
+        of.part.classes().add("one");
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 1000 to 10 StyleTrigger"]);
+    });
+}
+
 /// The same where the style goes that gave the property its value from the first look on.
 #[test]
 fn a_missing_resource_of_a_template_has_its_turn_when_the_only_style_goes() {
