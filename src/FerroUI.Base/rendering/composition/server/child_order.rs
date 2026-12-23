@@ -8,9 +8,6 @@ use rustc_hash::FxHashMap;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
-/// An entry of a list that was not in it before.
-pub(super) const NEW_ITEM: u32 = u32::MAX;
-
 type ChildVisuals = Rc<Vec<Rc<ServerCompositionVisual>>>;
 
 /// What the batch that is being read changed.
@@ -86,14 +83,14 @@ impl ChildOrder {
         // Where one of the two is empty, child visuals came or left, and none that stays is in another place.
         if first < end_before && first < end {
             let places: FxHashMap<usize, u32> = (first..end_before).map(|index| (key(&before[index]), index as u32)).collect();
-            let found: Vec<u32> = now[first..end].iter().map(|child| places.get(&key(child)).copied().unwrap_or(NEW_ITEM)).collect();
-            let is_moved = find_moved(&found);
-            for (index, before) in found.iter().enumerate().filter(|(_, before)| **before != NEW_ITEM) {
+            let found: Vec<Option<u32>> = now[first..end].iter().map(|child| places.get(&key(child)).copied()).collect();
+            let is_moved = find_moved(found.len(), |index| found[index].map(|before| (before as usize, 1)));
+            for (index, before) in found.iter().enumerate().filter_map(|(index, before)| Some((index, (*before)?))) {
                 let number = (first + index) as u32;
                 if is_moved.get(index).is_some_and(|moved| *moved) {
                     moved.push(number);
                 } else {
-                    between.push((*before, number));
+                    between.push((before, number));
                 }
             }
         }
@@ -132,28 +129,30 @@ impl ChildOrder {
     }
 }
 
-/// Which of the entries of a list have to be taken for moved in the order, when `found` says the place each of them had before: the fewest that leave the
-/// others in the order they had. Nothing when all are in it.
-pub(super) fn find_moved(found: &[u32]) -> Vec<bool> {
-    let known = || (0..found.len()).filter(move |index| found[*index] != NEW_ITEM);
-    if known().zip(known().skip(1)).all(|(index, next)| found[index] < found[next]) {
+/// Which of the `count` parts of a list have to be taken for moved in the order: those with the fewest entries that leave the others in the order they
+/// had. `place` says where the entries of a part began before and how many they are, `None` where they were not there; such a part is said to be moved
+/// where another one is. Nothing where all are in order.
+pub(super) fn find_moved(count: usize, place: impl Fn(usize) -> Option<(usize, usize)>) -> Vec<bool> {
+    let place = &place;
+    let known = || (0..count).filter_map(move |index| place(index).map(|(start, entries)| (index, start, entries)));
+    if known().zip(known().skip(1)).all(|((_, start, _), (_, next, _))| start < next) {
         return Vec::new();
     }
-    // The last of a row of rising numbers, the smallest there is for each length of one, and the one before each in its row.
-    let mut ends: Vec<usize> = Vec::new();
-    let mut before = vec![usize::MAX; found.len()];
-    for index in known() {
-        let length = ends.partition_point(|end| found[*end] < found[index]);
-        if length != 0 {
-            before[index] = ends[length - 1];
+    // Rows of parts that rise, each by where its last part began, how many entries it has and which part that is: for one that ends farther on, more
+    // entries. And the part before each in its row.
+    let mut rows: Vec<(usize, usize, usize)> = Vec::new();
+    let mut before = vec![usize::MAX; count];
+    for (index, start, mut entries) in known() {
+        let at = rows.partition_point(|(last, ..)| *last < start);
+        if let Some((_, more, last)) = at.checked_sub(1).map(|row| rows[row]) {
+            before[index] = last;
+            entries += more;
         }
-        match ends.get_mut(length) {
-            Some(end) => *end = index,
-            None => ends.push(index),
-        }
+        let beaten = rows[at..].iter().take_while(|(_, others, _)| *others <= entries).count();
+        rows.splice(at..at + beaten, [(start, entries, index)]);
     }
-    let mut moved = vec![true; found.len()];
-    let mut next = ends.last().copied();
+    let mut moved = vec![true; count];
+    let mut next = rows.last().map(|(.., last)| *last);
     while let Some(index) = next.filter(|index| *index != usize::MAX) {
         moved[index] = false;
         next = Some(before[index]);
