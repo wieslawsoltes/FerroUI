@@ -15,6 +15,7 @@
 //! every visual.
 
 use super::drawing::CompositionRenderData;
+use super::item_blocks::{ItemBlocks, MetBlocks, BLOCK};
 use super::item_scopes::{place_scopes, ItemClip, ScopedItem, NO_SCOPE};
 use super::server::{
     DRAW_ITEM_BELOW, DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,
@@ -35,23 +36,6 @@ const CHANGES: u8 =
 const FRESH: u8 = 0x40;
 /// The item is counted among the updates that are being written.
 const COLLECTED: u8 = 0x80;
-
-/// The number of items of a holder that follow each other whose bounds are kept as one for
-/// hit testing, and the number from which the items of a holder have such bounds (as the
-/// children of a visual have an index from `HIT_TEST_AABB_TREE_THRESHOLD`, in buckets of as
-/// many).
-pub(crate) const HIT_TEST_ITEM_CHUNK: usize = 32;
-
-/// The bounds of what a chunk of the items of a holder draws, in the coordinates of the
-/// holder.
-#[derive(Clone, Copy)]
-enum ChunkBounds {
-    /// Not calculated since an item of the chunk changed.
-    Stale,
-    /// The items of the chunk draw nothing.
-    Empty,
-    Known(LtrbRect),
-}
 
 /// The item is in no list.
 const NO_INDEX: u32 = u32::MAX;
@@ -150,6 +134,12 @@ impl CompositionDrawItem {
             }
             None => (x, y),
         }
+    }
+
+    /// Where the item is in the holder, when the clip around it is at `origin` there.
+    fn offset_from(&self, origin: (f64, f64)) -> (f64, f64) {
+        let (x, y) = self.offset.get();
+        (origin.0 + x, origin.1 + y)
     }
 
     /// Whether the clip of the item cuts others, which are placed in it.
@@ -399,9 +389,52 @@ pub(crate) struct DrawItemList {
     scopes_changed: Cell<bool>,
     /// The items the server has that changed.
     updated: RefCell<Vec<Rc<CompositionDrawItem>>>,
-    /// The bounds of every `HIT_TEST_ITEM_CHUNK` items, once a hit test asked for them: a list
-    /// of fewer items has none.
-    hit_bounds: OptionCell<Box<Vec<ChunkBounds>>>,
+    /// Where the items draw, once a hit test asked for it: a list of fewer than [`BLOCK`] items
+    /// has none.
+    hit_bounds: OptionCell<Box<ItemBlocks>>,
+}
+
+/// A hit test on its way over the items of a list, from the last to the first.
+pub(crate) struct HitPass {
+    /// The items from this one on were passed.
+    end: usize,
+    met: MetBlocks,
+    /// What the clips around the last item said: most items share them with their neighbours.
+    around: Option<ClipsAround>,
+}
+
+impl HitPass {
+    pub(crate) fn before(end: usize) -> HitPass {
+        HitPass { end, met: MetBlocks::default(), around: None }
+    }
+
+    /// Something else may have run since the last item: what the clips around it said is asked for again.
+    pub(crate) fn forget_clips(&mut self) {
+        self.around = None;
+    }
+}
+
+/// The clips that cut an item.
+#[derive(Clone, Copy, Default)]
+struct ClipsAround {
+    /// The nearest of them.
+    scope: u32,
+    /// Where it is in the holder.
+    origin: (f64, f64),
+    /// The outermost of them that is missed.
+    missed: Option<u32>,
+}
+
+impl ClipsAround {
+    fn of(items: &[Rc<CompositionDrawItem>], scope: u32, meets: &dyn Fn(LtrbRect) -> bool) -> ClipsAround {
+        let Some(item) = items.get(scope as usize) else {
+            return ClipsAround { scope, origin: (0.0, 0.0), missed: None };
+        };
+        let around = ClipsAround::of(items, item.scope(), meets);
+        let origin = item.offset_from(around.origin);
+        let is_missed = || item.item_clip().is_some_and(|clip| !meets(clip.rect(origin)));
+        ClipsAround { scope, origin, missed: around.missed.or_else(|| is_missed().then_some(scope)) }
+    }
 }
 
 impl DrawItemList {
@@ -417,40 +450,72 @@ impl DrawItemList {
         self.items.borrow().get(index).cloned()
     }
 
-    /// The bounds of what the items of the chunk `chunk` draw (the items from
-    /// `chunk * HIT_TEST_ITEM_CHUNK` on), in the coordinates of the holder; `None` when they
-    /// draw nothing. They are calculated when an item of the chunk changed since they were
-    /// last asked for: a hit test passes over the chunks it misses without a look at their
-    /// items.
-    pub(crate) fn chunk_bounds(&self, chunk: usize) -> Option<LtrbRect> {
+    /// The last of the items `start..end` of the pass that may be hit, and where it is in the
+    /// holder; the pass goes on before it. `meets` says whether a rectangle of the holder is hit.
+    ///
+    /// The items of a block whose bounds are missed are passed over together, and so is an item
+    /// whose clip is missed with those it cuts, which follow it: the pass comes to them first,
+    /// and goes on before the clip (section 9.133).
+    pub(crate) fn last_that_may_be_hit(
+        &self,
+        start: usize,
+        pass: &mut HitPass,
+        meets: &dyn Fn(LtrbRect) -> bool,
+    ) -> Option<(Rc<CompositionDrawItem>, (f64, f64))> {
         let items = self.items.borrow();
-        let chunks = items.len().div_ceil(HIT_TEST_ITEM_CHUNK);
-        if chunk >= chunks {
-            return None;
+        let mut blocks = (items.len() >= BLOCK).then(|| {
+            self.hit_bounds.take().unwrap_or_else(|| {
+                let mut blocks = Box::<ItemBlocks>::default();
+                blocks.replace_from(0, items.len());
+                blocks
+            })
+        });
+        let bounds_of = |index: usize| items[index].hit_bounds(&items);
+        let mut found = None;
+        while pass.end > start {
+            if let Some(blocks) = &mut blocks {
+                let end = blocks.pass_missed(pass.end, items.len(), &mut pass.met, &bounds_of, meets);
+                if end < pass.end {
+                    pass.end = end;
+                    continue;
+                }
+            }
+            pass.end -= 1;
+            let Some(item) = items.get(pass.end) else { continue };
+            if pass.around.is_none_or(|around| around.scope != item.scope()) {
+                pass.around = Some(ClipsAround::of(&items, item.scope(), meets));
+            }
+            let ClipsAround { origin, missed, .. } = pass.around.unwrap_or_default();
+            if let Some(missed) = missed {
+                pass.end = missed as usize;
+                continue;
+            }
+            if item.is_departed() || !item.has_data() {
+                continue;
+            }
+            let position = item.offset_from(origin);
+            if item.item_clip().is_none_or(|clip| meets(clip.rect(position))) {
+                found = Some((item.clone(), position));
+                break;
+            }
         }
-        let mut known = self.hit_bounds.take().unwrap_or_default();
-        if known.len() != chunks {
-            known.clear();
-            known.resize(chunks, ChunkBounds::Stale);
+        if let Some(blocks) = blocks {
+            self.hit_bounds.set(Some(blocks));
         }
-        if let ChunkBounds::Stale = known[chunk] {
-            let start = chunk * HIT_TEST_ITEM_CHUNK;
-            let end = items.len().min(start + HIT_TEST_ITEM_CHUNK);
-            let bounds = items[start..end]
-                .iter()
-                .filter_map(|item| item.hit_bounds(&items))
-                .reduce(|bounds, item| bounds.union(item));
-            known[chunk] = bounds.map_or(ChunkBounds::Empty, ChunkBounds::Known);
-        }
-        let bounds = match known[chunk] {
-            ChunkBounds::Known(bounds) => Some(bounds),
-            ChunkBounds::Stale | ChunkBounds::Empty => None,
-        };
-        self.hit_bounds.set(Some(known));
+        found
+    }
+
+    /// The bounds of the block `block` of [`BLOCK`] items.
+    #[cfg(test)]
+    pub(crate) fn block_bounds(&self, block: usize) -> Option<LtrbRect> {
+        let items = self.items.borrow();
+        let mut blocks = self.hit_bounds.take()?;
+        let bounds = blocks.bounds(0, block, items.len(), &|index| items[index].hit_bounds(&items));
+        self.hit_bounds.set(Some(blocks));
         bounds
     }
 
-    /// Whether the list keeps the bounds of its chunks.
+    /// Whether the list keeps the bounds of its blocks.
     #[cfg(test)]
     pub(crate) fn has_hit_bounds(&self) -> bool {
         self.hit_bounds.is_some()
@@ -458,35 +523,30 @@ impl DrawItemList {
 
     /// The item at `index` draws something else, or elsewhere.
     fn invalidate_hit_bounds(&self, index: u32) {
-        if let Some(mut known) = self.hit_bounds.take() {
-            if let Some(chunk) = known.get_mut(index as usize / HIT_TEST_ITEM_CHUNK) {
-                *chunk = ChunkBounds::Stale;
-            }
-            self.hit_bounds.set(Some(known));
+        if let Some(mut blocks) = self.hit_bounds.take() {
+            blocks.forget(index as usize);
+            self.hit_bounds.set(Some(blocks));
         }
     }
 
-    /// The items `from..to` changed places among themselves.
+    /// The items `from..to` changed, or changed places among themselves.
     fn invalidate_hit_bounds_of(&self, from: usize, to: usize) {
-        let Some(mut known) = self.hit_bounds.take() else { return };
-        let chunks = from / HIT_TEST_ITEM_CHUNK..to.div_ceil(HIT_TEST_ITEM_CHUNK).min(known.len());
-        if let Some(chunks) = known.get_mut(chunks) {
-            chunks.fill(ChunkBounds::Stale);
+        if let Some(mut blocks) = self.hit_bounds.take() {
+            blocks.forget_all(from..to);
+            self.hit_bounds.set(Some(blocks));
         }
-        self.hit_bounds.set(Some(known));
     }
 
     /// The items from `index` on are others, or at other places of the list.
     fn invalidate_hit_bounds_from(&self, index: usize) {
-        let Some(mut known) = self.hit_bounds.take() else { return };
+        let Some(mut blocks) = self.hit_bounds.take() else { return };
         let count = self.items.borrow().len();
-        if count < HIT_TEST_ITEM_CHUNK {
+        if count < BLOCK {
             // The items of a short list are tested one by one.
             return;
         }
-        known.truncate(index / HIT_TEST_ITEM_CHUNK);
-        known.resize(count.div_ceil(HIT_TEST_ITEM_CHUNK), ChunkBounds::Stale);
-        self.hit_bounds.set(Some(known));
+        blocks.replace_from(index, count);
+        self.hit_bounds.set(Some(blocks));
     }
 
     /// The number of items painted before the child visual `child`.

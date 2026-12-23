@@ -4546,7 +4546,7 @@ fn items_among_many_child_visuals_are_hit_in_the_order_of_the_visuals() {
 }
 
 #[test]
-fn the_items_of_a_holder_with_many_are_hit_through_the_bounds_of_their_chunks() {
+fn the_items_of_a_holder_with_many_are_hit_through_the_bounds_of_their_blocks() {
     use crate::platform::LtrbRect;
 
     let s = CompositorCanvas::new();
@@ -4571,20 +4571,20 @@ fn the_items_of_a_holder_with_many_are_hit_through_the_bounds_of_their_chunks() 
     s.assert_hit_test_first(45.0, 45.0, None, None);
     // Thirty-two items that follow each other have bounds: the first three rows and two of
     // the fourth, and the last five items.
-    assert_eq!(Some(LtrbRect::new(0.0, 0.0, 490.0, 190.0)), list().chunk_bounds(0));
-    assert_eq!(Some(LtrbRect::new(0.0, 0.0, 490.0, 490.0)), list().chunk_bounds(3));
-    assert_eq!(None, list().chunk_bounds(4));
+    assert_eq!(Some(LtrbRect::new(0.0, 0.0, 490.0, 190.0)), list().block_bounds(0));
+    assert_eq!(Some(LtrbRect::new(0.0, 0.0, 490.0, 490.0)), list().block_bounds(3));
+    assert_eq!(None, list().block_bounds(4));
 
-    // An item that moves is where it is, and the bounds of its chunk with it.
+    // An item that moves is where it is, and the bounds of its block with it.
     s.canvas.remove(&overlapping);
     s.run_jobs();
-    assert_eq!(Some(LtrbRect::new(300.0, 450.0, 490.0, 490.0)), list().chunk_bounds(3));
+    assert_eq!(Some(LtrbRect::new(300.0, 450.0, 490.0, 490.0)), list().block_bounds(3));
     items[99].set_bounds(Rect::new(700.0, 700.0, 40.0, 40.0));
     s.assert_hit_test(460.0, 460.0, None, &[]);
     s.assert_hit_test(710.0, 710.0, None, &[&items[99]]);
     s.assert_hit_test_first(710.0, 710.0, None, Some(&items[99]));
-    assert_eq!(Some(LtrbRect::new(300.0, 450.0, 740.0, 740.0)), list().chunk_bounds(3));
-    assert_eq!(Some(LtrbRect::new(0.0, 0.0, 490.0, 190.0)), list().chunk_bounds(0));
+    assert_eq!(Some(LtrbRect::new(300.0, 450.0, 740.0, 740.0)), list().block_bounds(3));
+    assert_eq!(Some(LtrbRect::new(0.0, 0.0, 490.0, 190.0)), list().block_bounds(0));
 
     // One that draws something else.
     items[40].set_bounds(Rect::new(0.0, 200.0, 48.0, 48.0));
@@ -4594,19 +4594,19 @@ fn the_items_of_a_holder_with_many_are_hit_through_the_bounds_of_their_chunks() 
     s.assert_hit_test(60.0, 210.0, None, &[&items[41]]);
     s.assert_hit_test(95.0, 210.0, None, &[]);
 
-    // The items after one that left are others of their chunks.
+    // The items after one that left are others of their blocks.
     s.canvas.remove(&items[5]);
     s.assert_hit_test(260.0, 10.0, None, &[]);
     s.assert_hit_test(310.0, 10.0, None, &[&items[6]]);
     s.assert_hit_test(710.0, 710.0, None, &[&items[99]]);
-    assert_eq!(Some(LtrbRect::new(0.0, 0.0, 490.0, 190.0)), list().chunk_bounds(0));
-    assert_eq!(Some(LtrbRect::new(350.0, 450.0, 740.0, 740.0)), list().chunk_bounds(3));
+    assert_eq!(Some(LtrbRect::new(0.0, 0.0, 490.0, 190.0)), list().block_bounds(0));
+    assert_eq!(Some(LtrbRect::new(350.0, 450.0, 740.0, 740.0)), list().block_bounds(3));
     let added = TestBorder::filled(900.0, 900.0, 40.0, 40.0);
     s.canvas.add(&added);
     s.assert_hit_test(910.0, 910.0, None, &[&added]);
     s.assert_hit_test_first(910.0, 910.0, None, Some(&added));
 
-    // A geometry that meets the bounds of one chunk.
+    // A geometry that meets the bounds of one block.
     let hit = |x: f64, y: f64, width: f64, height: f64| -> Vec<Ref<Visual>> {
         let geometry =
             RectangleGeometry::with_rect(Rect::new(x, y, width, height)).upcast::<crate::media::Geometry>();
@@ -4615,7 +4615,7 @@ fn the_items_of_a_holder_with_many_are_hit_through_the_bounds_of_their_chunks() 
     assert_eq!(visuals(&[&added, &items[99]]), hit(730.0, 730.0, 180.0, 180.0));
     assert_eq!(visuals(&[&items[11], &items[10], &items[1], &items[0]]), hit(30.0, 30.0, 30.0, 30.0));
 
-    // Few items are tested one by one, without bounds of chunks.
+    // Few items are tested one by one, without bounds of blocks.
     for item in &items[20..] {
         s.canvas.remove(item);
     }
@@ -6756,4 +6756,40 @@ fn an_automatic_kept_gpu_surface_promotes_hits_invalidates_and_cleans_up() {
     s.run_jobs();
     let (tracked_after_rm, active_after_rm, vram_after_rm) = server_target.kept_surfaces().stats_for_tests();
     assert_eq!((tracked_after_rm, active_after_rm, vram_after_rm), (0, 0, 0));
+}
+
+/// The items under a tile that clips are passed over with it where its clip is missed, and are hit where it lets them show
+/// (docs/porting/desktop-performance.md, section 9.133).
+#[test]
+fn the_items_in_the_clips_of_many_tiles_are_hit_where_they_show() {
+    const COLUMNS: usize = 40;
+    let s = CompositorCanvas::new();
+    let mut tiles = Vec::new();
+    for index in 0..1200 {
+        let tile = TestBorder::filled((index % COLUMNS) as f64 * 20.0, (index / COLUMNS) as f64 * 20.0, 18.0, 18.0);
+        tile.set_clip_to_bounds(true);
+        // Bigger than what the tile shows of it, and over the next tiles.
+        let inner = TestBorder::filled(10.0, 10.0, 30.0, 30.0);
+        tile.add(&inner);
+        s.canvas.add(&tile);
+        tiles.push((tile, inner));
+    }
+    s.run_jobs();
+    assert_eq!(2400, item_elements(&s.canvas).len());
+    for index in [0, 1, 39, 40, 617, 1199] {
+        let (x, y) = ((index % COLUMNS) as f64 * 20.0, (index / COLUMNS) as f64 * 20.0);
+        let (tile, inner) = &tiles[index];
+        s.assert_hit_test(x + 5.0, y + 5.0, None, &[tile]);
+        s.assert_hit_test(x + 15.0, y + 15.0, None, &[inner, tile]);
+        s.assert_hit_test_first(x + 15.0, y + 15.0, None, Some(inner));
+        // Between the tiles nothing is hit, though the inner ones of three tiles are there.
+        s.assert_hit_test(x + 19.0, y + 15.0, None, &[]);
+    }
+
+    // A tile that moves takes what is in its clip with it.
+    let (tile, inner) = &tiles[617];
+    tile.set_bounds(Rect::new(900.0, 900.0, 18.0, 18.0));
+    let (x, y) = ((617 % COLUMNS) as f64 * 20.0, (617 / COLUMNS) as f64 * 20.0);
+    s.assert_hit_test(x + 15.0, y + 15.0, None, &[]);
+    s.assert_hit_test(915.0, 915.0, None, &[inner, tile]);
 }
