@@ -33,6 +33,7 @@ mod binding_expression_tests_task;
 mod binding_model_tests;
 mod binding_null_conditional_tests;
 mod binding_operations_tests;
+mod listener_order_tests;
 mod local_binding_clear_tests;
 mod local_binding_initialization_tests;
 #[cfg(all(debug_assertions, feature = "hot-reload"))]
