@@ -1,5 +1,5 @@
 //! The rules of the elements of a subtree that enters a tree: what is known of one element is known of the next one like it, until something changes
-//! (`Nothing`). Each case runs at both engines, and the one with a frame for each style, which asks every host for every element, is the judge.
+//! (`Plain`). Each case runs at both engines, and the one with a frame for each style, which asks every host for every element, is the judge.
 
 use crate::controls::{IResourceNode, ResourceKey, ResourceValue};
 use crate::layout::Layoutable;
@@ -222,7 +222,7 @@ fn an_element_that_gets_a_theme_while_the_theme_of_its_kind_is_looked_up() {
     assert_eq!(seen, at_once(&[5.0, 0.0, 0.0]));
 }
 
-/// A known limit (docs/style-engine.md, section 3): the walk knows the hosts above it from its start.
+/// The walk knows who is above it until that changes: the elements it comes to later have the new rule at once.
 #[test]
 fn an_element_above_that_begins_to_have_styles_while_a_subtree_is_attached() {
     let seen = at_both(|| {
@@ -236,9 +236,7 @@ fn an_element_above_that_begins_to_have_styles_while_a_subtree_is_attached() {
         assert_eq!(widths(&[last]), at_once(&[5.0]), "one that comes later has it");
         widths(&items)[4..].to_vec()
     });
-    if cfg!(not(feature = "language-binding")) {
-        assert_eq!(seen, [5.0, 5.0, 0.0, 0.0]);
-    }
+    assert_eq!(seen, [5.0; 4]);
 }
 
 #[test]
@@ -400,6 +398,89 @@ fn an_element_below_another_styling_parent_has_the_rules_there() {
         widths(&[items[0].clone(), items[1].clone(), content])
     });
     assert_eq!(seen, at_once(&[0.0, 0.0, 5.0]));
+}
+
+/// The styling parent of an element in a tree changes and its logical parent stays: what comes below it from then on has the rules of the new place, in
+/// both directions.
+#[test]
+fn an_element_whose_styling_parent_alone_changes_has_what_comes_below_it_at_the_new_place() {
+    let seen = at_both(|| {
+        let (root, outer, presenter, parent) = (root(), TestPanel::new(), TestPanel::new(), TestPanel::new());
+        presenter.styles().add(width(of(), 5.0));
+        set_child(&outer, &presenter);
+        set_child(&outer, &parent);
+        set_child(&root, &outer);
+        let content = TestPanel::new();
+        join(&parent, &content);
+        let places = [&parent, &presenter, &parent, &presenter];
+        let mut seen = Vec::new();
+        for place in places {
+            content.set_inheritance_parent(place.clone().upcast::<FerroObject>());
+            // Two: the second one is like the last element that was asked about.
+            let items = [Class1::new(), Class1::new()];
+            items.iter().for_each(|item| join(&content, item));
+            seen.extend(items.iter().map(|item| item.min_width()));
+        }
+        seen
+    });
+    assert_eq!(seen, [0.0, 0.0, 5.0, 5.0, 0.0, 0.0, 5.0, 5.0]);
+}
+
+/// A handler takes the element above out of the tree in the middle: the elements the walk comes to later have nothing of the place they left.
+#[test]
+fn a_subtree_that_is_detached_while_it_is_attached_has_no_rules_of_the_place_it_left() {
+    let seen = at_both(|| {
+        let (root, outer, (inner, items)) = (root(), TestPanel::new(), panel(4));
+        outer.styles().add(width(of(), 5.0));
+        set_child(&root, &outer);
+        let (from, moved) = (outer.clone(), inner.clone());
+        let _told = items[1].attached_to_logical_tree(move |_| leave(&from, &moved));
+        join(&outer, &inner);
+        items.iter().map(|item| item.min_width()).collect()
+    });
+    // Elements in no tree have no rule of one.
+    assert_eq!(seen, [0.0; 4]);
+}
+
+/// A handler gives the element above a theme for the kind, then moves the element whose children are attached: each has the theme of the place it is at.
+#[test]
+fn an_element_that_moves_while_its_children_are_attached_leaves_no_theme_to_its_siblings() {
+    let seen = at_both(|| {
+        let (root, outer, other) = (root(), TestPanel::new(), TestPanel::new());
+        other.resources().add(Class1::TYPE, Some(boxed(theme(5.0))));
+        set_child(&root, &other);
+        let (inner, below) = panel(3);
+        let after = Class1::new();
+        join(&outer, &inner);
+        join(&outer, &after);
+        let (from, to, moved) = (outer.clone(), other.clone(), inner.clone());
+        let _told = below[0].attached_to_logical_tree(move |_| {
+            leave(&from, &moved);
+            join(&to, &moved);
+        });
+        join(&root, &outer);
+        widths(&[below[0].clone(), below[1].clone(), below[2].clone(), after])[4..].to_vec()
+    });
+    assert_eq!(seen, [5.0, 5.0, 5.0, 0.0]);
+}
+
+/// What is below an element with another styling parent has the themes there, and what comes after it those of the logical parent.
+#[test]
+fn a_theme_above_another_styling_parent_is_for_what_is_below_it_alone() {
+    let seen = at_both(|| {
+        let (root, outer, presenter, (parent, items)) = (root(), TestPanel::new(), TestPanel::new(), panel(1));
+        presenter.resources().add(Class1::TYPE, Some(boxed(theme(5.0))));
+        set_child(&outer, &presenter);
+        let (content, below) = panel(2);
+        content.set_inheritance_parent(presenter.clone().upcast::<FerroObject>());
+        join(&parent, &content);
+        let after = Class1::new();
+        join(&parent, &after);
+        join(&outer, &parent);
+        set_child(&root, &outer);
+        widths(&[items[0].clone(), below[0].clone(), below[1].clone(), after])
+    });
+    assert_eq!(seen, at_once(&[0.0, 5.0, 5.0, 0.0]));
 }
 
 /// An element is taken for one without a rule because the last one with the same facts had an empty list. So whatever a rule can ask for is in the facts,

@@ -68,14 +68,18 @@ it inherits values: for the content of a control that is the presenter in the te
 its logical parent (`StyledElement::scope_above`).
 
 **Elements without a rule.** Most elements of a large subtree have none. While a subtree is attached, the
-walk has the scope of the element whose children are attached and the last kind of element whose list was
-empty (`Nothing`: the facts, the scope and the state of the lists), so the next one like it is done after
-one comparison. What a rule can ask for beside the facts (a class, a state, a value, a place, an element
-above) does not make a list empty: the rule is in the list of all elements with these facts, and they take
-the way of the others. A known limit, which the walk had before: it collects the hosts above it once, at its
-start. When a handler that runs meanwhile gives styles to an element above that had none, the elements the
-walk comes to later do not get them; those before it and those attached afterwards do. A style that is
-added to an element that had some is for all of them (`engine/attached_tests.rs`).
+walk (`AttachStylingContext`) has what is above the element whose children are attached: the scope of its
+styles and the themes found there, by kind. It also has the last kinds of elements that had neither a theme
+nor a rule (`Plain`: the facts of an element with where it was), so the next one like them is done after one
+comparison, without a look for its theme. What a rule can ask for beside the facts (a class, a state, a value,
+a place, an element above) does not make a list empty: the rule is in the list of all elements with these
+facts, and they take the way of the others.
+
+What the walk has holds while nothing above changes (`Stamp`): no host begins or stops to have styles, nobody
+in a tree gets another parent, no resource changes. A handler that runs meanwhile may do each of these. The
+place is looked at anew then, and the elements the walk comes to later have what is above them at that moment,
+as with a look at every host for every element. An element with another styling parent than the one the walk
+comes from looks for itself, and so does what is below it (`engine/attached_tests.rs`).
 
 **Compiling a selector** (`compile.rs`) walks it as `Selector::match_` would, for the facts: the
 result is *never*, *always*, or *sometimes* with a condition (`When`) over the classes of the element
