@@ -1,8 +1,9 @@
 //! What a tick of the clock costs, and what asks for one: runs that end, begin or stand still while the clock tells the others.
 
 use super::*;
-use crate::animation::{Animation, Clock, Cue, FillMode, KeyFrame, PlaybackBehavior};
+use crate::animation::{Animation, Clock, Cue, FillMode, KeyFrame, PlaybackBehavior, TransitionInstance};
 use crate::media::MediaContext;
+use crate::reactive::ObservableError;
 use crate::styling::Setter;
 use crate::threading::{
     CancellationToken, Dispatcher, DispatcherImplEvent, IDispatcherImpl, IDispatcherSignal, UnitTestDispatcherScope,
@@ -396,4 +397,77 @@ fn a_pulse_is_for_the_observers_that_were_there_when_it_began() {
     late.take().expect("it came").dispose();
     clock.pulse(seconds(3.0));
     assert_eq!(numbers(told.take()), [99]);
+}
+
+struct Hears(Box<dyn Fn(f64)>, Rc<Cell<u32>>);
+
+impl IObserver<f64> for Hears {
+    fn on_next(&self, value: f64) {
+        (self.0)(value)
+    }
+
+    fn on_error(&self, _error: ObservableError) {}
+
+    fn on_completed(&self) {
+        self.1.set(self.1.get() + 1);
+    }
+}
+
+#[test]
+fn transitions_that_end_begin_or_are_disposed_of_in_a_tick() {
+    let clock = Rc::new(Ticks::default());
+    let as_clock: Rc<dyn IClock> = clock.clone();
+    let make = |seconds: f64| TransitionInstance::new(as_clock.clone(), SignedDuration::ZERO, super::seconds(seconds));
+    let told: Rc<RefCell<Vec<(usize, f64)>>> = Rc::default();
+    let ended = Rc::new(Cell::new(0));
+    let hears = |of: usize| {
+        let (told, ended) = (told.clone(), ended.clone());
+        Rc::new(Hears(Box::new(move |value| told.borrow_mut().push((of, value))), ended))
+    };
+
+    // One that is disposed of by the first, one that the first begins, and many that end together.
+    let disposed: Rc<RefCell<Rc<dyn IDisposable>>> = Rc::new(RefCell::new(Disposable::empty()));
+    let (disposes, begins, late) = (disposed.clone(), make(4.0), hears(9));
+    let (tells, ends) = (told.clone(), ended.clone());
+    let first = Rc::new(Hears(
+        Box::new(move |value| {
+            tells.borrow_mut().push((0, value));
+            if value == 0.5 {
+                disposes.replace(Disposable::empty()).dispose();
+                drop(begins.subscribe(late.clone()));
+            }
+        }),
+        ends,
+    ));
+    drop(make(2.0).subscribe(first));
+    *disposed.borrow_mut() = make(2.0).subscribe(hears(1));
+    drop(make(2.0).subscribe(hears(2)));
+    for _ in 0..200 {
+        drop(make(1.0).subscribe(Rc::new(Hears(Box::new(|_| ()), ended.clone()))));
+    }
+    drop(make(3.0).subscribe(hears(3)));
+    assert_eq!(told.take(), [(0, 0.0), (1, 0.0), (2, 0.0), (3, 0.0)]);
+
+    clock.at(10.0);
+    assert_eq!(told.take(), [(0, 0.0), (1, 0.0), (2, 0.0), (3, 0.0)]);
+    clock.at(11.0);
+    let third = 1.0 / 3.0;
+    assert_eq!(told.take(), [(0, 0.5), (9, 0.0), (2, 0.5), (3, third)], "one is gone, one begins with the next tick");
+    assert_eq!(ended.get(), 200);
+    clock.at(12.0);
+    assert_eq!(told.take(), [(0, 1.0), (2, 1.0), (3, 2.0 * third), (9, 0.0)]);
+    clock.at(13.0);
+    assert_eq!(told.take(), [(3, 1.0), (9, 0.25)]);
+    clock.at(16.0);
+    assert_eq!(told.take(), [(9, 1.0)]);
+    assert_eq!(ended.get(), 204);
+    assert!(clock.all.has_observers(), "the clock is left with the next tick");
+    clock.at(17.0);
+    assert!(!clock.all.has_observers());
+
+    // The same clock again, after its rows are gone.
+    drop(make(2.0).subscribe(hears(4)));
+    clock.at(20.0);
+    clock.at(21.0);
+    assert_eq!(told.take(), [(4, 0.0), (4, 0.0), (4, 0.5)]);
 }
