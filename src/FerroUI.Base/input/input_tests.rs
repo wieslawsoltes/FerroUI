@@ -4080,6 +4080,103 @@ fn gesture_recognizers_receive_pointer_events_and_capture() {
     assert!(!tree.canvas.gesture_recognizers().remove(&recognizer));
 }
 
+type Calls = Rc<RefCell<Vec<(&'static str, &'static str)>>>;
+
+/// An element that logs the calls of its pointer members, in one list with its recognizer.
+#[repr(C)]
+struct LoggedControl {
+    base: InputElement,
+    label: &'static str,
+    calls: Calls,
+    handles: bool,
+}
+
+ferro_class!(LoggedControl: InputElement);
+ferro_impl_classes!(LoggedControl: FerroObjectImpl, StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
+
+impl InputElementImpl for LoggedControl {
+    fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
+        this.calls.borrow_mut().push((this.label, "member"));
+        e.set_handled(this.handles);
+    }
+
+    fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        this.calls.borrow_mut().push((this.label, "member"));
+        e.set_handled(this.handles);
+    }
+
+    fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        this.calls.borrow_mut().push((this.label, "member"));
+        e.set_handled(this.handles);
+    }
+}
+
+#[repr(C)]
+struct LoggedRecognizer {
+    base: GestureRecognizer,
+    label: &'static str,
+    calls: Calls,
+}
+
+ferro_class!(LoggedRecognizer: GestureRecognizer);
+ferro_impl_classes!(LoggedRecognizer: FerroObjectImpl, StyledElementImpl);
+
+impl GestureRecognizerImpl for LoggedRecognizer {
+    fn pointer_pressed(this: &Self, _e: &PointerPressedEventArgs) {
+        this.calls.borrow_mut().push((this.label, "recognizer"));
+    }
+
+    fn pointer_released(this: &Self, _e: &PointerReleasedEventArgs) {
+        this.calls.borrow_mut().push((this.label, "recognizer"));
+    }
+
+    fn pointer_moved(this: &Self, _e: &PointerEventArgs) {
+        this.calls.borrow_mut().push((this.label, "recognizer"));
+    }
+
+    fn pointer_capture_lost(_this: &Self, _pointer: &Rc<dyn IPointer>) {}
+}
+
+#[test]
+fn one_class_handler_calls_the_member_of_an_element_and_its_recognizers() {
+    let calls = Calls::default();
+    let control = |label, handles| {
+        let control = instantiate(LoggedControl { base: InputElement::construct(), label, calls: calls.clone(), handles });
+        let recognizer = LoggedRecognizer { base: GestureRecognizer::construct(), label, calls: calls.clone() };
+        control.gesture_recognizers().add(&instantiate(recognizer));
+        control.set_bounds(Rect::new(0.0, 0.0, 100.0, 100.0));
+        control
+    };
+    let (outer, middle, inner) = (control("outer", false), control("middle", true), control("inner", false));
+    middle.visual_children().add(inner.clone().upcast());
+    outer.visual_children().add(middle.clone().upcast());
+    let root = TestRoot::new();
+    root.root.visual_children().add(outer.clone().upcast());
+
+    // Each of the class handlers of an event is run through for every element from the source to the root.
+    assert_eq!(InputElement::pointer_moved_event().listeners().get(), 1);
+    assert_eq!(InputElement::pointer_capture_lost_event().listeners().get(), 1);
+
+    // The member of an element is called before its recognizers. Once the event is handled, the recognizers alone hear it.
+    let device = MouseDevice::new();
+    let position = Point::new(10.0, 10.0);
+    let types = [RawPointerEventType::Move, RawPointerEventType::LeftButtonDown, RawPointerEventType::LeftButtonUp];
+    for (timestamp, type_) in types.into_iter().enumerate() {
+        assert!(root.host.pointer(&device, type_, position, timestamp as u64));
+        assert_eq!(
+            calls.take(),
+            [
+                ("inner", "member"),
+                ("inner", "recognizer"),
+                ("middle", "member"),
+                ("middle", "recognizer"),
+                ("outer", "recognizer")
+            ],
+            "{type_:?}"
+        );
+    }
+}
+
 // --- touch and pen -----------------------------------------------------------------
 
 fn touch(

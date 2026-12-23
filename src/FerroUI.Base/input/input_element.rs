@@ -638,12 +638,51 @@ impl InputElement {
         Self::text_input_event().add_class_handler::<InputElement>(|x, e| x.on_text_input(e)).detach();
         Self::pointer_entered_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_entered_core(e)).detach();
         Self::pointer_exited_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_exited_core(e)).detach();
-        Self::pointer_moved_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_moved(e)).detach();
-        Self::pointer_pressed_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_pressed(e)).detach();
-        Self::pointer_released_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_released(e)).detach();
+        // The gesture recognizers of an element follow its own member and hear handled events as well. The two are one class handler
+        // (upstream: two), so that an event asks every element of its route once and not twice: a pointer sends up to a thousand
+        // moves a second, and few elements have either.
+        Self::pointer_moved_event().add_class_handler_with::<InputElement>(
+            |x, e| {
+                if !e.handled() {
+                    x.on_pointer_moved(e);
+                }
+                x.on_gesture_pointer_moved(e);
+            },
+            Interactive::DEFAULT_ROUTES,
+            true,
+        ).detach();
+        Self::pointer_pressed_event().add_class_handler_with::<InputElement>(
+            |x, e| {
+                if !e.handled() {
+                    x.on_pointer_pressed(e);
+                }
+                x.on_gesture_pointer_pressed(e);
+            },
+            Interactive::DEFAULT_ROUTES,
+            true,
+        ).detach();
+        Self::pointer_released_event().add_class_handler_with::<InputElement>(
+            |x, e| {
+                if !e.handled() {
+                    x.on_pointer_released(e);
+                }
+                x.on_gesture_pointer_released(e);
+            },
+            Interactive::DEFAULT_ROUTES,
+            true,
+        ).detach();
         Self::pointer_capture_changing_event()
             .add_class_handler::<InputElement>(|x, e| x.on_pointer_capture_changing(e)).detach();
-        Self::pointer_capture_lost_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_capture_lost(e)).detach();
+        Self::pointer_capture_lost_event().add_class_handler_with::<InputElement>(
+            |x, e| {
+                if !e.handled() {
+                    x.on_pointer_capture_lost(e);
+                }
+                x.on_gesture_pointer_capture_lost(e);
+            },
+            Interactive::DEFAULT_ROUTES,
+            true,
+        ).detach();
         Self::pointer_wheel_changed_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_wheel_changed(e)).detach();
         Self::tapped_event().add_class_handler::<InputElement>(|x, e| x.on_tapped(e)).detach();
         Self::right_tapped_event().add_class_handler::<InputElement>(|x, e| x.on_right_tapped(e)).detach();
@@ -670,28 +709,6 @@ impl InputElement {
 
         // Access Key Handling
         AccessKeyHandler::access_key_event().add_class_handler::<InputElement>(|x, e| x.on_access_key(e)).detach();
-
-        // Gesture only handlers
-        Self::pointer_moved_event().add_class_handler_with::<InputElement>(
-            |x, e| x.on_gesture_pointer_moved(e),
-            Interactive::DEFAULT_ROUTES,
-            true,
-        ).detach();
-        Self::pointer_pressed_event().add_class_handler_with::<InputElement>(
-            |x, e| x.on_gesture_pointer_pressed(e),
-            Interactive::DEFAULT_ROUTES,
-            true,
-        ).detach();
-        Self::pointer_released_event().add_class_handler_with::<InputElement>(
-            |x, e| x.on_gesture_pointer_released(e),
-            Interactive::DEFAULT_ROUTES,
-            true,
-        ).detach();
-        Self::pointer_capture_lost_event().add_class_handler_with::<InputElement>(
-            |x, e| x.on_gesture_pointer_capture_lost(e),
-            Interactive::DEFAULT_ROUTES,
-            true,
-        ).detach();
     }
 
     crate::ferro_construct!(InputElement {

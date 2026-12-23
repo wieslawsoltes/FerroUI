@@ -37,11 +37,12 @@ struct ClassFilter {
 }
 
 impl ClassFilter {
+    /// The class is asked last: it is a walk over the classes the one of the sender derives from.
     #[inline]
     fn accepts(&self, sender: &Interactive, e: &dyn IRoutedEventArgs) -> bool {
-        self.target_type.is_assignable_from(sender.get_type())
-            && (e.route() == RoutingStrategies::DIRECT || e.route().intersects(self.routes))
+        (e.route() == RoutingStrategies::DIRECT || e.route().intersects(self.routes))
             && (!e.handled() || self.handled_events_too)
+            && self.target_type.is_assignable_from(sender.get_type())
     }
 }
 
@@ -474,9 +475,11 @@ impl<TEventArgs: IRoutedEventArgs> RoutedEvent<TEventArgs> {
         self.add_class_handler_untyped(
             TTarget::TYPE,
             move |sender, e| {
-                if let (Some(target), Some(args)) = (sender.downcast_ref::<TTarget>(), e.downcast_ref::<TEventArgs>())
-                {
-                    handler(target, args);
+                if let Some(args) = e.downcast_ref::<TEventArgs>() {
+                    debug_assert!(sender.is::<TTarget>());
+                    // SAFETY: the handler is called for the senders its filter accepts, and that is the class `TTarget`: the type of
+                    // the sender is `TTarget::TYPE` or derives from it.
+                    handler(unsafe { crate::cast_this::<Interactive, TTarget>(sender) }, args);
                 }
             },
             routes,
