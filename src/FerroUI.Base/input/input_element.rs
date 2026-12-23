@@ -1147,6 +1147,21 @@ impl InputElement {
         self.on_lost_focus(e);
     }
 
+    pub(crate) fn clear_focus_visible(&self) {
+        if self.is_focus_visible.replace(false) {
+            self.set_pseudo_class(":focus-visible", false);
+        }
+    }
+
+    pub(crate) fn set_focus_visible(&self) -> bool {
+        if !self.is_focus_visible.replace(true) {
+            self.set_pseudo_class(":focus-visible", true);
+            true
+        } else {
+            false
+        }
+    }
+
     /// Updates the `is_effectively_enabled` property based on the parent's
     /// `is_effectively_enabled`.
     pub fn update_is_effectively_enabled(&self) {

@@ -342,6 +342,21 @@ impl InputElementImpl for Control {
         }
     }
 
+    fn on_pointer_pressed(this: &Self, e: &ferroui_base::input::PointerPressedEventArgs) {
+        Self::parent_on_pointer_pressed(this, e);
+
+        if this.is_focused() && !this.classes().contains(":focus-visible") {
+            if let Some(focus_adorner) = this.focus_adorner_element() {
+                if let Some(adorner_layer) = focus_adorner.parent().and_then(|parent| parent.cast::<Panel>()) {
+                    adorner_layer.children().remove(focus_adorner);
+                    if let Some(rare) = this.rare.get() {
+                        *rare.focus_adorner.borrow_mut() = None;
+                    }
+                }
+            }
+        }
+    }
+
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
         Self::parent_on_pointer_released(this, e);
 

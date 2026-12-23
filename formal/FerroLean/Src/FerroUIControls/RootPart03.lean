@@ -180,4 +180,44 @@ theorem navigation_view_gamepad_region_and_items_control_focus_guards
   cases xyModeAllowed <;>
     simp [itemsControlStepsContainer, navViewContentDownChoice, navViewPaneToContentEntry]
 
+/-- Dialog, picker, and `NavigationPage` focus-visibility propagation and column stepping
+    (`content_dialog.rs`, `combo_box.rs`, `date_picker.rs`, `time_picker.rs`,
+    `calendar_date_picker.rs`, `navigation_page.rs`, #2446):
+    - Opening via keyboard/gamepad (or from a `:focus-visible` trigger) preserves directional
+      `:focus-visible` focus, whereas pointer opening (`false, false`) keeps `:focus-visible` off.
+    - Closing via keyboard/gamepad (or from a `:focus-visible` control) restores `:focus-visible`,
+      whereas pointer-only closing keeps `:focus-visible` off.
+    - Stepping Left/Right across `count > 0` visible picker columns stays strictly in `[0, count)`.
+    - `NavigationPage` back-key pop only fires when `stackDepth > 1` and no modal surface is open. -/
+def focusVisibleOnOpen (openedViaKeyboard triggerFocusVisible : Bool) : Bool :=
+  openedViaKeyboard || triggerFocusVisible
+
+def focusVisibleOnClose (closedViaKeyboard focusedHasFocusVisible : Bool) : Bool :=
+  closedViaKeyboard || focusedHasFocusVisible
+
+def pickerColumnStep (idx count : Nat) (forward : Bool) : Nat :=
+  if forward then
+    if idx + 1 < count then idx + 1 else idx
+  else
+    if idx > 0 then idx - 1 else idx
+
+def navPagePopBackAllowed (stackDepth : Nat) (hasOpenModalSurface : Bool) : Bool :=
+  decide (stackDepth > 1) && !hasOpenModalSurface
+
+theorem dialog_picker_navigation_focus_visibility_and_column_bounds
+    (idx count : Nat) (hidx : idx < count) (forward : Bool) (depth : Nat) :
+    focusVisibleOnOpen true false = true ∧
+    focusVisibleOnOpen false true = true ∧
+    focusVisibleOnOpen false false = false ∧
+    focusVisibleOnClose true false = true ∧
+    focusVisibleOnClose false true = true ∧
+    focusVisibleOnClose false false = false ∧
+    pickerColumnStep idx count forward < count ∧
+    navPagePopBackAllowed 1 false = false ∧
+    navPagePopBackAllowed depth true = false ∧
+    navPagePopBackAllowed 2 false = true := by
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, ?_, rfl⟩
+  · cases forward <;> simp [pickerColumnStep] <;> split <;> omega
+  · simp [navPagePopBackAllowed]
+
 end FerroLean.Src.FerroUIControls.RootPart03

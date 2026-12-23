@@ -23,7 +23,8 @@ use ferroui_base::animation::{
     Animation, Cue, FillMode, IAnimationSetter, IGlobalClock, KeyFrame, SignedDuration,
 };
 use ferroui_base::input::{
-    FocusManager, ICommand, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs,
+    FocusManager, ICommand, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers,
+    NavigationMethod,
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken};
 use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt};
@@ -321,6 +322,8 @@ pub struct ContentDialog {
     operation: RefCell<Option<Rc<OperationState>>>,
     hide_in_progress: Cell<bool>,
     click_in_progress: Cell<bool>,
+    focus_visible_on_open: Cell<bool>,
+    close_focus_method: Cell<Option<NavigationMethod>>,
     previous_focus: RefCell<Option<WeakRef<InputElement>>>,
     fade_timer: RefCell<Option<Subscription>>,
     /// The platform's alert that shows the dialog, while it is open (#1863).
@@ -469,12 +472,14 @@ impl InputElementImpl for ContentDialog {
         }
         match e.key {
             Key::Escape => {
+                this.close_focus_method.set(Some(NavigationMethod::Directional));
                 this.execute_close_action();
                 e.set_handled(true);
             }
             Key::Enter => {
                 let button = this.default_button();
                 if button != ContentDialogButton::None && this.is_button_available(button) {
+                    this.close_focus_method.set(Some(NavigationMethod::Directional));
                     this.on_command_button(button);
                     e.set_handled(true);
                 }
@@ -541,6 +546,8 @@ impl ContentDialog {
             operation: RefCell::new(None),
             hide_in_progress: Cell::new(false),
             click_in_progress: Cell::new(false),
+            focus_visible_on_open: Cell::new(false),
+            close_focus_method: Cell::new(None),
             previous_focus: RefCell::new(None),
             fade_timer: RefCell::new(None),
             system_dialog: RefCell::new(None),
@@ -789,8 +796,11 @@ impl ContentDialog {
             }
         }
 
-        *self.previous_focus.borrow_mut() =
-            top_level.focus_manager().get_focused_element().map(|element| element.downgrade());
+        let previous = top_level.focus_manager().get_focused_element();
+        let opened_focus_visible = previous.as_ref().is_some_and(|element| element.classes().contains(":focus-visible"));
+        self.focus_visible_on_open.set(opened_focus_visible);
+        self.close_focus_method.set(None);
+        *self.previous_focus.borrow_mut() = previous.map(|element| element.downgrade());
         let state = Rc::new(OperationState::default());
         *self.operation.borrow_mut() = Some(state.clone());
         self.hide_in_progress.set(false);
@@ -805,7 +815,9 @@ impl ContentDialog {
         crate::modal_surfaces::open(&self.to_ref().upcast());
         self.update_visual_state();
         top_level.update_layout();
-        self.set_initial_focus();
+        let open_method =
+            if opened_focus_visible { NavigationMethod::Directional } else { NavigationMethod::Unspecified };
+        self.set_initial_focus(open_method);
         self.play_transition(true, || {});
         for (_, handler) in self.opened.snapshot().iter() {
             handler();
@@ -1012,9 +1024,20 @@ impl ContentDialog {
         self.hide_in_progress.set(false);
         self.set_is_hit_test_visible(false);
         crate::modal_surfaces::close(&self.to_ref().upcast());
+        let focused = TopLevel::get_top_level(Some(self)).and_then(|tl| tl.focus_manager().get_focused_element());
+        let restore_visible = match self.close_focus_method.take() {
+            Some(method) => matches!(method, NavigationMethod::Directional | NavigationMethod::Tab),
+            None => match focused {
+                Some(ref element) => element.classes().contains(":focus-visible"),
+                None => self.focus_visible_on_open.get(),
+            },
+        };
+        let restore_method =
+            if restore_visible { NavigationMethod::Directional } else { NavigationMethod::Unspecified };
+        self.focus_visible_on_open.set(false);
         let previous = self.previous_focus.borrow_mut().take();
         if let Some(previous) = previous.and_then(|previous| previous.upgrade()) {
-            previous.focus();
+            previous.focus_with(restore_method, KeyModifiers::NONE);
         }
         let weak = self.to_ref().downgrade();
         self.play_transition(false, move || {
@@ -1130,7 +1153,7 @@ impl ContentDialog {
 
     /// `SetInitialFocusElement`: the first focusable element of the content, else the default
     /// button, else the first focusable command button.
-    fn set_initial_focus(&self) {
+    fn set_initial_focus(&self, method: NavigationMethod) {
         let parts = self.parts.borrow();
         let Some(parts) = parts.as_ref() else {
             return;
@@ -1139,7 +1162,7 @@ impl ContentDialog {
             part.as_ref()
                 .and_then(|part| FocusManager::find_first_focusable_element_in(&part.clone().upcast()))
         };
-        if first_in(&parts.content).is_some_and(|element| element.focus()) {
+        if first_in(&parts.content).is_some_and(|element| element.focus_with(method, KeyModifiers::NONE)) {
             return;
         }
         let default = match self.default_button() {
@@ -1148,11 +1171,11 @@ impl ContentDialog {
             ContentDialogButton::Close => parts.close.as_ref(),
             ContentDialogButton::None => None,
         };
-        if default.is_some_and(|button| button.focus()) {
+        if default.is_some_and(|button| button.focus_with(method, KeyModifiers::NONE)) {
             return;
         }
         if let Some(element) = first_in(&parts.command_space) {
-            element.focus();
+            element.focus_with(method, KeyModifiers::NONE);
         }
     }
 
