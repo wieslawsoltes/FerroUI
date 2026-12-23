@@ -27,13 +27,13 @@ fn restoring_current_value_preserves_the_latest_local_input_beneath_an_animation
 
     let seen = Rc::new(RefCell::new(Vec::new()));
     let changes = seen.clone();
-    let _subscription = Subscription::new(visual.property_changed(move |change| {
+    let _subscription = visual.property_changed(move |change| {
         if change.property() == property.as_property() {
             changes
                 .borrow_mut()
                 .push(change.get_old_and_new_value::<f64>().1);
         }
-    }));
+    });
     visual.restore_current_value(property, previous);
     assert_eq!(visual.opacity(), 0.6);
     assert_eq!(*seen.borrow(), [0.6]);
@@ -68,13 +68,13 @@ fn restoring_current_value_reveals_active_or_removed_frame_sources() {
             }
             let seen = Rc::new(RefCell::new(Vec::new()));
             let changes = seen.clone();
-            let _subscription = Subscription::new(visual.property_changed(move |change| {
+            let _subscription = visual.property_changed(move |change| {
                 if change.property() == property.as_property() {
                     changes
                         .borrow_mut()
                         .push(change.get_old_and_new_value::<f64>().1);
                 }
-            }));
+            });
             visual.restore_current_value(property, 0.6);
             let restored = if remove_before_restore { 1.0 } else { 0.6 };
             assert_eq!(visual.opacity(), restored, "{priority:?}");
@@ -140,13 +140,13 @@ fn restoring_current_value_preserves_reentrant_application_writes() {
     visual.set_current_value(property, 0.9);
     let weak = visual.downgrade();
     let armed = Cell::new(true);
-    let _subscription = Subscription::new(visual.property_changed(move |change| {
+    let _subscription = visual.property_changed(move |change| {
         if change.property() == property.as_property() && armed.replace(false) {
             let visual = weak.upgrade().unwrap();
             assert_eq!(visual.opacity(), 0.6);
             visual.set_current_value(property, 0.4);
         }
-    }));
+    });
     visual.restore_current_value(property, 0.6);
     assert_eq!(visual.opacity(), 0.4);
     assert!(visual

@@ -253,7 +253,7 @@ impl CompositionVisual {
                 state.baseline.effect = snapshot_effect(self);
             }
             state.owners[6] = owner;
-            self.simulation_effect_override.set(true);
+            self.set_simulation_effect_override(true);
         }
         self.simulation_property_baselines.set(Some(state));
         self.simulation_property_overrides
@@ -330,7 +330,7 @@ impl CompositionVisual {
             if take {
                 state.baseline.effect = SimulationEffectUpdate::Keep;
                 state.last.effect = SimulationEffectUpdate::Keep;
-                self.simulation_effect_override.set(false);
+                self.set_simulation_effect_override(false);
             }
         }
         let remaining = self.simulation_property_overrides.get() & !released;

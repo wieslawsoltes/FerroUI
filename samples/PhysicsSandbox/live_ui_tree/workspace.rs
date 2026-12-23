@@ -18,7 +18,7 @@ pub(super) fn build() -> Element {
 
     let timer = DispatcherTimer::new();
     timer.set_interval(Duration::from_secs_f64(1.0 / 60.0));
-    {
+    let timer_tick = {
         let host = host.clone();
         let springs = springs.clone();
         let dock_springs = dock_springs.clone();
@@ -43,11 +43,14 @@ pub(super) fn build() -> Element {
             host.step_and_sync(dt);
             springs.borrow_mut().step(dt);
             dock_springs.borrow_mut().step(dt);
-        });
-    }
+        })
+    };
     let timer_start = timer.clone();
     let timer_stop = timer.clone();
-    on_cleanup(move || timer.stop());
+    on_cleanup(move || {
+        timer.stop();
+        drop(timer_tick);
+    });
 
     let mut keypad = stack_panel().spacing(8.0);
     for digits in [

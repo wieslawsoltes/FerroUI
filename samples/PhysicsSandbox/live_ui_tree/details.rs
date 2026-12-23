@@ -40,7 +40,7 @@ pub(super) fn build() -> Element {
 
     let timer = DispatcherTimer::new();
     timer.set_interval(Duration::from_secs_f64(1.0 / 60.0));
-    {
+    let timer_tick = {
         let scroll = scroll.clone();
         let transform = transform.clone();
         let last = Cell::new(Instant::now());
@@ -58,11 +58,14 @@ pub(super) fn build() -> Element {
                     transform.set_matrix(Matrix::create_translation(0.0, y as f64));
                 }
             }
-        });
-    }
+        })
+    };
     let timer_start = timer.clone();
     let timer_stop = timer.clone();
-    on_cleanup(move || timer.stop());
+    on_cleanup(move || {
+        timer.stop();
+        drop(timer_tick);
+    });
 
     let mut positions = wrap_panel().item_spacing(8.0).line_spacing(8.0);
     for (index, label) in ["Expanded", "Half", "Collapsed"].into_iter().enumerate() {

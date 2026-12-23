@@ -77,7 +77,7 @@ fn build_editor(
     let initial_ticks = Rc::new(Cell::new(0u8));
     let timer = DispatcherTimer::new();
     timer.set_interval(Duration::from_millis(33));
-    {
+    let timer_tick = {
         let state = state.clone();
         let fitted = fitted.clone();
         timer.tick(move |_| {
@@ -94,11 +94,14 @@ fn build_editor(
             if state.needs_clock_tick() {
                 state.reevaluate_and_notify();
             }
-        });
-    }
+        })
+    };
     let start = timer.clone();
     let stop = timer.clone();
-    on_cleanup(move || timer.stop());
+    on_cleanup(move || {
+        timer.stop();
+        drop(timer_tick);
+    });
 
     let wire_state = state.clone();
     let close_state = state.clone();

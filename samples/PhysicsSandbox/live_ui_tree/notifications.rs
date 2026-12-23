@@ -136,7 +136,7 @@ pub(super) fn build() -> Element {
     let mounted = Rc::new(Cell::new(false));
     let timer = DispatcherTimer::new();
     timer.set_interval(Duration::from_secs_f64(1.0 / 60.0));
-    {
+    let timer_tick = {
         let springs = springs.clone();
         let entries = entries.clone();
         let mounted = mounted.clone();
@@ -174,8 +174,9 @@ pub(super) fn build() -> Element {
             if active == 0 {
                 timer.stop();
             }
-        });
-    }
+        })
+    };
+    on_cleanup(move || drop(timer_tick));
     let wake: Rc<dyn Fn()> = {
         let timer = timer.clone();
         let mounted = mounted.clone();

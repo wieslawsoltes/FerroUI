@@ -134,6 +134,7 @@ pub struct PhysicsViewport {
     timer: Rc<DispatcherTimer>,
     attached: Cell<bool>,
     visibility_subscription: RefCell<Option<Subscription>>,
+    tick_subscription: RefCell<Option<Subscription>>,
     last_tick: Cell<Instant>,
     last_telemetry: Cell<Instant>,
     on_tick: RefCell<Option<Rc<dyn Fn(&SandboxEngine)>>>,
@@ -315,6 +316,7 @@ impl PhysicsViewport {
             timer: DispatcherTimer::new(),
             attached: Cell::new(false),
             visibility_subscription: RefCell::new(None),
+            tick_subscription: RefCell::new(None),
             last_tick: Cell::new(Instant::now()),
             last_telemetry: Cell::new(Instant::now()),
             on_tick: RefCell::new(None),
@@ -358,7 +360,7 @@ impl PhysicsViewport {
                 }
             }));
         let weak = this.downgrade();
-        this.timer.tick(move |_| {
+        *this.tick_subscription.borrow_mut() = Some(this.timer.tick(move |_| {
             let Some(vp) = weak.upgrade() else {
                 return;
             };
@@ -381,7 +383,7 @@ impl PhysicsViewport {
             } else if changed {
                 vp.invalidate_visual();
             }
-        });
+        }));
 
         this
     }

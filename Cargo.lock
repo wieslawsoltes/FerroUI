@@ -2029,6 +2029,8 @@ dependencies = [
  "ferroui-markup-xaml-winui",
  "ferroui-mcp",
  "ferroui-motion",
+ "ferroui-nodegraph",
+ "ferroui-physics",
  "ferroui-pretext",
  "ferroui-protranslate",
  "ferroui-protranslate-core",

@@ -195,7 +195,7 @@ impl RenderTransformBinding {
         let observed = state.clone();
         let owned_transform = installed.clone();
         let observed_visual = visual.downgrade();
-        let property_subscription = Subscription::new(visual.property_changed(move |change| {
+        let property_subscription = visual.property_changed(move |change| {
             let property = change.property();
             if property == Visual::render_transform_property().as_property() {
                 // Read effective ownership at notification time: an earlier
@@ -226,7 +226,7 @@ impl RenderTransformBinding {
             {
                 observed.was_parented.set(true);
             }
-        }));
+        });
         let observed = state.clone();
         let attached_subscription =
             visual.attached_to_visual_tree(move |_| observed.was_rooted.set(true));
@@ -1773,16 +1773,18 @@ pub fn start_ui_physics_timer(
     let timer = DispatcherTimer::new();
     timer.set_interval(Duration::from_secs_f64(1.0 / 60.0));
     let last = std::cell::Cell::new(Instant::now());
-    timer.tick(move |_| {
-        let now = Instant::now();
-        let dt = now
-            .duration_since(last.replace(now))
-            .as_secs_f32()
-            .clamp(0.001, 0.033);
-        let sync_stats = host.borrow_mut().step_and_sync(dt);
-        let active_springs = springs.borrow_mut().step(dt);
-        on_tick(sync_stats, active_springs);
-    });
+    let _ = timer
+        .tick(move |_| {
+            let now = Instant::now();
+            let dt = now
+                .duration_since(last.replace(now))
+                .as_secs_f32()
+                .clamp(0.001, 0.033);
+            let sync_stats = host.borrow_mut().step_and_sync(dt);
+            let active_springs = springs.borrow_mut().step(dt);
+            on_tick(sync_stats, active_springs);
+        })
+        .detach();
     timer.start();
     timer
 }

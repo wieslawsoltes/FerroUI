@@ -14,7 +14,7 @@ use ferroribbon_core::RibbonItemSize;
 use ferroui_base::{
     input::ICommand,
     media::StreamGeometry,
-    reactive::{Disposable, IDisposable},
+    reactive::{Disposable, Subscription},
     BoxedValue, Ref,
 };
 use ferroui_controls::{automation::AutomationProperties, Control, PathIcon};
@@ -111,16 +111,16 @@ impl ICommand for ActionCommand {
         }
     }
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let id = self.next_handler.get();
         self.next_handler.set(id.wrapping_add(1));
         self.handlers.borrow_mut().insert(id, handler);
         let handlers = Rc::downgrade(&self.handlers);
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(handlers) = handlers.upgrade() {
                 handlers.borrow_mut().remove(&id);
             }
-        })
+        }))
     }
 }
 

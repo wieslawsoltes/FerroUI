@@ -58,7 +58,7 @@ pub(super) fn build() -> Element {
 
     let timer = DispatcherTimer::new();
     timer.set_interval(Duration::from_secs_f64(1.0 / 60.0));
-    {
+    let timer_tick = {
         let controller = controller.clone();
         let extent = extent.clone();
         let mounted = mounted.clone();
@@ -100,8 +100,9 @@ pub(super) fn build() -> Element {
                 timer.stop();
                 clock_running.set_if_changed(false);
             }
-        });
-    }
+        })
+    };
+    on_cleanup(move || drop(timer_tick));
     let wake: Rc<dyn Fn()> = {
         let timer = timer.clone();
         let mounted = mounted.clone();

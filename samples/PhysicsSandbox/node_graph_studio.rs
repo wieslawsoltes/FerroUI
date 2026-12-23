@@ -182,7 +182,7 @@ pub fn node_graph_physics_studio() -> Element {
     // and turning Live preview off retains the pending output for Apply.
     let timer = DispatcherTimer::new();
     timer.set_interval(Duration::from_millis(50));
-    {
+    let timer_tick = {
         let queue = queue.clone();
         let engine = engine.clone();
         timer.tick(move |_| {
@@ -200,11 +200,14 @@ pub fn node_graph_physics_studio() -> Element {
                 pending.set(false);
                 status.set("Preview is up to date.".into());
             }
-        });
-    }
+        })
+    };
     let start = timer.clone();
     let stop = timer.clone();
-    on_cleanup(move || timer.stop());
+    on_cleanup(move || {
+        timer.stop();
+        drop(timer_tick);
+    });
 
     let template_index = signal(
         PhysicsGraphTemplate::ALL

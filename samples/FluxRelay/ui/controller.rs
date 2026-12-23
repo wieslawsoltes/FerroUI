@@ -1,6 +1,7 @@
 use super::GameSession;
 use crate::model::{EntityView, Game, Gravity, Phase};
 use ferroui_base::media::{ITransform, MatrixTransform};
+use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::DispatcherTimer;
 use ferroui_base::{Matrix, Ref, RelativePoint, Visual, WeakRef};
 use ferroui_controls::Control;
@@ -126,6 +127,7 @@ pub(super) struct Controller {
     pub hud: Signal<Hud>,
     pub revision: Signal<u64>,
     timer: Rc<DispatcherTimer>,
+    tick_subscription: RefCell<Option<Subscription>>,
     mounted: Cell<bool>,
     disposed: Cell<bool>,
     previous: Cell<Instant>,
@@ -143,6 +145,7 @@ impl Controller {
             hud,
             revision: signal(0),
             timer,
+            tick_subscription: RefCell::new(None),
             mounted: Cell::new(false),
             disposed: Cell::new(false),
             previous: Cell::new(Instant::now()),
@@ -150,13 +153,13 @@ impl Controller {
             poses: RefCell::new(Vec::with_capacity(40)),
         });
         let weak = Rc::downgrade(&controller);
-        controller.timer.tick(move |timer| {
+        *controller.tick_subscription.borrow_mut() = Some(controller.timer.tick(move |timer| {
             if let Some(controller) = weak.upgrade() {
                 controller.tick();
             } else {
                 timer.stop();
             }
-        });
+        }));
         controller
     }
 
@@ -215,6 +218,7 @@ impl Controller {
         self.disposed.set(true);
         self.mounted.set(false);
         self.timer.stop();
+        self.tick_subscription.borrow_mut().take();
         self.session.clock_running.set(false);
         self.bindings.borrow_mut().clear();
     }

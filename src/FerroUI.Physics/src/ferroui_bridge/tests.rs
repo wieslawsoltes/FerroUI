@@ -603,7 +603,7 @@ fn cached_ownership_uses_effective_values_under_reentrant_and_hidden_base_change
     let weak = visual.downgrade();
     let observed_armed = armed.clone();
     let observed_installed = installed.clone();
-    let _handler = Subscription::new(visual.property_changed(move |change| {
+    let _handler = visual.property_changed(move |change| {
         if change.property() == Visual::render_transform_property().as_property()
             && observed_armed.replace(false)
         {
@@ -612,7 +612,7 @@ fn cached_ownership_uses_effective_values_under_reentrant_and_hidden_base_change
                 visual.set_render_transform(transform);
             }
         }
-    }));
+    });
     let mut driver = VisualSpringDriver::new();
     driver.attach(&visual, SpringConfig::snappy());
     *installed.borrow_mut() = visual.render_transform();

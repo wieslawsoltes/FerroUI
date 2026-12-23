@@ -109,7 +109,7 @@ pub(super) fn build() -> Element {
     let timer = DispatcherTimer::new();
     timer.set_interval(Duration::from_secs_f64(1.0 / 60.0));
 
-    {
+    let timer_tick = {
         let host = host.clone();
         let springs = springs.clone();
         let rows = rows.clone();
@@ -180,8 +180,9 @@ pub(super) fn build() -> Element {
             if idle {
                 timer.stop();
             }
-        });
-    }
+        })
+    };
+    on_cleanup(move || drop(timer_tick));
 
     let wake: Rc<dyn Fn()> = {
         let timer = timer.clone();

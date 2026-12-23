@@ -71,7 +71,7 @@ pub(super) fn build() -> Element {
 
     let timer = DispatcherTimer::new();
     timer.set_interval(Duration::from_secs_f64(1.0 / 60.0));
-    {
+    let timer_tick = {
         let xs = xs.clone();
         let ys = ys.clone();
         let transforms = transforms.clone();
@@ -105,11 +105,14 @@ pub(super) fn build() -> Element {
             if changed {
                 hidden.set(invisible);
             }
-        });
-    }
+        })
+    };
     let timer_start = timer.clone();
     let timer_stop = timer.clone();
-    on_cleanup(move || timer.stop());
+    on_cleanup(move || {
+        timer.stop();
+        drop(timer_tick);
+    });
 
     let mut rows = canvas()
         .height(ROW_HEIGHT as f64 * ROW_COUNT as f64 + 32.0)

@@ -34,8 +34,8 @@ ferroui-controls = { workspace = true }
 ferroui-view = { workspace = true }
 ferroui-themes-winui = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
-ferroribbon = { path = "../../components/FerroRibbon/src/FerroRibbon" }
-ferroribbon-core = { path = "../../components/FerroRibbon/src/FerroRibbon.Core" }
+ferroribbon = { workspace = true }
+ferroribbon-core = { workspace = true }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }

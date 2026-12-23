@@ -73,11 +73,15 @@ impl VisualBinding {
                         .detach(),
                 );
                 let signal = wake.clone();
-                subscriptions.push(visual.property_changed(move |event| {
-                    if event.property() == Visual::bounds_property().as_property() {
-                        signal.wake();
-                    }
-                }));
+                subscriptions.push(
+                    visual
+                        .property_changed(move |event| {
+                            if event.property() == Visual::bounds_property().as_property() {
+                                signal.wake();
+                            }
+                        })
+                        .detach(),
+                );
                 WeakTarget::Visual(visual.downgrade())
             }
         };
