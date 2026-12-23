@@ -676,8 +676,7 @@
       "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
       "ferro_control_automation_peer_create_peer_for_element",
-      "ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init",
-      "ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown"
+      "ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init"
     ],
     "Avalonia.X11": [
       "ferro_avalonia_x_embed_plug_root",

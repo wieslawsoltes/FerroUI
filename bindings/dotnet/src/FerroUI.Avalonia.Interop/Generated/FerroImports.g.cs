@@ -4935,6 +4935,12 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool HasClipboard(ulong window, int kind);
 
+    /// <summary>A platform of .NET asks for a shutdown: whether somebody cancelled it. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ClassicDesktopStyleApplicationLifetimeRequestShutdown(ulong @object, [MarshalAs(UnmanagedType.U1)] bool isOsShutdown);
+
     /// <summary>Sets what .NET does with the layout managers of applications. Once, before the first
     /// one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_manager_calls")]
@@ -5657,6 +5663,16 @@ public static unsafe class FerroCalls
         int result = FerroImports.TextClientChanged(number, what);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
+    }
+
+    /// <summary>A platform of .NET asks for a shutdown: whether somebody cancelled it. UI thread
+    /// only.</summary>
+    public static bool ClassicDesktopStyleApplicationLifetimeRequestShutdown(ulong @object, bool isOsShutdown)
+    {
+        FerroElementBridge.Enter();
+        bool result = FerroImports.ClassicDesktopStyleApplicationLifetimeRequestShutdown(@object, isOsShutdown);
+        FerroElementBridge.Leave();
+        return result;
     }
 
     /// <summary>A layout manager of .NET says that a pass is complete: to the listener with a number, unless

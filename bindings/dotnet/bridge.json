@@ -3837,6 +3837,9 @@
       "ferro_avalonia_bitmap_shown"
     ],
     "bindings/dotnet/native/src/managed_clipboard.rs": [],
+    "bindings/dotnet/native/src/members_lifetime.rs": [
+      "ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown"
+    ],
     "bindings/dotnet/native/src/members_layout.rs": [
       "LayoutManagerCalls",
       "ferro_avalonia_layout_manager_calls",
@@ -3856,6 +3859,7 @@
     "animation_setter": "operation",
     "canvas_render": "",
     "classes_set": "",
+    "classic_desktop_style_application_lifetime_request_shutdown": "",
     "command_changed": "",
     "clear_container": "numbers",
     "by_event": "",
