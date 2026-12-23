@@ -2,7 +2,6 @@
 //! the object told, and every inherited value that passes the object raised on it.
 
 use super::binding_test_support::{TargetClass, ViewModel};
-use super::*;
 use crate::data::{BindingMode, CompiledBinding, CompiledBindingPathBuilder, IndexerBinding, ReflectionBinding};
 use crate::styling::test_support::Class1;
 use crate::*;
