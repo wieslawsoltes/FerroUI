@@ -9926,7 +9926,7 @@ missed: it stayed blank, or an old picture stayed on the screen.
   of that time, which may have been a nearer one than now. The visuals from the one that shows the item up to the clip are marked once in a pass.
 
 What a pass brings in is recorded in a second pass for the same frame; a frame that brings nothing in has one pass as before. The tests are in
-`compositor_tests/left_out.rs`.
+`compositor_tests/left_out_tests.rs`.
 
 ### 9.139 The segments of a path are read where they are
 
