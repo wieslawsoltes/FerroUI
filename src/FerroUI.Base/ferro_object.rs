@@ -1760,7 +1760,7 @@ impl FerroObject {
     }
 
     /// Whether somebody listens to the changes of `property` on the object itself.
-    #[cfg(feature = "language-binding")]
+    #[cfg(any(test, feature = "language-binding"))]
     #[inline]
     pub(crate) fn is_listened_to(&self, property: &FerroProperty) -> bool {
         self.property_changed.hears_property(property.id())
