@@ -41,11 +41,15 @@ use ferroui_controls::testing::{
     UnitTestApplicationScope,
 };
 use ferroui_controls::date_time_pickers::DateTimePickerPanel;
+use ferroui_controls::primitives::{AdornerLayer, CalendarDayButton, ToggleButton};
 use ferroui_controls::{
-    Application, AutoSuggestBox, Button, Calendar, CalendarDatePicker, ComboBox, ComboBoxItem, ContentDialog, Control,
-    DatePicker, Frame, NavigationPage, NavigationView, NavigationViewDisplayMode, NavigationViewItem, Page,
-    ScrollViewer, TextBlock, TextBox, TimePicker, Window,
+    Application, AutoSuggestBox, Border, Button, Calendar, CalendarDatePicker, ComboBox,
+    ComboBoxItem, ContentDialog, Control, DatePicker, Frame, NavigationPage, NavigationView, NavigationViewDisplayMode,
+    NavigationViewItem, NumberBox, Page, RichEditBox, ScrollViewer, TextBlock, TextBox, TimePicker, Window,
 };
+use ferroui_base::input::navigation::XYFocus;
+use ferroui_controls_inking::InkToolbar;
+use ferroui_edit::TextArea;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -2059,4 +2063,486 @@ fn catalog_navigation_and_sample_gallery_focus_and_restore_opening_card() {
     let back_item = from_markup_value::<Rc<PageItem>>(&back_to_section_card.data_context()).expect("restored card PageItem");
     assert_eq!("CommandBar", back_item.header(), "CommandBar card restored on SectionPage");
     assert!(back_to_section_card.classes().contains(":focus-visible"), "restored SectionPage card shows :focus-visible");
+}
+
+/// Issue #2445: Calendar uses focus engagement for gamepad/remote input (directions move past
+/// until A engages, B releases without navigating back) and is a single Tab stop on the keyboard
+/// with arrows moving the `:dayfocused` marker.
+#[test]
+fn gamepad_focus_engagement_calendar_and_single_tab_exit() {
+    let shell = Shell::start(1400.0, 900.0);
+    let calendar_item = find_page_item(&shell, "Calendar");
+    let page = shell.show(&calendar_item);
+    let calendars: Vec<Ref<Calendar>> = descendants::<Calendar>(&page)
+        .into_iter()
+        .filter(|cal| cal.is_effectively_enabled())
+        .collect();
+    assert!(calendars.len() >= 3, "CalendarPage has multiple enabled calendars");
+    let cal0 = &calendars[0];
+    let cal1 = &calendars[1];
+
+    assert!(XYFocus::get_is_focus_engagement_enabled(cal0), "Calendar enables focus engagement");
+    assert!(!XYFocus::get_is_focus_engaged(cal0), "Calendar starts disengaged");
+
+    // Gamepad moves past Calendar when not engaged.
+    assert!(cal0.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Right, PhysicalKey::ArrowRight, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let after_right = shell.focused_element().expect("focus after Right");
+    assert!(
+        after_right.ptr_eq(cal1),
+        "Gamepad Right from unengaged Calendar moves to sibling Calendar, got {:?} ({})",
+        after_right.name(),
+        after_right.get_type().name()
+    );
+
+    // Gamepad A engages Calendar; arrows then move the day marker inside the engaged Calendar.
+    shell.key(Key::Enter, PhysicalKey::Enter, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(XYFocus::get_is_focus_engaged(cal1), "Gamepad A engages Calendar");
+    assert!(shell.is_current(&calendar_item), "still on Calendar page");
+
+    let focused_day_index = |cal: &Ref<Calendar>| -> Option<usize> {
+        descendants::<CalendarDayButton>(cal)
+            .into_iter()
+            .position(|day| day.classes().contains(":dayfocused"))
+    };
+    let day_before = focused_day_index(cal1).expect("engaged Calendar highlights a focused day");
+    shell.key(Key::Right, PhysicalKey::ArrowRight, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(shell.focused_element().is_some_and(|el| el.ptr_eq(cal1)), "engaged Calendar keeps focus on Right");
+    let day_after = focused_day_index(cal1).expect("day marker still shown after Right");
+    assert_ne!(day_before, day_after, "day marker follows Right arrow inside engaged Calendar");
+
+    // Gamepad B releases Calendar without navigating back.
+    shell.key(Key::Escape, PhysicalKey::Escape, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(!XYFocus::get_is_focus_engaged(cal1), "Gamepad B releases Calendar");
+    assert!(shell.is_current(&calendar_item), "Gamepad B release did not navigate back");
+    assert!(shell.focused_element().is_some_and(|el| el.ptr_eq(cal1)), "focus stays on Calendar after B");
+
+    // After release, gamepad Left leaves cal1 back to cal0.
+    shell.key(Key::Left, PhysicalKey::ArrowLeft, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(
+        shell.focused_element().is_some_and(|el| el.ptr_eq(cal0)),
+        "after B release, Left leaves Calendar"
+    );
+
+    // Second Gamepad B (while disengaged) navigates back to HomePage.
+    shell.key(Key::Escape, PhysicalKey::Escape, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(shell.is_current(&shell.view_model.home_item()), "B while disengaged navigates back");
+
+    // Keyboard: one Tab leaves Calendar, and arrows move the day marker directly.
+    let page = shell.show(&calendar_item);
+    let calendars: Vec<Ref<Calendar>> = descendants::<Calendar>(&page)
+        .into_iter()
+        .filter(|cal| cal.is_effectively_enabled())
+        .collect();
+    let cal0 = &calendars[0];
+    let cal1 = &calendars[1];
+    assert!(cal0.focus_with(NavigationMethod::Tab, KeyModifiers::NONE));
+    shell.settle();
+    let kb_day_before = focused_day_index(cal0).expect("Tab-focused Calendar marks a focused day");
+    shell.key(Key::Right, PhysicalKey::ArrowRight, KeyDeviceType::Keyboard, RawInputModifiers::NONE);
+    assert!(cal0.is_focused(), "keyboard Right stays inside Calendar even under ItemsRepeater");
+    let kb_day_after = focused_day_index(cal0).expect("day marker follows keyboard Right");
+    assert_ne!(kb_day_before, kb_day_after, "keyboard Right moves day marker");
+
+    shell.key(Key::Tab, PhysicalKey::Tab, KeyDeviceType::Keyboard, RawInputModifiers::NONE);
+    let after_one_tab = shell.focused_element().expect("focus after single Tab");
+    assert!(
+        after_one_tab.ptr_eq(cal1),
+        "one Tab leaves Calendar directly for next Calendar, got {:?} ({})",
+        after_one_tab.name(),
+        after_one_tab.get_type().name()
+    );
+}
+
+/// Issue #2445: InkToolbar uses focus engagement for gamepad/remote input, shows a visible focus
+/// indicator on the focused button, releases with B without navigating back, and still exits on
+/// one keyboard Tab.
+#[test]
+fn gamepad_focus_engagement_ink_toolbar_and_visible_focus_indicator() {
+    let shell = Shell::start(1400.0, 900.0);
+    let ink_item = find_page_item(&shell, "InkToolbar");
+    let page = shell.show(&ink_item);
+    let toolbar = page.get_control::<InkToolbar>("Toolbar");
+
+    assert!(XYFocus::get_is_focus_engagement_enabled(&toolbar), "InkToolbar enables focus engagement");
+    assert!(!XYFocus::get_is_focus_engaged(&toolbar), "InkToolbar starts disengaged");
+
+    // Enable framebuffer capture before focus moves so the unfocused InkToolbar frame is rendered
+    // deterministically when focus leaves InkToolbar (regardless of wall-clock animation timing).
+    shell._surface.set_capture_enabled(true);
+
+    // Gamepad Up leaves unengaged InkToolbar to the option controls above it.
+    assert!(toolbar.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Up, PhysicalKey::ArrowUp, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let above = shell.focused_element().expect("focus moved above InkToolbar");
+    assert!(
+        !toolbar.ptr_eq(&above) && !toolbar.is_visual_ancestor_of(&above),
+        "Gamepad Up leaves unengaged InkToolbar, got {:?} ({})",
+        above.name(),
+        above.get_type().name()
+    );
+
+    // Gamepad A engages InkToolbar and focuses a toolbar button with a visible focus indicator.
+    let initial_btn = first_btn_in(&toolbar);
+    let btn_origin = initial_btn
+        .translate_point(Point::new(0.0, 0.0), &shell.window)
+        .expect("InkToolbar button in window coords");
+    let btn_rect = Rect::new(btn_origin.x, btn_origin.y, initial_btn.bounds().width, initial_btn.bounds().height);
+    // Capture while focus is on `above` (NOT on InkToolbar or its button).
+    let frame_unfocused = shell._surface.snapshot_rgba().expect("unfocused frame captured");
+
+    assert!(toolbar.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    let frame_toolbar_focused = shell._surface.snapshot_rgba().expect("toolbar-focused frame captured");
+    shell.key(Key::Enter, PhysicalKey::Enter, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(XYFocus::get_is_focus_engaged(&toolbar), "Gamepad A engages InkToolbar");
+    let first_btn = shell.focused_element().expect("engaged InkToolbar focuses a button");
+    assert!(toolbar.is_visual_ancestor_of(&first_btn), "engaged focus is on a child button");
+    assert!(first_btn.classes().contains(":focus-visible"), "focused InkToolbar button has :focus-visible");
+    shell.settle();
+    let frame_btn_focused = shell._surface.snapshot_rgba().expect("button-focused frame captured");
+
+    let count_diff_pixels = |a: &(ferroui_base::PixelSize, Vec<u8>),
+                             b: &(ferroui_base::PixelSize, Vec<u8>),
+                             rect: Rect,
+                             pad: f64|
+     -> usize {
+        let w = a.0.width as i32;
+        let h = a.0.height as i32;
+        let x0 = ((rect.x - pad).floor() as i32).clamp(0, w);
+        let y0 = ((rect.y - pad).floor() as i32).clamp(0, h);
+        let x1 = ((rect.x + rect.width + pad).ceil() as i32).clamp(0, w);
+        let y1 = ((rect.y + rect.height + pad).ceil() as i32).clamp(0, h);
+        let mut diff = 0usize;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let idx = ((y * w + x) * 4) as usize;
+                if a.1[idx..idx + 4] != b.1[idx..idx + 4] {
+                    diff += 1;
+                }
+            }
+        }
+        diff
+    };
+    let diff_toolbar = count_diff_pixels(&frame_unfocused, &frame_toolbar_focused, btn_rect, 6.0);
+    let diff_btn = count_diff_pixels(&frame_unfocused, &frame_btn_focused, btn_rect, 6.0);
+    assert!(
+        diff_toolbar >= 100,
+        "focused InkToolbar renders a visible focus indicator (changed pixels: {diff_toolbar})"
+    );
+    assert!(
+        diff_btn >= 100,
+        "focused InkToolbar button renders a visible focus indicator in the framebuffer (changed pixels: {diff_btn}, rect={btn_rect:?})"
+    );
+
+    // Inspect the actual FocusAdorner in AdornerLayer for the focused InkToolbar button.
+    let adorner_layer = AdornerLayer::get_adorner_layer(&first_btn).expect("AdornerLayer exists for InkToolbar button");
+    let matching_adorner = adorner_layer
+        .children()
+        .snapshot()
+        .iter()
+        .find(|child| AdornerLayer::get_adorned_element(child).is_some_and(|adorned| adorned.ptr_eq(&first_btn)))
+        .cloned();
+    let adorner = matching_adorner.expect("focused InkToolbar button has an attached FocusAdorner in AdornerLayer");
+    let adorner_bounds = adorner.bounds();
+    let border = adorner.clone().cast::<Border>().expect("InkToolbar FocusAdorner root is a Border");
+    let brush = border.border_brush();
+    let thickness = border.border_thickness();
+    let clip = adorner.clip();
+    assert!(
+        adorner_bounds.width > 0.0 && adorner_bounds.height > 0.0,
+        "FocusAdorner has non-zero bounds: {adorner_bounds:?}"
+    );
+    assert!(
+        thickness.left > 0.0 && thickness.top > 0.0 && thickness.right > 0.0 && thickness.bottom > 0.0,
+        "FocusAdorner has positive border thickness: {thickness:?}"
+    );
+    assert!(
+        brush.as_ref().is_some_and(|b| b.opacity() > 0.0),
+        "FocusAdorner has a visible non-null BorderBrush (got {:?}, clip={:?}, bounds={:?})",
+        brush.as_ref().map(|b| b.opacity()),
+        clip.as_ref().map(|c| c.bounds()),
+        adorner_bounds
+    );
+    if let Some(clip) = &clip {
+        let cb = clip.bounds();
+        assert!(
+            cb.x <= adorner_bounds.x && cb.y <= adorner_bounds.y
+                && cb.right() >= adorner_bounds.right() && cb.bottom() >= adorner_bounds.bottom(),
+            "FocusAdorner must not be clipped by the button itself: adorner={adorner_bounds:?}, clip={cb:?}"
+        );
+    }
+
+    // While engaged, Gamepad Right cycles to the next toolbar button and renders a visible focus
+    // indicator around that second button too.
+    shell.key(Key::Right, PhysicalKey::ArrowRight, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let second_btn = shell.focused_element().expect("second InkToolbar button focused");
+    assert!(toolbar.is_visual_ancestor_of(&second_btn), "Right stayed inside engaged InkToolbar");
+    assert!(!second_btn.ptr_eq(&first_btn), "Right moved to a different InkToolbar button");
+    assert!(second_btn.classes().contains(":focus-visible"), "second InkToolbar button has :focus-visible");
+    shell.settle();
+    let frame_second_btn = shell._surface.snapshot_rgba().expect("second button frame captured");
+    let second_origin = second_btn
+        .translate_point(Point::new(0.0, 0.0), &shell.window)
+        .expect("second button in window coords");
+    let second_rect = Rect::new(
+        second_origin.x,
+        second_origin.y,
+        second_btn.bounds().width,
+        second_btn.bounds().height,
+    );
+    let diff_second = count_diff_pixels(&frame_unfocused, &frame_second_btn, second_rect, 6.0);
+    assert!(
+        diff_second >= 100,
+        "second focused InkToolbar button renders a visible focus indicator (changed pixels: {diff_second})"
+    );
+    shell._surface.set_capture_enabled(false);
+
+    // Gamepad B releases InkToolbar, returns focus to InkToolbar, and does NOT navigate back.
+    shell.key(Key::Escape, PhysicalKey::Escape, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(!XYFocus::get_is_focus_engaged(&toolbar), "Gamepad B releases InkToolbar");
+    assert!(shell.is_current(&ink_item), "Gamepad B release did not navigate back");
+    let after_b = shell.focused_element().expect("focus on InkToolbar after B");
+    assert!(after_b.ptr_eq(&toolbar), "focus returned to InkToolbar container after B");
+    assert!(after_b.classes().contains(":focus-visible"), "InkToolbar shows :focus-visible after B");
+
+    // Second Gamepad B (while disengaged) navigates back.
+    shell.key(Key::Escape, PhysicalKey::Escape, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(shell.is_current(&shell.view_model.home_item()), "B while disengaged navigates back");
+
+    // Keyboard: one Tab leaves InkToolbar when focused on a button.
+    let page = shell.show(&ink_item);
+    let toolbar = page.get_control::<InkToolbar>("Toolbar");
+    assert!(first_btn_in(&toolbar).focus_with(NavigationMethod::Tab, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Tab, PhysicalKey::Tab, KeyDeviceType::Keyboard, RawInputModifiers::NONE);
+    let after_tab = shell.focused_element().expect("focus after Tab");
+    assert!(
+        !toolbar.ptr_eq(&after_tab) && !toolbar.is_visual_ancestor_of(&after_tab),
+        "one keyboard Tab leaves InkToolbar, got {:?} ({})",
+        after_tab.name(),
+        after_tab.get_type().name()
+    );
+}
+
+fn first_btn_in(toolbar: &Ref<InkToolbar>) -> Ref<ToggleButton> {
+    descendants::<ToggleButton>(toolbar)
+        .into_iter()
+        .find(|c| c.is_visible() && c.is_effectively_enabled())
+        .expect("InkToolbar has an enabled button")
+}
+
+/// Issue #2445: RichEditBox uses focus engagement for gamepad/remote input and leaves cleanly on
+/// keyboard Ctrl+Tab / Ctrl+Shift+Tab when AcceptsTab is enabled.
+#[test]
+fn gamepad_focus_engagement_rich_edit_box_and_ctrl_tab_exit() {
+    let shell = Shell::start(1400.0, 900.0);
+    let item = find_page_item(&shell, "RichEditBox");
+    let page = shell.show(&item);
+    let editor = page.get_control::<RichEditBox>("Editor");
+
+    assert!(editor.accepts_tab(), "ControlCatalog RichEditBox has AcceptsTab=True");
+    assert!(XYFocus::get_is_focus_engagement_enabled(&editor), "RichEditBox enables focus engagement");
+    assert!(!XYFocus::get_is_focus_engaged(&editor), "RichEditBox starts disengaged");
+
+    // Gamepad Up leaves unengaged RichEditBox.
+    assert!(editor.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Up, PhysicalKey::ArrowUp, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let after_up = shell.focused_element().expect("focus after Up from RichEditBox");
+    assert!(
+        !editor.ptr_eq(&after_up) && !editor.is_visual_ancestor_of(&after_up),
+        "Gamepad Up leaves unengaged RichEditBox, got {:?} ({})",
+        after_up.name(),
+        after_up.get_type().name()
+    );
+
+    // Gamepad Down also leaves unengaged RichEditBox (to Read-only Preview).
+    assert!(editor.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Down, PhysicalKey::ArrowDown, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let after_down = shell.focused_element().expect("focus after Down from RichEditBox");
+    assert!(
+        !editor.ptr_eq(&after_down) && !editor.is_visual_ancestor_of(&after_down),
+        "Gamepad Down leaves unengaged RichEditBox, got {:?} ({})",
+        after_down.name(),
+        after_down.get_type().name()
+    );
+
+    // Gamepad A engages RichEditBox; arrows stay in the editor and move the caret.
+    assert!(editor.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    editor.set_selection_start(0);
+    editor.set_selection_end(0);
+    shell.key(Key::Enter, PhysicalKey::Enter, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(XYFocus::get_is_focus_engaged(&editor), "Gamepad A engages RichEditBox");
+    shell.key(Key::Right, PhysicalKey::ArrowRight, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(shell.focused_element().is_some_and(|el| el.ptr_eq(&editor)), "engaged RichEditBox keeps focus on Right");
+    assert!(editor.selection_start() > 0, "Right arrow moved caret inside engaged RichEditBox");
+
+    // Gamepad B releases RichEditBox without navigating back.
+    shell.key(Key::Escape, PhysicalKey::Escape, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(!XYFocus::get_is_focus_engaged(&editor), "Gamepad B releases RichEditBox");
+    assert!(shell.is_current(&item), "Gamepad B release did not navigate back");
+    assert!(shell.focused_element().is_some_and(|el| el.ptr_eq(&editor)), "focus stays on RichEditBox after B");
+
+    // Second Gamepad B (while disengaged) navigates back.
+    shell.key(Key::Escape, PhysicalKey::Escape, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(shell.is_current(&shell.view_model.home_item()), "B while disengaged navigates back");
+
+    // Keyboard: Ctrl+Tab and Ctrl+Shift+Tab leave RichEditBox even when AcceptsTab=True.
+    let page = shell.show(&item);
+    let editor = page.get_control::<RichEditBox>("Editor");
+    assert!(editor.focus_with(NavigationMethod::Tab, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Tab, PhysicalKey::Tab, KeyDeviceType::Keyboard, RawInputModifiers::CONTROL);
+    let after_ctrl_tab = shell.focused_element().expect("focus after Ctrl+Tab");
+    assert!(
+        !editor.ptr_eq(&after_ctrl_tab) && !editor.is_visual_ancestor_of(&after_ctrl_tab),
+        "Ctrl+Tab leaves RichEditBox, got {:?} ({})",
+        after_ctrl_tab.name(),
+        after_ctrl_tab.get_type().name()
+    );
+
+    assert!(editor.focus_with(NavigationMethod::Tab, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(
+        Key::Tab,
+        PhysicalKey::Tab,
+        KeyDeviceType::Keyboard,
+        RawInputModifiers::CONTROL | RawInputModifiers::SHIFT,
+    );
+    let after_ctrl_shift_tab = shell.focused_element().expect("focus after Ctrl+Shift+Tab");
+    assert!(
+        !editor.ptr_eq(&after_ctrl_shift_tab) && !editor.is_visual_ancestor_of(&after_ctrl_shift_tab),
+        "Ctrl+Shift+Tab leaves RichEditBox, got {:?} ({})",
+        after_ctrl_shift_tab.name(),
+        after_ctrl_shift_tab.get_type().name()
+    );
+}
+
+/// Issue #2445: FerroEdit (`TextArea`) uses focus engagement for gamepad/remote input (directions
+/// move past until A engages, B releases without navigating back, and B while disengaged navigates
+/// back).
+#[test]
+fn gamepad_focus_engagement_ferro_edit() {
+    let shell = Shell::start(1400.0, 900.0);
+    let item = find_page_item(&shell, "FerroEdit");
+    let page = shell.show(&item);
+    let text_area = descendants::<TextArea>(&page).into_iter().next().expect("TextArea on FerroEditPage");
+
+    assert!(XYFocus::get_is_focus_engagement_enabled(&text_area), "FerroEdit TextArea enables focus engagement");
+    assert!(!XYFocus::get_is_focus_engaged(&text_area), "FerroEdit starts disengaged");
+
+    // Gamepad Up leaves unengaged FerroEdit to controls above it.
+    assert!(text_area.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Up, PhysicalKey::ArrowUp, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let after_up = shell.focused_element().expect("focus after Up from FerroEdit");
+    assert!(
+        !text_area.ptr_eq(&after_up) && !text_area.is_visual_ancestor_of(&after_up),
+        "Gamepad Up leaves unengaged FerroEdit, got {:?} ({})",
+        after_up.name(),
+        after_up.get_type().name()
+    );
+
+    // Gamepad A engages FerroEdit; arrows move the caret inside it.
+    assert!(text_area.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Enter, PhysicalKey::Enter, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(XYFocus::get_is_focus_engaged(&text_area), "Gamepad A engages FerroEdit");
+    shell.key(Key::Right, PhysicalKey::ArrowRight, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(
+        shell.focused_element().is_some_and(|el| el.ptr_eq(&text_area)),
+        "engaged FerroEdit keeps focus on Right"
+    );
+
+    // Gamepad B releases FerroEdit without navigating back.
+    shell.key(Key::Escape, PhysicalKey::Escape, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(!XYFocus::get_is_focus_engaged(&text_area), "Gamepad B releases FerroEdit");
+    assert!(shell.is_current(&item), "Gamepad B release did not navigate back");
+    assert!(
+        shell.focused_element().is_some_and(|el| el.ptr_eq(&text_area)),
+        "focus stays on FerroEdit after B"
+    );
+
+    // Second Gamepad B (while disengaged) navigates back to HomePage.
+    shell.key(Key::Escape, PhysicalKey::Escape, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(shell.is_current(&shell.view_model.home_item()), "B while disengaged navigates back from FerroEdit");
+}
+
+/// Issue #2445: NumberBox uses focus engagement for gamepad/remote input (all 4 directions leave
+/// without stepping value until A engages; while engaged Up/Down step the value; B releases
+/// without navigating back).
+#[test]
+fn gamepad_focus_engagement_number_box() {
+    let shell = Shell::start(1400.0, 900.0);
+    let item = find_page_item(&shell, "NumberBox");
+    let page = shell.show(&item);
+    let configurable = page.get_control::<NumberBox>("Configurable");
+    let all_boxes = descendants::<NumberBox>(&page);
+    assert!(all_boxes.len() >= 4, "NumberBoxPage has Configurable plus 3 placement NumberBoxes");
+    let hidden_box = &all_boxes[1];
+    let compact_box = &all_boxes[2];
+    let inline_box = &all_boxes[3];
+
+    assert!(XYFocus::get_is_focus_engagement_enabled(&configurable), "NumberBox enables focus engagement");
+    assert!(!XYFocus::get_is_focus_engaged(&configurable), "NumberBox starts disengaged");
+    assert_eq!(42.0, configurable.value());
+
+    // Gamepad Up and Down move past Configurable without changing its value.
+    assert!(configurable.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Up, PhysicalKey::ArrowUp, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let after_up = shell.focused_element().expect("focus after Up from NumberBox");
+    assert!(!configurable.ptr_eq(&after_up) && !configurable.is_visual_ancestor_of(&after_up), "Up leaves NumberBox");
+    assert_eq!(42.0, configurable.value(), "Up while disengaged did not step NumberBox");
+
+    assert!(configurable.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Down, PhysicalKey::ArrowDown, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    let after_down = shell.focused_element().expect("focus after Down from NumberBox");
+    assert!(
+        !configurable.ptr_eq(&after_down) && !configurable.is_visual_ancestor_of(&after_down),
+        "Down leaves NumberBox"
+    );
+    assert_eq!(42.0, configurable.value(), "Down while disengaged did not step NumberBox");
+
+    // Gamepad Right and Left move past horizontal NumberBoxes cleanly in one press.
+    assert!(hidden_box.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Right, PhysicalKey::ArrowRight, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(
+        shell.focused_element().is_some_and(|el| el.ptr_eq(compact_box)),
+        "Gamepad Right leaves Hidden NumberBox for Compact NumberBox"
+    );
+    shell.key(Key::Right, PhysicalKey::ArrowRight, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(
+        shell.focused_element().is_some_and(|el| el.ptr_eq(inline_box)),
+        "Gamepad Right leaves Compact NumberBox for Inline NumberBox"
+    );
+
+    // Gamepad A engages Configurable so Up/Down step its value; B releases without navigating back.
+    assert!(configurable.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    shell.settle();
+    shell.key(Key::Enter, PhysicalKey::Enter, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(XYFocus::get_is_focus_engaged(&configurable), "Gamepad A engages NumberBox");
+    shell.key(Key::Up, PhysicalKey::ArrowUp, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert_eq!(43.0, configurable.value(), "Up steps value while engaged");
+    shell.key(Key::Down, PhysicalKey::ArrowDown, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert_eq!(42.0, configurable.value(), "Down steps value while engaged");
+
+    shell.key(Key::Escape, PhysicalKey::Escape, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(!XYFocus::get_is_focus_engaged(&configurable), "Gamepad B releases NumberBox");
+    assert!(shell.is_current(&item), "Gamepad B release did not navigate back");
+    assert!(
+        shell.focused_element().is_some_and(|el| el.ptr_eq(&configurable)),
+        "focus returned to NumberBox after B"
+    );
+
+    // Second Gamepad B navigates back.
+    shell.key(Key::Escape, PhysicalKey::Escape, KeyDeviceType::Gamepad, RawInputModifiers::NONE);
+    assert!(shell.is_current(&shell.view_model.home_item()), "B while disengaged navigates back from NumberBox");
 }

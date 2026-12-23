@@ -199,4 +199,24 @@ theorem register_types_module_exports_contract (off len total subOff subLen : Na
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `InkToolbar` focus engagement and pen palette boundary routing (#2445):
+    unengaged gamepad/remote arrows pass over `InkToolbar`, while engaged or keyboard arrows
+    cycle toolbar buttons; out-of-bounds palette arrows leave unhandled for gamepad/remote. -/
+def inkToolbarHandlesArrow (isGamepadOrRemote engagementEnabled xyAllowed engaged : Bool) : Bool :=
+  !(isGamepadOrRemote && engagementEnabled && xyAllowed && !engaged)
+
+def penPaletteSwallowsOutOfBounds (isGamepadOrRemote xyAllowed isHomeOrEnd : Bool) : Bool :=
+  !(isGamepadOrRemote && xyAllowed) || isHomeOrEnd
+
+/-- `src/FerroUI.Controls.Inking/ink_toolbar.rs` + `ink_toolbar_configuration.rs` (#2445):
+    `InkToolbar` passes disengaged gamepad/remote arrows through and `InkToolbarPenConfigurationControl`
+    does not swallow out-of-bounds gamepad/remote arrows. -/
+theorem ink_toolbar_focus_engagement_and_palette_boundary (engaged xyAllowed : Bool) :
+    inkToolbarHandlesArrow true true true false = false ∧
+    inkToolbarHandlesArrow true true true true = true ∧
+    inkToolbarHandlesArrow false true xyAllowed engaged = true ∧
+    penPaletteSwallowsOutOfBounds true true false = false ∧
+    penPaletteSwallowsOutOfBounds false xyAllowed false = true := by
+  cases engaged <;> cases xyAllowed <;> simp [inkToolbarHandlesArrow, penPaletteSwallowsOutOfBounds]
+
 end FerroLean.Src.FerroUIControlsInking.RootFilesPart01

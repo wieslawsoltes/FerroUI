@@ -205,4 +205,23 @@ theorem visual_line_element_text_run_properties_color_premul8_bounds (c a : Nat)
     FerroLean.Core.Models.FileInvariants.premul8 c a ≤ a ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ c ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ 255 :=
   FerroLean.Core.Models.FileInvariants.premul8_bounds hc ha
 
+/-- `TextArea` focus engagement and Escape routing (`src/FerroUI.Edit/text_area.rs`, #2445):
+    disengaged gamepad/remote passes directional/engagement keys through, and bare Escape is
+    only swallowed as a no-op for keyboard input so Gamepad B disengages or navigates back. -/
+def textAreaDeferToXYFocus (isGamepadOrRemote engagementEnabled xyAllowed engaged : Bool) : Bool :=
+  isGamepadOrRemote && engagementEnabled && xyAllowed && !engaged
+
+def textAreaSwallowsBareEscape (modifiersEmpty isGamepadOrRemote xyAllowed : Bool) : Bool :=
+  modifiersEmpty && !(isGamepadOrRemote && xyAllowed)
+
+/-- `src/FerroUI.Edit/text_area.rs` (#2445): `TextArea` defers unengaged gamepad/remote keys
+    to XYFocus and leaves gamepad/remote bare Escape unhandled for engagement release/back. -/
+theorem text_area_focus_engagement_and_escape_routing (engaged xyAllowed : Bool) :
+    textAreaDeferToXYFocus true true true false = true ∧
+    textAreaDeferToXYFocus true true true true = false ∧
+    textAreaDeferToXYFocus false true xyAllowed engaged = false ∧
+    textAreaSwallowsBareEscape true true true = false ∧
+    textAreaSwallowsBareEscape true false xyAllowed = true := by
+  cases engaged <;> cases xyAllowed <;> simp [textAreaDeferToXYFocus, textAreaSwallowsBareEscape]
+
 end FerroLean.Src.FerroUIEdit.RootFilesPart03

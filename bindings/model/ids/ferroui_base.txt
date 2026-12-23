@@ -11552,3 +11552,10 @@
 11551	function ferroui_base::platform::render_interface_supports_dawn
 11552	trait_method ferroui_base::platform::IPlatformRenderInterface::supports_vulkan
 11553	trait_method ferroui_base::platform::IPlatformRenderInterface::supports_dawn
+11554	static_method ferroui_base::input::XYFocus::set_is_focus_engagement_enabled
+11555	static_method ferroui_base::input::XYFocus::get_is_focus_engagement_enabled
+11556	static_method ferroui_base::input::XYFocus::set_is_focus_engaged
+11557	static_method ferroui_base::input::XYFocus::get_is_focus_engaged
+11558	static_method ferroui_base::input::XYFocus::find_engaged_control
+11559	static_method ferroui_base::input::XYFocus::find_engagement_enabled_control
+11560	static_method ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement

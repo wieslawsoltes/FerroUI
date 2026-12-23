@@ -563,7 +563,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -2557767658648850763
+_API_FINGERPRINT = -2090864511611357860
 _SELECTION_FINGERPRINT = 0
 
 
@@ -17761,7 +17761,10 @@ class RichEditBox(TemplatedControl):
 
     @property
     def accepts_tab(self) -> bool:
-        """AcceptsTab."""
+        """AcceptsTab. Defines the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert
+        a tab or adjust list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard
+        focus out of the editor.
+        """
         return _get_bool(self.handle, 3)
 
     @accepts_tab.setter
@@ -25674,6 +25677,8 @@ PROPS = {
     "backdrop_effect_cache": 1178,
     "font_variations": 1179,
     "text_element_font_variations": 1180,
+    "xy_focus_is_focus_engaged": 1181,
+    "xy_focus_is_focus_engagement_enabled": 1182,
 }
 
 EVENTS = {

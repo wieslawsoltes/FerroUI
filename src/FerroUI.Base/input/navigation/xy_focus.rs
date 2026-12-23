@@ -169,23 +169,45 @@ impl XYFocus {
     }
 
     ferro_property!(for XYFocus;
-        pub(crate) fn is_focus_engagement_enabled_property() -> AttachedProperty<bool> {
-            FerroProperty::register_attached::<XYFocus, InputElement, _>("IsFocusEngagementEnabled", false)
+        /// Defines the `IsFocusEngagementEnabled` attached property: whether gamepad and remote
+        /// directional navigation passes over the control until engaged with A (`Key::Enter`) and
+        /// released with B (`Key::Escape`).
+        pub fn is_focus_engagement_enabled_property() -> AttachedProperty<bool> {
+            let property = FerroProperty::register_attached::<XYFocus, InputElement, _>(
+                "IsFocusEngagementEnabled",
+                false,
+            );
+            property
+                .changed()
+                .subscribe(|e| {
+                    if !e.get_new_value::<bool>() {
+                        if let Some(visual) = e.sender().downcast_ref::<Visual>() {
+                            if XYFocus::get_is_focus_engaged(visual) {
+                                XYFocus::set_is_focus_engaged(visual, false);
+                            }
+                        }
+                    }
+                })
+                .detach();
+            property
         }
     );
 
-    #[allow(dead_code)]
-    pub(crate) fn set_is_focus_engagement_enabled(obj: &InputElement, value: bool) {
+    /// Sets whether focus engagement is enabled on `obj`.
+    pub fn set_is_focus_engagement_enabled(obj: &InputElement, value: bool) {
         obj.set_value(Self::is_focus_engagement_enabled_property(), value)
     }
 
-    pub(crate) fn get_is_focus_engagement_enabled(obj: &InputElement) -> bool {
+    /// Gets whether focus engagement is enabled on `obj`.
+    pub fn get_is_focus_engagement_enabled(obj: &InputElement) -> bool {
         obj.get_value(Self::is_focus_engagement_enabled_property())
     }
 
     ferro_property!(for XYFocus;
-        pub(crate) fn is_focus_engaged_property() -> AttachedProperty<bool> {
-            FerroProperty::register_attached_with::<XYFocus, Visual, _>(
+        /// Defines the `IsFocusEngaged` attached property: whether focus is currently engaged
+        /// inside the control (coerced to `false` unless `IsFocusEngagementEnabled` is `true`).
+        pub fn is_focus_engaged_property() -> AttachedProperty<bool> {
+            let property = FerroProperty::register_attached_with::<XYFocus, Visual, _>(
                 "IsFocusEngaged",
                 StyledPropertyOptions::new(false).coerce(|sender, value| {
                     value
@@ -193,17 +215,44 @@ impl XYFocus {
                             .downcast_ref::<InputElement>()
                             .is_some_and(XYFocus::get_is_focus_engagement_enabled)
                 }),
-            )
+            );
+            property
+                .changed()
+                .subscribe(|e| {
+                    if let Some(element) = e.sender().downcast_ref::<InputElement>() {
+                        element.set_pseudo_class(":focus-engaged", e.get_new_value::<bool>());
+                    }
+                })
+                .detach();
+            property
         }
     );
 
-    #[allow(dead_code)]
-    pub(crate) fn set_is_focus_engaged(obj: &Visual, value: bool) {
+    /// Sets whether focus is engaged on `obj`.
+    pub fn set_is_focus_engaged(obj: &Visual, value: bool) {
         obj.set_value(Self::is_focus_engaged_property(), value)
     }
 
-    pub(crate) fn get_is_focus_engaged(obj: &Visual) -> bool {
+    /// Gets whether focus is engaged on `obj`.
+    pub fn get_is_focus_engaged(obj: &Visual) -> bool {
         obj.get_value(Self::is_focus_engaged_property())
+    }
+
+    /// Returns the nearest ancestor (including `visual` itself) with `IsFocusEngaged` set to `true`.
+    pub fn find_engaged_control(visual: &Visual) -> Option<Ref<InputElement>> {
+        visual
+            .get_self_and_visual_ancestors()
+            .filter_map(|v| v.cast::<InputElement>())
+            .find(|el| Self::get_is_focus_engaged(el))
+    }
+
+    /// Returns the nearest ancestor (including `visual` itself) with `IsFocusEngagementEnabled`
+    /// set to `true`.
+    pub fn find_engagement_enabled_control(visual: &Visual) -> Option<Ref<InputElement>> {
+        visual
+            .get_self_and_visual_ancestors()
+            .filter_map(|v| v.cast::<InputElement>())
+            .find(|el| Self::get_is_focus_engagement_enabled(el))
     }
 
     // --- find elements ------------------------------------------------------
@@ -543,10 +592,11 @@ impl XYFocus {
         ignore_cone: bool,
         key_device_type: Option<KeyDeviceType>,
     ) -> Option<Element> {
+        let engaged = Self::find_engaged_control(element);
         Self::try_directional_focus_with_options(
             direction,
             element,
-            None,
+            engaged.as_ref(),
             search_root,
             exclusion_rect,
             ignore_cone,
@@ -563,10 +613,11 @@ impl XYFocus {
         engaged_control: Option<&Element>,
         key_device_type: Option<KeyDeviceType>,
     ) -> Option<Element> {
+        let inferred_engaged = if engaged_control.is_none() { Self::find_engaged_control(element) } else { None };
         Self::try_directional_focus_with_options(
             direction,
             element,
-            engaged_control,
+            engaged_control.or(inferred_engaged.as_ref()),
             None,
             Rect::default(),
             false,

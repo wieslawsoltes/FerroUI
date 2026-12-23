@@ -467,8 +467,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -2557767658648850763;
-const int _selectionFingerprint = -3281104072550066275;
+const int _apiFingerprint = -2090864511611357860;
+const int _selectionFingerprint = -3418992477731301537;
 
 late final _opNew = _requireLib('ferro_operation_new').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_operation_new');
 late final _opStatus = _requireLib('ferro_operation_status').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_status');

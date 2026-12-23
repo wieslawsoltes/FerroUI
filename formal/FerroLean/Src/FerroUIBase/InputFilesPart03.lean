@@ -260,4 +260,38 @@ theorem keyboard_device_pointer_refocus_clears_focus_visible (wasFocusVisible : 
       (focusVisibleAfterSameElementRefocus wasFocusVisible false true) false true = true := by
   cases wasFocusVisible <;> simp [focusVisibleAfterSameElementRefocus]
 
+/-- Focus engagement device guard (`XYFocusHelpers::should_use_focus_engagement`, #2445):
+    engagement applies only to gamepad/remote input when enabled and allowed, never to keyboard. -/
+def shouldUseFocusEngagement (isGamepadOrRemote engagementEnabled xyAllowed : Bool) : Bool :=
+  isGamepadOrRemote && engagementEnabled && xyAllowed
+
+/-- Focus engagement key transition (`InputElement::on_key_down_core`, #2445):
+    Gamepad A engages an enabled unengaged control; Gamepad B releases an engaged control
+    and marks the key handled so it does not bubble to page back navigation. -/
+def focusEngagementAfterKey (engaged engagementEnabled xyAllowed isGamepadOrRemote isEnter isEscape : Bool) :
+    Bool × Bool :=
+  if !isGamepadOrRemote then (engaged, false)
+  else if isEnter && shouldUseFocusEngagement true engagementEnabled xyAllowed && !engaged then (true, true)
+  else if isEscape && engaged then (false, true)
+  else (engaged, false)
+
+/-- Ancestor-only adorner clip check (`adorners.rs` / `adorner_helper.rs`, #2445):
+    an adorner is clipped only when an ancestor clips, never by the adorned element's own
+    `ClipToBounds`, so negative-margin focus visuals remain visible. -/
+def adornerClippedByAncestors (_selfClips ancestorClips : Bool) : Bool :=
+  ancestorClips
+
+/-- `src/FerroUI.Base/input/navigation/xy_focus.rs` + `input_element.rs` + `adorners.rs` (#2445):
+    focus engagement excludes keyboard input, engages on Gamepad A, releases and handles on
+    Gamepad B without leaking Escape, and excludes self ClipToBounds from adorner clipping. -/
+theorem xy_focus_engagement_and_ancestor_only_adorner_clip
+    (engagementEnabled xyAllowed selfClips ancestorClips : Bool) :
+    shouldUseFocusEngagement false engagementEnabled xyAllowed = false ∧
+    focusEngagementAfterKey false true true true true false = (true, true) ∧
+    focusEngagementAfterKey true engagementEnabled xyAllowed true false true = (false, true) ∧
+    focusEngagementAfterKey false engagementEnabled xyAllowed true false true = (false, false) ∧
+    adornerClippedByAncestors selfClips ancestorClips = ancestorClips := by
+  cases engagementEnabled <;> cases xyAllowed <;> cases selfClips <;> cases ancestorClips <;>
+    simp [shouldUseFocusEngagement, focusEngagementAfterKey, adornerClippedByAncestors]
+
 end FerroLean.Src.FerroUIBase.InputFilesPart03

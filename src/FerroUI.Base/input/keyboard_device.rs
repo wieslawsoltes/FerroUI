@@ -283,6 +283,16 @@ impl KeyboardDevice {
         }
 
         Self::set_is_focus_within(old_element.as_ref(), element.as_ref());
+        if let Some(old) = &old_element {
+            if let Some(engaged) = super::navigation::XYFocus::find_engaged_control(old) {
+                let stayed_inside = element
+                    .as_ref()
+                    .is_some_and(|new_el| engaged.ptr_eq(new_el) || engaged.is_visual_ancestor_of(new_el));
+                if !stayed_inside {
+                    super::navigation::XYFocus::set_is_focus_engaged(&engaged, false);
+                }
+            }
+        }
         if self.focus_generation.get() != generation {
             return;
         }

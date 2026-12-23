@@ -143,7 +143,10 @@ impl RenderContext<'_> {
         self.canvas.set_transform(transform);
 
         self.current_adorner_layer = ServerCompositionVisual::adorner_layer_get_expected_shared_ancestor(visual);
-        self.adorner_layer_walk_adorner_parent_clip_recursive(visual.adorned_visual());
+        // Clip to ancestors of the adorned visual (e.g. an enclosing ScrollContentPresenter), not
+        // the adorned visual's own ClipToBounds, so negative-margin adorners such as WinUI
+        // FocusAdorners (Margin="-3") around TemplatedControls remain visible.
+        self.adorner_layer_walk_adorner_parent_clip_recursive(visual.adorned_visual().and_then(|adorned| adorned.parent()));
 
         self.canvas.set_transform(original_transform);
     }

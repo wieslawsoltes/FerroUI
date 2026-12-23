@@ -8,7 +8,7 @@ use crate::{
     ColumnDefinition, Control, ControlImpl, Decorator, DefinitionBase, Grid, GridLength, GridUnitType, HapticFeedback,
     HapticFeedbackType, RowDefinition,
 };
-use ferroui_base::input::navigation::XYFocusHelpers;
+use ferroui_base::input::navigation::{XYFocus, XYFocusHelpers};
 use ferroui_base::input::{
     Cursor, FocusChangedEventArgs, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, PointerEventArgs,
     StandardCursorType, VectorEventArgs,
@@ -21,7 +21,7 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroProperty, Ref, Size,
     StyledElement, StyledElementImpl, StyledProperty, VisualImpl,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 /// Indicates whether a [`GridSplitter`] resizes columns or rows.
@@ -127,7 +127,6 @@ ferroui_base::ferro_thread_local! {
 pub struct GridSplitter {
     base: Thumb,
     resize_data: RefCell<Option<ResizeData>>,
-    is_focus_engaged: Cell<bool>,
 }
 
 ferro_class! {
@@ -193,16 +192,16 @@ impl InputElementImpl for GridSplitter {
     }
 
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
-        let using_xy_navigation = XYFocusHelpers::is_allowed_xy_navigation_mode(this, Some(e.key_device_type));
-        let allow_arrow_keys = this.is_focus_engaged.get() || !using_xy_navigation;
+        let using_engagement = XYFocusHelpers::should_use_focus_engagement(this, e.key_device_type);
+        let is_engaged = XYFocus::get_is_focus_engaged(this);
+        let allow_arrow_keys = is_engaged || !using_engagement;
 
         match e.key {
-            Key::Enter if using_xy_navigation => {
-                this.is_focus_engaged.set(!this.is_focus_engaged.get());
+            Key::Enter if using_engagement && is_engaged => {
+                XYFocus::set_is_focus_engaged(this, false);
                 e.set_handled(true);
             }
             Key::Escape => {
-                this.is_focus_engaged.set(false);
                 if this.has_resize_data() {
                     this.cancel_resize();
                     e.set_handled(true);
@@ -368,9 +367,13 @@ ferroui_base::ferro_properties! { impl GridSplitter {
 } }
 
 impl GridSplitter {
+    fn static_constructor() {
+        XYFocus::is_focus_engagement_enabled_property().override_default_value::<GridSplitter>(true);
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: Thumb::construct(), resize_data: RefCell::new(None), is_focus_engaged: Cell::new(false) }
+        Self { base: Thumb::construct(), resize_data: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {

@@ -1179,3 +1179,5 @@
 1178	BackdropEffectCache
 1179	FontVariations
 1180	TextElement.FontVariations
+1181	XYFocus.IsFocusEngaged
+1182	XYFocus.IsFocusEngagementEnabled

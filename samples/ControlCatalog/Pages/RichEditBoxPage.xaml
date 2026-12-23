@@ -48,7 +48,7 @@
                   IsEnabled="{Binding #Editor.CanFormat}" />
         </WrapPanel>
         <RichEditBox Name="Editor" Height="240" Header="Project notes"
-                     Description="Try typing, formatting a mixed selection, or pasting rich content."
+                     Description="Try typing, formatting a mixed selection, or pasting rich content. Press Ctrl+Tab or Ctrl+Shift+Tab to leave the editor when AcceptsTab is enabled."
                      PlaceholderText="Write your notes here" AcceptsTab="True">
           <Paragraph>
             <Bold><Run Text="A shared document" /></Bold>
