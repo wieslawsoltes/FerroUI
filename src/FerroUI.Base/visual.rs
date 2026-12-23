@@ -404,14 +404,33 @@ impl CompositionItemPlacements {
     fn validate(&mut self) {
         let versions = (geometry_version(), COMPOSITION_HOLDER_VERSION.with(Cell::get));
         if self.versions != versions {
-            self.below.clear();
+            self.clear();
             self.versions = versions;
         }
     }
 
     /// Releases the visuals the entries hold.
+    ///
+    /// Emptying a map writes to all the room it has. A pass that records a whole window leaves room for as many entries as the window has
+    /// visuals, which a frame that changes two of them would write to again and again: a map that was all but empty gives it back.
     pub(crate) fn clear(&mut self) {
+        let used = self.below.len();
+        if used == 0 {
+            return;
+        }
         self.below.clear();
+        if self.below.capacity() > Self::KEPT_ROOM && used < self.below.capacity() / 8 {
+            self.below.shrink_to(used * 2);
+        }
+    }
+
+    /// The room for entries that is kept however few there were.
+    const KEPT_ROOM: usize = 256;
+
+    /// The number of entries there is room for.
+    #[cfg(test)]
+    pub(crate) fn room(&self) -> usize {
+        self.below.capacity()
     }
 
     /// The number of visuals a placement is kept for.

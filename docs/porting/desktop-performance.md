@@ -9530,3 +9530,23 @@ On dense multi-band workloads (`patchwork:17` and `patchwork:20`), per-band spat
 dramatically relieves `progpu-rust` CPU/memory pressure (**+21.7% to +42.0% FPS** and up to **-26.0%
 CPU** on M3 Pro; eliminating `CAMetalLayer::nextDrawable` drawable starvation on M1 Air for
 **+21.0% to +293.9% FPS** and **-276 to -411 MB RSS**), while keeping `wall:20` pinned at 60.0 FPS.
+
+### 9.128 Children that change places change places in the list
+
+Section 9.115 made an element that clips up to 32 things an item of the list of the composition visual above it, so a panel of 1,000 cards
+is 2,000 and more items of one list. Two children that change places made that whole list anew: every child was asked for its items
+again, the order of all of them was compared, and the render thread placed every item behind the first that differed. A move is known
+to the panel as what it is, a range of children that goes somewhere else, and the visuals in between:
+
+- **UI thread.** `Visual::reorder_composition_items` collects the items of the children from the first to the last that changed place, in their new
+  order, and `DrawItemList::reorder` writes them over the range they had. The list checks that they are the ones of that range, all of them and
+  nothing else, and that no composition visual lies within it. If a check fails nothing was written, and the list is made anew as before: a child
+  with a composition visual in the range, a Z index, another change of the same holder that is not listed yet.
+- **What is sent.** The list notes the range it changed since the last batch instead of a copy of itself (`Replaced`): two moves of a frame are
+  the range around both. The copy was as long as the list and was made at the first change of each frame.
+- **Render thread.** A range that is replaced by as many items ends there: the items after it keep their index, their range and their clips.
+  Only what a clip within the range cuts is placed again.
+- **Pass.** `IRenderer::children_reordered` asks for a pass and marks no visual: no child is asked for its composition children.
+
+`composition_work_of_children_that_change_places` counts the lists that are made (none for moves, one with any other change), and
+`what_is_shown_is_what_is_below_after_any_moves` compares both threads with a walk of the tree after 3,600 passes of random changes.

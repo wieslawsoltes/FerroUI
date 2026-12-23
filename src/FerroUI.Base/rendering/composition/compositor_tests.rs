@@ -4653,6 +4653,70 @@ fn the_place_of_an_item_is_kept_for_the_visuals_above_it_until_one_of_them_chang
     assert_eq!(0, s.renderer.kept_item_placements());
 }
 
+/// Emptying the map writes to all the room it has: a pass that asks for a few places does not keep the room of one that asked for thousands
+/// (section 9.129).
+#[test]
+fn the_places_of_a_large_pass_do_not_cost_the_small_ones_after_it() {
+    let s = CompositorCanvas::new();
+    let groups: Vec<_> = (0..1000)
+        .map(|index| {
+            let group = TestBorder::new();
+            group.set_bounds(Rect::new(f64::from(index % 40) * 20.0, f64::from(index / 40) * 20.0, 20.0, 20.0));
+            let child = TestBorder::filled(1.0, 1.0, 5.0, 5.0);
+            group.add(&child);
+            s.canvas.add(&group);
+            child
+        })
+        .collect();
+    s.run_jobs();
+    let mut kept = crate::visual::CompositionItemPlacements::default();
+    for child in &groups {
+        assert!(place_of(child, &mut kept).is_some());
+    }
+    assert!(kept.room() >= 1000);
+    // As large a pass again finds the room.
+    kept.clear();
+    assert!(kept.room() >= 1000);
+    for _ in 0..2 {
+        assert!(place_of(&groups[0], &mut kept).is_some());
+        kept.clear();
+        assert!(kept.room() <= 256, "{}", kept.room());
+    }
+}
+
+/// The bounds and changes of a list of many items are asked for by blocks of ranges: what is drawn, what is dirty and where a list ends are
+/// those of the items, at the borders of the blocks as well.
+#[test]
+fn a_list_of_more_items_than_a_block_draws_what_changed() {
+    let s = CompositorCanvas::new();
+    let tiles: Vec<_> = (0..9000)
+        .map(|index| {
+            let tile = TestBorder::filled(f64::from(index % 100) * 10.0, f64::from(index / 100) * 10.0, 8.0, 8.0);
+            s.canvas.visual_children().add(tile.clone().upcast());
+            tile
+        })
+        .collect();
+    s.renderer.recalculate_children(&s.canvas);
+    s.run_jobs();
+    assert_eq!(9000, server_items(&s, &s.root).len());
+    for index in [0, 63, 64, 4095, 4096, 4097, 8191, 8192, 8999] {
+        s.events.rects.borrow_mut().clear();
+        tiles[index].set_background(Some(Brushes::blue()));
+        let (x, y) = ((index % 100) as f64 * 10.0, (index / 100) as f64 * 10.0);
+        s.assert_rects(&[Rect::new(x, y, 8.0, 8.0)]);
+        s.events.rects.borrow_mut().clear();
+        s.assert_rects(&[]);
+    }
+    // One less, at the end of a block: the ones after it are in other ranges, and in another block.
+    s.events.rects.borrow_mut().clear();
+    s.canvas.remove(&tiles[4095]);
+    s.assert_rects(&[Rect::new(950.0, 400.0, 8.0, 8.0)]);
+    s.events.rects.borrow_mut().clear();
+    tiles[4096].set_background(Some(Brushes::green()));
+    s.assert_rects(&[Rect::new(960.0, 400.0, 8.0, 8.0)]);
+    assert_shows_what_is_below(&s, &s.root);
+}
+
 #[test]
 fn a_visual_that_is_an_item_gets_a_composition_visual_with_its_drawing() {
     let s = CompositorCanvas::new();
