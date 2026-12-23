@@ -258,6 +258,12 @@ impl MergedText {
         });
     }
 
+    /// How many runs wait.
+    #[cfg(test)]
+    pub(crate) fn runs(&self) -> usize {
+        self.runs
+    }
+
     #[inline]
     pub(crate) fn is_empty(&self) -> bool {
         self.runs == 0

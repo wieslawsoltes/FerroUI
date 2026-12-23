@@ -336,6 +336,12 @@ impl ContextCanvas {
         self.device.is_some()
     }
 
+    /// How many glyph runs wait to be drawn together with others.
+    #[cfg(test)]
+    pub(crate) fn waiting_texts(&self) -> usize {
+        self.text.iter().map(|text| text.runs()).sum()
+    }
+
     /// Whether the picture is one for a renderer that joins the shapes of a fill and its clips.
     #[cfg(test)]
     pub(crate) fn set_joins_shapes(&mut self, value: bool) {
@@ -734,15 +740,16 @@ pub(crate) fn text_pixels(
     upright: Option<([f32; 2], [f32; 2])>,
 ) -> Option<DeviceRect> {
     let ink = run.ink();
-    let size = upright.map_or(f32::INFINITY, |(scale, _)| run.font().size() * scale[0].max(scale[1]));
-    let [along, across] = ink.reach(options, size);
+    let sizes = upright.map_or([f32::INFINITY; 2], |(scale, _)| scale.map(|scale| run.font().size() * scale));
     if let Some((scale, offset)) = upright {
         let baseline = scale[1] * origin.y as f32 + offset[1];
-        if let Some(baseline) = ink.snapped_baseline(options, size, baseline) {
+        if let Some(baseline) = ink.snapped_baseline(options, sizes[0].max(sizes[1]), baseline) {
+            let room = ink.room(options, sizes);
             let x = |x: f32| f64::from(scale[0]) * (origin.x + f64::from(x)) + f64::from(offset[0]);
             let y = |y: f32| f64::from(baseline) + f64::from(scale[1]) * f64::from(y);
-            let (left, top) = (x(ink.bounds.left) - along, y(ink.bounds.top) - across);
-            let (right, bottom) = (x(ink.bounds.right) + along, y(ink.bounds.bottom) + across);
+            let [left, right] = ink.placed(options, x);
+            let (left, right) = (left - room.along, right + room.along);
+            let (top, bottom) = (y(ink.bounds.top) - room.above, y(ink.bounds.bottom) + room.below);
             if !(left + top + right + bottom).is_finite() {
                 return None;
             }
@@ -755,6 +762,5 @@ pub(crate) fn text_pixels(
         f64::from(ink.bounds.width()),
         f64::from(ink.bounds.height()),
     );
-    // The baseline goes to the nearest pixel, too.
-    device.touched(bounds, along.max(across) + 0.5)
+    device.touched(bounds, ink.room_anywhere(options, sizes))
 }
