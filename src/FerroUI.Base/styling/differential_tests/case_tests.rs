@@ -708,6 +708,33 @@ fn a_size_that_a_handler_read_before_its_change_was_told_is_the_new_one_after() 
     });
 }
 
+/// A handler that sets a value over one of a style, while the values of the rules are told, leaves those that follow to be told: also one that follows a
+/// resource, which the element keeps by itself from then on.
+#[test]
+fn a_handler_that_sets_a_value_over_a_style_leaves_the_others_to_be_told() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        resource(&resources, "second", 1001);
+        of.style_of(None, other(), "second");
+        of.style(None, &[(coerced(), 13)]);
+        of.style_of(None, plain(), "first");
+        let part = of.part.downgrade();
+        of.part
+            .property_changed(move |change| {
+                if let Some(part) = part.upgrade().filter(|_| change.property().id() == coerced().as_property().id()) {
+                    part.set_current_value(plain(), 60);
+                }
+            })
+            .detach();
+        of.attach();
+        let told = ["DiffPlain 3 to 1000 Style", "DiffCoerced 2 to 13 Style", "DiffPlain 1000 to 60 Style", "DiffOther 4 to 1001 Style"];
+        of.is(other(), 1001, data::BindingPriority::Style, &told);
+        resource(&resources, "second", 1002);
+        of.is(other(), 1002, data::BindingPriority::Style, &["DiffOther 1001 to 1002 Style"]);
+    });
+}
+
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
 /// that one until they go.
 #[test]

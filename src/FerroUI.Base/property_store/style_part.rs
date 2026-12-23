@@ -2262,8 +2262,9 @@ impl ValueStore {
             (going, going.frames.get() == self.change_of_frames(), met.or_else(|| self.divert(owner, going)))
         });
         let next = engine::found::alone_state(&state);
-        // What the state gave alone, for a property that some setter gives a resource, has an effective value from now on.
-        for winner in state.winners().iter().filter(|winner| next.set().is_kept(winner.property.id())) {
+        // What the state gave alone, for a property that some setter gives a resource, has an effective value from now on. On the way to another state what
+        // was told has one, and the rest is told when a look comes to it.
+        for winner in state.winners().iter().filter(|winner| going.is_none() && next.set().is_kept(winner.property.id())) {
             let id = winner.property.id();
             let is_hidden = self.find_inline_index(id).is_some() || winner.priority > BindingPriority::Template && self.is_under_template(id);
             if !is_hidden && self.get_rare_effective_value(winner.property).is_none() {
