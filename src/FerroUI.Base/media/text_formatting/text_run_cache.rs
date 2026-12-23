@@ -561,7 +561,9 @@ impl TextRunCache {
                 }
             }
         }
-        long.keeps_line_runs = entries.iter().flatten().any(|entry| !entry.shapings.is_empty());
+        // A shaping kept outside a layout waits for its paragraph.
+        long.keeps_line_runs =
+            !long.shaped.is_empty() || entries.iter().flatten().any(|entry| !entry.shapings.is_empty());
         long.text = text;
     }
 
