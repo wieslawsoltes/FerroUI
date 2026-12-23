@@ -561,6 +561,7 @@ dependencies = [
  "ferroboard-core",
  "ferroboard-core-ferro",
  "ferroui-animated-visuals",
+ "ferroui-automation",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -608,6 +609,7 @@ dependencies = [
  "image",
  "mini-mvvm",
  "print-report",
+ "serde_json",
  "treedatagrid-demo",
  "unicode-normalization",
  "url",
@@ -620,6 +622,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
  "ferroui-android",
+ "ferroui-automation",
  "ferroui-base",
  "ferroui-controls",
  "ferroui-media",
@@ -638,6 +641,7 @@ name = "control-catalog-browser"
 version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
+ "ferroui-automation",
  "ferroui-base",
  "ferroui-browser",
  "ferroui-controls",
@@ -659,6 +663,7 @@ name = "control-catalog-desktop"
 version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
+ "ferroui-automation",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -701,6 +706,7 @@ name = "control-catalog-ios"
 version = "0.7.0-preview.1"
 dependencies = [
  "control-catalog",
+ "ferroui-automation",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -1761,6 +1767,28 @@ dependencies = [
  "ferroui-build-scan",
  "ferroui-controls",
  "serde_json",
+]
+
+[[package]]
+name = "ferroui-automation"
+version = "0.7.0-preview.1"
+dependencies = [
+ "base64 0.22.1",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-headless",
+ "ferroui-inspect",
+ "ferroui-themes-simple",
+ "ferroui-vello",
+ "getrandom 0.4.3",
+ "js-sys",
+ "libc",
+ "png",
+ "serde",
+ "serde_json",
+ "tungstenite",
+ "wasm-bindgen",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3096,6 +3124,20 @@ dependencies = [
  "ferroui-controls",
  "ferroui-win32",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "ferroui-integration-tests-control-catalog"
+version = "0.7.0-preview.1"
+dependencies = [
+ "control-catalog",
+ "ferroui-automation",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-headless",
+ "ferroui-vello",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

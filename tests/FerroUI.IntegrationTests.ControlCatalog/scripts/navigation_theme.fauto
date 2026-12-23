@@ -1,0 +1,18 @@
+# Shell Navigation, Theme Variants, and Video Capture (.fauto)
+
+suite "ControlCatalog Navigation & Theme (.fauto)"
+
+step "Record short theme and page transition clip"
+  video start "fauto_theme_tour.apng"
+  action catalog.navigate {"header":"Home"}
+  action catalog.set_theme_variant {"variant":"light"}
+  video frame 350 "Light Theme Home"
+  action catalog.set_theme_variant {"variant":"dark"}
+  video frame 350 "Dark Theme Home"
+  action catalog.navigate {"header":"TabView"}
+  wait visible #Tabs timeout 5000
+  annotate #Tabs "TabView Dark Theme" color=purple
+  video frame 350 "TabView Dark"
+  action catalog.set_theme_variant {"variant":"light"}
+  video frame 300 "Restored Light Theme"
+  video stop

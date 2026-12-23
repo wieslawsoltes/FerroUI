@@ -1,0 +1,47 @@
+# Multi-Modal Inputs Showcase (.fauto)
+# Exercises Keyboard, Mouse, Touch, Pen/Stylus, and Gamepad/Remote in one portable script!
+
+suite "ControlCatalog All-Inputs Script (.fauto)"
+
+step "Keyboard capture pad and text input"
+  action catalog.navigate {"header":"Keyboard & IME"}
+  wait visible #KeyboardCapturePad timeout 5000
+  click #KeyboardCapturePad
+  press Ctrl+Shift+K
+  type "FerroUI"
+  expect exists #KeyboardDiagVirtualKey
+  screenshot "fauto_keyboard_diag.png"
+
+step "Mouse arena clicks and wheel"
+  action catalog.navigate {"header":"Mouse"}
+  wait visible #MouseTestArena timeout 5000
+  click #MouseTestArena
+  double_click #MouseTestArena
+  right_click #MouseTestArena
+  scroll 0 -120 #MouseTestArena
+  screenshot "fauto_mouse_diag.png"
+
+step "Touch and multi-touch gestures"
+  action catalog.navigate {"header":"Touch & Multi-Touch"}
+  wait visible #TouchDiagnosticsPad timeout 5000
+  click #TouchSimTwoFingerBtn
+  touch tap 420 340
+  touch pinch 420 340 24 72 6
+  screenshot "fauto_touch_diag.png"
+
+step "Pen pressure and tilt stroke"
+  action catalog.navigate {"header":"Pen & Stylus"}
+  wait visible #PenDiagnosticsPad timeout 5000
+  pen stroke 360 320 560 400 0.85 18 -12
+  screenshot "fauto_pen_diag.png"
+
+step "Gamepad and Remote navigation"
+  action catalog.navigate {"header":"Gamepad"}
+  wait visible #GamepadDiagDeviceType timeout 5000
+  click #GamepadDiagDeviceType
+  gamepad dpad_down
+  gamepad dpad_right
+  gamepad x
+  remote dpad_up
+  expect exists #GamepadDiagLastKey
+  screenshot "fauto_gamepad_diag.png"

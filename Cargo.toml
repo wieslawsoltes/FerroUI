@@ -172,6 +172,7 @@ members = [
     "src/FerroUI.Inspect",
     "src/FerroUI.DevTools",
     "src/FerroUI.Mcp",
+    "src/FerroUI.Automation",
     "src/Behaviors/FerroUI.Xaml.Interactivity",
     "src/Behaviors/FerroUI.Xaml.Behaviors.Animations",
     "src/Behaviors/FerroUI.Xaml.Interactions",
@@ -242,6 +243,7 @@ members = [
     "tests/FerroUI.TreeDataGrid.Benchmarks",
     "tests/FerroUI.LeakTests",
     "tests/FerroUI.IntegrationTests.Appium",
+    "tests/FerroUI.IntegrationTests.ControlCatalog",
     "tests/FerroUI.IntegrationTests.Win32",
     "tests/FerroUI.DesignerSupport.Tests",
     "tests/FerroUI.StaticViewLocator.Tests",
@@ -422,6 +424,7 @@ ferroui-hot-patch = { version = "=0.7.0-preview.1", path = "src/FerroUI.HotPatch
 ferroui-inspect = { version = "=0.7.0-preview.1", path = "src/FerroUI.Inspect" }
 ferroui-devtools = { version = "=0.7.0-preview.1", path = "src/FerroUI.DevTools", default-features = false }
 ferroui-mcp = { version = "=0.7.0-preview.1", path = "src/FerroUI.Mcp" }
+ferroui-automation = { version = "=0.7.0-preview.1", path = "src/FerroUI.Automation", default-features = false }
 ferroui-system = { version = "=0.7.0-preview.1", path = "src/FerroUI.System" }
 ferroui-protranslate-core = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Core" }
 ferroui-protranslate-formats = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Formats" }

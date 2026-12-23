@@ -24,6 +24,7 @@ ferroui-media-video-browser = { workspace = true }
 ferroui-media-camera-browser = { workspace = true }
 ferroui-media-camera.workspace = true
 ferroui-devtools = { workspace = true, optional = true, default-features = false, features = ["browser"] }
+ferroui-automation = { workspace = true, optional = true, default-features = false, features = ["browser-bridge"] }
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 # The autofill (`autofill`), passkeys (`passkeys`), haptic feedback (`haptics`), `navigator.share` (`share`), and input element pickers (`system-pickers`).
@@ -47,6 +48,7 @@ ferroui-render3d = { workspace = true }
 # `?Renderer=Vello` when compiled in).
 [features]
 cdp = ["dep:ferroui-devtools"]
+automation = ["control-catalog/automation", "dep:ferroui-automation"]
 default = ["progpu"]
 progpu = [
     "dep:ferroui-progpu",

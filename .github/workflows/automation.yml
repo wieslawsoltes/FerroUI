@@ -1,0 +1,76 @@
+name: Automation & ControlCatalog Integration Suite
+
+on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/automation.yml'
+      - 'src/FerroUI.Automation/**'
+      - 'tests/FerroUI.IntegrationTests.ControlCatalog/**'
+      - 'samples/ControlCatalog/automation.rs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: automation-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: 1
+
+jobs:
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
+  automation:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: Automation crate & ControlCatalog headless suite (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          components: clippy
+      - name: Clippy & unit tests for ferroui-automation
+        run: |
+          cargo clippy --no-deps --locked -p ferroui-automation --features "client,host,server,headless,os,cli" --all-targets -- -D warnings
+          cargo test --locked -p ferroui-automation --features "client,host,server,headless,os,cli" --lib --bins -- --nocapture
+      - name: ControlCatalog headless integration suite (all pages + inputs + .fauto scripts)
+        run: |
+          cargo test --locked -p ferroui-integration-tests-control-catalog --test catalog_suite -- \
+            --mode headless --all-pages --video --out target/automation-reports/ci-headless
+      - name: Upload HTML/JUnit/APNG test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: control-catalog-automation-report
+          path: target/automation-reports/ci-headless
+          retention-days: 7

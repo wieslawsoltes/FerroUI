@@ -93,6 +93,10 @@
     {
       "crate": "ferroui_skia_ganesh",
       "reason": "Modular Skia Ganesh GPU driver crate (OpenGL/GLES, Vulkan, and Apple Metal) split from ferroui-skia in #2423; native GPU driver types stay behind the Rust/Skia backend layer and ferroui_skia facade."
+    },
+    {
+      "crate": "ferroui_automation",
+      "reason": "Opt-in cross-platform UI automation, input simulation, annotation, video recording, and test-driver crate; consumed from Rust tests, the standalone CLI, or the JSON wire protocol rather than the C ABI."
     }
   ],
   "rules": [

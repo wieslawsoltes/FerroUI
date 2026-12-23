@@ -98,6 +98,10 @@ mod host {
                     EmbedSample::set_implementation(Some(Rc::new(EmbedSampleIos)));
                 })
                 .after_setup(|_| smoke_run())
+                .after_setup(|_| {
+                    #[cfg(feature = "automation")]
+                    start_automation();
+                })
                 .log_to_trace(LogEventLevel::Warning, &[]);
             match rendering_modes() {
                 Some(rendering_mode) => builder.with(Rc::new(IosPlatformOptions { rendering_mode, ..IosPlatformOptions::default() })),
@@ -277,5 +281,68 @@ mod host {
             )
             .detach();
         }
+    }
+
+    #[cfg(feature = "automation")]
+    ferroui_base::ferro_thread_local! {
+        static AUTOMATION_SERVER: std::cell::RefCell<Option<ferroui_automation::server::AutomationServer>> =
+            const { std::cell::RefCell::new(None) };
+    }
+
+    #[cfg(feature = "automation")]
+    fn start_automation() {
+        let Ok(port_str) = std::env::var("FERROUI_AUTOMATION_PORT") else {
+            return;
+        };
+        let Ok(port) = port_str.trim().parse::<u16>() else {
+            println!("FERROUI_AUTOMATION_PORT invalid: {port_str}");
+            return;
+        };
+        let require_auth = std::env::var("FERROUI_AUTOMATION_NO_AUTH").as_deref() != Ok("1");
+        let fixed_token = std::env::var("FERROUI_AUTOMATION_TOKEN").ok().filter(|t| !t.is_empty());
+        let started = Cell::new(false);
+        let _timer = DispatcherTimer::run(
+            move || {
+                if started.get() {
+                    return false;
+                }
+                let lifetime = Application::current().and_then(|a| a.application_lifetime());
+                let main_view = lifetime
+                    .as_ref()
+                    .and_then(|l| l.as_single_view_application_lifetime())
+                    .and_then(|l| l.main_view());
+                let top_level = main_view
+                    .as_ref()
+                    .and_then(|v| ferroui_controls::TopLevel::get_top_level(Some(v)));
+                let Some(top_level) = top_level else {
+                    return true;
+                };
+                started.set(true);
+                ferroui_automation::host::register_root(&top_level);
+                control_catalog::register_automation_actions();
+                match ferroui_automation::server::AutomationServer::start_with_options(
+                    ferroui_automation::server::ServerOptions {
+                        port,
+                        token: fixed_token.clone(),
+                        require_auth,
+                        ..Default::default()
+                    },
+                ) {
+                    Ok(server) => {
+                        println!("FERROUI_AUTOMATION_ADDR={}", server.local_addr());
+                        if let Some(tok) = server.token() {
+                            println!("FERROUI_AUTOMATION_TOKEN={tok}");
+                        }
+                        let _ = std::io::Write::flush(&mut std::io::stdout());
+                        AUTOMATION_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
+                    }
+                    Err(err) => println!("FERROUI_AUTOMATION_ERROR={err}"),
+                }
+                false
+            },
+            Duration::from_millis(200),
+            DispatcherPriority::NORMAL,
+        )
+        .detach();
     }
 }
