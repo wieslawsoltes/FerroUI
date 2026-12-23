@@ -14,7 +14,7 @@ use ferroui_base::platform::surfaces::{
 use ferroui_base::platform::{AlphaFormat, IPlatformRenderInterface, PixelFormats, RetainedFramebuffer};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{
-    CornerRadius, FerroLocator, FerroObject, IntoRef, LocatorExtensions, PixelSize, Ref, Size, Vector,
+    CornerRadius, FerroLocator, FerroObject, IntoRef, LocatorExtensions, ObjectType, PixelSize, Ref, Size, Vector,
 };
 use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::presenters::ContentPresenter;
@@ -149,7 +149,7 @@ impl Drop for Shown {
 }
 
 /// An element at a place of a canvas.
-fn placed<T>(element: Ref<T>, left: f64, top: f64, width: f64, height: f64) -> Ref<Control>
+fn placed<T: ObjectType>(element: Ref<T>, left: f64, top: f64, width: f64, height: f64) -> Ref<Control>
 where
     Ref<T>: IntoRef<Control>,
 {
