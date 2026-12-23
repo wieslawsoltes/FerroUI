@@ -3,8 +3,8 @@
 for FerroUI.DotNet.Native.* and FerroUI.SkiaSharp.Native.* NuGet packages.
 
 Reads the single-source-of-truth platform matrix in `bindings/native-platforms.json`
-and builds, links, strips, hashes, and verifies native payloads across all 11
-supported FerroUI RIDs (Desktop Linux/Windows/macOS x64/arm64, Android arm64/x64,
+and builds, links, strips, hashes, and verifies native payloads across all 12
+supported FerroUI RIDs (Desktop Linux/Windows/macOS x64/arm64, Android arm64/arm/x64,
 iOS device/simulator arm64, and Browser WebAssembly) plus slim renderer flavors.
 
 Usage:
@@ -160,6 +160,11 @@ def verify_macho_string_table_aligned(path: Path) -> bool | None:
     return all(off % 8 == 0 for off in offsets)
 
 
+NDK_CLANG_TRIPLES = {
+    "armv7-linux-androideabi": "armv7a-linux-androideabi",
+}
+
+
 def configure_android_env(plat: dict, env: dict[str, str]) -> dict[str, str]:
     """Configures NDK clang/linker/c++_static env vars mirroring scripts/android/env.sh."""
     ndk = env.get("FERROUI_ANDROID_NDK")
@@ -184,20 +189,26 @@ def configure_android_env(plat: dict, env: dict[str, str]) -> dict[str, str]:
     sysroot = Path(ndk) / "toolchains" / "llvm" / "prebuilt" / host_tag / "sysroot"
     api = env.get("FERROUI_ANDROID_API", "26")
     triple = plat["rust_target"]
+    clang_triple = NDK_CLANG_TRIPLES.get(triple, triple)
     triple_upper = triple.upper().replace("-", "_")
     triple_under = triple.replace("-", "_")
 
     out_env = env.copy()
-    # Deliberately unset ANDROID_NDK so skia-bindings uses prebuilt Skia archive instead of building from source
-    out_env.pop("ANDROID_NDK", None)
-    out_env[f"CARGO_TARGET_{triple_upper}_LINKER"] = str(toolchain / f"{triple}{api}-clang")
-    out_env[f"CC_{triple_under}"] = str(toolchain / f"{triple}{api}-clang")
-    out_env[f"CXX_{triple_under}"] = str(toolchain / f"{triple}{api}-clang++")
+    if plat.get("allow_skia_source_build") and not out_env.get("SKIA_BINARIES_URL"):
+        # rust-skia/skia-binaries does not publish prebuilts for this Android ABI; allow source build via NDK
+        out_env["ANDROID_NDK"] = ndk
+    else:
+        # Deliberately unset ANDROID_NDK so skia-bindings uses prebuilt Skia archive instead of building from source
+        out_env.pop("ANDROID_NDK", None)
+    out_env[f"CARGO_TARGET_{triple_upper}_LINKER"] = str(toolchain / f"{clang_triple}{api}-clang")
+    out_env[f"CC_{triple_under}"] = str(toolchain / f"{clang_triple}{api}-clang")
+    out_env[f"CXX_{triple_under}"] = str(toolchain / f"{clang_triple}{api}-clang++")
     out_env[f"AR_{triple_under}"] = str(toolchain / "llvm-ar")
     out_env[f"CXXSTDLIB_{triple_under}"] = "c++_static"
     prev_bindgen = out_env.get(f"BINDGEN_EXTRA_CLANG_ARGS_{triple_under}", "")
     out_env[f"BINDGEN_EXTRA_CLANG_ARGS_{triple_under}"] = f"{prev_bindgen} --sysroot={sysroot}".strip()
     out_env["FERROUI_ANDROID_STRIP"] = str(toolchain / "llvm-strip")
+    out_env["FERROUI_ANDROID_NM"] = str(toolchain / "llvm-nm")
     return out_env
 
 
@@ -277,6 +288,12 @@ def inspect_binary_format(path: Path, plat: dict, is_static: bool) -> dict:
         ei_data = data[5]
         endian = "<" if ei_data == 1 else ">"
         e_type, e_machine = struct.unpack(f"{endian}HH", data[16:20])
+        elf_class = 64 if ei_class == 2 else 32
+        expected_class = plat.get("elf_class")
+        if expected_class is not None and elf_class != expected_class:
+            raise RuntimeError(
+                f"ELF class mismatch for {plat['rid']} at {path}: expected {expected_class}-bit, got {elf_class}-bit"
+            )
         expected_machine = plat.get("elf_machine")
         if expected_machine is not None and e_machine != expected_machine:
             raise RuntimeError(
@@ -284,7 +301,7 @@ def inspect_binary_format(path: Path, plat: dict, is_static: bool) -> dict:
             )
         if e_type != 3:  # ET_DYN
             raise RuntimeError(f"Expected ET_DYN (3) shared library at {path}, got e_type={e_type}")
-        return {"format": "elf", "elf_class": 64 if ei_class == 2 else 32, "e_machine": e_machine, "arch_verified": True}
+        return {"format": "elf", "elf_class": elf_class, "e_machine": e_machine, "arch_verified": True}
 
     if os_name == "windows":
         if data[:2] != b"MZ":
@@ -318,12 +335,16 @@ def inspect_binary_format(path: Path, plat: dict, is_static: bool) -> dict:
     return {"format": "raw", "arch_verified": False}
 
 
-def verify_exported_symbol(path: Path, symbol: str, plat: dict, is_static: bool) -> bool | None:
+def verify_exported_symbol(
+    path: Path, symbol: str, plat: dict, is_static: bool, env: dict[str, str] | None = None
+) -> bool | None:
     if is_static or plat["os"] not in ("linux", "android"):
         return None
-    if shutil.which("nm") is None:
+    nm_bin = (env or {}).get("FERROUI_ANDROID_NM") if plat["os"] == "android" else None
+    nm_bin = nm_bin or shutil.which("nm")
+    if nm_bin is None:
         return None
-    res = subprocess.run(["nm", "-D", "--defined-only", str(path)], capture_output=True, text=True)
+    res = subprocess.run([nm_bin, "-D", "--defined-only", str(path)], capture_output=True, text=True)
     if res.returncode != 0:
         return None
     return bool(re.search(rf"\b{re.escape(symbol)}\b", res.stdout))
@@ -457,7 +478,7 @@ def build_one(
                     raise RuntimeError(f"Mach-O string table is not 8-byte aligned: {dst_shared}")
 
         fmt_info = inspect_binary_format(dst_shared, plat, is_static=False)
-        sym_ok = verify_exported_symbol(dst_shared, crate_info["abi_symbol"], plat, is_static=False)
+        sym_ok = verify_exported_symbol(dst_shared, crate_info["abi_symbol"], plat, is_static=False, env=env)
         if sym_ok is False:
             raise RuntimeError(f"Required C ABI symbol '{crate_info['abi_symbol']}' not exported by {dst_shared}")
 

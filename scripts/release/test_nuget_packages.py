@@ -37,10 +37,13 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
             "FerroUI.DotNet.Native",
             "FerroUI.DotNet.Native.Runtime",
             "FerroUI.DotNet.Native.linux-x64",
+            "FerroUI.DotNet.Native.android-arm",
+            "FerroUI.DotNet.Native.Vello.android-arm",
             "FerroUI.DotNet.Native.browser-wasm",
             "FerroUI.DotNet.Native.Headless",
             "FerroUI.DotNet.Native.Headless.linux-x64",
             "FerroUI.SkiaSharp.Native",
+            "FerroUI.SkiaSharp.Native.android-arm",
             "FerroUI.SkiaSharp.Native.osx-arm64",
         ):
             self.assertIn(required, all_ids)

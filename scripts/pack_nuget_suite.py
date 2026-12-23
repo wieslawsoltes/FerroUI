@@ -788,7 +788,7 @@ def main() -> None:
                         av_host,
                         "FerroUI.DotNet.Android",
                         av_version,
-                        "Granular Android backend for FerroUI.DotNet (.NET Android arm64-v8a & x86_64) with prebuilt native libraries.",
+                        "Granular Android backend for FerroUI.DotNet (.NET Android arm64-v8a, armeabi-v7a & x86_64) with prebuilt native libraries.",
                         {ad_tfm: ad_deps, "net11.0": ad_deps},
                         [(str(placeholder), "lib/net11.0/_._")],
                         "avalonia",

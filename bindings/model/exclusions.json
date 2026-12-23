@@ -3306,6 +3306,16 @@
       "kind": "trait_method",
       "path": "ferroui_skia::gpu::open_gl::IGlSkiaSpecificOptionsFeature::use_native_skia_gr_gl_interface",
       "reason": "Re-exported Skia OpenGL backend trait method from ferroui-skia-core (#2423); raw Skia GL interface selection stays behind the Rust Skia interop layer."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_base::platform::IDrawingContextLayerImpl::record_in_bands",
+      "reason": "Internal per-band picture recording hook (#1364) with Rust Option<(i32, i32)> dirty-row range; band recording is driven internally by the Rust compositor."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_skia::gpu::ISkiaSurface::record_in_bands",
+      "reason": "Internal Skia Graphite per-band picture recording hook (#1364) with Rust Option<(i32, i32)> dirty-row range; band recording is driven internally by the Rust compositor."
     }
   ]
 }

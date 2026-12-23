@@ -6,13 +6,13 @@
 > **Topological Publisher:** [`scripts/push_nuget_suite.py`](../scripts/push_nuget_suite.py)
 > **Multi-Platform Release CI:** [`.github/workflows/nuget.yml`](../.github/workflows/nuget.yml)
 
-`FerroUI.DotNet` and `FerroUI.SkiaSharp` ship prebuilt native C ABI libraries as **granular NuGet dependency packages** across every platform FerroUI supports (6 Desktop RIDs, 4 Mobile RIDs, and Browser WebAssembly) plus **slim zero-Skia renderer flavors**, so `.NET 11` consumers never need Rust, Cargo, C++, or platform SDK toolchains installed to run or publish apps.
+`FerroUI.DotNet` and `FerroUI.SkiaSharp` ship prebuilt native C ABI libraries as **granular NuGet dependency packages** across every platform FerroUI supports (6 Desktop RIDs, 5 Mobile RIDs, and Browser WebAssembly) plus **slim zero-Skia renderer flavors**, so `.NET 11` consumers never need Rust, Cargo, C++, or platform SDK toolchains installed to run or publish apps.
 
 What to choose for an application, and how to build the native library yourself: [dotnet-build-configuration.md](dotnet-build-configuration.md).
 
 ---
 
-## 1. Supported 11-Platform Matrix & Flavors
+## 1. Supported 12-Platform Matrix & Flavors
 
 Every platform RID, Rust target triple, GitHub runner, NuGet platform TFM, artifact layout, binary CPU header ID, and expected prebuilt `skia-bindings` GPU feature set is declared once in `bindings/native-platforms.json`:
 
@@ -24,8 +24,9 @@ Every platform RID, Rust target triple, GitHub runner, NuGet platform TFM, artif
 | `win-arm64` | Windows | `net11.0-windows7.0` | `aarch64-pc-windows-msvc` | `runtimes/win-arm64/native/ferroui_*.dll` | `dist` | `full`, `direct2d`, `vello`, `headless`, `progpu` |
 | `osx-arm64` | macOS | `net11.0-macos12.0` | `aarch64-apple-darwin` | `runtimes/osx-arm64/native/libferroui_*.dylib` | `dist` | `full`, `quartz`, `vello`, `headless`, `progpu` |
 | `osx-x64` | macOS | `net11.0-macos12.0` | `x86_64-apple-darwin` | `runtimes/osx-x64/native/libferroui_*.dylib` | `dist` | `full`, `quartz`, `vello`, `headless`, `progpu` |
-| `android-arm64` | Android | `net11.0-android26.0` | `aarch64-linux-android` | `runtimes/android-arm64/native/libferroui_*.so` + `buildTransitive/` `<AndroidNativeLibrary>` | `dist` | `full`, `vello`, `headless` |
-| `android-x64` | Android | `net11.0-android26.0` | `x86_64-linux-android` | `runtimes/android-x64/native/libferroui_*.so` + `buildTransitive/` `<AndroidNativeLibrary>` | `dist` | `full`, `vello`, `headless` |
+| `android-arm64` | Android | `net11.0-android26.0` | `aarch64-linux-android` | `runtimes/android-arm64/native/libferroui_*.so` + `buildTransitive/` `<AndroidNativeLibrary>` | `dist` | `full`, `vello`, `progpu` |
+| `android-arm` | Android | `net11.0-android26.0` | `armv7-linux-androideabi` | `runtimes/android-arm/native/libferroui_*.so` + `buildTransitive/` `<AndroidNativeLibrary>` (`armeabi-v7a`) | `dist` | `full`, `vello`, `progpu` |
+| `android-x64` | Android | `net11.0-android26.0` | `x86_64-linux-android` | `runtimes/android-x64/native/libferroui_*.so` + `buildTransitive/` `<AndroidNativeLibrary>` | `dist` | `full`, `vello`, `progpu` |
 | `ios-arm64` | iOS | `net11.0-ios15.0` | `aarch64-apple-ios` | `runtimes/ios-arm64/native/libferroui_*.a` + `buildTransitive/` `<NativeReference>` (Apple frameworks) | `dist` | `full`, `quartz`, `vello` |
 | `iossimulator-arm64` | iOS | `net11.0-ios15.0` | `aarch64-apple-ios-sim` | `runtimes/iossimulator-arm64/native/libferroui_*.a` + `buildTransitive/` `<NativeReference>` | `dist` | `full`, `quartz`, `vello` |
 | `browser-wasm` | Browser | `net11.0-browser1.0` | `wasm32-unknown-emscripten` | `build/wasm/libferroui_*.a` + `buildTransitive/` `<NativeFileReference>` | `browser-unwind` | `full`, `vello` |
@@ -74,7 +75,7 @@ flowchart TD
         SkiaOS["FerroUI.SkiaSharp.Native.{Desktop,Linux,Windows,macOS,Android,iOS,Browser}"]
     end
 
-    subgraph Leaves["Tier 1: Granular Per-RID Native Leaf Packages (47 total across all 11 RIDs)"]
+    subgraph Leaves["Tier 1: Granular Per-RID Native Leaf Packages (across all 12 RIDs)"]
         AvRid["FerroUI.DotNet.Native.&lt;rid&gt;<br/>FerroUI.DotNet.Native.&lt;Flavor&gt;.&lt;rid&gt;"]
         SkiaRid["FerroUI.SkiaSharp.Native.&lt;rid&gt;"]
     end
@@ -100,7 +101,7 @@ flowchart TD
     SkiaRuntime -. "runtime.json (-r &lt;rid&gt;)" .-> SkiaRid
 ```
 
-A full 11-RID multi-flavor build produces **47 native packages** (`11` DotNet full + `25` DotNet slim flavors + `6` DotNet OS groups + `Desktop` + `Runtime` + `Native` + `11` SkiaSharp full + `6` SkiaSharp OS groups + `Desktop` + `Runtime` + `Native` — exact count depends on flavors enabled) plus **15 managed packages** (including both `FerroUI.SkiaSharp 3.119.4-ferroui.1` and `FerroUI.SkiaSharp 4.159.0-ferroui.1` sharing `FerroUI.SkiaSharp.Native.*` C ABI v3), all published in strict bottom-up topological dependency order via `scripts/push_nuget_suite.py`.
+A full 12-RID build produces **49 core native packages** (`12` DotNet full + `12` SkiaSharp full + `6` Headless + `1` Headless umbrella + `6` DotNet OS groups + `6` SkiaSharp OS groups + `2` Desktop + `2` Runtime + `2` Umbrella, plus the slim flavor packages that are enabled) plus **15 managed packages** (including both `FerroUI.SkiaSharp 3.119.4-ferroui.1` and `FerroUI.SkiaSharp 4.159.0-ferroui.1` sharing `FerroUI.SkiaSharp.Native.*` C ABI v3), all published in strict bottom-up topological dependency order via `scripts/push_nuget_suite.py`.
 
 ---
 
@@ -159,7 +160,7 @@ Runs headless UI tests with pure-Rust Vello and **zero Skia** linked:
 ```
 
 ### 3.7 Mobile & Browser Workloads
-- **Android (`net11.0-android26.0`):** `<PackageReference Include="FerroUI.DotNet.Android" Version="12.2.1-ferroui.1" />` (auto-wires `<AndroidNativeLibrary>` for `arm64-v8a` & `x86_64`)
+- **Android (`net11.0-android26.0`):** `<PackageReference Include="FerroUI.DotNet.Android" Version="12.2.1-ferroui.1" />` (auto-wires `<AndroidNativeLibrary>` for `arm64-v8a`, `armeabi-v7a`, & `x86_64`)
 - **iOS (`net11.0-ios15.0`):** `<PackageReference Include="FerroUI.DotNet.iOS" Version="12.2.1-ferroui.1" />` (auto-wires `<NativeReference>` static `.a` + Apple frameworks; loader resolves `__Internal`)
 - **Browser (`net11.0-browser1.0`):** `<PackageReference Include="FerroUI.DotNet.Browser" Version="12.2.1-ferroui.1" />` (auto-wires `<NativeFileReference>` Emscripten `.a`; loader resolves `__Internal`)
 - **Linux Framebuffer (`net11.0`):** `<PackageReference Include="FerroUI.DotNet.LinuxFramebuffer" Version="12.2.1-ferroui.1" />`

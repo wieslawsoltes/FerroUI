@@ -4,8 +4,8 @@
 Covers:
   - bindings/native-platforms.json schema & Cargo.toml feature parity
   - Pure-Python ELF / PE / Mach-O / static archive header & CPU architecture verification
-  - Dry-run build planning across all 11 supported platforms and all slim flavors
-  - Full 11-RID staged multi-platform NuGet assembly (40+ native packages), runtime.json owner keys,
+  - Dry-run build planning across all 12 supported platforms and all slim flavors
+  - Full 12-RID staged multi-platform NuGet assembly (49+ native packages), runtime.json owner keys,
     TFM-scoped dependencies, Android/iOS/Browser MSBuild targets, and topological push order
   - Strict --require-rids enforcement on missing platforms
 """
@@ -41,7 +41,7 @@ def make_dummy_binary(plat: dict, is_static: bool) -> bytes:
     if os_name in ("linux", "android"):
         buf = bytearray(128)
         buf[0:4] = b"\x7fELF"
-        buf[4] = 2  # ELFCLASS64
+        buf[4] = 1 if plat.get("elf_class") == 32 else 2  # ELFCLASS32 or ELFCLASS64
         buf[5] = 1  # ELFDATA2LSB
         struct.pack_into("<HH", buf, 16, 3, plat["elf_machine"])  # ET_DYN + arch
         return bytes(buf)
@@ -108,7 +108,7 @@ class NativePackagingTests(unittest.TestCase):
     def test_matrix_features_exist_in_avalonia_cargo_toml(self) -> None:
         cargo = tomllib.loads((REPO_ROOT / "bindings/dotnet/native/Cargo.toml").read_text(encoding="utf-8"))
         cargo_features = set(cargo["features"].keys())
-        self.assertEqual(len(self.matrix["platforms"]), 11)
+        self.assertEqual(len(self.matrix["platforms"]), 12)
         self.assertEqual(len(self.matrix["os_groups"]), 6)
 
         for flavor_name, fdef in self.matrix["flavors"].items():
@@ -144,6 +144,14 @@ class NativePackagingTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 nb.inspect_binary_format(arm_elf, plats["linux-x64"], is_static=False)
 
+            # 64-bit ELF presented as 32-bit android-arm must fail on ELF class / machine!
+            wrong_arm32 = tdir / "wrong_arm32.so"
+            arm32_64bit = bytearray(make_dummy_binary(plats["android-arm"], is_static=False))
+            arm32_64bit[4] = 2  # ELFCLASS64 instead of ELFCLASS32
+            wrong_arm32.write_bytes(bytes(arm32_64bit))
+            with self.assertRaises(RuntimeError):
+                nb.inspect_binary_format(wrong_arm32, plats["android-arm"], is_static=False)
+
             arm_pe = tdir / "wrong_arch.dll"
             arm_pe.write_bytes(make_dummy_binary(plats["win-arm64"], is_static=False))
             with self.assertRaises(RuntimeError):
@@ -154,7 +162,26 @@ class NativePackagingTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 nb.inspect_binary_format(x64_macho, plats["osx-arm64"], is_static=False)
 
-    def test_dry_run_all_11_platforms_and_flavors(self) -> None:
+    def test_configure_android_env_armv7_clang_and_ndk_policy(self) -> None:
+        plats = nb.platform_by_rid(self.matrix)
+        with tempfile.TemporaryDirectory() as tmp:
+            base_env = {"FERROUI_ANDROID_NDK": tmp, "ANDROID_NDK": tmp}
+            env_arm = nb.configure_android_env(plats["android-arm"], base_env)
+            self.assertTrue(
+                env_arm["CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER"].endswith("armv7a-linux-androideabi26-clang")
+            )
+            self.assertTrue(env_arm["CC_armv7_linux_androideabi"].endswith("armv7a-linux-androideabi26-clang"))
+            self.assertTrue(env_arm["CXX_armv7_linux_androideabi"].endswith("armv7a-linux-androideabi26-clang++"))
+            self.assertEqual(env_arm.get("ANDROID_NDK"), tmp)
+
+            # Prebuilt-only Android targets must keep ANDROID_NDK unset.
+            env_arm64 = nb.configure_android_env(plats["android-arm64"], base_env)
+            self.assertNotIn("ANDROID_NDK", env_arm64)
+            self.assertTrue(
+                env_arm64["CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"].endswith("aarch64-linux-android26-clang")
+            )
+
+    def test_dry_run_all_12_platforms_and_flavors(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             for plat in self.matrix["platforms"]:
                 rid = plat["rid"]
@@ -176,7 +203,7 @@ class NativePackagingTests(unittest.TestCase):
                     )
                     self.assertEqual(res2.returncode, 0, f"Dry run failed for {rid}/{flv}: {res2.stderr}")
 
-    def test_full_11_rid_native_nuget_assembly_and_dag(self) -> None:
+    def test_full_12_rid_native_nuget_assembly_and_dag(self) -> None:
         dotnet = os.environ.get("DOTNET_BIN", "dotnet")
         with tempfile.TemporaryDirectory() as tmp:
             tdir = Path(tmp)
@@ -191,8 +218,8 @@ class NativePackagingTests(unittest.TestCase):
 
             # Verify stage passes --require-rids all
             summary = nb.verify_stage(self.matrix, stage, "all", "both")
-            self.assertEqual(len(summary["dotnet"]["full"]), 11)
-            self.assertEqual(len(summary["skia"]["full"]), 11)
+            self.assertEqual(len(summary["dotnet"]["full"]), 12)
+            self.assertEqual(len(summary["skia"]["full"]), 12)
             self.assertEqual(len(summary["dotnet"]["headless"]), 6)
 
             # Pack all native + meta-packages
@@ -218,9 +245,9 @@ class NativePackagingTests(unittest.TestCase):
             manifest = json.loads((out_dir / "nuget-release-manifest.json").read_text(encoding="utf-8"))
             ids = {p["id"] for p in manifest["packages"]}
 
-            # 11 DotNet RIDs + 11 Skia RIDs + 6 Headless RIDs + 1 Headless umbrella
-            # + 6 DotNet OS + 6 Skia OS + 2 Desktop + 2 Runtime + 2 Umbrella = 47 packages!
-            self.assertEqual(len(ids), 47, f"Expected 47 native packages, got {len(ids)}: {sorted(ids)}")
+            # 12 DotNet RIDs + 12 Skia RIDs + 6 Headless RIDs + 1 Headless umbrella
+            # + 6 DotNet OS + 6 Skia OS + 2 Desktop + 2 Runtime + 2 Umbrella = 49 packages!
+            self.assertEqual(len(ids), 49, f"Expected 49 native packages, got {len(ids)}: {sorted(ids)}")
             for rid in [p["rid"] for p in self.matrix["platforms"]]:
                 self.assertIn(f"FerroUI.DotNet.Native.{rid}", ids)
                 self.assertIn(f"FerroUI.SkiaSharp.Native.{rid}", ids)
@@ -244,6 +271,7 @@ class NativePackagingTests(unittest.TestCase):
                 self.assertIn("win-arm64", rj["runtimes"])
                 self.assertIn("osx-arm64", rj["runtimes"])
                 self.assertIn("android-arm64", rj["runtimes"])
+                self.assertIn("android-arm", rj["runtimes"])
                 self.assertIn("ios-arm64", rj["runtimes"])
                 self.assertIn("browser-wasm", rj["runtimes"])
 
@@ -267,6 +295,12 @@ class NativePackagingTests(unittest.TestCase):
                 self.assertIn("<AndroidNativeLibrary", t)
                 self.assertIn("<Abi>arm64-v8a</Abi>", t)
 
+            ad32_pkg = out_dir / f"FerroUI.DotNet.Native.android-arm.{manifest['dotnet_version']}.nupkg"
+            with zipfile.ZipFile(ad32_pkg, "r") as zf:
+                t = zf.read("buildTransitive/FerroUI.DotNet.Native.android-arm.targets").decode("utf-8")
+                self.assertIn("<AndroidNativeLibrary", t)
+                self.assertIn("<Abi>armeabi-v7a</Abi>", t)
+
             ios_pkg = out_dir / f"FerroUI.DotNet.Native.ios-arm64.{manifest['dotnet_version']}.nupkg"
             with zipfile.ZipFile(ios_pkg, "r") as zf:
                 t = zf.read("buildTransitive/FerroUI.DotNet.Native.ios-arm64.targets").decode("utf-8")
@@ -281,7 +315,7 @@ class NativePackagingTests(unittest.TestCase):
 
             # Check push topological DAG & SHA-256 verification
             ordered = push.verify_push_order(manifest)
-            self.assertEqual(len(ordered), 47)
+            self.assertEqual(len(ordered), 49)
             res_push = subprocess.run(
                 [sys.executable, str(REPO_ROOT / "scripts/push_nuget_suite.py"), "--dir", str(out_dir), "--dry-run"],
                 cwd=REPO_ROOT,

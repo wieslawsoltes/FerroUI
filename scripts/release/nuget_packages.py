@@ -145,7 +145,7 @@ def catalog_packages(matrix: dict) -> list[tuple[str, list[dict]]]:
         {
             "id": "FerroUI.DotNet.Android",
             "version": av_ver,
-            "description": "Granular Android backend for FerroUI.DotNet (.NET Android arm64-v8a and x86_64) with prebuilt native libraries",
+            "description": "Granular Android backend for FerroUI.DotNet (.NET Android arm64-v8a, armeabi-v7a, and x86_64) with prebuilt native libraries",
             "docs": f"{DOCS_BASE}/dotnet-native-packaging.md",
         },
         {
@@ -267,7 +267,7 @@ def catalog_packages(matrix: dict) -> list[tuple[str, list[dict]]]:
         ("FerroUI.DotNet", managed_dotnet),
         ("Managed SkiaSharp shims (v3 and v4 with Skia Graphite)", managed_skia),
         ("Native runtime umbrellas and OS meta-packages", native_umbrellas),
-        ("Granular per-RID native packages (11 platforms)", native_rids),
+        (f"Granular per-RID native packages ({len(matrix['platforms'])} platforms)", native_rids),
         ("Slim zero-Skia native flavors (umbrellas and per-RID)", slim_flavors),
     ]
 
