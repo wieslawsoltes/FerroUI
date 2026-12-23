@@ -1385,9 +1385,14 @@ impl ValueStore {
     ) {
         frame.add_entry(entry.clone());
         let effective = self.get_or_add_effective_value(owner, property);
+        // Deviation (DEVIATIONS.md, Styling): a value weaker than the one there is waits in its frame. The entry that gives the value stays, and goes on
+        // following its source.
+        if priority > effective.base_priority() {
+            return;
+        }
         effective.set_and_raise(owner, &entry, priority);
         if effective.priority() != priority && self.has_style() {
-            // The entry is noted though a stronger one gives the value.
+            // The entry is noted under an animation, which gives the value.
             effective.came_without_a_look();
         }
     }

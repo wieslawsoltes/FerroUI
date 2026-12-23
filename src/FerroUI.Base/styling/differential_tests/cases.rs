@@ -295,6 +295,27 @@ fn a_current_value_hears_the_resource_of_its_rule_that_is_off() {
     });
 }
 
+/// A value at a weaker priority waits for its turn: the rule that gives the value goes on following its resource.
+#[test]
+fn a_weaker_value_does_not_stop_the_resource_of_the_rule_over_it() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(Some("one"), plain(), "first");
+        of.part.classes().add("one");
+        of.attach();
+        of.is(plain(), 1000, StyleTrigger, &["DiffPlain 3 to 1000 StyleTrigger"]);
+        let weaker = of.part.set_value_with_priority(plain(), 200, Template).expect("a value that can end");
+        of.is(plain(), 1000, StyleTrigger, &[]);
+        resource(&resources, "first", 1001);
+        of.is(plain(), 1001, StyleTrigger, &["DiffPlain 1000 to 1001 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 200, Template, &["DiffPlain 1001 to 200 Template"]);
+        weaker.dispose();
+        of.is(plain(), 3, Unset, &["DiffPlain 200 to 3 Unset"]);
+    });
+}
+
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
 /// that one until they go.
 #[test]
