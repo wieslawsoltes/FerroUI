@@ -12,33 +12,33 @@ namespace FerroUI.Avalonia.Crates
     {
         /// <summary>Writes a number to <c>property</c> of <c>object</c>: straight to a <c>double</c> property,
         /// converted to any other numeric type. UI thread only.</summary>
-        public void SetDouble(string property, double value)
+        public void SetDouble(string propertyName, double value)
         {
-            if (Handle == 0 || FerroNative.ResolvePropertyId(property) is not (> 0 and var number)) return;
+            if (Handle == 0 || FerroNative.ResolvePropertyId(propertyName) is not (> 0 and var number)) return;
             FerroNative.Api->SetF64(Handle, number, value);
         }
 
         /// <summary><c>ferro_set_i64</c>, where a number is the color (ARGB) of a brush or a color too. UI
         /// thread only.</summary>
-        public void SetInt64(string property, long value)
+        public void SetInt64(string propertyName, long value)
         {
-            if (Handle == 0 || FerroNative.ResolvePropertyId(property) is not (> 0 and var number)) return;
+            if (Handle == 0 || FerroNative.ResolvePropertyId(propertyName) is not (> 0 and var number)) return;
             FerroNative.Api->SetI64(Handle, number, value);
         }
 
         /// <summary>Writes a boolean to <c>property</c> of <c>object</c>. UI thread only.</summary>
-        public void SetBool(string property, bool value)
+        public void SetBool(string propertyName, bool value)
         {
-            if (Handle == 0 || FerroNative.ResolvePropertyId(property) is not (> 0 and var number)) return;
+            if (Handle == 0 || FerroNative.ResolvePropertyId(propertyName) is not (> 0 and var number)) return;
             FerroNative.Api->SetBool(Handle, number, value ? (byte)1 : (byte)0);
         }
 
         /// <summary><c>ferro_set_str16</c>, where a text is the name of a trimming or the lines of a transition
         /// between pages too. UI thread only.</summary>
-        public void SetString(string property, string? text)
+        public void SetString(string propertyName, string? value)
         {
-            if (Handle == 0 || FerroNative.ResolvePropertyId(property) is not (> 0 and var number)) return;
-            fixed (char* __text = text ?? "") FerroNative.Api->SetStr16(Handle, number, __text, text?.Length ?? 0);
+            if (Handle == 0 || FerroNative.ResolvePropertyId(propertyName) is not (> 0 and var number)) return;
+            fixed (char* __value = value ?? "") FerroNative.Api->SetStr16(Handle, number, __value, value?.Length ?? 0);
         }
 
         /// <summary>Reads the text of <c>property</c> of <c>object</c> (see <c>ferro_set_str</c>) as UTF-8 into
@@ -48,9 +48,9 @@ namespace FerroUI.Avalonia.Crates
         /// written: a caller can ask for the length first with a <c>NULL</c> buffer and a capacity of <c>0</c>.
         /// UI thread only.</summary>
         [System.Runtime.CompilerServices.SkipLocalsInit]
-        public string GetString(string property)
+        public string GetString(string propertyName)
         {
-            if (Handle == 0 || FerroNative.ResolvePropertyId(property) is not (> 0 and var number)) return string.Empty;
+            if (Handle == 0 || FerroNative.ResolvePropertyId(propertyName) is not (> 0 and var number)) return string.Empty;
             byte* room = stackalloc byte[256];
             var text = new FerroBound.List<byte>(room, 256);
             int status;
@@ -88,12 +88,12 @@ namespace FerroUI.Avalonia.Crates
         /// creates a reference-counted instance handle, or returns <c>0</c> on failure. UI thread
         /// only.</summary>
         [System.Runtime.CompilerServices.SkipLocalsInit]
-        public static FerroCrateObjectHandle CreateNativeObject(string? name)
+        public static FerroCrateObjectHandle CreateNativeObject(string? typeName)
         {
             if (!FerroNative.IsAvailable) return default;
             FerroNative.EnsureUiInitialized();
             long __length = 0;
-            fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return new FerroCrateObjectHandle(FerroNative.Api->CreateByName(__name, __length), name!);
+            fixed (byte* __typeName = typeName is null ? default : FerroBound.Utf8(typeName, stackalloc byte[256], out __length)) return new FerroCrateObjectHandle(FerroNative.Api->CreateByName(__typeName, __length), typeName!);
         }
 
         /// <summary>Loads <c>text</c> as XAML and returns the handle of the object of its root element, with one
@@ -102,12 +102,12 @@ namespace FerroUI.Avalonia.Crates
         /// (the message of the loader, with its line and position, is the last error),
         /// <c>FERRO_NOT_SUPPORTED</c> in a library without the feature <c>markup</c>. UI thread only.</summary>
         [System.Runtime.CompilerServices.SkipLocalsInit]
-        public static FerroCrateObjectHandle LoadNativeMarkup(string? text)
+        public static FerroCrateObjectHandle LoadNativeMarkup(string? xaml)
         {
             if (!FerroNative.IsAvailable) return default;
             FerroNative.EnsureUiInitialized();
             long __length = 0;
-            fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return new FerroCrateObjectHandle(FerroNative.Api->MarkupLoad(__text, __length), "MarkupRoot");
+            fixed (byte* __xaml = xaml is null ? default : FerroBound.Utf8(xaml, stackalloc byte[256], out __length)) return new FerroCrateObjectHandle(FerroNative.Api->MarkupLoad(__xaml, __length), "MarkupRoot");
         }
 
         /// <summary>Creates <c>count</c> FerroUI objects in a single C ABI call from <c>type_ids[0..count]</c>

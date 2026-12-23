@@ -291,10 +291,10 @@ public static unsafe partial class FerroElementBridge
 
     /// <summary>Makes <c>data</c>, a weak <c>GCHandle</c>, the .NET object of an element, whose class
     /// overrides the members of <c>hooks</c>. Called again, it changes them. UI thread only.</summary>
-    public static void Attach(ulong handle, GCHandle data, FerroHooks hooks)
+    public static void Attach(ulong handle, GCHandle weak, FerroHooks hooks)
     {
         FerroChanges.TakeIfPending();
-        FerroNative.Check(FerroNative.Api->ManagedAttach(handle, (void*)GCHandle.ToIntPtr(data), (uint)hooks));
+        FerroNative.Check(FerroNative.Api->ManagedAttach(handle, (void*)GCHandle.ToIntPtr(weak), (uint)hooks));
     }
 
     /// <summary>Routes an event .NET raises on an element, or on a route an application built from the
@@ -303,11 +303,11 @@ public static unsafe partial class FerroElementBridge
     /// one of the root of, 0 for the tree of the element.
     /// <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): only FerroUI raises the event. UI
     /// thread only.</summary>
-    public static void RaiseInput(ulong element, ref FerroInputEvent @event, ulong root)
+    public static void RaiseInput(ulong handle, ref FerroInputEvent input, ulong root)
     {
         FerroElementBridge.Enter();
         int status;
-        fixed (FerroInputEvent* __event = &@event) status = FerroNative.Api->InputRaise(element, __event, root);
+        fixed (FerroInputEvent* __input = &input) status = FerroNative.Api->InputRaise(handle, __input, root);
         FerroElementBridge.Leave();
         FerroNative.Check(status);
     }
@@ -532,31 +532,31 @@ unsafe partial class FerroNative
     /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
     /// <c>top_level</c>, or with <c>is_end</c> when the dialog it is shown as ends, both on the UI thread
     /// only; or with 0 for the window as a job at normal priority, from any thread.</summary>
-    public static void RequestAnimationFrame(ulong topLevel, Action<TimeSpan> function)
+    public static void RequestAnimationFrame(ulong topLevel, Action<TimeSpan> callback)
     {
         if (!FerroNative.IsAvailable || topLevel == 0) return;
         FerroChanges.TakeIfPending();
-        var kept = GCHandle.Alloc(function);
+        var kept = GCHandle.Alloc(callback);
         if (FerroImports.CallOnce(topLevel, false, &OnTurn, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
     }
 
     /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
     /// <c>top_level</c>, or with <c>is_end</c> when the dialog it is shown as ends, both on the UI thread
     /// only; or with 0 for the window as a job at normal priority, from any thread.</summary>
-    public static void WhenDialogEnds(ulong topLevel, Action function)
+    public static void WhenDialogEnds(ulong window, Action callback)
     {
         if (!FerroNative.IsAvailable) return;
-        var kept = GCHandle.Alloc(function);
-        if (FerroImports.CallOnce(topLevel, true, &OnEnd, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
+        var kept = GCHandle.Alloc(callback);
+        if (FerroImports.CallOnce(window, true, &OnEnd, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
     }
 
     /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
     /// <c>top_level</c>, or with <c>is_end</c> when the dialog it is shown as ends, both on the UI thread
     /// only; or with 0 for the window as a job at normal priority, from any thread.</summary>
-    public static void PostToUiThread(Action function)
+    public static void PostToUiThread(Action callback)
     {
         if (!FerroNative.IsAvailable) return;
-        var kept = GCHandle.Alloc(function);
+        var kept = GCHandle.Alloc(callback);
         if (FerroImports.CallOnce(0, false, &OnEnd, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
     }
 
@@ -656,6 +656,18 @@ unsafe partial class FerroNative
         fixed (byte* __variant = variant is null ? default : FerroBound.Utf8(variant, stackalloc byte[256], out __length)) FerroNative.Api->ThemeSetVariant(target, __variant, __length);
     }
 
+    /// <summary>Loads <c>text</c> as XAML and returns the handle of the object of its root element, with one
+    /// reference counted. <c>length</c> is the length of the text in bytes; a negative length means a
+    /// NUL-terminated text. <c>0</c> on a failure: <c>FERRO_INVALID_VALUE</c> for markup that does not load
+    /// (the message of the loader, with its line and position, is the last error),
+    /// <c>FERRO_NOT_SUPPORTED</c> in a library without the feature <c>markup</c>. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static ulong LoadMarkup(string? text)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return FerroNative.Api->MarkupLoad(__text, __length);
+    }
+
     /// <summary>Initializes FerroUI with explicit windowing backend, rendering backend, and theme without
     /// entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread
     /// only. <c>windowing</c> is one of <c>FERRO_WINDOWING_*</c>, plus 65536 times the number, and one, of
@@ -669,6 +681,16 @@ unsafe partial class FerroNative
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread
     /// only.</summary>
     public static void SetTheme(int theme) { FerroNative.Api->SetTheme(theme); }
+
+    /// <summary>Creates <c>count</c> FerroUI objects in a single C ABI call from <c>type_ids[0..count]</c>
+    /// and writes the resulting reference-counted handles into <c>out_handles[0..count]</c>. Returns the
+    /// number of handles successfully created (non-negative), or a negative status code on invalid
+    /// arguments. UI thread only.</summary>
+    public static long BatchCreate(ReadOnlySpan<long> typeIds, Span<ulong> outHandles)
+    {
+        FerroChanges.TakeIfPending();
+        fixed (long* __typeIds = typeIds) fixed (ulong* __outHandles = outHandles) return FerroNative.Api->BatchCreate(__typeIds, typeIds.Length, __outHandles);
+    }
 }
 
 unsafe partial class FerroBackendHost
@@ -709,27 +731,27 @@ unsafe partial class FerroSharedSignals
     /// <c>FERRO_SIGNAL_TEXT</c>), with the value <c>0</c> (the empty text), and returns its index, or a
     /// negative status (<c>FERRO_INVALID_STATE</c> when the table is full or not created). UI thread
     /// only.</summary>
-    public static long NewSlot(int kind) { long number = FerroNative.Api->SignalNew(kind); if (number < 0) FerroNative.Check((int)number); return number; }
+    public long NewSlot(int kind) { long number = FerroNative.Api->SignalNew(kind); if (number < 0) FerroNative.Check((int)number); return number; }
 
     /// <summary>Frees the slot <c>slot</c>: its bindings are removed and its kind is
     /// <c>FERRO_SIGNAL_FREE</c> until <c>ferro_signal_new</c> takes it again. UI thread only.</summary>
-    public static void FreeSlot(long slot) { FerroNative.Check(FerroNative.Api->SignalFree(slot)); }
+    public void FreeSlot(long slot) { FerroNative.Check(FerroNative.Api->SignalFree(slot)); }
 
     /// <summary>Binds <c>property</c> of <c>object</c> to the slot: the property takes the value of the slot
     /// now and every time an apply finds the slot dirty, with no frame and no call of the language. Returns
     /// a positive binding ID for <c>ferro_signal_unbind</c>, or a negative status. UI thread only.</summary>
-    public static long BindProperty(long slot, ulong @object, long property) { long number = FerroNative.Api->SignalBind(slot, @object, property); if (number < 0) FerroNative.Check((int)number); return number; }
+    public long BindProperty(long slot, ulong @object, long property) { long number = FerroNative.Api->SignalBind(slot, @object, property); if (number < 0) FerroNative.Check((int)number); return number; }
 
     /// <summary>Removes a binding of <c>ferro_signal_bind</c> or <c>ferro_signal_watch</c>. UI thread
     /// only.</summary>
-    public static void Unbind(long binding) { FerroNative.Check(FerroNative.Api->SignalUnbind(binding)); }
+    public void Unbind(long binding) { FerroNative.Check(FerroNative.Api->SignalUnbind(binding)); }
 
     /// <summary>Applies the dirty slots: for each slot whose dirty bit is set, its version is raised and its
     /// value written to every property bound to it. Returns the number of slots applied, or a negative
     /// status (the first failed write; the others are still made). The library applies by itself at the
     /// start of every frame commit and at the end of every dispatch; a language calls this after writing
     /// slots outside them (a timer of its own). UI thread only.</summary>
-    public static long Apply() { return FerroNative.Api->SignalsApply(); }
+    public long Apply() { return FerroNative.Api->SignalsApply(); }
 }
 
 unsafe partial class FerroDispatcher
@@ -739,16 +761,29 @@ unsafe partial class FerroDispatcher
     /// handler is gone, removed by <c>ferro_unsubscribe</c> or dropped with its object. Returns a positive
     /// subscription ID for <c>ferro_unsubscribe</c>, or a negative status; if the subscription fails,
     /// <c>release</c> is called before this returns. UI thread only.</summary>
-    public static FerroEventSubscription Subscribe(ulong @object, long @event, Action<ulong, long> function)
+    public static FerroEventSubscription Subscribe(ulong handle, long eventId, Action<ulong, long> handler)
     {
         FerroNative.EnsureUiInitialized();
-        long number = FerroNative.Api->Subscribe(@object, @event, FerroEvent.Heard, (void*)GCHandle.ToIntPtr(GCHandle.Alloc(function)), FerroEvent.Released); return number > 0 ? new FerroEventSubscription(number) : throw FerroNative.Failure((int)number)!;
+        long number = FerroNative.Api->Subscribe(handle, eventId, FerroEvent.Heard, (void*)GCHandle.ToIntPtr(GCHandle.Alloc(handler)), FerroEvent.Released); return number > 0 ? new FerroEventSubscription(number) : throw FerroNative.Failure((int)number)!;
     }
 
     /// <summary>Removes the handler of the subscription <c>subscription</c> (<c>ferro_subscribe</c>); its
     /// user data is released (<c>ferro_subscribe_data</c>). <c>FERRO_NOT_FOUND</c> for an ID that is not a
     /// live subscription. UI thread only.</summary>
     private static void End(long subscription) { FerroNative.Api->Unsubscribe(subscription); }
+}
+
+unsafe partial class FerroBound
+{
+    /// <summary>The text of an address, whose handle is released once the text has room.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    private static string TakeAddress(ulong address)
+    {
+        byte* room = stackalloc byte[256];
+        var text = new FerroBound.List<byte>(room, 256);
+        int status;
+        do status = FerroImports.AddressTake(address, text.Room, text.Size, text.Count); while (text.Grow(status)); FerroNative.Check(status); return text.TakeText();
+    }
 }
 
 unsafe partial class FerroJobs

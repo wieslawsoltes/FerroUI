@@ -432,8 +432,11 @@ public static class FerroCratesCatalog
     }
 }
 
+/// <summary>The crates of FerroUI, with their public types and functions, and objects of all types FerroUI has registered.</summary>
 public static partial class FerroWorkspace
 {
+    public const int TotalCrates = 189, TotalPublicTypes = 12591, TotalPublicFunctions = 72952;
+    public const string CatalogFingerprint = "2fc56e41a0d612e9";
     public static IReadOnlyList<FerroCrateDescriptor> DockCrates => field ??= [FerroCratesCatalog.Ferrodock, FerroCratesCatalog.FerrodockModel, FerroCratesCatalog.FerrodockModelReactiveUI, FerroCratesCatalog.FerrodockSerializerJson, FerroCratesCatalog.FerrodockSerializerSystemTextJsonGenerators, FerroCratesCatalog.FerrodockSerializerSystemTextJsonGeneratorsRust];
     public static IReadOnlyList<FerroCrateDescriptor> EditorCrates => field ??= [FerroCratesCatalog.FerroUIEdit, FerroCratesCatalog.FerroUIEditCore, FerroCratesCatalog.FerroUITextMate, FerroCratesCatalog.FerroUITextMateGrammars];
     public static IReadOnlyList<FerroCrateDescriptor> TreeDataGridCrates => field ??= [FerroCratesCatalog.FerroUIControlsTreeDataGrid, FerroCratesCatalog.FerroUITreeDataGridCore];

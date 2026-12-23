@@ -3807,11 +3807,7 @@
       "FerroSignalTable"
     ],
     "bindings/dotnet/native/src/managed_popups.rs": [
-      "ferro_avalonia_layer",
       "PlacementForm"
-    ],
-    "src/FerroUI.CApi/area_types.rs": [
-      "FerroBuffer"
     ],
     "src/FerroUI.CApi/value_types.rs": [
       "FerroPoint",
@@ -3822,10 +3818,6 @@
       "FerroSlice"
     ],
     "bindings/dotnet/native/src/managed_released.rs": [],
-    "src/FerroUI.CApi/buffers.rs": [
-      "ferro_buffer_lock",
-      "ferro_buffer_release"
-    ],
     "src/FerroUI.Base/language_binding.rs": [
       "TreePlaces"
     ],
@@ -3846,8 +3838,10 @@
     ],
     "bindings/dotnet/native/src/managed_text_input.rs": [],
     "bindings/dotnet/native/src/managed_timers.rs": [],
+    "bindings/dotnet/native/src/members.rs": [
+      "ferro_avalonia_address_take"
+    ],
     "bindings/dotnet/native/src/members_bitmaps.rs": [
-      "ferro_avalonia_bitmap_save",
       "ferro_avalonia_bitmap_shown"
     ],
     "bindings/dotnet/native/src/managed_clipboard.rs": [],
@@ -5077,14 +5071,17 @@
     [
       "Attach",
       "managed_attach",
-      "data: GCHandle",
+      "data called weak",
+      "weak: GCHandle",
       "hooks: FerroHooks",
       "reads"
     ],
     [
       "RaiseInput",
       "input_raise",
-      "event: ref FerroInputEvent"
+      "element called handle",
+      "event called input",
+      "input: ref FerroInputEvent"
     ],
     [
       "Measure",
@@ -5197,6 +5194,7 @@
         [
           "RequestAnimationFrame",
           "call_once",
+          "function called callback",
           "or ",
           "needs topLevel",
           "is_end is false",
@@ -5206,6 +5204,8 @@
         [
           "WhenDialogEnds",
           "call_once",
+          "function called callback",
+          "topLevel called window",
           "or ",
           "is_end is true",
           "later OnEnd",
@@ -5214,6 +5214,7 @@
         [
           "PostToUiThread",
           "call_once",
+          "function called callback",
           "or ",
           "top_level is 0",
           "is_end is false",
@@ -5300,6 +5301,11 @@
           "plain"
         ],
         [
+          "LoadMarkup",
+          "markup_load",
+          "plain"
+        ],
+        [
           "InitBackend",
           "init_backend",
           "plain"
@@ -5309,6 +5315,11 @@
           "set_theme",
           "ignore",
           "plain"
+        ],
+        [
+          "BatchCreate",
+          "batch_create",
+          "reads"
         ]
       ]
     },
@@ -5365,6 +5376,7 @@
     },
     {
       "in": "FerroSharedSignals",
+      "objects": true,
       "calls": [
         [
           "NewSlot",
@@ -5404,40 +5416,46 @@
         [
           "SetDouble",
           "set_f64",
+          "property called propertyName",
           "of object",
-          "named property",
+          "named propertyName",
           "ignore",
           "plain"
         ],
         [
           "SetInt64",
           "set_i64",
+          "property called propertyName",
           "of object",
-          "named property",
+          "named propertyName",
           "ignore",
           "plain"
         ],
         [
           "SetBool",
           "set_bool",
+          "property called propertyName",
           "of object",
-          "named property",
+          "named propertyName",
           "ignore",
           "plain"
         ],
         [
           "SetString",
           "set_str16",
+          "property called propertyName",
+          "text called value",
           "of object",
-          "named property",
+          "named propertyName",
           "ignore",
           "plain"
         ],
         [
           "GetString",
           "get_str",
+          "property called propertyName",
           "of object",
-          "named property",
+          "named propertyName",
           "plain"
         ],
         [
@@ -5462,14 +5480,16 @@
         [
           "CreateNativeObject",
           "create_by_name",
+          "name called typeName",
           "start",
           "or default",
           "plain",
-          "makes FerroCrateObjectHandle name!"
+          "makes FerroCrateObjectHandle typeName!"
         ],
         [
           "LoadNativeMarkup",
           "markup_load",
+          "text called xaml",
           "start",
           "or default",
           "plain",
@@ -5492,6 +5512,9 @@
         [
           "Subscribe",
           "subscribe",
+          "object called handle",
+          "event called eventId",
+          "function called handler",
           "start",
           "later OnHeard",
           "plain",
@@ -5501,6 +5524,18 @@
           "End",
           "unsubscribe",
           "ignore",
+          "plain",
+          "access private"
+        ]
+      ]
+    },
+    {
+      "in": "FerroBound",
+      "calls": [
+        [
+          "TakeAddress",
+          "address_take",
+          "checked",
           "plain",
           "access private"
         ]

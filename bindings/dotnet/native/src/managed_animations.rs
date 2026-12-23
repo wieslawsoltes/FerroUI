@@ -5,7 +5,7 @@
 //! for values of the type of its property moves them.
 
 use crate::described::describe;
-use crate::managed::{for_call, managed_of};
+use crate::managed::{for_call, managed_of, template_numbered, ManagedTemplate};
 use crate::managed_binding::BoundValues;
 use crate::managed_media::{easing_of, give, slice};
 use crate::managed_object::{Form, ManagedObject};
@@ -94,13 +94,13 @@ pub(crate) unsafe fn step(own: &ManagedObject, number: i32, progress: f64, old: 
     for_call(CALLS.with(Cell::get)).is_some_and(|calls| unsafe { (calls.step)(&own.form(), number, progress, old, new, out) } != 0)
 }
 
-/// An easing an application writes, by its weak handle.
-struct ManagedEasing(usize);
+/// An easing an application writes: who has it knows its object, as a control does with a template.
+struct ManagedEasing(Rc<ManagedTemplate>);
 
 impl IEasing for ManagedEasing {
     fn ease(&self, progress: f64) -> f64 {
-        // SAFETY: .NET gave the function and the handle, which it keeps as long as the animation.
-        for_call(CALLS.with(Cell::get)).map_or(progress, |calls| unsafe { (calls.ease)(self.0 as *mut c_void, progress) })
+        // SAFETY: .NET gave the function; the weak handle is no other object's while this has it.
+        for_call(CALLS.with(Cell::get)).map_or(progress, |calls| unsafe { (calls.ease)(self.0.data, progress) })
     }
 
     fn to_shared(&self) -> std::sync::Arc<SharedEasing> {
@@ -125,9 +125,9 @@ impl IEasing for SteppedEasing {
     }
 }
 
-/// The easing of .NET with a weak handle.
+/// The easing of .NET with a handle of [`crate::managed::ferro_avalonia_template`].
 pub(crate) fn own_easing(handle: &str) -> Option<Easing> {
-    Some(Easing::new(ManagedEasing(handle.parse().ok()?)))
+    Some(Easing::new(ManagedEasing(template_numbered(handle.parse().ok()?)?)))
 }
 
 /// The value of a setter for an object, and the property it is for.

@@ -3,6 +3,7 @@
 
 use crate::backend::cached_solid_brush;
 use crate::custom_draw::{end_drawing, solid_pen};
+use crate::managed::template_numbered;
 use crate::managed_pages::ManagedTransition;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::animation::easings::{Easing, SpringEasing};
@@ -100,7 +101,7 @@ ferroui_base::ferro_thread_local! {
 }
 
 /// A curve: one by its name, by the four numbers of a spline or by those of a spring (`spring:mass,stiffness,damping,velocity`), or one an
-/// application writes by `own:` and its weak handle.
+/// application writes by `own:` and its handle ([`crate::managed::ferro_avalonia_template`]).
 pub(crate) fn easing_of(name: &str) -> Option<Easing> {
     if let Some(handle) = name.strip_prefix("own:") {
         return crate::managed_animations::own_easing(handle);
@@ -140,11 +141,11 @@ pub(crate) fn transitions_of(text: &str) -> Option<Rc<dyn IPageTransition>> {
 }
 
 /// A transition from a line: the kind (`fade`, `slide`, `rotate`), the milliseconds, `1` for a vertical one, the curves that come in
-/// and go out, what it leaves (a `FillMode`) and how deep a rotation is, with spaces between. `own:` and a number is one an application wrote,
-/// `progress:` and a number one that follows a drag too.
+/// and go out, what it leaves (a `FillMode`) and how deep a rotation is, with spaces between. `own:` and a handle
+/// ([`crate::managed::ferro_avalonia_template`]) is one an application wrote, `progress:` and a handle one that follows a drag too.
 fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
     if let Some((kind @ ("own" | "progress"), transition)) = line.split_once(':') {
-        return Some(Rc::new(ManagedTransition { transition: transition.parse().ok()?, has_progress: kind == "progress" }));
+        return Some(Rc::new(ManagedTransition { transition: template_numbered(transition.parse().ok()?)?, has_progress: kind == "progress" }));
     }
     let mut values = line.split(' ');
     let kind = values.next()?;

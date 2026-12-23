@@ -63,7 +63,8 @@ public static unsafe partial class FerroElementBridge
     /// <summary>Apart, so that no call has to look whether this class has started.</summary>
     private static class Templates { internal static readonly ConditionalWeakTable<object, FerroOwned> Known = new(); }
 
-    /// <summary>What FerroUI knows a template or a key of containers by, one for each object as long as it lives; 0 for none.</summary>
+    /// <summary>What FerroUI knows a template, a key of containers or another object of an application it asks by (an easing, a transition, a collection of fonts), one for each
+    /// object as long as it lives; 0 for none.</summary>
     public static long TemplateId(object? template) => template is null ? 0 : (long)Templates.Known.GetValue(template, static template => new(FerroImports.Template((void*)GCHandle.ToIntPtr(FerroWeak.For(template))))).Handle;
 
     /// <summary>A template FerroUI made has the handle it came with.</summary>

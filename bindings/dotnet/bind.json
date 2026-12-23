@@ -166,6 +166,8 @@
     "Avalonia.Media.FontManager.new(IFontManagerImpl)": "{ if (platformImpl is not null) throw new global::System.NotSupportedException(\"FerroUI finds the glyphs of fonts itself: those of a font manager of .NET are none of its typefaces.\"); }",
     "Avalonia.Media.TextFormatting.ShapedBuffer.Dispose()": "=> _ferro.Release();",
     "Avalonia.Media.TextFormatting.TextLayout.Dispose()": "=> _ferro.Release();",
+    "Avalonia.Media.TextFormatting.TextLine.Dispose()": "=> _ferro.Release();",
+    "Avalonia.Media.IImmutableGlyphRunReference.Dispose()": "=> _ferro.Release();",
     "Avalonia.Media.TextFormatting.ShapedTextRun.Dispose()": "=> _ferro.Release();",
     "Avalonia.Media.TextFormatting.ShapedTextRun.Text()": "=> ShapedBuffer.Text;",
     "Avalonia.Controls.Converters.EnumToBoolConverter.Convert(Object,Type,Object,CultureInfo)": "=> Equals(value, parameter);",
@@ -448,6 +450,7 @@
     "Avalonia.Platform.IGeometryImpl": "FerroGeometryImpl",
     "Avalonia.Platform.ITransformedGeometryImpl": "FerroTransformedGeometryImpl",
     "Avalonia.Media.IPlatformTypeface": "FerroPlatformTypeface",
+    "Avalonia.Media.IImmutableGlyphRunReference": "ImmutableGlyphRunReference",
     "Avalonia.Media.ITextShaperTypeface": "FerroTextShaperTypeface",
     "Avalonia.Rendering.IRenderLoop": "FerroRenderLoop",
     "Avalonia.Rendering.Composition.ICompositionGpuInterop": "FerroGpuInterop",
@@ -1143,8 +1146,7 @@
     "ferro_dispatcher_supports_run_loops",
     "ferro_dispatcher_ui_thread",
     "ferro_opaque_release",
-    "ferro_slice_release",
-    "ferro_uri_ref_to_string"
+    "ferro_slice_release"
   ],
   "services": {
     "Avalonia.Input.Platform.IClipboard": "FerroClipboard",

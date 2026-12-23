@@ -834,7 +834,10 @@ def package_of(table: dict, name: str) -> str:
 
 def member_function(table: dict, m: dict) -> list:
     """The function .NET calls a member of a class of FerroUI by: for `base.` of an override, or the member itself where nothing overrides it. Each has one
-    of its own, so that a program the library is linked into has the members of the classes it uses. None for an event, and for what only FerroUI calls."""
+    of its own, so that a program the library is linked into has the members of the classes it uses. None for an event, for what only FerroUI calls, and for an
+    abstract member no class of these packages has (`overrides`): it has no `base.`."""
+    if "abstract" in m.get("access", "") and "overrides" not in m:
+        return []
     if m.get("signal") or "routed" in m or "told" in m or "parameters" in m and "again" not in m and not is_laid(m) and "changes" not in m:
         return []
     own, returned, runs, failed = f"(original(this).{m['slot']})", "FerroStatus", "run_member", 'crate::managed::not_supported("the library was built without this class")'
@@ -1728,7 +1731,7 @@ def uncleared(steps: list) -> list:
 def with_spans(name: str, returned: str, rust: str, arguments: list, doc: list) -> list:
     """A function that takes memory and its length takes a span too, and one that takes a text and its length a string, so that who calls it
     needs no pointer. No span at all is null, an empty one is not."""
-    if not re.search(r"\*(?:const|mut) (?:i32|f64|u8|u16|c_char|FerroHandle)\b", rust):
+    if not re.search(r"\*(?:const|mut) (?:i32|f64|u8|u16|c_char|Ferro\w+)\b", rust):
         return []
     taken, passed, pins, before = spans_of(rust, arguments, False)
     call = f"{'' if returned == 'void' else 'return '}{name}({', '.join(passed)});"
@@ -2692,21 +2695,22 @@ def csharp_cells() -> str:
 def wrapped(table: list, static: str = "static ", owner: dict = {}, model: dict = {}) -> list:
     """Calls of FerroUI as members in C#, of the table or of `FerroImports`: a wrapper that may run code of .NET waits for what that throws. After the
     name of the call: `plain`, it runs none; `reads`, nor does it, but what .NET wrote comes first; `start`, FerroUI is started first; `ignore`, its
-    status says nothing; `did`, the status is whether it did it; `number`, a result below 0 is a failure; `pair`, it writes two numbers; `value`, it
+    status says nothing; `did`, the status is whether it did it; `checked`, there is no text without one that is good; `number`, a result below 0 is a failure; `pair`, it writes two numbers; `value`, it
     writes what it is asked for, nothing where there is none; `values`, it writes several numbers with names; `as X`, the result is one of the enumeration
     `X`; `of x`, the object of .NET has the handle `x`; the address of an object is a number, and a pointer
     to as many as the last argument is written is a span; `property`, the member is one; `or x`, that is the result where there is no library. `named x`, the
     number of a property is given by its name; `with x`, the handle is that of another object of the class; `needs x`; nothing is done without one of these. `makes X y`,
     the number that comes back is for an object of the class `X`, with `y` beside it; `fills x`, the handles it writes, one for each of `x`, come back as an array.
     `x: T`, the argument is a `T` in C#, and with `x: T by y` it crosses as `y`, where `{}` is the argument; `x is y`, it is always `y`; `x = y`, it is `y` where nothing
-    else is said; `later X`, it and what follows is a function of the entries, with what that calls. `access x`, the member is that and not public. The parts of an
+    else is said; `x called y`, it has the name `y` in C#, also after this; `later X`, it and what follows is a function of the entries, with what that calls. `access x`, the member is that and not public. The parts of an
     object have what FerroUI knows it by in `known`, and keep the object until the call is over. A function of `guarded` is called as the function that takes part in that."""
     own_place = owner.get("known", "Handle")
     functions = dict(re.findall(r"^    (\w+): (ferro_\w+),$", API_TABLE.read_text(encoding="utf-8"), re.M))
     out = []
     for name, call, *how in table:
         text, rust, returned = rust_functions()[functions.get(call) or f"ferro_avalonia_{call}"]
-        arguments = [(camel(one), " ".join(kind.split())) for one, kind in re.findall(r"(\w+): ([^,]+)", rust)]
+        said = dict(step.split(" called ") for step in how if " called " in step)
+        arguments = [(said.get(camel(one), camel(one)), " ".join(kind.split())) for one, kind in re.findall(r"(\w+): ([^,]+)", rust)]
         taken, given, pins, value_type, is_text, written = [], [], [], None, False, []
         own, other, named, beside, makes, fills, later, needs, access = (next((step[len(word):] for step in how if step.startswith(word)), None) for word in ("of ", "or ", "named ", "with ", "makes ", "fills ", "later ", "needs ", "access "))
         is_guarded, alive = call not in functions and model.get("guarded", {}).get(call) == "", []
@@ -2834,7 +2838,7 @@ def wrapped(table: list, static: str = "static ", owner: dict = {}, model: dict 
             before, body = [*before, f"double {', '.join(f'{one} = 0' for one in written)};"], f"{body} return ({', '.join(written)});"
         if is_text:
             before += ["byte* room = stackalloc byte[256];", "var text = new FerroBound.List<byte>(room, 256);", "int status;"]
-            kind, body = "string", f"do status = {value}; while (text.Grow(status)); return status == 0 ? text.TakeText() : string.Empty;"
+            kind, body = "string", f"do status = {value}; while (text.Grow(status)); {'FerroNative.Check(status); return text.TakeText()' if 'checked' in how else 'return status == 0 ? text.TakeText() : string.Empty'};"
         if alive := [*(["this"] if "known" in owner else []), *alive]:
             stays = "".join(f" GC.KeepAlive({one});" for one in alive)
             body = body.replace("return ", "var answer = ", 1) + stays + " return answer;" if body.startswith("return ") else body + stays
