@@ -9739,3 +9739,13 @@ The list is a sequence of what the children of the visual show, one child after 
 In a debug build every list that was made from notes is compared with the whole one.
 `composition_work_of_children_that_come_and_leave_is_theirs` counts the visuals that are looked at, and
 `what_is_shown_is_what_is_below_after_children_come_and_leave` compares both threads with a walk of the tree after random changes.
+
+### 9.135 The place below a parent is found once
+
+Where a visual without a composition visual is shown (section 9.47) is the place below its parent and its own bounds. A visual that is recorded asks
+for it up to three times: whether it is far outside, where its item is, and what moves with it. Each question went into the map of the places by the parent. The
+entries of the map got larger with the second place of section 9.130, and so did the price of a question.
+
+The answer for the parent that was asked for last is kept beside the map. The three questions of a visual and those of the visuals beside it, which mostly come
+one after another, compare a handle and add the bounds. The map is for the way up from a new parent. The two versions that say whether anything moved are one
+thread-local value, as each question compares both. `the_places_of_the_visuals_below_one_parent_are_found_with_one_search` counts the searches.

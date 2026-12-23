@@ -357,20 +357,20 @@ crate::ferro_thread_local! {
     // bounds, the visual parents, `ClipToBounds`, `RenderTransform` and `RenderTransformOrigin` of
     // the visuals of the thread), which the layout manager reads to reuse the viewports of shared
     // ancestors within one pass (DEVIATIONS.md, Layout).
-    static GEOMETRY_VERSION: Cell<u64> = const { Cell::new(0) };
-    // Not upstream: a version of which visuals of the thread have a composition visual and which
+    //
+    // The second one is a version of which visuals of the thread have a composition visual and which
     // are in a tree. With the version of the geometry it says whether where the visuals without a
-    // composition visual are shown changed (`CompositionItemPlacements`).
-    static COMPOSITION_HOLDER_VERSION: Cell<u64> = const { Cell::new(0) };
+    // composition visual are shown changed (`CompositionItemPlacements`), which every question for such a place compares.
+    static PLACE_VERSIONS: (Cell<u64>, Cell<u64>) = const { (Cell::new(0), Cell::new(0)) };
     // Bumped only when a deferred-offscreen visual or an ancestor on its path to its clip holder
     // changes bounds, so unrelated animations/hovers/toggles skip offscreen re-checks.
     static DEFERRED_GEOMETRY_VERSION: Cell<u64> = const { Cell::new(0) };
 }
 
-/// The version of the geometry of the visuals of the thread (see `GEOMETRY_VERSION`).
+/// The version of the geometry of the visuals of the thread (see `PLACE_VERSIONS`).
 #[inline]
 pub(crate) fn geometry_version() -> u64 {
-    GEOMETRY_VERSION.with(Cell::get)
+    PLACE_VERSIONS.with(|(geometry, _)| geometry.get())
 }
 
 /// The version of geometry affecting deferred-offscreen visuals.
@@ -394,12 +394,12 @@ fn ways_changed(source: &dyn IPresentationSource) {
 
 #[inline]
 fn bump_geometry_version() {
-    GEOMETRY_VERSION.with(|version| version.set(version.get().wrapping_add(1)));
+    PLACE_VERSIONS.with(|(geometry, _)| geometry.set(geometry.get().wrapping_add(1)));
 }
 
 #[inline]
 fn bump_composition_holder_version() {
-    COMPOSITION_HOLDER_VERSION.with(|version| version.set(version.get().wrapping_add(1)));
+    PLACE_VERSIONS.with(|(_, holders)| holders.set(holders.get().wrapping_add(1)));
 }
 
 /// Where what a visual without a composition visual drew is shown, or what is below one is.
@@ -424,16 +424,29 @@ pub(crate) struct CompositionItemPlacement {
 pub(crate) struct CompositionItemPlacements {
     versions: (u64, u64),
     below: FxHashMap<usize, CompositionItemPlacement>,
+    /// The parent that was asked for last, and where what is below it is. A visual that is recorded asks up to three times
+    /// (whether it is far outside, where its item is, what moves with it), and the next one is mostly below the same
+    /// parent: all of that is one search of the map (section 9.135).
+    last: Option<(WeakRef<Visual>, CompositionItemPlacement)>,
+    /// How often the map was searched for a parent.
+    #[cfg(test)]
+    pub(crate) searches: usize,
 }
 
 impl CompositionItemPlacements {
     /// Drops the entries the changes since they were computed made stale.
     fn validate(&mut self) {
-        let versions = (geometry_version(), COMPOSITION_HOLDER_VERSION.with(Cell::get));
+        let versions = PLACE_VERSIONS.with(|(geometry, holders)| (geometry.get(), holders.get()));
         if self.versions != versions {
-            self.below.clear();
+            self.clear();
             self.versions = versions;
         }
+    }
+
+    /// Where what is below `parent` is, if it is the parent that was asked for last.
+    #[inline]
+    fn last_below(&self, parent: &WeakRef<Visual>) -> Option<&CompositionItemPlacement> {
+        self.last.as_ref().filter(|(last, _)| last.ptr_eq(parent)).map(|(_, below)| below)
     }
 
     /// Keeps where the visuals below the visual `key` are shown. The visuals of a pass come in the order of the tree, so the ones above
@@ -452,6 +465,7 @@ impl CompositionItemPlacements {
 
     /// Releases the visuals the entries hold.
     pub(crate) fn clear(&mut self) {
+        self.last = None;
         self.below.clear();
     }
 
@@ -2095,17 +2109,38 @@ impl Visual {
     /// composition visual shows what this one draws as an item, and where the item is in it:
     /// [`nearest_composition_ancestor`](Self::nearest_composition_ancestor) and
     /// [`composition_offset`](Self::composition_offset) with `mark`, in one walk that ends at the
-    /// first visual `placements` knows (section 9.47).
+    /// first visual `placements` knows (section 9.47). The answer is that of the parent and the bounds of the visual, and
+    /// `placements` has the one of the parent that was asked for last at hand (section 9.135).
     pub(crate) fn composition_item_placement(
         &self,
         placements: &mut CompositionItemPlacements,
     ) -> Option<CompositionItemPlacement> {
         placements.validate();
-        let CompositionItemPlacement { holder, position, offset } =
-            Self::placement_below(&self.visual_parent()?, placements)?;
         let bounds = self.bounds();
-        let position = (position.0 + bounds.x, position.1 + bounds.y);
-        let offset = (offset.0 + bounds.x, offset.1 + bounds.y);
+        let of_visual = |below: &CompositionItemPlacement| CompositionItemPlacement {
+            holder: below.holder.clone(),
+            position: (below.position.0 + bounds.x, below.position.1 + bounds.y),
+            offset: (below.offset.0 + bounds.x, below.offset.1 + bounds.y),
+        };
+        // SAFETY: the handle of the parent is compared, which writes nothing.
+        let known = unsafe { self.visual_parent.peek() }.and_then(|parent| placements.last_below(parent)).map(of_visual);
+        let CompositionItemPlacement { holder, position, offset } = match known {
+            Some(placement) => placement,
+            None => {
+                let parent = self.visual_parent()?;
+                let below = Self::placement_below(&parent, placements)?;
+                #[cfg(test)]
+                {
+                    placements.searches += 1;
+                }
+                let placement = of_visual(&below);
+                // As in the map, nothing is kept for a visual out of the tree.
+                if parent.is_attached_to_visual_tree() {
+                    placements.last = Some((parent.downgrade(), below));
+                }
+                placement
+            }
+        };
         debug_assert!(
             self.nearest_composition_ancestor().is_some_and(|ancestor| ancestor.ptr_eq(&holder))
                 && self.composition_offset(false) == crate::Vector3D::new(position.0, position.1, 0.0)

@@ -4786,6 +4786,49 @@ fn the_place_of_an_item_is_kept_for_the_visuals_above_it_until_one_of_them_chang
     assert_eq!(0, s.renderer.kept_item_placements());
 }
 
+/// The questions a visual has for its place, and those of the visuals beside it, are one search, and the answers are those of the tree after each change (section 9.135).
+#[test]
+fn the_places_of_the_visuals_below_one_parent_are_found_with_one_search() {
+    let s = CompositorCanvas::new();
+    let groups: Vec<_> = (0..4)
+        .map(|index| {
+            let group = TestBorder::new();
+            group.set_bounds(Rect::new(20.0 * f64::from(index), 10.0, 20.0, 20.0));
+            let children: Vec<_> = (0..8).map(|child| TestBorder::filled(f64::from(child), 1.0, 5.0, 5.0)).collect();
+            children.iter().for_each(|child| group.add(child));
+            s.canvas.add(&group);
+            (group, children)
+        })
+        .collect();
+    s.run_jobs();
+    let root: Ref<Visual> = s.root.clone().upcast();
+    let mut kept = crate::visual::CompositionItemPlacements::default();
+    let mut ask = |x: f64| {
+        let before = kept.searches;
+        for (index, (_, children)) in groups.iter().enumerate() {
+            let left = if index == 0 { x } else { 20.0 * index as f64 };
+            for (child, visual) in children.iter().enumerate() {
+                for _ in 0..3 {
+                    assert_eq!(Some((root.clone(), (left + child as f64, 11.0))), place_of(visual, &mut kept));
+                }
+            }
+        }
+        kept.searches - before
+    };
+    assert_eq!(groups.len(), ask(0.0));
+    // The group that was asked for last moves, and the first one.
+    groups[3].0.set_bounds(Rect::new(61.0, 10.0, 20.0, 20.0));
+    groups[3].0.set_bounds(Rect::new(60.0, 10.0, 20.0, 20.0));
+    groups[0].0.set_bounds(Rect::new(3.0, 10.0, 20.0, 20.0));
+    assert_eq!(groups.len(), ask(3.0));
+    // The parent that was asked for last gets a composition visual: what is below it is told from there.
+    let (group, children) = &groups[3];
+    group.set_opacity(0.5);
+    s.run_jobs();
+    let holder: Ref<Visual> = group.clone().upcast();
+    assert_eq!(Some((holder, (2.0, 1.0))), place_of(&children[2], &mut kept));
+}
+
 /// Emptying the map writes to all the room it has: it has an end, and the places are the same (section 9.129).
 #[test]
 fn the_places_that_are_kept_are_not_more_than_a_few_hundred() {
