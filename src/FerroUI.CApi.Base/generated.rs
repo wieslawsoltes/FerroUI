@@ -40719,6 +40719,20 @@ pub extern "C" fn ferro_i_renderer_recalculate_children(this: FerroHandle, visua
     })
 }
 
+/// Calls `ferroui_base::rendering::IRenderer::children_reordered` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_renderer_children_reordered(this: FerroHandle, visual: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let visual = shim::object::<::ferroui_base::Visual>(visual)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::IRenderer, _>(this, |receiver| {
+            ::ferroui_base::rendering::IRenderer::children_reordered(receiver, &visual);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::IRenderer::resized` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_renderer_resized(this: FerroHandle, size: crate::FerroBaseSize) -> FerroStatus {

@@ -12666,3 +12666,4 @@
 12665	trait_method ferroui_base::platform::IPlatformRenderInterface::supports_vulkan
 12666	trait_method ferroui_base::platform::IPlatformRenderInterface::supports_dawn
 12667	static_method ferroui_base::data::core::ValueTypes::text_of
+12668	trait_method ferroui_base::rendering::IRenderer::children_reordered

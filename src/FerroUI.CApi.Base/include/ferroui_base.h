@@ -12882,6 +12882,10 @@ FerroStatus ferro_i_renderer_add_dirty_properties(FerroHandle this, FerroHandle 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_renderer_recalculate_children(FerroHandle this, FerroHandle visual);
 
+// Calls `ferroui_base::rendering::IRenderer::children_reordered`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_renderer_children_reordered(FerroHandle this, FerroHandle visual);
+
 // Calls `ferroui_base::rendering::IRenderer::resized`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_renderer_resized(FerroHandle this, FerroBaseSize size);
