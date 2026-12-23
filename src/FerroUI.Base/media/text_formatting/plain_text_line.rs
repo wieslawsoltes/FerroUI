@@ -21,7 +21,7 @@ use smallvec::SmallVec;
 use crate::media::i_immutable_glyph_run_reference::release_platform_impl;
 use crate::media::text_formatting::text_line_impl::alignment_offset;
 use crate::media::text_formatting::{
-    GlyphInfo, ITextDrawingSink, ShapedBuffer, ShapedTextRun, TextLine, TextLineImpl, TextParagraphProperties, TextRun,
+    GlyphInfo, ITextDrawingSink, ShapedBuffer, ShapedTextRun, TextLine, TextLineImpl, TextParagraphProperties,
 };
 use crate::media::{BaselineAlignment, FlowDirection, GlyphRun, GlyphTypeface, IBrush};
 use crate::platform::IGlyphRunImpl;

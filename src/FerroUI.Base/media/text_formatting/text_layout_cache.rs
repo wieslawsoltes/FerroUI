@@ -34,7 +34,7 @@ use std::hash::{BuildHasherDefault, Hash, Hasher};
 use std::rc::Rc;
 
 use crate::media::text_formatting::{
-    TextLayout, TextLineMetricsMode, TextParagraphProperties, TextRunProperties,
+    GlyphInfo, TextLayout, TextLineMetricsMode, TextParagraphProperties, TextRunProperties,
 };
 use crate::media::{FlowDirection, IBrush, TextAlignment, TextLineBounds, TextTrimming, TextWrapping};
 
