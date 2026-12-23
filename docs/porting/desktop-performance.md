@@ -9103,7 +9103,7 @@ What is observable is what section 9.42 says for an element that draws: the comp
 visual for it until it is asked for. The scenes `wall`, `moves`, `recolor` and `grow` of the frame
 benchmarks and the start `tiles` have tiles that clip.
 
-Not measured yet.
+Measured with the sections around it: the table of section 9.132.
 
 ### 9.116 The paints of solid draws stay where they are
 
@@ -9125,7 +9125,7 @@ the paint as they left it.
 No call of Skia is added; the values and their order are the same. Tests: those of section 9.31 and
 `kept_paints_draw_what_fresh_paints_draw_through_solid_gradient_dashed_and_option_changes`.
 
-Not measured yet.
+Measured with the sections around it: the table of section 9.132.
 
 ### 9.117 The bounds and the transform of a drawing item
 
@@ -9161,7 +9161,7 @@ corners), `a_moved_transform_is_the_product_with_the_translation`, and the asser
   thread the recorder for them, by estimate a tenth of its time, and would be a second recorder beside
   the one of Skia, with its own rules for clips and order.
 
-Not measured yet.
+Measured with the sections around it: the table of section 9.132.
 
 ### 9.118 What a clip that waits costs
 
@@ -9197,7 +9197,7 @@ Tests: `clip_shaders_that_wait_for_a_draw_they_change_give_the_pixels_of_those_s
 scenes), `a_clip_shader_keeps_the_pixels_that_are_one_further_in`, `a_held_clip_is_small`, and those of
 section 9.114.
 
-Not measured yet.
+Measured with the sections around it: the table of section 9.132.
 
 ### 9.119 Elements beside each other go to the root once
 
@@ -9225,7 +9225,7 @@ is `formal/FerroLean/Src/FerroUIBase/LayoutWays.lean`: for any tree and any queu
 what it does when each element goes to the root. `layout_ways_tests.rs` lays 300 trees out while they
 change, also from within the layout, and compares every call with those of a manager that does not share.
 
-Not measured yet.
+Measured with the sections around it: the table of section 9.132.
 
 ### 9.120 The values, the styles and the resources of an element take less memory
 
@@ -9370,7 +9370,7 @@ eight who ask one has it), `start_times.rs` (what goes on inside itself counts o
 `start_ahead.rs::nothing_is_begun_without_a_screen`, `DesktopTest ends` (a program that sets the
 application up and ends while the threads are at work).
 
-Not measured yet.
+Measured with the sections around it: the table of section 9.132.
 
 ### 9.122 An object is written to where it stays
 
@@ -9578,7 +9578,7 @@ range, the map of the places of the items (section 9.47), and the search for wha
 - **The render thread asks blocks of 64 ranges before ranges.** For the one list that is still long, a panel with thousands of children.
 
 `composition_work_of_a_change_is_the_list_of_its_part_of_the_window`, `what_is_far_outside_the_clip_is_not_drawn_below_a_long_list` and
-`a_list_of_more_items_than_a_block_draws_what_changed` check the three; the numbers are in section 9.130.
+`a_list_of_more_items_than_a_block_draws_what_changed` check the three; the numbers are in section 9.132.
 
 ### 9.130 An item is placed in the clip around it
 

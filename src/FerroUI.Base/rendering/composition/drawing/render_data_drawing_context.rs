@@ -12,6 +12,7 @@ use crate::media::imaging::BitmapBlendingMode;
 use crate::rendering::composition::Compositor;
 use crate::rendering::scene3d::Scene3DSnapshot;
 use crate::rendering::scene_graph::ICustomDrawOperation;
+use crate::utilities::clear_items;
 use crate::{FerroLocator, LocatorExtensions, Matrix, Point, Rect, Ref, RoundedRect};
 use rustc_hash::FxHashSet;
 use std::rc::Rc;
@@ -185,8 +186,8 @@ impl RenderDataDrawingContext {
         };
         self.flush_stack();
 
+        self.forget_resources();
         let resources = std::mem::take(&mut self.resources);
-        self.resources_hash_set.clear();
         let stream = self.stream.take();
         match stream {
             Some(stream) if !resources.is_empty() || stream.opcode_length() > 0 => {
@@ -226,8 +227,8 @@ impl RenderDataDrawingContext {
             let drew = !self.resources.is_empty() || stream.opcode_length() > 0;
             if let (true, false, Some(compositor)) = (drew, previous_is_shared, self.compositor.clone()) {
                 if let Some(stream) = self.stream.take() {
+                    self.forget_resources();
                     let resources = std::mem::take(&mut self.resources);
-                    self.resources_hash_set.clear();
                     let emptied = previous.replace_recording(stream, resources);
                     self.spare_stream.get_or_insert(emptied);
                     compositor.register_for_serialization(previous.clone());
@@ -274,6 +275,7 @@ impl RenderDataDrawingContext {
             stream.recycle();
             self.spare_stream = Some(stream);
         }
+        self.forget_resources();
         if let Some(compositor) = &self.compositor {
             for resource in self.resources.drain(..) {
                 resource.with_resource(|r| r.release_on_compositor(compositor));
@@ -281,7 +283,11 @@ impl RenderDataDrawingContext {
         }
         self.resources.clear();
         self.push_stack.clear();
-        self.resources_hash_set.clear();
+    }
+
+    /// Empties the set of the resources of the recording, which are all in the list still.
+    fn forget_resources(&mut self) {
+        clear_items(&mut self.resources_hash_set, self.resources.iter().map(|resource| resource.identity().1));
     }
 }
 
