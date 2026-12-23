@@ -150,8 +150,11 @@ theorem one_place_for_many (property : Nat) : ∀ places : List (Nat × List Nat
   induction places with
   | nil => rfl
   | cons place rest more =>
-    simp only [told, told_apart] at more
-    simp only [told, told_apart, List.flatMap_cons, List.filter_append, List.map_append, one_place, more]
+    have split : told_apart property (place :: rest) =
+        ((place.2.map fun own => (place.1, own)).filter (fun one => one.2 == property)).map (fun one => one.1) ++ told_apart property rest := by
+      simp only [told_apart, List.flatMap_cons, List.filter_append, List.map_append]
+    rw [split, ← more, ← one_place]
+    rfl
 
 /-- Writes down who is told. -/
 def noted (row : Nat) (s : State (List Nat)) : State (List Nat) := ⟨s.rows, s.world ++ [row]⟩

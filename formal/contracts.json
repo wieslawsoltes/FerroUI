@@ -64663,6 +64663,24 @@
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "law": "FerroLean.Src.FerroUIBase.InheritedRecord.asked_is_a_walk",
       "pattern": "for _ in 0\\.\\.NEAR_HOLDERS \\{[\\s\\S]*?store\\.get_or_promote_effective_value\\(&holder, property\\)\\.or_else\\(\\|\\| store\\.inherited_by_holder\\(&holder, property\\)\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.backspace_flag_goes_as_one",
+      "file": "src/FerroUI.Base/media/text_formatting/unicode/text_segmentation.rs",
+      "law": "FerroLean.Src.FerroUIBase.BackspaceStart.a_flag_goes_as_one",
+      "pattern": "is_regional_indicator\\(deleted\\) && regional_indicators_before\\(start, text\\) % 2 == 1 \\{[\\s\\S]{0,60}?\\(start, first\\) = previous_codepoint\\(start, text\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.own_layout_of_the_nearest_root",
+      "file": "src/FerroUI.Base/layout/own_layout.rs",
+      "law": "FerroLean.Src.FerroUIBase.OwnLayout.below_the_root_it_hears",
+      "pattern": "let source = manager\\.map_or_else\\(\\|\\| window\\.clone\\(\\), \\|manager\\| source_within\\(root, &window, manager\\)\\);\\s*root\\.change_source\\(&before, &source\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.observed_mask_is_the_mask",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/opacity_mask.rs",
+      "law": "FerroLean.Src.FerroUIBase.ObservedMask.it_observes_its_mask",
+      "pattern": "if observe \\{\\s*resource\\.add_observer\\(&observer\\);\\s*\\} else \\{\\s*resource\\.remove_observer\\(&observer\\);"
     }
   ]
 }

@@ -20,23 +20,23 @@ structure Surface where
   failures : Nat := 0
 
 /-- A job that takes a picture of an image and has a surface show it (`unless_refused!`). -/
-def update (s : Surface) (given : Given) : Surface :=
-  if given.refused then { s with failures := s.failures + 1 } else { s with shown := some given.object }
+def update (s : Surface) (got : Given) : Surface :=
+  if got.refused then { s with failures := s.failures + 1 } else { s with shown := some got.object }
 
 theorem a_refused_picture_changes_nothing (s : Surface) (object : Nat) : (update s ⟨object, true⟩).shown = s.shown := rfl
 
 /-- What a surface shows after any jobs was given by one that was not refused, or was there before. -/
 theorem only_what_was_given_is_shown (jobs : List Given) : ∀ s : Surface,
-    (jobs.foldl update s).shown = s.shown ∨ ∃ given ∈ jobs, given.refused = false ∧ (jobs.foldl update s).shown = some given.object := by
+    (jobs.foldl update s).shown = s.shown ∨ ∃ got ∈ jobs, got.refused = false ∧ (jobs.foldl update s).shown = some got.object := by
   induction jobs with
   | nil => intro s; exact Or.inl rfl
   | cons job rest ih =>
     intro s
-    rcases ih (update s job) with same | ⟨given, there, fine, shown⟩
+    rcases ih (update s job) with same | ⟨got, there, fine, shown⟩
     · cases is : job.refused with
       | true => exact Or.inl (by simpa [update, is] using same)
       | false => exact Or.inr ⟨job, List.mem_cons_self, is, by simpa [update, is] using same⟩
-    · exact Or.inr ⟨given, List.mem_cons_of_mem _ there, fine, shown⟩
+    · exact Or.inr ⟨got, List.mem_cons_of_mem _ there, fine, shown⟩
 
 /-- Each refusal is heard, once. -/
 theorem each_refusal_is_heard (jobs : List Given) : ∀ s : Surface,

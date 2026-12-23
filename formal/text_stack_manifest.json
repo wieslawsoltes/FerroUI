@@ -37,7 +37,7 @@
     {
       "path": "src/FerroUI.Base/media/text_formatting/unicode",
       "implementation": "coreFormatting",
-      "fileCount": 53,
+      "fileCount": 54,
       "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.bidi_x9_removes_boundary_neutral"
     },
     {

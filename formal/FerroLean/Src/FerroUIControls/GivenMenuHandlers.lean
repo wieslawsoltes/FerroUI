@@ -53,7 +53,7 @@ theorem detached_from_the_one_it_was_attached_to (m : Menu) (one : Nat) (is : m.
   rw [same, stays]
   show ((m.given.getD m.own) :: m.attached).erase one = m.attached
   rw [is]
-  exact List.erase_cons_head
+  exact List.erase_cons_head one m.attached
 
 /-- Counterexample: a menu that gets one while it is in a tree is detached from that, and the first stays attached. -/
 theorem given_in_a_tree_it_is_too_late : (step (step (step ⟨1, none, []⟩ .attach) (.give 2)) .detach).attached = [1] := by decide
