@@ -65,7 +65,9 @@ none for the element. What such a list changes later is forgotten for the lists 
 (`forget_last_of`), and a host that is in no tree tells nobody when it gets styles: nothing below it
 has kept who its hosts are (`StyledElement::style_scope`). Above an element is its styling parent, from which
 it inherits values: for the content of a control that is the presenter in the template and not the control,
-its logical parent (`StyledElement::scope_above`).
+its logical parent (`StyledElement::scope_above`). When an element in a tree gets another styling parent, its
+scope is asked for anew, and only if it is another one is what those below it keep forgotten
+(`StyledElement::styling_parent_changed`).
 
 **Elements without a rule.** Most elements of a large subtree have none. While a subtree is attached, the
 walk (`AttachStylingContext`) has what is above the element whose children are attached: the scope of its

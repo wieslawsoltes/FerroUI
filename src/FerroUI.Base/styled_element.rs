@@ -1102,7 +1102,25 @@ impl StyledElement {
         #[cfg(not(feature = "language-binding"))]
         if self.logical_root.is_some() {
             engine::moved();
+            // Most often the new parent has the same scope, as the presenter of a control has that of the control: nobody below is asked then.
+            let known = self.style_scope.replace(0);
+            if engine::is_scope(known) && self.style_scope() != Some(known) {
+                self.forget_scopes_below();
+            }
         }
+    }
+
+    /// The styles above the element are others: no scope that is kept below it holds. One that keeps a scope has a styling parent that keeps
+    /// one, but for what is below the root of another tree, which keeps none itself ([`style_scope`](Self::style_scope)).
+    #[cfg(not(feature = "language-binding"))]
+    fn forget_scopes_below(&self) {
+        self.for_each_inheritance_child(|child| {
+            if let Some(child) = child.downcast_ref::<StyledElement>() {
+                if child.style_scope.replace(0) != 0 || child.is_logical_root() {
+                    child.forget_scopes_below();
+                }
+            }
+        });
     }
 
     /// The number of the record of what is above the element ([`surroundings`]).

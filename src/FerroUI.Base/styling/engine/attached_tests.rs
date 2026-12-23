@@ -426,6 +426,33 @@ fn an_element_whose_styling_parent_alone_changes_has_what_comes_below_it_at_the_
     assert_eq!(seen, [0.0, 0.0, 5.0, 5.0, 0.0, 0.0, 5.0, 5.0]);
 }
 
+/// The styling parent of an element in a tree changes, and its logical parent stays: all that is below it has the rules of the new place the next time it
+/// is styled, in both directions, also right after an element of its kind that has none.
+#[test]
+fn what_is_below_an_element_with_a_new_styling_parent_is_styled_there_the_next_time() {
+    let seen = at_both(|| {
+        let (root, outer, presenter, (parent, beside)) = (root(), TestPanel::new(), TestPanel::new(), panel(1));
+        presenter.styles().add(width(of(), 5.0));
+        set_child(&outer, &presenter);
+        let (content, below) = panel(1);
+        let (inner, deep) = panel(1);
+        join(&content, &inner);
+        join(&parent, &content);
+        set_child(&outer, &parent);
+        set_child(&root, &outer);
+        let items = [beside[0].clone(), below[0].clone(), deep[0].clone()];
+        let mut seen = Vec::new();
+        for place in [&presenter, &parent, &presenter] {
+            content.set_inheritance_parent(place.clone().upcast::<FerroObject>());
+            // Every element is styled again, the one beside it first.
+            add_rules_for_others(&root);
+            seen.extend_from_slice(&widths(&items)[items.len()..]);
+        }
+        seen
+    });
+    assert_eq!(seen, [0.0, 5.0, 5.0, 0.0, 0.0, 0.0, 0.0, 5.0, 5.0]);
+}
+
 /// A handler takes the element above out of the tree in the middle: the elements the walk comes to later have nothing of the place they left.
 #[test]
 fn a_subtree_that_is_detached_while_it_is_attached_has_no_rules_of_the_place_it_left() {
