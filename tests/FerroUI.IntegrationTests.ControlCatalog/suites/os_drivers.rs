@@ -314,7 +314,7 @@ pub fn run_with_backend(
         let slider = c.session.find(by::id("CustomTickedSlider")).resolve()?;
         let (from_local, to_local) = if let Some(thumb) = c
             .session
-            .find(by::id("CustomTickedSlider").descendant(by::type_name("Thumb")))
+            .find(by::type_name("Thumb").within(by::id("CustomTickedSlider")))
             .try_first()?
         {
             let tc = thumb.bounds.center();

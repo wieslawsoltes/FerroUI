@@ -578,17 +578,18 @@ fn run_android(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
         .unwrap_or_else(|_| "adb".to_owned());
 
     let android_os = ferroui_automation::os::android::AndroidAdbBackend::new(&adb_bin, &serial);
-    let addr = format!("127.0.0.1:{}", args.port);
     let token = args.token.clone();
-    let mut session = Session::connect_android(
+    let android_drv = AndroidAdbDriver::connect(
         adb_bin,
         serial,
         args.port,
         args.token.clone(),
         Duration::from_secs(60),
-    )?
-    .with_timeout(Duration::from_secs(12))
-    .with_poll_interval(Duration::from_millis(50));
+    )?;
+    let addr = android_drv.local_addr();
+    let mut session = Session::new(android_drv)
+        .with_timeout(Duration::from_secs(12))
+        .with_poll_interval(Duration::from_millis(50));
 
     let run_appium = args.appium_checks;
     let run_golden = args.golden_checks;

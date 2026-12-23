@@ -13,6 +13,7 @@ use std::time::Instant;
 #[derive(Clone, Debug)]
 pub struct IosSimctlBackend {
     udid: String,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     device_name: Option<String>,
 }
 

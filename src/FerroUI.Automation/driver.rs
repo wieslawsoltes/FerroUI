@@ -949,6 +949,11 @@ impl AndroidAdbDriver {
         })
     }
 
+    /// Returns the forwarded loopback host address (`127.0.0.1:<local_port>`) wired by `adb forward`.
+    pub fn local_addr(&self) -> String {
+        format!("127.0.0.1:{}", self.local_port)
+    }
+
     /// Sends an OS-level Android tap via `adb shell input tap`.
     pub fn os_tap(&self, x: i32, y: i32) -> Result<()> {
         self.adb_shell(&["input", "tap", &x.to_string(), &y.to_string()])
