@@ -347,7 +347,7 @@ namespace Avalonia.Controls.Primitives
 
         private object? FindItemWithValue(object? value)
         {
-            if (ItemCount == 0 || value is null)
+            if (ItemsView.Count == 0 || value is null)
             {
                 return AvaloniaProperty.UnsetValue;
             }

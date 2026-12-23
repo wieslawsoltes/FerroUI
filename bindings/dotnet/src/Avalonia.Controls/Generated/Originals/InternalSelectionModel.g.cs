@@ -74,7 +74,7 @@ namespace Avalonia.Controls.Selection
                 _skipSyncFromSelectedItems = false;
             }
 
-            if (previousWritableSelectedItems != _writableSelectedItems)
+            if (selectedItems.HasValue && previousWritableSelectedItems != _writableSelectedItems)
             {
                 base.OnSourceCollectionChangeFinished();
                 SyncFromSelectedItems();
