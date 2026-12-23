@@ -13,7 +13,7 @@ use crate::context_canvas::text_pixels;
 use crate::drawing_context_impl::{set_coverage_clips_on_raster, CanvasSource, CreateInfo, RecordedLeases};
 use crate::held_clips::DeviceTransform;
 use super::held_scenes::{draw_scene, runs, Numbers};
-use crate::{DrawingContextImpl, GlyphRunImpl};
+use crate::{DrawingContextImpl, GlyphRunImpl, PictureRenderTarget};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::media::{BaselinePixelAlignment, BoxShadows, Color, TextHintingMode, TextOptions, TextRenderingMode};
@@ -255,6 +255,33 @@ fn a_page_of_tiles_that_clip_is_a_matrix_and_a_rectangle_for_each_and_one_text()
     let [held, at_once] = operations;
     assert!(held <= 2 * TILES + 8, "{held} operations for {TILES} tiles");
     assert!(held * 2 < at_once, "{operations:?} operations held and at once");
+}
+
+/// A recording for an export may begin anywhere: a shape that is drawn over texts covers them there, too.
+#[test]
+fn a_shape_covers_the_texts_under_it_in_an_export_that_does_not_begin_at_zero() {
+    let runs = runs();
+    let ink = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_10_10_10));
+    let cover = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_ff_ff_ff));
+    for begin in [0.0, 300.0, -300.0] {
+        let target = PictureRenderTarget::new(None, None, Vector::new(96.0, 96.0));
+        let bounds = Rect::new(begin, begin, f64::from(WIDTH), f64::from(HEIGHT));
+        let mut context = target.create_export_drawing_context_with_bounds(bounds, false);
+        for (index, run) in runs.iter().enumerate() {
+            context.set_transform(Matrix::create_translation(begin + 10.0, begin + 10.0 + 14.0 * index as f64));
+            context.draw_glyph_run(Some(&ink), run);
+        }
+        context.set_transform(Matrix::IDENTITY);
+        context.draw_rectangle(Some(&cover), None, RoundedRect::from_rect(bounds), &BoxShadows::default());
+        context.dispose();
+
+        let mut surface = surface();
+        surface.canvas().clear(sk::Color::WHITE);
+        surface.canvas().translate((-begin as f32, -begin as f32));
+        surface.canvas().draw_picture(&target.get_picture(), None, None);
+        let shown = pixels(&mut surface).chunks_exact(4).filter(|pixel| *pixel != [255; 4]).count();
+        assert_eq!(shown, 0, "pixels of the texts over the shape in a recording that begins at {begin}");
+    }
 }
 
 /// The pixels a run may touch hold every pixel its masks do.
