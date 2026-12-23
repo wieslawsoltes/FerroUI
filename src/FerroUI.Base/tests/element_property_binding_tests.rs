@@ -81,6 +81,9 @@ fn binding(path: CompiledBindingPath, priority: BindingPriority, is_light: bool)
     binding
 }
 
+/// A debug build with hot reload has the general expression for every binding: that one can be paused and resumed.
+const HAS_LIGHT: bool = !cfg!(all(debug_assertions, feature = "hot-reload"));
+
 fn is_light(expression: &Rc<dyn BindingExpressionBase>) -> bool {
     let any: &dyn std::any::Any = &**expression;
     any.is::<ElementPropertyBindingExpression>()
@@ -158,7 +161,7 @@ impl Case {
                 let number = binding(path(&self.scope, Named::number_property().as_property()), self.priority, self.is_light);
                 let made = target.bind_binding(Bound::size_property().as_property(), &*number);
                 assert!(!is_light(&made) || self.is_light);
-                assert!(is_light(&made) || !self.is_light || self.source.is_none());
+                assert!(is_light(&made) || !(HAS_LIGHT && self.is_light) || self.source.is_none());
                 self.size = Some(made);
             }
             12 => {
@@ -170,7 +173,7 @@ impl Case {
             16 => {
                 let limit = binding(path(&self.scope, Named::number_property().as_property()), self.priority, self.is_light);
                 let made = target.bind_binding(Bound::limit_property().as_property(), &*limit);
-                assert!(is_light(&made) || !self.is_light || self.source.is_none());
+                assert!(is_light(&made) || !(HAS_LIGHT && self.is_light) || self.source.is_none());
                 self.limit = Some(made);
             }
             17 if value < 4 => self.limit.take().into_iter().for_each(|limit| limit.dispose()),
@@ -227,8 +230,8 @@ fn bindings_that_ask_for_more_have_the_general_expression() {
     // The name is not there yet.
     assert!(!bind(size, &|_| {}));
     scope.register("part", source.clone().upcast());
-    assert!(bind(size, &|_| {}));
-    assert!(bind(Bound::limit_property().as_property(), &|_| {}));
+    assert_eq!(HAS_LIGHT, bind(size, &|_| {}));
+    assert_eq!(HAS_LIGHT, bind(Bound::limit_property().as_property(), &|_| {}));
     // Another type, another mode, a format, a value for when there is none, a source.
     assert!(!bind(Bound::count_property().as_property(), &|_| {}));
     assert!(!bind(size, &|binding| binding.set_mode(BindingMode::TwoWay)));
@@ -244,7 +247,7 @@ fn a_binding_to_a_named_element_holds_neither_of_the_two() {
     scope.register("part", source.clone().upcast());
     let number = CompiledBinding::new(path(&scope, Named::number_property().as_property()));
     let made = target.bind_binding(Bound::size_property().as_property(), &*number);
-    assert!(is_light(&made));
+    assert_eq!(HAS_LIGHT, is_light(&made));
     source.set_value(Named::number_property(), 4.0);
     assert_eq!(4.0, target.get_value(Bound::size_property()));
 
@@ -254,6 +257,8 @@ fn a_binding_to_a_named_element_holds_neither_of_the_two() {
     source.set_value(Named::number_property(), 5.0);
 }
 
+// What is counted is the light expression.
+#[cfg(not(all(debug_assertions, feature = "hot-reload")))]
 #[test]
 fn an_expression_that_has_ended_has_no_handler_at_the_source() {
     let (scope, source, target) = (Rc::new(NameScope::new()), Named::new(), Bound::new());

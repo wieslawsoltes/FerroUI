@@ -20613,6 +20613,24 @@ pub unsafe extern "C" fn ferro_i_drawing_context_impl_create_temporary_layer(thi
     })
 }
 
+/// Calls `ferroui_base::platform::IDrawingContextImpl::try_blit_layer` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_drawing_context_impl_try_blit_layer(this: FerroHandle, layer: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_mut_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl, _>(this, |receiver| {
+            crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IDrawingContextLayerImpl, _>(layer, |layer| {
+                let result = ::ferroui_base::platform::IDrawingContextImpl::try_blit_layer(receiver, layer);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IDrawingContextImpl::prefers_bounded_effect_targets` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_drawing_context_impl_prefers_bounded_effect_targets(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -22301,6 +22319,21 @@ pub unsafe extern "C" fn ferro_i_render_target_properties(this: FerroHandle, out
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IRenderTarget, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IRenderTarget::properties(receiver);
             out.set(crate::FerroBaseRenderTargetProperties::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IRenderTarget::prefers_full_frame_rendering` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_render_target_prefers_full_frame_rendering(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IRenderTarget::prefers_full_frame_rendering(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

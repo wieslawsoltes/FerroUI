@@ -28,6 +28,8 @@ use std::sync::Arc;
 
 mod clip_shapes;
 mod left_out;
+#[path = "full_frame_render_tests.rs"]
+mod full_frame_render_tests;
 
 /// A visual that fills its bounds with its background, like a border.
 #[repr(C)]
