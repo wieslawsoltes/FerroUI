@@ -283,7 +283,7 @@ class CountTests(unittest.TestCase):
     @staticmethod
     def operation(name: str, size: int, follows: str, ui: int, **fields: object) -> dict[str, object]:
         bench = f"operations/{name}[{size}]"
-        return {"bench": bench, "operation": name, "size": size, "follows": follows, "ui_instructions_per_frame": ui, **fields}
+        return {"bench": bench, "operation": name, "size": size, "follows": follows, "ui_instructions": ui, **fields}
 
     def test_a_change_costs_the_same_in_every_size(self) -> None:
         def side(name: str, large: int) -> gate.Side:
@@ -307,10 +307,10 @@ class CountTests(unittest.TestCase):
 
     def test_memory_that_grows_and_memory_that_is_left(self) -> None:
         def side(name: str, growth: int, left: int) -> gate.Side:
-            return self.side(name, self.operation("a content", 1_000, "size", 1_000_000, growth_bytes_per_frame=growth, left_bytes=left))
+            return self.side(name, self.operation("a content", 1_000, "size", 1_000_000, growth_bytes=growth, left_bytes=left))
 
         rows = self.rows(side("base", -200, 10_000), side("candidate", 5_000, 2_000_000))
-        self.assertEqual("REGRESSED (memory)", rows["operations/a content[1000] growth_bytes_per_frame"].verdict)
+        self.assertEqual("REGRESSED (memory)", rows["operations/a content[1000] growth_bytes"].verdict)
         self.assertEqual("REGRESSED (memory)", rows["operations/a content[1000] left_bytes"].verdict)
         rows = self.rows(side("base", -200, 10_000), side("candidate", 300, 60_000))
         self.assertFalse(any(row.regressed for row in rows.values()))

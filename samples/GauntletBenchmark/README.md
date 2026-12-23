@@ -142,8 +142,11 @@ hold the method and the measured results.
 
 `tests/frame_gate.rs` runs **Gauntlet tier 16**, **Still wall tier 20**, and **Patchwork tier 17**
 in a headless window (1280 x 820 points at a scaling of 2, no pointer device) and renders them
-through the compositor into a raster framebuffer or an offscreen Metal texture
-(`GATE_SURFACE=metal`), in the render-thread mode of the desktop. The screens drive their frames
+through the compositor into the surface that `GATE_SURFACE` names (`raster`, a framebuffer, by
+default; `metal`, a texture that is not on screen; `none`, which draws nothing), in the
+render-thread mode of the desktop. On a GPU every frame is drawn on the render thread, or with
+`PERF_PIPELINING=on` in `PERF_BANDS` bands (3), whatever a frame takes; `GATE_PACED=1` ticks at
+the pace of a display of 60 Hz and reports the frames that came late. The screens drive their frames
 as in the program; after `GATE_WARMUP` frames (60) it measures `GATE_FRAMES` frames (240) and
 prints, per scenario, a `GATE {...}` JSON line (including over-time distribution metrics and a
 24-bucket sequential `timeline_ms`), a terminal over-time sparkline, and a summary:
