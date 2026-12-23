@@ -301,8 +301,6 @@ namespace Avalonia
         internal virtual bool IsOfTemplate => _isOfFerro || TemplatedParent != null;
         bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
 
-        ILogical? ILogical.LogicalParent => Parent;
-
         /// <summary>Gives the element a logical parent, or none.</summary>
         internal void SetLogicalParent(StyledElement? parent)
         {
@@ -359,7 +357,6 @@ namespace Avalonia
             if (before != null) FerroElements.Weigh();
         }
 
-        IAvaloniaReadOnlyList<ILogical> ILogical.LogicalChildren => LogicalChildren;
         protected internal IAvaloniaList<ILogical> LogicalChildren
             => _extra?.LogicalLink?.List ?? ChildrenLink<ILogical>.OfAll(out Extra.LogicalLink, this, FerroBelow.Logical, LogicalChildrenCollectionChanged);
 
