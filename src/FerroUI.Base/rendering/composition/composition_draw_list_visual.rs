@@ -325,6 +325,16 @@ impl CompositionDrawListVisual {
         }
     }
 
+    /// Has the drawings the visual shows for some neighbours of the visual tree in the order of `items`, which are all of theirs. `false` where
+    /// they are not together in the list, or are shown with child visuals between them: it is made anew then.
+    pub(crate) fn reorder_draw_items(&self, items: &[Rc<CompositionDrawItem>]) -> bool {
+        let is_done = items.is_empty() || self.draw_items().is_some_and(|list| list.reorder(&self.0, items));
+        if is_done && !items.is_empty() {
+            self.0.register_for_serialization();
+        }
+        is_done
+    }
+
     /// The visual shows no drawing but its own.
     pub(crate) fn clear_draw_items(&self) {
         self.set_draw_items(Vec::new(), Vec::new());

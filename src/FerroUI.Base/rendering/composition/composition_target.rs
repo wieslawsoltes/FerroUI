@@ -364,7 +364,7 @@ impl CompositionTarget {
 
     /// Whether `input` meets the clips of the items around `item`, from the one at `first` on:
     /// those of the visuals above its own that clip to their bounds and have no composition
-    /// visual (section 9.114).
+    /// visual (section 9.115).
     fn is_in_clips_around<H: ICompositionHitTester>(item: &CompositionDrawItem, first: u32, input: &H::Input) -> bool {
         let mut scope = item.scope();
         if scope == NO_SCOPE {

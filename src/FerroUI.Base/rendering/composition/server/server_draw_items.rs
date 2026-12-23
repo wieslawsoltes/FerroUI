@@ -7,7 +7,7 @@
 //! in one order: `child_positions` says how many items come before each child.
 //!
 //! The clip of an item cuts the items of the visuals under its own as well, which follow it
-//! (section 9.114). An item keeps the nearest one whose clip cuts it, its scope, and a clip what
+//! (section 9.115). An item keeps the nearest one whose clip cuts it, its scope, and a clip what
 //! the clips around it leave of it: the bounds of an item are asked without a walk.
 
 use super::{IDirtyRectTracker, IServerRenderResource, IServerRenderResourceObserver, ServerCompositionVisual, ServerCompositor};
@@ -44,7 +44,11 @@ const REMOVED_RECTS: usize = 16;
 /// the items of a range lie close together and their bounds are small.
 const RANGE: usize = 64;
 
-/// What is kept of a range of [`RANGE`] items.
+/// The ranges that follow each other whose bounds are kept as one as well (section 9.129): a frame asks these first, so a list of
+/// 60,000 items is 15 questions where nothing changed and nothing is drawn, not 900.
+const BLOCK: usize = 64;
+
+/// What is kept of a range of [`RANGE`] items, and of a block of [`BLOCK`] ranges.
 #[derive(Clone, Copy)]
 struct ItemRange {
     /// The bounds of the items of the range, in the holder, when `known`.
@@ -345,6 +349,8 @@ pub struct ServerDrawItems {
     /// and looks only at the items of those that changed or that it draws, where it looked at
     /// every item three times (their bounds, their changes, what of them meets the dirty area).
     ranges: RefCell<Vec<ItemRange>>,
+    /// The same of each block of [`BLOCK`] ranges. What is known of a block is known of its ranges.
+    blocks: RefCell<Vec<ItemRange>>,
     /// The last stamp a clip was given ([`ServerItemClip::stamp`]).
     stamps: Cell<u32>,
 }
@@ -371,9 +377,8 @@ impl ServerDrawItems {
         let start = reader.read::<u32>() as usize;
         let remove = reader.read::<u32>() as usize;
         let count = reader.read::<u32>() as usize;
-        // The first of the items that are to be placed in the clips around them, when the list
-        // is another one.
-        let mut unplaced: Option<usize> = None;
+        // The items that are to be placed in the clips around them, when the list is another one.
+        let mut unplaced: Option<Range<usize>> = None;
         if remove != 0 || count != 0 {
             let mut added = Vec::with_capacity(count);
             for _ in 0..count {
@@ -383,6 +388,13 @@ impl ServerDrawItems {
             let start = start.min(items.len());
             let end = (start + remove).min(items.len());
             let mut removed = self.removed.borrow_mut();
+            // As many items as before: those after them stay where they are, and only what a clip among them cuts is placed again.
+            let mut placed_to = if end - start == count { end } else { usize::MAX };
+            if placed_to != usize::MAX {
+                for (index, (old, new)) in (start..).zip(items[start..end].iter().zip(&added)) {
+                    placed_to = placed_to.max(index + 1 + old.below().max(new.below()) as usize);
+                }
+            }
             for item in items.splice(start..end, added) {
                 if let Some(bounds) = item.announced.get() {
                     if removed.len() < REMOVED_RECTS {
@@ -392,15 +404,22 @@ impl ServerDrawItems {
                     }
                 }
             }
-            // The items from the first new one on are somewhere else among the items, and so
-            // in other ranges.
-            for (index, item) in items.iter().enumerate().skip(start) {
+            // The items from the first new one on, up to the last that may be somewhere else among the items, and so in other ranges.
+            for (index, item) in items.iter().enumerate().take(placed_to).skip(start) {
                 item.index.set(index as u32);
             }
-            let mut ranges = self.ranges.borrow_mut();
-            ranges.truncate(start / RANGE);
-            ranges.resize(items.len().div_ceil(RANGE), ItemRange::CHANGED);
-            unplaced = Some(start);
+            let (mut ranges, mut blocks) = (self.ranges.borrow_mut(), self.blocks.borrow_mut());
+            if placed_to == usize::MAX {
+                ranges.truncate(start / RANGE);
+                blocks.truncate(start / (RANGE * BLOCK));
+                ranges.resize(items.len().div_ceil(RANGE), ItemRange::CHANGED);
+                blocks.resize(items.len().div_ceil(RANGE * BLOCK), ItemRange::CHANGED);
+            } else {
+                let changed = start / RANGE..placed_to.div_ceil(RANGE).min(ranges.len());
+                blocks[changed.start / BLOCK..changed.end.div_ceil(BLOCK)].fill(ItemRange::CHANGED);
+                ranges[changed].fill(ItemRange::CHANGED);
+            }
+            unplaced = Some(start..placed_to);
         }
 
         if reader.read::<u8>() != 0 {
@@ -454,12 +473,16 @@ impl ServerDrawItems {
                 self.item_changed(index);
             }
         }
-        let from = unplaced.unwrap_or(usize::MAX);
-        for cut in clips.into_iter().filter(|cut| cut.start < from) {
-            self.place(cut);
+        // In the order of the list: an item is placed after the ones around it.
+        let unplaced = unplaced.unwrap_or(usize::MAX..usize::MAX);
+        for cut in clips.iter().filter(|cut| cut.start < unplaced.start) {
+            self.place(cut.clone());
         }
-        if from != usize::MAX {
-            self.place(from..usize::MAX);
+        if unplaced.start != usize::MAX {
+            self.place(unplaced.clone());
+        }
+        for cut in clips.into_iter().filter(|cut| cut.start >= unplaced.start && cut.end > unplaced.end) {
+            self.place(cut);
         }
 
         visual.set_has_draw_items(!self.items.borrow().is_empty());
@@ -482,10 +505,34 @@ impl ServerDrawItems {
 
     /// The item `index` changed: what is kept of its range is not what the items have.
     fn item_changed(&self, index: usize) {
-        if let Some(range) = self.ranges.borrow_mut().get_mut(index / RANGE) {
-            range.known = false;
-            range.changed = true;
+        for (kept, at) in [(&self.ranges, index / RANGE), (&self.blocks, index / (RANGE * BLOCK))] {
+            if let Some(kept) = kept.borrow_mut().get_mut(at) {
+                kept.known = false;
+                kept.changed = true;
+            }
         }
+    }
+
+    /// The bounds of the items of the block `block`, in the holder: the kept ones, or those of its ranges now, kept.
+    fn block_bounds(&self, items: &[Rc<ServerDrawItem>], block: usize) -> Option<LtrbRect> {
+        if let Some(kept) = self.blocks.borrow().get(block).filter(|kept| kept.known) {
+            return kept.bounds;
+        }
+        let ranges = items.len().div_ceil(RANGE);
+        let mut bounds = None;
+        for range in (block * BLOCK).min(ranges)..((block + 1) * BLOCK).min(ranges) {
+            bounds = LtrbRect::full_union(bounds, self.range_bounds(items, range));
+        }
+        if let Some(kept) = self.blocks.borrow_mut().get_mut(block) {
+            kept.bounds = bounds;
+            kept.known = true;
+        }
+        bounds
+    }
+
+    /// Whether something of the range or block `at` changed since this was last asked.
+    fn take_changed(kept: &RefCell<Vec<ItemRange>>, at: usize) -> bool {
+        kept.borrow_mut().get_mut(at).is_none_or(|kept| std::mem::replace(&mut kept.changed, false))
     }
 
     /// The bounds of the items of the range `range`, in the holder: the kept ones, or those of
@@ -511,8 +558,8 @@ impl ServerDrawItems {
     pub(super) fn bounds(&self) -> Option<LtrbRect> {
         let items = self.items.borrow();
         let mut bounds = None;
-        for range in 0..items.len().div_ceil(RANGE) {
-            bounds = LtrbRect::full_union(bounds, self.range_bounds(&items, range));
+        for block in 0..items.len().div_ceil(RANGE * BLOCK) {
+            bounds = LtrbRect::full_union(bounds, self.block_bounds(&items, block));
         }
         bounds
     }
@@ -524,15 +571,13 @@ impl ServerDrawItems {
             add(rect);
         }
         let items = self.items.borrow();
-        for range in 0..items.len().div_ceil(RANGE) {
-            // Only a range that was told of a change has an item that changed.
-            let changed = match self.ranges.borrow_mut().get_mut(range) {
-                Some(kept) => std::mem::replace(&mut kept.changed, false),
-                None => true,
-            };
-            if !changed {
-                continue;
-            }
+        // Only a range that was told of a change has an item that changed, and only a block with such a range was told.
+        let ranges = items.len().div_ceil(RANGE);
+        let changed = (0..ranges.div_ceil(BLOCK))
+            .filter(|&block| Self::take_changed(&self.blocks, block))
+            .flat_map(|block| block * BLOCK..((block + 1) * BLOCK).min(ranges))
+            .filter(|&range| Self::take_changed(&self.ranges, range));
+        for range in changed {
             let start = range * RANGE;
             for item in &items[start..(start + RANGE).min(items.len())] {
                 if !item.dirty.get() {
@@ -594,7 +639,17 @@ impl ServerDrawItems {
         let mut open: SmallVec<[u32; 8]> = SmallVec::new();
         let mut drawn = 0u32;
         let mut next = range.start.min(range.end);
+        // The items before this one are of a block that meets both.
+        let mut met = next;
         while next < range.end {
+            if next >= met {
+                let block = next / (RANGE * BLOCK);
+                met = (block + 1) * RANGE * BLOCK;
+                if !self.block_bounds(&items, block).is_some_and(meets) {
+                    next = met;
+                    continue;
+                }
+            }
             // The items of `range` that are of one range of kept bounds: none of them is drawn
             // when the bounds of the range are outside the clip and the dirty region.
             let kept = next / RANGE;
@@ -708,6 +763,7 @@ impl ServerDrawItems {
         self.child_positions.borrow_mut().clear();
         self.removed.borrow_mut().clear();
         self.ranges.borrow_mut().clear();
+        self.blocks.borrow_mut().clear();
     }
 }
 
