@@ -4,9 +4,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using Avalonia.Controls;
-using Avalonia.LogicalTree;
-using Avalonia.Reactive;
 
 namespace Avalonia.Input.GestureRecognizers
 {

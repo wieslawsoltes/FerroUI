@@ -2,24 +2,12 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
 using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Controls.Embedding;
-using Avalonia.Input;
-using Avalonia.Input.Platform;
 using Avalonia.LinuxFramebuffer;
 using Avalonia.LinuxFramebuffer.Input;
-using Avalonia.LinuxFramebuffer.Input.EvDev;
-using Avalonia.LinuxFramebuffer.Input.LibInput;
 using Avalonia.LinuxFramebuffer.Output;
-using Avalonia.Platform;
-using Avalonia.Rendering;
-using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
 
 namespace Avalonia.LinuxFramebuffer

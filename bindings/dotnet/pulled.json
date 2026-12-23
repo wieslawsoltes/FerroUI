@@ -1,5 +1,5 @@
 {
-  "lines": 21971,
+  "lines": 21453,
   "unexplained": 0,
   "kept": {
     "Avalonia.Controls/taken/FuncDataTemplate": "The two templates an application finds in static fields: functions of .NET that make a text for any object, whose `ToString` says it.",
