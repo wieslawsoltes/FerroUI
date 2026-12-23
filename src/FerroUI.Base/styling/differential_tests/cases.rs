@@ -151,3 +151,28 @@ fn a_resource_that_is_missing_after_the_styles_came_waits_for_the_next_look() {
         of.is(other(), 12, StyleTrigger, &[]);
     });
 }
+
+/// An element loses its last rules, and a handler of the first change writes a value: what is left of the look finds what its template gives.
+#[test]
+fn a_handler_does_not_end_the_values_of_a_template_when_the_last_rules_go() {
+    in_each_engine(|of| {
+        give(&of.part, other(), 30, false);
+        give(&of.part, coerced(), 40, false);
+        of.style(None, &[(coerced(), 13)]);
+        of.style(Some("one"), &[(other(), 10)]);
+        of.part.classes().add("one");
+        of.attach();
+        let told = ["DiffOther 4 to 30 Template", "DiffCoerced 2 to 40 Template", "DiffOther 30 to 10 StyleTrigger"];
+        of.is(coerced(), 40, Template, &told);
+        let part = of.part.to_weak();
+        of.part
+            .property_changed(move |change| {
+                if let Some(part) = part.upgrade().filter(|_| change.property().id() == other().as_property().id()) {
+                    part.set_value(plain(), 80);
+                }
+            })
+            .detach();
+        of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
+        of.is(coerced(), 40, Template, &["DiffOther 10 to 30 Template", "DiffPlain 3 to 80 LocalValue"]);
+    });
+}

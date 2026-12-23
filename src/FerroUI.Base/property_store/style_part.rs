@@ -2251,8 +2251,12 @@ impl ValueStore {
         let generation = self.change_of_frames();
         for (rank, giver) in self.givers(None, true).into_iter().rev() {
             let priority = rank.to_binding_priority();
-            let Some(state) = self.rare.state() else { break };
-            if generation != self.change_of_frames() || !met.is_for(state.set()) {
+            let state = self.rare.state();
+            let is_same = generation == self.change_of_frames();
+            if state.is_none() && !is_same {
+                break;
+            }
+            if !is_same || state.as_ref().is_some_and(|state| !met.is_for(state.set())) {
                 // Frames came or went, and the look at all that this caused is done.
                 return self.reevaluate_all_with_style(owner, changed_value_entry);
             }
@@ -2262,7 +2266,8 @@ impl ValueStore {
                 // as one that code gave at the priority of a style. Values that do not wait keep theirs (`has_higher_priority`).
                 Giver::Frame(frame) => frame.base().entry_count(),
                 Giver::Rule(rule, _) => {
-                    if after.is_some_and(|after| Place::of(&state, *rule, u32::MAX) < after) {
+                    let Some(state) = &state else { break };
+                    if after.is_some_and(|after| Place::of(state, *rule, u32::MAX) < after) {
                         continue;
                     }
                     let is_now = is_on(&state.on, *rule as usize);
@@ -2274,11 +2279,12 @@ impl ValueStore {
                 }
             };
             for place in 0..count {
-                let property = match &giver {
-                    Giver::Frame(frame) if place >= frame.base().entry_count() => break,
-                    Giver::Frame(frame) => frame.base().get_entry(place).property(),
-                    Giver::Rule(rule, _) if after.is_some_and(|after| Place::of(&state, *rule, place as u32) <= after) => continue,
-                    Giver::Rule(rule, _) => state.set().rules[*rule as usize].entries[place].property,
+                let property = match (&giver, &state) {
+                    (Giver::Frame(frame), _) if place >= frame.base().entry_count() => break,
+                    (Giver::Frame(frame), _) => frame.base().get_entry(place).property(),
+                    (Giver::Rule(rule, _), Some(state)) if after.is_some_and(|after| Place::of(state, *rule, place as u32) <= after) => continue,
+                    (Giver::Rule(rule, _), Some(state)) => state.set().rules[*rule as usize].entries[place].property,
+                    (Giver::Rule(..), None) => break,
                 };
                 let effective = if self.inline_len() > 0 && self.find_inline_index(property.id()).is_some() {
                     if priority > BindingPriority::LocalValue {
@@ -2291,7 +2297,7 @@ impl ValueStore {
                 let entry = match &giver {
                     Giver::Frame(frame) => Some(frame.base().get_entry(place)),
                     Giver::Rule(..) if !Self::may_give(priority, effective.as_deref()) => None,
-                    Giver::Rule(rule, _) => self.rule_entry(owner, &state, *rule, place as u32),
+                    Giver::Rule(rule, _) => state.as_ref().and_then(|state| self.rule_entry(owner, state, *rule, place as u32)),
                 };
                 let Some(entry) = entry else { continue };
                 if !Self::has_higher_priority(&entry, priority, effective.as_deref(), changed_value_entry) || !entry.has_value() {
