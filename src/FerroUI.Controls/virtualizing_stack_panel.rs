@@ -152,6 +152,7 @@ impl InputElementImpl for VirtualizingStackPanel {
     /// the element beside it is not realized: the focus trail of `realize_elements` realizes it.
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
+        this.maybe_recycle_unfocused_element();
 
         if this.focus_trail_is_short(e) {
             this.invalidate_measure();
@@ -268,6 +269,10 @@ impl LayoutableImpl for VirtualizingStackPanel {
         *this.measure_elements.borrow_mut() = Some(realized_elements.clone());
         *this.realized_elements.borrow_mut() = Some(measure_elements);
         realized_elements.reset_for_reuse();
+
+        // If a previously focused off-viewport container has lost focus and is no longer the
+        // tab-once active element, recycle it before measuring.
+        this.maybe_recycle_unfocused_element();
 
         // If there is a focused element is outside the visible viewport (i.e.
         // the focused element is non-null), ensure it's measured.
@@ -1709,7 +1714,9 @@ impl VirtualizingStackPanel {
                 let tab_once_active_element =
                     self.items_control().and_then(|items_control| KeyboardNavigation::get_tab_once_active_element(&items_control));
 
-                if tab_once_active_element.is_some_and(|active| active == *element) {
+                if tab_once_active_element.is_some_and(|active| active == *element)
+                    || element.is_keyboard_focus_within()
+                {
                     *self.state.focused_element.borrow_mut() = Some(element.clone());
                     self.state.focused_index.set(index);
                 } else {
@@ -1756,6 +1763,24 @@ impl VirtualizingStackPanel {
         }
         *self.state.focused_element.borrow_mut() = None;
         self.state.focused_index.set(-1);
+    }
+
+    fn maybe_recycle_unfocused_element(&self) {
+        let Some(focused_element) = self.state.focused_element.borrow().clone() else {
+            return;
+        };
+        let tab_once_active = self
+            .items_control()
+            .and_then(|items_control| KeyboardNavigation::get_tab_once_active_element(&items_control));
+        if focused_element.is_keyboard_focus_within()
+            || tab_once_active.is_some_and(|active| active == focused_element)
+        {
+            return;
+        }
+        let focused_index = self.state.focused_index.get();
+        *self.state.focused_element.borrow_mut() = None;
+        self.state.focused_index.set(-1);
+        self.recycle_element(&focused_element, focused_index);
     }
 
     fn recycle_scroll_to_element(&self) {
