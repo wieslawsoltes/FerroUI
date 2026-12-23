@@ -10031,3 +10031,22 @@ items that leave the rest in order (`find_moved`, which the child visuals of sec
 items by their drawings is gone.
 `the_runs_are_the_list_by_where_its_items_come_from` compares the runs with a list after random changes, and
 `what_is_shown_is_what_is_below_after_commits_that_are_read_together` both threads after commits that were read later, or whose list was gone by then.
+
+### 9.146 What a frame of the window reads, makes and waits for on Graphite
+
+**The rows a frame changes are divided.** The bands of a pipelined layer (section 9.33) meet where the cost of a whole frame is halved. A frame that changes
+only some rows leaves out the bands it does not touch, and what it draws may lie in one band then. In `moves` 4,000 tiles lie in the pixel rows 48 to 248 of
+1,640 and the bands meet at row 820, so one thread drew all of them: it worked 97 % of the time and the render thread waited for it 62 % of the time.
+Frames that leave bands out moved nothing, because a band that was left out is not a cheap band.
+
+The rows such frames change have a balance of their own now (`LayerBands`), by the rules the layer has: it begins with the bands of the layer the rows lie in,
+takes a band more when the slowest has worked for most of the time between two frames for three looks, moves the bands inside the rows, and gives a band
+back that did not help or is no longer needed.
+
+- **Frames that are not late** are played as before, by the same thread. Rows lower than two bands, a caret that blinks, never have a balance.
+- **The bands of whole frames** learn nothing from it: the scroll after an animation in a part of the window begins with the bands that fit a scroll.
+- **Rows that move** from frame to frame keep the number of bands they needed, in equal strips.
+
+This lowers the time of a frame, not its instructions: the shapes across the row where two bands meet are drawn by both, one line of 200 tiles in `moves`.
+`the_rows_a_late_frame_changes_are_drawn_by_more_than_one_band` counts what each band draws: 4,000 tiles in one band before, 2,000 and 2,200 in two after.
+`the_rows_of_late_frames_are_drawn_in_bands_of_their_own_and_show_the_same` compares the bytes on Metal.
