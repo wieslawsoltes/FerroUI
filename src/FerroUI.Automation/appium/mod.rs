@@ -59,7 +59,7 @@ pub enum By {
     AndroidUiAutomator(String),
     /// Appium iOS NSPredicate string (`type == 'XCUIElementTypeButton' AND label CONTAINS '...'`).
     IosPredicateString(String),
-    /// Appium iOS Class Chain (`**/XCUIElementTypeButton[\`label == "..."\`][1]`).
+    /// Appium iOS Class Chain (``**/XCUIElementTypeButton[`label == "..."`][1]``).
     IosClassChain(String),
     /// Native FerroUI selector syntax (`-ferroui selector`).
     FerroUi(String),

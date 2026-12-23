@@ -1110,7 +1110,7 @@ fn bool_or_str_eq(got: &str, want: &str) -> bool {
         )
 }
 
-/// Evaluates an iOS Class Chain expression (e.g. `**/XCUIElementTypeButton[\`label == "Standard button"\`][1]`).
+/// Evaluates an iOS Class Chain expression (e.g. ``**/XCUIElementTypeButton[`label == "Standard button"`][1]``).
 pub fn eval_ios_class_chain(roots: &[TreeNode], chain: &str) -> Result<Vec<ElementInfo>> {
     let flat = FlatTree::from_roots(roots);
     let mut current: Vec<Option<usize>> = vec![None];
