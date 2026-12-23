@@ -2,17 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-using Avalonia.Automation.Peers;
-using Avalonia.Collections;
-using Avalonia.Controls.Primitives;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {

@@ -2,22 +2,8 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Linq;
-using Avalonia.Automation.Peers;
-using Avalonia.Controls.Metadata;
-using Avalonia.Controls.Platform;
-using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Shapes;
 using Avalonia.Controls.Templates;
-using Avalonia.Controls.Utils;
 using Avalonia.Data;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.Media;
-using Avalonia.Metadata;
-using Avalonia.Reactive;
-using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {

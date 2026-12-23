@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System.Collections.Generic;
-using Avalonia.Metadata;
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions;
 public partial class On<TReturn>

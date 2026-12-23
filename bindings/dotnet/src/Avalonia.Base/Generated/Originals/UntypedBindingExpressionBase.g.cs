@@ -7,9 +7,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Logging;
-using Avalonia.Metadata;
-using Avalonia.PropertyStore;
-using Avalonia.Reactive;
 using Avalonia.Threading;
 using Avalonia.Utilities;
 

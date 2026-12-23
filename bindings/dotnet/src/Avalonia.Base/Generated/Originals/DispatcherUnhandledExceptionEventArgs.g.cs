@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using System.Diagnostics;
-using Avalonia.Interactivity;
 
 namespace Avalonia.Threading;
 public sealed partial class DispatcherUnhandledExceptionEventArgs

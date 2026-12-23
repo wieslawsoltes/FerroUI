@@ -33,6 +33,4 @@ public static partial class FerroBackendAppBuilderExtensions
             if (FerroBackendHost.ActiveTheme == FerroThemeKind.None) FerroBackendHost.SetTheme(options.Theme);
         });
     }
-
-    public static FerroCapabilities QueryCapabilities() => FerroBackendHost.Capabilities;
 }

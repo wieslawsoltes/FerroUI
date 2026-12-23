@@ -143,8 +143,16 @@ included (`place_of_frame`), so that what follows a handler goes on from there.
 **A template that names a missing resource.** Its expression has nothing to tell when it begins, and gives
 its property the default value from the next look at every property on: over the value of a style, and over
 an inherited one. The store notes that such an expression came (`note_unasked`, one bit of the element); the
-next step to another state asks for it at its place (`take_unasked`), and the bit is cleared. An element
+next step to another state asks for it at its place (`take_unasked`), and the bit is cleared. Where a rule
+gives the same property a value in that step, both meet at the place of the frame, and the frame is asked
+first (`Before`): the value of the rule is never told. An element
 without one reads that bit where it has a frame of its own, and nothing otherwise.
+
+**An expression that was ended.** Who has the expression of a setter may end it. The property keeps its
+value then and hears nothing more, but a look at every property asks the expression, and finds what it
+would give now. No edge says that, so an element with such an expression goes from state to state by looks
+(`note_ended`, a second bit beside that one); nobody else asks for the bit but an element that has
+effective values of its own.
 
 **What a template gives a part.** Most parts have a few fixed values and a few one-way template bindings
 from their template, all at the priority of a template. They are one list of the part (`TemplatePart`):

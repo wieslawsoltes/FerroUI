@@ -2,9 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using Avalonia.Logging;
-using Avalonia.Media.Fonts;
-using Avalonia.Media.TextFormatting.Unicode;
 
 namespace Avalonia.Media.TextFormatting
 {
