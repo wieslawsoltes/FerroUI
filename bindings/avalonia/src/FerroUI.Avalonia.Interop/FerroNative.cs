@@ -419,7 +419,7 @@ public static unsafe partial class FerroNative
         return 0;
     }
 
-    /// <summary>Returns the canonical portable .NET RID for the current process (e.g. linux-x64, win-arm64, osx-arm64, android-arm64, ios-arm64, iossimulator-arm64, browser-wasm).</summary>
+    /// <summary>Returns the canonical portable .NET RID for the current process (e.g. linux-x64, win-arm64, osx-arm64, android-arm64, android-arm, ios-arm64, iossimulator-arm64, browser-wasm).</summary>
     public static string CurrentPortableRid
     {
         get
@@ -431,6 +431,7 @@ public static unsafe partial class FerroNative
             {
                 Architecture.X64 => "x64",
                 Architecture.Arm64 => "arm64",
+                Architecture.Arm => "arm",
                 Architecture.Wasm => "wasm",
                 _ => "x64",
             };

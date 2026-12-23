@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       platforms:
-        description: Platform set to build ('desktop' = 6 desktop RIDs, 'all' = all 11 RIDs incl. Android, iOS, Browser)
+        description: Platform set to build ('desktop' = 6 desktop RIDs, 'all' = all 12 RIDs incl. Android, iOS, Browser)
         type: choice
         default: desktop
         options:
@@ -205,7 +205,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # 2. Build all 5 mobile & browser native RIDs (Android arm64/x64, iOS device/sim arm64, Browser WASM)
+  # 2. Build all 6 mobile & browser native RIDs (Android arm64/arm/x64, iOS device/sim arm64, Browser WASM)
   native-mobile-browser:
     name: Native Mobile/Browser (${{ matrix.rid }})
     needs: verify
@@ -217,6 +217,7 @@ jobs:
       matrix:
         include:
           - { rid: android-arm64,      target: aarch64-linux-android,     runner: ubuntu-24.04, kind: android, slim_flavors: 'vello' }
+          - { rid: android-arm,        target: armv7-linux-androideabi,   runner: ubuntu-24.04, kind: android, slim_flavors: 'vello' }
           - { rid: android-x64,        target: x86_64-linux-android,      runner: ubuntu-24.04, kind: android, slim_flavors: 'vello' }
           - { rid: ios-arm64,          target: aarch64-apple-ios,         runner: macos-15,     kind: ios,     slim_flavors: 'quartz' }
           - { rid: iossimulator-arm64, target: aarch64-apple-ios-sim,     runner: macos-15,     kind: ios,     slim_flavors: 'quartz' }
@@ -236,6 +237,12 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
             "ndk;28.2.13676358" > /dev/null
+      - name: Skia source-build tools (android-arm)
+        if: matrix.rid == 'android-arm'
+        run: |
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build python3 clang
       - name: Build and stage native binaries (${{ matrix.rid }})
         shell: bash
         env:

@@ -13,7 +13,7 @@
 #   --release           build with the release profile of cargo (default: the dev profile)
 #   --profile NAME      build with the cargo profile NAME (dev, release, dist, ...): dist is the
 #                       shipped build, with the per-package optimisation levels of Cargo.toml
-#   --abi ABI           arm64-v8a (default) or x86_64
+#   --abi ABI           arm64-v8a (default), armeabi-v7a, or x86_64
 #   --out DIR           where the package and the intermediate files go
 #                       (default: $FERROUI_ANDROID_BUILD_DIR, else <cargo target directory>/android)
 #   --no-strip          package the library with its symbol table
@@ -102,8 +102,9 @@ workspace="$(cd "${FERROUI_ANDROID_WORKSPACE:-$repo}" && pwd)"
 
 case "$abi" in
     arm64-v8a) target="aarch64-linux-android"; debugger_arch="aarch64" ;;
+    armeabi-v7a) target="armv7-linux-androideabi"; debugger_arch="arm" ;;
     x86_64) target="x86_64-linux-android"; debugger_arch="x86_64" ;;
-    *) echo "unknown ABI: $abi (arm64-v8a or x86_64)" >&2; exit 2 ;;
+    *) echo "unknown ABI: $abi (arm64-v8a, armeabi-v7a, or x86_64)" >&2; exit 2 ;;
 esac
 
 # What is built and how the package names it.
@@ -221,6 +222,12 @@ if [ "$run_cargo" = 1 ]; then
     if [ "$debugger" = 1 ]; then
         cargo_command=rustc
         linker_args+=(-- -Cdebuginfo=2 -Cstrip=none -Clink-arg=-Wl,--build-id=sha1)
+    fi
+    # rust-skia/skia-binaries does not publish prebuilt archives for armv7-linux-androideabi, so
+    # expose ANDROID_NDK for armeabi-v7a builds when SKIA_BINARIES_URL is unset (zero-Skia builds
+    # do not invoke skia-bindings; arm64-v8a and x86_64 stay strictly prebuilt-only).
+    if [ "$abi" = "armeabi-v7a" ] && [ -z "${ANDROID_NDK:-}" ] && [ -z "${SKIA_BINARIES_URL:-}" ]; then
+        export ANDROID_NDK="$FERROUI_ANDROID_NDK"
     fi
     (cd "$workspace" && "${FERROUI_CARGO:-cargo}" "$cargo_command" "${cargo_args[@]}" --target "$target" \
         ${profile_args[@]+"${profile_args[@]}"} ${linker_args[@]+"${linker_args[@]}"})

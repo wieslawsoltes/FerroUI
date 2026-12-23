@@ -734,6 +734,7 @@ public static unsafe class FerroSkiaNative
             {
                 Architecture.X64 => "x64",
                 Architecture.Arm64 => "arm64",
+                Architecture.Arm => "arm",
                 Architecture.Wasm => "wasm",
                 _ => "x64",
             };
