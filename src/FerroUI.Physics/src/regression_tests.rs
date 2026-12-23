@@ -606,7 +606,8 @@ fn conservative_sweep_handles_short_casts_and_separated_parallel_paths() {
 #[cfg(feature = "gpu")]
 #[test]
 fn gpu_dense_bucket_visits_every_neighbor() {
-    let Some(mut solver) = GpuParticleSolver::try_new(64) else {
+    let _gpu = crate::gpu::test_gpu_lock();
+    let Some(mut solver) = crate::gpu::test_particle_solver(64) else {
         eprintln!("dense-bucket GPU regression skipped: no compatible adapter");
         return;
     };
@@ -641,7 +642,8 @@ fn gpu_dense_bucket_visits_every_neighbor() {
 #[cfg(feature = "gpu")]
 #[test]
 fn gpu_hash_collisions_do_not_double_count_neighbor_cells() {
-    let Some(mut solver) = GpuParticleSolver::try_new(2) else {
+    let _gpu = crate::gpu::test_gpu_lock();
+    let Some(mut solver) = crate::gpu::test_particle_solver(2) else {
         eprintln!("hash-collision GPU regression skipped: no compatible adapter");
         return;
     };

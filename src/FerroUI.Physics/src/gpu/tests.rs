@@ -14,7 +14,8 @@ fn config() -> ParticleConfig {
 
 #[test]
 fn gpu_resident_steps_preserve_ping_pong_state_until_explicit_readback() {
-    let Some(mut solver) = GpuParticleSolver::try_new(1) else {
+    let _gpu = test_gpu_lock();
+    let Some(mut solver) = test_particle_solver(1) else {
         eprintln!("GPU resident-step test skipped: no compatible adapter");
         return;
     };
@@ -85,7 +86,8 @@ fn gpu_resident_steps_preserve_ping_pong_state_until_explicit_readback() {
 
 #[test]
 fn gpu_handles_obstacles_beyond_the_original_fixed_capacity_and_coincident_centers() {
-    let Some(mut solver) = GpuParticleSolver::try_new(1) else {
+    let _gpu = test_gpu_lock();
+    let Some(mut solver) = test_particle_solver(1) else {
         eprintln!("GPU obstacle test skipped: no compatible adapter");
         return;
     };
@@ -108,7 +110,8 @@ fn gpu_handles_obstacles_beyond_the_original_fixed_capacity_and_coincident_cente
 
 #[test]
 fn gpu_pair_correction_keeps_particles_outside_solid_obstacles() {
-    let Some(mut solver) = GpuParticleSolver::try_new(2) else {
+    let _gpu = test_gpu_lock();
+    let Some(mut solver) = test_particle_solver(2) else {
         eprintln!("GPU final obstacle projection test skipped: no compatible adapter");
         return;
     };
@@ -137,7 +140,8 @@ fn gpu_pair_correction_keeps_particles_outside_solid_obstacles() {
 
 #[test]
 fn gpu_viscosity_preserves_rest_after_an_inelastic_pair_collision() {
-    let Some(mut solver) = GpuParticleSolver::try_new(2) else {
+    let _gpu = test_gpu_lock();
+    let Some(mut solver) = test_particle_solver(2) else {
         eprintln!("GPU pair dissipation test skipped: no compatible adapter");
         return;
     };
@@ -167,7 +171,8 @@ fn gpu_viscosity_preserves_rest_after_an_inelastic_pair_collision() {
 
 #[test]
 fn gpu_rigid_readback_reuses_output_and_rejects_invalid_input_atomically() {
-    let Some(mut integrator) = GpuRigidBatchIntegrator::try_new() else {
+    let _gpu = test_gpu_lock();
+    let Some(mut integrator) = test_rigid_integrator() else {
         eprintln!("GPU retained AABB output test skipped: no compatible adapter");
         return;
     };
@@ -209,7 +214,8 @@ fn gpu_rigid_readback_reuses_output_and_rejects_invalid_input_atomically() {
 
 #[test]
 fn gpu_rigid_resident_steps_consume_force_once_and_preserve_static_records() {
-    let Some(mut integrator) = GpuRigidBatchIntegrator::try_new() else {
+    let _gpu = test_gpu_lock();
+    let Some(mut integrator) = test_rigid_integrator() else {
         eprintln!("GPU rigid resident-step test skipped: no compatible adapter");
         return;
     };
@@ -336,7 +342,8 @@ fn gpu_compute_requirements_reject_underspecified_devices() {
 
 #[test]
 fn asynchronous_particle_snapshots_survive_steps_upload_growth_and_cancellation() {
-    let Some(mut solver) = GpuParticleSolver::try_new(1) else {
+    let _gpu = test_gpu_lock();
+    let Some(mut solver) = test_particle_solver(1) else {
         eprintln!("GPU asynchronous particle test skipped: no compatible adapter");
         return;
     };
@@ -423,7 +430,8 @@ fn asynchronous_particle_snapshots_survive_steps_upload_growth_and_cancellation(
 
 #[test]
 fn asynchronous_rigid_snapshots_keep_matching_bounds_and_report_mapping_failure() {
-    let Some(mut integrator) = GpuRigidBatchIntegrator::try_new() else {
+    let _gpu = test_gpu_lock();
+    let Some(mut integrator) = test_rigid_integrator() else {
         eprintln!("GPU asynchronous rigid test skipped: no compatible adapter");
         return;
     };

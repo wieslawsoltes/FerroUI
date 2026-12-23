@@ -96,6 +96,41 @@ impl GpuPhysicsContext {
     }
 }
 
+/// Serializes GPU unit tests and reuses one process-wide `wgpu` device so
+/// software Vulkan/GL drivers (such as Mesa llvmpipe/lavapipe on headless Linux
+/// CI runners) do not crash from concurrent multi-thread instance creation and
+/// teardown within a single test binary.
+#[cfg(test)]
+pub(crate) fn test_gpu_lock() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+#[cfg(test)]
+pub(crate) fn test_gpu_context() -> Option<GpuPhysicsContext> {
+    static SHARED: std::sync::OnceLock<Option<GpuPhysicsContext>> = std::sync::OnceLock::new();
+    SHARED
+        .get_or_init(GpuPhysicsContext::try_new)
+        .as_ref()
+        .map(|ctx| {
+            GpuPhysicsContext::from_existing(
+                ctx.device.clone(),
+                ctx.queue.clone(),
+                ctx.info.clone(),
+            )
+        })
+}
+
+#[cfg(test)]
+pub(crate) fn test_particle_solver(initial_capacity: usize) -> Option<GpuParticleSolver> {
+    GpuParticleSolver::try_with_context(test_gpu_context()?, initial_capacity)
+}
+
+#[cfg(test)]
+pub(crate) fn test_rigid_integrator() -> Option<GpuRigidBatchIntegrator> {
+    GpuRigidBatchIntegrator::try_with_context(test_gpu_context()?)
+}
+
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 struct SimUniforms {

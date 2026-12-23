@@ -388,7 +388,8 @@ fn wgsl_compute_shaders_validate_with_naga() {
 #[cfg(feature = "gpu")]
 #[test]
 fn gpu_particle_solver_executes_on_hardware_device() {
-    let Some(mut solver) = GpuParticleSolver::try_new(1024) else {
+    let _gpu = crate::gpu::test_gpu_lock();
+    let Some(mut solver) = crate::gpu::test_particle_solver(1024) else {
         // Headless CI machine without a GPU adapter: skip execution test cleanly.
         eprintln!("GPU particle execution skipped: no compatible adapter");
         return;
@@ -423,7 +424,8 @@ fn gpu_particle_solver_executes_on_hardware_device() {
 #[cfg(feature = "gpu")]
 #[test]
 fn gpu_rigid_batch_integrator_computes_positions_and_aabbs() {
-    let Some(mut integrator) = GpuRigidBatchIntegrator::try_new() else {
+    let _gpu = crate::gpu::test_gpu_lock();
+    let Some(mut integrator) = crate::gpu::test_rigid_integrator() else {
         eprintln!("GPU rigid execution skipped: no compatible adapter");
         return;
     };
