@@ -178,9 +178,6 @@ namespace Avalonia.Input
             }
         }
 
-        /// <summary>What a class of an application does by an event.</summary>
-        internal virtual bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => false;
-
         /// <summary>What FerroUI does by an event, of a route or made by an application, with an element: as the class of <paramref name="control"/>, a control or a handler.</summary>
         internal static bool ByEvent(ulong control, Visual? of, RoutedEventArgs e, FerroByEvent what, RoutedEvent? plain = null)
         {
@@ -294,11 +291,5 @@ namespace Avalonia
 
         /// <summary>A value where its type has a form, or a text, an object with -1, or one by its place with 1.</summary>
         private static TValue Told(nint* at) => typeof(TValue).IsValueType ? Unsafe.ReadUnaligned<TValue>(at) : (TValue)(at[2] != 0 ? NativeResources.ObjectAt((FerroObjectForm*)at) : at[1] < 0 ? FerroElementBridge.ObjectOf((void*)at[0]) : Encoding.UTF8.GetString((byte*)at[0], (int)at[1]))!;
-    }
-
-    public partial class AvaloniaObject
-    {
-        /// <summary>Calls the member an event of FerroUI is for, which the class overrides.</summary>
-        internal virtual void CallInputMember(FerroInput kind, RoutedEventArgs e) { }
     }
 }

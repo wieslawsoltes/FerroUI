@@ -1,5 +1,4 @@
 #nullable enable
-using FerroAbi = FerroUI.Abi.Avalonia_Controls.FerroAbi;
 
 namespace Avalonia.Controls
 {
@@ -236,7 +235,7 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls.ApplicationLifetimes
 {
-    public unsafe partial class ClassicDesktopStyleApplicationLifetime
+    public partial class ClassicDesktopStyleApplicationLifetime
     {
         /// <summary>FerroUI hears of the end of the session from a platform of .NET, too, whether an <see cref="AppBuilder"/> gave it the lifetime or that is started by itself.</summary>
         private void HearPlatform()
@@ -246,12 +245,7 @@ namespace Avalonia.Controls.ApplicationLifetimes
             platform.ShutdownRequested += OnEndOfSession;
         }
 
-        private void OnEndOfSession(object? sender, ShutdownRequestedEventArgs e)
-        {
-            byte isCancelled;
-            FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(FerroHandle, (byte)(e.IsOSShutdown ? 1 : 0), &isCancelled));
-            e.Cancel = isCancelled != 0;
-        }
+        private void OnEndOfSession(object? sender, ShutdownRequestedEventArgs e) => e.Cancel = FerroCalls.ClassicDesktopStyleApplicationLifetimeRequestShutdown(FerroHandle, e.IsOSShutdown);
     }
 }
 

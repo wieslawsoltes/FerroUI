@@ -80,8 +80,6 @@ namespace Avalonia.Automation.Peers
         }
 
         public Control Owner { get; }
-        /// <summary>Calls the members of an application that hear the control; FerroUI's own hear it there.</summary>
-        private protected virtual void HearOwner() { }
     }
 
     public partial class SelectingItemsControlAutomationPeer

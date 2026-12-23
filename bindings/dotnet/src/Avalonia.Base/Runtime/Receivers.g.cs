@@ -509,7 +509,7 @@ namespace Avalonia.Platform
     {
         static NativeAssets()
         {
-            var calls = new AssemblyCalls { Find = &FindCalled, Found = &FoundCalled, Release = &FreeCalled };
+            var calls = new AssemblyCalls { Find = &FindCalled, Found = &FoundCalled, Open = &OpenCalled, Release = &FreeCalled };
             FerroImports.AssemblyCalls(&calls);
             Started();
         }
@@ -527,6 +527,12 @@ namespace Avalonia.Platform
         {
             try { Found(FerroReceivers.At((nint)p0) as System.Reflection.Assembly, p1, Encoding.UTF8.GetString(p2, (int)p3), (nint)p4, p5); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static nint OpenCalled(void* p0, byte* p1, long p2, long* p3)
+        {
+            try { return FerroReceivers.At((nint)p0) is System.Reflection.Assembly o0 ? Open(o0, Encoding.UTF8.GetString(p1, (int)p2), p3) : default; }
+            catch (Exception) { return default; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void FreeCalled(void* p0)

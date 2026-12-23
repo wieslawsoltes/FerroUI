@@ -118,6 +118,9 @@ public unsafe partial struct AssemblyCalls
     /// <summary>Answers a question with an assembly and what was found in it: an asset at a place of its
     /// memory, a resource by its name, or the addresses of several, each on a line.</summary>
     public delegate* unmanaged[Cdecl]<void*, void*, byte*, long, byte*, long, void> Found;
+    /// <summary>Where a resource of an assembly lies, by its name, with its length written to <c>size</c>; 0
+    /// for none. It is there as long as the assembly is loaded.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte*, long, long*, nint> Open;
     /// <summary>Lets an assembly go.</summary>
     public delegate* unmanaged[Cdecl]<void*, void> Release;
 }
@@ -2208,17 +2211,17 @@ public static unsafe partial class FerroImports
     public static partial void AssemblyCalls(AssemblyCalls* calls);
 
     /// <summary>Says what the assembly has that .NET found: its name and the names of its resources, each on
-    /// a line, and the resource with the assets of its project, null for none.</summary>
+    /// a line.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_assembly_is")]
-    public static partial void AssemblyIs(void* into, void* @object, byte* names, long length, byte* assets, long size);
+    public static partial void AssemblyIs(void* into, void* @object, byte* names, long length);
 
     /// <summary>Says what the assembly has that .NET found: its name and the names of its resources, each on
-    /// a line, and the resource with the assets of its project, null for none.</summary>
+    /// a line.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static void AssemblyIs(void* into, void* @object, string? names, byte* assets, long size)
+    public static void AssemblyIs(void* into, void* @object, string? names)
     {
         long __length = 0;
-        fixed (byte* __names = names is null ? default : FerroBound.Utf8(names, stackalloc byte[256], out __length)) AssemblyIs(into, @object, __names, __length, assets, size);
+        fixed (byte* __names = names is null ? default : FerroBound.Utf8(names, stackalloc byte[256], out __length)) AssemblyIs(into, @object, __names, __length);
     }
 
     /// <summary>Finds for .NET what is at an address: with <c>what</c> 0 the asset, with 1 the assembly it
@@ -3876,18 +3879,18 @@ public static unsafe partial class FerroImports
     public static partial void MarkupHost(MarkupCalls* host);
 
     /// <summary>Builds content that was left for later, by its handle, or, with 0 for one, loads the
-    /// documents <c>texts</c> has (<c>load</c>). For content, <c>given</c> are the services it is built with
-    /// and the object it sets up, or nothing; the handles of all are this side's. The result is an object of
-    /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
-    /// from.</summary>
+    /// documents <c>texts</c> has (<c>load</c>), or, without a text, sets up an object from the document of
+    /// its class (<c>set_up</c>). For content and for a class, <c>given</c> are the services and the object
+    /// that is set up, or nothing; the handles of all are this side's. The result is an object of .NET or a
+    /// number, or the exception to throw when it fails. On the thread the handle is from.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_build")]
     public static partial int MarkupBuild(ulong content, byte* texts, long length, ValueForm* given, int count, ValueForm* result);
 
     /// <summary>Builds content that was left for later, by its handle, or, with 0 for one, loads the
-    /// documents <c>texts</c> has (<c>load</c>). For content, <c>given</c> are the services it is built with
-    /// and the object it sets up, or nothing; the handles of all are this side's. The result is an object of
-    /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
-    /// from.</summary>
+    /// documents <c>texts</c> has (<c>load</c>), or, without a text, sets up an object from the document of
+    /// its class (<c>set_up</c>). For content and for a class, <c>given</c> are the services and the object
+    /// that is set up, or nothing; the handles of all are this side's. The result is an object of .NET or a
+    /// number, or the exception to throw when it fails. On the thread the handle is from.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int MarkupBuild(ulong content, string? texts, ValueForm* given, int count, ValueForm* result)
     {
@@ -4890,6 +4893,12 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool HasClipboard(ulong window, int kind);
 
+    /// <summary>A platform of .NET asks for a shutdown: whether somebody cancelled it. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ClassicDesktopStyleApplicationLifetimeRequestShutdown(ulong @object, [MarshalAs(UnmanagedType.U1)] bool isOsShutdown);
+
     /// <summary>Sets what .NET does with the layout managers of applications. Once, before the first
     /// one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_manager_calls")]
@@ -5592,6 +5601,16 @@ public static unsafe class FerroCalls
         int result = FerroImports.TextClientChanged(number, what);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
+    }
+
+    /// <summary>A platform of .NET asks for a shutdown: whether somebody cancelled it. UI thread
+    /// only.</summary>
+    public static bool ClassicDesktopStyleApplicationLifetimeRequestShutdown(ulong @object, bool isOsShutdown)
+    {
+        FerroElementBridge.Enter();
+        bool result = FerroImports.ClassicDesktopStyleApplicationLifetimeRequestShutdown(@object, isOsShutdown);
+        FerroElementBridge.Leave();
+        return result;
     }
 
     /// <summary>A layout manager of .NET says that a pass is complete: to the listener with a number, unless
