@@ -575,6 +575,22 @@ pub unsafe extern "C" fn ferro_skia_graphite_metal_ownership_fixed(out: *mut boo
     })
 }
 
+/// Calls `ferroui_skia::is_bitmap_cpu_readable` (generated; see `include/ferroui_skia.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_is_bitmap_cpu_readable(bitmap: FerroHandle, out: *mut bool, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_base::platform::IBitmapImpl, _>(bitmap, |bitmap| {
+            let result = ::ferroui_skia::is_bitmap_cpu_readable(bitmap);
+            match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::ISkiaApiLeaseFeature::lease` (generated; see `include/ferroui_skia.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_skia_api_lease_feature_lease(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -882,6 +898,20 @@ pub unsafe extern "C" fn ferro_drawing_context_impl_gr_context(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_skia::DrawingContextImpl::intermediate_surface_dpi` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drawing_context_impl_intermediate_surface_dpi(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseVector) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_skia::DrawingContextImpl, _>(this, |receiver| {
+            let result = ::ferroui_skia::DrawingContextImpl::intermediate_surface_dpi(receiver);
+            out.set(::ferroui_capi_base::FerroBaseVector::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::DrawingContextImpl::render_options` (generated; see `include/ferroui_skia.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_drawing_context_impl_render_options(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -929,6 +959,24 @@ pub extern "C" fn ferro_drawing_context_impl_set_text_options(this: FerroHandle,
     shim::run(|| {
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_skia::DrawingContextImpl, _>(this, |receiver| {
             ::ferroui_skia::DrawingContextImpl::set_text_options(receiver, value.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::DrawingContextImpl::try_push_custom_effect` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drawing_context_impl_try_push_custom_effect(this: FerroHandle, has_clip_rect: bool, clip_rect: ::ferroui_capi_base::FerroBaseRect, effect: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let clip_rect = if has_clip_rect { Some(clip_rect.into_rust()?) } else { None };
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_skia::DrawingContextImpl, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_base::media::ImmutableCustomEffect, _>(effect, |effect| {
+                let result = ::ferroui_skia::DrawingContextImpl::try_push_custom_effect(receiver, clip_rect, effect);
+                out.set(result);
+                Ok(())
+            })?;
             Ok(())
         })?;
         Ok(())
@@ -1034,6 +1082,20 @@ pub unsafe extern "C" fn ferro_glyph_run_impl_new(glyph_typeface: FerroHandle, f
     })
 }
 
+/// Calls `ferroui_skia::GlyphRunImpl::has_vector_outlines` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyph_run_impl_has_vector_outlines(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_skia::GlyphRunImpl, _>(this, |receiver| {
+            let result = ::ferroui_skia::GlyphRunImpl::has_vector_outlines(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::LineGeometryImpl::new` (generated; see `include/ferroui_skia.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_line_geometry_impl_new(p1: ::ferroui_capi_base::FerroBasePoint, p2: ::ferroui_capi_base::FerroBasePoint, out: *mut FerroHandle) -> FerroStatus {
@@ -1065,6 +1127,34 @@ pub unsafe extern "C" fn ferro_picture_render_target_create_drawing_context(this
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_skia::PictureRenderTarget, _>(this, |receiver| {
             let result = ::ferroui_skia::PictureRenderTarget::create_drawing_context(receiver, size.into_rust()?, scale_to_dpi);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::DrawingContextImpl>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::PictureRenderTarget::create_export_drawing_context` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_picture_render_target_create_export_drawing_context(this: FerroHandle, size: ::ferroui_capi_base::FerroBaseSize, scale_to_dpi: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_skia::PictureRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_skia::PictureRenderTarget::create_export_drawing_context(receiver, size.into_rust()?, scale_to_dpi);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::DrawingContextImpl>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::PictureRenderTarget::create_export_drawing_context_with_bounds` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_picture_render_target_create_export_drawing_context_with_bounds(this: FerroHandle, bounds: ::ferroui_capi_base::FerroBaseRect, scale_to_dpi: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_skia::PictureRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_skia::PictureRenderTarget::create_export_drawing_context_with_bounds(receiver, bounds.into_rust()?, scale_to_dpi);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::DrawingContextImpl>(result));
             Ok(())
         })?;

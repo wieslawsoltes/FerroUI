@@ -3659,7 +3659,6 @@
     "src/FerroUI.CApi.Base/generated.rs": [
       "FerroBaseRect",
       "FerroBasePointerPointProperties",
-      "ferro_styled_element_apply_styling",
       "FerroBaseThickness"
     ],
     "bindings/dotnet/native/src/errors.rs": [
@@ -3909,7 +3908,6 @@
     "style_animation": "",
     "style_attach": "",
     "style_setters": "operation",
-    "styled_element_apply_styling": "",
     "theme_dictionary": "operation",
     "transition_run": "operation",
     "transitions_set": "",

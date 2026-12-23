@@ -68,4 +68,62 @@ theorem skia_surface_record_in_bands_fail_closed_dispatch (disposed supports : B
       surfaceNeedsWholeFrameFallback disposed supports = false) := by
   cases disposed <;> cases supports <;> decide
 
+/-- `src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs` (`NativeLeaseState`, #1435):
+    an active native Skia lease requires the parent drawing context to be alive and
+    undisposed, the lease itself to be undisposed, and no nested platform lease active. -/
+def nativeLeaseUsable (ctxAlive ctxDisposed leaseDisposed nestedLeased : Bool) : Bool :=
+  ctxAlive && !ctxDisposed && !leaseDisposed && !nestedLeased
+
+theorem skia_native_lease_state_disposal_and_nested_guard
+    (ctxAlive ctxDisposed leaseDisposed nestedLeased : Bool) :
+    nativeLeaseUsable false ctxDisposed leaseDisposed nestedLeased = false ∧
+    nativeLeaseUsable ctxAlive true leaseDisposed nestedLeased = false ∧
+    nativeLeaseUsable ctxAlive ctxDisposed true nestedLeased = false ∧
+    nativeLeaseUsable ctxAlive ctxDisposed leaseDisposed true = false ∧
+    nativeLeaseUsable true false false false = true := by
+  cases ctxAlive <;> cases ctxDisposed <;> cases leaseDisposed <;> cases nestedLeased <;> decide
+
+/-- `src/Skia/FerroUI.Skia.Core/i_drawable_bitmap_impl.rs` (`is_bitmap_cpu_readable`, #1435):
+    leased GPU frames, GPU-context-affine surfaces, and texture-backed images return
+    `some false`; foreign backend bitmaps return `none`; CPU images return `some true`. -/
+def bitmapCpuReadable (isSkia isLeasedGpu hasCtxAffinity isTextureBacked : Bool) : Option Bool :=
+  if !isSkia then none
+  else if isLeasedGpu || hasCtxAffinity || isTextureBacked then some false
+  else some true
+
+theorem skia_is_bitmap_cpu_readable_rejects_gpu_frames
+    (isLeasedGpu hasCtxAffinity isTextureBacked : Bool) :
+    bitmapCpuReadable false isLeasedGpu hasCtxAffinity isTextureBacked = none ∧
+    bitmapCpuReadable true true hasCtxAffinity isTextureBacked = some false ∧
+    bitmapCpuReadable true isLeasedGpu true isTextureBacked = some false ∧
+    bitmapCpuReadable true isLeasedGpu hasCtxAffinity true = some false ∧
+    bitmapCpuReadable true false false false = some true := by
+  cases isLeasedGpu <;> cases hasCtxAffinity <;> cases isTextureBacked <;> decide
+
+/-- `src/Skia/FerroUI.Skia.Core/glyph_run_impl.rs` (`has_vector_outlines`, #1435):
+    empty glyph runs have vector outlines (`true`); any color/bitmap font table
+    (`COLR`, `CBDT`, `CBLC`, `sbix`, `SVG `, `EBDT`, `EBLC`) forces `false`. -/
+def glyphRunVectorOutlines (glyphCount : Nat) (hasColorOrBitmapTable allPathsFinite : Bool) : Bool :=
+  if glyphCount == 0 then true
+  else !hasColorOrBitmapTable && allPathsFinite
+
+theorem skia_glyph_run_vector_outlines_rejects_color_tables
+    (glyphCount : Nat) (hasColor allFinite : Bool) :
+    glyphRunVectorOutlines 0 hasColor allFinite = true ∧
+    (0 < glyphCount → glyphRunVectorOutlines glyphCount true allFinite = false) ∧
+    (0 < glyphCount → glyphRunVectorOutlines glyphCount false false = false) ∧
+    (0 < glyphCount → glyphRunVectorOutlines glyphCount false true = true) := by
+  refine ⟨by simp [glyphRunVectorOutlines], ?_, ?_, ?_⟩
+  · intro hg; have hne : (glyphCount == 0) = false := beq_false_of_ne (by omega); simp [glyphRunVectorOutlines, hne]
+  · intro hg; have hne : (glyphCount == 0) = false := beq_false_of_ne (by omega); simp [glyphRunVectorOutlines, hne]
+  · intro hg; have hne : (glyphCount == 0) = false := beq_false_of_ne (by omega); simp [glyphRunVectorOutlines, hne]
+
+/-- `src/Skia/FerroUI.Skia.Core/picture_render_target.rs`
+    (`create_export_drawing_context_with_bounds`, #1435): scaling positive recording
+    dimensions by a positive DPI factor strictly preserves positive extents. -/
+theorem skia_picture_export_bounds_dpi_scaling_positive (w h scale : Nat)
+    (hw : 0 < w) (hh : 0 < h) (hs : 0 < scale) :
+    0 < w * scale ∧ 0 < h * scale :=
+  ⟨Nat.mul_pos hw hs, Nat.mul_pos hh hs⟩
+
 end FerroLean.Src.Skia.FerroUISkiaCore.Root

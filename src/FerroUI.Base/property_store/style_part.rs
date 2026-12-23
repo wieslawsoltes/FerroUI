@@ -1928,7 +1928,7 @@ impl ValueStore {
 
     /// An expression that a setter gave the element was ended by who had it. It tells its value to nobody from then on, but each look at its property
     /// asks it, and finds what it would give now: the element goes from state to state by looks.
-    pub(super) fn note_ended(&self) {
+    pub(crate) fn note_ended(&self) {
         if let Some(rare) = self.rare.get() {
             rare.has_ended.set(true);
         }

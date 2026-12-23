@@ -658,7 +658,6 @@
       "ferro_gesture_recognizer_collection_add",
       "ferro_gesture_recognizer_collection_remove",
       "ferro_keyboard_navigation_handler_get_next",
-      "ferro_styled_element_apply_styling",
       "ferro_font_manager_current",
       "ferro_visual_set_bounds",
       "ferro_visual_set_has_mirror_transform",
