@@ -875,11 +875,20 @@ impl ValueStore {
     /// The resources (`Some`) or the theme variant of the element changed: the values of its resource setters are looked
     /// up again, each unless it was after the change was made (an element attached to a tree is told after the styles it
     /// gets there have looked up), before the handlers of the element are told.
+    #[inline]
     pub(crate) fn style_resources_changed(&self, element: &StyledElement, resources: Option<&crate::controls::ResourcesChangedEventArgs>) {
         #[cfg(feature = "language-binding")]
         if let Some(state) = self.rare.state().filter(|state| state.set().has_found()) {
             return self.find_anew(element, &state);
         }
+        // Each element of a subtree that is attached comes here, most with nothing.
+        if self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some()) {
+            self.look_up_changed(element, resources);
+        }
+    }
+
+    #[inline(never)]
+    fn look_up_changed(&self, element: &StyledElement, resources: Option<&crate::controls::ResourcesChangedEventArgs>) {
         let Some(rare) = self.rare.get() else { return };
         // In the order in which they were made, those that give nothing now before the others: they tell nothing, and a handler of another one may have
         // their rule come on, where they give what is found then.
