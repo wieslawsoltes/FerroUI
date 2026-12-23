@@ -22,7 +22,9 @@ mod walker;
 mod winui_members;
 
 pub use readback::{ReadbackData, VisualReadback};
-pub use server_composition_visual_cache::ServerCompositionVisualCache;
+pub use server_composition_visual_cache::{KeptSurfacePool, ServerCompositionVisualCache};
+#[cfg(test)]
+pub(crate) use server_composition_visual_cache::KEPT_SETTLED_FRAMES;
 pub use walker::TreeWalkerFrame;
 
 use super::{
@@ -558,6 +560,11 @@ impl ServerCompositionVisualHooks for ServerCompositionVisual {
     }
 
     fn on_cache_mode_changed(&self) {
+        if self.is_kept_surface_tracked() {
+            if let Some(root) = self.root() {
+                root.remove_kept_surface(self);
+            }
+        }
         let cache_mode = self.cache_mode();
         *self.cache.borrow_mut() =
             cache_mode.as_ref().map(|mode| ServerCompositionVisualCache::new(self.this.clone(), mode.clone()));

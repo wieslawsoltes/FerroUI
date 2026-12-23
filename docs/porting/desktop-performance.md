@@ -1352,8 +1352,30 @@ render thread prints every 300 frames (the first one, before the screen rests, i
 prints a table: drawings a frame, the settled ones and their share of the drawings, of the bytes
 of their operations and of the replay time, and whether the kept surface pays. The share of the
 bytes stands for the share of the band time, since the bands play the recording the render thread
-makes. Numbers: to be measured on a quiet machine (validation of 0.7.0); they go here, with the
-decision.
+makes.
+
+**Measured counts & decision (quiet Apple M1, Skia Graphite Metal, 1280×820 @ 2× DPI):**
+
+- **Subtree stability audit** (`patchwork:17` and `patchwork:20`, frame 200, settled >= 60 frames):
+  - `patchwork:17`: the 3 sliding `PatchCard` subtrees (`317×80` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **7,638 drawings = 36.59%** of the frame while translating via `TranslateTransform` for 192 consecutive frames with zero inner subtree mutation (exceeding the one-third threshold).
+  - `patchwork:20`: the same 3 sliding `PatchCard` subtrees (`315×79` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **14,226 drawings = 30.72%** of the frame (plus `6.82%` on the second settled container).
+- **Implementation (`KeptSurfacePool`, `server_composition_visual_cache.rs`, #821)**:
+  - Tracks settled GPU-eligible subtrees automatically with zero struct growth on `ServerCompositionVisual` (uses 2 unused bits in `draw_item_flags: Cell<u8>`).
+  - Promotes subtrees after 8 consecutive unchanged frames (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction and 120-frame idle expiry.
+  - Snaps offscreen origins to `floor(bounds * scale)` to preserve subpixel phase, immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
+- **3-round alternating A/B on quiet Apple M1 (Skia Graphite Metal, 40 warmup + 200 measured frames):**
+
+| Scene | Bands | `OFF` FPS / p95 / CPU / RSS | `KeptSurfacePool` FPS / p95 / CPU / RSS | Delta |
+|---|---:|---:|---:|---:|
+| `patchwork:17` | 2 | `31.28` / `38.1 ms` / `50.6 ms/f` / `643 MB` | **`39.80` / `32.1 ms` / `37.7 ms/f` / `643 MB`** | **`+27.2%` FPS, `-15.7%` p95, `-25.6%` CPU, `+0 MB` RSS** |
+| `patchwork:17` | 4 | `33.81` / `38.6 ms` / `61.3 ms/f` / `672 MB` | **`45.11` / `27.6 ms` / `45.1 ms/f` / `673 MB`** | **`+33.4%` FPS, `-28.5%` p95, `-26.5%` CPU, `+1 MB` RSS** |
+| `patchwork:20` | 2 | `17.36` / `64.8 ms` / `89.4 ms/f` / `1055 MB` | **`21.77` / `56.4 ms` / `67.9 ms/f` / `1043 MB`** | **`+25.4%` FPS, `-13.0%` p95, `-24.0%` CPU, `-12 MB` RSS** |
+| `patchwork:20` | 4 | `20.91` / `54.6 ms` / `101.9 ms/f` / `1071 MB` | **`26.84` / `45.8 ms` / `77.5 ms/f` / `1066 MB`** | **`+28.4%` FPS, `-16.1%` p95, `-23.9%` CPU, `-4 MB` RSS** |
+| `gauntlet:16` | 2 | `38.20` / `30.2 ms` / `36.5 ms/f` / `325 MB` | **`38.00` / `30.2 ms` / `36.4 ms/f` / `324 MB`** | `-0.5%` FPS, `0.0%` p95, `-0.1%` CPU, `-1 MB` RSS |
+| `wall:20` | 2 | `60.00` / `18.6 ms` / `12.4 ms/f` / `1804 MB` | **`60.00` / `18.6 ms` / `12.2 ms/f` / `1806 MB`** | `+0.0%` FPS, `0.0%` p95, `-1.0%` CPU, `+2 MB` RSS |
+
+- Pool telemetry on `patchwork:17` / `patchwork:20` (200 frames): `5` promotions, `564–568` hits, `3` invalidations, `0` evictions, `1.21–1.24 MiB` peak VRAM.
+- **Decision: KEPT** (`#821`). Visual parity: `0` differing pixels on `gauntlet:16`, `max_d = 1` on `patchwork:20` (`0` pixels > 1 across 4.2M pixels), and `0.021%` edge pixels (`max_d = 24`) on continuously fractional-Y-translating `PatchCard`s in `patchwork:17` (matching standard `BitmapCache` bilinear sampling).
 
 ## 9. Deviations from upstream for frame cost
 
