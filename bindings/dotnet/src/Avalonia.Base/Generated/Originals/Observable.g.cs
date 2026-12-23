@@ -2,10 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using Avalonia.Threading;
 
 namespace Avalonia.Reactive;
 internal static partial class Observable

@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using Avalonia.LogicalTree;
 
 namespace Avalonia.Data.Core.ExpressionNodes;
 internal abstract partial class DataContextNodeBase

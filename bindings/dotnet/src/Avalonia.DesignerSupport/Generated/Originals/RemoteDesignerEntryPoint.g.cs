@@ -2,16 +2,10 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Net;
 using System.Reflection;
 using System.Threading;
 using Avalonia.Controls;
-using Avalonia.DesignerSupport.Remote.HtmlTransport;
-using Avalonia.Remote.Protocol;
 using Avalonia.Remote.Protocol.Designer;
-using Avalonia.Remote.Protocol.Viewport;
 using Avalonia.Threading;
 
 namespace Avalonia.DesignerSupport.Remote

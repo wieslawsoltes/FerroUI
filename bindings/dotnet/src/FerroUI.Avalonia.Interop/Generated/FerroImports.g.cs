@@ -1676,6 +1676,36 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
+    /// <summary>Compiles a shader with its source, or links a program where there is no function that takes
+    /// a source, by the functions of OpenGL .NET has found for the context that is current: <c>out</c> gets
+    /// nothing where that succeeded, and the log with a zero after it where it failed. The thread of the
+    /// context.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_make")]
+    public static partial int GlMake(nint shaderSource, nint make, nint valueOf, nint logOf, int made, byte* source, long sourceLength, FerroSlice* @out);
+
+    /// <summary>Compiles a shader with its source, or links a program where there is no function that takes
+    /// a source, by the functions of OpenGL .NET has found for the context that is current: <c>out</c> gets
+    /// nothing where that succeeded, and the log with a zero after it where it failed. The thread of the
+    /// context.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int GlMake(nint shaderSource, nint make, nint valueOf, nint logOf, int made, string? source, FerroSlice* @out)
+    {
+        long __sourceLength = 0;
+        fixed (byte* __source = source is null ? default : FerroBound.Utf8(source, stackalloc byte[256], out __sourceLength)) return GlMake(shaderSource, make, valueOf, logOf, made, __source, __sourceLength, @out);
+    }
+
+    /// <summary>Compiles a shader with its source, or links a program where there is no function that takes
+    /// a source, by the functions of OpenGL .NET has found for the context that is current: <c>out</c> gets
+    /// nothing where that succeeded, and the log with a zero after it where it failed. The thread of the
+    /// context.</summary>
+    public static T[] GlMake<T>(nint shaderSource, nint make, nint valueOf, nint logOf, int made, string? source) where T : unmanaged
+    {
+        long __sourceLength = 0;
+        FerroSlice items;
+        fixed (byte* __source = source is null ? default : FerroBound.Utf8(source, stackalloc byte[256], out __sourceLength)) FerroNative.Check(GlMake(shaderSource, make, valueOf, logOf, made, __source, __sourceLength, &items));
+        return items.Take<T>();
+    }
+
     /// <summary>Gives what the exception for an error of OpenGL, or of EGL, says: the function that failed,
     /// and the name and the number of the error. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_error")]

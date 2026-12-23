@@ -2,13 +2,8 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using Avalonia.Data;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.Plugins;
-using Avalonia.Utilities;
-using Avalonia.Reactive;
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings
 {

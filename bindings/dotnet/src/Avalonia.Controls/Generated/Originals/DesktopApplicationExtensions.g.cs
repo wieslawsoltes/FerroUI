@@ -4,7 +4,6 @@
 using System;
 using System.Threading;
 using Avalonia.Input;
-using Avalonia.Threading;
 
 namespace Avalonia.Controls
 {

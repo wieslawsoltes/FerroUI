@@ -2,8 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using Avalonia.Diagnostics;
-using Avalonia.Reactive;
 using Avalonia.Styling;
 
 namespace Avalonia.Controls

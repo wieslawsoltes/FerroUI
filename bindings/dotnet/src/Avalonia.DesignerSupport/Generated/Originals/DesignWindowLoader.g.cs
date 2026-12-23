@@ -2,17 +2,13 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
 using Avalonia.Controls;
-using Avalonia.Controls.Embedding.Offscreen;
 using Avalonia.Controls.Platform;
-using Avalonia.Controls.Templates;
 using Avalonia.Markup.Xaml;
-using Avalonia.Styling;
 
 namespace Avalonia.DesignerSupport
 {
