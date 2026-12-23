@@ -31,6 +31,11 @@ use std::marker::PhantomData;
 use std::ops::Deref;
 use std::ptr::NonNull;
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    static GIVEN_ASKED: Cell<u32> = const { Cell::new(0) };
+}
+
 /// The element has values of its template here.
 pub(super) const FLAG_TEMPLATE_PART: u64 = 1 << 31;
 
@@ -312,15 +317,25 @@ impl ValueStore {
     }
 
     /// Calls `read` with the place of the value that a template or a style gives the property without an effective value.
-    /// `read` runs no code that changes the styles of the element.
+    /// `read` runs no code that changes the styles of the element. There is none for a property that inherits its value: it is not
+    /// taken into the list, nor into a state of the styles, because its holders are counted. So nobody asks for one, neither the
+    /// element nor, for each value it inherits, the holders above it.
     #[inline(always)]
     pub(super) fn with_given<R>(&self, id: u32, read: impl FnOnce(*const ()) -> R) -> Option<R> {
+        #[cfg(test)]
+        GIVEN_ASKED.with(|asked| asked.set(asked.get() + 1));
         let of_template = if self.has_template_part() { self.template_data(id) } else { None };
         let data = match of_template {
             Some(data) => data,
             None => self.with_style_winner(id, crate::styling::engine::Winner::data)?,
         };
         Some(read(data))
+    }
+
+    /// How often this thread asked a template and a style for a value without an effective value.
+    #[cfg(test)]
+    pub(crate) fn given_asked() -> u32 {
+        GIVEN_ASKED.with(Cell::get)
     }
 
     /// The value, with its priority, that a template or a style gives the property without an effective value.
@@ -372,6 +387,7 @@ impl ValueStore {
     }
 
     fn add_template_item(&self, owner: &FerroObject, property: &'static FerroProperty, source: Option<&'static FerroProperty>) -> usize {
+        debug_assert!(!property.inherits());
         let at = self.template_frame().map_or(0, |frame| frame.base().entry_count()) as u32;
         let item = ShapeItem { id: property.id(), at, property, source };
         let index = self.rare.change_template(|| PartBox::of(owner, item), |part| part.add(item));
@@ -576,6 +592,8 @@ impl ValueStore {
     /// [`write_out_template`](Self::write_out_template), where the template has a say in `property`.
     #[inline]
     pub(super) fn write_out_template_of(&self, owner: &FerroObject, property: &FerroProperty) {
+        #[cfg(test)]
+        GIVEN_ASKED.with(|asked| asked.set(asked.get() + 1));
         if self.has_template_part() && self.is_of_template(property.id()) {
             self.write_out_template(owner);
         }

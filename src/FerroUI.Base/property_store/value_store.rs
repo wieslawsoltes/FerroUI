@@ -1611,9 +1611,10 @@ impl ValueStore {
                     return unsafe { T::from_storage_trusted(val) };
                 }
             }
-            // SAFETY: what a template or a style gives a property is of the value type of the property.
-            if let Some(val) = self.with_given(id, |value| unsafe { (*(value as *const T)).clone() }) {
-                return val;
+            if !property.inherits() {
+                // SAFETY: what a template or a style gives a property is of the value type of the property.
+                let given = self.with_given(id, |value| unsafe { (*(value as *const T)).clone() });
+                return given.unwrap_or_else(|| property.get_default_value_for(owner));
             }
         }
         if property.inherits() {
@@ -1636,8 +1637,8 @@ impl ValueStore {
                     return Some(val);
                 }
             }
-            if let Some(val) = self.style_stored::<S>(id) {
-                return Some(val);
+            if !prop.inherits() {
+                return self.style_stored::<S>(id);
             }
         }
         if prop.inherits() {
@@ -1698,7 +1699,7 @@ impl ValueStore {
             }
         }
         let effective = self.get_rare_effective_value(property.as_property());
-        if effective.is_none() {
+        if effective.is_none() && !property.inherits() {
             // The box is held while it is read.
             if let Some((value, _)) = self.given_value(id) {
                 let value: &dyn Any = (*value).as_any();
@@ -1763,36 +1764,36 @@ impl ValueStore {
                 return fast;
             }
         }
-        self.try_get_inherited_stored_slow::<S>(prop)
+        self.try_get_inherited_stored_slow::<S>(prop, fits_inline_payload::<S>() && !std::mem::needs_drop::<S>())
     }
 
-    /// The inherited value, read where it is: a slot of a holder stays a slot.
+    /// The inherited value, read where it is: a slot of a holder stays a slot. `asked`: the nearest holder has none.
     #[inline(never)]
-    fn try_get_inherited_stored_slow<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
+    fn try_get_inherited_stored_slow<S: StyledValue>(&self, prop: &'static FerroProperty, asked: bool) -> Option<S> {
         let mut holder = self.inheritance_ancestor()?;
-        for _ in 0..NEAR_HOLDERS {
-            if let Some(value) = holder.values().held_stored::<S>(&holder, prop) {
-                return Some(value);
+        for place in 0..NEAR_HOLDERS {
+            if place > 0 || !asked {
+                if let Some(value) = holder.values().held_stored::<S>(prop.id()) {
+                    return Some(value);
+                }
             }
             let above = holder.values().holder_above(&holder)?;
             holder = above;
         }
         let store = holder.values();
-        store.held_stored::<S>(&holder, prop).or_else(|| store.inherited_by_holder(&holder, prop).map(|value| cast_effective_value::<S>(&*value).value()))
+        store.held_stored::<S>(prop.id()).or_else(|| store.inherited_by_holder(&holder, prop).map(|value| cast_effective_value::<S>(&*value).value()))
     }
 
-    /// The value of an inherited property that a holder has itself.
+    /// The value of an inherited property that a holder has itself: in a slot or an effective value ([`with_given`](Self::with_given)).
     #[inline]
-    fn held_stored<S: StyledValue>(&self, owner: &Ref<FerroObject>, prop: &'static FerroProperty) -> Option<S> {
-        let id = prop.id();
+    fn held_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
         if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
             return None;
         }
         if let Some(value) = self.try_read_inline_stored::<S>(id) {
             return Some(value);
         }
-        let value = if self.has_rare_values() { self.try_read_rare_stored::<S>(id) } else { None };
-        value.or_else(|| self.get_or_promote_effective_value(owner, prop).map(|value| cast_effective_value::<S>(&*value).value()))
+        if self.has_rare_values() { self.try_read_rare_stored::<S>(id) } else { None }
     }
 
     pub fn is_animating(&self, property: &FerroProperty) -> bool {
@@ -3105,6 +3106,10 @@ impl ValueStore {
         }
         if self.find_inline_index(id).is_some() {
             return self.promote_inline_slot(owner, property);
+        }
+        if property.inherits() {
+            // Neither a template nor a style gives it one without an effective value.
+            return self.get_rare_effective_value(property);
         }
         self.write_out_template_of(owner, property);
         self.get_rare_effective_value(property).or_else(|| self.promote_style_winner(owner, property))
