@@ -2596,11 +2596,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_affects")]
     public static partial int Affects(void* @class, void* property, int number, uint what);
 
-    /// <summary>Calls <c>ferroui_base::StyledElement::apply_styling</c> (generated; see
-    /// <c>include/ferroui_base.h</c>). UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_styled_element_apply_styling")]
-    public static partial int StyledElementApplyStyling(ulong @object, bool* @out);
-
     /// <summary>The status the text given last is for, where .NET has an error of its own for what it says.
     /// Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_kind")]
@@ -5014,16 +5009,6 @@ public static unsafe class FerroCalls
         FerroElementBridge.Begin();
         int result;
         fixed (byte* __uri = uri is null ? default : FerroBound.Utf8(uri, stackalloc byte[256], out __length)) result = FerroImports.Document(__uri, __length, @out);
-        FerroElementBridge.Leave();
-        FerroNative.Check(result);
-    }
-
-    /// <summary>Calls <c>ferroui_base::StyledElement::apply_styling</c> (generated; see
-    /// <c>include/ferroui_base.h</c>). UI thread only.</summary>
-    public static void StyledElementApplyStyling(ulong @object, bool* @out)
-    {
-        FerroElementBridge.Enter();
-        int result = FerroImports.StyledElementApplyStyling(@object, @out);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }
