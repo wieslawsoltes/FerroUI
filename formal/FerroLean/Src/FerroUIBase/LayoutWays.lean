@@ -64,9 +64,9 @@ private theorem what_is_dropped (goes_on : Element → Bool) (list : List Elemen
   | nil => exact Or.inl rfl
   | cons head tail ih =>
     by_cases further : goes_on head = true
-    · rw [List.dropWhile_cons, if_pos further]
+    · rw [List.dropWhile_cons, ite_eq_left further]
       exact ih
-    · exact Or.inr ⟨head, tail, by rw [List.dropWhile_cons, if_neg further], by simpa using further⟩
+    · exact Or.inr ⟨head, tail, by rw [List.dropWhile_cons, ite_eq_right further], by simpa using further⟩
 
 /-- What is not looked at of a way is its first part: none of it, or one that ends with a marked element. -/
 private theorem below_is_the_end (marked : Element → Bool) (way : List Element) :

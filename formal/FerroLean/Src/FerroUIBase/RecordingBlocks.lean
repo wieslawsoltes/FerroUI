@@ -124,27 +124,27 @@ theorem a_block_is_in_one_place {w : World} (h : Reached w) : OnePlace w := by
     obtain ⟨rest, own⟩ := taken_out all
     refine ⟨⟨fun other h => (others block (mem_of_taken ..) other h).symm, ih.held⟩, fun t => ?_, fun t => ?_, fun a b ne => ?_⟩
     · by_cases same : t = thread
-      · subst same; rw [put_same]; exact rest
-      · rw [put_other _ _ same]; exact ih.kept t
+      · subst same; simp only [put_same]; exact rest
+      · simp only [put_other _ _ same]; exact ih.kept t
     · intro x hx y hy
       by_cases same : t = thread
-      · subst same; rw [put_same] at hx
+      · subst same; simp only [put_same] at hx
         rcases List.mem_cons.mp hy with rfl | hy
         · exact own x hx
         · exact others x (mem_of_rest hx) y hy
-      · rw [put_other _ _ same] at hx
+      · simp only [put_other _ _ same] at hx
         rcases List.mem_cons.mp hy with rfl | hy
         · exact ih.threads t thread same x hx _ (is ▸ mem_of_taken ..)
         · exact ih.apart t x hx y hy
     · intro x hx y hy
       by_cases first : a = thread
-      · subst first; rw [put_same] at hx; rw [put_other _ _ (Ne.symm ne)] at hy
+      · subst first; simp only [put_same] at hx; simp only [put_other _ _ (Ne.symm ne)] at hy
         exact ih.threads a b ne x (is ▸ mem_of_rest hx) y hy
-      · rw [put_other _ _ first] at hx
+      · simp only [put_other _ _ first] at hx
         by_cases second : b = thread
-        · subst second; rw [put_same] at hy
+        · subst second; simp only [put_same] at hy
           exact ih.threads a b ne x hx y (is ▸ mem_of_rest hy)
-        · rw [put_other _ _ second] at hy
+        · simp only [put_other _ _ second] at hy
           exact ih.threads a b ne x hx y hy
   | @allocates w block _ held kept ih =>
     refine ⟨⟨held, ih.held⟩, ih.kept, fun t x hx y hy => ?_, ih.threads⟩
@@ -159,26 +159,26 @@ theorem a_block_is_in_one_place {w : World} (h : Reached w) : OnePlace w := by
     have still : ∀ {x}, x ∈ before ++ after → x ∈ w.held := fun h => is ▸ mem_of_rest h
     refine ⟨rest, fun t => ?_, fun t x hx y hy => ?_, fun a b ne x hx y hy => ?_⟩
     · by_cases same : t = thread
-      · subst same; rw [put_same]; exact ⟨fun other h => ih.apart t other h block there, ih.kept t⟩
-      · rw [put_other _ _ same]; exact ih.kept t
+      · subst same; simp only [put_same]; exact ⟨fun other h => ih.apart t other h block there, ih.kept t⟩
+      · simp only [put_other _ _ same]; exact ih.kept t
     · by_cases same : t = thread
-      · subst same; rw [put_same] at hx
+      · subst same; simp only [put_same] at hx
         rcases List.mem_cons.mp hx with rfl | hx
         · exact (own y hy).symm
         · exact ih.apart t x hx y (still hy)
-      · rw [put_other _ _ same] at hx; exact ih.apart t x hx y (still hy)
+      · simp only [put_other _ _ same] at hx; exact ih.apart t x hx y (still hy)
     · by_cases first : a = thread
-      · subst first; rw [put_same] at hx; rw [put_other _ _ (Ne.symm ne)] at hy
+      · subst first; simp only [put_same] at hx; simp only [put_other _ _ (Ne.symm ne)] at hy
         rcases List.mem_cons.mp hx with rfl | hx
         · exact (ih.apart b y hy _ there).symm
         · exact ih.threads a b ne x hx y hy
-      · rw [put_other _ _ first] at hx
+      · simp only [put_other _ _ first] at hx
         by_cases second : b = thread
-        · subst second; rw [put_same] at hy
+        · subst second; simp only [put_same] at hy
           rcases List.mem_cons.mp hy with rfl | hy
           · exact ih.apart a x hx _ there
           · exact ih.threads a b ne x hx y hy
-        · rw [put_other _ _ second] at hy; exact ih.threads a b ne x hx y hy
+        · simp only [put_other _ _ second] at hy; exact ih.threads a b ne x hx y hy
   | @frees w block before after _ is ih =>
     have all := ih.held
     rw [is] at all
@@ -186,16 +186,16 @@ theorem a_block_is_in_one_place {w : World} (h : Reached w) : OnePlace w := by
   | @releases w thread _ ih =>
     refine ⟨ih.held, fun t => ?_, fun t x hx y hy => ?_, fun a b ne x hx y hy => ?_⟩
     · by_cases same : t = thread
-      · subst same; rw [put_same]; trivial
-      · rw [put_other _ _ same]; exact ih.kept t
+      · subst same; simp only [put_same]; trivial
+      · simp only [put_other _ _ same]; exact ih.kept t
     · by_cases same : t = thread
-      · subst same; rw [put_same] at hx; cases hx
-      · rw [put_other _ _ same] at hx; exact ih.apart t x hx y hy
+      · subst same; simp only [put_same] at hx; cases hx
+      · simp only [put_other _ _ same] at hx; exact ih.apart t x hx y hy
     · by_cases first : a = thread
-      · subst first; rw [put_same] at hx; cases hx
+      · subst first; simp only [put_same] at hx; cases hx
       · by_cases second : b = thread
-        · subst second; rw [put_same] at hy; cases hy
-        · rw [put_other _ _ first] at hx; rw [put_other _ _ second] at hy; exact ih.threads a b ne x hx y hy
+        · subst second; simp only [put_same] at hy; cases hy
+        · simp only [put_other _ _ first] at hx; simp only [put_other _ _ second] at hy; exact ih.threads a b ne x hx y hy
 
 theorem total_append (a b : List Block) : total (a ++ b) = total a + total b := by
   induction a with
@@ -208,18 +208,18 @@ theorem what_a_thread_keeps_has_an_end {w : World} (h : Reached w) (thread : Nat
   | start => exact Nat.zero_le _
   | @takes w t block before after _ is ih =>
     by_cases same : thread = t
-    · subst same; rw [put_same]; rw [is, total_append, total] at ih; rw [total_append]; omega
-    · rw [put_other _ _ same]; exact ih
+    · subst same; simp only [put_same]; rw [is, total_append, total] at ih; rw [total_append]; omega
+    · simp only [put_other _ _ same]; exact ih
   | allocates _ _ _ _ ih => exact ih
   | @keeps w t block _ _ _ _ room ih =>
     by_cases same : thread = t
-    · subst same; rw [put_same, total]; omega
-    · rw [put_other _ _ same]; exact ih
+    · subst same; simp only [put_same, total]; omega
+    · simp only [put_other _ _ same]; exact ih
   | frees _ _ _ _ _ ih => exact ih
   | releases t _ ih =>
     by_cases same : thread = t
-    · subst same; rw [put_same]; exact Nat.zero_le _
-    · rw [put_other _ _ same]; exact ih
+    · subst same; simp only [put_same]; exact Nat.zero_le _
+    · simp only [put_other _ _ same]; exact ih
 
 /-- What `threads` keep, together. -/
 def allKept (w : World) : List Nat → Nat
