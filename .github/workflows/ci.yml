@@ -516,7 +516,7 @@ jobs:
         run: |
           # shellcheck disable=SC2086
           xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --workspace --locked --all-targets \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello --exclude ferroui-avalonia-native \
             --exclude 'ferroboard*' --exclude 'ferroribbon*' --exclude ferroui-progpu --exclude ferroui-progpu-rust $BENCHMARKS \
             -- --skip the_playground_realizes_what_is_in_view_and_recycles_its_containers \
             --skip text_layout_draws_mixed_direction_ligature_and_emoji_text \
@@ -594,6 +594,19 @@ jobs:
           export CARGO_TARGET_DIR="$PWD/target"
           source components/FerroBoard/scripts/env.sh
           python3 components/FerroBoard/scripts/check_component.py
+      # The library of the .NET packages builds the engine for another language: `language-binding`,
+      # `original-names` and `compiled-documents` of ferroui-base, which no application in Rust has. Two of
+      # them take something away (the names of Rust types, the constructors of the declarations). Features
+      # unify, so with the library in the run of the workspace every crate would be tested as the library
+      # has it, and none as an application has it. Here the library is tested, and the crates that have
+      # tests of these features. The executables of the step before are not used again.
+      - name: Test the library of FerroUI.DotNet, and the engine as it builds it
+        run: |
+          find target/debug -type f -perm -u+x -regextype posix-extended \
+            -regex '.*/[A-Za-z0-9_]+-[0-9a-f]{16}' ! -name 'build-script-*' -delete || true
+          xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --locked --lib \
+            -p ferroui-avalonia-native -p ferroui-base -p ferroui-controls -p ferroui-headless
+          df -h /
       # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
       - name: Compiler warnings
         if: ${{ !cancelled() }}
@@ -676,7 +689,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           python3 scripts/ci/parallel_tests.py --jobs 3 --workspace --locked --lib --tests \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello --exclude ferroui-avalonia-native \
             --exclude 'ferroboard*' --exclude 'ferroribbon*' \
             --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello
       # The executable is the one cargo reports for the selection of the step above (the same
@@ -686,7 +699,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           bin="$(cargo test --no-run --message-format=json --workspace --locked --lib --tests \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello --exclude ferroui-avalonia-native \
             --exclude 'ferroboard*' --exclude 'ferroribbon*' \
             --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello \
             | python3 -c '
@@ -705,6 +718,13 @@ jobs:
             exit 1
           fi
           "$bin" --nocapture --test-threads=1
+      # As in the Linux job: the library of the .NET packages, with the native platform it ships for macOS.
+      - name: Test the library of FerroUI.DotNet, and the engine as it builds it
+        if: github.event_name != 'pull_request'
+        run: |
+          python3 scripts/ci/parallel_tests.py --jobs 3 --locked --lib \
+            -p ferroui-avalonia-native -p ferroui-base -p ferroui-controls -p ferroui-headless \
+            --features ferroui-avalonia-native/macos-native
       # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
       - name: Compiler warnings
         if: ${{ !cancelled() }}
