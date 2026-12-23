@@ -375,6 +375,12 @@ pub struct WindowInfo {
     pub is_active: bool,
     pub is_visible: bool,
     pub state: Option<WindowStateDto>,
+    /// Host process ID of the FerroUI application (when available on native targets).
+    #[serde(default)]
+    pub pid: Option<u32>,
+    /// Top-left client-area origin `(0, 0)` mapped to OS screen pixels via `Visual::point_to_screen`.
+    #[serde(default)]
+    pub screen_origin: Option<PointF>,
 }
 
 /// Snapshot metadata for a single discovered element in the live UI tree.
@@ -399,7 +405,18 @@ pub struct ElementInfo {
     pub value: Option<String>,
     pub range_value: Option<f64>,
     pub hittable: bool,
+    /// Verified hit-testable point within `bounds` in window-local DIPs (defaults to `bounds.center()`,
+    /// or a verified hit-testable child/glyph point for transparent-background controls like `CheckBox`).
+    #[serde(default)]
+    pub hit_point: Option<PointF>,
     pub child_count: usize,
+}
+
+impl ElementInfo {
+    /// Returns the best verified click point for this element in window-local logical DIPs.
+    pub fn click_point(&self) -> PointF {
+        self.hit_point.unwrap_or_else(|| self.bounds.center())
+    }
 }
 
 /// Tree node returned by `GetTree`.

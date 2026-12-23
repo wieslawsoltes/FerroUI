@@ -1,4 +1,4 @@
-name: Automation & ControlCatalog Integration Suite
+name: Automation, Appium Parity & Golden Visual Regression
 
 on:
   # Called by stack-top.yml for the top part of a stack (docs/ci.md).
@@ -12,6 +12,17 @@ on:
       - 'tests/FerroUI.IntegrationTests.ControlCatalog/**'
       - 'samples/ControlCatalog/automation.rs'
   workflow_dispatch:
+    inputs:
+      golden_mode:
+        description: 'Golden baseline lifecycle mode (verify | missing | all | record)'
+        required: false
+        default: 'missing'
+        type: choice
+        options:
+          - verify
+          - missing
+          - all
+          - record
 
 permissions:
   contents: read
@@ -49,7 +60,7 @@ jobs:
   automation:
     needs: gate
     if: needs.gate.outputs.run == 'true'
-    name: Automation crate & ControlCatalog headless suite (Linux)
+    name: Automation crate, Appium W3C, Golden Regression & ControlCatalog (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -59,18 +70,33 @@ jobs:
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           components: clippy
-      - name: Clippy & unit tests for ferroui-automation
+      - name: Verify modular feature isolation
         run: |
-          cargo clippy --no-deps --locked -p ferroui-automation --features "client,host,server,headless,os,cli" --all-targets -- -D warnings
-          cargo test --locked -p ferroui-automation --features "client,host,server,headless,os,cli" --lib --bins -- --nocapture
-      - name: ControlCatalog headless integration suite (all pages + inputs + .fauto scripts)
+          for feats in protocol golden client os appium cli host server headless full; do
+            cargo check --locked -p ferroui-automation --no-default-features --features "$feats"
+          done
+      - name: Clippy & unit/live tests (Appium W3C + Golden + Headless)
+        run: |
+          cargo clippy --no-deps --locked -p ferroui-automation --features full --all-targets -- -D warnings
+          cargo clippy --no-deps --locked -p ferroui-integration-tests-control-catalog --all-targets -- -D warnings
+          cargo test --locked -p ferroui-automation --features full --lib --bins -- --nocapture
+      - name: ControlCatalog headless integration + Golden visual regression suite
+        env:
+          GOLDEN_MODE: ${{ inputs.golden_mode || 'missing' }}
         run: |
           cargo test --locked -p ferroui-integration-tests-control-catalog --test catalog_suite -- \
-            --mode headless --all-pages --video --out target/automation-reports/ci-headless
-      - name: Upload HTML/JUnit/APNG test report
+            --mode headless --all-pages --video \
+            --golden-mode "$GOLDEN_MODE" \
+            --out target/automation-reports/ci-headless
+      - name: Verify Golden SHA-256 baseline manifest
+        if: success()
+        run: |
+          cargo run --locked -p ferroui-automation --no-default-features --features cli --bin ferroui-auto -- \
+            golden check-manifest --baselines target/automation-reports/ci-headless/golden_baselines
+      - name: Upload HTML, JUnit, APNG video & interactive 4-mode Golden Workbench
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: control-catalog-automation-report
+          name: control-catalog-automation-and-golden-report
           path: target/automation-reports/ci-headless
           retention-days: 7

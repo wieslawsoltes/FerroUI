@@ -1198,6 +1198,11 @@ fn window_info(inspector: &mut Inspector, top: &Ref<TopLevel>) -> WindowInfo {
         WindowState::Maximized => WindowStateDto::Maximized,
         WindowState::FullScreen => WindowStateDto::FullScreen,
     });
+    let screen_pt = top.point_to_screen(Point::new(0.0, 0.0));
+    #[cfg(not(target_arch = "wasm32"))]
+    let pid = Some(std::process::id());
+    #[cfg(target_arch = "wasm32")]
+    let pid = None;
     WindowInfo {
         node_id,
         type_name: top.get_type().name().to_owned(),
@@ -1208,6 +1213,11 @@ fn window_info(inspector: &mut Inspector, top: &Ref<TopLevel>) -> WindowInfo {
         is_active: window.as_ref().is_none_or(|w| w.is_active()),
         is_visible: top.is_effectively_visible(),
         state,
+        pid,
+        screen_origin: Some(crate::protocol::PointF::new(
+            f64::from(screen_pt.x),
+            f64::from(screen_pt.y),
+        )),
     }
 }
 
@@ -1298,22 +1308,16 @@ fn element_info(
         .map(|r| r.value());
 
     let viewport = top.bounds();
-    let hittable = if let Some(v) = &visual {
-        visible
-            && !bounds.is_empty()
-            && bounds.center().x >= 0.0
-            && bounds.center().y >= 0.0
-            && bounds.center().x < viewport.width
-            && bounds.center().y < viewport.height
-            && top
-                .input_hit_test_with(Point::new(bounds.center().x, bounds.center().y), false)
-                .is_some_and(|hit| {
-                    let hit_v: &Visual = &hit;
-                    std::ptr::eq(hit_v, &**v) || hit_v.is_visual_ancestor_of(v) || v.is_visual_ancestor_of(hit_v)
-                })
+    let hit_point = if let Some(v) = &visual {
+        if visible && !bounds.is_empty() {
+            find_verified_hit_point(top, v, bounds, viewport, inspector, object)
+        } else {
+            None
+        }
     } else {
-        false
+        None
     };
+    let hittable = hit_point.is_some();
 
     let child_count = inspector.children(object, InspectTreeKind::Visual).len();
 
@@ -1337,8 +1341,70 @@ fn element_info(
         value,
         range_value,
         hittable,
+        hit_point,
         child_count,
     }
+}
+
+fn find_verified_hit_point(
+    top: &Ref<TopLevel>,
+    visual: &Ref<Visual>,
+    bounds: RectF,
+    viewport: ferroui_base::Rect,
+    inspector: &mut Inspector,
+    object: &Ref<FerroObject>,
+) -> Option<crate::protocol::PointF> {
+    let hits_visual = |pt: crate::protocol::PointF| -> bool {
+        if pt.x < 0.0 || pt.y < 0.0 || pt.x >= viewport.width || pt.y >= viewport.height {
+            return false;
+        }
+        top.input_hit_test_with(Point::new(pt.x, pt.y), false)
+            .is_some_and(|hit| {
+                let hit_v: &Visual = &hit;
+                std::ptr::eq(hit_v, &**visual) || visual.is_visual_ancestor_of(hit_v)
+            })
+    };
+
+    let center = bounds.center();
+    if hits_visual(center) {
+        return Some(center);
+    }
+
+    // For controls with transparent trailing regions (e.g. stretched CheckBox / RadioButton),
+    // inspect immediate visual descendants (such as the check glyph or label presenter) and
+    // left-edge anchor points to locate a genuine hit-testable pixel owned by this control.
+    let left_probe = crate::protocol::PointF::new(
+        bounds.x + (bounds.width * 0.15).clamp(4.0, 14.0),
+        center.y,
+    );
+    if hits_visual(left_probe) {
+        return Some(left_probe);
+    }
+
+    let mut queue = inspector.children(object, InspectTreeKind::Visual);
+    let mut visited = 0usize;
+    while let Some(child) = queue.pop() {
+        visited += 1;
+        if visited > 24 {
+            break;
+        }
+        let cv_obj = Inspector::visual_object(&child);
+        if let Some(cv) = cv_obj.cast::<Visual>() {
+            if cv.is_effectively_visible() {
+                let cb = visual_bounds_in(&cv, top);
+                if !cb.is_empty() {
+                    let cpt = cb.center();
+                    if hits_visual(cpt) {
+                        return Some(cpt);
+                    }
+                }
+            }
+        }
+        if visited < 12 {
+            queue.extend(inspector.children(&child, InspectTreeKind::Visual));
+        }
+    }
+    None
 }
 
 #[allow(clippy::too_many_arguments)]

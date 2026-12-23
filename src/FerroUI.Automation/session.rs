@@ -30,7 +30,7 @@ pub struct Session {
     annotations: Vec<Annotation>,
     recorder: Option<VideoRecorder>,
     active_window: Option<NodeId>,
-    scale_hint: f64,
+    last_window_width: Option<f64>,
 }
 
 impl Session {
@@ -44,7 +44,7 @@ impl Session {
             annotations: Vec::new(),
             recorder: None,
             active_window: None,
-            scale_hint: 1.0,
+            last_window_width: None,
         }
     }
 
@@ -138,7 +138,9 @@ impl Session {
         let val = self.driver.send(Command::ListWindows)?;
         let list: Vec<WindowInfo> = serde_json::from_value(val)?;
         if let Some(first) = list.first() {
-            self.scale_hint = first.scale;
+            if first.bounds.width > 1.0 {
+                self.last_window_width = Some(first.bounds.width);
+            }
         }
         Ok(list)
     }
@@ -365,9 +367,17 @@ impl Session {
     pub fn screenshot_annotated(&mut self) -> Result<ImageBuffer> {
         let mut img = self.screenshot()?;
         if !self.annotations.is_empty() {
-            img.apply_annotations(&self.annotations, 1.0);
+            let scale = self.effective_annotation_scale(&img);
+            img.apply_annotations(&self.annotations, scale);
         }
         Ok(img)
+    }
+
+    fn effective_annotation_scale(&self, img: &ImageBuffer) -> f64 {
+        self.last_window_width
+            .filter(|w| *w > 1.0)
+            .map(|w| (img.width as f64 / w).clamp(0.5, 4.0))
+            .unwrap_or(1.0)
     }
 
     /// Captures an annotated screenshot and saves it to `path`.
@@ -375,6 +385,76 @@ impl Session {
         let img = self.screenshot_annotated()?;
         img.save_png(path)?;
         Ok(img)
+    }
+
+    /// Captures the current window and verifies it against `suite`'s golden baseline, automatically
+    /// resolving any dynamic `mask_selectors` into pixel-space [`crate::golden::MaskRegion`]s.
+    #[cfg(feature = "golden")]
+    pub fn assert_golden(
+        &mut self,
+        suite: &mut crate::golden::GoldenSuite,
+        name: &str,
+        mut options: crate::golden::GoldenOptions,
+        mask_selectors: &[Selector],
+    ) -> Result<crate::golden::GoldenRecord> {
+        let img = self.screenshot()?;
+        let scale = self.effective_annotation_scale(&img);
+        for sel in mask_selectors {
+            if let Ok(matches) = self.find(sel.clone()).all() {
+                for el in matches {
+                    if !el.bounds.is_empty() {
+                        let scaled = RectF::new(
+                            el.bounds.x * scale,
+                            el.bounds.y * scale,
+                            el.bounds.width * scale,
+                            el.bounds.height * scale,
+                        );
+                        options
+                            .masks
+                            .push(crate::golden::MaskRegion::new(scaled, sel.to_string()));
+                    }
+                }
+            }
+        }
+        suite.assert_image(name, &img, Some(options))
+    }
+
+    /// Captures a single located element cropped to its live bounding box and verifies it against
+    /// `suite`'s golden baseline.
+    #[cfg(feature = "golden")]
+    pub fn assert_element_golden(
+        &mut self,
+        suite: &mut crate::golden::GoldenSuite,
+        selector: Selector,
+        name: &str,
+        options: crate::golden::GoldenOptions,
+    ) -> Result<crate::golden::GoldenRecord> {
+        let el = self.find(selector).resolve()?;
+        let full = self.screenshot()?;
+        let scale = self.effective_annotation_scale(&full);
+        let x0 = (el.bounds.x * scale).round().max(0.0) as u32;
+        let y0 = (el.bounds.y * scale).round().max(0.0) as u32;
+        let x1 = ((el.bounds.right() * scale).round().max(1.0) as u32).min(full.width);
+        let y1 = ((el.bounds.bottom() * scale).round().max(1.0) as u32).min(full.height);
+        let cropped = if x1 > x0 && y1 > y0 {
+            let w = x1 - x0;
+            let h = y1 - y0;
+            let mut pixels = vec![0u8; (w as usize) * (h as usize) * 4];
+            for row in 0..h {
+                let s = (((y0 + row) as usize) * (full.width as usize) + (x0 as usize)) * 4;
+                let d = ((row as usize) * (w as usize)) * 4;
+                pixels[d..d + (w as usize) * 4]
+                    .copy_from_slice(&full.pixels[s..s + (w as usize) * 4]);
+            }
+            ImageBuffer {
+                width: w,
+                height: h,
+                pixels,
+            }
+        } else {
+            full
+        };
+        suite.assert_image(name, &cropped, Some(options))
     }
 
     /// Begins recording annotated frames into a [`VideoRecorder`].
@@ -385,9 +465,10 @@ impl Session {
     /// Captures the current screen with queued annotations and appends it as a video frame.
     pub fn capture_video_frame(&mut self, label: impl Into<String>, delay_ms: u16) -> Result<()> {
         let img = self.screenshot()?;
+        let scale = self.effective_annotation_scale(&img);
         let anns = self.annotations.clone();
         if let Some(rec) = self.recorder.as_mut() {
-            rec.push_frame(img, delay_ms, Some(label.into()), &anns, 1.0);
+            rec.push_frame(img, delay_ms, Some(label.into()), &anns, scale);
         }
         Ok(())
     }
@@ -833,21 +914,32 @@ impl<'a> Locator<'a> {
                 node_id: info.node_id,
                 pattern: AutomationPattern::ScrollIntoView,
             });
-            self.session.pump();
-            if let Ok(refreshed) = self.session.driver.send(Command::GetElement {
-                node_id: info.node_id,
-            }) {
-                if let Ok(parsed) = serde_json::from_value::<ElementInfo>(refreshed) {
-                    info = parsed;
+            // Wait briefly for compositor commit / page transition so hit-testing sees the settled element.
+            let deadline = Instant::now() + Duration::from_millis(600);
+            loop {
+                self.session.pump();
+                if let Ok(refreshed) = self.session.driver.send(Command::GetElement {
+                    node_id: info.node_id,
+                }) {
+                    if let Ok(parsed) = serde_json::from_value::<ElementInfo>(refreshed) {
+                        info = parsed;
+                        if info.hittable {
+                            break;
+                        }
+                    }
                 }
+                if Instant::now() >= deadline {
+                    break;
+                }
+                thread::sleep(self.session.poll_interval.max(Duration::from_millis(15)));
             }
         }
-        let center = info.bounds.center();
+        let target_pt = info.click_point();
         self.session.driver.send(Command::DispatchInput {
             window_id: Some(info.window_id),
             node_id: Some(info.node_id),
             input: InputCommand::MouseClick {
-                position: center,
+                position: target_pt,
                 button,
                 count,
                 modifiers: Modifiers::NONE,

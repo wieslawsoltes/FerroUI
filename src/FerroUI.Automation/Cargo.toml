@@ -7,7 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-readme.workspace = true
+readme = "README.md"
 keywords = ["gui", "automation", "testing", "cross-platform", "ferroui"]
 categories = ["gui", "development-tools::testing"]
 
@@ -37,10 +37,16 @@ browser-bridge = ["host", "dep:wasm-bindgen", "dep:js-sys"]
 client = ["protocol", "dep:tungstenite"]
 # Ultra-fast in-process headless driver with real rendering for CI.
 headless = ["host", "client", "dep:ferroui-headless"]
-# Native OS-level interaction & capture backends (macOS AX/CGEvent, Windows SendInput/PrintWindow, Linux X11/XTest).
+# Native zero-hack OS-level interaction & capture backends (macOS CoreGraphics/AX, Windows SendInput/PrintWindow, Linux X11/XTest, Browser CDP, Android ADB, iOS simctl).
 os = ["client"]
-# Standalone CLI runner for `.fauto` / `.json` scripts and live inspection.
-cli = ["client", "os"]
+# 100% W3C WebDriver & Appium 2/3 REST HTTP server, AppiumDriver/WebElement client, XPath 1.0, mobile locators, and W3C Actions API.
+appium = ["client"]
+# Industry state-of-the-art Golden Visual Regression Testing (YIQ perceptual diff, AA detector, SSIM, region masking, SHA-256 manifest, 4-mode HTML Review Workbench).
+golden = ["protocol"]
+# Standalone CLI runner for scripts, live inspection, Appium/WebDriver server (`serve`), and Golden tooling (`golden`).
+cli = ["client", "os", "appium", "golden"]
+# Convenience umbrella enabling all native host, client, headless, OS, Appium, Golden, and CLI capabilities.
+full = ["client", "host", "server", "headless", "os", "appium", "golden", "cli"]
 
 [dependencies]
 base64 = "0.22"

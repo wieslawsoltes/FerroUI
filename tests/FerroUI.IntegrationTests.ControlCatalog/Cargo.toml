@@ -25,7 +25,7 @@ path = "main.rs"
 harness = false
 
 [dependencies]
-ferroui-automation = { workspace = true, features = ["client", "os"] }
+ferroui-automation = { workspace = true, features = ["client", "os", "appium", "golden"] }
 serde.workspace = true
 serde_json.workspace = true
 

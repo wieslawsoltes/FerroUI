@@ -28,11 +28,14 @@
 
 pub mod annotation;
 pub mod error;
+#[cfg(feature = "golden")]
+pub mod golden;
 pub mod protocol;
 pub mod report;
 pub mod script;
 pub mod selector;
 pub mod video;
+pub mod xpath;
 
 #[cfg(feature = "host")]
 pub mod host;
@@ -52,6 +55,9 @@ pub mod headless;
 #[cfg(all(feature = "os", not(target_arch = "wasm32")))]
 pub mod os;
 
+#[cfg(all(feature = "appium", not(target_arch = "wasm32")))]
+pub mod appium;
+
 #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
 pub mod session;
 
@@ -64,6 +70,11 @@ pub use error::{AutomationError, Result};
 pub mod prelude {
     pub use crate::annotation::{Annotation, ImageBuffer, PixelDiff, Rgba};
     pub use crate::error::{AutomationError, Result};
+    #[cfg(feature = "golden")]
+    pub use crate::golden::{
+        compare_images, GoldenComparison, GoldenManifest, GoldenMode, GoldenOptions, GoldenRecord,
+        GoldenReport, GoldenStatus, GoldenSuite, MaskRegion,
+    };
     pub use crate::protocol::{
         AutomationPattern, ElementInfo, FrameStatsDto, GamepadButton, InputCommand, KeyDeviceKind,
         Modifiers, MouseButton, NodeId, PenPhase, PenSample, PointF, RectF, SizeF, TouchContact,
@@ -81,6 +92,14 @@ pub mod prelude {
     };
     #[cfg(all(feature = "headless", not(target_arch = "wasm32")))]
     pub use crate::headless::HeadlessDriver;
+    #[cfg(all(feature = "os", not(target_arch = "wasm32")))]
+    pub use crate::os::{OsInteraction, OsWindowRect};
+    #[cfg(all(feature = "appium", not(target_arch = "wasm32")))]
+    pub use crate::appium::{
+        ActionChains, ActionSequence, AppiumDriver, AppiumServer, By, Capabilities, KeyInput, Keys,
+        Origin, Orientation, PointerInput, PointerKind, Rect, ScreenRecordingOptions, Timeouts,
+        WebElement, WheelInput,
+    };
     #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
     pub use crate::session::{Expect, Locator, Session};
 }

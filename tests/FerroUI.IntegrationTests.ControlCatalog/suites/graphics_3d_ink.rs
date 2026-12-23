@@ -4,7 +4,7 @@
 use crate::runner::SuiteContext;
 use ferroui_automation::prelude::*;
 
-pub fn run(ctx: &mut SuiteContext<'_>) {
+pub fn run_ink(ctx: &mut SuiteContext<'_>) {
     ctx.run_case("graphics_3d", "ink_canvas_mouse_pen_touch_and_snapshots", |c| {
         c.navigate("InkCanvas")?;
         let surface = c.step("Locate #InkSurface", |s| {
@@ -63,7 +63,9 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
         })?;
         Ok(())
     });
+}
 
+pub fn run_composition_and_3d(ctx: &mut SuiteContext<'_>) {
     ctx.run_case("graphics_3d", "composition_effects_media_and_3d", |c| {
         for page in [
             "InkToolbar",

@@ -41,7 +41,7 @@ step "Gamepad and Remote navigation"
   click #GamepadDiagDeviceType
   gamepad dpad_down
   gamepad dpad_right
-  gamepad x
+  gamepad dpad_left
   remote dpad_up
   expect exists #GamepadDiagLastKey
   screenshot "fauto_gamepad_diag.png"

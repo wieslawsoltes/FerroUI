@@ -1,60 +1,38 @@
-# FerroUI UI Automation & Cross-Platform Integration Testing (`ferroui-automation`)
+# FerroUI UI Automation, Appium W3C WebDriver & Golden Visual Testing (`ferroui-automation`)
 
-`ferroui-automation` is a fast, reusable, publishable Rust UI automation and end-to-end integration testing framework built directly on FerroUI's own visual/logical/automation tree, input router, compositor, and visual audit engine.
+`ferroui-automation` is a fast, cleanly separated, publishable Rust UI automation, **100% W3C WebDriver & Appium 2/3**, native OS interaction, and **Golden visual regression testing** framework built directly on FerroUI's visual/logical/automation tree, input router, compositor, and visual audit engine.
 
-Unlike legacy WebDriver/Appium/Selenium stacks that require Node.js servers, platform-specific accessibility bridge daemons, and brittle per-OS element wrappers, `ferroui-automation` delivers:
-
-- **One API & one script format across all 6 platforms + Headless CI**: Desktop (**macOS**, **Windows**, **Linux**), **Browser (WebAssembly + Chrome CDP)**, **Android (ADB + loopback TCP)**, **iOS Simulator (`xcrun simctl` + loopback TCP)**, and zero-network **Headless CI**.
-- **All input modalities natively**: Keyboard (virtual keys, physical keys, chords, IME text), Mouse (all 5 buttons, double/right click, drag, horizontal/vertical wheel), Touch & Multi-Touch (tap, swipe, 2-finger pinch, 2-finger rotate, contact geometry), Pen & Stylus (pressure, X/Y tilt, twist, barrel button, eraser/inverted), Gamepad & Remote (`KeyDeviceType::Gamepad` / `Remote`, D-Pad, A/B/X/Y, XYFocus), and UI Automation patterns (`Invoke`, `Toggle`, `Expand`, `Collapse`, `Select`, `SetValue`, `SetRangeValue`, `ScrollIntoView`).
-- **Native OS interaction backends** (optional `os` feature): macOS `CGEvent`/`screencapture`, Windows `SendInput`/`BitBlt`, Linux `libX11` + `libXtst` (`XTestFake*`, runtime-loaded via `dlopen` with zero link-time X11 dependency), plus Android `adb` and iOS `xcrun simctl`.
-- **Visual annotations, pixel diffing, and built-in video recording**: Pure-Rust RGBA visual annotation engine (bounding boxes, spotlights, click/tap ripples, arrows, stroke paths, HUD banners), pixel diffing with highlighted change masks, built-in lossless **APNG** video recording (zero external binaries required), PNG frame sequence + `timeline.json`, and optional `ffmpeg` **MP4** export.
-- **Rich CI-ready reports**: Self-contained interactive HTML report (search, status filter, step timelines, visual audit table, inline screenshot/diff/APNG gallery), machine-readable JSON, and standard JUnit XML.
-- **Zero default overhead**: Opt-in behind feature flags (`--features automation` in apps); never linked into production binaries unless explicitly enabled.
+It gives teams BOTH:
+1. **100% W3C WebDriver & Appium 2/3 API parity** (`AppiumServer`, `AppiumDriver`, `WebElement`, `By`, `ActionChains`, `Keys`, pure-Rust XPath 1.0, Appium XML Page Source, `ferroui-auto serve`) so standard Appium / WebDriver clients in Rust, Python (`appium-python-client`), Node.js (`webdriverio`), Java, C#, or Appium Inspector work out of the box with zero hacks.
+2. **An ultra-fast fluent FerroUI Rust DSL & portable `.fauto`/JSON scripting layer** (`Session`, `Locator`, `Expect`, `MouseBuilder`, `KeyboardBuilder`, `TouchBuilder`, `PenBuilder`, `GamepadBuilder`, `ferroui-auto run`).
+3. **Real zero-hack native OS automation drivers across all 6 platforms**: macOS CoreGraphics/AX (`macos-cgevent`), Windows Win32 (`windows-sendinput`), Linux runtime-loaded X11/XTest (`linux-xtest`), Browser Chrome DevTools Protocol (`browser-cdp-input`), Android `adb` (`android-adb`), and iOS Simulator `xcrun simctl` + Quartz canvas injection (`ios-simctl`).
+4. **Industry state-of-the-art Golden Visual Regression Testing** (`golden` feature): YIQ perceptual color distance, Vysniauskas anti-aliasing edge detection, 8×8 SSIM, selector-driven dynamic region masking, platform/theme/DPI baseline hierarchy, SHA-256 `manifest.json`, 3-panel `side_by_side.png` + `diff.png` artifacts, interactive 4-mode HTML Review Workbench (Side-by-Side, Wipe Slider, Onion-Skin, Blink), `ferroui-auto golden` CLI, and GitHub Actions Step Summary CI integration.
 
 ---
 
-## 1. Architecture
+## 1. Modular Architecture & Feature Separation
 
-```text
-  Rust Test / CLI (`ferroui-auto`) / `.fauto` or JSON Script
-                           │
-                    `Session` / `Locator` / `Expect`
-             `MouseBuilder` · `KeyboardBuilder` · `TouchBuilder`
-                    `PenBuilder` · `GamepadBuilder`
-         `Annotation` Engine · `VideoRecorder` · `TestReport`
-                           │
-                 `AutomationDriver` trait
-   ┌──────────┬────────────┼────────────┬───────────┬──────────┐
-   │ Headless │ Desktop    │ Browser    │ Android   │ iOS Sim  │
-   │ In-Proc  │ Loopback   │ Chrome CDP │ ADB Fwd + │ Loopback │
-   │ Vello    │ TCP NDJSON │ WebSocket  │ TCP + adb │ + simctl │
-   └────┬─────┴──────┬─────┴─────┬──────┴─────┬─────┴─────┬────┘
-        │            │           │            │           │
-        └────────────┴───────────┴────────────┴───────────┘
-                                 │
-                   `AutomationHost` (UI thread)
-         `ferroui-inspect` · `InputManager` · `AutomationPeer`
-            `Inspector::screenshot` · `VisualAudit` · App Actions
-```
+Every subsystem lives behind an explicit, independently compilable Cargo feature so applications and test suites pay **zero** overhead for unused capabilities:
 
-### Feature Flags
-
-| Feature | Default | Purpose |
+| Feature | Depends On | Purpose |
 |---|---|---|
-| `protocol` | Yes | Wire types (`Command`, `InputCommand`, `Selector`), `.fauto`/JSON script parser, pure-Rust RGBA annotator & pixel diff, APNG/frame video recorder, HTML/JSON/JUnit reporters. Zero platform/UI deps. |
-| `host` | No | UI-thread `AutomationHost` integrating with `ferroui-inspect`, `ferroui-base`, `ferroui-controls`. |
-| `server` | No | Zero-dependency loopback TCP NDJSON `AutomationServer` with bearer-token auth (Desktop, Android, iOS). Implies `host`. |
-| `browser-bridge` | No | WASM bridge installing `window.ferroui.automation.handle` via `wasm-bindgen`. Implies `host`. |
-| `client` | No | `Session`, `Locator`, `Expect`, input builders, `TcpDriver`, `BrowserCdpDriver`, `AndroidAdbDriver`, `IosSimDriver`. |
-| `headless` | No | In-process `HeadlessDriver` over `ferroui-headless` for ultra-fast deterministic CI suites. Implies `host` + `client`. |
-| `os` | No | Native OS input & screen capture backends (`macos-cgevent`, `windows-sendinput`, `linux-xtest`). Implies `client`. |
-| `cli` | No | Builds the standalone `ferroui-auto` CLI binary (`run`, `inspect`, `screenshot`, `audit`). Implies `client` + `os`. |
+| `protocol` | *(pure Rust)* | Wire types, selectors, XPath 1.0 + mobile locator evaluators, `.fauto`/JSON scripts, RGBA annotations, lossless APNG/frame video recorder, HTML/JSON/JUnit reports. Compiles on all targets including `wasm32`. |
+| `golden` | `protocol` | Standalone Golden Visual Regression engine (YIQ perceptual diff, AA detector, SSIM, region masking, SHA-256 manifest, 4-mode HTML Workbench, CI Markdown summary). Zero UI/network deps. |
+| `host` | `protocol`, `ferroui-base`, `ferroui-controls`, `ferroui-inspect` | In-app UI-thread `AutomationHost` engine. |
+| `server` | `host`, `getrandom` | Zero-dependency loopback TCP NDJSON `AutomationServer` with bearer-token auth (Desktop, Android, iOS apps). |
+| `browser-bridge` | `host`, `wasm-bindgen`, `js-sys` | Browser WASM bridge installing `window.ferroui.automation.handle`. |
+| `client` | `protocol`, `tungstenite` | Fluent Rust `Session`/`Locator`/`Expect` DSL, script runner, `TcpDriver`, `BrowserCdpDriver`, `AndroidAdbDriver`, `IosSimDriver`. |
+| `headless` | `host`, `client`, `ferroui-headless` | Ultra-fast in-process `HeadlessDriver` for CI. |
+| `os` | `client` | Zero-hack native OS interaction & capture drivers for all 6 platforms (`MacOsBackend`, `WindowsOsBackend`, `LinuxX11Backend`, `BrowserCdpOsBackend`, `AndroidAdbBackend`, `IosSimctlBackend`). |
+| `appium` | `client` | 100% W3C WebDriver & Appium 2/3 REST HTTP server (`AppiumServer`), `AppiumDriver`, `WebElement`, `By` (12 strategies), `Capabilities`, `ActionChains`, `Keys`, Appium XML Page Source. |
+| `cli` | `client`, `os`, `appium`, `golden` | Standalone `ferroui-auto` CLI (`run`, `inspect`, `screenshot`, `audit`, `serve`, `golden`). |
+| `full` | all native features | Convenience umbrella enabling every native feature. |
 
 ---
 
-## 2. Enabling Automation in Your FerroUI App
+## 2. Enabling Opt-In Automation in Your FerroUI App
 
-Add `ferroui-automation` as an optional dependency so release builds pay **zero** binary size cost:
+Release builds pay **zero** binary size cost by keeping `ferroui-automation` optional:
 
 ```toml
 [dependencies]
@@ -64,119 +42,190 @@ ferroui-automation = { version = "0.7.0-preview.1", optional = true, default-fea
 automation = ["dep:ferroui-automation"]
 ```
 
-### Desktop / Android / iOS (`AutomationServer`)
-
 In your app's `after_setup` hook:
 
 ```rust
 #[cfg(feature = "automation")]
 if let Some(server) = ferroui_automation::server::AutomationServer::start_from_env() {
-    // Optionally register custom app-level automation actions (navigation, state reset, theme):
-    ferroui_automation::host::register_action("app.reset_state", |_args| {
-        Ok(serde_json::json!({ "reset": true }))
+    ferroui_automation::host::register_action("app.navigate", |args| {
+        Ok(serde_json::json!({ "ok": true, "args": args }))
     });
     std::mem::forget(server);
 }
 ```
 
-When launched with `FERROUI_AUTOMATION_PORT=0` (ephemeral loopback port) or `FERROUI_AUTOMATION_PORT=9335`, the app prints:
-
-```text
-FERROUI_AUTOMATION_ADDR=127.0.0.1:54321
-```
-
-Optional environment variables:
-- `FERROUI_AUTOMATION_TOKEN=<secret>` — require bearer token authentication (auto-generated random token by default unless `FERROUI_AUTOMATION_NO_AUTH=1` is set).
-- `FERROUI_AUTOMATION_NO_AUTH=1` — allow unauthenticated local loopback connections during local/emulator test runs.
-
-### Browser WebAssembly (`BrowserAutomationBridge`)
-
-```toml
-[dependencies]
-ferroui-automation = { version = "0.7.0-preview.1", optional = true, default-features = false, features = ["browser-bridge"] }
-```
+For Browser WebAssembly (`features = ["browser-bridge"]`):
 
 ```rust
 #[cfg(all(target_arch = "wasm32", feature = "automation"))]
 ferroui_automation::browser_bridge::BrowserAutomationBridge::install();
 ```
 
-This exposes `window.ferroui.automation.handle(jsonRequestString)` which `BrowserCdpDriver` invokes over Chrome DevTools Protocol while capturing real Chrome compositor screenshots.
+---
+
+## 3. 100% W3C WebDriver & Appium 2/3 API (`appium` feature)
+
+### Standalone W3C WebDriver / Appium HTTP Server
+
+```sh
+# Start a 100% W3C WebDriver + Appium 2/3 HTTP server on port 4723
+cargo run -p ferroui-automation --no-default-features --features cli --bin ferroui-auto -- serve --port 4723
+```
+
+Connect from **Rust**, **Python (`appium-python-client`)**, **WebdriverIO**, **Java**, **C#**, or **Appium Inspector**:
+
+```rust
+use ferroui_automation::appium::*;
+use std::time::Duration;
+
+let server = AppiumServer::start(0)?;
+let caps = Capabilities::new()
+    .platform_name("macOS")
+    .automation_name("FerroUI")
+    .app("target/debug/control-catalog-desktop");
+
+let driver = AppiumDriver::connect(&server.base_url(), caps)?;
+driver.implicitly_wait(Duration::from_secs(5))?;
+driver.get("ferroui://page/Buttons")?;
+
+// Standard Appium XML Page Source (`GET /session/:id/source`)
+let xml = driver.page_source()?;
+assert!(xml.contains("<AppiumAUT>"));
+
+// ALL 12 W3C & Appium locator strategies
+let btn = driver.find_element(By::xpath("//Button[@id='DemoButton']"))?;
+let _same_uia = driver.find_element(By::android_uiautomator(r#"new UiSelector().resourceId("DemoButton")"#))?;
+let _same_ios = driver.find_element(By::ios_predicate("type == 'XCUIElementTypeButton' AND name == 'DemoButton'"))?;
+let _same_chain = driver.find_element(By::ios_class_chain("**/XCUIElementTypeButton[`name == 'DemoButton'`][1]"))?;
+
+btn.click()?;
+let status = driver.find_element(By::accessibility_id("ClickStatus"))?;
+assert!(status.text()?.contains("1"));
+
+// Full W3C WebDriver Actions API (Mouse + Multi-Touch + Pen/Stylus + Wheel + Keyboard)
+let rect = btn.rect()?;
+let chains = ActionChains::new()
+    .move_to_location(rect.x + rect.width * 0.5, rect.y + rect.height * 0.5)
+    .click()
+    .add_sequence(
+        PointerInput::pen("stylus")
+            .move_pen(120.0, 200.0, 0, Origin::Viewport, 0.75, 14.0, -8.0, 25.0)
+            .down_pen(0, 0.75, 14.0, -8.0, 25.0)
+            .move_pen(280.0, 260.0, 60, Origin::Viewport, 0.85, 16.0, -6.0, 30.0)
+            .up(0)
+            .build(),
+    );
+driver.perform_action_chains(chains)?;
+
+// Appium screen recording (returns lossless APNG bytes) & clipboard
+driver.start_recording_screen(ScreenRecordingOptions::default())?;
+driver.set_clipboard("FerroUI")?;
+assert_eq!(driver.get_clipboard()?, "FerroUI");
+let video_apng = driver.stop_recording_screen()?;
+
+// Appium `mobile:*` and `ferroui:*` execute extensions
+let _info = driver.execute_script("mobile: deviceInfo", vec![])?;
+let _audit = driver.execute_script("ferroui: visualAudit", vec![])?;
+driver.quit()?;
+```
+
+Supported W3C WebDriver & Appium endpoints include `/status`, `/sessions`, `/session` (`POST`/`GET`/`DELETE`), `/timeouts`, `/title`, `/url`, `/back`, `/forward`, `/refresh`, `/source`, `/window`, `/window/handles`, `/window/rect`, `/window/{maximize,minimize,fullscreen}`, `/context`, `/contexts`, `/orientation`, `/appium/settings`, `/element`, `/elements`, `/element/active`, `/element/:eid/{element,elements,selected,attribute/:name,property/:name,css/:prop,text,name,rect,enabled,displayed,computedrole,computedlabel,click,clear,value,screenshot}`, `/actions` (`POST`/`DELETE`), `/screenshot`, `/appium/{start_recording_screen,stop_recording_screen}`, `/appium/device/{set_clipboard,get_clipboard,press_keycode,long_press_keycode,hide_keyboard,is_keyboard_shown,system_time,display_density,system_bars,app_state}`, `/alert/{text,accept,dismiss}`, `/execute/{sync,async}`, and `/se/log{/types}`.
 
 ---
 
-## 3. Fluent Rust Testing DSL
+## 4. State-of-the-Art Golden Visual Regression Testing (`golden` feature)
+
+Use `GoldenSuite` standalone (with zero UI dependencies) or integrated directly with `Session`:
 
 ```rust
 use ferroui_automation::prelude::*;
-use std::time::Duration;
 
-fn test_login_flow(session: &mut Session) -> Result<()> {
-    session.start_video("Login & Drawing Flow");
+let mut goldens = GoldenSuite::new(
+    "tests/goldens",
+    "target/automation-reports/golden",
+    "desktop-macos-arm64",
+    GoldenMode::from_env(), // respects FERROUI_UPDATE_GOLDENS=verify|missing|all|record
+);
 
-    // 1. Composable selectors: ID, type, role, text, substring, class, CSS, descendant, nth
-    session.find(by::id("EmailInput")).click()?.type_text("ada@ferroui.dev")?;
-    session.find(by::type_name("Button").and(by::contains("Sign in"))).click()?;
+let opts = GoldenOptions::default()
+    .color_threshold(0.10)        // YIQ perceptual threshold (Kotsarenko & Ramos 2010)
+    .max_mismatch_ratio(0.002)    // 0.2% max differing unmasked pixels
+    .min_ssim(0.985)              // 8x8 block Structural Similarity Index
+    .ignore_antialiasing(true)    // Vysniauskas (2009) AA edge exclusion
+    .theme("light");
 
-    // 2. Chainable assertions with auto-wait
-    session.find(by::id("WelcomeBanner")).expect().is_visible()?.has_text_containing("Ada")?;
+// Full-window golden with automatic selector-driven masking for dynamic elements
+session.assert_golden(&mut goldens, "home_light", opts.clone(), &[by::id("SearchBox")])?;
 
-    // 3. Automation patterns
-    session.find(by::id("RememberMe")).toggle()?;
-    session.find(by::id("RememberMe")).expect().is_checked(true)?;
-    session.find(by::id("ZoomSlider")).set_range_value(75.0)?;
+// Single-element cropped golden
+session.assert_element_golden(&mut goldens, by::id("DemoButton"), "demo_button", opts)?;
 
-    // 4. All input modalities
-    session.mouse().drag(PointF::new(100.0, 200.0), PointF::new(340.0, 200.0), 10).perform()?;
-    session.keyboard().chord("Ctrl+Shift+P").type_text("Settings").press("Enter").perform()?;
-    session.touch().pinch(PointF::new(300.0, 300.0), 25.0, 80.0, 8).rotate(PointF::new(300.0, 300.0), 40.0, 0.0, 45.0, 6).perform()?;
-    session.pen().tilt(18.0, -10.0).twist(30.0).stroke_line(PointF::new(120.0, 240.0), PointF::new(360.0, 260.0), 0.85, 10).perform()?;
-    session.gamepad().dpad_down().dpad_right().a().perform()?;
-    session.gamepad().remote_mode(true).dpad_up().b().perform()?;
-
-    // 5. Visual annotations, pixel diffing, visual audit & video capture
-    session.find(by::id("WelcomeBanner")).annotate("Authenticated!", Rgba::GREEN)?;
-    session.annotate_ripple(PointF::new(300.0, 300.0), "Pinch center", Rgba::CYAN);
-    session.capture_video_frame("After multi-input showcase", 400)?;
-    session.save_screenshot("target/login_verified.png")?;
-    session.save_video("target/login_flow.apng", VideoFormat::Apng)?;
-
-    let audit = session.visual_audit()?;
-    assert!(audit.inspected_nodes > 0);
-    Ok(())
-}
+let report = goldens.finish()?;
+// Produces:
+// - golden_results.json          (machine-readable metrics + SHA-256)
+// - golden_report.html           (interactive 4-mode Review Workbench: Side-by-Side / Wipe Slider / Onion-Skin / Blink)
+// - golden_summary.md            (GitHub Actions $GITHUB_STEP_SUMMARY Markdown table)
+// - golden_artifacts/<name>/{expected,actual,diff,side_by_side}.png
+// - tests/goldens/manifest.json  (SHA-256 baseline integrity manifest)
 ```
 
-### Selector Grammar
+### Golden CLI Tooling (`ferroui-auto golden`)
 
-Selectors can be built in Rust (`by::*`) or parsed from strings (`Selector::parse`, `.fauto` scripts, `ferroui-auto` CLI):
+```sh
+# Compare two PNGs directly with YIQ + AA + SSIM and emit diff + side-by-side strip
+ferroui-auto golden compare expected.png actual.png --diff diff.png --sbs sbs.png --threshold 0.002 --min-ssim 0.985
 
-| Syntax | Rust Builder | Meaning |
-|---|---|---|
-| `#SearchBox` | `by::id("SearchBox")` | `AutomationProperties.AutomationId` or `Name` |
-| `name="SubmitBtn"` | `by::name("SubmitBtn")` | Exact `StyledElement.Name` |
-| `role=Button` | `by::role("Button")` | `AutomationControlType` |
-| `type=Slider` | `by::type_name("Slider")` / `by::control_type("Slider")` | FerroUI control class name |
-| `text="Save"` | `by::text("Save")` | Exact visible text / automation name |
-| `contains="Submit"` | `by::contains("Submit")` / `by::text_contains("Submit")` | Case-insensitive substring |
-| `.accent` | `by::class("accent")` | Style class / pseudo-class |
-| `css="Button.accent"` | `by::css("Button.accent")` | Native FerroUI CSS selector |
-| `a & b` | `a.and(b)` | Conjunction |
-| `ancestor >> child` | `child.within(ancestor)` | Descendant combinator |
-| `sel[2]` | `sel.nth(2)` | 0-based Nth match |
-| `!sel` | `sel.negate()` | Logical negation |
-| `visible`, `enabled`, `focused`, `hittable` | `.visible()`, `.enabled()`, ... | State predicates |
+# Approve failed/new actuals from a CI run into your golden baselines & update manifest.json
+ferroui-auto golden approve --results target/automation-reports/golden_results.json --baselines tests/goldens --filter buttons
+
+# Rebuild interactive 4-mode HTML Review Workbench from golden_results.json
+ferroui-auto golden report --results golden_results.json --out golden_report.html
+
+# Detect (or --apply remove) orphaned baseline PNGs no longer referenced by any test
+ferroui-auto golden prune --results golden_results.json --baselines tests/goldens [--apply]
+
+# Verify every baseline in manifest.json exists and matches its SHA-256 checksum (CI gate)
+ferroui-auto golden check-manifest --baselines tests/goldens
+```
 
 ---
 
-## 4. Portable `.fauto` & JSON Script Format
+## 5. Zero-Hack Native OS Automation Drivers (`os` feature)
 
-Complex multi-input test flows can be authored in `.fauto` (or equivalent JSON) and executed identically across Desktop, Headless, Browser, Android, and iOS — either from Rust via `session.run_script(&suite, artifact_dir)` or from the standalone CLI:
+Every platform provides a real `OsInteraction` driver with `mouse_move`, `mouse_click`, `mouse_double_click`, `mouse_drag`, `mouse_wheel`, `key_press`, `type_text`, `touch_tap`, `touch_swipe`, `capture_screen`, `capture_window_for_pid`, `window_rect_for_pid`, and `focus_window_for_pid`:
+
+| Platform | Backend | Underlying Native API |
+|---|---|---|
+| **Desktop macOS** | `os::macos::MacOsBackend` (`macos-cgevent`) | Pure CoreGraphics `CGEventPost` + `CGWindowListCopyWindowInfo` + ApplicationServices `AXIsProcessTrusted`/`AXUIElement` + `screencapture` (zero AppleScript) |
+| **Desktop Windows** | `os::windows::WindowsOsBackend` (`windows-sendinput`) | Pure Win32 `SendInput` + `EnumWindows`/`GetClientRect`/`ClientToScreen`/`SetForegroundWindow` + GDI `BitBlt` & `PrintWindow` (`PW_RENDERFULLCONTENT`) |
+| **Desktop Linux** | `os::linux::LinuxX11Backend` (`linux-xtest`) | Runtime `dlopen` of `libX11.so.6` + `libXtst.so.6` (`XTestFake*`, `XGetImage`, `_NET_WM_PID`, `XTranslateCoordinates`, `XRaiseWindow`, `XSetInputFocus`) — zero build-time X11 link deps; works on X11 & Xvfb |
+| **Browser WASM** | `os::browser::BrowserCdpOsBackend` (`browser-cdp-input`) | Chrome DevTools Protocol `Input.dispatchMouseEvent`, `Input.dispatchKeyEvent`, `Input.dispatchTouchEvent`, `Page.captureScreenshot` (routed through Chrome Blink's native input pipeline) |
+| **Mobile Android** | `os::android::AndroidAdbBackend` (`android-adb`) | Official Android SDK `adb shell input tap/swipe/text/keyevent`, `wm size`/`density`, `adb exec-out screencap -p` |
+| **Mobile iOS Simulator** | `os::ios::IosSimctlBackend` (`ios-simctl`) | Official `xcrun simctl` (`io screenshot`, `ui appearance`, `pbcopy`/`pbpaste`, `openurl`) + native CoreGraphics/AX `Simulator.app` canvas `CGEventPost` injection |
+
+---
+
+## 6. Fluent Rust DSL & Portable `.fauto` / JSON Scripts
+
+```rust
+use ferroui_automation::prelude::*;
+
+let mut session = Session::launch_desktop(LaunchConfig::new("target/debug/my-app"))?;
+session.start_video("End-to-End Flow");
+session.find(by::id("DemoButton")).click()?;
+session.find(by::id("ClickStatus")).expect().has_text_containing("1")?;
+session.touch().pinch(PointF::new(300.0, 300.0), 25.0, 80.0, 8).perform()?;
+session.pen().tilt(18.0, -10.0).twist(30.0).stroke_line(PointF::new(120.0, 240.0), PointF::new(360.0, 260.0), 0.85, 10).perform()?;
+session.gamepad().dpad_down().a().perform()?;
+session.capture_video_frame("Verified", 400)?;
+session.save_video("target/flow.apng", VideoFormat::Apng)?;
+```
+
+Portable `.fauto` scripts work identically via `session.run_script(&suite, out_dir)` or `ferroui-auto run <script.fauto>`:
 
 ```text
 suite "ControlCatalog Smoke"
 var target = "Buttons"
-
 step "Navigate and click DemoButton"
   action catalog.navigate {"header":"${target}"}
   wait visible #DemoButton timeout 5000
@@ -184,135 +233,50 @@ step "Navigate and click DemoButton"
   click #DemoButton
   expect exists #ClickStatus
   screenshot "buttons.png"
-
-step "Exercise multi-modal inputs and record APNG"
-  video start "inputs_tour.apng"
-  action catalog.navigate {"header":"Pen & Stylus"}
-  wait visible #PenDiagnosticsPad timeout 5000
-  pen stroke 320 300 540 380 0.85 18 -12
-  video frame 350 "Pen stroke rendered"
-  action catalog.navigate {"header":"Gamepad"}
-  gamepad dpad_down
-  gamepad a
-  remote dpad_up
-  video frame 350 "Gamepad & Remote verified"
-  video stop
-  audit true
-```
-
-### Standalone CLI (`ferroui-auto`)
-
-```sh
-# Build the CLI
-cargo build -p ferroui-automation --features cli --bin ferroui-auto
-
-# Run a .fauto or .json script against a desktop executable
-ferroui-auto run tests/FerroUI.IntegrationTests.ControlCatalog/scripts/smoke.fauto \
-  --launch target/debug/control-catalog-desktop \
-  --out target/auto-out
-
-# Run against an already-running app or mobile port-forward
-ferroui-auto run smoke.fauto --connect 127.0.0.1:9335 --out target/auto-out
-
-# Run against a built Browser WASM site in Chrome
-ferroui-auto run smoke.fauto --browser target/browser-vello-automation/control-catalog-browser
-
-# Inspect the live visual tree, take an annotated screenshot, or run a visual/WCAG audit
-ferroui-auto inspect --connect 127.0.0.1:9335 --depth 4
-ferroui-auto screenshot --connect 127.0.0.1:9335 --highlight #DemoButton --out shot.png
-ferroui-auto audit --connect 127.0.0.1:9335
 ```
 
 ---
 
-## 5. Running the Full ControlCatalog Integration Suite
+## 7. Running the Full ControlCatalog Integration Suite Across All Platforms
 
-`tests/FerroUI.IntegrationTests.ControlCatalog` (`catalog_suite`) verifies:
+`tests/FerroUI.IntegrationTests.ControlCatalog` (`catalog_suite`) exercises **13 comprehensive suites**: Shell/Themes/Responsive, Basic Input, Text & Rich Editing, Collections/Charts/Maps, Navigation/Dialogs/Feedback, InkCanvas, All-Inputs Live Diagnostics, Portable `.fauto` Scripts, **ALL 171 ControlCatalog Pages Sweep**, Composition/Effects/3D, **Real Native OS Drivers (`--os-checks`)**, **100% Appium W3C WebDriver HTTP Parity**, and **Golden Visual Regression (`--golden-mode`)**.
 
-1. **Shell & Navigation**: Home load, `SearchBox`, drawer toggle, back stack, `Light`/`Dark`/`HighContrast` theme switching with pixel-diff verification, and responsive breakpoints (`1280x800` → `700x720` → `480x720`).
-2. **Basic Input Controls**: `Buttons`, `CheckBox` (2-state & 3-state), `ToggleSwitch`, `Slider` (range pattern + drag + arrow keys), `ComboBox`, `NumberBox`, `RatingControl`, `RadioButton`/`RadioButtons`, `ButtonSpinner`, `NumericUpDown`, `ColorPicker`.
-3. **Text & Rich Editing**: `TextBox`, `AutoCompleteBox`, `AutoSuggestBox`, `RichEditBox`, `RichTextBlock`, `MarkdownTextBlock`, `TextBlock`, `Label`, `FerroEdit`, `FerroBoard`, `PdfView`.
-4. **Collections, Data & Charts**: `ListBox`, `ListView`, `GridView`, `TreeView`, `ItemsRepeater`, `TableView`, `TreeDataGrid`, `Carousel`, `PagerControl`, `PipsPager`, `RefreshContainer`, `SwipeControl`, `SemanticZoom`, all 6 LiveCharts pages (`CartesianChart`, `PieChart`, `PolarChart`, `SankeyChart`, `TreemapChart`, `GeoMap`), and `MapControl`.
-5. **Navigation, Menus, Dialogs, Layout & Feedback**: `TabControl`, `TabView`, `Wizard`, `ContentDialog`, `Expander`, `ScrollViewer`, `ScrollView`, `Visual States`, `Container Queries`, `Calendar`, `CalendarDatePicker`, `Date/Time Picker`, `CommandBar`, `ContextFlyout`, `ContextMenu`, `Flyouts`, `Menu`, `BreadcrumbBar`, `Pivot`, `SelectorBar`, `Data Validation`, `InfoBar`, `Notifications`, `ToolTip`, `HelpCard`, `HelpOverlay`.
-6. **Graphics, Ink, Composition, Effects & 3D**: `InkCanvas` (Mouse + Pen + Touch strokes + pixel diff + Save/Clear/Restore), `InkToolbar`, `AnimatedIcon`, `AnimatedVisualPlayer`, `QR codes`, `Composition overview`, `Pointer position`, `InteractionTracker`, `Colour effects`, `Interactive effects`, `Viewport3D`, `3D Interaction`, `3D Transforms and animation`.
-7. **All-Inputs Live Diagnostics**: Dedicated verification against `Keyboard & IME`, `Mouse`, `Touch & Multi-Touch`, `Pen & Stylus`, and `Gamepad` (both `KeyDeviceType::Gamepad` and `KeyDeviceType::Remote`).
-8. **Portable `.fauto` Scripts**: Executes `smoke.fauto`, `inputs_showcase.fauto`, and `navigation_theme.fauto` and checks `.fauto` ↔ JSON lossless round-tripping.
-9. **Exhaustive ALL-Pages Sweep**: Queries `catalog.list_pages` dynamically and visits **every single page (~170 pages)** in ControlCatalog, asserting responsiveness, non-blank rendering, visual audit health, safe scroll/hover probing, section screenshots, and an annotated highlight video (`videos/catalog_tour.apng`).
-10. **Native OS Backend Verification** (`--os-checks`): Desktop `native_os()`, Android `adb screencap` + `adb shell input tap`, iOS `xcrun simctl io screenshot`.
-
-### Per-Platform Commands
-
-#### 1. Headless CI (Fastest — zero GPU/window server required)
 ```sh
+# 1. Headless CI (zero GPU/window server required)
 cargo test -p ferroui-integration-tests-control-catalog --test catalog_suite -- \
   --mode headless --all-pages --video --out target/automation-reports/headless
-```
 
-#### 2. Desktop (macOS / Windows / Linux)
-```sh
-# Build ControlCatalog.Desktop with opt-in automation
+# 2. Desktop (macOS / Windows / Linux; wrap Linux headless with `xvfb-run -a -s "-screen 0 1280x800x24"`)
 cargo build -p control-catalog-desktop --no-default-features --features vello-only,automation
-
-# Run the suite (on Linux CI without a display, wrap with `xvfb-run -a -s "-screen 0 1280x800x24"`)
 cargo test -p ferroui-integration-tests-control-catalog --no-default-features --test catalog_suite -- \
   --mode desktop --exe target/debug/control-catalog-desktop --all-pages --video --os-checks \
   --out target/automation-reports/desktop
-```
 
-#### 3. Browser (WebAssembly + Chrome CDP)
-```sh
-# Build ControlCatalog.Browser with opt-in automation (Vello or ProGPU)
-scripts/build-browser.sh control-catalog-browser --debug --no-default-features --features vello,automation
-
-# Run the suite against Chrome over CDP
+# 3. Browser WASM (Chrome CDP + browser-cdp-input OS driver)
+scripts/build-browser.sh control-catalog-browser --no-default-features --features vello,automation
 cargo test -p ferroui-integration-tests-control-catalog --no-default-features --test catalog_suite -- \
   --mode browser --site target/browser-vello-automation/control-catalog-browser \
-  --all-pages --video --out target/automation-reports/browser
-```
+  --all-pages --video --os-checks --out target/automation-reports/browser
 
-#### 4. Android (Emulator / Device via ADB)
-```sh
-# Build APK with opt-in automation
-scripts/android/apk.sh catalog --no-default-features --features progpu-rust,automation
-
-# Install and launch with automation server enabled on device port 9335
+# 4. Android Emulator / Device (ADB + android-adb OS driver)
+scripts/android/apk.sh catalog --no-default-features --features skia-only,automation
 adb -s emulator-5554 install -r target/android/control-catalog-android-arm64-v8a-dev.apk
 adb -s emulator-5554 shell am start -n org.ferroui.controlcatalog/org.ferroui.android.FerroMainActivity \
   --es FERROUI_AUTOMATION_PORT 9335 --es FERROUI_AUTOMATION_NO_AUTH 1
-
-# Run full suite + native adb screencap & input check
 cargo test -p ferroui-integration-tests-control-catalog --no-default-features --test catalog_suite -- \
   --mode android --serial emulator-5554 --port 9335 --all-pages --video --os-checks \
   --out target/automation-reports/android
-```
 
-#### 5. iOS Simulator (`xcrun simctl`)
-```sh
-# Build iOS Simulator bundle with opt-in automation (zero-Skia Quartz+Metal)
-scripts/ios/bundle.sh --package control-catalog-ios --bin control-catalog-ios \
+# 5. iOS Simulator (`xcrun simctl` + Quartz Simulator.app OS driver)
+FERROUI_PDFIUM_DOWNLOAD=0 scripts/ios/bundle.sh --package control-catalog-ios --bin control-catalog-ios \
   --bundle-id org.ferroui.control-catalog-auto --name ControlCatalog \
   --no-default-features --features quartz-metal,automation
-
-# Install and launch on booted simulator
 xcrun simctl install <UDID> target/ios-bundles/control-catalog-ios.app
 SIMCTL_CHILD_FERROUI_AUTOMATION_PORT=9334 SIMCTL_CHILD_FERROUI_AUTOMATION_NO_AUTH=1 \
   xcrun simctl launch <UDID> org.ferroui.control-catalog-auto
-
-# Run full suite + native simctl screenshot check
 cargo test -p ferroui-integration-tests-control-catalog --no-default-features --test catalog_suite -- \
   --mode ios --udid <UDID> --bundle-id org.ferroui.control-catalog-auto --port 9334 \
   --all-pages --video --os-checks --out target/automation-reports/ios
 ```
 
----
-
-## 6. Reports, Videos & Artifact Cleanup
-
-Every run produces:
-- `<out>/report.html` — self-contained interactive report with search, pass/fail/skip filters, step timelines, visual audit table, and media gallery.
-- `<out>/report.json` — full structured telemetry for dashboards and regressions.
-- `<out>/junit.xml` — standard JUnit XML for CI test summaries.
-- `<out>/screenshots/*.png` — annotated showcase screenshots, Light-vs-Dark pixel diff masks, native OS captures, and automatic failure diagnostics.
-- `<out>/videos/catalog_tour.apng` — pure-Rust lossless animated PNG tour with HUD banners and annotations (also supports `VideoFormat::Frames` and `VideoFormat::Mp4` when `ffmpeg` is present).
-
-All test outputs default under `target/automation-reports/` (gitignored) so build and test artifacts can be reclaimed at any time with `cargo clean` or `rm -rf target/automation-reports`.
+All outputs default under `target/automation-reports/` (gitignored) and include `report.html`, `report.json`, `junit.xml`, `golden_report.html`, `golden_results.json`, `golden_summary.md`, `screenshots/*.png`, and `videos/catalog_tour.apng`.

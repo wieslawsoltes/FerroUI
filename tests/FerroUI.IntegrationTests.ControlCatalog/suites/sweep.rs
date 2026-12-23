@@ -7,13 +7,18 @@ use crate::runner::{sanitize_filename, SuiteContext};
 use ferroui_automation::prelude::*;
 
 pub fn run(ctx: &mut SuiteContext<'_>) {
-    let pages = match ctx.list_catalog_pages() {
+    let mut pages = match ctx.list_catalog_pages() {
         Ok(list) => list,
         Err(err) => {
             ctx.run_case("sweep", "discover_catalog_pages", |_| Err(err));
             return;
         }
     };
+    // On browser mode, run 3D WebGL2 pages last in the sweep so headless SwiftShader context
+    // quirks cannot affect screenshots of subsequent 2D sections.
+    if ctx.config.mode == "browser" {
+        pages.sort_by_key(|p| usize::from(p.section == "3D"));
+    }
 
     let total = match ctx.config.max_pages {
         Some(limit) => pages.len().min(limit),

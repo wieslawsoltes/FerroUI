@@ -1,8 +1,11 @@
 pub mod all_inputs;
+pub mod appium_parity;
 pub mod basic_input;
 pub mod collections;
+pub mod golden_regression;
 pub mod graphics_3d_ink;
 pub mod navigation_layout;
+pub mod os_drivers;
 pub mod scripts;
 pub mod shell;
 pub mod sweep;
@@ -28,8 +31,8 @@ pub fn run_all(ctx: &mut SuiteContext<'_>) {
     println!("\n=== 5. Navigation, Menus, Flyouts, Dialogs, Layout & Feedback ===");
     navigation_layout::run(ctx);
 
-    println!("\n=== 6. InkCanvas, Composition, Custom Effects, Media & 3D ===");
-    graphics_3d_ink::run(ctx);
+    println!("\n=== 6. InkCanvas (Mouse + Pen + Touch Strokes & Snapshots) ===");
+    graphics_3d_ink::run_ink(ctx);
 
     println!("\n=== 7. Multi-Modal Inputs (Keyboard/IME, Mouse, Touch/Multi-Touch, Pen/Stylus, Gamepad/Remote) ===");
     all_inputs::run(ctx);
@@ -43,4 +46,7 @@ pub fn run_all(ctx: &mut SuiteContext<'_>) {
     } else {
         ctx.record_skipped("sweep", "all_pages_sweep", "--no-all-pages was passed");
     }
+
+    println!("\n=== 10. Composition, Custom Effects, Media & 3D ===");
+    graphics_3d_ink::run_composition_and_3d(ctx);
 }

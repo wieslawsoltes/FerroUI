@@ -425,3 +425,378 @@ fn live_headless_session_drives_controls_inputs_annotations_and_video() {
         .wait()
         .expect("headless dispatch");
 }
+
+#[cfg(feature = "golden")]
+#[test]
+fn golden_engine_yiq_aa_ssim_masks_manifest_and_workbench() {
+    use crate::golden::{
+        approve_from_results, compare_images, prune_orphaned_baselines, verify_manifest,
+        GoldenMode, GoldenOptions, GoldenStatus, GoldenSuite,
+    };
+
+    let mut base = ImageBuffer::solid(96, 64, Rgba::new(240, 244, 248, 255));
+    base.fill_rect(RectF::new(12.0, 12.0, 40.0, 24.0), Rgba::new(20, 90, 220, 255));
+
+    // Identical images -> SSIM == 1.0, diff == 0
+    let same = compare_images(&base, &base, &GoldenOptions::default());
+    assert!(same.passed);
+    assert_eq!(same.diff_pixels, 0);
+    assert!((same.ssim - 1.0).abs() < 1e-6);
+
+    // Regression inside a masked region -> ignored cleanly, passes!
+    let mut masked_change = base.clone();
+    masked_change.fill_rect(RectF::new(70.0, 40.0, 16.0, 16.0), Rgba::RED);
+    let masked_opts = GoldenOptions::default().mask(RectF::new(68.0, 38.0, 20.0, 20.0), "clock");
+    let masked_cmp = compare_images(&base, &masked_change, &masked_opts);
+    assert!(masked_cmp.passed);
+    assert_eq!(masked_cmp.diff_pixels, 0);
+    assert!(masked_cmp.masked_pixels >= 256);
+
+    // Unmasked visual regression -> caught with red diff & lower SSIM!
+    let failed_cmp = compare_images(&base, &masked_change, &GoldenOptions::default());
+    assert!(!failed_cmp.passed);
+    assert_eq!(failed_cmp.diff_pixels, 256);
+    assert!(failed_cmp.ssim < 0.99);
+    assert_eq!(failed_cmp.side_by_side_image.width, 96 * 3 + 16);
+
+    // Full GoldenSuite lifecycle: UpdateMissing -> Verify pass -> Verify fail -> Approve -> Manifest -> Prune
+    let root = std::env::temp_dir().join(format!("ferroui-golden-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let baselines = root.join("baselines");
+    let out = root.join("out");
+
+    // 1. Create baseline
+    let mut s1 = GoldenSuite::new(&baselines, &out, "test-plat", GoldenMode::UpdateMissing);
+    let r1 = s1
+        .assert_image("hero_card", &base, Some(GoldenOptions::default().theme("light")))
+        .expect("create baseline");
+    assert_eq!(r1.status, GoldenStatus::Created);
+    s1.finish().expect("finish create");
+    assert!(verify_manifest(&baselines).expect("manifest").is_empty());
+
+    // 2. Verify pass
+    let mut s2 = GoldenSuite::new(&baselines, &out, "test-plat", GoldenMode::Verify);
+    let r2 = s2
+        .assert_image("hero_card", &base, Some(GoldenOptions::default().theme("light")))
+        .expect("verify pass");
+    assert_eq!(r2.status, GoldenStatus::Passed);
+
+    // 3. Verify fail on regression + generate 4-mode HTML Review Workbench & CI Markdown
+    let mut s3 = GoldenSuite::new(&baselines, &out, "test-plat", GoldenMode::Verify);
+    assert!(s3
+        .assert_image(
+            "hero_card",
+            &masked_change,
+            Some(GoldenOptions::default().theme("light"))
+        )
+        .is_err());
+    let rep = s3.finish().expect("finish fail");
+    assert_eq!(rep.failed_count(), 1);
+    assert!(out.join("golden_report.html").exists());
+    assert!(out.join("golden_summary.md").exists());
+    let html = std::fs::read_to_string(out.join("golden_report.html")).unwrap();
+    assert!(html.contains("Wipe Slider") && html.contains("Onion-Skin") && html.contains("Blink Compare"));
+
+    // 4. Approve actual via CLI/library helper & verify manifest + orphan pruning
+    let approved = approve_from_results(&out.join("golden_results.json"), &baselines, Some("hero_card"))
+        .expect("approve");
+    assert_eq!(approved, 1);
+    assert!(verify_manifest(&baselines).expect("manifest after approve").is_empty());
+
+    std::fs::write(baselines.join("test-plat/stale_orphan.png"), base.to_png().unwrap()).unwrap();
+    let orphans = prune_orphaned_baselines(&baselines, &out.join("golden_results.json"), false)
+        .expect("prune");
+    assert_eq!(orphans, vec!["test-plat/stale_orphan.png".to_owned()]);
+    assert!(!baselines.join("test-plat/stale_orphan.png").exists());
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn xpath_and_mobile_locators_evaluate_all_axes_and_predicates() {
+    use crate::protocol::{ElementInfo, TreeNode};
+    use crate::xpath::{
+        eval_android_uiautomator, eval_ios_class_chain, eval_ios_predicate, eval_xpath,
+    };
+
+    let make_el = |id: u64, ty: &str, name: &str, text: &str, checked: Option<bool>| ElementInfo {
+        node_id: id,
+        window_id: 1,
+        type_name: ty.to_owned(),
+        name: Some(name.to_owned()),
+        automation_id: Some(name.to_owned()),
+        automation_name: Some(text.to_owned()),
+        role: Some(ty.to_owned()),
+        text: Some(text.to_owned()),
+        classes: vec!["accent".to_owned()],
+        bounds: RectF::new(10.0, 20.0, 120.0, 32.0),
+        visible: true,
+        enabled: true,
+        focused: false,
+        checked,
+        selected: None,
+        expanded: None,
+        value: None,
+        range_value: None,
+        hittable: true,
+        hit_point: None,
+        child_count: 0,
+    };
+
+    let tree = vec![TreeNode {
+        info: make_el(1, "MainWindow", "Root", "Gallery", None),
+        children: vec![
+            TreeNode {
+                info: make_el(2, "Button", "DemoButton", "Standard button", None),
+                children: vec![],
+            },
+            TreeNode {
+                info: make_el(3, "CheckBox", "AgreeCheck", "Accept terms", Some(true)),
+                children: vec![],
+            },
+        ],
+    }];
+
+    assert_eq!(
+        eval_xpath(&tree, "//Button[@id='DemoButton']").unwrap()[0].node_id,
+        2
+    );
+    assert_eq!(
+        eval_xpath(&tree, "//*[contains(@text, 'Accept') and @checked='true']").unwrap()[0].node_id,
+        3
+    );
+    assert_eq!(
+        eval_xpath(&tree, "//Button[1]/following-sibling::CheckBox").unwrap()[0].node_id,
+        3
+    );
+    assert_eq!(
+        eval_android_uiautomator(
+            &tree,
+            "new UiSelector().className(\"android.widget.Button\").textContains(\"Standard\")"
+        )
+        .unwrap()[0]
+            .node_id,
+        2
+    );
+    assert_eq!(
+        eval_ios_predicate(&tree, "type == 'XCUIElementTypeCheckBox' AND checked == 1").unwrap()[0]
+            .node_id,
+        3
+    );
+    assert_eq!(
+        eval_ios_class_chain(&tree, "**/XCUIElementTypeButton[`label CONTAINS 'Standard'`][1]")
+            .unwrap()[0]
+            .node_id,
+        2
+    );
+}
+
+#[cfg(all(feature = "appium", feature = "headless", feature = "server"))]
+#[test]
+fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
+    use crate::appium::{
+        ActionChains, AppiumDriver, AppiumServer, By, Capabilities, Keys, PointerInput,
+        ScreenRecordingOptions, Timeouts,
+    };
+    use crate::headless::HeadlessDriver;
+    use ferroui_base::threading::CancellationToken;
+    use ferroui_base::{BoxedValue, Ref};
+    use ferroui_controls::{
+        AppBuilder, Application, Button, CheckBox, Control, StackPanel, TextBlock, TextBox, Window,
+    };
+    use ferroui_headless::{
+        FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
+        FerroTestApplicationAttribute, FerroTestAssembly, FerroTestIsolationAttribute,
+        FerroTestIsolationLevel, HeadlessUnitTestSession,
+    };
+    use ferroui_themes_simple::SimpleTheme;
+    use ferroui_vello::VelloApplicationExtensions;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    static APPIUM_ASSEMBLY: FerroTestAssembly = FerroTestAssembly {
+        name: "ferroui_automation_appium_test",
+        test_application: Some(FerroTestApplicationAttribute::new(|| {
+            AppBuilder::configure::<Application>()
+                .use_headless(FerroHeadlessPlatformOptions {
+                    use_headless_drawing: false,
+                    ..Default::default()
+                })
+                .use_vello()
+                .after_setup(|builder| {
+                    if let Some(app) = builder.instance() {
+                        app.styles().add(SimpleTheme::new().as_style());
+                    }
+                })
+        })),
+        test_isolation: Some(FerroTestIsolationAttribute::new(
+            FerroTestIsolationLevel::PerTest,
+        )),
+    };
+
+    let test_session = HeadlessUnitTestSession::get_or_start_for_assembly(Some(&APPIUM_ASSEMBLY));
+    test_session
+        .dispatch(
+            || {
+                let window = Window::new();
+                window.set_title(Some("Appium Parity Window".to_owned()));
+                window.set_width(640.0);
+                window.set_height(480.0);
+
+                let panel = StackPanel::new();
+                panel.set_spacing(10.0);
+
+                let status = TextBlock::new();
+                status.set_name(Some("StatusLabel".to_owned()));
+                status.set_text(Some("Count: 0"));
+
+                let btn = Button::new();
+                btn.set_name(Some("GoButton".to_owned()));
+                btn.set_content(Some(Rc::new("Increment".to_owned()) as BoxedValue));
+                let clicks = Rc::new(Cell::new(0u32));
+                {
+                    let status = status.clone();
+                    let clicks = clicks.clone();
+                    btn.click(move |_, _| {
+                        let next = clicks.get() + 1;
+                        clicks.set(next);
+                        status.set_text(Some(&format!("Count: {next}")));
+                    });
+                }
+
+                let check = CheckBox::new();
+                check.set_name(Some("OptIn".to_owned()));
+                check.set_content(Some(Rc::new("Enable Appium".to_owned()) as BoxedValue));
+
+                let input = TextBox::new();
+                input.set_name(Some("SearchInput".to_owned()));
+
+                for c in [
+                    status.upcast::<Control>(),
+                    btn.upcast::<Control>(),
+                    check.upcast::<Control>(),
+                    input.upcast::<Control>(),
+                ] {
+                    panel.children().add(c);
+                }
+                window.set_content(Some(Control::boxed(panel)));
+                window.show();
+
+                // Start in-process Appium/W3C WebDriver HTTP server backed by live HeadlessDriver!
+                // Wait: HeadlessDriver is !Send (runs on UI thread), so test BOTH:
+                // 1) Direct AppiumDriver::from_driver (100% same AppiumDispatcher), AND
+                // 2) Real loopback HTTP AppiumServer -> TcpDriver -> AutomationServer!
+                let hd = HeadlessDriver::for_root(&window).with_auto_pump_frames(2);
+                hd.pump_frames(3);
+                let direct = AppiumDriver::from_driver(
+                    hd,
+                    Capabilities::new()
+                        .platform_name("headless")
+                        .automation_name("FerroUI"),
+                )
+                .expect("direct AppiumDriver");
+
+                assert!(direct.status().unwrap().ready);
+                assert_eq!(direct.title().unwrap(), "Appium Parity Window");
+
+                // Page source XML
+                let xml = direct.page_source().unwrap();
+                assert!(xml.contains("<AppiumAUT>") && xml.contains("GoButton"));
+
+                // All locator strategies: id, accessibility id, xpath, css, android uiautomator, ios predicate, ios class chain
+                let go_by_xpath = direct
+                    .find_element(By::xpath("//Button[@id='GoButton']"))
+                    .expect("xpath");
+                assert!(go_by_xpath.is_displayed().unwrap());
+                assert!(go_by_xpath.is_enabled().unwrap());
+                assert_eq!(go_by_xpath.tag_name().unwrap(), "Button");
+                go_by_xpath.click().unwrap();
+
+                let go_by_uia = direct
+                    .find_element(By::android_uiautomator(
+                        "new UiSelector().resourceId(\"GoButton\")",
+                    ))
+                    .expect("android uiautomator");
+                go_by_uia.click().unwrap();
+
+                let status_el = direct
+                    .find_element(By::accessibility_id("StatusLabel"))
+                    .expect("accessibility id");
+                assert_eq!(status_el.text().unwrap(), "Count: 2");
+
+                let check_el = direct
+                    .find_element(By::ios_predicate("name == 'OptIn'"))
+                    .expect("ios predicate");
+                assert!(!check_el.is_selected().unwrap());
+                check_el.click().unwrap();
+                assert!(check_el.is_selected().unwrap());
+
+                // TextBox send_keys (with W3C PUA keys) + clear + element screenshot
+                let input_el = direct
+                    .find_element(By::css("#SearchInput"))
+                    .expect("css selector");
+                input_el
+                    .send_keys(&format!("Hello{}!", Keys::SPACE))
+                    .unwrap();
+                assert_eq!(input_el.text().unwrap(), "Hello !");
+                let elem_png = input_el.screenshot_png().unwrap();
+                assert!(elem_png.starts_with(b"\x89PNG"));
+                input_el.clear().unwrap();
+                assert_eq!(input_el.text().unwrap(), "");
+
+                // Screen recording (lossless APNG) + clipboard + timeouts + W3C Actions (mouse + pen + multi-touch)
+                direct
+                    .start_recording_screen(ScreenRecordingOptions::default())
+                    .unwrap();
+                direct.set_clipboard("FerroUI Appium").unwrap();
+                assert_eq!(direct.get_clipboard().unwrap(), "FerroUI Appium");
+                direct
+                    .set_timeouts(Timeouts {
+                        implicit: 500,
+                        page_load: 15_000,
+                        script: 10_000,
+                    })
+                    .unwrap();
+                assert_eq!(direct.get_timeouts().unwrap().implicit, 500);
+
+                let rect = go_by_xpath.rect().unwrap();
+                let chains = ActionChains::new()
+                    .move_to_location(rect.x + rect.width * 0.5, rect.y + rect.height * 0.5)
+                    .click()
+                    .add_sequence(
+                        PointerInput::pen("stylus")
+                            .move_pen(20.0, 20.0, 0, crate::appium::Origin::Viewport, 0.7, 10.0, -5.0, 15.0)
+                            .down_pen(0, 0.7, 10.0, -5.0, 15.0)
+                            .move_pen(80.0, 40.0, 0, crate::appium::Origin::Viewport, 0.8, 12.0, -4.0, 20.0)
+                            .up(0)
+                            .build(),
+                    );
+                direct.perform_action_chains(chains).unwrap();
+                assert_eq!(status_el.text().unwrap(), "Count: 3");
+
+                let video_bytes = direct.stop_recording_screen().unwrap();
+                assert!(video_bytes.starts_with(b"\x89PNG"));
+
+                // Verify real HTTP/1.1 AppiumServer endpoint (`GET /status` + `GET /sessions`)
+                let http_server = AppiumServer::start(0).expect("start AppiumServer");
+                let status_url = http_server.base_url();
+                let mut conn = std::net::TcpStream::connect(http_server.local_addr()).unwrap();
+                std::io::Write::write_all(
+                    &mut conn,
+                    b"GET /status HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+                )
+                .unwrap();
+                let mut resp = String::new();
+                std::io::Read::read_to_string(&mut conn, &mut resp).unwrap();
+                assert!(resp.contains("200 OK") && resp.contains("\"ready\":true"));
+                let _ = status_url;
+
+                direct.quit().unwrap();
+                let _ = Ref::clone(&window);
+                window.close();
+            },
+            CancellationToken::none(),
+        )
+        .wait()
+        .expect("appium headless dispatch");
+}

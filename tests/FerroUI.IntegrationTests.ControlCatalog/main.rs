@@ -26,6 +26,10 @@ struct CliArgs {
     max_pages: Option<usize>,
     record_video: bool,
     os_checks: bool,
+    appium_checks: bool,
+    golden_checks: bool,
+    golden_baselines: Option<PathBuf>,
+    golden_mode: Option<GoldenMode>,
     exe: Option<PathBuf>,
     site: Option<PathBuf>,
     chrome: Option<PathBuf>,
@@ -50,6 +54,10 @@ fn parse_args() -> CliArgs {
         max_pages: None,
         record_video: true,
         os_checks: false,
+        appium_checks: true,
+        golden_checks: true,
+        golden_baselines: None,
+        golden_mode: None,
         exe: None,
         site: None,
         chrome: None,
@@ -102,6 +110,27 @@ fn parse_args() -> CliArgs {
             "--os-checks" => {
                 cfg.os_checks = true;
                 i += 1;
+            }
+            "--no-appium-checks" => {
+                cfg.appium_checks = false;
+                i += 1;
+            }
+            "--no-golden" => {
+                cfg.golden_checks = false;
+                i += 1;
+            }
+            "--golden-baselines" if i + 1 < args.len() => {
+                cfg.golden_baselines = Some(PathBuf::from(&args[i + 1]));
+                i += 2;
+            }
+            "--golden-mode" if i + 1 < args.len() => {
+                cfg.golden_mode = Some(match args[i + 1].to_ascii_lowercase().as_str() {
+                    "all" | "update" => GoldenMode::UpdateAll,
+                    "missing" => GoldenMode::UpdateMissing,
+                    "record" => GoldenMode::RecordOnly,
+                    _ => GoldenMode::Verify,
+                });
+                i += 2;
             }
             "--exe" if i + 1 < args.len() => {
                 cfg.exe = Some(PathBuf::from(&args[i + 1]));
@@ -242,7 +271,7 @@ fn main() -> ExitCode {
     println!("=========================================================================");
 
     let outcome = match args.mode.as_str() {
-        "headless" => run_headless(&suite_cfg),
+        "headless" => run_headless(&args, &suite_cfg),
         "desktop" => run_desktop(&args, &suite_cfg),
         "browser" => run_browser(&args, &suite_cfg),
         "android" => run_android(&args, &suite_cfg),
@@ -353,59 +382,43 @@ fn execute_session_suite(
     ctx.report
 }
 
+fn resolve_golden_mode(args: &CliArgs) -> GoldenMode {
+    if let Some(m) = args.golden_mode {
+        return m;
+    }
+    if std::env::var("FERROUI_UPDATE_GOLDENS").is_ok() {
+        return GoldenMode::from_env();
+    }
+    // Default to UpdateMissing when no explicit baselines dir is given so first-time runs
+    // establish baselines & SHA-256 manifest cleanly while verifying existing baselines strictly.
+    if args.golden_baselines.is_some() {
+        GoldenMode::Verify
+    } else {
+        GoldenMode::UpdateMissing
+    }
+}
+
 fn run_desktop_os_checks(ctx: &mut SuiteContext<'_>) {
     if !ctx.config.os_checks {
         return;
     }
-    println!("\n=== 10. Native OS Backend Checks (OS Input & Screen Capture) ===");
     let Some(backend) = ferroui_automation::os::native_os() else {
         ctx.record_skipped(
-            "os_backend",
-            "native_os_ready_and_screen_capture",
+            "os_drivers",
+            "native_os_readiness",
             "no native OS backend compiled for this target",
         );
         return;
     };
-    let backend_name = backend.backend_name().to_owned();
-    match backend.check_ready() {
-        Ok(()) => {
-            ctx.run_case("os_backend", "native_os_ready_and_screen_capture", |c| {
-                c.step(&format!("OS backend '{backend_name}' ready"), |_| Ok(()))?;
-                // Attempt real OS screenshot; if headless/TCC screen recording blocks, record note cleanly.
-                match backend.capture_screen() {
-                    Ok(shot) => {
-                        let rel = "screenshots/90_os_native_capture.png";
-                        shot.save_png(c.config.out_dir.join(rel))?;
-                        c.artifacts.push(ArtifactRef {
-                            kind: "screenshot".to_owned(),
-                            label: format!("Native OS capture ({backend_name})"),
-                            path: rel.to_owned(),
-                        });
-                    }
-                    Err(e) => {
-                        c.steps.push(StepRecord {
-                            name: format!("OS screen capture unavailable in current session: {e}"),
-                            duration_ms: 0,
-                            ok: true,
-                            detail: None,
-                        });
-                    }
-                }
-                Ok(())
-            });
-        }
-        Err(reason) => {
-            ctx.record_skipped(
-                "os_backend",
-                "native_os_ready_and_screen_capture",
-                format!("{backend_name}: {reason}"),
-            );
-        }
-    }
+    suites::os_drivers::run_with_backend(
+        ctx,
+        backend.as_ref(),
+        suites::os_drivers::OsCoordMapper::Desktop,
+    );
 }
 
 #[cfg(feature = "headless")]
-fn run_headless(cfg: &SuiteConfig) -> Result<TestReport> {
+fn run_headless(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
     use ferroui_base::threading::CancellationToken;
     use ferroui_base::Ref;
     use ferroui_controls::{AppBuilder, Window};
@@ -435,6 +448,9 @@ fn run_headless(cfg: &SuiteConfig) -> Result<TestReport> {
     };
 
     let cfg_owned = cfg.clone();
+    let run_golden = args.golden_checks;
+    let golden_baselines = args.golden_baselines.clone();
+    let golden_mode = resolve_golden_mode(args);
     let test_session = HeadlessUnitTestSession::get_or_start_for_assembly(Some(&CATALOG_ASSEMBLY));
     let report = test_session
         .dispatch_result(
@@ -454,7 +470,11 @@ fn run_headless(cfg: &SuiteConfig) -> Result<TestReport> {
                     .with_timeout(Duration::from_secs(5))
                     .with_poll_interval(Duration::from_millis(5));
 
-                let report = execute_session_suite(&mut session, &cfg_owned, |_| {});
+                let report = execute_session_suite(&mut session, &cfg_owned, move |ctx| {
+                    if run_golden {
+                        suites::golden_regression::run(ctx, golden_baselines, golden_mode);
+                    }
+                });
                 window.close();
                 Ok(report)
             },
@@ -467,7 +487,7 @@ fn run_headless(cfg: &SuiteConfig) -> Result<TestReport> {
 }
 
 #[cfg(not(feature = "headless"))]
-fn run_headless(_cfg: &SuiteConfig) -> Result<TestReport> {
+fn run_headless(_args: &CliArgs, _cfg: &SuiteConfig) -> Result<TestReport> {
     Err(AutomationError::unsupported(
         "built without `headless` feature; recompile with default features or pass --mode desktop|browser|android|ios|connect",
     ))
@@ -481,10 +501,25 @@ fn run_desktop(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
     if let Some(ref renderer) = args.renderer {
         launch = launch.arg("--renderer").arg(renderer.clone());
     }
-    let mut session = Session::launch_desktop(launch)?
+    let tcp = TcpDriver::launch(launch)?;
+    let addr = tcp.addr().to_owned();
+    let token = tcp.token().map(ToOwned::to_owned);
+    let mut session = Session::new(tcp)
         .with_timeout(Duration::from_secs(8))
         .with_poll_interval(Duration::from_millis(25));
-    Ok(execute_session_suite(&mut session, cfg, run_desktop_os_checks))
+    let run_appium = args.appium_checks;
+    let run_golden = args.golden_checks;
+    let golden_baselines = args.golden_baselines.clone();
+    let golden_mode = resolve_golden_mode(args);
+    Ok(execute_session_suite(&mut session, cfg, move |ctx| {
+        if run_appium {
+            suites::appium_parity::run_over_http(ctx, &addr, token.as_deref());
+        }
+        if run_golden {
+            suites::golden_regression::run(ctx, golden_baselines, golden_mode);
+        }
+        run_desktop_os_checks(ctx);
+    }))
 }
 
 fn run_browser(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
@@ -498,10 +533,24 @@ fn run_browser(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
     if let Some(ref chrome) = args.chrome {
         launch = launch.chrome(chrome.clone());
     }
-    let mut session = Session::launch_browser(launch)?
+    let cdp = BrowserCdpDriver::launch(launch)?;
+    let browser_os = cdp.os_backend();
+    let mut session = Session::new(cdp)
         .with_timeout(Duration::from_secs(12))
         .with_poll_interval(Duration::from_millis(40));
-    Ok(execute_session_suite(&mut session, cfg, |_| {}))
+    let run_golden = args.golden_checks;
+    let golden_baselines = args.golden_baselines.clone();
+    let golden_mode = resolve_golden_mode(args);
+    Ok(execute_session_suite(&mut session, cfg, move |ctx| {
+        if run_golden {
+            suites::golden_regression::run(ctx, golden_baselines, golden_mode);
+        }
+        suites::os_drivers::run_with_backend(
+            ctx,
+            &browser_os,
+            suites::os_drivers::OsCoordMapper::Browser,
+        );
+    }))
 }
 
 fn run_android(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
@@ -515,8 +564,9 @@ fn run_android(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
         })
         .unwrap_or_else(|_| "adb".to_owned());
 
-    let adb_for_os = adb_bin.clone();
-    let serial_for_os = serial.clone();
+    let android_os = ferroui_automation::os::android::AndroidAdbBackend::new(&adb_bin, &serial);
+    let addr = format!("127.0.0.1:{}", args.port);
+    let token = args.token.clone();
     let mut session = Session::connect_android(
         adb_bin,
         serial,
@@ -527,38 +577,22 @@ fn run_android(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
     .with_timeout(Duration::from_secs(12))
     .with_poll_interval(Duration::from_millis(50));
 
+    let run_appium = args.appium_checks;
+    let run_golden = args.golden_checks;
+    let golden_baselines = args.golden_baselines.clone();
+    let golden_mode = resolve_golden_mode(args);
     Ok(execute_session_suite(&mut session, cfg, move |ctx| {
-        if !ctx.config.os_checks {
-            return;
+        if run_appium {
+            suites::appium_parity::run_over_http(ctx, &addr, token.as_deref());
         }
-        println!("\n=== 10. Android Native OS (`adb`) Verification ===");
-        ctx.run_case("os_backend", "android_adb_screencap_and_os_tap", |c| {
-            let out = std::process::Command::new(&adb_for_os)
-                .args(["-s", &serial_for_os, "exec-out", "screencap", "-p"])
-                .output()?;
-            if !out.status.success() || out.stdout.is_empty() {
-                return Err(AutomationError::transport("adb exec-out screencap failed"));
-            }
-            let img = ImageBuffer::from_png(&out.stdout)?;
-            if img.sampled_distinct_colors() < 3 {
-                return Err(AutomationError::assertion("Android OS screencap appears blank"));
-            }
-            let rel = "screenshots/90_android_adb_screencap.png";
-            img.save_png(c.config.out_dir.join(rel))?;
-            c.artifacts.push(ArtifactRef {
-                kind: "screenshot".to_owned(),
-                label: "Android Native OS Screencap (adb)".to_owned(),
-                path: rel.to_owned(),
-            });
-            // Issue real OS-level touch tap via `adb shell input tap`
-            let tap = std::process::Command::new(&adb_for_os)
-                .args(["-s", &serial_for_os, "shell", "input", "tap", "500", "500"])
-                .status()?;
-            if !tap.success() {
-                return Err(AutomationError::transport("adb shell input tap failed"));
-            }
-            Ok(())
-        });
+        if run_golden {
+            suites::golden_regression::run(ctx, golden_baselines, golden_mode);
+        }
+        suites::os_drivers::run_with_backend(
+            ctx,
+            &android_os,
+            suites::os_drivers::OsCoordMapper::Android,
+        );
     }))
 }
 
@@ -566,7 +600,9 @@ fn run_ios(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
     let udid = args.udid.clone().ok_or_else(|| {
         AutomationError::invalid_input("--mode ios requires --udid <simulator-udid>")
     })?;
-    let udid_for_os = udid.clone();
+    let ios_os = ferroui_automation::os::ios::IosSimctlBackend::new(&udid);
+    let addr = format!("127.0.0.1:{}", args.port);
+    let token = args.token.clone();
     let mut session = Session::connect_ios(
         udid,
         args.bundle_id.clone(),
@@ -577,33 +613,22 @@ fn run_ios(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
     .with_timeout(Duration::from_secs(12))
     .with_poll_interval(Duration::from_millis(50));
 
+    let run_appium = args.appium_checks;
+    let run_golden = args.golden_checks;
+    let golden_baselines = args.golden_baselines.clone();
+    let golden_mode = resolve_golden_mode(args);
     Ok(execute_session_suite(&mut session, cfg, move |ctx| {
-        if !ctx.config.os_checks {
-            return;
+        if run_appium {
+            suites::appium_parity::run_over_http(ctx, &addr, token.as_deref());
         }
-        println!("\n=== 10. iOS Simulator Native OS (`xcrun simctl`) Verification ===");
-        ctx.run_case("os_backend", "ios_simctl_screenshot", |c| {
-            let rel = "screenshots/90_ios_simctl_capture.png";
-            let abs = c.config.out_dir.join(rel);
-            let status = std::process::Command::new("xcrun")
-                .args(["simctl", "io", &udid_for_os, "screenshot"])
-                .arg(&abs)
-                .status()?;
-            if !status.success() {
-                return Err(AutomationError::transport("xcrun simctl io screenshot failed"));
-            }
-            let bytes = std::fs::read(&abs)?;
-            let img = ImageBuffer::from_png(&bytes)?;
-            if img.sampled_distinct_colors() < 3 {
-                return Err(AutomationError::assertion("iOS simctl screenshot appears blank"));
-            }
-            c.artifacts.push(ArtifactRef {
-                kind: "screenshot".to_owned(),
-                label: "iOS Native Simulator Capture (simctl)".to_owned(),
-                path: rel.to_owned(),
-            });
-            Ok(())
-        });
+        if run_golden {
+            suites::golden_regression::run(ctx, golden_baselines, golden_mode);
+        }
+        suites::os_drivers::run_with_backend(
+            ctx,
+            &ios_os,
+            suites::os_drivers::OsCoordMapper::IosSim(&ios_os),
+        );
     }))
 }
 
@@ -611,8 +636,21 @@ fn run_connect(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
     let addr = args.addr.clone().ok_or_else(|| {
         AutomationError::invalid_input("--mode connect requires --addr 127.0.0.1:<port>")
     })?;
-    let mut session = Session::connect_tcp(addr, args.token.clone())?
+    let token = args.token.clone();
+    let mut session = Session::connect_tcp(&addr, args.token.clone())?
         .with_timeout(Duration::from_secs(10))
         .with_poll_interval(Duration::from_millis(25));
-    Ok(execute_session_suite(&mut session, cfg, run_desktop_os_checks))
+    let run_appium = args.appium_checks;
+    let run_golden = args.golden_checks;
+    let golden_baselines = args.golden_baselines.clone();
+    let golden_mode = resolve_golden_mode(args);
+    Ok(execute_session_suite(&mut session, cfg, move |ctx| {
+        if run_appium {
+            suites::appium_parity::run_over_http(ctx, &addr, token.as_deref());
+        }
+        if run_golden {
+            suites::golden_regression::run(ctx, golden_baselines, golden_mode);
+        }
+        run_desktop_os_checks(ctx);
+    }))
 }

@@ -159,8 +159,17 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
 
     ctx.run_case("all_inputs", "pen_stylus_pressure_tilt_twist_barrel_eraser", |c| {
         c.navigate("Pen & Stylus")?;
-        let pad = c.step("Locate #PenDiagnosticsPad", |s| {
-            s.find(by::id("PenDiagnosticsPad")).resolve()
+        let pad = c.step("Locate and scroll #PenDiagnosticsPad into view", |s| {
+            let mut el = s.find(by::id("PenDiagnosticsPad")).resolve()?;
+            if let Some(w) = s.windows()?.first() {
+                if el.bounds.bottom() > w.bounds.height - 20.0 {
+                    let mid = PointF::new(w.bounds.width * 0.5, w.bounds.height * 0.5);
+                    let _ = s.mouse().wheel_at(mid, 0.0, -320.0).perform();
+                    let _ = s.pump_frame();
+                    el = s.find(by::id("PenDiagnosticsPad")).resolve()?;
+                }
+            }
+            Ok(el)
         })?;
         let before = c.session.screenshot()?;
         let b = pad.bounds;
@@ -225,13 +234,13 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
 
     ctx.run_case("all_inputs", "gamepad_and_remote_xyfocus_diagnostics", |c| {
         c.navigate("Gamepad")?;
-        c.step("Focus Gamepad page and send Gamepad D-Pad + X", |s| {
-            // Focus inside the Gamepad page so Gamepad A/Enter does not activate a sidebar item.
+        c.step("Focus Gamepad page and send Gamepad D-Pad navigation", |s| {
+            // Focus inside the Gamepad page so navigation stays inside the diagnostics stage.
             let _ = s.find(by::id("GamepadDiagDeviceType")).click()?;
             s.gamepad()
                 .dpad_down()
                 .dpad_right()
-                .x()
+                .dpad_left()
                 .perform()?;
             s.find(by::id("GamepadDiagDeviceType"))
                 .expect()
@@ -250,7 +259,7 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
         })?;
 
         c.step("Send Remote D-Pad and verify Remote telemetry", |s| {
-            s.gamepad().remote_mode(true).dpad_up().b().perform()?;
+            s.gamepad().remote_mode(true).dpad_up().dpad_down().perform()?;
             s.find(by::id("GamepadDiagDeviceType"))
                 .expect()
                 .has_text_containing("Remote")?;

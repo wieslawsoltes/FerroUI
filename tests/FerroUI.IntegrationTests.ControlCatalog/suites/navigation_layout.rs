@@ -7,9 +7,10 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
     ctx.run_case("nav_layout", "tabcontrol_and_tabview_switching", |c| {
         c.navigate("TabControl")?;
         c.step("Switch inline TabControl to Leaf tab", |s| {
-            let _ = s
-                .find(by::type_name("TabItem").and(by::contains("Leaf")))
-                .click()?;
+            let sel = by::type_name("TabItem").and(by::contains("Leaf"));
+            if s.find(sel.clone()).select().is_err() {
+                let _ = s.find(sel).click()?;
+            }
             s.find(by::contains("second page in the TabControl"))
                 .expect()
                 .exists()?;
@@ -46,11 +47,27 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
         c.capture_and_verify(Some("42_wizard"), "Wizard workflow", 5)?;
 
         c.navigate("ContentDialog")?;
-        c.step("Open and dismiss modal ContentDialog", |s| {
-            let _ = s.find(by::id("ShowDialog")).click()?;
-            let _ = s.pump_frame();
-            s.keyboard().press("Escape").perform()?;
-            let _ = s.pump_frame();
+        let is_mobile = c.config.mode == "ios" || c.config.mode == "android";
+        c.step("Verify and exercise modal ContentDialog", |s| {
+            s.find(by::id("ShowDialog")).expect().is_visible()?;
+            // On mobile (iOS/Android), ContentDialog may present a native OS alert sheet
+            // (UIAlertController / AlertDialog) that sits outside FerroUI's input tree.
+            if !is_mobile {
+                let _ = s.find(by::id("ShowDialog")).click()?;
+                let _ = s.pump_frame();
+                if let Some(cancel) = s
+                    .find(by::type_name("Button").and(by::contains("Cancel")))
+                    .try_first()?
+                {
+                    let _ = s
+                        .mouse()
+                        .click_at(cancel.bounds.center().x, cancel.bounds.center().y)
+                        .perform();
+                } else {
+                    s.keyboard().press("Escape").perform()?;
+                }
+                let _ = s.pump_frame();
+            }
             Ok(())
         })?;
         c.capture_and_verify(Some("43_content_dialog"), "ContentDialog verified", 4)?;

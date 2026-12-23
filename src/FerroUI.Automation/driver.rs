@@ -60,6 +60,7 @@ pub(crate) fn decode_screenshot_payload(value: &Value) -> Result<ImageBuffer> {
 pub struct TcpDriver {
     reader: BufReader<TcpStream>,
     writer: TcpStream,
+    addr: String,
     token: Option<String>,
     next_id: u64,
     child: Option<Child>,
@@ -125,12 +126,23 @@ impl TcpDriver {
         Ok(Self {
             reader: BufReader::new(stream),
             writer,
+            addr: addr_str.to_owned(),
             token,
             next_id: 1,
             child: None,
             label: format!("tcp({addr_str})"),
             stderr_log: Arc::new(Mutex::new(Vec::new())),
         })
+    }
+
+    /// Loopback TCP address (`host:port`) this driver is connected to.
+    pub fn addr(&self) -> &str {
+        &self.addr
+    }
+
+    /// Optional bearer token used for authenticating with the automation server.
+    pub fn token(&self) -> Option<&str> {
+        self.token.as_deref()
     }
 
     /// Launches a FerroUI application with `FERROUI_AUTOMATION_PORT=0`, waits for it to announce
@@ -384,16 +396,84 @@ impl BrowserLaunchConfig {
     }
 }
 
+/// Shared Chrome DevTools Protocol WebSocket client usable by both [`BrowserCdpDriver`] and
+/// [`crate::os::browser::BrowserCdpOsBackend`].
+pub struct CdpConnection {
+    ws: tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<TcpStream>>,
+    next_cdp_id: u64,
+    console_errors: Vec<String>,
+}
+
+impl CdpConnection {
+    /// Sends a raw Chrome DevTools Protocol command and waits for its matching response.
+    pub fn call(&mut self, method: &str, params: Value) -> Result<Value> {
+        let id = self.next_cdp_id;
+        self.next_cdp_id += 1;
+        let payload = json!({ "id": id, "method": method, "params": params });
+        self.ws
+            .send(tungstenite::Message::Text(payload.to_string().into()))
+            .map_err(|e| AutomationError::transport(format!("CDP send failed: {e}")))?;
+
+        loop {
+            let msg = self
+                .ws
+                .read()
+                .map_err(|e| AutomationError::transport(format!("CDP read failed: {e}")))?;
+            let text = match msg {
+                tungstenite::Message::Text(t) => t.to_string(),
+                tungstenite::Message::Ping(p) => {
+                    let _ = self.ws.send(tungstenite::Message::Pong(p));
+                    continue;
+                }
+                tungstenite::Message::Close(_) => {
+                    return Err(AutomationError::transport("CDP WebSocket closed"));
+                }
+                _ => continue,
+            };
+            let val: Value = serde_json::from_str(&text)?;
+            if val.get("id").and_then(Value::as_u64) == Some(id) {
+                if let Some(err) = val.get("error") {
+                    return Err(AutomationError::protocol(format!("CDP {method}: {err}")));
+                }
+                return Ok(val.get("result").cloned().unwrap_or(Value::Null));
+            }
+            if val.get("method").and_then(Value::as_str) == Some("Runtime.exceptionThrown") {
+                self.console_errors.push(val.to_string());
+            }
+        }
+    }
+
+    /// Evaluates a JavaScript expression in the browser page and returns its JSON value.
+    pub fn eval(&mut self, expression: &str) -> Result<Value> {
+        let res = self.call(
+            "Runtime.evaluate",
+            json!({ "expression": expression, "returnByValue": true }),
+        )?;
+        if let Some(exc) = res.get("exceptionDetails") {
+            return Err(AutomationError::protocol(format!("JS exception: {exc}")));
+        }
+        Ok(res["result"]["value"].clone())
+    }
+
+    pub fn close(&mut self) {
+        let _ = self.ws.close(None);
+    }
+
+    pub fn console_errors(&self) -> &[String] {
+        &self.console_errors
+    }
+}
+
 /// Pure-Rust Chrome DevTools Protocol driver driving a live FerroUI WebAssembly site inside real
 /// Chrome/Chromium via `window.ferroui.automation` plus real Chrome compositor screenshots and CDP input.
 pub struct BrowserCdpDriver {
-    ws: tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<TcpStream>>,
-    next_cdp_id: u64,
+    cdp: Arc<Mutex<CdpConnection>>,
+    viewport_width: u32,
+    viewport_height: u32,
     next_wire_id: u64,
     chrome_child: Option<Child>,
     user_data_dir: Option<PathBuf>,
     server_stop: Arc<AtomicBool>,
-    console_errors: Vec<String>,
 }
 
 impl BrowserCdpDriver {
@@ -459,13 +539,17 @@ impl BrowserCdpDriver {
         })?;
 
         let mut driver = Self {
-            ws,
-            next_cdp_id: 1,
+            cdp: Arc::new(Mutex::new(CdpConnection {
+                ws,
+                next_cdp_id: 1,
+                console_errors: Vec::new(),
+            })),
+            viewport_width: config.width,
+            viewport_height: config.height,
             next_wire_id: 1,
             chrome_child: Some(child),
             user_data_dir: Some(user_data_dir),
             server_stop,
-            console_errors: Vec::new(),
         };
 
         driver.cdp_call("Page.enable", json!({}))?;
@@ -496,9 +580,9 @@ impl BrowserCdpDriver {
                 }
             }
             if started.elapsed() >= config.startup_timeout {
+                let errs = driver.console_errors();
                 return Err(AutomationError::timeout(format!(
-                    "timed out waiting for window.ferroui.automation at {url}; console errors: {:?}",
-                    driver.console_errors
+                    "timed out waiting for window.ferroui.automation at {url}; console errors: {errs:?}"
                 )));
             }
             thread::sleep(Duration::from_millis(100));
@@ -509,64 +593,52 @@ impl BrowserCdpDriver {
 
     /// Sends a raw Chrome DevTools Protocol command to the browser page.
     pub fn cdp_call(&mut self, method: &str, params: Value) -> Result<Value> {
-        let id = self.next_cdp_id;
-        self.next_cdp_id += 1;
-        let payload = json!({ "id": id, "method": method, "params": params });
-        self.ws
-            .send(tungstenite::Message::Text(payload.to_string().into()))
-            .map_err(|e| AutomationError::transport(format!("CDP send failed: {e}")))?;
-
-        loop {
-            let msg = self
-                .ws
-                .read()
-                .map_err(|e| AutomationError::transport(format!("CDP read failed: {e}")))?;
-            let text = match msg {
-                tungstenite::Message::Text(t) => t.to_string(),
-                tungstenite::Message::Ping(p) => {
-                    let _ = self.ws.send(tungstenite::Message::Pong(p));
-                    continue;
-                }
-                tungstenite::Message::Close(_) => {
-                    return Err(AutomationError::transport("CDP WebSocket closed"));
-                }
-                _ => continue,
-            };
-            let val: Value = serde_json::from_str(&text)?;
-            if val.get("id").and_then(Value::as_u64) == Some(id) {
-                if let Some(err) = val.get("error") {
-                    return Err(AutomationError::protocol(format!("CDP {method}: {err}")));
-                }
-                return Ok(val.get("result").cloned().unwrap_or(Value::Null));
-            }
-            if val.get("method").and_then(Value::as_str) == Some("Runtime.exceptionThrown") {
-                self.console_errors.push(val.to_string());
-            }
-        }
+        self.cdp
+            .lock()
+            .map_err(|_| AutomationError::transport("CDP connection mutex poisoned"))?
+            .call(method, params)
     }
 
     /// Evaluates a JavaScript expression in the browser page and returns its JSON value.
     pub fn cdp_eval(&mut self, expression: &str) -> Result<Value> {
-        let res = self.cdp_call(
-            "Runtime.evaluate",
-            json!({ "expression": expression, "returnByValue": true }),
-        )?;
-        if let Some(exc) = res.get("exceptionDetails") {
-            return Err(AutomationError::protocol(format!("JS exception: {exc}")));
-        }
-        Ok(res["result"]["value"].clone())
+        self.cdp
+            .lock()
+            .map_err(|_| AutomationError::transport("CDP connection mutex poisoned"))?
+            .eval(expression)
+    }
+
+    /// Returns the configured browser viewport dimensions `(width, height)` in CSS DIPs.
+    pub fn viewport_size(&self) -> (u32, u32) {
+        (self.viewport_width, self.viewport_height)
     }
 
     /// Returns any uncaught browser JavaScript exceptions observed so far.
-    pub fn console_errors(&self) -> &[String] {
-        &self.console_errors
+    pub fn console_errors(&self) -> Vec<String> {
+        self.cdp
+            .lock()
+            .map(|c| c.console_errors().to_vec())
+            .unwrap_or_default()
+    }
+
+    /// Returns a cloneable browser-native OS/compositor input backend backed by Chrome DevTools
+    /// Protocol (`Input.dispatchMouseEvent`, `Input.dispatchKeyEvent`, `Input.insertText`,
+    /// `Input.dispatchTouchEvent`, and `Page.captureScreenshot`).
+    #[cfg(feature = "os")]
+    pub fn os_backend(&self) -> crate::os::browser::BrowserCdpOsBackend {
+        crate::os::browser::BrowserCdpOsBackend::new(
+            self.cdp.clone(),
+            self.viewport_width,
+            self.viewport_height,
+        )
     }
 }
 
 impl Drop for BrowserCdpDriver {
     fn drop(&mut self) {
         self.server_stop.store(true, Ordering::Release);
-        let _ = self.ws.close(None);
+        if let Ok(mut conn) = self.cdp.lock() {
+            conn.close();
+        }
         if let Some(mut child) = self.chrome_child.take() {
             let _ = child.kill();
             let _ = child.wait();
@@ -669,17 +741,60 @@ fn wait_for_cdp_page_ws(port: u16, timeout: Duration) -> Result<String> {
 
 fn http_get_localhost(port: u16, path: &str) -> Result<String> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
+    let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
     let req = format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
     stream.write_all(req.as_bytes())?;
+    let _ = stream.flush();
+
     let mut raw = Vec::new();
-    stream.read_to_end(&mut raw)?;
+    let mut buf = [0u8; 8192];
+    let mut expected_total: Option<usize> = None;
+    loop {
+        match stream.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                raw.extend_from_slice(&buf[..n]);
+                if expected_total.is_none() {
+                    if let Some(hdr_end) = find_header_end(&raw) {
+                        let headers = String::from_utf8_lossy(&raw[..hdr_end]);
+                        for line in headers.lines() {
+                            if let Some((k, v)) = line.split_once(':') {
+                                if k.trim().eq_ignore_ascii_case("content-length") {
+                                    if let Ok(len) = v.trim().parse::<usize>() {
+                                        expected_total = Some(hdr_end + 4 + len);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if let Some(total) = expected_total {
+                    if raw.len() >= total {
+                        break;
+                    }
+                }
+            }
+            Err(e)
+                if (e.kind() == std::io::ErrorKind::WouldBlock
+                    || e.kind() == std::io::ErrorKind::TimedOut)
+                    && !raw.is_empty() =>
+            {
+                break;
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
     let text = String::from_utf8_lossy(&raw);
     let body = text
         .split_once("\r\n\r\n")
         .map(|(_, b)| b.to_owned())
         .unwrap_or_default();
     Ok(body)
+}
+
+fn find_header_end(buf: &[u8]) -> Option<usize> {
+    buf.windows(4).position(|w| w == b"\r\n\r\n")
 }
 
 fn start_static_server(root: PathBuf, isolated: bool) -> Result<(SocketAddr, Arc<AtomicBool>)> {
@@ -709,7 +824,10 @@ fn start_static_server(root: PathBuf, isolated: bool) -> Result<(SocketAddr, Arc
 }
 
 fn serve_static_conn(stream: &mut TcpStream, root: &Path, isolated: bool) {
+    // Restore blocking mode on BSD/macOS so large .wasm responses never hit EAGAIN/WouldBlock.
+    let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
     let mut buf = [0u8; 4096];
     let Ok(n) = stream.read(&mut buf) else {
         return;

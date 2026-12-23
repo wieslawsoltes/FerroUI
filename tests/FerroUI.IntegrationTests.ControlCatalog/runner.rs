@@ -286,8 +286,25 @@ impl<'a> CaseCtx<'a> {
 }
 
 pub fn navigate_session(session: &mut Session, config: &SuiteConfig, header: &str) -> Result<()> {
+    let before_scenes = if !config.settle_delay.is_zero() {
+        session.frame_stats().ok().map(|s| s.scene_updates)
+    } else {
+        None
+    };
     let _ = session.invoke_action("catalog.navigate", json!({ "header": header }))?;
     settle_session(session, config)?;
+    if let Some(prev) = before_scenes {
+        let deadline = Instant::now() + std::time::Duration::from_millis(400);
+        while Instant::now() < deadline {
+            if let Ok(stats) = session.frame_stats() {
+                if stats.scene_updates > prev {
+                    break;
+                }
+            }
+            let _ = session.pump_frame();
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
     Ok(())
 }
 
