@@ -9711,3 +9711,25 @@ composition visual; `an_acrylic_visual_with_other_corners_is_drawn_again` asks f
 The histories of random changes in the same file are of two kinds. Without a rounded corner every pixel is that of a new window. With rounded corners the
 renderer may round the pixels of a curved edge in another way when another clip is around it (the calls of the library alone do that, see
 `held_drawing_tests.rs`): eight pixels may be 32 steps apart, and only in the squares of the rounded corners and a pixel around them.
+
+### 9.138 What is left out is recorded when it can be seen
+
+What is far outside a clip is not recorded (section 9.129) and is looked at again when something moves on the way from it to that clip. Four things were
+missed: it stayed blank, or an old picture stayed on the screen.
+
+- **Nothing is left out below a visual that is shown elsewhere than the layout put it**: one with a transform, an effect or state of the composition API, or
+  whose composition visual was given out. This was the rule for what is recorded for the first time; what had been left out before stayed so until the next
+  layout. The renderer looks at it again when it synchronizes such a visual, and the same frame shows it. A composition visual that was given out
+  may be moved by an animation or a simulation of the render thread, of which the UI thread hears nothing. So everything below is recorded at the
+  moment it is given out (`IRenderer::composition_visual_given_out`, called once and only when something was left out), and nothing is left out there
+  afterwards. What the clip of the visual itself cuts stays left out: it moves with that clip. Only a caller that makes the clip larger than the
+  layout by more than 256, on the render thread, sees something missing.
+- **What has a composition visual is not left out**, wherever it is. A clip that ends has what it left out looked at again.
+- **A child is left out with its parent only while it is in the parent**, or cut by it. One that is elsewhere is looked at where it is: a panel at -5000 with a
+  child at 5010 showed nothing. A child may stick out by 4, as many a focus rectangle does.
+- **What moves far outside follows its visual there.** It kept its old place in the list and was seen there.
+- **The marks reach the clip.** A visual that knows of something left out below it was taken to have told the ones above it, up to the clip. That was the clip
+  of that time, which may have been a nearer one than now. The visuals from the one that shows the item up to the clip are marked once in a pass.
+
+What a pass brings in is recorded in a second pass for the same frame; a frame that brings nothing in has one pass as before. The tests are in
+`compositor_tests/left_out.rs`.

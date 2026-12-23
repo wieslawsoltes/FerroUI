@@ -29,6 +29,59 @@ fn long_panel(count: usize) -> (Ref<TestBorder>, Ref<TestBorder>) {
     (panel, rows[count - 1].clone())
 }
 
+/// What is far outside a clip is drawn, in the next frame, when something else than the layout brings it in: a transform, a clip that ends, a
+/// composition visual that is given out and may be shown elsewhere.
+#[test]
+fn what_is_left_out_is_drawn_when_it_can_be_seen_without_a_layout() {
+    let move_up = |visual: &Ref<TestBorder>| {
+        let up = Matrix::create_translation(0.0, -2900.0);
+        visual.set_render_transform(Some(Rc::new(crate::media::immutable::ImmutableTransform::new(up))));
+    };
+    let mut missed = Vec::new();
+    // Without a composition visual of the panel, and with one for the number of its children.
+    for count in [20, 60] {
+        for way in ["transform", "transform of a row", "translation", "clip", "given out"] {
+            let s = CompositorCanvas::new();
+            let viewport = viewport(&s);
+            let (panel, last) = long_panel(count);
+            viewport.add(&panel);
+            s.run_jobs();
+            assert!(!last.has_composition_item(), "the last row is far outside the clip");
+            match way {
+                "transform" => move_up(&panel),
+                "transform of a row" => move_up(&last),
+                "translation" => panel.set_translation(Vector3D::new(0.0, -2900.0, 0.0)),
+                "clip" => viewport.set_clip_to_bounds(false),
+                _ => assert!(panel.composition_visual().is_some()),
+            }
+            s.run_jobs();
+            let is_drawn = last.has_composition_item()
+                || last.own_composition_visual().is_some_and(|visual| visual.draw_list().is_some());
+            if !is_drawn {
+                missed.push((count, way));
+            }
+        }
+    }
+    assert_eq!(missed, [], "the last row is still not drawn");
+}
+
+/// What is at the far end of a wide panel is at its near end when the panel is mirrored.
+#[test]
+fn what_is_left_out_is_drawn_when_a_panel_is_mirrored() {
+    let s = CompositorCanvas::new();
+    let viewport = viewport(&s);
+    let wide = panel(0.0, 0.0, 3000.0, 100.0);
+    let last = TestBorder::filled(2950.0, 10.0, 40.0, 40.0);
+    wide.add(&last);
+    viewport.add(&wide);
+    s.run_jobs();
+    assert!(!last.has_composition_item(), "it is far outside the clip");
+    wide.set_has_mirror_transform(true);
+    s.run_jobs();
+    assert!(last.has_composition_item(), "it is at 10, 10 of the viewport");
+    s.assert_hit_test_first(15.0, 15.0, None, Some(&last));
+}
+
 /// A visual that moves in alone is drawn, also when it was looked at before and drew nothing.
 #[test]
 fn what_is_left_out_is_drawn_when_it_moves_in_alone() {
@@ -66,6 +119,28 @@ fn what_another_clip_leaves_out_is_drawn_when_it_comes_near() {
     s.run_jobs();
     assert!(last.has_composition_item(), "the last row is at 100 of the viewport");
     s.assert_hit_test_first(5.0, 105.0, None, Some(&last));
+}
+
+/// One that is left out and gets a composition visual is drawn with what is below it.
+#[test]
+fn what_is_below_one_left_out_is_drawn_when_that_gets_a_composition_visual() {
+    let s = CompositorCanvas::new();
+    let viewport = viewport(&s);
+    let world = panel(0.0, 0.0, 100.0, 3000.0);
+    let tile = TestBorder::filled(0.0, 2900.0, 100.0, 50.0);
+    let child = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
+    tile.add(&child);
+    world.add(&tile);
+    viewport.add(&world);
+    s.run_jobs();
+    assert!(!tile.has_composition_item() && !child.has_composition_item());
+    tile.set_opacity(0.5);
+    tile.invalidate_visual();
+    s.run_jobs();
+    world.set_bounds(Rect::new(0.0, -2850.0, 100.0, 3000.0));
+    s.run_jobs();
+    assert!(tile.has_composition_visual());
+    assert!(child.has_composition_item(), "the child is at 10, 60 of the viewport");
 }
 
 /// What moves far outside is not shown where it was, also when it has another size there and so another drawing.
@@ -210,6 +285,87 @@ fn the_offset_of_an_item_is_the_one_in_the_composition_visual_that_shows_it() {
     outer.set_bounds(Rect::new(40.0, 50.0, 60.0, 60.0));
     s.run_jobs();
     assert_eq!(vec![(40.0, 50.0), (45.0, 52.0), (48.0, 56.0)], offsets());
+}
+
+/// A composition visual that is given out may be moved by the render thread, of which nothing is heard here: all that is below it is recorded, once,
+/// and what comes below it later is, too. The renderer is told of it when it is given out for the first time, and never of what the layout moves.
+#[test]
+fn nothing_is_left_out_below_a_composition_visual_that_was_given_out() {
+    let s = CompositorCanvas::new();
+    let viewport = viewport(&s);
+    let (panel, last) = long_panel(60);
+    viewport.add(&panel);
+    s.run_jobs();
+    let told = || s.renderer.given_out_count.get();
+    for step in 1..5 {
+        panel.set_bounds(Rect::new(0.0, -f64::from(step), 100.0, 3000.0));
+        s.run_jobs();
+    }
+    assert!(!last.has_composition_item());
+    assert_eq!((0, true), (told(), s.renderer.left_out_count() > 0), "the layout moved it");
+    let given_out = panel.composition_visual().expect("a composition visual");
+    s.run_jobs();
+    assert_eq!((1, 0), (told(), s.renderer.left_out_count()));
+    let rows = || panel.visual_children().snapshot().iter().filter(|row| row.has_composition_item()).count();
+    assert_eq!(60, rows());
+    // What it is moved by is not the layout: the last row is hit where it is shown.
+    given_out.set_offset(Vector3D::new(0.0, -2900.0, 0.0));
+    s.assert_hit_test_first(5.0, 55.0, None, Some(&last));
+    let below = TestBorder::filled(0.0, 5000.0, 100.0, 9.0);
+    panel.add(&below);
+    for _ in 0..3 {
+        assert!(panel.composition_visual().is_some());
+        s.run_jobs();
+    }
+    assert!(below.has_composition_item());
+    assert_eq!((1, 0), (told(), s.renderer.left_out_count()));
+}
+
+/// What only its own clip cuts stays left out when a viewport is given out or gets a transform: it moves with that clip. And a panel that is shown
+/// where the layout put it, with another opacity, brings nothing in.
+#[test]
+fn what_stays_outside_the_clip_stays_left_out() {
+    for way in ["given out", "transform", "opacity"] {
+        let s = CompositorCanvas::new();
+        let viewport = viewport(&s);
+        let (panel, last) = long_panel(60);
+        viewport.add(&panel);
+        s.run_jobs();
+        let left_out = s.renderer.left_out_count();
+        assert!(left_out > 40);
+        match way {
+            "given out" => assert!(viewport.composition_visual().is_some()),
+            "transform" => {
+                let aside = Matrix::create_translation(20.0, 0.0);
+                viewport.set_render_transform(Some(Rc::new(crate::media::immutable::ImmutableTransform::new(aside))));
+            }
+            _ => panel.set_opacity(0.5),
+        }
+        s.run_jobs();
+        assert!(!last.has_composition_item(), "{way}");
+        assert_eq!((left_out, 0), (s.renderer.left_out_count(), s.renderer.given_out_count.get()), "{way}");
+    }
+}
+
+/// A visual below one that is left out has a transform that brings it alone into view.
+#[test]
+fn a_child_with_a_transform_is_drawn_though_its_parent_is_left_out() {
+    let s = CompositorCanvas::new();
+    let viewport = viewport(&s);
+    let world = panel(0.0, 2900.0, 100.0, 100.0);
+    let (mover, other) = (TestBorder::filled(10.0, 10.0, 20.0, 20.0), TestBorder::filled(40.0, 10.0, 20.0, 20.0));
+    let inner = TestBorder::filled(5.0, 5.0, 10.0, 10.0);
+    mover.add(&inner);
+    world.add(&mover);
+    world.add(&other);
+    viewport.add(&world);
+    s.run_jobs();
+    let up = Matrix::create_translation(0.0, -2900.0);
+    mover.set_render_transform(Some(Rc::new(crate::media::immutable::ImmutableTransform::new(up))));
+    s.assert_hit_test_first(12.0, 12.0, None, Some(&mover));
+    assert!(mover.own_composition_visual().is_some_and(|visual| visual.draw_list().is_some()));
+    assert!(inner.has_composition_item(), "it is at 15, 15 of the viewport");
+    assert!(!other.has_composition_item(), "it is still far outside");
 }
 
 /// One that is left out for itself below one that is left out is listed once, however often either changes, and comes in with it or without.
