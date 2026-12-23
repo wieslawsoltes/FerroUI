@@ -9550,3 +9550,26 @@ to the panel as what it is, a range of children that goes somewhere else, and th
 
 `composition_work_of_children_that_change_places` counts the lists that are made (none for moves, one with any other change), and
 `what_is_shown_is_what_is_below_after_any_moves` compares both threads with a walk of the tree after 3,600 passes of random changes.
+
+### 9.129 A list is of a part of the window
+
+The list of a composition visual (section 9.42) had what is below the visual down to the next composition visuals, however much that is. With
+the elements that clip in it (section 9.115), the window of a dense application is one list of tens of thousands of entries, and four
+things of a frame are as long as that list: listing it when a child comes or goes anywhere in the window, the render thread's look at every
+range, the map of the places of the items (section 9.47), and the search for what a dirty area meets.
+
+- **A visual with more than 128 children, or with more than 256 entries below it, has a composition visual of its own.** The first is
+  known when the visual is recorded, before anything below it is placed; the second when it is listed, and what was found below it is one entry of
+  the list from there on. A window is a tree of lists of some hundred entries, and a change makes one of them. The cost is one composition visual
+  for that many entries.
+- **What is far outside of a clip stays unrecorded below such a visual.** Whether a drawing is near the viewport was asked of the composition
+  visual that shows it, which had to be the one that clips. The way goes on to the one that clips now, through composition visuals that are
+  there for their size or their moves alone. A scrolled panel gets its composition visual at its first move, and until now everything
+  below it was recorded then; it is recorded as it comes near.
+- **The map of the places has at most 512 entries.** The visuals of a pass come in the order of the tree, so what the next one needs is among the
+  last entries. Without an end the map had one for each visual with children, was that large from the first frame on, and emptying it
+  wrote to all its room in each frame that changed anything.
+- **The render thread asks blocks of 64 ranges before ranges.** For the one list that is still long, a panel with thousands of children.
+
+`composition_work_of_a_change_is_the_list_of_its_part_of_the_window`, `what_is_far_outside_the_clip_is_not_drawn_below_a_long_list` and
+`a_list_of_more_items_than_a_block_draws_what_changed` check the three; the numbers are in section 9.130.

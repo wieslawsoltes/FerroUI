@@ -867,7 +867,7 @@ impl CompositingRenderer {
 
     fn promote_deferred_offscreen(
         &self,
-        holder_clips: &mut rustc_hash::FxHashMap<usize, Option<(f64, f64, f64, f64)>>,
+        holder_clips: &mut rustc_hash::FxHashMap<usize, crate::visual::ClipOfHolder>,
     ) {
         if self.deferred_offscreen.borrow().is_empty() {
             return;
@@ -950,7 +950,7 @@ impl CompositingRenderer {
         // it draws is an item of the composition visual above (section 9.42). The child
         // composition visuals and the items are synchronized after every composition visual of
         // the pass exists.
-        let mut holder_clips: rustc_hash::FxHashMap<usize, Option<(f64, f64, f64, f64)>> =
+        let mut holder_clips: rustc_hash::FxHashMap<usize, crate::visual::ClipOfHolder> =
             rustc_hash::FxHashMap::default();
         self.promote_deferred_offscreen(&mut holder_clips);
         let mut dirty: Vec<Ref<Visual>> = self.sets.borrow_mut().snapshot(VisualSet::Dirty);
