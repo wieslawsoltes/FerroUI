@@ -10,7 +10,7 @@ use crate::beside::Controls;
 use ferroui_base::platform::IPlatformRenderInterface;
 use ferroui_base::TypeInfo;
 use ferroui_capi::{FerroHandle, FerroStatus};
-use ferroui_controls::{AppBuilder, Application};
+use ferroui_controls::AppBuilder;
 use ferroui_markup_xaml::xaml_il::runtime::compiled::register_theme_parts_if_absent;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -158,6 +158,7 @@ kinds! {
 /// The windows of macOS. An application of .NET has its name after they are set up, as from its markup: the system shows each it is given.
 #[cfg(all(target_os = "macos", feature = "macos-native"))]
 fn macos_native(builder: AppBuilder, _: &Wanted) -> Result<AppBuilder, FerroStatus> {
+    use ferroui_controls::Application;
     let builder = ferroui_native::FerroNativePlatformExtensions::use_ferro_native(&builder);
     Ok(builder.after_setup(|_| {
         if let Some(application) = Application::current() {

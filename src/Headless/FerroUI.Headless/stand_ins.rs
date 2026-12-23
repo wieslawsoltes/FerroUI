@@ -51,7 +51,7 @@ mod tests {
     use ferroui_base::input::{Cursor, StandardCursorType};
     use ferroui_base::language_binding::set_stand_ins;
     use ferroui_base::media::{Geometry, RectangleGeometry};
-    use ferroui_base::{refusal, FerroLocator, LocatorExtensions, Rect, Ref, Upcast};
+    use ferroui_base::{refusal, FerroLocator, LocatorExtensions, Rect, Ref};
 
     fn is_refused(call: impl FnOnce()) -> bool {
         let before = refusal::count();

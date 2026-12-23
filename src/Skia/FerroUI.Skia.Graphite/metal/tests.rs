@@ -2511,6 +2511,8 @@ mod custom_effect_validation {
 }
 
 mod pipelined_frames;
+// What `held_scenes` draws text with (`super::GlyphRunImpl`).
+use ferroui_skia_core::GlyphRunImpl;
 /// The random scenes of the core's own tests.
 #[path = "../../FerroUI.Skia.Core/unit_tests/held_scenes.rs"]
 mod held_scenes;
