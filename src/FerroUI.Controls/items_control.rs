@@ -18,6 +18,7 @@ use crate::{
     Control, ControlImpl, ItemCollection, ItemsSourceView, Panel, StackPanel, TextBlock, VirtualizingPanel, WrapPanel,
 };
 use ferroui_base::collections::NotifyCollectionChangedAction;
+use ferroui_base::input::navigation::XYFocusHelpers;
 use ferroui_base::input::{
     FocusChangedEventArgs, FocusManager, INavigableContainer, InputElement, InputElementImpl, InputElementImplExt,
     KeyEventArgs,
@@ -243,13 +244,22 @@ impl InputElementImpl for ItemsControl {
             }
 
             let panel_visual: Ref<Visual> = panel.clone().upcast();
-            let mut current: Option<Ref<Visual>> = Some(focused.upcast());
+            let mut current: Option<Ref<Visual>> = Some(focused.clone().upcast());
 
             while let Some(visual) = current {
                 let parent = visual.visual_parent();
 
                 if parent.as_ref() == Some(&panel_visual) {
                     if let Some(input_element) = visual.cast::<InputElement>() {
+                        // Do not step container-to-container when focus is on an inner descendant
+                        // of a non-focusable container (e.g. a ContentPresenter hosting cards) or
+                        // when XYFocus handles directional navigation for an inner control (#2447).
+                        if !input_element.ptr_eq(&focused)
+                            && (!input_element.focusable()
+                                || XYFocusHelpers::is_allowed_xy_navigation_mode(this, Some(e.key_device_type)))
+                        {
+                            break;
+                        }
                         let next = Self::get_next_control(container, direction, Some(&input_element), this.wrap_focus());
 
                         if let Some(next) = next {
