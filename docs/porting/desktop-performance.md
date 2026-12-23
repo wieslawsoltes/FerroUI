@@ -1398,7 +1398,7 @@ They hold for time, instructions, memory, size, start and test results alike, on
 
 | What it seemed to say | What was true | Rule |
 |---|---|---|
-| The UI thread needs 3 % more instructions | Its looks at an empty queue while it waits were counted; profiles had 9 % and 11 % fewer samples in its jobs | 1, 7 |
+| 3 % more instructions are the looks of a waiting thread at its empty queue | Without them the count is still 3 % higher (58.2 to 56.4 million), at 13 % less time; the explanation was written down before it was measured | 7, 8 |
 | A scene is 7.8 times faster for each frame | 240 frames were drawn where 12 were needed (section 9.131) | 2, 7 |
 | The base needs less for a frame | It left out 20 to 30 of 240 pictures | 2 |
 | A still screen costs the same | The UI thread took 0.019 ms, not 0.014 ms, under the total of all threads and a limit of 0.05 ms (section 9.133) | 4 |
@@ -9676,3 +9676,6 @@ are is asked once for neighbours, not for each item through its holder.
 **What each thread does is counted.** The lines of the frame harnesses have the instructions of the UI thread and of the render thread
 (`thread_selfcounts` on macOS), and the two losses of this section are visible in them. The gate itself (`scripts/perf/gate.py`) does not judge these
 two numbers yet.
+
+The turns of the UI thread that have no job are neither timed nor counted since then. Over all scenes this is up to 0.16 million instructions a frame in the
+large scenes and up to 0.024 million in the still ones, on both sides alike; no scene changed its place against main by it.

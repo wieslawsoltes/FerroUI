@@ -60,7 +60,7 @@ use ferroui_base::rendering::{IRenderLoop, IRenderLoopTask};
 use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
 use ferroui_base::input::{IInputDevice, InputManager, MouseDevice, RawInputModifiers};
 use ferroui_base::styling::ThemeVariant;
-use ferroui_base::threading::Dispatcher;
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{PixelSize, Point, Ref, Vector};
 use ferroui_controls::testing::{CompositorTestServices, MockWindowingPlatform, TestServices};
 use ferroui_controls::{Application, Control, Window};
@@ -743,13 +743,17 @@ impl Gate {
         let mut frame_ui = Duration::ZERO;
         let mut frame_render_start = tick_time;
         while Clock::frame() < target {
-            let counted = thread_instructions();
-            let jobs = Instant::now();
-            Dispatcher::ui_thread().run_jobs(None);
-            let job_elapsed = jobs.elapsed();
-            ui_instructions += thread_instructions() - counted;
-            ui += job_elapsed;
-            frame_ui += job_elapsed;
+            // A look at an empty queue is neither timed nor counted: a UI thread that is done sooner waits longer for the render thread and looks
+            // more often, and would seem to cost more. A job that is posted after the look is run, and counted, in the next turn.
+            if Dispatcher::ui_thread().has_jobs_with_priority(DispatcherPriority::SYSTEM_IDLE) {
+                let counted = thread_instructions();
+                let jobs = Instant::now();
+                Dispatcher::ui_thread().run_jobs(None);
+                let job_elapsed = jobs.elapsed();
+                ui_instructions += thread_instructions() - counted;
+                ui += job_elapsed;
+                frame_ui += job_elapsed;
+            }
             let frame = Clock::frame();
             if frame != last {
                 let now = Instant::now();
