@@ -450,7 +450,7 @@ impl ServerCompositor {
         self.objects.borrow().iter().filter(|o| o.is_some()).count()
     }
 
-    fn insert_object(&self, id: ServerObjectId, object: Rc<dyn IServerObject>) {
+    pub(super) fn insert_object(&self, id: ServerObjectId, object: Rc<dyn IServerObject>) {
         let mut objects = self.objects.borrow_mut();
         if objects.len() <= id.index() {
             objects.resize_with(id.index() + 1, || None);

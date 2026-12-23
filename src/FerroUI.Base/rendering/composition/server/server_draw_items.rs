@@ -17,6 +17,7 @@ use crate::rendering::composition::item_scopes::{place_scopes, ItemClip, ScopedI
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::utilities::OptionCell;
 use crate::{CornerRadius, Matrix, Rect, RoundedRect};
+use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
@@ -139,41 +140,186 @@ pub struct ServerDrawItem {
     changed: super::unchanged_drawings::ChangedFrame,
 }
 
+/// What a batch says of an item of a range that is replaced.
+struct ItemRecord {
+    data: Option<Rc<ServerCompositionRenderData>>,
+    offset: (f64, f64),
+    clip: Option<ItemClip>,
+    visible: bool,
+    /// The same drawing is drawn again ([`DRAW_ITEM_REDRAWN`]). That is not said of an item that is not visible, so it
+    /// is taken for true.
+    redrawn: bool,
+    below: u32,
+}
+
+impl ItemRecord {
+    fn read(compositor: Option<&Rc<ServerCompositor>>, reader: &mut BatchStreamReader<'_>) -> ItemRecord {
+        let data = read_data(compositor, reader);
+        let offset = read_offset(reader);
+        let clip = read_clip(reader);
+        // 0 where the item is not visible, 1 where it is, 2 where it is and its drawing is drawn again.
+        let shown = reader.read::<u8>();
+        let below = reader.read::<u32>();
+        ItemRecord { data, offset, clip, visible: shown != 0, redrawn: shown != 1, below }
+    }
+}
+
+fn read_data(
+    compositor: Option<&Rc<ServerCompositor>>,
+    reader: &mut BatchStreamReader<'_>,
+) -> Option<Rc<ServerCompositionRenderData>> {
+    reader.read_server_object().map(|id| {
+        match compositor.and_then(|compositor| compositor.get::<ServerCompositionRenderData>(id)) {
+            Some(data) => data,
+            None => panic!("a batch refers to render data {id:?}, which does not exist"),
+        }
+    })
+}
+
+fn read_offset(reader: &mut BatchStreamReader<'_>) -> (f64, f64) {
+    let x = reader.read::<f64>();
+    let y = reader.read::<f64>();
+    (x, y)
+}
+
+fn read_clip(reader: &mut BatchStreamReader<'_>) -> Option<ItemClip> {
+    let kind = reader.read::<u8>();
+    if kind == 0 {
+        return None;
+    }
+    let size = (reader.read::<f64>(), reader.read::<f64>());
+    let corners = if kind == 2 { reader.read::<CornerRadius>() } else { CornerRadius::default() };
+    Some(ItemClip { size, corners })
+}
+
+/// A record is of none of the items there were.
+const NEW_ITEM: u32 = u32::MAX;
+
+/// Which of the items `old` each of `records` is of, [`NEW_ITEM`] where it is of none: the item with its drawing, as a
+/// drawing is shown by one item. An item without a drawing is there for its clip, and is known by what that cuts.
+fn find_items(old: &[Rc<ServerDrawItem>], records: &[ItemRecord]) -> Vec<u32> {
+    let mut found = vec![NEW_ITEM; records.len()];
+    let mut taken = vec![false; old.len()];
+    // Most are where they were, and a drawing that only the compositor and its record have is a new one.
+    let mut elsewhere: Vec<(usize, *const ServerCompositionRenderData)> = Vec::new();
+    for (index, record) in records.iter().enumerate() {
+        let Some(data) = record.data.as_ref().filter(|data| Rc::strong_count(data) > 2) else { continue };
+        if old.get(index).is_some_and(|item| item.shows(data)) {
+            (found[index], taken[index]) = (index as u32, true);
+        } else {
+            elsewhere.push((index, Rc::as_ptr(data)));
+        }
+    }
+    if !elsewhere.is_empty() {
+        let left = old.iter().enumerate().filter(|(index, _)| !taken[*index]);
+        let mut places: FxHashMap<_, _> =
+            left.filter_map(|(index, item)| Some((Rc::as_ptr(&item.data.get()?), index))).collect();
+        for (index, data) in elsewhere {
+            if let Some(at) = places.remove(&data) {
+                (found[index], taken[at]) = (at as u32, true);
+            }
+        }
+    }
+    // From the end: what a clip cuts comes after it, other clips among that.
+    for (index, record) in records.iter().enumerate().rev().filter(|(_, record)| record.data.is_none()) {
+        let cut = found[index + 1..].iter().take(record.below as usize).enumerate();
+        let at = cut.filter(|(_, at)| **at != NEW_ITEM).find_map(|(after, at)| (*at as usize).checked_sub(after + 1));
+        if let Some(at) = at.filter(|at| !taken[*at] && !old[*at].data.is_some()) {
+            (found[index], taken[at]) = (at as u32, true);
+        }
+    }
+    found
+}
+
+/// Which of the records that are of the items `found` have to be taken for moved in the order: the fewest that leave the
+/// others in the order they had. Nothing when all are in it.
+fn find_moved(found: &[u32]) -> Vec<bool> {
+    let known = || (0..found.len()).filter(move |index| found[*index] != NEW_ITEM);
+    if known().zip(known().skip(1)).all(|(index, next)| found[index] < found[next]) {
+        return Vec::new();
+    }
+    // The last of a row of rising numbers, the smallest there is for each length of one, and the one before each in its row.
+    let mut ends: Vec<usize> = Vec::new();
+    let mut before = vec![usize::MAX; found.len()];
+    for index in known() {
+        let length = ends.partition_point(|end| found[*end] < found[index]);
+        if length != 0 {
+            before[index] = ends[length - 1];
+        }
+        match ends.get_mut(length) {
+            Some(end) => *end = index,
+            None => ends.push(index),
+        }
+    }
+    let mut moved = vec![true; found.len()];
+    let mut next = ends.last().copied();
+    while let Some(index) = next.filter(|index| *index != usize::MAX) {
+        moved[index] = false;
+        next = Some(before[index]);
+    }
+    moved
+}
+
 impl ServerDrawItem {
-    fn read(
-        holder: &Weak<ServerCompositionVisual>,
-        compositor: Option<&Rc<ServerCompositor>>,
-        reader: &mut BatchStreamReader<'_>,
-    ) -> Rc<ServerDrawItem> {
+    fn new(holder: &Weak<ServerCompositionVisual>, record: ItemRecord) -> Rc<ServerDrawItem> {
         let item = Rc::new(ServerDrawItem {
             holder: holder.clone(),
             data: OptionCell::new(),
             fragment: OptionCell::new(),
-            offset: Cell::new((0.0, 0.0)),
+            offset: Cell::new(record.offset),
             clip: OptionCell::new(),
             announced: Cell::new(None),
             dirty: Cell::new(true),
-            visible: Cell::new(true),
+            visible: Cell::new(record.visible),
             index: Cell::new(0),
             scope: Cell::new(NO_SCOPE),
             scope_stamp: Cell::new(0),
             changed: super::unchanged_drawings::ChangedFrame::now(),
         });
-        item.read_data(compositor, reader);
-        item.read_offset(reader);
-        item.read_clip(reader);
-        item.visible.set(reader.read::<u8>() != 0);
-        item.set_below(reader.read::<u32>());
+        item.set_data(record.data);
+        item.set_clip(record.clip);
+        item.set_below(record.below);
         item
     }
 
-    fn read_data(self: &Rc<Self>, compositor: Option<&Rc<ServerCompositor>>, reader: &mut BatchStreamReader<'_>) {
-        let data = reader.read_server_object().map(|id| {
-            match compositor.and_then(|compositor| compositor.get::<ServerCompositionRenderData>(id)) {
-                Some(data) => data,
-                None => panic!("a batch refers to render data {id:?}, which does not exist"),
-            }
-        });
+    /// The item stays in the list, as `record` says, whose drawing it has. It is drawn again only where that is
+    /// something else on screen, or where it `is_moved` in the order.
+    fn update(&self, record: ItemRecord, is_moved: bool) {
+        let mut is_other = is_moved || record.redrawn;
+        if record.redrawn {
+            self.fragment.set(None);
+        }
+        if self.visible.get() != record.visible {
+            self.visible.set(record.visible);
+            is_other = true;
+        }
+        if self.offset.get() != record.offset {
+            self.set_offset(record.offset);
+            is_other = true;
+        }
+        if self.clip.with(|clip| clip.map(|clip| clip.clip)) != record.clip {
+            self.set_clip(record.clip);
+            is_other = true;
+        }
+        // What the clip cuts is told by the items it cuts.
+        self.set_below(record.below);
+        if is_other {
+            self.touch();
+        }
+    }
+
+    /// The item is drawn again: the dirty region is told where it was and where it is.
+    fn touch(&self) {
+        self.dirty.set(true);
+        self.changed.note();
+    }
+
+    /// Whether `data` is the drawing of the item.
+    fn shows(&self, data: &Rc<ServerCompositionRenderData>) -> bool {
+        self.data.with(|own| own.is_some_and(|own| Rc::ptr_eq(own, data)))
+    }
+
+    fn set_data(self: &Rc<Self>, data: Option<Rc<ServerCompositionRenderData>>) {
         let observer: Rc<dyn IServerRenderResourceObserver> = self.clone();
         if let Some(old) = self.data.get() {
             old.remove_observer(&observer);
@@ -185,27 +331,22 @@ impl ServerDrawItem {
         self.fragment.set(None);
     }
 
-    fn read_offset(&self, reader: &mut BatchStreamReader<'_>) {
-        let x = reader.read::<f64>();
-        let y = reader.read::<f64>();
-        self.offset.set((x, y));
+    fn set_offset(&self, offset: (f64, f64)) {
+        self.offset.set(offset);
+        // Its clip is another one with it.
+        self.clip.with(|clip| clip.into_iter().for_each(|clip| clip.stamp.set(0)));
     }
 
-    fn read_clip(&self, reader: &mut BatchStreamReader<'_>) {
-        let kind = reader.read::<u8>();
-        if kind == 0 {
-            self.clip.set(None);
-            return;
-        }
-        let size = (reader.read::<f64>(), reader.read::<f64>());
-        let corners = if kind == 2 { reader.read::<CornerRadius>() } else { CornerRadius::default() };
-        self.clip.set(Some(Rc::new(ServerItemClip {
-            clip: ItemClip { size, corners },
-            below: Cell::new(self.below()),
-            at: Cell::new((0.0, 0.0)),
-            inner: Cell::new(None),
-            stamp: Cell::new(0),
-        })));
+    fn set_clip(&self, clip: Option<ItemClip>) {
+        self.clip.set(clip.map(|clip| {
+            Rc::new(ServerItemClip {
+                clip,
+                below: Cell::new(self.below()),
+                at: Cell::new((0.0, 0.0)),
+                inner: Cell::new(None),
+                stamp: Cell::new(0),
+            })
+        }));
     }
 
     fn set_below(&self, below: u32) {
@@ -398,29 +539,50 @@ impl ServerDrawItems {
         let compositor = visual.compositor();
         let holder = visual.weak();
 
-        let start = reader.read::<u32>() as usize;
+        let start = (reader.read::<u32>() as usize).min(self.count());
         let remove = reader.read::<u32>() as usize;
         let count = reader.read::<u32>() as usize;
         // The items that are to be placed in the clips around them, when the list is another one.
         let mut unplaced: Option<Range<usize>> = None;
+        // Which item of the range before each item of the range now is, and the first item before that is painted after a child visual.
+        let mut found: Vec<u32> = Vec::new();
+        let child_before = self.first_after_a_child();
         if remove != 0 || count != 0 {
-            let mut added = Vec::with_capacity(count);
-            for _ in 0..count {
-                added.push(ServerDrawItem::read(&holder, compositor.as_ref(), reader));
-            }
             let mut items = self.items.borrow_mut();
-            let start = start.min(items.len());
             let end = (start + remove).min(items.len());
-            let mut removed = self.removed.borrow_mut();
             // As many items as before: those after them stay where they are, and only what a clip among them cuts is placed again.
             let mut placed_to = if end - start == count { end } else { usize::MAX };
-            if placed_to != usize::MAX {
-                for (index, (old, new)) in (start..).zip(items[start..end].iter().zip(&added)) {
-                    placed_to = placed_to.max(index + 1 + old.below().max(new.below()) as usize);
+            let mut read = || ItemRecord::read(compositor.as_ref(), reader);
+            let mut added = Vec::with_capacity(count);
+            let mut stays = vec![false; end - start];
+            if stays.is_empty() {
+                added.extend((0..count).map(|_| ServerDrawItem::new(&holder, read())));
+            } else {
+                // The range is around everything that changed in a batch, however far apart that is: an item that is in
+                // it before and after stays, and is drawn again only where it is another one or moved in the order.
+                let records: Vec<_> = (0..count).map(|_| read()).collect();
+                let old = &items[start..end];
+                if placed_to != usize::MAX {
+                    for (index, (old, new)) in (start..).zip(old.iter().zip(&records)) {
+                        placed_to = placed_to.max(index + 1 + old.below().max(new.below) as usize);
+                    }
+                }
+                found = find_items(old, &records);
+                let moved = find_moved(&found);
+                for (index, record) in records.into_iter().enumerate() {
+                    added.push(match old.get(found[index] as usize) {
+                        Some(item) => {
+                            item.update(record, moved.get(index).is_some_and(|moved| *moved));
+                            stays[found[index] as usize] = true;
+                            item.clone()
+                        }
+                        None => ServerDrawItem::new(&holder, record),
+                    });
                 }
             }
-            for item in items.splice(start..end, added) {
-                if let Some(bounds) = item.announced.get() {
+            let mut removed = self.removed.borrow_mut();
+            for (item, stays) in items.splice(start..end, added).zip(stays) {
+                if let Some(bounds) = item.announced.get().filter(|_| !stays) {
                     if removed.len() < REMOVED_RECTS {
                         removed.push(bounds);
                     } else if let Some(last) = removed.last_mut() {
@@ -456,6 +618,18 @@ impl ServerDrawItems {
             }
         }
 
+        // Which child visuals are painted before an item that stays, and whether they are the ones that were, is not known here:
+        // with one before it, it is drawn again, as a child visual may have gone to its other side.
+        let child_now = self.first_after_a_child();
+        if !found.is_empty() && child_before.min(child_now) != usize::MAX {
+            let items = self.items.borrow();
+            for (index, (item, before)) in (start..).zip(items[start..].iter().zip(&found)) {
+                if *before != NEW_ITEM && (index >= child_now || start + *before as usize >= child_before) {
+                    item.touch();
+                }
+            }
+        }
+
         // The items whose clips changed, and those their clips cut before or cut now.
         let mut clips: SmallVec<[Range<usize>; 4]> = SmallVec::new();
         let updates = reader.read::<u32>();
@@ -467,19 +641,17 @@ impl ServerDrawItems {
                 None => panic!("a batch updates the drawing item {index}, which does not exist"),
             };
             if bits & DRAW_ITEM_CONTENT != 0 {
-                item.read_data(compositor.as_ref(), reader);
+                item.set_data(read_data(compositor.as_ref(), reader));
             }
             if bits & DRAW_ITEM_REDRAWN != 0 {
                 item.fragment.set(None);
             }
             let cut = item.below();
             if bits & DRAW_ITEM_OFFSET != 0 {
-                item.read_offset(reader);
-                // Its clip is another one with it.
-                item.clip.with(|clip| clip.into_iter().for_each(|clip| clip.stamp.set(0)));
+                item.set_offset(read_offset(reader));
             }
             if bits & DRAW_ITEM_CLIP != 0 {
-                item.read_clip(reader);
+                item.set_clip(read_clip(reader));
             }
             if bits & DRAW_ITEM_VISIBLE != 0 {
                 item.visible.set(reader.read::<u8>() != 0);
@@ -511,6 +683,11 @@ impl ServerDrawItems {
 
         visual.set_has_draw_items(!self.items.borrow().is_empty());
         visual.content_items_changed();
+    }
+
+    /// The first item that is painted after a child visual, `usize::MAX` where there is none.
+    fn first_after_a_child(&self) -> usize {
+        self.child_positions.borrow().first().map_or(usize::MAX, |position| *position as usize)
     }
 
     /// Places the items of `range` in the clips around them, whose items may be before it.
@@ -820,6 +997,9 @@ impl ServerDrawItems {
         self.blocks.borrow_mut().clear();
     }
 }
+
+#[cfg(test)]
+mod order_tests;
 
 #[cfg(test)]
 mod tests {

@@ -9,6 +9,7 @@
 //! `Win32Theory` (skipped unless the tests run on Windows) are
 //! `#[cfg_attr(not(windows), ignore = "...")]` with upstream's message.
 
+mod changed_list_tests;
 mod combined_geometry_impl_tests;
 mod drawing_context_helper_tests;
 mod drawing_context_impl_tests;

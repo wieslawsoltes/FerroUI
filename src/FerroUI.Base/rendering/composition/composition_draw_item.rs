@@ -316,7 +316,13 @@ impl CompositionDrawItem {
         writer.write(x);
         writer.write(y);
         self.write_clip(writer);
-        writer.write(u8::from(self.is_visible()));
+        // 0 where the item is not visible, 1 where it is, 2 where it is and its drawing is drawn again.
+        let is_redrawn = self.pending.get() & DRAW_ITEM_REDRAWN != 0;
+        writer.write(match (self.is_visible(), is_redrawn) {
+            (false, _) => 0u8,
+            (true, false) => 1,
+            (true, true) => 2,
+        });
         writer.write(self.below());
     }
 }
