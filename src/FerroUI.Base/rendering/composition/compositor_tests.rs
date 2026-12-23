@@ -3884,7 +3884,7 @@ fn a_visual_that_draws_is_an_item_of_the_composition_visual_above_it() {
 fn an_item_among_many_is_found_and_drawn_where_it_is() {
     let s = CompositorCanvas::new();
     let log = s.render_interface.log().clone();
-    // Three hundred items in rows of twenty: more than four ranges of items.
+    // Three hundred items in rows of twenty: more than four ranges of items, in the list of their parent.
     let borders: Vec<Ref<TestBorder>> = (0..300)
         .map(|index| {
             let border = TestBorder::filled(f64::from(index % 20) * 20.0, f64::from(index / 20) * 20.0, 10.0, 10.0);
@@ -3893,7 +3893,7 @@ fn an_item_among_many_is_found_and_drawn_where_it_is() {
         })
         .collect();
     s.run_jobs();
-    assert_eq!(300, server_items(&s, &s.root).len());
+    assert_eq!(300, server_items(&s, &s.canvas).len());
     s.events.rects.borrow_mut().clear();
 
     // An item that changes is the one the dirty region is told of, and the one that is drawn.
@@ -3915,7 +3915,7 @@ fn an_item_among_many_is_found_and_drawn_where_it_is() {
     s.canvas.remove(&borders[10]);
     s.canvas.remove(&borders[70]);
     s.run_jobs();
-    assert_eq!(298, server_items(&s, &s.root).len());
+    assert_eq!(298, server_items(&s, &s.canvas).len());
     s.events.rects.borrow_mut().clear();
     for index in [11, 64, 65, 200, 299] {
         recolored(index);
@@ -4771,7 +4771,8 @@ fn what_is_far_outside_the_clip_is_not_drawn_below_a_long_list() {
         s.assert_hit_test_first(5.0, 55.0, None, Some(&rows[5]));
         list.set_bounds(Rect::new(0.0, -1000.0, 100.0, 3000.0));
         s.run_jobs();
-        assert_eq!(146, server_items(&s, &list).len());
+        // And the 72 near the clip now: the rows between were never near it.
+        assert_eq!(46 + 72, server_items(&s, &list).len());
         assert_shows_what_is_below(&s, &list);
         s.assert_hit_test_first(5.0, 55.0, None, Some(&rows[105]));
     }
