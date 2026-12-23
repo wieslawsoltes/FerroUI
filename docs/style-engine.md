@@ -63,7 +63,19 @@ application's and no theme's) is left out for an element whose style key none of
 inside or inside another one is never left out). The rules are the same with it and without it: it has
 none for the element. What such a list changes later is forgotten for the lists it is in
 (`forget_last_of`), and a host that is in no tree tells nobody when it gets styles: nothing below it
-has kept who its hosts are (`StyledElement::style_scope`).
+has kept who its hosts are (`StyledElement::style_scope`). Above an element is its styling parent, from which
+it inherits values: for the content of a control that is the presenter in the template and not the control,
+its logical parent (`StyledElement::scope_above`).
+
+**Elements without a rule.** Most elements of a large subtree have none. While a subtree is attached, the
+walk has the scope of the element whose children are attached and the last kind of element whose list was
+empty (`Nothing`: the facts, the scope and the state of the lists), so the next one like it is done after
+one comparison. What a rule can ask for beside the facts (a class, a state, a value, a place, an element
+above) does not make a list empty: the rule is in the list of all elements with these facts, and they take
+the way of the others. A known limit, which the walk had before: it collects the hosts above it once, at its
+start. When a handler that runs meanwhile gives styles to an element above that had none, the elements the
+walk comes to later do not get them; those before it and those attached afterwards do. A style that is
+added to an element that had some is for all of them (`engine/attached_tests.rs`).
 
 **Compiling a selector** (`compile.rs`) walks it as `Selector::match_` would, for the facts: the
 result is *never*, *always*, or *sometimes* with a condition (`When`) over the classes of the element
