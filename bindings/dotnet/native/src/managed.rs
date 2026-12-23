@@ -846,7 +846,9 @@ const AT_ONCE: usize = 64;
 /// Makes `count` objects of FerroUI for objects of .NET whose class is `class`, and writes where they are to `made`: how many there
 /// are, no more than [`AT_ONCE`], fewer for a failure, and one of what may not wait until .NET asks for it; the status of the failure where there is none. The record of one has a weak `GCHandle` nobody uses, where there is
 /// one, else .NET writes one there. The object of a class
-/// that can not be made is one of the nearest class above it that can. UI thread only.
+/// that can not be made is one of the nearest class above it that can. Those with a weak handle, the first ones, are in the list of the elements the
+/// collector is asked about, and .NET adds the others ([`ferro_avalonia_elements_made`](crate::managed_collected::ferro_avalonia_elements_made)).
+/// UI thread only.
 ///
 /// # Safety
 /// `class` is a type this module gave; `made` has room for `count`.
@@ -919,7 +921,8 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             }
             ready += 1;
         });
-        crate::managed_released::give_unused(made);
+        let known = crate::managed_released::give_unused(made);
+        crate::managed_collected::add_made(&made[..known]);
         if is_application {
             // SAFETY: the handles keep the objects.
             made.iter().for_each(|one| crate::managed_resources::begin(unsafe { &*one.object }));
