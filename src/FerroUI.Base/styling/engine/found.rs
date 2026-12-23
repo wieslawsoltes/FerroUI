@@ -196,6 +196,11 @@ impl StyleSet {
         matches!(self.found, Some(Found::Alone(_)))
     }
 
+    /// Whether a rule, on or off, has a setter of a resource for the property, where the elements share what they find.
+    pub fn may_find(&self, id: u32) -> bool {
+        self.resources.iter().any(|resource| resource.property.id() == id)
+    }
+
     /// Whether the elements share what they found.
     pub fn has_found(&self) -> bool {
         matches!(self.found, Some(Found::Shared(..)))
@@ -312,11 +317,6 @@ impl StyleState {
         let mut all: Vec<u32> = (0..resources.len() as u32).filter(|at| is_on(&self.follows.0, *at as usize)).collect();
         all.sort_by_key(|at| (std::cmp::Reverse(resources[*at as usize].rule), resources[*at as usize].place));
         all
-    }
-
-    /// Whether a setter of a resource gives a property its value.
-    pub fn follows_resource(&self, id: u32) -> bool {
-        self.set().has_found() && self.follows.1 & crate::property_store::bloom_bit(id) != 0 && self.giver(id).is_some()
     }
 
     /// The setter of a resource that gives a property its value.
