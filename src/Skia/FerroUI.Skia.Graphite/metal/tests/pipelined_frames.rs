@@ -1509,6 +1509,83 @@ fn a_frame_that_changes_one_band_plays_that_band_and_keeps_the_others() {
 }
 
 
+/// Frames that change rows of one band only and are late are played in bands of their own inside those rows
+/// (section 9.146): each draws the shapes in its rows, and together they show what the ordinary layer shows,
+/// recorded as one picture and recorded band by band.
+#[test]
+fn the_rows_of_late_frames_are_drawn_in_bands_of_their_own_and_show_the_same() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    layers.draw(draw_scene);
+    let whole = layers.surface.band_clips();
+    assert_eq!(whole.len(), 2);
+
+    // The rows of the upper band without its first and its last two.
+    let rows = (2, HEIGHT / 2 - 2);
+    let micros = std::time::Duration::from_micros;
+    let clips = layers.surface.band_clips_after_late_frames(rows, micros(14_200), micros(14_400));
+    assert_eq!(clips.len(), 2, "{clips:?}");
+    assert_eq!((clips[0].1.top(), clips[1].1.bottom()), (0, HEIGHT / 2), "inside the upper band");
+    assert_eq!(clips[0].1.bottom(), clips[1].1.top());
+
+    // Lines of small boxes over a gradient, all inside the rows; a line crosses the row the bands meet at.
+    let lines: Vec<Rect> = (0..12 * 20)
+        .map(|index| Rect::new(8.0 + f64::from(index % 20) * 15.0, 3.0 + f64::from(index / 20) * 10.0, 12.0, 8.0))
+        .collect();
+    let draw_lines = |context: &mut dyn IDrawingContextImpl, strip: Option<ferroui_base::platform::LtrbRect>| -> usize {
+        let area = Rect::new(0.0, f64::from(rows.0), f64::from(WIDTH), f64::from(rows.1 - rows.0));
+        context.push_clip(area);
+        context.clear(Colors::TRANSPARENT);
+        let none = BoxShadows::default();
+        context.draw_rectangle(Some(&gradient()), None, RoundedRect::from(area), &none);
+        let brush = solid(0xFF0F766E);
+        let mut drawn = 0;
+        for line in &lines {
+            if strip.is_none_or(|strip| line.y < strip.bottom && line.y + line.height > strip.top) {
+                context.draw_rectangle(Some(&brush), None, RoundedRect::from_radius(*line, 2.0), &none);
+                drawn += 1;
+            }
+        }
+        context.pop_clip();
+        drawn
+    };
+
+    // One picture for the bands.
+    layers.draw_ordinary_in_clips(&clips, true, &|context| {
+        draw_lines(context, None);
+    });
+    layers.pipelined.set_frame_dirty_rows(Some(rows));
+    let mut drawing_context = layers.pipelined.create_drawing_context();
+    draw_lines(&mut *drawing_context, None);
+    drawing_context.dispose();
+    layers.assert_same_pixels("a picture of the rows, in bands of their own");
+
+    // A picture for each band, over the scene again.
+    layers.draw(draw_scene);
+    layers.draw_ordinary_in_clips(&clips, true, &|context| {
+        draw_lines(context, None);
+    });
+    let mut drawn = Vec::new();
+    let handled = layers.pipelined.record_in_bands(Some(rows), &mut |bounds, context| {
+        drawn.push(draw_lines(context, Some(bounds)));
+    });
+    assert!(handled);
+    assert_eq!(drawn.len(), 2, "a picture for each band");
+    let most = drawn.iter().copied().max().unwrap_or_default();
+    assert!(most * 10 <= lines.len() * 6, "{drawn:?} of {} boxes: about half in each band", lines.len());
+    assert!(drawn.iter().sum::<usize>() <= lines.len() + 20, "{drawn:?}: one line in both at most");
+    layers.assert_same_pixels("a picture for each band of the rows");
+
+    // The bands of whole frames are where they were.
+    assert_eq!(layers.surface.band_clips(), whole);
+    layers.draw(draw_scene);
+    layers.assert_same_pixels("a whole frame after them");
+    layers.dispose();
+}
+
 #[test]
 fn bands_inserted_from_deferred_canvases_in_completion_order_show_the_frames() {
     let Some(device) = TestMetalDevice::try_new() else {
