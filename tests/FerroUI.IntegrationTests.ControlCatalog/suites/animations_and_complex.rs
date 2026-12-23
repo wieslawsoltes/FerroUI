@@ -5,7 +5,7 @@ use crate::runner::SuiteContext;
 use ferroui_automation::prelude::*;
 use std::time::Duration;
 
-pub fn run(ctx: &mut SuiteContext<'_>) {
+pub fn run_2d(ctx: &mut SuiteContext<'_>) {
     // 1. Live Animated Transition Progression (`TransitioningContentControl`)
     ctx.run_case(
         "animations_complex",
@@ -135,6 +135,35 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
         },
     );
 
+    // 5. Complex Layout Panels & LayoutTransformControl
+    ctx.run_case("animations_complex", "complex_layout_panels_and_transforms", |c| {
+        for page in [
+            "LayoutTransformControl",
+            "RelativePanel",
+            "Flex Panel",
+            "VariableSizedWrapGrid",
+            "Viewbox",
+            "WrapPanel",
+            "AnnotatedScrollBar",
+            "Border",
+            "Canvas",
+            "HeaderedContentControl",
+        ] {
+            c.navigate(page)?;
+            let audit = c.record_visual_audit()?;
+            if audit.inspected_nodes < 5 {
+                return Err(AutomationError::assertion(format!(
+                    "expected >= 5 visual nodes on {page}, got {}",
+                    audit.inspected_nodes
+                )));
+            }
+            c.capture_and_verify(None, page, 4)?;
+        }
+        Ok(())
+    });
+}
+
+pub fn run_3d(ctx: &mut SuiteContext<'_>) {
     // 4. Interactive 3D Orbit + Animated 3D Transforms
     ctx.run_case(
         "animations_complex",
@@ -189,31 +218,4 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
             Ok(())
         },
     );
-
-    // 5. Complex Layout Panels & LayoutTransformControl
-    ctx.run_case("animations_complex", "complex_layout_panels_and_transforms", |c| {
-        for page in [
-            "LayoutTransformControl",
-            "RelativePanel",
-            "Flex Panel",
-            "VariableSizedWrapGrid",
-            "Viewbox",
-            "WrapPanel",
-            "AnnotatedScrollBar",
-            "Border",
-            "Canvas",
-            "HeaderedContentControl",
-        ] {
-            c.navigate(page)?;
-            let audit = c.record_visual_audit()?;
-            if audit.inspected_nodes < 5 {
-                return Err(AutomationError::assertion(format!(
-                    "expected >= 5 visual nodes on {page}, got {}",
-                    audit.inspected_nodes
-                )));
-            }
-            c.capture_and_verify(None, page, 4)?;
-        }
-        Ok(())
-    });
 }

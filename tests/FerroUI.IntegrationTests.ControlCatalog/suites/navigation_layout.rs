@@ -20,9 +20,12 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
 
         c.navigate("TabView")?;
         c.step("Switch TabView tabs and width mode", |s| {
-            let _ = s
-                .find(by::type_name("TabViewItem").and(by::contains("Document 1")))
-                .click()?;
+            let tab_sel = by::type_name("TabViewItem").and(by::contains("Document 1"));
+            if s.find(tab_sel.clone()).select().is_err() {
+                let _ = s.find(tab_sel.clone()).scroll_into_view();
+                let _ = s.pump_frame();
+                let _ = s.find(tab_sel).click()?;
+            }
             s.find(by::contains("content of Document 1"))
                 .expect()
                 .exists()?;

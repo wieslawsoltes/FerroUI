@@ -33,7 +33,7 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
             Ok(())
         })?;
 
-        let is_ios = c.config.mode == "ios";
+        let is_native_menu_mobile = matches!(c.config.mode.as_str(), "ios" | "android");
         c.step("Open SharedMenuFlyout and verify MenuItem inside popup", |s| {
             // The second "Click Me!" button (under MenuFlyout) is immediately visible on both
             // desktop and compact mobile viewports.
@@ -42,9 +42,9 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
                 .nth(1);
             let _ = s.find(menu_btn).click()?;
             let _ = s.pump_frame();
-            if is_ios {
-                // On iOS, `PlatformMenu` presents a native UIKit menu outside FerroUI's visual tree;
-                // verify app remains responsive and dismiss cleanly via light-dismiss tap / Escape.
+            if is_native_menu_mobile {
+                // On iOS/Android, `PlatformMenu` presents a native UIKit / Android PopupMenu
+                // outside FerroUI's visual tree; verify app stays responsive and dismiss cleanly.
                 std::thread::sleep(Duration::from_millis(250));
                 let _ = s.keyboard().press("Escape").perform();
                 let _ = s.mouse().click_at(200.0, 96.0).perform();
@@ -82,7 +82,7 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
 
     // 2. ContextMenu, ContextFlyout, Top-Level Menu, CommandBarFlyout
     ctx.run_case("dialogs_popups", "context_menu_and_top_menu_popups", |c| {
-        let is_ios = c.config.mode == "ios";
+        let is_native_menu_mobile = matches!(c.config.mode.as_str(), "ios" | "android");
         c.navigate("ContextMenu")?;
         c.step("Right-click target to open ContextMenu popup & verify items", |s| {
             let _ = s.find(by::contains("Defined in XAML")).scroll_into_view();
@@ -91,8 +91,8 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
             let pt = target.click_point();
             s.mouse().right_click_at(pt.x, pt.y).perform()?;
             let _ = s.pump_frame();
-            if is_ios {
-                // On iOS, ContextMenu delegates to native UIKit `PlatformMenu`.
+            if is_native_menu_mobile {
+                // On iOS/Android, ContextMenu delegates to native UIKit / Android `PlatformMenu`.
                 std::thread::sleep(Duration::from_millis(200));
                 s.ping()?;
                 return Ok(());
@@ -106,7 +106,7 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
         c.step("Dismiss ContextMenu cleanly", |s| {
             s.keyboard().press("Escape").perform()?;
             let _ = s.pump_frame();
-            if is_ios {
+            if is_native_menu_mobile {
                 let _ = s.mouse().click_at(200.0, 96.0).perform();
                 let _ = s.pump_frame();
                 return Ok(());

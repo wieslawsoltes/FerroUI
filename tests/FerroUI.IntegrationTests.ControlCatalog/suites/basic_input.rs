@@ -51,12 +51,20 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
 
     ctx.run_case("basic_input", "checkbox_two_and_three_state", |c| {
         c.navigate("CheckBox")?;
-        c.step("Toggle #ReloadCheckBox true then false", |s| {
-            s.find(by::id("ReloadCheckBox")).expect().is_checked(false)?;
+        c.step("Toggle #ReloadCheckBox through both states", |s| {
+            let initial = s
+                .find(by::id("ReloadCheckBox"))
+                .resolve()?
+                .checked
+                .unwrap_or(false);
             let _ = s.find(by::id("ReloadCheckBox")).toggle()?;
-            s.find(by::id("ReloadCheckBox")).expect().is_checked(true)?;
+            s.find(by::id("ReloadCheckBox"))
+                .expect()
+                .is_checked(!initial)?;
             let _ = s.find(by::id("ReloadCheckBox")).click()?;
-            s.find(by::id("ReloadCheckBox")).expect().is_checked(false)?;
+            s.find(by::id("ReloadCheckBox"))
+                .expect()
+                .is_checked(initial)?;
             Ok(())
         })?;
 

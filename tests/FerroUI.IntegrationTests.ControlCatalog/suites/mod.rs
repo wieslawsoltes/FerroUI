@@ -49,6 +49,9 @@ pub fn run_all(ctx: &mut SuiteContext<'_>) {
     println!("\n=== 8b. Deep Platform & Interaction Controls (Focus, DragDrop, Gestures, Progress, Nav, Settings) ===");
     platform_and_interactions::run(ctx);
 
+    println!("\n=== 8c. Animations, Transitions, Shaders, Lighting, Backdrops & Complex Layouts ===");
+    animations_and_complex::run_2d(ctx);
+
     if ctx.config.all_pages {
         println!("\n=== 9. Exhaustive ALL-Pages Sweep (Every ControlCatalog Page) ===");
         sweep::run(ctx);
@@ -59,6 +62,6 @@ pub fn run_all(ctx: &mut SuiteContext<'_>) {
     println!("\n=== 10. Composition, Custom Effects, Media & 3D ===");
     graphics_3d_ink::run_composition_and_3d(ctx);
 
-    println!("\n=== 10b. Animations, Transitions, Shaders, Lighting, Backdrops & 3D Orbit ===");
-    animations_and_complex::run(ctx);
+    println!("\n=== 10b. Interactive 3D Orbit & Animated 3D Transforms ===");
+    animations_and_complex::run_3d(ctx);
 }

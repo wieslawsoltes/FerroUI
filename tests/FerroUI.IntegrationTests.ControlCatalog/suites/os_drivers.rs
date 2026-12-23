@@ -312,9 +312,25 @@ pub fn run_with_backend(
             .range_value
             .unwrap_or(20.0);
         let slider = c.session.find(by::id("CustomTickedSlider")).resolve()?;
-        let y = slider.bounds.center().y;
-        let from_os = map_point(&win, PointF::new(slider.bounds.x + slider.bounds.width * 0.2, y))?;
-        let to_os = map_point(&win, PointF::new(slider.bounds.x + slider.bounds.width * 0.85, y))?;
+        let (from_local, to_local) = if let Some(thumb) = c
+            .session
+            .find(by::id("CustomTickedSlider").descendant(by::type_name("Thumb")))
+            .try_first()?
+        {
+            let tc = thumb.bounds.center();
+            (
+                tc,
+                PointF::new(slider.bounds.x + slider.bounds.width * 0.85, tc.y),
+            )
+        } else {
+            let y = slider.bounds.center().y;
+            (
+                PointF::new(slider.bounds.x + slider.bounds.width * 0.2, y),
+                PointF::new(slider.bounds.x + slider.bounds.width * 0.85, y),
+            )
+        };
+        let from_os = map_point(&win, from_local)?;
+        let to_os = map_point(&win, to_local)?;
 
         c.step(
             &format!(
