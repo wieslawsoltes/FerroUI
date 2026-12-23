@@ -1,5 +1,5 @@
-#nullable enable
 using System.Collections.Concurrent;
+using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
 {
@@ -70,7 +70,7 @@ namespace Avalonia
         }
 
         protected IPseudoClasses PseudoClasses => Classes;
-        internal sealed override void ElementClassChanged(FerroRoom<byte> name, bool has) => _classes?.Adopt(string.Intern(System.Text.Encoding.UTF8.GetString(name)), has);
+        internal sealed override void ElementClassChanged(FerroRoom<byte> name, bool has) => _classes?.Adopt(string.Intern(Encoding.UTF8.GetString(name)), has);
 
         IStyleHost? IStyleHost.StylingParent => GetStylingParentCore();
         internal virtual IStyleHost? GetStylingParentCore() => InheritanceParent as IStyleHost ?? Parent ?? (this as Visual)?.VisualParent as IStyleHost;
@@ -85,7 +85,7 @@ namespace Avalonia
             {
                 var (before, after) = (FerroLayout.Bounds(Address), Unsafe.BitCast<Rect, FerroRect>(value));
                 if (Bounds == value) return;
-                global::FerroUI.Abi.Avalonia_Base.FerroAbi.Check(global::FerroUI.Abi.Avalonia_Base.FerroAbi.ferro_visual_set_bounds(FerroHandle, value));
+                FerroAbi.Check(FerroAbi.ferro_visual_set_bounds(FerroHandle, value));
                 ElementBoundsChanged(in before, in after);
             }
         }

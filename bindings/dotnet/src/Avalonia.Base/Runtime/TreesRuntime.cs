@@ -1,15 +1,10 @@
-#nullable enable
 // The trees of the elements are those of FerroUI (managed_trees.rs): .NET reads who is above an element and who is below it where FerroUI has that
 // (FerroTrees), and has a list of who is below it only where somebody asks for one. FerroUI tells what happens in a tree to the elements whose class
 // overrides the member for that, and to those with a handler for it.
-using System.Collections;
-using System.Collections.Specialized;
 using System.Diagnostics.CodeAnalysis;
-using Avalonia.Collections;
 
 namespace Avalonia
 {
-    /// <summary>The ways through a tree.</summary>
     internal enum FerroWalk { LogicalAncestors, VisualAncestors, LogicalDescendants, VisualDescendants }
 
     public unsafe partial class AvaloniaObject
@@ -48,7 +43,6 @@ namespace Avalonia
             }
         }
 
-        /// <summary>The objects of what is below this one, from a place in the list on.</summary>
         internal AvaloniaObject?[] Below(FerroBelow which, int from = 0, int count = int.MaxValue)
         {
             if (!FerroNative.IsUiThread) VerifyAccess();
@@ -128,7 +122,6 @@ namespace Avalonia
     /// is 138 kB smaller without those of the runtime (docs/binary-size.md, 4.43).</summary>
     internal static class Among
     {
-        /// <summary>The items of a class, in a list of its own.</summary>
         internal static List<T> Of<T>(IEnumerable? items) where T : class
         {
             List<T> found = [];
@@ -136,7 +129,6 @@ namespace Avalonia
             return found;
         }
 
-        /// <summary>The handles of all items; null for no list.</summary>
         internal static ulong[]? Handles(IList? items, Func<object, ulong> handleOf)
         {
             if (items is null) return null;
@@ -145,14 +137,12 @@ namespace Avalonia
             return handles;
         }
 
-        /// <summary>Has each item added to a list.</summary>
         internal static TList Into<TList, T>(TList list, IEnumerable<T> items, Action<TList, T> add) where TList : class
         {
             foreach (var item in items) add(list, item);
             return list;
         }
 
-        /// <summary>What a function makes of each item, without nulls; null for no list.</summary>
         internal static object[]? Made<T>(IEnumerable<T>? items, Func<T, object?> made) where T : class
             => items is null ? null : Into(new List<object>(), items, (list, item) => { if (made(item) is { } one) list.Add(one); }).ToArray();
     }
@@ -200,7 +190,6 @@ namespace Avalonia
             return list;
         }
 
-        /// <summary>Gives the owner another list, or none.</summary>
         internal static void Put(ref ChildrenLink<T>? link, StyledElement owner, FerroBelow which, AvaloniaList<T>? list)
         {
             if (ReferenceEquals(link?.List, list)) return;
@@ -292,7 +281,6 @@ namespace Avalonia
         internal virtual bool IsOfTemplate => _isOfFerro || TemplatedParent != null;
         bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
 
-        /// <summary>Gives the element a logical parent, or none.</summary>
         internal void SetLogicalParent(StyledElement? parent)
         {
             if (parent != null && Parent is { } before && before != parent) throw new InvalidOperationException("The Control already has a parent.");
@@ -304,8 +292,6 @@ namespace Avalonia
         void ILogical.NotifyDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e) => Notify(false, e);
         private void Notify(bool isAttached, LogicalTreeAttachmentEventArgs e)
             => FerroCalls.TreeNotify((void*)Address, isAttached, (void*)((AvaloniaObject)e.Root).NativeAddress, (void*)((e.Parent as AvaloniaObject)?.NativeAddress ?? 0));
-
-        // ---- who is below it ----
 
         /// <summary>What this element shows without a value that says so, as the containers of the items: one, or a list.</summary>
         private object? _kept;
@@ -358,8 +344,6 @@ namespace Avalonia
         /// <summary>Puts an element among the logical children, or takes it away, without a list of them.</summary>
         internal void AddLogicalChild(StyledElement child) => ChangeBelow(FerroBelow.Logical, int.MaxValue, null, new[] { child });
         internal void RemoveLogicalChild(StyledElement child) => ChangeBelow(FerroBelow.Logical, -1, new[] { child }, null);
-
-        // ---- what happens in the trees ----
 
         /// <summary>The count is FerroUI's: an element that comes into the tree meanwhile gets its styles at the end.</summary>
         public virtual void BeginInit() => InitCount++;

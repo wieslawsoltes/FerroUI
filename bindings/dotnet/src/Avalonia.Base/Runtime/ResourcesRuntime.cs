@@ -1,4 +1,3 @@
-#nullable enable
 using Avalonia.Reactive;
 
 namespace Avalonia.Controls
@@ -150,7 +149,6 @@ namespace Avalonia.Controls
             return styles;
         }).FerroHandle;
 
-        /// <summary>Stands for a provider of any class.</summary>
         internal sealed class Other(IResourceProvider provider) : ResourceProvider
         {
             public override bool HasResources => provider.HasResources;
