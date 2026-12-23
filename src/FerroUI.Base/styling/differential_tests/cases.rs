@@ -201,7 +201,7 @@ fn a_handler_does_not_end_the_values_of_a_template_when_the_last_rules_go() {
 }
 
 /// The expression of a setter that follows a resource is one the element has: it is the same for each question, and who ends it has the property keep its
-/// value until a look at every property asks the setter anew.
+/// value until a look at every property asks it, and from that one to the next.
 #[test]
 fn an_ended_expression_of_a_style_does_not_tell_its_resource() {
     in_each_engine(|of| {
@@ -209,6 +209,7 @@ fn an_ended_expression_of_a_style_does_not_tell_its_resource() {
         resource(&resources, "first", 1000);
         of.style_of(None, plain(), "first");
         of.style(Some("one"), &[(other(), 11), (coerced(), 13)]);
+        of.style(Some("two"), &[(other(), 12), (coerced(), 14)]);
         of.attach();
         of.is(plain(), 1000, data::BindingPriority::Style, &["DiffPlain 3 to 1000 Style"]);
         let ask = || expression_of(&of.part, plain().as_property()).expect("the style gives the value");
@@ -222,6 +223,11 @@ fn an_ended_expression_of_a_style_does_not_tell_its_resource() {
         of.part.classes().add("one");
         let told = ["DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 1001 to 1002 Style"];
         of.is(plain(), 1002, data::BindingPriority::Style, &told);
+        resource(&resources, "first", 1003);
+        of.is(plain(), 1002, data::BindingPriority::Style, &[]);
+        of.part.classes().add("two");
+        let told = ["DiffOther 11 to 12 StyleTrigger", "DiffCoerced 13 to 14 StyleTrigger", "DiffPlain 1002 to 1003 Style"];
+        of.is(plain(), 1003, data::BindingPriority::Style, &told);
     });
 }
 

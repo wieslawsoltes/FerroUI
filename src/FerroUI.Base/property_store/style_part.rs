@@ -1916,24 +1916,33 @@ impl ValueStore {
         false
     }
 
-    /// Whether a look at a property can change its value though its givers are the same: after `set_current_value`, and
-    /// where a value is coerced only when that is asked for.
+    /// Whether a look at a property can change its value though its givers are the same: after `set_current_value`, where
+    /// a value is coerced only when that is asked for, and where the expression of a setter was ended.
     fn has_current_values(&self) -> bool {
         self.has_rare_values()
             && self.rare.get().is_some_and(|rare| {
                 let values = rare.effective_values.borrow();
-                values.iter().any(|(_, value)| value.changes_by_a_look())
+                rare.has_ended.get() || values.iter().any(|(_, value)| value.changes_by_a_look())
             })
+    }
+
+    /// An expression that a setter gave the element was ended by who had it. It tells its value to nobody from then on, but each look at its property
+    /// asks it, and finds what it would give now: the element goes from state to state by looks.
+    pub(super) fn note_ended(&self) {
+        if let Some(rare) = self.rare.get() {
+            rare.has_ended.set(true);
+        }
     }
 
     /// Whether a look at the element changes a value that `edge` does not tell: a value set by `set_current_value`
     /// whose property a rule that is on in `to`, a frame or the edge gives a value (the look replaces it by that), a
-    /// value that took over from one, and a value whose coercion is explicit. A look leaves the others as they are.
+    /// value that took over from one, a value whose coercion is explicit, and any whose expression was ended. A look leaves
+    /// the others as they are.
     fn looks_change_current_values(&self, edge: &Edge, to: Option<&StyleState>) -> bool {
         let Some(rare) = self.rare.get() else { return false };
         let values = rare.effective_values.borrow();
         let frames = rare.frames.borrow();
-        values.iter().any(|(id, value)| {
+        rare.has_ended.get() || values.iter().any(|(id, value)| {
             value.changes_by_a_look()
                 && (!value.kept_by_a_look_without_givers()
                     || to.is_some_and(|to| to.on_for(*id).next().is_some())
