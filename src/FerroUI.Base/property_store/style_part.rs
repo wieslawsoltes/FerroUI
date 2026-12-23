@@ -1927,11 +1927,12 @@ impl ValueStore {
         }
     }
 
-    /// Whether an entry the element made for itself is what gives its property the value now, or the one under an animation.
+    /// Whether an entry the element made for itself is what gives its property the value now, or the one under an animation. The value keeps the entry that was
+    /// under one after it ended, also when another one gives the value by then.
     pub(crate) fn is_giving(&self, entry: &Rc<dyn IValueEntry>) -> bool {
         let Some(value) = self.get_rare_effective_value(entry.property()) else { return false };
         let is_it = |giver: Rc<dyn IValueEntry>| std::ptr::addr_eq(Rc::as_ptr(&giver), Rc::as_ptr(entry));
-        value.value_entry().is_some_and(is_it) || value.base_value_entry().is_some_and(is_it)
+        value.value_entry().is_some_and(is_it) || value.priority() <= BindingPriority::Animation && value.base_value_entry().is_some_and(is_it)
     }
 
     /// Whether `entry` is of a rule that is off and goes on all the same, to have its value ready ([`OwnEntry::is_kept`]).

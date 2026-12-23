@@ -555,6 +555,26 @@ fn a_weaker_rule_that_goes_does_not_begin_the_resource_of_a_template() {
     });
 }
 
+/// A rule ends the expression of the weaker one, also where an animation was over the value of that one before: out of the tree it begins anew.
+#[test]
+fn an_animation_that_ended_does_not_keep_the_resource_of_a_weaker_rule() {
+    in_each_engine(|of| {
+        resource(&of.root.resources(), "first", 1000);
+        let theme = ControlTheme::for_type::<Class1>();
+        theme.add(Setter::new_binding_base(plain().as_property(), Rc::new(ResourceBinding("first"))));
+        of.part.set_theme(theme);
+        of.style_of(Some("one"), plain(), "second");
+        of.attach();
+        of.is(plain(), 1000, data::BindingPriority::Style, &["DiffPlain 3 to 1000 Style"]);
+        of.part.set_value_with_priority(plain(), 200, data::BindingPriority::Animation).expect("a value that can end").dispose();
+        of.is(plain(), 1000, data::BindingPriority::Style, &["DiffPlain 1000 to 200 Animation", "DiffPlain 200 to 1000 Style"]);
+        of.part.classes().add("one");
+        of.is(plain(), 3, StyleTrigger, &["DiffPlain 1000 to 3 StyleTrigger"]);
+        of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
+        of.is(plain(), 3, data::BindingPriority::Style, &[]);
+    });
+}
+
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
 /// that one until they go.
 #[test]
