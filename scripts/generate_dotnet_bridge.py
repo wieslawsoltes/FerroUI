@@ -834,7 +834,10 @@ def package_of(table: dict, name: str) -> str:
 
 def member_function(table: dict, m: dict) -> list:
     """The function .NET calls a member of a class of FerroUI by: for `base.` of an override, or the member itself where nothing overrides it. Each has one
-    of its own, so that a program the library is linked into has the members of the classes it uses. None for an event, and for what only FerroUI calls."""
+    of its own, so that a program the library is linked into has the members of the classes it uses. None for an event, for what only FerroUI calls, and for an
+    abstract member no class of these packages has (`overrides`): it has no `base.`."""
+    if "abstract" in m.get("access", "") and "overrides" not in m:
+        return []
     if m.get("signal") or "routed" in m or "told" in m or "parameters" in m and "again" not in m and not is_laid(m) and "changes" not in m:
         return []
     own, returned, runs, failed = f"(original(this).{m['slot']})", "FerroStatus", "run_member", 'crate::managed::not_supported("the library was built without this class")'

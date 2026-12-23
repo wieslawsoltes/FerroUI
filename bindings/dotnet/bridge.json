@@ -3808,11 +3808,7 @@
       "FerroSignalTable"
     ],
     "bindings/dotnet/native/src/managed_popups.rs": [
-      "ferro_avalonia_layer",
       "PlacementForm"
-    ],
-    "src/FerroUI.CApi/area_types.rs": [
-      "FerroBuffer"
     ],
     "src/FerroUI.CApi/value_types.rs": [
       "FerroPoint",
@@ -3823,10 +3819,6 @@
       "FerroSlice"
     ],
     "bindings/dotnet/native/src/managed_released.rs": [],
-    "src/FerroUI.CApi/buffers.rs": [
-      "ferro_buffer_lock",
-      "ferro_buffer_release"
-    ],
     "src/FerroUI.Base/language_binding.rs": [
       "TreePlaces"
     ],
@@ -3851,7 +3843,6 @@
       "ferro_avalonia_address_take"
     ],
     "bindings/dotnet/native/src/members_bitmaps.rs": [
-      "ferro_avalonia_bitmap_save",
       "ferro_avalonia_bitmap_shown"
     ],
     "bindings/dotnet/native/src/managed_clipboard.rs": [],

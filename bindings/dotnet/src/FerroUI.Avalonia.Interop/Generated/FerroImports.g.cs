@@ -1189,32 +1189,6 @@ public unsafe partial struct PlacementForm
     public FerroPoint Offset;
 }
 
-/// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
-/// <c>ferro_buffer_release</c>. Rows are <c>stride</c> bytes apart; the first <c>width</c> pixels of a row
-/// are the image, what follows up to the stride is padding.</summary>
-public unsafe partial struct FerroBuffer
-{
-    /// <summary><c>FERRO_BUFFER_LAYOUT</c>.</summary>
-    public uint Layout;
-    /// <summary>The pixel format (<c>FERRO_PIXEL_*</c>).</summary>
-    public int Format;
-    /// <summary>The alpha format (<c>FERRO_ALPHA_*</c>).</summary>
-    public int Alpha;
-    /// <summary>The width in pixels.</summary>
-    public int Width;
-    /// <summary>The height in pixels.</summary>
-    public int Height;
-    /// <summary>The bytes from the start of one row to the start of the next.</summary>
-    public int Stride;
-    /// <summary>The first byte of the first row.</summary>
-    public byte* Data;
-    /// <summary>The length of the memory in bytes: <c>stride * height</c>.</summary>
-    public long Length;
-    /// <summary>The generation of the content: raised by every release of a lock that wrote, starting at
-    /// <c>1</c>. A reader that kept the generation of what it read knows whether anything changed.</summary>
-    public ulong Generation;
-}
-
 /// <summary>A point.</summary>
 public unsafe partial struct FerroPoint
 {
@@ -2153,16 +2127,6 @@ public static unsafe partial class FerroImports
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_window_base_show")]
     public static partial int MemberWindowBaseShow(ulong element);
-
-    /// <summary><c>show_at</c> of the class <c>FlyoutBase</c> of FerroUI, whatever overrides it in .NET. UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_flyout_base_show_at")]
-    public static partial int MemberFlyoutBaseShowAt(ulong element, void* value);
-
-    /// <summary><c>hide</c> of the class <c>FlyoutBase</c> of FerroUI, whatever overrides it in .NET. UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_flyout_base_hide")]
-    public static partial int MemberFlyoutBaseHide(ulong element);
 
     /// <summary>The event <c>name</c> of the class <c>owner</c>. Where FerroUI has no such event, or without
     /// an owner, it is one made for .NET, with the <c>strategies</c> it has there: FerroUI routes the events
@@ -4737,11 +4701,6 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return ThemeType(__name, name.Length);
     }
 
-    /// <summary>The layer over the content around <c>element</c>: <c>kind</c> 0 of adorners, 1 of overlays,
-    /// 2 of text handles. Its handle, or <c>0</c>. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layer")]
-    public static partial ulong Layer(ulong element, int kind);
-
     /// <summary>Releases a handle on the UI thread, now where this is it. <c>peer</c> is the weak handle
     /// FerroUI knows the object of .NET by, 0 for none: another object gets it once FerroUI has forgotten
     /// this one. Any thread.</summary>
@@ -4758,26 +4717,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_unused_weak")]
     [SuppressGCTransition]
     public static partial void* UnusedWeak();
-
-    /// <summary>Locks the memory of <c>object</c> for <c>access</c> (<c>FERRO_BUFFER_READ</c>,
-    /// <c>FERRO_BUFFER_WRITE</c> or <c>FERRO_BUFFER_READ_WRITE</c>) and returns a positive lock token, or a
-    /// negative status. When <c>buffer</c> is not <c>NULL</c>, the memory is described there (a language
-    /// that cannot read a structure passes <c>NULL</c> and asks <c>ferro_buffer_field</c>). The memory stays
-    /// mapped and valid until <c>ferro_buffer_release</c>: the language reads and writes it in place, from
-    /// any thread, as long as it is done before the release. An object has one lock at a time
-    /// (<c>FERRO_INVALID_STATE</c> for a second one); the lock holds a counted reference to it. A bitmap
-    /// that is not writeable is locked for reading only (<c>FERRO_NOT_SUPPORTED</c> for a write). UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_buffer_lock")]
-    public static partial long BufferLock(ulong @object, int access, FerroBuffer* buffer);
-
-    /// <summary>Releases a lock of <c>ferro_buffer_lock</c>: the memory is unmapped (the pointer is no
-    /// longer valid), and after a lock that could write the generation is raised and what shows the content
-    /// is invalidated, so the next frame draws the new pixels. The token is not valid afterwards
-    /// (<c>FERRO_NOT_FOUND</c>). UI thread only; another thread posts the release with
-    /// <c>ferro_post</c>.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_buffer_release")]
-    public static partial int BufferRelease(long @lock);
 
     /// <summary>Asks what <c>asked</c> says (<c>FERRO_ASKS_*</c>) of the window with the handle <c>of</c>,
     /// or of data by its number. <c>given</c> has what the member takes: texts with a zero between them, and
@@ -4934,20 +4873,6 @@ public static unsafe partial class FerroImports
     /// <summary>The text of an address, whose handle is released once the text has room.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_address_take")]
     public static partial int AddressTake(ulong address, byte* buffer, long capacity, long* length);
-
-    /// <summary>Encodes a bitmap: as JPEG with a quality, as PNG without one. The bytes are the caller's
-    /// (<c>ferro_slice_release</c>). Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_save")]
-    public static partial int BitmapSave(ulong @this, [MarshalAs(UnmanagedType.U1)] bool hasQuality, int quality, FerroSlice* stream);
-
-    /// <summary>Encodes a bitmap: as JPEG with a quality, as PNG without one. The bytes are the caller's
-    /// (<c>ferro_slice_release</c>). Any thread.</summary>
-    public static T[] BitmapSave<T>(ulong @this, bool hasQuality, int quality) where T : unmanaged
-    {
-        FerroSlice items;
-        FerroNative.Check(BitmapSave(@this, hasQuality, quality, &items));
-        return items.Take<T>();
-    }
 
     /// <summary>The object that shows a bitmap, which a property and a drawing take: the same each time. It
     /// goes with the bitmap, and stays where it is shown. <c>0</c> for a handle that was released. UI thread

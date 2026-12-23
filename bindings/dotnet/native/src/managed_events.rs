@@ -2125,22 +2125,6 @@ pub extern "C" fn ferro_avalonia_member_window_base_show(element: FerroHandle) -
     crate::managed_input::run_member(element, |object| object.downcast_ref::<WindowBase>().map(|this| (original(this).show)(this)).is_some())
 }
 
-/// `show_at` of the class `FlyoutBase` of FerroUI, whatever overrides it in .NET. UI thread only.
-///
-/// # Safety
-/// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_flyout_base_show_at(element: FerroHandle, value: *mut c_void) -> FerroStatus {
-    // SAFETY: the caller's: .NET has the room for all of them.
-    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<FlyoutBase>().map(|this| crate::managed_input::answer_with(value, |(placement_target,): (ferroui_base::Ref<ferroui_controls::Control>,)| (original(this).show_at)(this, &placement_target))).is_some()) }
-}
-
-/// `hide` of the class `FlyoutBase` of FerroUI, whatever overrides it in .NET. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_member_flyout_base_hide(element: FerroHandle) -> FerroStatus {
-    crate::managed_input::run_member(element, |object| object.downcast_ref::<FlyoutBase>().map(|this| (original(this).hide)(this)).is_some())
-}
-
 /// Runs a member of the FerroUI class of an element that takes an event (`routed` in `members`). False: it has no such member.
 pub(crate) fn call_member_by(object: &FerroObject, member: i32, args: &dyn IRoutedEventArgs) -> bool {
     match member {
