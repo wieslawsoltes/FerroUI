@@ -581,7 +581,7 @@ fn an_animation_that_ended_does_not_keep_the_resource_of_a_weaker_rule() {
 #[test]
 fn a_binding_that_gives_the_element_another_value_as_it_begins() {
     in_each_engine(|of| {
-        let part = of.part.to_weak();
+        let part = of.part.downgrade();
         let source = Observable::create(move |observer: Rc<dyn IObserver<i32>>| {
             if let Some(part) = part.upgrade() {
                 let _ = part.set_value_with_priority(coerced(), 20, data::BindingPriority::Style);
@@ -606,7 +606,7 @@ fn a_binding_that_gives_the_element_another_value_as_it_begins() {
 #[test]
 fn a_binding_that_gives_the_element_a_class_as_it_begins() {
     in_each_engine(|of| {
-        let part = of.part.to_weak();
+        let part = of.part.downgrade();
         let source = Observable::create(move |observer: Rc<dyn IObserver<i32>>| {
             part.upgrade().into_iter().for_each(|part| part.classes().add("two"));
             observer.on_next(1000);
