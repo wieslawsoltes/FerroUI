@@ -128,7 +128,7 @@
           "ferroui_base::controls::resource_answers_version"
         ]
       },
-      "max_items": 38,
+      "max_items": 40,
       "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
     },
     {
@@ -140,7 +140,7 @@
           "ferroui_controls::language_binding::"
         ]
       },
-      "max_items": 18,
+      "max_items": 20,
       "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
     },
     {
@@ -351,6 +351,26 @@
     }
   ],
   "items": [
+    {
+      "path": "ferroui_base::media::IDrawingContextCore::draw_glyph_run_at",
+      "kind": "trait_method",
+      "reason": "Draws a glyph run at a place that is not that of the run, without a run of its own for each place; a C program draws a run at its place with `ferro_i_drawing_context_core_draw_glyph_run`."
+    },
+    {
+      "path": "ferroui_base::media::text_formatting::ITextDrawingSink::draw_glyph_run_at",
+      "kind": "trait_method",
+      "reason": "The same step between a text line and what draws it, both in Rust; the default draws a run at its place, so a sink of a C program needs no answer."
+    },
+    {
+      "path": "ferroui_base::platform::ITextShaperImpl::shape_ascii",
+      "kind": "trait_method",
+      "reason": "A shorter way of the shaper for texts of single-byte characters into a buffer the caller keeps; the default answers that there is none, and `shape_text` stays the interface for a shaper of a C program."
+    },
+    {
+      "path": "ferroui_base::rendering::IPresentationSource::layout_and_renderer",
+      "kind": "trait_method",
+      "reason": "The layout root and the renderer in one question, for the engine itself; C programs ask `layout_root` and `renderer`."
+    },
     {
       "path": "ferroui_base::rendering::IRenderLoop::compositor_clock",
       "kind": "trait_method",
