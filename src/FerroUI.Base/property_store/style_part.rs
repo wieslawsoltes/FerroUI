@@ -2223,11 +2223,12 @@ impl ValueStore {
         next
     }
 
-    /// A value is set over the one of a style (`set_current_value`). Where that follows a resource, the element keeps what its setters find by itself from now
-    /// on: a look may give the property the value of a weaker setter, and that one then hears its resource, as an expression listens while it gives the value.
+    /// A value is set over the one of a style (`set_current_value`). Where that or another one for the property follows a resource, the element keeps what its
+    /// setters find by itself from now on: a look may give the property the value of a weaker setter, and that one then hears its resource, as an expression
+    /// listens while it gives the value.
     #[cfg(feature = "language-binding")]
     pub(super) fn is_set_over(&self, owner: &FerroObject, property: &FerroProperty) {
-        if !self.style_now().is_some_and(|state| state.follows_resource(property.id())) {
+        if !self.style_now().is_some_and(|state| state.may_follow_resource(property.id())) {
             return;
         }
         if let Some(state) = self.rare.state() {

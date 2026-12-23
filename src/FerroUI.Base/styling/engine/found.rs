@@ -314,9 +314,10 @@ impl StyleState {
         all
     }
 
-    /// Whether a setter of a resource gives a property its value.
-    pub fn follows_resource(&self, id: u32) -> bool {
-        self.set().has_found() && self.follows.1 & crate::property_store::bloom_bit(id) != 0 && self.giver(id).is_some()
+    /// Whether a look may give a property the value of a resource: a rule that is on gives it one, and some rule has a setter of a resource for it.
+    pub fn may_follow_resource(&self, id: u32) -> bool {
+        let is_given = self.set().has_found() && self.presence & crate::property_store::bloom_bit(id) != 0 && self.winner(id).is_some();
+        is_given && self.set().resources.iter().any(|resource| resource.property.id() == id)
     }
 
     /// The setter of a resource that gives a property its value.

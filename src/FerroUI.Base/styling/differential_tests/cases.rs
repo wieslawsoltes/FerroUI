@@ -356,6 +356,26 @@ fn the_rule_that_follows_a_current_value_hears_its_resource() {
     });
 }
 
+/// The same where the stronger rule gives a plain value.
+#[test]
+fn a_weaker_rule_that_follows_a_current_value_hears_its_resource() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(None, plain(), "first");
+        of.style(None, &[(plain(), 10)]);
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13)]);
+        of.attach();
+        of.is(plain(), 10, data::BindingPriority::Style, &["DiffPlain 3 to 10 Style"]);
+        of.part.set_current_value(plain(), 60);
+        of.part.classes().add("one");
+        let told = ["DiffPlain 10 to 60 Style", "DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 60 to 1000 Style"];
+        of.is(plain(), 1000, data::BindingPriority::Style, &told);
+        resource(&resources, "first", 1001);
+        of.is(plain(), 1001, data::BindingPriority::Style, &["DiffPlain 1000 to 1001 Style"]);
+    });
+}
+
 /// A value set over that of a rule that is off by now is replaced by what the resource of that rule becomes: the property has no other giver.
 #[test]
 fn a_current_value_hears_the_resource_of_its_rule_that_is_off() {
