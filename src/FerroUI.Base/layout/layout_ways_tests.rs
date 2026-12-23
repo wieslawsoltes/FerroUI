@@ -2,7 +2,7 @@
 //! as when each of them goes it.
 
 use super::layout_cost_tests::window_of;
-use super::layout_manager::{SHARED_WAYS, WAY_STEPS};
+use super::layout_manager::{SHARED_WAYS, WAY_MARKS, WAY_STEPS};
 use super::{ILayoutManager, Layoutable, LayoutableImpl, LayoutableImplExt};
 use crate::threading::Dispatcher;
 use crate::tree_tests::{TestRoot, TestSource};
@@ -220,8 +220,14 @@ fn the_way_of_elements_beside_each_other_is_gone_once() {
 /// How many elements a layout looks at on the ways of those of its queues.
 fn steps_of(source: &TestSource) -> u32 {
     WAY_STEPS.with(|steps| steps.set(0));
+    WAY_MARKS.with(|marks| marks.set(0));
     source.manager().execute_layout_pass();
     WAY_STEPS.with(|steps| steps.get())
+}
+
+/// How many elements that layout left on the way for the next one.
+fn marks() -> u32 {
+    WAY_MARKS.with(|marks| marks.get())
 }
 
 #[test]
@@ -240,12 +246,41 @@ fn the_elements_above_one_with_another_size_do_not_each_go_to_the_root() {
     let (_root, source, leaves) = window_of(&[1; 50]);
     for size in 1..4 {
         leaves[0].set_width(size as f64);
-        // The leaf goes to the root, and once more its parent, which is measured after it; the others find that way. All are arranged from the root
-        // when the leaf is. Each on its own would look at 1,377 elements.
+        // The leaf goes to the root, and the others, which are measured after it, find that way. All are arranged from the root when the leaf is.
+        // Each on its own would look at 1,377 elements.
         let steps = steps_of(&source);
-        assert!(steps <= 4 * 51, "{steps} elements");
+        assert!(steps <= 3 * 51, "{steps} elements");
+        assert!(marks() <= 51, "{} elements on the way", marks());
         assert_eq!(leaves[0].bounds().width, size as f64);
     }
+}
+
+#[test]
+fn elements_leave_only_the_way_that_another_one_can_take() {
+    let _scope = Dispatcher::unit_test_scope();
+    // A panel with eight tiles, each with four elements above one another in it.
+    let (_root, source, leaves) = window_of(&[1, 8, 1, 1, 1, 1]);
+    for _ in 0..3 {
+        leaves.iter().for_each(|leaf| leaf.invalidate_measure());
+        // To measure and to arrange, the first leaf goes to the root and the others to the panel. The root and the panel are left on the way: no
+        // other leaf comes to what is in the tile of one.
+        assert_eq!(steps_of(&source), 2 * (7 + 7 * 5));
+        assert_eq!(marks(), 2 * 2);
+        assert!(leaves.iter().all(|leaf| leaf.is_measure_valid() && leaf.is_arrange_valid()));
+    }
+
+    // One leaf makes all above it larger: they are measured one after the other, and each finds the one above it on the way.
+    for size in 1..4 {
+        leaves[3].set_width(size as f64);
+        let steps = steps_of(&source);
+        assert!(steps <= 7 + 6 + 7, "{steps} elements");
+        assert_eq!(leaves[3].bounds().width, size as f64);
+    }
+
+    // One element alone leaves no way.
+    leaves[5].invalidate_measure();
+    assert_eq!(steps_of(&source), 7 + 7);
+    assert_eq!(marks(), 0);
 }
 
 #[test]

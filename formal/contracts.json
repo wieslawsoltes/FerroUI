@@ -55614,7 +55614,7 @@
       "id": "src.ferro_ui_base.layout_manager_way_kept",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "law": "FerroLean.Src.FerroUIBase.LayoutWays.a_layout_does_the_same",
-      "pattern": "leaves_way = way\\.len\\(\\) == known && !self\\.ways_changed\\.get\\(\\) && element\\.is_laid_out\\(flags\\);"
+      "pattern": "if self\\.way\\.borrow\\(\\)\\.len\\(\\) == known && !self\\.ways_changed\\.get\\(\\) \\{\\s*while way_up\\.len\\(\\) > end \\{\\s*let Some\\(element\\) = way_up\\.pop\\(\\)\\.filter\\(\\|element\\| element\\.is_laid_out\\(flags\\)\\)"
     },
     {
       "id": "src.ferro_ui_base.layout_manager_reentrant_guard",
