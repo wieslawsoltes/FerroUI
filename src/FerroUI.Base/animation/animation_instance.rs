@@ -422,11 +422,10 @@ impl AnimationRun {
             *self.detached_sub.borrow_mut() = Some(subscription);
         }
 
-        if let Some(control) = self.target_control.upgrade() {
+        if let (Some(control), Some(property)) = (self.target_control.upgrade(), values.animator().property()) {
             let this = self.this.clone();
-            let property = values.animator().property();
-            let subscription = control.property_changed(move |e| {
-                if Some(e.property()) == property && e.priority() > BindingPriority::Animation {
+            let subscription = control.property_changed_for(property.id(), move |e| {
+                if e.priority() > BindingPriority::Animation {
                     if let Some(this) = this.upgrade() {
                         this.run().update_neutral_value(&*this);
                     }

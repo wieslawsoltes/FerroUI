@@ -305,6 +305,37 @@ fn a_value_set_below_a_run_is_there_when_it_ends() {
     }
 }
 
+impl Border {
+    ferro_property!(pub fn mark_property() -> StyledProperty<i32> {
+        FerroProperty::register_with::<Border, _>("Mark", StyledPropertyOptions::new(0).inherits(true))
+    });
+}
+
+#[test]
+fn a_run_hears_the_property_it_animates_alone() {
+    let clock = Rc::new(Ticks::default());
+    let border = Border::new();
+    let mark = Border::mark_property().as_property();
+    assert!(!border.hears_inherited(mark));
+    run_on(&clock, &border, CancellationToken::none());
+    clock.at(0.0);
+    assert!(!border.hears_inherited(mark), "each change of an ancestor would be raised on the element");
+    clock.at(10.0);
+
+    // Without a value at the start it goes from the one the property has without it, also from one that came later.
+    let animation = Animation::new();
+    animation.set_duration(seconds(10.0));
+    animation.children().add(KeyFrame::with_cue(Cue::new(1.0), [Setter::new(Layoutable::width_property(), 100.0) as _]));
+    border.set_width(20.0);
+    drop(animation.run_async_with_clock(&border, Some(clock.clone()), CancellationToken::none()));
+    border.set_width(40.0);
+    clock.at(20.0);
+    clock.at(25.0);
+    assert_eq!(border.width(), 70.0);
+    clock.at(30.0);
+    assert_eq!(border.width(), 40.0);
+}
+
 /// An observer of the clock that writes its number and the time down, and does something once.
 struct Observer {
     number: u32,
