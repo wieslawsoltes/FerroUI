@@ -493,6 +493,43 @@ fn structural_terminators_preserve_bidi_caret_and_range_geometry() {
 }
 
 #[test]
+fn the_spaces_at_the_end_of_a_wrapped_line_have_their_places_in_both_directions() {
+    let _scope = TextTestScope::new();
+    let properties = run_properties(EM);
+    let width = advance(EM);
+
+    // The words run against the paragraph, whose direction the spaces between them take once the
+    // line ends there. For each character its place from the left edge of the line, in glyphs.
+    for (text, direction, places) in [
+        ("ab  cd", FlowDirection::RightToLeft, [2, 3, 1, 0]),
+        ("\u{5D0}\u{5D1}  \u{5D2}\u{5D3}", FlowDirection::LeftToRight, [1, 0, 2, 3]),
+    ] {
+        let paragraph = paragraph_properties_with(&properties, TextWrapping::Wrap, TextAlignment::Start, direction);
+        let source = SingleBufferTextSource::new(text, properties.clone());
+        let line = format_line(&source, 0, 4.5 * width, &paragraph, None).unwrap();
+        assert_eq!(line.length(), 4, "{text:?}");
+
+        for (position, place) in (0..).zip(places) {
+            let left = line.start() + f64::from(place) * width;
+            let bounds = line.get_text_bounds(position, 1);
+            assert_eq!(bounds.len(), 1, "{text:?}, {position}");
+            assert_eq!(bounds[0].rectangle().left(), left, "{text:?}, {position}");
+            assert_eq!(bounds[0].rectangle().width, width, "{text:?}, {position}");
+            assert_eq!(bounds[0].text_run_bounds()[0].text_source_character_index(), position);
+            assert_eq!(bounds[0].text_run_bounds()[0].length(), 1);
+            assert_eq!(line.get_character_hit_from_distance(left + 0.5 * width).first_character_index(), position);
+        }
+
+        // A selection that goes on behind the line takes all of it.
+        for start in 0..4 {
+            let covered = |bounds: &TextBounds| bounds.text_run_bounds().iter().map(|run| run.length()).sum::<i32>();
+            let bounds = line.get_text_bounds(start, 6);
+            assert_eq!(bounds.iter().map(covered).sum::<i32>(), 4 - start, "{text:?} from {start}");
+        }
+    }
+}
+
+#[test]
 fn should_collapse_line() {
     let _scope = TextTestScope::new();
 

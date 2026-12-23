@@ -293,6 +293,13 @@
       "law": "FerroLean.Src.FerroUIBase.MediaPart02.zero_glyph_split_conserves_len"
     },
     {
+      "id": "src.ferro_ui_base.shaped_buffer_other_direction_reverses_the_glyphs",
+      "file": "src/FerroUI.Base/media/text_formatting/shaped_buffer.rs",
+      "pattern": "if \\(self\\.bidi_level \\^ paragraph_embedding_level\\) & 1 == 0 \\{\\s*return self\\.view\\(paragraph_embedding_level\\);[\\s\\S]*?let glyphs = self\\.glyph_infos\\(\\)\\.iter\\(\\)\\.rev\\(\\)\\.copied\\(\\)\\.collect\\(\\);",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUIBase.MediaPart02.with_bidi_level_preserves_order"
+    },
+    {
       "id": "src.ferro_ui_base.utf16_utils_non_throwing_end_offset",
       "file": "src/FerroUI.Base/media/text_formatting/unicode/utf16_utils.rs",
       "pattern": "if throw_on_out_of_range \\{\\s*panic!\\(\"index out of range\"\\);\\s*\\}\\s*s\\.len\\(\\)",

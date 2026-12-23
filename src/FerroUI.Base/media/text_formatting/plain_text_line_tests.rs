@@ -271,6 +271,17 @@ impl Random {
     }
 }
 
+/// Says which case it was when the text itself panics, which knows nothing of it.
+struct Asked<'a>(&'a str);
+
+impl Drop for Asked<'_> {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            eprintln!("asked of {}", self.0);
+        }
+    }
+}
+
 #[test]
 fn a_line_in_one_piece_answers_as_the_line_of_the_formatter() {
     let _scope = TextTestScope::new();
@@ -307,7 +318,11 @@ fn a_line_in_one_piece_answers_as_the_line_of_the_formatter() {
         let expected = TextLayout::from_text_source(
             source(), properties.clone(), Some(trimming), max_width, max_height, max_lines, None,
         );
-        let what = format!("case {case}: {text:?} within {max_width} x {max_height}, {max_lines} lines");
+        let what = format!(
+            "case {case}: {text:?} within {max_width} x {max_height}, {max_lines} lines, {:?}",
+            properties.flow_direction()
+        );
+        let _asked = Asked(&what);
 
         let was_in_one_piece = layout.is_in_one_piece();
         in_one_piece += usize::from(was_in_one_piece);
