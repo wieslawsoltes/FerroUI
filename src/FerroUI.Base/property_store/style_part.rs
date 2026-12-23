@@ -1273,6 +1273,8 @@ impl ValueStore {
                         return;
                     };
                     next += 1;
+                    #[cfg(not(feature = "language-binding"))]
+                    let _ = change;
                     #[cfg(feature = "language-binding")]
                     if let Some((quiet, effects)) = quiet.as_ref().and_then(|(quiet, own)| Some((quiet, quiet.effects_but(next - 1, *own)?))) {
                         going.told.set(next);
