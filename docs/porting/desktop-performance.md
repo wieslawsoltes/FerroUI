@@ -9777,6 +9777,9 @@ The list is a sequence of what the children of the visual show, one child after 
   the list. `Visual::note_shown_again` goes up to the composition visual and notes the child of it that it came from.
 - **The pass** lists the noted children again and puts what they show between what their neighbours show (`Visual::list_noted_children`,
   `DrawItemList::set_ranges`). The items of all others are not looked at, keep their place among each other, and keep their clips.
+- **Where the noted children are** is mostly known: a child is behind the one noted before it, or about where it was noted. One that is not found there costs
+  looks at the others, and all of them together have as many looks as there are children. What is left then is found in one walk (`Visual::places_of_noted`), so
+  finding them never costs more than two walks over the children.
 - **The whole list** is made where the notes do not say enough: a composition visual comes, leaves, or is needed; the children have the order of a Z index; more than half
   of the children are noted. A child that is listed by itself is looked at with its neighbours, about two visuals for one, so from there on the notes would save nothing. Both ways
   give the same list.
@@ -9784,8 +9787,8 @@ The list is a sequence of what the children of the visual show, one child after 
   The order and the number of what is shown are those of the visual children. They say so themselves (`IRenderer::children_reordered`), and the second notice is gone.
 
 In a debug build every list that was made from notes is compared with the whole one.
-`composition_work_of_children_that_come_and_leave_is_theirs` counts the visuals that are looked at, and
-`what_is_shown_is_what_is_below_after_children_come_and_leave` compares both threads with a walk of the tree after random changes.
+`composition_work_of_children_that_come_and_leave_is_theirs` and `children_that_change_in_a_long_panel_are_found_together` count the visuals that are looked at,
+and `what_is_shown_is_what_is_below_after_children_come_and_leave` compares both threads with a walk of the tree after random changes.
 
 ### 9.135 The place below a parent is found once
 
@@ -9938,3 +9941,30 @@ laid out too. A text block reads its text where it is when it lays it out; it wa
 can change the text in the meantime.
 
 `a_layout_is_kept_by_what_it_was_made_with` has a derived text block that wraps while its `TextWrapping` says that it does not: it kept the layout of the first width before.
+
+### 9.145 A list is told as the runs it is made of
+
+What the UI thread told of a list that changed was the range around everything that changed, with every item in it written whole, about 200 instructions
+each. For the boxes that go from the start of a canvas to its end this is the whole list. The render thread then had to find out which of its items the records
+are of, by their drawings, and which of them had moved.
+
+The UI thread knows both. `ItemRuns` (`item_runs.rs`) is what the list is made of: runs of neighbours of the list the server has, by where they are there,
+and new items. A box that goes to the end is two runs, 28 bytes for 6,000 items.
+
+- **Where an item comes from** is asked when a list changes: the item has its place in the list as it is before the change, and that place is taken only when
+  the list has this very item there. Which place of the server's list that is, the runs of before say, with a search among the runs, of which there is
+  mostly one. No item keeps a second number for it.
+- **Several changes before a commit** are put into the same runs. An item that left a list and comes back with a later change of it, or that another holder had,
+  comes as a new one.
+- **There is no change-over.** A run is eight bytes, and a new item at least 22 with a reference to its drawing, so a list in which every item is a run of
+  its own, shuffled, costs less than the same list written whole.
+- **What else changed** of an item that stays is an update with the parts that changed, as for any other item. A new item is an update with all parts:
+  there is one way to write an item and one to read it.
+- **The room for the changed items** stays with the list from one frame to the next, as a scene that moves changes about as many again, and is given back
+  after a frame that needed less than a quarter of it.
+
+On the render thread the items of a run are the ones that are there. Which runs moved in the order follows from where they start: those with the fewest
+items that leave the rest in order (`find_moved`, which the child visuals of section 9.136 use too), and only these are drawn again. The search for the
+items by their drawings is gone.
+`the_runs_are_the_list_by_where_its_items_come_from` compares the runs with a list after random changes, and
+`what_is_shown_is_what_is_below_after_commits_that_are_read_together` both threads after commits that were read later, or whose list was gone by then.

@@ -70,6 +70,7 @@ mod composition_custom_visual;
 mod composition_custom_visual_handler;
 mod composition_draw_item;
 mod item_blocks;
+mod item_runs;
 mod item_scopes;
 mod composition_draw_list_visual;
 mod composition_drawing_surface;
