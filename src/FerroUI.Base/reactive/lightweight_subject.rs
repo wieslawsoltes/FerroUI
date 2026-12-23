@@ -1,11 +1,10 @@
 use super::{Disposable, IDisposable, IObservable, IObserver, ObservableError};
-use ferroui_system::cell::RefCell;
+use crate::utilities::HandlerList;
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 struct Inner<T> {
-    observers: RefCell<Vec<(u64, Rc<dyn IObserver<T>>)>>,
-    next_id: Cell<u64>,
+    observers: HandlerList<dyn IObserver<T>>,
     completed: Cell<bool>,
 }
 
@@ -34,19 +33,24 @@ impl<T> LightweightSubject<T> {
     pub fn new() -> Self {
         Self {
             inner: Rc::new(Inner {
-                observers: RefCell::new(Vec::new()),
-                next_id: Cell::new(0),
+                observers: HandlerList::new(),
                 completed: Cell::new(false),
             }),
         }
     }
 
     pub fn has_observers(&self) -> bool {
-        !self.inner.observers.borrow().is_empty()
+        !self.inner.observers.is_empty()
     }
 
-    fn snapshot(&self) -> Vec<Rc<dyn IObserver<T>>> {
-        self.inner.observers.borrow().iter().map(|(_, o)| o.clone()).collect()
+    /// Ends the subject: takes the observers off it and gives each to `tell`.
+    fn end(&self, tell: impl Fn(&dyn IObserver<T>)) {
+        self.inner.completed.set(true);
+        let observers = self.inner.observers.snapshot();
+        observers.iter().for_each(|(token, _)| {
+            self.inner.observers.remove(*token);
+        });
+        observers.iter().for_each(|(_, observer)| tell(&**observer));
     }
 }
 
@@ -56,53 +60,32 @@ impl<T: 'static> LightweightSubject<T> {
             observer.on_completed();
             return Disposable::empty();
         }
-        let id = self.inner.next_id.get();
-        self.inner.next_id.set(id + 1);
-        self.inner.observers.borrow_mut().push((id, observer));
+        let token = self.inner.observers.add(observer);
         let weak: Weak<Inner<T>> = Rc::downgrade(&self.inner);
         Disposable::create(move || {
-            let Some(inner) = weak.upgrade() else { return };
-            // They are in the order of their numbers. The observer goes when the list is free again: it may be the last to
-            // hold another subscription to the subject.
-            let _observer = {
-                let mut observers = inner.observers.borrow_mut();
-                observers.binary_search_by_key(&id, |(id, _)| *id).ok().map(|at| observers.remove(at))
-            };
+            if let Some(inner) = weak.upgrade() {
+                inner.observers.remove(token);
+            }
         })
     }
 }
 
 impl<T: Clone> IObserver<T> for LightweightSubject<T> {
     fn on_next(&self, value: T) {
-        let count = self.inner.observers.borrow().len();
-        match count {
-            0 => {}
-            1 => {
-                let observer = self.inner.observers.borrow()[0].1.clone();
-                observer.on_next(value);
-            }
-            _ => {
-                for observer in self.snapshot() {
-                    observer.on_next(value.clone());
-                }
-            }
-        }
+        // The observers are shared with the list and not copied: every raw input event comes through here.
+        let observers = self.inner.observers.snapshot();
+        let mut observers = observers.iter();
+        let Some((_, last)) = observers.next_back() else { return };
+        observers.for_each(|(_, observer)| observer.on_next(value.clone()));
+        last.on_next(value);
     }
 
     fn on_error(&self, error: ObservableError) {
-        self.inner.completed.set(true);
-        let observers = std::mem::take(&mut *self.inner.observers.borrow_mut());
-        for (_, observer) in observers {
-            observer.on_error(error.clone());
-        }
+        self.end(|observer| observer.on_error(error.clone()));
     }
 
     fn on_completed(&self) {
-        self.inner.completed.set(true);
-        let observers = std::mem::take(&mut *self.inner.observers.borrow_mut());
-        for (_, observer) in observers {
-            observer.on_completed();
-        }
+        self.end(|observer| observer.on_completed());
     }
 }
 
@@ -115,6 +98,19 @@ impl<T: 'static> IObservable<T> for LightweightSubject<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
+
+    #[test]
+    fn a_value_reaches_the_observers_without_a_copy_of_their_list() {
+        let subject = LightweightSubject::new();
+        let second: Rc<dyn IObserver<i32>> = Rc::new(Hears(Rc::default(), 1, Cell::new(None)));
+        let owners = Rc::new(Cell::new(0));
+        let (seen, weak) = (owners.clone(), Rc::downgrade(&second));
+        subject.subscribe(Rc::new(super::super::AnonymousObserver::new(move |_: i32| seen.set(weak.strong_count()))));
+        subject.subscribe(second);
+        subject.on_next(1);
+        assert_eq!(owners.get(), 1, "the list alone owns the second observer while the first is told");
+    }
 
     struct Hears(Rc<RefCell<Vec<(usize, i32)>>>, usize, Cell<Option<Rc<dyn IDisposable>>>);
 
