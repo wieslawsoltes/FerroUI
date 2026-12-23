@@ -64656,7 +64656,7 @@
       "id": "src.ferro_ui_base.one_place_for_many",
       "file": "src/FerroUI.Base/ferro_object.rs",
       "law": "FerroLean.Src.FerroUIBase.FollowedRows.one_place_for_many",
-      "pattern": "for _ in 0\\.\\.self\\.times\\(e\\.property\\(\\)\\.id\\(\\)\\) \\{\\s*match self \\{"
+      "pattern": "for _ in 0\\.\\.self\\.times\\(property_id\\) \\{\\s*match self \\{"
     },
     {
       "id": "src.ferro_ui_base.inherited_near_and_kept",

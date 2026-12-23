@@ -34,6 +34,17 @@ type SuppressedLocalValueHandler = dyn Fn(&FerroObject, &'static FerroProperty);
 const WILDCARD_PROPERTY_ID: u32 = u32::MAX;
 static NEXT_PROPERTY_CHANGED_TOKEN: AtomicU64 = AtomicU64::new(1);
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    static LISTENERS_ASKED: Cell<u32> = const { Cell::new(0) };
+}
+
+/// How often this thread asked a listener of an object whether it hears a property.
+#[cfg(test)]
+pub(crate) fn listeners_asked() -> u32 {
+    LISTENERS_ASKED.with(Cell::get)
+}
+
 /// Who hears changes of the properties of an object.
 #[derive(Clone)]
 enum Hearer {
@@ -56,6 +67,8 @@ impl Hearer {
     /// How often it hears a change of a property: once for each subscription to it.
     #[inline]
     fn times(&self, property_id: u32) -> usize {
+        #[cfg(test)]
+        LISTENERS_ASKED.with(|asked| asked.set(asked.get() + 1));
         match self {
             Self::One(id, _) => usize::from(*id == property_id || *id == WILDCARD_PROPERTY_ID),
             Self::Templated(count, _, shape) => shape.times_followed(*count as usize, property_id),
