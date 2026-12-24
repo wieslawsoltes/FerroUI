@@ -349,6 +349,10 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
         true
     }
 
+    fn move_pixels(&self, moves: &[ferroui_base::platform::MovedPixels]) -> bool {
+        self.surface.move_pixels(moves)
+    }
+
     fn set_frame_dirty_rows(&self, rows: Option<(i32, i32)>) {
         self.surface.set_frame_dirty_rows(rows);
     }

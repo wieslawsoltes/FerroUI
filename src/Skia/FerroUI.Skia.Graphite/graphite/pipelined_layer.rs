@@ -34,6 +34,13 @@
 //! does not touch, and the rows it changes are divided by themselves when
 //! such frames wait for their slowest band ([`LayerBands`], section 9.146).
 //!
+//! Pixels of the layer that a frame shows at another place, as the content of
+//! a list that scrolls, are moved by the recorder of the context before the
+//! frame is drawn ([`draw_moved_pixels`], section 9.149): at the beginning of
+//! a direct frame, and for a frame in the threads after the flush that draws
+//! the frame before and before the threads insert its bands
+//! ([`BandPool::release`]).
+//!
 //! Nothing of Skia is repeated here: the picture, the clip and the playback
 //! are Skia's, and the bands differ from a single playback only in the clip
 //! Skia applies.
@@ -87,6 +94,7 @@
 
 use super::graphite_gr_context::{GraphiteGrContext, SharedContext};
 use super::AutoReleasePool;
+use ferroui_base::platform::MovedPixels;
 use ferroui_base::PixelSize;
 use ferroui_skia_core::gpu::ISkiaSurface;
 use ferroui_skia_core::{
@@ -96,7 +104,7 @@ use ferroui_skia_core::{
 use skia_safe::gpu::graphite::mtl::backend_textures;
 use skia_safe::gpu::graphite::{self, InsertRecordingInfo};
 use skia_safe::{
-    AlphaType, BlendMode, Canvas, ClipOp, Color, ColorType, IRect, Image, Paint, Picture, Point, Rect,
+    canvas::SaveLayerRec, AlphaType, BlendMode, Canvas, ClipOp, Color, ColorType, IRect, Image, Paint, Picture, Point, Rect,
     SamplingOptions, Surface, SurfaceProps, TileMode,
 };
 use std::cell::{Cell, RefCell};
@@ -1385,6 +1393,39 @@ struct WorkerHandle {
     thread: thread::JoinHandle<()>,
 }
 
+/// Moves pixels of a layer to another place in it, on the canvas of its `surface`: through a layer of the
+/// canvas, whose texture Skia takes out of its cache and gives back, as a texture is not read while it is
+/// drawn on. What is drawn on the canvas before is moved with the others, and nothing is blended or
+/// filtered: the pixels are the same ones.
+fn draw_moved_pixels(surface: &mut Surface, moves: &[MovedPixels]) {
+    let image = match graphite::surfaces::as_image(surface) {
+        Some(image) => image,
+        None => surface.image_snapshot(),
+    };
+    let canvas = surface.canvas();
+    let mut replace = Paint::default();
+    replace.set_blend_mode(BlendMode::Src);
+    for moved in moves {
+        let Some(kept) = moved.kept() else { continue };
+        let kept = Rect::new(kept.left as f32, kept.top as f32, kept.right as f32, kept.bottom as f32);
+        let to = Point::new(moved.by.0 as f32, moved.by.1 as f32);
+        let saved = canvas.save();
+        canvas.reset_matrix();
+        canvas.clip_rect(kept, ClipOp::Intersect, false);
+        canvas.save_layer(&SaveLayerRec::default().bounds(&kept).paint(&replace));
+        canvas.draw_image_with_sampling_options(&image, to, SamplingOptions::default(), Some(&replace));
+        canvas.restore_to_count(saved);
+    }
+}
+
+/// The pixels to be moved in a layer before the bands of its frame that the threads have.
+struct HeldMoves {
+    layer: u64,
+    /// The surface of the layer on the recorder of the context.
+    surface: Surface,
+    moves: Vec<MovedPixels>,
+}
+
 /// The threads that play the bands of the pipelined layers of a context,
 /// made when a layer first pipelines a frame and joined when the context
 /// goes.
@@ -1402,6 +1443,8 @@ pub(super) struct BandPool {
     released: usize,
     /// The answers that were received ahead of the layer that asks for them.
     stash: Vec<BandOutput>,
+    /// What is moved before the bands the threads were sent and not yet told to insert.
+    moves: Vec<HeldMoves>,
     /// The order the threads insert in, and the turn of the next band that
     /// is sent.
     order: Arc<InsertOrder>,
@@ -1529,8 +1572,40 @@ impl BandPool {
         }
     }
 
-    /// Tells the threads to insert the bands they were sent.
-    pub(super) fn release(&mut self) {
+    /// Keeps `moves` for the pixels of `layer` until the bands its frame is sent as are released.
+    fn hold_moves(&mut self, layer: u64, surface: Surface, moves: Vec<MovedPixels>) {
+        self.moves.push(HeldMoves { layer, surface, moves });
+    }
+
+    /// Draws the moves of the frames in the threads with the recorder of the context and inserts them, after
+    /// what it and the threads drew before. They are not lost with the threads: a frame whose bands are
+    /// missing is played over the moved pixels.
+    fn insert_moves(
+        &mut self,
+        recorder: &mut graphite::Recorder,
+        context: &SharedContext,
+        recording_failed: &mut bool,
+    ) {
+        if self.moves.is_empty() {
+            return;
+        }
+        self.wait_for_released();
+        let _pool = AutoReleasePool::new();
+        for mut held in self.moves.drain(..) {
+            draw_moved_pixels(&mut held.surface, &held.moves);
+        }
+        let inserted = recorder.snap().is_some_and(|mut moves| insert(&mut context.lock(), &mut moves));
+        *recording_failed |= !inserted;
+    }
+
+    /// Tells the threads to insert the bands they were sent, over the pixels that are moved for them.
+    pub(super) fn release(
+        &mut self,
+        recorder: &mut graphite::Recorder,
+        context: &SharedContext,
+        recording_failed: &mut bool,
+    ) {
+        self.insert_moves(recorder, context, recording_failed);
         for index in 0..self.unreleased.len() {
             let count = std::mem::take(&mut self.unreleased[index]);
             if count == 0 {
@@ -1562,6 +1637,7 @@ impl BandPool {
     /// the context was in use then, is dropped here when it has arrived.
     fn forget(&mut self, layer: u64) {
         self.stash.retain(|output| output.layer != layer);
+        self.moves.retain(|held| held.layer != layer);
         for worker in &self.workers {
             // A thread that ended has dropped its surfaces already.
             let _ = worker.jobs.send(BandJob::Forget { layer });
@@ -1678,15 +1754,11 @@ fn feeds_balance(frame: &PendingFrame) -> bool {
 /// Receives the answers for the bands of a frame, which waits until the
 /// threads have inserted them. Returns the bands that are not in the
 /// context, and how long the threads worked on each band of the frame.
-fn collect_bands(
-    pool: &mut BandPool,
-    recording_failed: &mut bool,
-    layer: u64,
-    pending: &PendingFrame,
-) -> (Vec<IRect>, BandTimes) {
+fn collect_bands(parts: BandParts<'_>, layer: u64, pending: &PendingFrame) -> (Vec<IRect>, BandTimes) {
+    let BandParts { pool, recorder, context, recording_failed } = parts;
     // The bands of a frame that no flush has told to insert yet: a frame
     // that was drawn and not shown.
-    pool.release();
+    pool.release(recorder, context, recording_failed);
     // By the place of the band in the frame.
     let place = |index: usize| pending.clips.iter().position(|(band, _)| *band == index);
     let bands = pending.clips.len().min(MAX_FRAME_PIPELINING_BANDS);
@@ -1787,6 +1859,9 @@ struct PipelinedLayer {
     /// The rows the next frame can change, as the compositor tells them
     /// (`ISkiaSurface::set_frame_dirty_rows`); taken by the frame when it begins.
     dirty_rows: Cell<Option<(i32, i32)>>,
+    /// What is moved in the layer before the next frame is drawn (`ISkiaSurface::move_pixels`); taken by
+    /// the frame.
+    moves: RefCell<Vec<MovedPixels>>,
     /// The rows the recorded frame can change: the bands outside them are not played.
     frame_rows: Cell<Option<(i32, i32)>>,
     /// The vector of the bands of the frame before, reused by the next.
@@ -1868,7 +1943,7 @@ impl PipelinedLayer {
             self.frame.set(Frame::Recorded);
         } else {
             // The frame is drawn on top of the one the threads are playing.
-            self.flush_pending();
+            self.receive_and_move();
             self.frame.set(Frame::DirectBegun);
             self.last_frame.set(Some(LastFrame::Direct { begun: now }));
         }
@@ -1880,6 +1955,7 @@ impl PipelinedLayer {
     fn finish_frame(&self, picture: Option<Picture>, started: Instant, leases: &RecordedLeases) {
         self.frame.set(Frame::None);
         let Some(picture) = picture else {
+            self.receive_and_move();
             return;
         };
         let recorded = started.elapsed();
@@ -1896,7 +1972,7 @@ impl PipelinedLayer {
                     // The draws of a frame the bands did not walk are not counted.
                     ferroui_skia_core::take_band_draw_rows(&mut self.draw_rows.borrow_mut());
                 }
-                self.flush_pending();
+                self.receive_and_move();
                 self.play_on_main(&picture, None);
                 if reason != Fallback::Disposed {
                     self.policy.borrow_mut().frame_needed_direct();
@@ -1914,7 +1990,7 @@ impl PipelinedLayer {
         };
         let collected = self
             .context
-            .with_band_parts(|parts| collect_bands(parts.pool, parts.recording_failed, self.id, &previous));
+            .with_band_parts(|parts| collect_bands(parts, self.id, &previous));
         // `None`: the context is gone, and the threads with it.
         let Some((missing, busy)) = collected else {
             return;
@@ -1935,6 +2011,30 @@ impl PipelinedLayer {
         }
         // The vector of the bands goes back to the layer for the next frame.
         *self.clips_scratch.borrow_mut() = previous.clips;
+    }
+
+    /// Receives the frame the threads are playing and moves the pixels the next one has moved, which the
+    /// recorder of the context draws from here on.
+    fn receive_and_move(&self) {
+        self.flush_pending();
+        let moves = self.moves.take();
+        if moves.is_empty() {
+            return;
+        }
+        if let Some(mut surface) = self.surface.borrow().clone() {
+            draw_moved_pixels(&mut surface, &moves);
+        }
+    }
+
+    /// Hands the moves of a frame to the threads with it: they come after the frame before is shown.
+    fn hold_moves(&self, pool: &mut BandPool) {
+        let moves = self.moves.take();
+        if moves.is_empty() {
+            return;
+        }
+        if let Some(surface) = self.surface.borrow().clone() {
+            pool.hold_moves(self.id, surface, moves);
+        }
     }
 
     /// The bands of a frame that changes `rows`, or all of them, on `threads` threads. A band has a thread of
@@ -1993,6 +2093,7 @@ impl PipelinedLayer {
                 return Err(Fallback::MainRecording);
             }
 
+            self.hold_moves(pool);
             let mut sent = 0;
             for (index, clip) in &clips {
                 let band = Band {
@@ -2081,6 +2182,7 @@ impl PipelinedLayer {
             let band_pictures = band_pictures_slot.take().unwrap_or_default();
             let mut clips = std::mem::take(&mut *self.clips_scratch.borrow_mut());
             clips.clear();
+            self.hold_moves(pool);
             let mut sent = 0;
             for (index, clip, picture) in &band_pictures {
                 clips.push((*index, *clip));
@@ -2267,6 +2369,7 @@ impl PipelinedLayerSurface {
             balance: RefCell::new(LayerBands::following(height, bands, most)),
             pending: RefCell::new(None),
             dirty_rows: Cell::new(None),
+            moves: RefCell::new(Vec::new()),
             frame_rows: Cell::new(None),
             clips_scratch: RefCell::new(Vec::new()),
             leases: RefCell::new(None),
@@ -2362,6 +2465,15 @@ impl ISkiaSurface for PipelinedLayerSurface {
         })
     }
 
+    /// The next frame moves them: it is known then who draws it, and what is drawn before it.
+    fn move_pixels(&self, moves: &[MovedPixels]) -> bool {
+        if self.0.surface.borrow().is_none() {
+            return false;
+        }
+        self.0.moves.borrow_mut().extend_from_slice(moves);
+        true
+    }
+
     fn set_frame_dirty_rows(&self, rows: Option<(i32, i32)>) {
         self.0.dirty_rows.set(rows);
     }
@@ -2388,6 +2500,7 @@ impl ISkiaSurface for PipelinedLayerSurface {
             .with_band_parts(|parts| parts.pool.ensure(parts.context, layer.most))
             .unwrap_or(0);
         if threads == 0 {
+            layer.receive_and_move();
             layer.frame.set(Frame::DirectBegun);
             layer.last_frame.set(Some(LastFrame::Direct { begun: started }));
             return false;
@@ -2396,6 +2509,9 @@ impl ISkiaSurface for PipelinedLayerSurface {
         let FrameBands { clips, bands, divided } = layer.frame_bands(threads, dirty_rows);
 
         if clips.is_empty() {
+            if !layer.moves.borrow().is_empty() {
+                layer.receive_and_move();
+            }
             *layer.clips_scratch.borrow_mut() = clips;
             layer.frame.set(Frame::None);
             layer.last_frame.set(Some(LastFrame::Recorded { cost: started.elapsed() + layer.busy.get() }));
@@ -2459,7 +2575,7 @@ impl ISkiaSurface for PipelinedLayerSurface {
             }
             Err((reason, band_pictures)) => {
                 ferroui_base::perf_count!(SkiaPipelinedFramesPlayedDirectly);
-                layer.flush_pending();
+                layer.receive_and_move();
                 layer.play_band_pictures_on_main(&band_pictures);
                 if reason != Fallback::Disposed {
                     layer.policy.borrow_mut().frame_needed_direct();

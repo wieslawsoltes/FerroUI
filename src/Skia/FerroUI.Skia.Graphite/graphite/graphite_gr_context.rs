@@ -1034,7 +1034,7 @@ impl GraphiteGrContext {
         if blitted {
             // The draw of the layer is in the context: the threads may
             // insert the frame they played after it.
-            state.bands.release();
+            state.bands.release(&mut state.recorder, &state.context, &mut state.recording_failed);
         }
 
         // Reclaim disposed images deterministically on every flush, then enforce scan-resistant
