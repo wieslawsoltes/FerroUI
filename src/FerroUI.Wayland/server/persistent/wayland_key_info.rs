@@ -17,6 +17,8 @@ pub struct WaylandKeyInfo {
     /// The pressed modifiers the layout used (`KeyEventArgs::consumed_modifiers`), presses only.
     pub consumed_modifiers: Option<RawInputModifiers>,
     pub platform_key_info: PlatformKeyInfo,
+    /// Native evdev/XKB snapshot when `WaylandPlatformOptions::capture_native_keyboard` is enabled.
+    pub native: Option<crate::WaylandKeyEvent>,
 }
 
 impl WaylandKeyInfo {

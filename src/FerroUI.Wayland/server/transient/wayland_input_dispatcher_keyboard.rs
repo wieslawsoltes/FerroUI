@@ -23,6 +23,8 @@ pub(crate) struct KeyboardHandler {
     compose_table: Option<XkbComposeTable>,
     xkb_context: Option<XkbContext>,
     focused_surface: Option<WSurfaceId>,
+    native_map: Option<std::sync::Arc<str>>,
+    modifiers: crate::WaylandKeyModifiers,
     repeat_rate: i32,  // keys/sec (0 = disabled)
     repeat_delay: i32, // ms before first repeat
     /// The effective XKB modifier mask (`_effectiveMods`, 12.2.0).
@@ -44,6 +46,8 @@ impl KeyboardHandler {
             compose_table,
             xkb_context,
             focused_surface: None,
+            native_map: None,
+            modifiers: Default::default(),
             repeat_rate: 0,
             repeat_delay: 0,
             effective_mods: 0,
@@ -60,8 +64,14 @@ impl KeyboardHandler {
     /// `compose`, the key also runs through the compose state (the caller passes it only for a
     /// press on a surface with an active text input client). `None` while a compose sequence is
     /// in progress: the event is suppressed.
-    fn resolve_key(&self, key: u32, press: bool, compose: bool) -> Option<WaylandKeyInfo> {
+    fn resolve_key(&self, key: u32, press: bool, compose: bool, capture_native: bool) -> Option<WaylandKeyInfo> {
         let physical_key = XkbKeyTransform::physical_key_from_evdev(key);
+        let native = capture_native.then(|| crate::WaylandKeyEvent {
+            code: key,
+            keymap: self.native_map.clone(),
+            modifiers: self.modifiers,
+            repeat: false,
+        });
         let mut platform_key_info = PlatformKeyInfo::new(KnownPlatformKeyInfoFormats::WAYLAND)
             .with_scan_code(key + 8)
             .with_modifiers(u64::from(self.effective_mods));
@@ -74,6 +84,7 @@ impl KeyboardHandler {
                 alternate_key_text: None,
                 consumed_modifiers: None,
                 platform_key_info,
+                native,
             });
         };
 
@@ -113,6 +124,7 @@ impl KeyboardHandler {
                 None
             },
             platform_key_info,
+            native,
         })
     }
 
@@ -120,17 +132,22 @@ impl KeyboardHandler {
         &mut self,
         event: wl_keyboard::Event,
         keyboard_modifiers: RawInputModifiers,
+        capture_native: bool,
         cx: &InputContext<'_>,
     ) -> Option<RawInputModifiers> {
         match event {
             wl_keyboard::Event::Keymap { format, fd, size } => {
                 self.compose_state = None;
                 self.keymap = None;
+                self.native_map = None;
 
                 if format == WEnum::Value(wl_keyboard::KeymapFormat::XkbV1) {
                     // If keymap creation fails, fall back to evdev-only mapping
                     if let Some(context) = &self.xkb_context {
                         if let Ok(keymap) = XkbCommonKeymap::new(context, fd, size) {
+                            if capture_native {
+                                self.native_map = keymap.serialized();
+                            }
                             self.keymap = Some(keymap);
                             self.compose_state = self.compose_table.as_ref().and_then(XkbComposeState::new);
                         }
@@ -142,6 +159,7 @@ impl KeyboardHandler {
             wl_keyboard::Event::Enter { surface, .. } => {
                 self.focused_surface = find_surface_for_wl_surface(&surface);
                 if let Some(sink) = self.focused_surface.and_then(|surface| cx.sink_of(surface)) {
+                    sink.on_keyboard_enter();
                     sink.on_key_repeat_info(self.repeat_rate, self.repeat_delay);
                 }
                 None
@@ -166,7 +184,7 @@ impl KeyboardHandler {
                 let has_text_input_client =
                     cx.shell(focused_surface).is_some_and(|shell| shell.surface().has_text_input_client());
                 // In the middle of a compose sequence: the whole event is suppressed.
-                let info = self.resolve_key(key, pressed, pressed && has_text_input_client)?;
+                let info = self.resolve_key(key, pressed, pressed && has_text_input_client, capture_native)?;
 
                 if pressed {
                     self.held_key = Some(key);
@@ -183,6 +201,9 @@ impl KeyboardHandler {
                 if let Some(keymap) = &self.keymap {
                     keymap.update_modifiers(mods_depressed, mods_latched, mods_locked, group);
                 }
+                self.modifiers = crate::WaylandKeyModifiers {
+                    depressed: mods_depressed, latched: mods_latched, locked: mods_locked, group,
+                };
                 let effective = mods_depressed | mods_latched | mods_locked;
                 let modifiers = modifiers_from_xkb_mask(effective);
                 self.effective_mods = effective;
@@ -190,7 +211,7 @@ impl KeyboardHandler {
                 // The held key resolves to other values now: the repeat uses them.
                 if let Some(held_key) = self.held_key {
                     let sink = self.focused_surface.and_then(|surface| cx.sink_of(surface));
-                    if let (Some(sink), Some(info)) = (sink, self.resolve_key(held_key, true, false)) {
+                    if let (Some(sink), Some(info)) = (sink, self.resolve_key(held_key, true, false, capture_native)) {
                         sink.on_held_key_changed(modifiers, info);
                     }
                 }
@@ -218,13 +239,14 @@ impl Dispatch<WlKeyboard, u32> for WaylandWorkerState {
         _conn: &Connection,
         _qhandle: &QueueHandle<Self>,
     ) {
+        let capture_native = state.options.capture_native_keyboard;
         with_seat(state, *data, |seat, cx| {
             if let wl_keyboard::Event::Enter { serial, .. } | wl_keyboard::Event::Key { serial, .. } = &event {
                 seat.note_input_serial(*serial);
             }
             let keyboard_modifiers = seat.keyboard_modifiers;
             if let Some(handler) = &mut seat.keyboard_handler {
-                if let Some(modifiers) = handler.on_event(event, keyboard_modifiers, cx) {
+                if let Some(modifiers) = handler.on_event(event, keyboard_modifiers, capture_native, cx) {
                     seat.keyboard_modifiers = modifiers;
                 }
             }

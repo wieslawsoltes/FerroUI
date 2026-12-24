@@ -1010,7 +1010,7 @@
     {
       "path": "src/FerroUI.Wayland",
       "domain": "platformOs",
-      "fileCount": 95,
+      "fileCount": 97,
       "primaryLaw": "FerroLean.Src.FerroUIWayland.Root.wayland_window_geom_in_bounds_and_nonempty"
     },
     {
