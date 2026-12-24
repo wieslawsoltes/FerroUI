@@ -4227,7 +4227,9 @@ under `Compositor::commit`, 308 were in `composition_offset` itself and 185 in
   entries are kept only while nothing that decides them changes: a counter of the bounds of
   visuals and a counter of the composition visuals that come, go, attach or detach are
   compared at every use, and the entries are dropped at the end of the pass, so none
-  outlives a visual.
+  outlives a visual. What the first walk finds stays a list, and goes into the map when a
+  second walk begins: where all visuals of a pass have one parent, nothing is put into the
+  map or searched for.
 - *Moving.* The walk down the visuals below a visual that moved carries the origin with it
   (`synchronize_composition_offsets_below`), so a child adds its position to what it is
   given. A visual whose position alone changed takes its own origin from the entries of the
@@ -10666,6 +10668,9 @@ key, and for the next element. Most have neither a dictionary nor styles, and ar
 
 An element that is told of changed resources asked for each of its resource setters twice whether it gives the property its value, to look up those that give nothing first. It asks once, and only for the
 setters that were not looked up since the change was made.
+
+The answers of a host are kept until a resource changes (`shared_lookups.rs`). They were found by the text of the key, which was hashed for each host on the way. Whoever follows a resource asks with the
+same key object each time, so 64 answers are found by the address of the host and of the key as well (`Known`), and the text is looked at only by those that ask with another copy of it.
 
 ### 9.166 The accessor of a property holds the read
 

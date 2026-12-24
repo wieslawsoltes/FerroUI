@@ -15,7 +15,7 @@ state, and a change of classes is one edge for all of them. What breaks sharing 
 | A plain value in a setter (a number, a brush, an enum) | shared: elements read it from the state | |
 | `.dark TextBlock`, `Border.card > TextBlock` | one small activator for each element | |
 | `:nth-child`, `[Property=value]`, container queries, `:not(...)` and `:is(...)` around those | an activator for each element and rule, read again when the element's rules turn (a property test compares the stored value in place, without an allocation) | a class the control sets itself, where the control knows the state |
-| `{Binding}` or a template in a setter | an entry and an effective value for each element | a plain value, or a binding at the element itself where only it needs one |
+| `{Binding}` or a template in a setter | an entry and an effective value for each element, one frame for all of a rule | a plain value, or a binding at the element itself where only it needs one |
 | `{DynamicResource}` in a setter | a small entry for each element, looked up again on a change of resources or theme variant | `{StaticResource}` where the value does not change at run time |
 | Changing `Setter.Value` after the style is in use | the elements that have the style look at every property | a new style, or a class that turns another rule on |
 | A setter of a direct property, a setter with `Target`, two setters of one property in a style | the whole list of the element is applied with a frame for each style | a styled property; one setter |
@@ -48,6 +48,10 @@ inherits, for a binding or a template in the setter, and where a template bindin
   or a transition, makes all of them heard: do not leave one on many elements.
 - Handlers of property changes that change classes or styles of the same element while it is told are
   supported, at the cost of the rest of that change being told by a look.
+- A class that overrides a member of `StyledElementImpl` does so inside `ferro_overrides!` (or
+  `ferro_impl_classes!`): only then is it known which members it overrides. A plain `impl` makes every
+  element of the class, and of all classes made from it, count as one that passes changed resources on by
+  itself, and a change of a resource goes to each of them.
 - A brush, pen, transform, geometry or effect that can change makes each visual that shows it listen to
   it (one token per property; the handler is made once per visual). An immutable brush has nothing to
   listen to: use one for values that never change.
