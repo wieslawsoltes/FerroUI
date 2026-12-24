@@ -65405,6 +65405,13 @@
       "file": "src/FerroUI.Base/media/text_formatting/kept_lines.rs",
       "law": "FerroLean.Src.FerroUIBase.KeptLines.lines_after_a_change_are_the_lines_again",
       "pattern": "\\(first\\(line\\)\\ ==\\ start\\ \\&\\&\\ indent_of\\(line\\)\\ ==\\ Some\\(indent\\)\\)\\.then_some\\(line\\)"
+    },
+    {
+      "id": "src.ferro_ui_progpu.device_android_instance_flags_discard_hal_labels",
+      "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_android_instance_flags_safe",
+      "pattern": "pub\\(crate\\) const fn android_instance_flags\\(\\) -> WGPUInstanceFlag \\{[\\s\\S]*?WGPUInstanceFlag_DiscardHalLabels[\\s\\S]*?extras\\.flags = Self::android_instance_flags\\(\\);",
+      "dotall": true
     }
   ]
 }
