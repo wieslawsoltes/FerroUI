@@ -109,10 +109,11 @@ def for_macos(given):
     return [VERSION.sub(rf"\g<1>{MACOS}", one) for one in given]
 
 
-def without_idle_frameworks(plain):
-    """For the library on macOS, the option that leaves out the frameworks nothing in it calls: each one it names is loaded with it, and MetalKit alone
-    brings the model loader of the system along."""
-    return ["-Wl,-dead_strip_dylibs"] if any(LIBRARY.search(one) for one in plain) and any(VERSION.match(one) for one in plain) else []
+def without_idle_parts(plain):
+    """For the library on macOS, the options that leave out what nothing in it calls and nothing of the system reads: the frameworks (each one it names
+    is loaded with it, and MetalKit alone brings the model loader of the system along), and the table of where each function begins, for a tool that
+    looks at a library without names. The library with names that is kept beside a release says it as well."""
+    return ["-Wl,-dead_strip_dylibs", "-Wl,-no_function_starts"] if any(LIBRARY.search(one) for one in plain) and any(VERSION.match(one) for one in plain) else []
 
 
 def main():
@@ -135,7 +136,7 @@ def main():
         raise SystemExit("the crates of the library are linked one by one, without link-time optimization: give Cargo the --crate-type, before the --")
     # rustc puts the folder of the linker of Visual Studio first in the PATH it gives this process.
     linker = os.environ.get("FERROUI_LINKER") or (shutil.which("link.exe") or "link.exe" if os.name == "nt" else "cc")
-    return subprocess.run([linker, *for_macos(given), *without_idle_frameworks(plain)]).returncode
+    return subprocess.run([linker, *for_macos(given), *without_idle_parts(plain)]).returncode
 
 
 if __name__ == "__main__":

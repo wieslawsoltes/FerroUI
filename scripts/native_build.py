@@ -160,6 +160,14 @@ def verify_macho_string_table_aligned(path: Path) -> bool | None:
     return all(off % 8 == 0 for off in offsets)
 
 
+def sign_in_large_pages(path: Path) -> None:
+    """Signs a library for arm64 in pages of 16 kB, the size in which the system maps and checks it there. The linker signs pages of 4 kB for each
+    processor: four times the hashes, 32 bytes each. The signature stays one of the linker, which the signature of an application replaces without
+    `--force`."""
+    subprocess.run(["codesign", "--force", "--sign", "-", "--pagesize", "16384", "--options", "linker-signed", str(path)],
+                   stderr=subprocess.DEVNULL, check=True)
+
+
 NDK_CLANG_TRIPLES = {
     "armv7-linux-androideabi": "armv7a-linux-androideabi",
 }
@@ -476,6 +484,8 @@ def build_one(
                 aligned = verify_macho_string_table_aligned(dst_shared)
                 if aligned is False:
                     raise RuntimeError(f"Mach-O string table is not 8-byte aligned: {dst_shared}")
+                if plat["arch"] == "arm64" and shutil.which("codesign"):
+                    sign_in_large_pages(dst_shared)
 
         fmt_info = inspect_binary_format(dst_shared, plat, is_static=False)
         sym_ok = verify_exported_symbol(dst_shared, crate_info["abi_symbol"], plat, is_static=False, env=env)

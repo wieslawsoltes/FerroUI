@@ -101,6 +101,29 @@ def stage_dummy_platform(stage_root: Path, matrix: dict, crate_key: str, flavor:
     (rdir / "ferroui-native-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
+@unittest.skipUnless(sys.platform == "darwin", "the signature of macOS")
+class SignatureTests(unittest.TestCase):
+    def test_a_library_for_arm64_is_signed_in_pages_of_16_kb(self):
+        with tempfile.TemporaryDirectory() as folder:
+            library = Path(folder) / "libone.dylib"
+            # Enough of it for more than one page of either size.
+            (Path(folder) / "one.c").write_text("const char some[1 << 20] = {1};", encoding="utf-8")
+            subprocess.run(["cc", "-arch", "arm64", "-dynamiclib", "-o", str(library), str(Path(folder) / "one.c")], check=True)
+            before = library.stat().st_size
+            nb.sign_in_large_pages(library)
+            subprocess.run(["codesign", "--verify", str(library)], check=True)
+            told = subprocess.run(["codesign", "-dvvv", str(library)], capture_output=True, text=True, check=True).stderr
+            # Another signature takes its place without --force.
+            subprocess.run(["codesign", "--sign", "-", str(library)], capture_output=True, check=True)
+        self.assertLess(library_hashes(told), 80)
+        self.assertIn("linker-signed", told)
+        self.assertGreater(before, 1 << 20)
+
+
+def library_hashes(told: str) -> int:
+    return int(re.search(r"hashes=(\d+)", told).group(1))
+
+
 class NativePackagingTests(unittest.TestCase):
     def setUp(self) -> None:
         self.matrix = nb.load_matrix()
