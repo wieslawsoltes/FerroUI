@@ -39,7 +39,6 @@ bitflags.workspace = true
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-themes-simple = { workspace = true, optional = true }
-wayland-protocols-wlr = { workspace = true, optional = true }
 wayland-protocols-misc = { workspace = true, optional = true }
 
 # The protocol runs over libwayland-client, which is opened at run time together with
@@ -50,6 +49,7 @@ wayland-protocols-misc = { workspace = true, optional = true }
 wayland-client.workspace = true
 wayland-backend.workspace = true
 wayland-protocols.workspace = true
+wayland-protocols-wlr.workspace = true
 wayland-cursor.workspace = true
 wayland-egl.workspace = true
 xkbcommon-dl.workspace = true
@@ -69,7 +69,7 @@ example = [
 # built for Linux on another system: `cargo check -p ferroui-wayland --features example-check
 # --target x86_64-unknown-linux-gnu --example wayland_window` type-checks the example from there.
 # An example built with this feature alone does not run.
-example-check = ["dep:wayland-protocols-wlr", "dep:wayland-protocols-misc"]
+example-check = ["dep:wayland-protocols-misc"]
 # Printing (#1891): the `IPrintProvider` of a window on the desktop's print dialog through the print
 # portal (`PortalPrintProvider` of `ferroui-freedesktop`, its feature `printing`). An application
 # that prints turns it on beside its dependency on `ferroui-printing` (or through `printing` of

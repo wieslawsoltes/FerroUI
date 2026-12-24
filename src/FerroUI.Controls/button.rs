@@ -64,6 +64,7 @@ pub struct Button {
     command_can_execute: Cell<bool>,
     is_flyout_open: Cell<bool>,
     is_pressed: Cell<bool>,
+    space_pressed: Cell<bool>,
 }
 
 /// What few buttons keep (`Button::rare`).
@@ -184,6 +185,7 @@ impl FerroObjectImpl for Button {
         } else if property == InputElement::is_effectively_enabled_property().as_property()
             && !change.get_new_value::<bool>()
         {
+            this.space_pressed.set(false);
             this.set_is_pressed(false);
         }
     }
@@ -302,6 +304,7 @@ impl InputElementImpl for Button {
                 // Avoid handling Space if the button isn't focused: a child
                 // text box might need it for text input.
                 if this.is_focused() {
+                    this.space_pressed.set(true);
                     if this.click_mode() == ClickMode::Press {
                         this.on_click();
                     }
@@ -322,12 +325,17 @@ impl InputElementImpl for Button {
 
     fn on_key_up(this: &Self, e: &KeyEventArgs) {
         // Avoid handling Space if the button isn't focused: a child text
-        // box might need it for text input.
+        // box might need it for text input. A window-manager shortcut can also
+        // move focus here between press and release, and a pointer press sets
+        // IsPressed without arming a keyboard click.
         if e.key == Key::Space && this.is_focused() {
-            if this.click_mode() == ClickMode::Release && this.is_pressed() {
+            let armed = this.space_pressed.replace(false);
+            if armed && this.click_mode() == ClickMode::Release && this.is_pressed() {
                 this.on_click();
             }
-            this.set_is_pressed(false);
+            if armed {
+                this.set_is_pressed(false);
+            }
             e.set_handled(true);
         }
 
@@ -384,6 +392,7 @@ impl InputElementImpl for Button {
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_lost_focus(this, e);
 
+        this.space_pressed.set(false);
         this.set_is_pressed(false);
     }
 }
@@ -603,6 +612,7 @@ impl Button {
             command_can_execute: Cell::new(true),
             is_flyout_open: Cell::new(false),
             is_pressed: Cell::new(false),
+            space_pressed: Cell::new(false),
         }
     }
 

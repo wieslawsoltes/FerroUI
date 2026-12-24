@@ -1,3 +1,4 @@
+use std::any::Any;
 use super::raw_input_event_args::raw_input_event_args;
 use super::RawInputEventArgs;
 use crate::input::{IInputDevice, IInputRoot, Key, KeyDeviceType, PhysicalKey, PlatformKeyInfo, RawInputModifiers};
@@ -24,11 +25,22 @@ pub struct RawKeyEventArgs {
     alternate_key_text: RefCell<Option<String>>,
     consumed_modifiers: Cell<Option<RawInputModifiers>>,
     platform_key_info: Cell<Option<PlatformKeyInfo>>,
+    platform_input_event_cookie: Option<Rc<dyn Any>>,
 }
 
 raw_input_event_args!(RawKeyEventArgs: RawInputEventArgs);
 
 impl RawKeyEventArgs {
+    /// Native data captured for this specific event, if supplied by the input backend.
+    pub fn platform_input_event_cookie(&self) -> Option<&Rc<dyn Any>> {
+        self.platform_input_event_cookie.as_ref()
+    }
+
+    pub fn with_platform_input_event_cookie(mut self, value: Option<Rc<dyn Any>>) -> Self {
+        self.platform_input_event_cookie = value;
+        self
+    }
+
     /// Creates raw key event args.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
@@ -54,6 +66,7 @@ impl RawKeyEventArgs {
             alternate_key_text: RefCell::new(None),
             consumed_modifiers: Cell::new(None),
             platform_key_info: Cell::new(None),
+            platform_input_event_cookie: None,
         }
     }
 
