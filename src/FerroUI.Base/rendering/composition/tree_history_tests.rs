@@ -128,6 +128,8 @@ struct Kind {
     layers: usize,
     /// Whether the dirty rectangles of a frame are drawn one at a time.
     apart: bool,
+    /// Whether as many rectangles as there are places that changed cost the target nothing more.
+    free: bool,
     z_index: bool,
     /// Whether clips have corners. The picture knows none, and no hit test is compared then.
     round: bool,
@@ -202,6 +204,7 @@ impl Scene {
         let options = CompositionOptions { use_region_dirty_rect_clipping: Some(kind.apart), ..Default::default() };
         let s = CompositorCanvas::with_options(Size::new(f64::from(SIDE), f64::from(SIDE)), Some(options), |_| {});
         s.render_interface.log().clip_regions_per_draw(kind.apart);
+        s.render_interface.log().draw_rects_freely(kind.free);
         // The frame of the empty canvas, which the picture begins with.
         s.render_interface.log().clear();
         let mut scene = Scene {
@@ -721,37 +724,49 @@ fn assert_histories(kind: Kind, histories: u64, frames: usize) {
 /// Drawings alone, few enough to be items of one composition visual.
 #[test]
 fn drawings_in_any_history_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 14, parents: 6, layers: 0, apart: false, z_index: false, round: false }, 150, 40);
+    assert_histories(Kind { visuals: 14, parents: 6, layers: 0, apart: false, free: false, z_index: false, round: false }, 150, 40);
 }
 
 /// More drawings than a block of the hit tests and a range of the render thread have, with Z indexes.
 #[test]
 fn many_drawings_in_any_history_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, z_index: true, round: false }, 25, 40);
+    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, free: false, z_index: true, round: false }, 25, 40);
+}
+
+/// A frame drawn in a rectangle for each place that changed: nothing of the others is drawn over itself, and nothing that changed is left out.
+#[test]
+fn drawings_in_any_history_are_shown_where_only_what_changed_is_drawn() {
+    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, free: true, z_index: true, round: false }, 25, 40);
+}
+
+/// The same with composition visuals between the drawings.
+#[test]
+fn composition_visuals_in_any_history_are_shown_where_only_what_changed_is_drawn() {
+    assert_histories(Kind { visuals: 60, parents: 15, layers: 7, apart: true, free: true, z_index: true, round: false }, 50, 40);
 }
 
 /// So many children that a visual with them has a composition visual for their number, and more in a clip than its item cuts.
 #[test]
 fn many_children_in_any_history_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 130, parents: 2, layers: 0, apart: false, z_index: false, round: false }, 25, 40);
+    assert_histories(Kind { visuals: 130, parents: 2, layers: 0, apart: false, free: false, z_index: false, round: false }, 25, 40);
 }
 
 /// Composition visuals between the drawings.
 #[test]
 fn composition_visuals_between_drawings_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 24, parents: 9, layers: 9, apart: true, z_index: true, round: false }, 100, 40);
+    assert_histories(Kind { visuals: 24, parents: 9, layers: 9, apart: true, free: false, z_index: true, round: false }, 100, 40);
 }
 
 /// Clips with corners, inside one another.
 #[test]
 fn clips_with_corners_in_any_history_cut_what_the_visuals_do() {
-    assert_histories(Kind { visuals: 18, parents: 9, layers: 0, apart: false, z_index: false, round: true }, 80, 40);
+    assert_histories(Kind { visuals: 18, parents: 9, layers: 0, apart: false, free: false, z_index: false, round: true }, 80, 40);
 }
 
 /// Drawings whose commands become longer than any block a recording is kept in (`MAX_SLICE_BYTES`), after some that are in one, and shorter again.
 #[test]
 fn drawings_that_grow_past_a_block_and_back_are_shown() {
-    let kind = Kind { visuals: 3, parents: 1, layers: 0, apart: false, z_index: false, round: false };
+    let kind = Kind { visuals: 3, parents: 1, layers: 0, apart: false, free: false, z_index: false, round: false };
     let changes: Vec<Change> = [1, 60, 1, 30, 45, 2, 80].into_iter().flat_map(|pieces| [0, 1, 2].map(|visual| Change::Fill(visual, pieces)).into_iter().chain([Change::Frame])).collect();
     if let Err(error) = run(kind, 1, &changes) {
         panic!("{error}");

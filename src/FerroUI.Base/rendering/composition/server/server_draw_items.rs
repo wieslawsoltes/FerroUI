@@ -852,18 +852,22 @@ impl ServerDrawItems {
 
     /// Draws the items of `range` onto `canvas`, whose transform is `transform`, that of the
     /// holder: the ones that meet `clip` and the dirty region. Returns whether the transform of
-    /// the canvas is another one now and how many items were replayed.
+    /// the canvas is another one now and how many items were replayed. `near` is a rectangle of the holder with no item outside of it that meets
+    /// `clip`, where there is one.
     pub(super) fn render(
         &self,
         range: Range<usize>,
         canvas: &mut dyn IDrawingContextImpl,
         transform: Matrix,
-        clip: LtrbRect,
+        (clip, near): (LtrbRect, Option<LtrbRect>),
         dirty_rects: Option<&dyn IDirtyRectTracker>,
         mut batch_accumulator: Option<&mut super::PrimitiveBatchAccumulator>,
     ) -> (bool, u32) {
         let items = self.items.borrow();
         let meets = |bounds: LtrbRect| {
+            if near.is_some_and(|near| !near.intersects(bounds)) {
+                return false;
+            }
             let world = bounds.transform_to_aabb(transform);
             clip.intersects(world) && dirty_rects.is_none_or(|dirty_rects| dirty_rects.intersects(world))
         };

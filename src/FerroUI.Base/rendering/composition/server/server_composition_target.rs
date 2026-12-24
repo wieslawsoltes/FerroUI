@@ -17,7 +17,8 @@ use crate::rendering::composition::generated::{
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::{CompositionTransparencyLevel, ICompositionTargetDebugEvents};
 use crate::rendering::{LayoutPassTiming, RendererDebugOverlays};
-use super::dirty_rects::PartialPresentationDirtyRectHistory;
+use super::compositor_pools::Drawn;
+use super::dirty_rects::{ChangedPlaces, PartialPresentationDirtyRectHistory};
 use crate::{Matrix, PixelRect, PixelSize, Size};
 use rustc_hash::FxHashMap;
 use std::any::{Any, TypeId};
@@ -31,6 +32,43 @@ use std::time::Duration;
 /// The thread that renders calls it and uses what it returns: the function
 /// and the surfaces are shared between the threads.
 pub type RenderSurfaces = std::sync::Arc<dyn Fn() -> Vec<std::sync::Arc<dyn IPlatformRenderSurface>> + Send + Sync>;
+
+/// What the walks of a frame came to, one for each rectangle it was drawn in: by it the next frame
+/// is cut into rectangles (section 9.150 of desktop-performance.md).
+#[derive(Clone, Copy, Default)]
+struct LastWalks {
+    walks: u32,
+    /// The pixels of the rectangles.
+    pixels: f64,
+    /// The visuals that were visited or passed over.
+    visited: f64,
+    drawn: Drawn,
+}
+
+impl LastWalks {
+    fn add(&mut self, rect: LtrbRect, visited: i32) {
+        self.walks += 1;
+        self.pixels += rect.width() * rect.height();
+        self.visited += f64::from(visited);
+    }
+
+    /// The most rectangles, and the clean pixels to draw rather than one more
+    /// (`IDirtyRectTracker::limit_rects`).
+    ///
+    /// Another rectangle is worth its walk where drawing what it leaves out costs more. What there
+    /// is on so many pixels is what there was on those of the last frame, and a walk is counted in
+    /// drawings: about three for its clip, its clear and the background, one for so many children
+    /// that are passed over, and as many as a layer costs for each one it opens. The bounds are for
+    /// a frame that says little: hardly anything drawn, or too much.
+    fn limits(self) -> (usize, f64) {
+        let walks = f64::from(self.walks.max(1));
+        let layers = f64::from(self.drawn.layers) / walks;
+        let walk = 3.0 + self.visited / walks / 400.0 + 20.0 * layers;
+        let pixels = self.pixels / f64::from(self.drawn.drawings.max(1));
+        let clean = (walk * pixels).clamp(64.0, 128.0 * 128.0 * (1.0 + layers));
+        (((512.0 / (1.0 + layers)) as usize).max(16), clean)
+    }
+}
 
 /// Server-side counterpart of the `CompositionTarget`. That's the place
 /// where we update visual transforms, track dirty rects and actually do
@@ -66,6 +104,8 @@ pub struct ServerCompositionTarget {
     /// The rectangles of such a frame (`IDirtyRectTracker::separate_rects`),
     /// kept for their memory.
     separate_rects: RefCell<Vec<LtrbRect>>,
+    /// What the walks of the last frame came to.
+    last_walks: Cell<LastWalks>,
     /// Whether the dirty area of the frame holds a backdrop: such a frame
     /// is drawn as one rectangle, since a backdrop reads what the frame
     /// drew behind it, also beside its own area.
@@ -192,16 +232,17 @@ impl ServerCompositionTarget {
         // applies the batch. The render interface is lent for the call.
         compositor.render_interface().with_platform_render_interface(|platform_render| {
             if platform_render.supports_regions() && compositor.options().region_dirty_rect_clipping() {
-                let max_rects = compositor.options().max_dirty_rects.unwrap_or(24);
-                dirty_rects = Some(if max_rects <= 0 {
-                    Rc::new(RegionDirtyRectTracker::new(platform_render))
-                } else {
-                    Rc::new(MultiDirtyRectTracker::new(
+                let options = compositor.options();
+                dirty_rects = Some(match (options.max_dirty_rects, options.dirty_rect_merge_eagerness) {
+                    // The places that changed (section 9.150 of desktop-performance.md).
+                    (None, None) => Rc::new(ChangedPlaces::new(platform_render)),
+                    (Some(..=0), _) => Rc::new(RegionDirtyRectTracker::new(platform_render)),
+                    // WPF uses 50K, we want to be more conservative.
+                    (most, eagerness) => Rc::new(MultiDirtyRectTracker::new(
                         platform_render,
-                        max_rects,
-                        // WPF uses 50K, we want to be more conservative.
-                        compositor.options().dirty_rect_merge_eagerness.unwrap_or(1000.0),
-                    ))
+                        most.unwrap_or(24),
+                        eagerness.unwrap_or(1000.0),
+                    )),
                 });
             }
         });
@@ -229,6 +270,7 @@ impl ServerCompositionTarget {
                 dirty_rects,
                 draws_rects_apart: Cell::new(false),
                 separate_rects: RefCell::new(Vec::new()),
+                last_walks: Cell::default(),
                 backdrop_in_dirty_area: Cell::new(false),
                 id,
                 debug_events: RefCell::new(None),
@@ -500,6 +542,26 @@ impl ServerCompositionTarget {
         add(PerfCounter::RenderTargetPixels, (pixel_size.width as u64) * (pixel_size.height as u64));
     }
 
+    /// Puts the rectangles of a frame that is drawn one at a time into `separate_rects`: one that
+    /// holds them all where a backdrop reads what the frame draws behind it.
+    fn find_walk_rects(&self) {
+        let mut rects = self.separate_rects.borrow_mut();
+        self.dirty_rects.walk_rects(&mut rects);
+        if rects.len() > 1 && self.backdrop_in_dirty_area.get() {
+            let all = rects.iter().copied().reduce(|all, rect| all.union(rect)).unwrap_or_default();
+            rects.clear();
+            rects.push(all);
+        }
+    }
+
+    /// Keeps what the walks of the frame came to, for the next one.
+    fn note_walks(&self, compositor: &ServerCompositor, walks: LastWalks) {
+        use crate::diagnostics::perf_counters::{add, PerfCounter};
+        add(PerfCounter::RenderWalks, u64::from(walks.walks));
+        add(PerfCounter::RenderWalkPixels, walks.pixels as u64);
+        self.last_walks.set(LastWalks { drawn: compositor.pools().take_drawn(), ..walks });
+    }
+
     /// The end of a frame: nothing is dirty any more.
     fn end_frame(&self, render_bounds: LtrbRect) {
         self.kept_surfaces.end_frame();
@@ -610,6 +672,13 @@ impl ServerCompositionTarget {
         // changed since that buffer was drawn (upstream 070c3be990); not with debug overlays.
         let use_partial_presentation =
             render_target.supports_partial_presentation() && self.debug_overlays() == RendererDebugOverlays::NONE;
+        // What other renders drew is not of the frame that begins.
+        compositor.pools().take_drawn();
+        // A target that costs more than the walk for another rectangle has the area of before, and
+        // so has one that tells the platform the rectangles.
+        let free = self.draws_rects_apart.get() && render_target.draws_rects_freely() && !use_partial_presentation;
+        let (most, clean) = if free { self.last_walks.get().limits() } else { (24, 1000.0) };
+        self.dirty_rects.limit_rects(most, clean, free);
         // Export targets need the original draw commands. A non-retained target can explicitly
         // prefer direct full-frame drawing; the context properties below then invalidate the
         // complete viewport each redraw.
@@ -987,15 +1056,10 @@ impl ServerCompositionTarget {
         let bounds = LtrbRect::new(0.0, 0.0, pixel_size.width as f64, pixel_size.height as f64);
         let apart = self.draws_rects_apart.get() && !self.dirty_rects.is_single_dirty_rect_tracker();
         if apart {
-            let mut rects = self.separate_rects.borrow_mut();
-            self.dirty_rects.separate_rects(&mut rects);
-            if rects.len() > 1 && self.backdrop_in_dirty_area.get() {
-                let all = rects.iter().copied().reduce(|all, rect| all.union(rect)).unwrap_or_default();
-                rects.clear();
-                rects.push(all);
-            }
+            self.find_walk_rects();
         }
         let mut counts = (0i32, 0i32);
+        let mut walks = LastWalks::default();
         let handled = {
             let separate = apart.then(|| self.separate_rects.borrow());
             layer.record_in_bands(dirty_rows, &mut |band_bounds, context| {
@@ -1025,6 +1089,7 @@ impl ServerCompositionTarget {
                         let cull = bounds.intersect_or_empty(*rect).intersect_or_empty(band_cull);
                         let (visited, rendered) = root.render(context, cull, None, true, false, false);
                         counts = (counts.0 + visited, counts.1 + rendered);
+                        walks.add(cull, visited);
                         if use_layer_clip {
                             context.pop_layer();
                         }
@@ -1045,6 +1110,7 @@ impl ServerCompositionTarget {
                     let (visited, rendered) =
                         root.render(context, cull, Some(self.dirty_rects.clone()), true, false, false);
                     counts = (counts.0 + visited, counts.1 + rendered);
+                    walks.add(clipped, visited);
                     if use_layer_clip {
                         context.pop_layer();
                     }
@@ -1053,6 +1119,7 @@ impl ServerCompositionTarget {
             })
         };
         if handled {
+            self.note_walks(compositor, walks);
             self.visited_visuals.set(counts.0);
             self.rendered_visuals.set(counts.1);
             if let Some(events) = self.debug_events() {
@@ -1081,15 +1148,11 @@ impl ServerCompositionTarget {
             // rectangle: the backend of the target makes a mask for every
             // draw under a clip of several rectangles, and one rectangle
             // that holds them all draws what lies between them again.
-            let mut rects = self.separate_rects.borrow_mut();
-            self.dirty_rects.separate_rects(&mut rects);
-            if rects.len() > 1 && self.backdrop_in_dirty_area.get() {
-                let all = rects.iter().copied().reduce(|all, rect| all.union(rect)).unwrap_or_default();
-                rects.clear();
-                rects.push(all);
-            }
+            self.find_walk_rects();
+            let rects = self.separate_rects.borrow();
             let transform = context.transform();
             let mut counts = (0, 0);
+            let mut walks = LastWalks::default();
             for rect in rects.iter() {
                 context.set_transform(transform);
                 context.push_clip(rect.to_rect());
@@ -1103,11 +1166,13 @@ impl ServerCompositionTarget {
                 let (visited, rendered) =
                     root.render(context, bounds.intersect_or_empty(*rect), None, true, false, false);
                 counts = (counts.0 + visited, counts.1 + rendered);
+                walks.add(*rect, visited);
                 if use_layer_clip {
                     context.pop_layer();
                 }
                 context.pop_clip();
             }
+            self.note_walks(compositor, walks);
             counts
         } else {
             self.dirty_rects.begin_draw(context);

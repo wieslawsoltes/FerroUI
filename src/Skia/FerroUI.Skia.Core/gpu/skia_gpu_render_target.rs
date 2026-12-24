@@ -208,6 +208,12 @@ impl IRenderTarget for SkiaGpuRenderTarget {
         clips_regions_per_draw(self.backend.get())
     }
 
+    /// Graphite has a scissor for a rectangle of whole pixels, and applies the other clips in the
+    /// shader of a draw. Ganesh makes the mask of a clip again for every rectangle.
+    fn draws_rects_freely(&self) -> bool {
+        self.backend.get() == Some(SkiaGpuBackend::Graphite)
+    }
+
     /// The layers compare their text rendering with the one of the frame
     /// (`SurfaceRenderTarget::is_corrupted`), which the drawing context of
     /// the target sets otherwise; nothing else of a rendering session is

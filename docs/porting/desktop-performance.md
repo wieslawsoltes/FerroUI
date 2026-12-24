@@ -10143,3 +10143,77 @@ What a paragraph with a changed word costs is little for the word: the shaper ge
 `only_a_paragraph_with_a_change_of_level_is_walked` counts the characters: none for 2,000 words around an object, all of them when the last word changes the level.
 `a_stretch_of_ascii_characters_gives_the_runs_of_the_cluster_walk` compares the runs and their scripts for 3,000 random texts and counts the characters looked up one at a
 time, none in a long text; the edits of break tables are compared with a new table as before (`text_break_table_tests.rs`).
+
+### 9.150 A frame is drawn where it changed
+
+What changes in a frame is often many small places: every eighth tile of a wall, a digit in each row of a table, the points of a chart. The frame was
+drawn in 24 rectangles at most, and two of them became one where fewer than 1,000 clean pixels were between them (`MultiDirtyRectTracker`). Tiles of 10 by 8 pixels in a
+row are that near to each other whatever is between them, so whole rows became one rectangle. On a GPU the pieces were joined again, and more than 16 were
+the one rectangle around them all (section 9.56). In `moves` 500 of 4,000 tiles change in a frame and 3,876 were drawn; in `items` 281 of 6,000 elements changed, and
+5,792 were drawn (counted on Metal).
+
+**Up to 24 rectangles** (`ChangedPlaces`) are kept as they come. A change becomes one with the first rectangle that has little between it and the change, and is a new one
+otherwise. They come in the order of the first change in each. These are the rules of `MultiDirtyRectTracker` and its number. So a frame that had room in that one has the
+same rectangles in the same order, on every target but those of the last kind in the table below. On these, only changes with no more than 64 clean pixels between them are joined at
+once, and others when all are known, by what a walk costs; the order is the same. Where the target draws one rectangle at a time, up to 16 come with the largest first, and
+those of one size in that order, as before.
+
+**When a change needs a 25th**, the surface is divided into cells of 32 pixels. Each cell keeps the rectangle around what changed in it, in four bytes. A change is
+added to the cells it touches, and one inside the largest one so far is not added again. No change is joined with another one before all of them are known.
+
+**The rectangles of such a frame** are made in two steps:
+
+1. The rectangles of neighbouring cells become one where no more than 64 clean pixels are between them, first along each row of cells and then with the row above. A change
+   that reaches over many cells is one rectangle again.
+2. Two of these become one where drawing what is between them costs less than another walk of the scene. Each is compared with the nearest of the ones before it, at
+   most 64, and with fewer where there are thousands. Where there are more rectangles than the limit, more is allowed between two of them until the limit holds, and no more
+   are joined than have to be.
+
+If 24 or fewer are left, they come in the order in which the first 24 changes touch them, and those that no such change touches after them from the top to the bottom. That is at most 576
+comparisons of two rectangles, in a frame with more than 24 changes, and nothing in any other. More than 24 come from the top to the bottom, without a sort. The tracker of
+before had no order of the changes there either: without a free place it joined the two that were nearest and put the new one in the place of one of them.
+
+The order of the steps matters: with one step the part of a change in one cell is joined with the part of the next change in another cell, and the rectangle of both grows over
+everything near them.
+
+A rectangle has whole pixels and one more on each side, for the edge of a shape that covers a part of a pixel. Two rectangles may have pixels in common. Both clear and draw them
+completely, so the picture is the same (on Graphite as far as that of any frame that draws a part is, section 9.33). If the rectangles fill seven eighths of the one around them, that one is drawn (section 9.54), and all of it changes as before
+when a backdrop is in the area.
+
+**What another rectangle costs** is up to the target:
+
+| The target | Rectangles | Clean pixels rather than one more |
+| --- | ---: | --- |
+| Draws under a clip of a region (raster surfaces) | 24 | 1,000, as before |
+| Draws one rectangle at a time and makes masks again for each (Ganesh, ProGPU, Quartz), or tells the platform the rectangles | 24, of which 16 apart from each other are drawn | 1,000, and the rule of section 9.56, as before |
+| Draws one rectangle at a time for the price of the walk (Graphite, `IRenderTarget::draws_rects_freely`) | up to 512 | by the last frame |
+
+For the last kind the target counts what the last frame drew: how many drawings on how many pixels, how many children the walks passed over, how many layers they opened
+(`LastWalks`). A walk is reckoned as three drawings for the clip, the clear and the background, one for 400 children that are passed over, and 20 for each layer. From
+these and the drawings on a pixel follows how many clean pixels a walk is worth. These weights are estimates; no scene was fitted to them.
+
+**A walk** visits only what meets its rectangle. The children of a visual are skipped through the table of their bounds, and the items of a list through the
+bounds of 64 items and of 64 such ranges. An item is compared with the rectangle in the space of its holder first, so that most are left without
+the multiplication with the transform.
+
+**What is not measured.** The numbers of the frame before are counts of the two scenes on Metal. Those of this section are not. They are calculated from the places
+of the elements, with the rules of both trackers:
+
+| Scene | Before, counted | Before, calculated | With this area, calculated |
+| --- | ---: | ---: | ---: |
+| `moves`, tiles drawn of 4,000 | 3,876 | 3,886 | 1,229, in 39 rectangles |
+| `moves`, pixels of the rectangles | 464,150 | 464,200 | 83,611 |
+| `items`, elements drawn of 6,000 | 5,792 | 5,934 | 329, in 281 rectangles |
+| `items`, pixels of the rectangles | 1,506,168 | 1,510,580 | 76,436 |
+
+Neither the counts of the scenes nor the instructions or the time of
+their frames were taken with this area, nor was a scene with thousands of composition visuals, where a walk costs most. What tells them are the counters
+`render: walks of the scene` and `render: pixels of the rectangles drawn`, and the drawings of the items.
+
+An application that sets `CompositionOptions::max_dirty_rects` or `dirty_rect_merge_eagerness` has the tracker of before with its numbers.
+
+`up_to_as_many_rectangles_as_before_are_those_of_before` compares the area with `MultiDirtyRectTracker` for 4,000 random frames, the order included.
+`the_rectangles_hold_what_changed_of_any_frame` compares the area with a picture of all changed pixels for 2,000 random frames and limits.
+`small_changes_all_over_the_window_draw_only_what_changed` counts: 64 of 1,600 elements change, and 64 are drawn. The histories
+(`drawings_in_any_history_are_shown_where_only_what_changed_is_drawn`) compare the picture after each frame with one painted anew from the tree, and
+`a_window_that_is_drawn_place_by_place_has_the_soft_edges_of_a_new_one` compares the bytes of the raster surface with those of a new window.
