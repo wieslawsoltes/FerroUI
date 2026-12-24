@@ -94,6 +94,12 @@ impl ServerCompositionRenderData {
         self.stream.borrow().as_ref().map(f)
     }
 
+    /// Whether an application draws in it by itself, or may
+    /// ([`RenderDataResources::has_application_drawing`](super::RenderDataResources::has_application_drawing)).
+    pub(crate) fn has_application_drawing(&self) -> bool {
+        self.with_stream(|stream| stream.resources_table().has_application_drawing()).unwrap_or(false)
+    }
+
     fn as_observer(&self) -> Option<Rc<dyn IServerRenderResourceObserver>> {
         self.this.upgrade().map(|this| this as Rc<dyn IServerRenderResourceObserver>)
     }

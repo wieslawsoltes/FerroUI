@@ -18,7 +18,22 @@ use crate::rendering::scene3d::Scene3DSnapshot;
 use crate::rendering::scene_graph::ICustomDrawOperation;
 use crate::{Matrix, Point, Rect, RoundedRect};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+
+/// Whether an application has drawn by itself in this process, with a custom drawing operation or a
+/// custom visual (desktop-performance.md section 9.149): where none has, nothing is looked for.
+static HAS_APPLICATION_DRAWINGS: AtomicBool = AtomicBool::new(false);
+
+/// An application draws by itself. The batch that brings the drawing to the render thread comes after.
+pub(crate) fn note_application_drawing() {
+    HAS_APPLICATION_DRAWINGS.store(true, Ordering::Relaxed);
+}
+
+/// Whether [`note_application_drawing`] was called.
+pub(crate) fn has_application_drawings() -> bool {
+    HAS_APPLICATION_DRAWINGS.load(Ordering::Relaxed)
+}
 
 const TAG_NOT_SENT: u8 = 0;
 const TAG_BRUSH: u8 = 1;
@@ -259,6 +274,7 @@ impl RenderDataStream {
     }
 
     pub fn draw_custom(&mut self, operation: Option<std::sync::Arc<dyn ICustomDrawOperation>>) {
+        note_application_drawing();
         let payload = DrawCustomPayload {
             operation: self.resources.intern(operation.map(RenderDataResource::CustomDrawOperation)),
         };

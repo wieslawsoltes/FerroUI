@@ -146,6 +146,19 @@ impl RenderDataResources {
         })
     }
 
+    /// Whether what is drawn with these resources may be another drawing at another place of the
+    /// window (desktop-performance.md section 9.149): an application draws it by itself, or a
+    /// composition brush in it draws other visuals, in which one may.
+    pub(crate) fn has_application_drawing(&self) -> bool {
+        use super::CompositionPaintedBrush;
+        self.resources.iter().any(|resource| match resource {
+            RenderDataResource::CustomDrawOperation(_) => true,
+            RenderDataResource::Brush(brush) => CompositionPaintedBrush::of(Some(&**brush)).is_some(),
+            RenderDataResource::Pen(pen) => CompositionPaintedBrush::of(pen.brush().as_deref()).is_some(),
+            _ => false,
+        })
+    }
+
     /// Recording path: dedupes by reference equality so a resource reused
     /// across many draws gets one slot.
     ///

@@ -9,7 +9,9 @@
 //! * what changed below the visual, which the update pass adds at its new place,
 //! * what else is seen in the rectangle, before and behind the visual: a copy moves its pixels too,
 //!   so it is drawn where it is and where the copy put it. A fill of one color that reaches over
-//!   the whole rectangle is the same pixels at both places and needs neither.
+//!   the whole rectangle is the same pixels at both places and needs neither,
+//! * what an application draws by itself below the visual: it is given its place in the window and
+//!   may draw something else at each ([`Placed`]).
 //!
 //! Where that is most of the rectangle, or something is in it that may show anything (an effect, a
 //! backdrop, a light, a turned transform), the visual is drawn again whole, as any other change.
@@ -21,7 +23,9 @@
 use super::ServerCompositionVisual;
 use crate::media::{BoxShadows, IBrush, IPen, PenLineCap, PenLineJoin, RenderOptions, TextOptions};
 use crate::platform::{IGeometryImpl, IGlyphRunImpl, LtrbPixelRect, LtrbRect, MovedPixels};
-use crate::rendering::composition::drawing::{IRenderDataVisitor, ServerCompositionRenderData};
+use crate::rendering::composition::drawing::{
+    has_application_drawings, IRenderDataVisitor, ServerCompositionRenderData,
+};
 use crate::rendering::composition::server::{
     IDirtyRectCollector, ServerCompositionContainerVisual, ServerCompositionDrawListVisual,
     ServerCompositionSolidColorVisual,
@@ -42,6 +46,8 @@ const MOST_CHANGED: usize = 256;
 const MOST_RECTS: usize = 48;
 /// The most drawings and visuals that are looked at in a rectangle, beside what moved in it.
 const MOST_LOOKS: u32 = 512;
+/// The most places in what moved that an application draws by itself.
+const MOST_PLACED: usize = 256;
 /// A longer drawing is not looked into: it counts as one thing.
 const MOST_BYTES: usize = 4096;
 /// How far from a whole number of pixels an edge is still at it.
@@ -315,7 +321,7 @@ impl Area {
         for rect in changed.iter().filter_map(|rect| rect.intersect_or_null(self.inside)) {
             look.add(moved_by(rect, self.by));
         }
-        if !look.around(&moved.visual, root, transform) || look.rects.len() > MOST_RECTS {
+        if !look.around(&moved.visual, root, transform) || !look.below(&moved.visual, root, transform) || look.rects.len() > MOST_RECTS {
             return None;
         }
         let drawn = moved.changed.get() + look.rects.iter().map(|rect| area(*rect)).sum::<f64>();
@@ -398,6 +404,26 @@ impl Look {
             }
             at = child;
         }
+        true
+    }
+
+    /// Adds what an application draws by itself below `moved`, at its new place. `false` when that
+    /// is in too many places.
+    fn below(&mut self, moved: &Rc<ServerCompositionVisual>, root: &Rc<ServerCompositionVisual>, transform: Matrix) -> bool {
+        if !has_application_drawings() {
+            return true;
+        }
+        let mut placed = Placed { kept: self.area.kept, rects: SmallVec::new() };
+        placed.find(moved, world_of(moved, root, transform), LtrbRect::INFINITE);
+        if placed.rects.len() > MOST_PLACED {
+            return false;
+        }
+        // Those that are too many to be walked one by one are one rectangle.
+        if self.rects.len() + placed.rects.len() > MOST_RECTS {
+            let all = placed.rects.iter().copied().reduce(|all, rect| all.union(rect));
+            placed.rects = all.into_iter().collect();
+        }
+        placed.rects.iter().for_each(|rect| self.add(outwards(*rect)));
         true
     }
 
@@ -495,6 +521,72 @@ impl Look {
             self.rects.truncate(before);
             self.uneven_and_around(bounds);
         }
+    }
+}
+
+/// Finds what of a visual that moved may be another drawing at its new place: what an application
+/// draws by itself (a custom drawing operation or a custom visual), which is given the transform of
+/// the window, and what may show such a drawing in its place, as a brush or a visual does that
+/// draws other visuals. All other drawings know the space of their visual only.
+struct Placed {
+    kept: LtrbRect,
+    rects: SmallVec<[LtrbRect; 16]>,
+}
+
+impl Placed {
+    /// Looks at what `visual`, whose space is that of the target under `world`, draws in `clip`,
+    /// and at what is below it.
+    fn find(&mut self, visual: &ServerCompositionVisual, world: Matrix, clip: LtrbRect) {
+        let first = self.rects.len();
+        let around = clip;
+        let clip = match visual.own_clip_rect.get() {
+            Some(own) => clip.intersect_or_empty(own.transform_to_aabb(world)),
+            None => clip,
+        };
+        let near = near_in(self.kept, world);
+        let content = visual.content.as_any();
+        if let Some(list) = content.downcast_ref::<ServerCompositionDrawListVisual>() {
+            if let Some(commands) = list.render_commands().filter(|commands| commands.has_application_drawing()) {
+                self.add(commands.bounds(), world, clip);
+            }
+            if let Some(items) = list.draw_items() {
+                items.visit_in(0..items.count(), near, &mut |item| {
+                    if item.data.has_application_drawing() {
+                        let clip = match item.clip {
+                            Some(cut) => clip.intersect_or_empty(cut.transform_to_aabb(world)),
+                            None => clip,
+                        };
+                        self.add(item.data.bounds(), Matrix::create_translation(item.at.0, item.at.1) * world, clip);
+                    }
+                    self.rects.len() <= MOST_PLACED
+                });
+            }
+        } else if !content.is::<ServerCompositionContainerVisual>() && !content.is::<ServerCompositionSolidColorVisual>() {
+            self.add(visual.own_content_bounds.get(), world, clip);
+        }
+        if let Some(children) = visual.children() {
+            let (list, mut next) = (children.list(), 0);
+            while self.rects.len() <= MOST_PLACED {
+                next = children.next_child_in_rects(next, &[near], near);
+                let Some(child) = list.get(next) else { break };
+                next += 1;
+                if child.transformed_sub_tree_bounds.get().is_some_and(|bounds| bounds.intersects(near)) {
+                    self.find(child, in_world(child, world), clip);
+                }
+            }
+        }
+        // What is made of all that is drawn below it is another picture with one of its parts.
+        if self.rects.len() > first && !has_no_layer(visual) {
+            self.rects.truncate(first);
+            self.add(visual.sub_tree_bounds.get(), world, around);
+        }
+    }
+
+    fn add(&mut self, bounds: Option<LtrbRect>, world: Matrix, clip: LtrbRect) {
+        let Some(bounds) = bounds.map(|bounds| bounds.transform_to_aabb(world)) else { return };
+        // One that is nowhere in particular may be anywhere.
+        let bounds = if bounds.is_well_ordered() { bounds.intersect_or_empty(clip) } else { self.kept };
+        self.rects.extend(bounds.intersect_or_null(self.kept));
     }
 }
 
@@ -770,7 +862,7 @@ fn drawings_in(
             *left = left.saturating_sub(1 + commands.recorded_bytes() / BYTES_OF_A_DRAWING);
             *left != 0
         };
-        let near = if is_upright(world) { in_space_of(kept, world) } else { LtrbRect::INFINITE };
+        let near = near_in(kept, world);
         if let Some(list) = visual.content.as_any().downcast_ref::<ServerCompositionDrawListVisual>() {
             if list.render_commands().is_some_and(|commands| !found(&commands)) {
                 return;
@@ -794,9 +886,7 @@ fn drawings_in(
     }
     let mut left = most;
     if left != 0 {
-        let world = ServerCompositionVisual::compute_transform_from_ancestor(visual, root);
-        let world = world.unwrap_or(Matrix::IDENTITY) * in_world(root, transform);
-        count(visual, world, kept, &mut left);
+        count(visual, world_of(visual, root, transform), kept, &mut left);
     }
     most - left
 }
@@ -804,6 +894,18 @@ fn drawings_in(
 /// The transform of the space of `visual`, which is in one with the transform `world`.
 fn in_world(visual: &ServerCompositionVisual, world: Matrix) -> Matrix {
     visual.own_transform.get().map_or(world, |own| own * world)
+}
+
+/// The transform of the space of `visual`, a visual below `root`, whose space is in one with `transform`.
+fn world_of(visual: &Rc<ServerCompositionVisual>, root: &Rc<ServerCompositionVisual>, transform: Matrix) -> Matrix {
+    let below = ServerCompositionVisual::compute_transform_from_ancestor(visual, root);
+    below.unwrap_or(Matrix::IDENTITY) * in_world(root, transform)
+}
+
+/// `kept`, a part of the target, in a space that is that of the target under `world`: all of that
+/// space where that is no rectangle.
+fn near_in(kept: LtrbRect, world: Matrix) -> LtrbRect {
+    if is_upright(world) { in_space_of(kept, world) } else { LtrbRect::INFINITE }
 }
 
 /// Whether `transform` scales and moves, and no more.

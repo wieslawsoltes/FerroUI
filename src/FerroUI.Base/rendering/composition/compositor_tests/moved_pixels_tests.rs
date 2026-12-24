@@ -2,8 +2,11 @@
 //! draws then, and when nothing is moved. That the pixels are the right ones is what the random histories show (`tree_history_tests.rs`).
 
 use super::*;
-use crate::media::ImmutableBlurEffect;
+use crate::media::{ImmediateDrawingContext, ImmutableBlurEffect};
 use crate::rendering::composition::server::move_all_visuals;
+use crate::rendering::composition::{CompositionCustomVisualHandler, ICompositionCustomVisualHandler};
+use crate::rendering::scene_graph::ICustomDrawOperation;
+use std::sync::Mutex;
 
 const ROW: f64 = 10.0;
 
@@ -135,6 +138,156 @@ fn a_row_that_changes_in_a_scrolled_list_is_drawn_and_the_others_are_not() {
     let (moves, drawn) = list.frame();
     assert_eq!(moves.len(), 1);
     assert!(drawn < 40, "{drawn} rectangles are drawn");
+}
+
+/// Where in the window the drawing was made each time, as an application is told it.
+type Places = Arc<Mutex<Vec<(f64, f64)>>>;
+
+fn note_place(places: &Places, context: &ImmediateDrawingContext<'_>) {
+    let transform = context.current_transform();
+    places.lock().expect("nothing panics with it").push((transform.m31, transform.m32));
+}
+
+/// What an application draws by itself in the bounds of a visual, which may be another picture at each place of the window.
+struct OwnOperation {
+    bounds: Rect,
+    places: Places,
+}
+
+impl ICustomDrawOperation for OwnOperation {
+    fn bounds(&self) -> Rect {
+        self.bounds
+    }
+
+    fn hit_test(&self, _point: Point) -> bool {
+        false
+    }
+
+    fn render(&self, context: &mut ImmediateDrawingContext<'_>) {
+        note_place(&self.places, context);
+    }
+
+    fn equals(&self, _other: &dyn ICustomDrawOperation) -> bool {
+        false
+    }
+
+    fn dispose(&self) {}
+}
+
+/// A visual with such a drawing.
+#[repr(C)]
+struct OwnDrawing {
+    base: Visual,
+    places: Places,
+}
+
+ferro_class!(OwnDrawing: Visual);
+ferro_impl_classes!(OwnDrawing: FerroObjectImpl, StyledElementImpl);
+
+impl VisualImpl for OwnDrawing {
+    fn render(this: &Self, context: &mut DrawingContext) {
+        let bounds = Rect::from_size(this.bounds().size());
+        let operation: Arc<dyn ICustomDrawOperation> = Arc::new(OwnOperation { bounds, places: this.places.clone() });
+        context.custom(&operation);
+    }
+}
+
+fn own_drawing(bounds: Rect) -> (Ref<OwnDrawing>, Places) {
+    let places = Places::default();
+    let drawing = instantiate(OwnDrawing { base: Visual::construct(), places: places.clone() });
+    drawing.set_bounds(bounds);
+    (drawing, places)
+}
+
+fn taken(places: &Places) -> Vec<(f64, f64)> {
+    std::mem::take(&mut *places.lock().expect("nothing panics with it"))
+}
+
+/// What an application draws by itself in a list is drawn at each place it is scrolled to, and with it no more of the list than what is there.
+#[test]
+fn what_an_application_draws_in_a_scrolled_list_is_drawn_at_its_new_place() {
+    let list = List::new();
+    let (drawing, places) = own_drawing(Rect::new(100.0, 124.0, 30.0, 8.0));
+    list.content.add(&drawing);
+    list.frame();
+    assert!(taken(&places).iter().any(|at| *at == (150.0, 174.0)));
+    for (by, place) in [(-ROW, 164.0), (-ROW, 154.0), (ROW, 164.0)] {
+        list.scroll(0.0, by);
+        let (moves, drawn) = list.frame();
+        assert_eq!(moves.len(), 1);
+        assert!(drawn < 40, "{drawn} rectangles are drawn");
+        let places = taken(&places);
+        assert!(!places.is_empty() && places.iter().all(|at| *at == (150.0, place)), "drawn at {places:?}");
+    }
+    // One that is not seen is not in the way.
+    drawing.set_bounds(Rect::new(100.0, 1500.0, 30.0, 8.0));
+    list.frame();
+    taken(&places);
+    list.scroll(0.0, -ROW);
+    let (moves, drawn) = list.frame();
+    assert_eq!(moves.len(), 1);
+    assert!(drawn < 24, "{drawn} rectangles are drawn");
+    assert!(taken(&places).is_empty());
+}
+
+/// Where an application draws most of the list by itself, nothing is left that a move saves.
+#[test]
+fn a_list_that_an_application_draws_by_itself_is_drawn_whole() {
+    let list = List::new();
+    let (drawing, places) = own_drawing(Rect::new(0.0, 0.0, 280.0, 2000.0));
+    list.content.add(&drawing);
+    list.frame();
+    taken(&places);
+    list.scroll(0.0, -ROW);
+    let (moves, drawn) = list.frame();
+    assert_eq!(moves, [] as [String; 0]);
+    assert!(drawn >= 60, "{drawn} rectangles are drawn");
+    assert_eq!(taken(&places).first(), Some(&(50.0, 40.0)));
+}
+
+/// The handler of a custom visual is an application that draws by itself, too. An effect around it shows it in more than its bounds: all that the
+/// effect shows is drawn again.
+#[test]
+fn a_custom_visual_in_a_scrolled_list_is_drawn_at_its_new_place() {
+    struct Handler {
+        base: CompositionCustomVisualHandler,
+        places: Places,
+    }
+
+    impl ICompositionCustomVisualHandler for Handler {
+        fn handler_base(&self) -> &CompositionCustomVisualHandler {
+            &self.base
+        }
+
+        fn on_render(&self, context: &mut ImmediateDrawingContext<'_>) {
+            note_place(&self.places, context);
+        }
+    }
+
+    for has_effect in [false, true] {
+        let list = List::new();
+        let holder = TestBorder::layer(100.0, 124.0, 30.0, 8.0);
+        if has_effect {
+            holder.set_effect(Some(Rc::new(ImmutableBlurEffect::new(3.0))));
+        }
+        list.content.add(&holder);
+        let places = Places::default();
+        let of_handler = places.clone();
+        let visual = list.s.compositor.create_custom_visual(move || {
+            Rc::new(Handler { base: CompositionCustomVisualHandler::new(), places: of_handler }) as Rc<dyn ICompositionCustomVisualHandler>
+        });
+        visual.set_size(Vector::new(30.0, 8.0));
+        ElementComposition::set_element_child_visual(&holder, Some((*visual).clone()));
+        list.frame();
+        list.frame();
+        taken(&places);
+        list.scroll(0.0, -ROW);
+        let (moves, drawn) = list.frame();
+        assert_eq!(moves.len(), 1, "with an effect: {has_effect}");
+        assert!(drawn < 40, "{drawn} rectangles are drawn, with an effect: {has_effect}");
+        let places = taken(&places);
+        assert!(!places.is_empty() && places.iter().all(|at| *at == (150.0, 164.0)), "drawn at {places:?}, with an effect: {has_effect}");
+    }
 }
 
 /// Where a copy would not show the same, or is not worth it, the list is drawn again as before.

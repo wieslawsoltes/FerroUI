@@ -48,6 +48,7 @@ pub use render_data_payloads::{
     PushTextOptionsPayload, PushTransformPayload,
 };
 pub use render_data_reader::RenderDataReader;
+pub(crate) use render_data_stream::{has_application_drawings, note_application_drawing};
 pub use render_data_stream::RenderDataStream;
 pub use render_data_stream_bounds::{BoundsScope, BoundsVisitor};
 pub use render_data_stream_hit_test::{HitTestScope, HitTestVisitor};
