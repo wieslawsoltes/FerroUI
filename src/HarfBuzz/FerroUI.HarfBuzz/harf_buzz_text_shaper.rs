@@ -494,7 +494,7 @@ impl PlainAsciiTable {
             } else {
                 0
             };
-            let advance = (s.x_advance + kern) as f64 * text_scale + letter_spacing;
+            let advance = whole_steps((s.x_advance + kern) as f64 * text_scale + letter_spacing);
             let offset = Vector::new(s.x_offset as f64 * text_scale, -(s.y_offset as f64) * text_scale);
             GlyphInfo::with_offset(s.glyph_id, i as i32, advance, offset)
         };
@@ -509,6 +509,19 @@ ferroui_base::ferro_thread_local! {
 }
 
 const ZERO_WIDTH_NON_JOINER: u32 = 0x200C;
+
+/// The advance of a glyph as a multiple of 2 to the power of -32 of a pixel. (Not from upstream;
+/// docs/porting/desktop-performance.md, section 9.151.)
+///
+/// Sums of such numbers are exact, up to two million pixels: a text is as wide as its parts, wherever it is split
+/// and in whichever order they are added up. Without that, two layouts of one text can differ in the last bit of a
+/// width, and a line could not keep its width when the text before it changes.
+///
+/// Numbers of the size of `STEPS` lie that far from each other, so adding it rounds to such a multiple.
+fn whole_steps(advance: f64) -> f64 {
+    const STEPS: f64 = 1.5 * (1u32 << (f64::MANTISSA_DIGITS - 1 - 32)) as f64;
+    advance + STEPS - STEPS
+}
 
 /// The language, script and region of a culture, packed into two numbers (the subtags' ASCII
 /// bytes, a missing one as zeros; two `u64` rather than a `u128`, so the shaping cache keeps the
@@ -810,6 +823,7 @@ impl HarfBuzzTextShaper {
                     }
                 }
 
+                let glyph_advance = whole_steps(glyph_advance);
                 glyphs.push(GlyphInfo::with_offset(glyph_index, glyph_cluster, glyph_advance, glyph_offset));
             }
 

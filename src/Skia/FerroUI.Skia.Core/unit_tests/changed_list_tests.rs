@@ -92,7 +92,11 @@ impl Scope {
                 (index * 4..index * 4 + 4).all(|index| shown[index].abs_diff(wanted[index]) <= ROUNDING)
                     && corners.iter().any(|corner| corner.contains(at))
             });
-        let first = other.first().filter(|_| !is_rounding)?;
+        // The coverage of an edge between the pixels is worked out from the part of the shape in the clip, too, and one step of it is one of 255: an
+        // edge that is cut by a rectangle, or drawn twice, is a quarter of a pixel off, which is many steps.
+        let is_step = !content.use_layout_rounding()
+            && other.iter().all(|index| (index * 4..index * 4 + 4).all(|index| shown[index].abs_diff(wanted[index]) <= 1));
+        let first = other.first().filter(|_| !is_rounding && !is_step)?;
         let pixel = |pixels: &[u8]| pixels[first * 4..first * 4 + 4].to_vec();
         let at = (first % SIDE as usize, first / SIDE as usize);
         Some(format!("{} pixels, the first at {at:?}: {:?}, not {:?}", other.len(), pixel(&shown), pixel(&wanted)))
