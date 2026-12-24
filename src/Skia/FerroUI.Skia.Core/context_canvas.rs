@@ -1,6 +1,7 @@
 //! The canvas of a drawing context: what it draws to, and what it was told and the canvas was not yet.
 
 use crate::drawing_context_impl::{KeptPaint, RecordedLeases, SolidFillState};
+use crate::glyph_ink::{Ink, Room};
 use crate::glyph_run_impl::GlyphRunImpl;
 use crate::held_clips::{ClipShape, DeviceRect, DeviceTransform, HeldClips, Popped, Saved, MOST_CANVASES};
 use crate::merged_text::{MergedText, TextToMerge, MOST_GLYPHS, MOST_GLYPHS_AT_ONCE};
@@ -760,10 +761,37 @@ pub(crate) fn text_pixels(
 ) -> Option<DeviceRect> {
     let ink = run.ink();
     let sizes = upright.map_or([f32::INFINITY; 2], |(scale, _)| scale.map(|scale| run.font().size() * scale));
+    let size = sizes[0].max(sizes[1]);
+    let of_outlines = || ink_pixels(ink, ink.room(options, sizes), size, options, origin, device, upright);
+    #[cfg(not(target_vendor = "apple"))]
+    if crate::glyph_ink::tells_of_masks(options) && !GlyphRunImpl::draws_outlines() && device.is_along_axes() {
+        // Hinted, too, when it is turned or not as wide as it is high: what the scaler makes of that is not asked.
+        let (scale, _) = upright.filter(|(scale, _)| scale[0] == scale[1])?;
+        let masks = run.masks(options, scale[0]);
+        // The baseline of a mask is on a whole pixel at every size.
+        let pixels = ink_pixels(&masks, Ink::room_of_masks(options), 0.0, options, origin, device, upright)?;
+        if size <= crate::glyph_ink::LARGEST_MASK {
+            return Some(pixels);
+        }
+        // From there on a glyph may also be drawn as its outline.
+        return of_outlines().map(|outlines| outlines.union(&pixels));
+    }
+    of_outlines()
+}
+
+/// The pixels that `ink`, and `room` around it, touches when a text of `size` pixels to the em is drawn.
+fn ink_pixels(
+    ink: &Ink,
+    room: Room,
+    size: f32,
+    options: TextOptions,
+    origin: Point,
+    device: &DeviceTransform,
+    upright: Option<([f32; 2], [f32; 2])>,
+) -> Option<DeviceRect> {
     if let Some((scale, offset)) = upright {
         let baseline = scale[1] * origin.y as f32 + offset[1];
-        if let Some(baseline) = ink.snapped_baseline(options, sizes[0].max(sizes[1]), baseline) {
-            let room = ink.room(options, sizes);
+        if let Some(baseline) = ink.snapped_baseline(options, size, baseline) {
             let x = |x: f32| f64::from(scale[0]) * (origin.x + f64::from(x)) + f64::from(offset[0]);
             let y = |y: f32| f64::from(baseline) + f64::from(scale[1]) * f64::from(y);
             let [left, right] = ink.placed(options, x);
@@ -781,5 +809,5 @@ pub(crate) fn text_pixels(
         f64::from(ink.bounds.width()),
         f64::from(ink.bounds.height()),
     );
-    device.touched(bounds, ink.room_anywhere(options, sizes))
+    device.touched(bounds, Ink::room_anywhere(room, options))
 }

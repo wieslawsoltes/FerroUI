@@ -210,6 +210,9 @@ pub struct GlyphRunImpl {
     bounds: Rect,
     /// What the glyphs cover, made when a draw first asks for it (`ink`).
     ink: std::sync::OnceLock<Ink>,
+    /// What their masks cover, where only the scaler knows that, for the options and the scale of the last draw.
+    #[cfg(not(target_vendor = "apple"))]
+    masks: Mutex<Option<Box<(TextOptions, f32, Ink)>>>,
 }
 
 impl GlyphRunImpl {
@@ -315,6 +318,8 @@ impl GlyphRunImpl {
             baseline_origin,
             bounds: run_bounds.translate(Vector::new(baseline_origin.x, baseline_origin.y)),
             ink: std::sync::OnceLock::new(),
+            #[cfg(not(target_vendor = "apple"))]
+            masks: Mutex::new(None),
         }
     }
 
@@ -348,6 +353,20 @@ impl GlyphRunImpl {
             let bounds = self.bounds.translate(Vector::new(-self.baseline_origin.x, -self.baseline_origin.y));
             Ink::new(&self.font, &self.glyph_indices, &self.glyph_positions, bounds)
         })
+    }
+
+    /// What the masks of the glyphs cover when the run is drawn at `scale`, where that does not follow from its
+    /// [`ink`](Self::ink) ([`tells_of_masks`](crate::glyph_ink::tells_of_masks)).
+    #[cfg(not(target_vendor = "apple"))]
+    pub(crate) fn masks(&self, options: TextOptions, scale: f32) -> Ink {
+        let mut kept = self.masks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some((_, _, masks)) = kept.as_deref().filter(|kept| kept.0 == options && kept.1 == scale) {
+            return *masks;
+        }
+        let masks =
+            Ink::of_masks(&self.font_with(options), options, &self.glyph_indices, &self.glyph_positions, scale);
+        *kept = Some(Box::new((options, scale, masks)));
+        masks
     }
 
     /// Whether glyphs are drawn as their outlines instead of the masks of the font scaler.

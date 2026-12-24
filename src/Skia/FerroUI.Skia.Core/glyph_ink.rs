@@ -6,9 +6,13 @@
 //! label in a box that fits it lies inside the box, and its bounds do not. The ink is measured instead with a
 //! glyph of 256 pixels to the em without hinting, so it is the box of the outline up to a pixel of that size, and it
 //! scales with the text.
+//!
+//! Hinting is a program of the font, and on the systems that run it the masks do not follow from the outlines
+//! (`tells_of_masks`): there the scaler is asked for the masks at the size they are drawn at.
 
 use crate::glyph_bounds_cache::GlyphBoundsCache;
-use ferroui_base::media::{BaselinePixelAlignment, TextHintingMode, TextOptions, TextRenderingMode};
+use crate::glyph_run_impl::resolve_font_hinting;
+use ferroui_base::media::{BaselinePixelAlignment, TextOptions, TextRenderingMode};
 use ferroui_base::Rect;
 use skia_safe as sk;
 use std::cell::RefCell;
@@ -23,6 +27,7 @@ const TYPEFACES: usize = 16;
 const STACK_GLYPHS: usize = 64;
 
 /// What the glyphs of a run cover, in the space of their positions.
+#[derive(Clone, Copy)]
 pub(crate) struct Ink {
     /// The box of the outlines of the glyphs.
     pub bounds: sk::Rect,
@@ -58,8 +63,9 @@ pub(crate) struct Room {
 
 /// The glyphs of a typeface that were measured.
 struct Measured {
-    /// The typeface, and what the font changes of its outlines.
-    key: (sk::typeface::TypefaceId, u32, u32),
+    /// The typeface, what the font changes of its outlines, and how the masks are made ([`mask_key`]); 0 for the
+    /// outlines.
+    key: (sk::typeface::TypefaceId, u32, u32, u32),
     /// Whether the glyphs of the typeface may be pictures.
     pictures: bool,
     glyphs: GlyphBoundsCache,
@@ -80,23 +86,45 @@ fn has_pictures(typeface: &sk::Typeface) -> bool {
 impl Ink {
     /// The ink of the glyphs at `positions`; `masks` are the bounds of their masks at the size of the font.
     pub(crate) fn new(font: &sk::Font, glyphs: &[u16], positions: &[sk::Point], masks: Rect) -> Self {
-        let mut stack = [sk::Rect::default(); STACK_GLYPHS];
-        let mut heap = Vec::new();
-        let boxes = if glyphs.len() <= STACK_GLYPHS {
-            &mut stack[..glyphs.len()]
-        } else {
-            heap.resize(glyphs.len(), sk::Rect::default());
-            &mut heap[..]
-        };
-        let on_baseline = positions.iter().all(|position| position.y == 0.0);
-        if font.is_embolden() || !measure(font, glyphs, boxes) {
-            let bounds = sk::Rect::from_xywh(masks.x as f32, masks.y as f32, masks.width as f32, masks.height as f32);
-            let largest_glyph = bounds.width().max(bounds.height());
-            // Which glyph has the edge of the masks is not known: each may.
-            let ends = [bounds.left, bounds.right].map(|others| End { position: 0.0, others });
-            return Self { bounds, ends, largest_glyph, on_baseline, outlines: false };
-        }
-        let scale = font.size() / MEASURED_SIZE;
+        with_boxes(glyphs.len(), |boxes| {
+            if font.is_embolden() || !measure(font, glyphs, boxes) {
+                let bounds =
+                    sk::Rect::from_xywh(masks.x as f32, masks.y as f32, masks.width as f32, masks.height as f32);
+                let largest_glyph = bounds.width().max(bounds.height());
+                // Which glyph has the edge of the masks is not known: each may.
+                let ends = [bounds.left, bounds.right].map(|others| End { position: 0.0, others });
+                let on_baseline = is_on_baseline(positions);
+                return Self { bounds, ends, largest_glyph, on_baseline, outlines: false };
+            }
+            Self::of_boxes(boxes, positions, font.size() / MEASURED_SIZE)
+        })
+    }
+
+    /// The masks of the glyphs at `positions` as the scaler draws them at `scale` times the size of `font`, which has
+    /// the options `options` of the text.
+    #[cfg(not(target_vendor = "apple"))]
+    pub(crate) fn of_masks(
+        font: &sk::Font,
+        options: TextOptions,
+        glyphs: &[u16],
+        positions: &[sk::Point],
+        scale: f32,
+    ) -> Self {
+        let size = font.size() * scale;
+        with_boxes(glyphs.len(), |boxes| {
+            with_measured(font, mask_key(options), |measured| {
+                measured.glyphs.get(size, glyphs, boxes, |glyphs, boxes| {
+                    let mut font = font.clone();
+                    font.set_size(size);
+                    font.get_bounds(glyphs, boxes, None);
+                });
+            });
+            Self::of_boxes(boxes, positions, 1.0 / scale)
+        })
+    }
+
+    /// The ink of the glyphs at `positions` whose boxes are `boxes` times `scale`.
+    fn of_boxes(boxes: &[sk::Rect], positions: &[sk::Point], scale: f32) -> Self {
         let mut bounds: Option<sk::Rect> = None;
         let mut ends = [End::default(); 2];
         let mut largest_glyph = 0.0f32;
@@ -134,6 +162,7 @@ impl Ink {
                 all.bottom.max(ink.bottom),
             );
         }
+        let on_baseline = is_on_baseline(positions);
         Self { bounds: bounds.unwrap_or_default(), ends, largest_glyph, on_baseline, outlines: true }
     }
 
@@ -172,9 +201,12 @@ impl Ink {
     /// 7 to 18 pixels to the em it also moves the upper edges of a glyph up to the next whole pixel, by up to 0.85
     /// pixels, with any hinting; the lower ones it never moves out. Without antialiasing it fits the outlines to the
     /// pixels in all directions, by up to 1.6 pixels at 18 and 2.3 at 64 pixels to the em. That was measured glyph by
-    /// glyph on macOS 26 and 27, which are the same in it. The hinting of the other scalers moves an edge to the next
-    /// pixel. The filter for subpixels blurs over one more. The test `the_masks_of_glyphs_stay_within_their_ink`
-    /// holds all of it.
+    /// glyph on macOS 26 and 27, which are the same in it. FreeType draws the outlines as they are when they are not
+    /// hinted, each point on the nearest 64th of a pixel. The filter for subpixels blurs over one more. The test
+    /// `the_masks_of_glyphs_stay_within_their_ink` holds all of it.
+    ///
+    /// Of hinted text of the other scalers this is only what is taken where the masks are not asked for, when the
+    /// glyphs are turned, which FreeType does not hint, or drawn as outlines.
     pub(crate) fn room(&self, options: TextOptions, sizes: [f32; 2]) -> Room {
         let size = f64::from(sizes[0].max(sizes[1]));
         let filtered = options.text_rendering_mode == TextRenderingMode::SubpixelAntialias;
@@ -191,16 +223,60 @@ impl Ink {
             let raised = RAISED.start < sizes[0].max(sizes[1]) && sizes[0].min(sizes[1]) < RAISED.end;
             return Room { along, above: if raised { across.max(1.0) } else { across }, below: across };
         }
-        let hinted = if options.text_hinting_mode == TextHintingMode::None { 0.1 } else { 1.25 };
-        let outside = hinted + if filtered { 1.0 } else { 0.0 };
-        Room { along: outside, above: outside, below: outside }
+        if is_hinted(options) || cfg!(windows) {
+            let outside = 1.25 + if filtered { 1.0 } else { 0.0 };
+            return Room { along: outside, above: outside, below: outside };
+        }
+        let across = 1.0 / 32.0;
+        Room { along: across + if filtered { 1.0 } else { 0.0 }, above: across, below: across }
+    }
+
+    /// How far the masks reach over the boxes the scaler gave for them ([`of_masks`](Self::of_masks)): it gives those
+    /// of text without the filter for subpixels.
+    #[cfg(not(target_vendor = "apple"))]
+    pub(crate) fn room_of_masks(options: TextOptions) -> Room {
+        let filtered = options.text_rendering_mode == TextRenderingMode::SubpixelAntialias;
+        Room { along: if filtered { 1.0 } else { 0.0 }, above: 0.0, below: 0.0 }
     }
 
     /// How far the masks reach over the ink on any side, wherever the glyphs are.
-    pub(crate) fn room_anywhere(&self, options: TextOptions, sizes: [f32; 2]) -> f64 {
-        let Room { along, above, below } = self.room(options, sizes);
+    pub(crate) fn room_anywhere(Room { along, above, below }: Room, options: TextOptions) -> f64 {
         // The baseline goes to the nearest pixel, too.
         (along + 0.5 * step(options)).max(above).max(below) + 0.5
+    }
+}
+
+/// Whether the outlines of the glyphs are fitted to the pixels.
+fn is_hinted(options: TextOptions) -> bool {
+    resolve_font_hinting(options.text_hinting_mode, cfg!(target_os = "emscripten")) != sk::FontHinting::None
+}
+
+/// Whether only the scaler knows how far the masks of upright text reach over the outlines.
+///
+/// The hinting of FreeType is what the program of the font does, and that may be anything: an accent goes up by 5
+/// pixels at 126 pixels to the em, and the letters of a font that was not made for 6 are 20 pixels wider there. The
+/// masks of DirectWrite are wider than the outlines also without hinting.
+#[cfg(not(target_vendor = "apple"))]
+pub(crate) fn tells_of_masks(options: TextOptions) -> bool {
+    cfg!(windows) || is_hinted(options)
+}
+
+/// What of the options of a text changes its masks, and never 0.
+#[cfg(not(target_vendor = "apple"))]
+fn mask_key(options: TextOptions) -> u32 {
+    1 << 16 | (options.text_rendering_mode as u32) << 8 | options.text_hinting_mode as u32
+}
+
+fn is_on_baseline(positions: &[sk::Point]) -> bool {
+    positions.iter().all(|position| position.y == 0.0)
+}
+
+/// Calls `measure` with the boxes of `glyphs` glyphs, on the stack where they fit there.
+fn with_boxes<R>(glyphs: usize, measure: impl FnOnce(&mut [sk::Rect]) -> R) -> R {
+    if glyphs <= STACK_GLYPHS {
+        measure(&mut [sk::Rect::default(); STACK_GLYPHS][..glyphs])
+    } else {
+        measure(&mut vec![sk::Rect::default(); glyphs])
     }
 }
 
@@ -217,10 +293,10 @@ const RAISED: std::ops::Range<f32> = 6.5..20.0;
 /// The size from which on glyphs may be drawn as paths or distance fields, on no whole pixel.
 pub(crate) const LARGEST_MASK: f32 = 128.0;
 
-/// Writes the box of each glyph at [`MEASURED_SIZE`]; `false` when the glyphs of the typeface may be pictures.
-fn measure(font: &sk::Font, glyphs: &[u16], boxes: &mut [sk::Rect]) -> bool {
+/// Calls `use_it` with what is kept of the glyphs of the typeface of `font`, made in the way `masks` says.
+fn with_measured<R>(font: &sk::Font, masks: u32, use_it: impl FnOnce(&Measured) -> R) -> R {
     let typeface = font.typeface();
-    let key = (typeface.unique_id(), font.skew_x().to_bits(), font.scale_x().to_bits());
+    let key = (typeface.unique_id(), font.skew_x().to_bits(), font.scale_x().to_bits(), masks);
     MEASURED.with(|measured| {
         let mut measured = measured.borrow_mut();
         match measured.iter().position(|measured| measured.key == key) {
@@ -232,7 +308,13 @@ fn measure(font: &sk::Font, glyphs: &[u16], boxes: &mut [sk::Rect]) -> bool {
                 measured.insert(0, Measured { key, pictures, glyphs: GlyphBoundsCache::default() });
             }
         }
-        let measured = &measured[0];
+        use_it(&measured[0])
+    })
+}
+
+/// Writes the box of each glyph at [`MEASURED_SIZE`]; `false` when the glyphs of the typeface may be pictures.
+fn measure(font: &sk::Font, glyphs: &[u16], boxes: &mut [sk::Rect]) -> bool {
+    with_measured(font, 0, |measured| {
         if measured.pictures {
             return false;
         }
