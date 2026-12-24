@@ -858,7 +858,7 @@ internal static partial class Program
         static unsafe bool HasBrush(Button button)
         {
             ulong brush = 0;
-            var read = (delegate* unmanaged<ulong, long, ulong*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_handle");
+            var read = (delegate* unmanaged<ulong, long, ulong*, int>)NativeLibrary.GetExport(Ferro, "ferro_get_handle");
             // A brush that is no object has no handle, and none has the handle 0.
             return read(button.FerroHandle, FerroIds.Properties.Background, &brush) != 0 || brush != 0;
         }
@@ -867,7 +867,7 @@ internal static partial class Program
         {
             byte* buffer = stackalloc byte[512];
             long length = 0;
-            var read = (delegate* unmanaged<ulong, long, byte*, long, long*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_str");
+            var read = (delegate* unmanaged<ulong, long, byte*, long, long*, int>)NativeLibrary.GetExport(Ferro, "ferro_get_str");
             Assert(read(block.FerroHandle, FerroIds.Properties.Text, buffer, 512, &length) == 0, "The text of FerroUI");
             return System.Text.Encoding.UTF8.GetString(buffer, (int)Math.Min(length, 511));
         }
@@ -875,11 +875,14 @@ internal static partial class Program
         static unsafe double MinHeight(Button button)
         {
             double height = 0;
-            var read = (delegate* unmanaged<ulong, long, double*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_f64");
+            var read = (delegate* unmanaged<ulong, long, double*, int>)NativeLibrary.GetExport(Ferro, "ferro_get_f64");
             Assert(read(button.FerroHandle, FerroIds.Properties.MinHeight, &height) == 0, "The height is a number");
             return height;
         }
     }
+
+    /// <summary>The library itself: only macOS finds the functions of a library through the program that loaded it.</summary>
+    private static nint Ferro => NativeLibrary.Load(FerroNative.LoadedLibraryPath!);
 
     private static readonly StyledProperty<object?> s_note = AvaloniaProperty.Register<Border, object?>("Note");
     private static readonly StyledProperty<double> s_number = AvaloniaProperty.Register<Border, double>("Number");
@@ -957,7 +960,7 @@ internal static partial class Program
         unsafe bool HasBrush()
         {
             ulong brush = 0;
-            var read = (delegate* unmanaged<ulong, long, ulong*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_handle");
+            var read = (delegate* unmanaged<ulong, long, ulong*, int>)NativeLibrary.GetExport(Ferro, "ferro_get_handle");
             return read(border.FerroHandle, FerroIds.Properties.Background, &brush) != 0 || brush != 0;
         }
 
