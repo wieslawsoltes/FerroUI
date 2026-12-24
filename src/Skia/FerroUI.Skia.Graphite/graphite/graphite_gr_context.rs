@@ -815,9 +815,9 @@ impl GraphiteGrContext {
 
     /// Submits the band recordings the threads of the pipelined layers inserted since the last
     /// submit, without waiting for anything (the threads may still be inserting the rest of a
-    /// frame; those go with the next submit). Called at the start of a frame, so that the GPU
-    /// draws the bands of the frame before while this one is recorded. Nothing happens when no
-    /// band was inserted, or when the context is in use.
+    /// frame; those go with the next submit). Called at the start of a frame that takes long to
+    /// record, so that the GPU draws the bands of the frame before meanwhile. Nothing happens when
+    /// no band was inserted, or when the context is in use.
     pub(crate) fn submit_inserted_bands(&self) {
         let Ok(state) = self.state.try_borrow() else { return };
         let Some(state) = state.as_ref() else { return };

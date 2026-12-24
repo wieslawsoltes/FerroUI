@@ -18,7 +18,7 @@
 
 use super::device_work::{count, Load};
 use super::*;
-use crate::graphite::{band_clips, band_count, GraphiteGrContext, PipelinedLayerSurface};
+use crate::graphite::{band_clips, band_count, GraphiteGrContext, PipelinedLayerSurface, LONG_RECORDING};
 use ferroui_skia_core::gpu::{ISkiaGpu, ISkiaGrContext, ISkiaSurface};
 use ferroui_skia_core::{
     GlyphRunImpl, ISkiaApiLeaseFeature, SkiaFramePipelining, SkiaOptions, TextRenderingSettings,
@@ -1077,6 +1077,47 @@ fn the_bands_inserted_after_a_flush_are_submitted_when_the_next_frame_begins() {
     layers.pipelined.complete_pending_frame();
     layers.gr_context.submit_inserted_bands();
     assert_eq!(0, layers.gr_context.take_unsubmitted_band_inserts());
+    layers.dispose();
+}
+
+/// A frame takes the bands of the frame before along in its own command buffer. They get one of their own only while a frame is recorded that
+/// takes long, as the frame before it did: the GPU draws them meanwhile.
+#[test]
+fn the_bands_go_to_the_gpu_with_the_next_frame_unless_that_takes_long() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    let target = window(&layers, WIDTH, HEIGHT);
+    // Returns whether the frame took long: any may, on a machine that is busy.
+    let frame = |recording: std::time::Duration| {
+        let begun = std::time::Instant::now();
+        let mut context = layers.pipelined.create_drawing_context();
+        draw_update(&mut *context);
+        std::thread::sleep(recording);
+        context.dispose();
+        let mut context = target.create_drawing_context();
+        layers.pipelined.blit(&mut *context);
+        context.dispose();
+        layers.gr_context.flush();
+        let is_long = begun.elapsed() >= LONG_RECORDING;
+        layers.pipelined.complete_pending_frame();
+        is_long
+    };
+    for _ in 0..4 {
+        frame(std::time::Duration::ZERO);
+    }
+    let mut long = 1;
+    let work = count(&device, || long += (0..8).filter(|_| frame(std::time::Duration::ZERO)).count());
+    assert!((8..=8 + long).contains(&work.commits), "{} command buffers for 8 frames, {long} of them long", work.commits);
+
+    frame(LONG_RECORDING);
+    let work = count(&device, || {
+        frame(LONG_RECORDING);
+    });
+    assert_eq!(2, work.commits, "the bands are drawn while the frame is recorded");
+    target.dispose();
     layers.dispose();
 }
 

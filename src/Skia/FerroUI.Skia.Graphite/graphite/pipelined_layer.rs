@@ -141,6 +141,17 @@ pub(crate) fn band_count(height: i32, asked: usize) -> Option<usize> {
 /// this to draw is not a pause, it is the frame the policy is there for.
 const STREAM_GAP: Duration = Duration::from_millis(100);
 
+/// How long the bands of a frame lie in the context, from the beginning of the next frame to its flush, before they are
+/// sent to the GPU in a command buffer of their own: a quarter of a frame at 60 Hz. The GPU begins with them so much
+/// sooner, which a frame that is recorded sooner than that does not need: its own command buffer takes them along.
+pub(crate) const LONG_RECORDING: Duration = Duration::from_millis(4);
+
+/// Whether the bands that were inserted since the last flush are sent when a frame begins: `last` is how long the frame
+/// before took from its beginning to its flush, `None` when that is not known.
+fn sends_bands_first(last: Option<Duration>) -> bool {
+    last.is_none_or(|last| last >= LONG_RECORDING)
+}
+
 /// A frame that cost less than this is never late, whatever the period.
 const MIN_LATE_COST: Duration = Duration::from_millis(8);
 
@@ -1911,6 +1922,8 @@ struct PipelinedLayer {
     /// How many bands it may be divided into when its frames cost more than
     /// `bands` of them record in time ([`most_bands`]).
     most: usize,
+    /// When the frame before began.
+    last_begun: Cell<Option<Instant>>,
     /// When the frame before was handed to the threads.
     last_played: Cell<Option<Instant>>,
     color_type: ColorType,
@@ -1990,9 +2003,13 @@ impl PipelinedLayer {
 
     /// The beginning of a frame. Returns whether it is pipelined.
     fn begin_frame(&self, now: Instant) -> bool {
-        // The bands of the frame before were inserted by the threads after the last flush; they go to the GPU now,
-        // while this frame is recorded, not with this frame's flush.
-        self.context.submit_inserted_bands();
+        // The bands of the frame before were inserted by the threads after the last flush. The flush of this frame
+        // sends them; when that is far, they go to the GPU now, which draws them while this frame is recorded.
+        let last_begun = self.last_begun.replace(Some(now));
+        let until_flush = last_begun.and_then(|begun| self.context.last_flush_end()?.checked_duration_since(begun));
+        if sends_bands_first(until_flush) {
+            self.context.submit_inserted_bands();
+        }
         let previous_cost = match self.last_frame.get() {
             Some(LastFrame::Direct { begun }) => {
                 self.context.last_flush_end().and_then(|end| end.checked_duration_since(begun))
@@ -2434,6 +2451,7 @@ impl PipelinedLayerSurface {
             size: (width, height),
             bands,
             most,
+            last_begun: Cell::new(None),
             last_played: Cell::new(None),
             color_type,
             props: *props,
@@ -2749,6 +2767,14 @@ mod tests {
         assert_eq!(BandInsert::Ordered.with_shared_target(false), BandInsert::Ordered);
         assert_eq!(BandInsert::Deferred.with_shared_target(false), BandInsert::Deferred);
         assert_eq!(BandInsert::Direct.with_shared_target(false), BandInsert::Ordered);
+    }
+
+    #[test]
+    fn bands_get_a_command_buffer_of_their_own_when_the_flush_that_would_take_them_is_far() {
+        assert!(sends_bands_first(None), "nothing is known of the frame before");
+        assert!(!sends_bands_first(Some(Duration::ZERO)));
+        assert!(!sends_bands_first(Some(LONG_RECORDING / 2)));
+        assert!(sends_bands_first(Some(LONG_RECORDING)));
     }
 
     #[test]
