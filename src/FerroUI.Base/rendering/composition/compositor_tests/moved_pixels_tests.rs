@@ -143,8 +143,9 @@ fn a_row_that_changes_in_a_scrolled_list_is_drawn_and_the_others_are_not() {
 /// Where in the window the drawing was made each time, as an application is told it.
 type Places = Arc<Mutex<Vec<(f64, f64)>>>;
 
-fn note_place(places: &Places, context: &ImmediateDrawingContext<'_>) {
-    let transform = context.current_transform();
+fn note_place(places: &Places, context: &mut ImmediateDrawingContext<'_>) {
+    // The transform of the context itself counts from the drawing.
+    let transform = context.platform_impl().transform();
     places.lock().expect("nothing panics with it").push((transform.m31, transform.m32));
 }
 

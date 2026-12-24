@@ -54,7 +54,8 @@ impl ICustomDrawOperation for DrawnByPlace {
     }
 
     fn render(&self, context: &mut ImmediateDrawingContext<'_>) {
-        let transform = context.current_transform();
+        // The transform of the context itself counts from the drawing.
+        let transform = context.platform_impl().transform();
         let color = color_of(Self::number_at((transform.m31, transform.m32)));
         context.fill_rectangle(&ImmutableSolidColorBrush::new(color), self.0, 0.0);
     }
