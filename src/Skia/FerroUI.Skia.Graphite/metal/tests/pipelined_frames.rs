@@ -1090,33 +1090,41 @@ fn the_bands_go_to_the_gpu_with_the_next_frame_unless_that_takes_long() {
     };
     let layers = Layers::new(&device, SkiaFramePipelining::On);
     let target = window(&layers, WIDTH, HEIGHT);
-    // Returns whether the frame took long: any may, on a machine that is busy.
+    let area = Rect::new(96.0, 84.0, 120.0, 90.0);
+    // The command buffers of a frame of a rectangle, and how long it took to its flush.
     let frame = |recording: std::time::Duration| {
-        let begun = std::time::Instant::now();
-        let mut context = layers.pipelined.create_drawing_context();
-        draw_update(&mut *context);
-        std::thread::sleep(recording);
-        context.dispose();
-        let mut context = target.create_drawing_context();
-        layers.pipelined.blit(&mut *context);
-        context.dispose();
-        layers.gr_context.flush();
-        let is_long = begun.elapsed() >= LONG_RECORDING;
-        layers.pipelined.complete_pending_frame();
-        is_long
+        let mut took = std::time::Duration::ZERO;
+        let work = count(&device, || {
+            let begun = std::time::Instant::now();
+            let mut context = layers.pipelined.create_drawing_context();
+            context.draw_rectangle(Some(&solid(0xff2080a0)), None, RoundedRect::from_rect(area), &BoxShadows::default());
+            std::thread::sleep(recording);
+            context.dispose();
+            assert!(layers.is_pending());
+            let mut context = target.create_drawing_context();
+            layers.pipelined.blit(&mut *context);
+            context.dispose();
+            layers.gr_context.flush();
+            took = begun.elapsed();
+            layers.pipelined.complete_pending_frame();
+        });
+        (work.commits, took)
     };
-    for _ in 0..4 {
-        frame(std::time::Duration::ZERO);
+    let mut before = frame(std::time::Duration::ZERO).1;
+    let mut short = 0;
+    for _ in 0..64 {
+        let (commits, took) = frame(std::time::Duration::ZERO);
+        // Any frame may take long on a machine that is busy.
+        if before < LONG_RECORDING {
+            short += 1;
+            assert_eq!(1, commits, "a frame after one of {before:?}");
+        }
+        before = took;
     }
-    let mut long = 1;
-    let work = count(&device, || long += (0..8).filter(|_| frame(std::time::Duration::ZERO)).count());
-    assert!((8..=8 + long).contains(&work.commits), "{} command buffers for 8 frames, {long} of them long", work.commits);
+    assert!(short > 0, "all of 64 frames of a rectangle took {LONG_RECORDING:?} or longer, the last {before:?}");
 
     frame(LONG_RECORDING);
-    let work = count(&device, || {
-        frame(LONG_RECORDING);
-    });
-    assert_eq!(2, work.commits, "the bands are drawn while the frame is recorded");
+    assert_eq!(2, frame(LONG_RECORDING).0, "the bands are drawn while the frame is recorded");
     target.dispose();
     layers.dispose();
 }
