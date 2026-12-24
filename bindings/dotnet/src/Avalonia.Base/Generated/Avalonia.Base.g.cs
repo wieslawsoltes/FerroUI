@@ -2656,7 +2656,9 @@ namespace Avalonia.Data.Core.ExpressionNodes
     internal sealed partial class FuncTransformNode : global::Avalonia.Data.Core.ExpressionNodes.ExpressionNode
     {
         private readonly global::System.Func<object?, object?> _transform;
+        public FuncTransformNode(global::System.Func<object?, object?> transform) : base() { this._transform = transform; }
         public override void BuildString(global::System.Text.StringBuilder builder) { }
+        protected override void OnSourceChanged(object? source, global::System.Exception? dataValidationError) { base.SetValue(this._transform.Invoke(source)); }
     }
     internal partial interface IPropertyAccessorNode
     {
@@ -2936,15 +2938,19 @@ namespace Avalonia.Data.Core.Plugins
         private readonly global::Avalonia.Data.BindingNotification _error;
         public PropertyError(global::Avalonia.Data.BindingNotification error) { this._error = error; }
         public global::System.Type? PropertyType { get => null; }
+        public object? Value { get => this._error; }
         public void Dispose() { }
         public bool SetValue(object? value, global::Avalonia.Data.BindingPriority priority) => false;
+        public void Subscribe(global::System.Action<object> listener) { listener.Invoke(this._error); }
         public void Unsubscribe() { }
     }
     internal partial class PropertyInfoAccessorPlugin : global::Avalonia.Data.Core.Plugins.IPropertyAccessorPlugin
     {
         private readonly global::System.Func<global::System.WeakReference<object?>, global::Avalonia.Data.Core.IPropertyInfo, global::Avalonia.Data.Core.Plugins.IPropertyAccessor> _accessorFactory;
         private readonly global::Avalonia.Data.Core.IPropertyInfo _propertyInfo;
+        public PropertyInfoAccessorPlugin(global::Avalonia.Data.Core.IPropertyInfo propertyInfo, global::System.Func<global::System.WeakReference<object?>, global::Avalonia.Data.Core.IPropertyInfo, global::Avalonia.Data.Core.Plugins.IPropertyAccessor> accessorFactory) { this._propertyInfo = propertyInfo; this._accessorFactory = accessorFactory; }
         public bool Match(object obj, string propertyName) => throw new global::System.InvalidOperationException("The PropertyInfoAccessorPlugin does not support dynamic matching");
+        public global::Avalonia.Data.Core.Plugins.IPropertyAccessor Start(global::System.WeakReference<object?> reference, string propertyName) => this._accessorFactory.Invoke(reference, this._propertyInfo);
     }
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("PropertyAccessors might require unreferenced code.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute("ExpressionNode requires dynamic code.")]
@@ -4832,6 +4838,8 @@ namespace Avalonia.Input.Raw
         public global::Avalonia.Input.RawInputModifiers InputModifiers { get; set; }
         public global::System.Lazy<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.Raw.RawPointerPoint>?>? IntermediatePoints { get; set; }
         public object? PlatformInputEventCookie { get; set; }
+        public global::Avalonia.Input.Raw.RawPointerPoint Point { get => this._point; set { this._point = value; } }
+        public global::Avalonia.Point Position { get => this._point.Position; set { this._point.Position = value; } }
         public long RawPointerId { get; set; }
         public global::Avalonia.Input.Raw.RawPointerEventType Type { get; set; }
     }
@@ -7706,6 +7714,8 @@ namespace Avalonia.Media
     {
         private readonly string _ellipsis;
         private readonly int _prefixLength;
+        public TextLeadingPrefixTrimming(string ellipsis, int prefixLength) : base() { this._prefixLength = prefixLength; this._ellipsis = ellipsis; }
+        public override global::Avalonia.Media.TextFormatting.TextCollapsingProperties CreateCollapsingProperties(global::Avalonia.Media.TextCollapsingCreateInfo createInfo) => new global::Avalonia.Media.TextFormatting.TextLeadingPrefixCharacterEllipsis(this._ellipsis, this._prefixLength, createInfo.Width, createInfo.TextRunProperties, createInfo.FlowDirection);
         public override string ToString() => "PrefixCharacterEllipsis";
     }
     internal sealed partial class TextNoneTrimming : global::Avalonia.Media.TextTrimming
@@ -7744,6 +7754,8 @@ namespace Avalonia.Media
     public sealed partial class TextPathSegmentTrimming : global::Avalonia.Media.TextTrimming
     {
         private readonly string _ellipsis;
+        public TextPathSegmentTrimming(string ellipsis) : base() { this._ellipsis = ellipsis; }
+        public override global::Avalonia.Media.TextFormatting.TextCollapsingProperties CreateCollapsingProperties(global::Avalonia.Media.TextCollapsingCreateInfo createInfo) => new global::Avalonia.Media.TextPathSegmentEllipsis(this._ellipsis, createInfo.Width, createInfo.TextRunProperties, createInfo.FlowDirection);
         public override string ToString() => "PathSegmentEllipsis";
     }
     public enum TextRenderingMode : byte
@@ -11956,6 +11968,8 @@ namespace Avalonia.Utilities
     {
         private readonly global::System.Action<TTarget, object?, global::Avalonia.Utilities.WeakEvent, TEventArgs> _dispatchFunc;
         private readonly TTarget _target;
+        public TargetWeakEventSubscriber(TTarget target, global::System.Action<TTarget, object?, global::Avalonia.Utilities.WeakEvent, TEventArgs> dispatchFunc) { this._target = target; this._dispatchFunc = dispatchFunc; }
+        void global::Avalonia.Utilities.IWeakEventSubscriber<TEventArgs>.OnEvent(object? sender, global::Avalonia.Utilities.WeakEvent ev, TEventArgs e) { this._dispatchFunc.Invoke(this._target, sender, ev, e); }
     }
     public static unsafe partial class TypeUtilities
     {

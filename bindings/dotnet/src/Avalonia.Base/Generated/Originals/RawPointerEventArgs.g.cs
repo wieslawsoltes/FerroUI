@@ -7,12 +7,6 @@ using Avalonia.Metadata;
 
 namespace Avalonia.Input.Raw
 {
-    public partial class RawPointerEventArgs
-    {
-        public RawPointerPoint Point { get => _point; set => _point = value; }
-        public Point Position { get => _point.Position; set => _point.Position = value; }
-    }
-
     public partial struct RawPointerPoint
     {
         public Rect ContactRect { get => _contactRect ?? new Rect(Position, new Size()); set => _contactRect = value; }

@@ -161,7 +161,7 @@ internal sealed partial class ShimEmitter
         var key = GetTypeKey(owner);
         if (_kernel.LinkedTypes.Contains(key))
             return member is not MethodInfo { IsSpecialName: false } called || !_kernel.ListedTypes.Contains(key) || _kernel.ExplicitMembers.Contains($"{key}::M_ANY:{called.Name}`{(called.IsGenericMethod ? called.GetGenericArguments().Length : 0)}({called.GetParameters().Length})");
-        bool isDeclared = _kernel.DeclaredTypes.Contains(key) || Parts.Contains(key);
+        bool isDeclared = _kernel.DeclaredTypes.Contains(key) || _kernel.DeclaredHere.Contains(key) || Parts.Contains(key);
         bool Has(string name) => _kernel.ExplicitMembers.Contains(name) || _kernel.LeftMembers.Contains(name);
         // What was a field may be a property here.
         if (member is FieldInfo field) return isDeclared && (Has($"{key}::F:{member.Name}") || Has($"{key}::P:{member.Name}")) || IsNamed(field);

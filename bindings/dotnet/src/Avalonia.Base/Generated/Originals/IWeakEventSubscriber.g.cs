@@ -11,17 +11,3 @@ public sealed partial class WeakEventSubscriber<TEventArgs> : IWeakEventSubscrib
         Event?.Invoke(sender, ev, e);
     }
 }
-
-public sealed partial class TargetWeakEventSubscriber<TTarget, TEventArgs> : IWeakEventSubscriber<TEventArgs>
-{
-    public TargetWeakEventSubscriber(TTarget target, Action<TTarget, object?, WeakEvent, TEventArgs> dispatchFunc)
-    {
-        _target = target;
-        _dispatchFunc = dispatchFunc;
-    }
-
-    void IWeakEventSubscriber<TEventArgs>.OnEvent(object? sender, WeakEvent ev, TEventArgs e)
-    {
-        _dispatchFunc(_target, sender, ev, e);
-    }
-}
