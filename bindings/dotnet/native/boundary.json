@@ -493,7 +493,7 @@
     ],
     "takes a dispatcher or a timer by an address that .NET alone has, and gives back itself": [
       "ferro_avalonia_jobs_fire", "ferro_avalonia_jobs_free", "ferro_avalonia_jobs_has_loops", "ferro_avalonia_jobs_new", "ferro_avalonia_jobs_post", "ferro_avalonia_jobs_run",
-      "ferro_avalonia_jobs_timer", "ferro_avalonia_jobs_wake"
+      "ferro_avalonia_jobs_timers", "ferro_avalonia_jobs_wake"
     ],
     "takes the address of pixels as a number, in which nothing but null can be wrong": [
       "ferro_avalonia_bitmap_copy_pixels", "ferro_avalonia_bitmap_copy_pixels_to", "ferro_avalonia_bitmap_new_pixels",

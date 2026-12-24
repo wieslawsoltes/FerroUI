@@ -759,7 +759,8 @@ internal static partial class Program
         {
             // What still waits when the application ends belongs to this round.
             var seen = new List<string>();
-            var (main, other) = (new Window { Title = "main" }, new Window { Title = "other" });
+            var list = new ListBox { ItemsSource = new[] { "one", "two" }, IsTextSearchEnabled = true };
+            var (main, other) = (new Window { Title = "main", Content = list }, new Window { Title = "other" });
             using var life = new ClassicDesktopStyleApplicationLifetime { ShutdownMode = mode, MainWindow = main };
             life.Exit += (_, e) => seen.Add($"exit {e.ApplicationExitCode}");
             main.Opened += async (_, _) =>
@@ -767,6 +768,9 @@ internal static partial class Program
                 other.Show();
                 await Task.Delay(1);
                 seen.Add($"open {life.Windows.Count}");
+                // The search waits a second for another letter.
+                list.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = "t" });
+                Assert(list.SelectedIndex == 1 && Timers(null).Count > 0, "The list looks for what is typed, with a timer of FerroUI");
                 main.Close();
                 await Task.Delay(1);
                 seen.Add($"open {life.Windows.Count}");
@@ -784,6 +788,7 @@ internal static partial class Program
             // The dispatcher ends with the application. The next one has its own.
             ResetDispatcher(null);
             UseFerro(null);
+            Assert(Timers(null).Count == 0, "The timers of FerroUI end with the dispatcher too");
             SynchronizationContext.SetSynchronizationContext(null);
             AvaloniaSynchronizationContext.InstallIfNeeded();
             Dispatcher.UIThread.RunJobs();
@@ -793,6 +798,9 @@ internal static partial class Program
 
     [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "ResetForUnitTests")]
     private static extern void ResetDispatcher(Dispatcher? ofType);
+
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "SnapshotTimersForUnitTests")]
+    private static extern List<DispatcherTimer> Timers(Dispatcher? ofType);
 
     [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "UseFerro")]
     private static extern void UseFerro(Dispatcher? ofType);

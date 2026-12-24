@@ -6,7 +6,7 @@ public abstract unsafe partial class FerroJobs
     /// <summary>The lowest priority of the jobs that run.</summary>
     public const int Lowest = -5;
 
-    private readonly JobPlaces _places;
+    protected readonly JobPlaces _places;
     private readonly bool _isUiThread;
     private long _since;
     private (FerroRun How, CancellationToken Until) _run;

@@ -7,7 +7,7 @@
 //! The objects are those of the thread of the interface, which alone calls these functions where they say nothing else.
 
 use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_avalonia_changes_wait, ferro_avalonia_hearing_version, Answers, Changes};
-use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_wake, JobPlaces};
+use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_wake, JobPlaces, TimerNote, TimerNotes};
 use crate::managed_object::{Form, PLACE_BITS};
 use crate::managed_resources::ResourceAnswers;
 use crate::records::Record;
@@ -381,6 +381,44 @@ pub mod turns {
     /// Takes one of the turns `following` found, where they are the same yet.
     pub unsafe fn take(places: &JobPlaces, priority: i32, seen: u32) -> bool {
         (*places.turns.add((priority - places.first) as usize)).compare_exchange(seen, seen - 1 | 0x4000_0000, Ordering::AcqRel, Ordering::Acquire).is_ok()
+    }
+}
+
+/// What becomes of the timers of .NET, until FerroUI takes it (`managed_jobs.rs`).
+pub mod timers {
+    use super::*;
+
+    /// How many timers have room among the notes.
+    pub const ROOM: u32 = 16;
+
+    /// Notes what a timer is from now on, behind the others. Of one that is there already only this counts, and that it began. The thread of the dispatcher only.
+    pub unsafe fn note(places: &JobPlaces, number: i64, priority: i32, ticks: i64, since: i64, begins: bool) {
+        let notes: *const TimerNotes = places.timers;
+        // Room first: FerroUI may ask .NET while it takes the notes.
+        if (*notes).count.get() == ROOM {
+            check(ferro_avalonia_jobs_timers(places.jobs));
+        }
+        let all: *mut TimerNote = (*notes).all;
+        let count: u32 = (*notes).count.get();
+        let mut at: u32 = 0;
+        while at < count && (*all.add(at as usize)).number.get() != number {
+            at = at + 1;
+        }
+        let begun: u32 = if begins || at < count && (*all.add(at as usize)).begins.get() != 0 { 1_u32 } else { 0_u32 };
+        (*notes).count.set(if at == count { count + 1 } else { count });
+        while at + 1 < count {
+            all.add(at as usize).write(all.add(at as usize + 1).read());
+            at = at + 1;
+        }
+        let last: *mut TimerNote = all.add(at as usize);
+        (*last).number.set(number);
+        (*last).ticks.set(ticks);
+        (*last).since.set(since);
+        (*last).priority.set(priority);
+        (*last).begins.set(begun);
+        if (*notes).is_awaited.get() == 0 {
+            check(ferro_avalonia_jobs_timers(places.jobs));
+        }
     }
 }
 
