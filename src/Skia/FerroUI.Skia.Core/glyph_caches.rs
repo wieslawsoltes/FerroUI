@@ -61,7 +61,7 @@ struct EndOfThread {
     left: std::cell::RefCell<Option<std::sync::mpsc::Sender<i32>>>,
 }
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     static ENDS: EndOfThread = EndOfThread::default();
 }
 
