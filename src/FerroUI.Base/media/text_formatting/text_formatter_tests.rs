@@ -1323,3 +1323,121 @@ fn should_wrap_text_that_starts_with_a_line_break() {
     assert_eq!(lines[0].length(), 2);
     assert_eq!(lines[1].length(), 22);
 }
+
+/// The runs of the line `runs` give in a paragraph of `flow_direction` that does not wrap: the text
+/// or the length of each, with the level and the typeface of its glyphs.
+fn runs_of_line(runs: &[Rc<dyn TextRun>], flow_direction: FlowDirection) -> Vec<(String, i32, Option<(i8, String)>)> {
+    let properties = paragraph_properties_with(
+        &default_properties(),
+        TextWrapping::NoWrap,
+        TextAlignment::Left,
+        flow_direction,
+    );
+    let source = ListTextSource::new(runs.to_vec());
+    let line = format_line(&source, 0, f64::INFINITY, &properties, None).unwrap();
+    let shaping = |run: &ShapedTextRun| (run.bidi_level(), run.shaped_buffer().glyph_typeface().family_name().to_string());
+    let line_runs = line.text_runs();
+    line_runs
+        .iter()
+        .map(|run| {
+            let text = String::from_utf16_lossy(run.text_span());
+            (text, run.length(), run.downcast_ref::<ShapedTextRun>().map(shaping))
+        })
+        .collect()
+}
+
+// Addition: a paragraph that has one level throughout is not walked for a change of level
+// (desktop-performance.md section 9.148). Its runs are those of the walk, whatever is in it: digits,
+// brackets, controls and embeddings, objects, runs that follow one another, no end of the paragraph.
+#[test]
+fn a_paragraph_of_one_level_has_the_runs_of_the_walk() {
+    use crate::media::text_formatting::text_formatter_impl::{LEVELS_WALKED, ONE_LEVEL};
+
+    const PIECES: [&str; 24] = [
+        "word", "a", " ", "  ", "12", "3.5", "(", ")", "-", "\t", "\u{301}", "\u{E9}", "\u{4E2D}\u{6587}",
+        "\u{1F642}", "\u{5D0}\u{5D1}", "\u{5D2}", "\u{627}\u{628}", "\u{661}", "\u{200F}", "\u{202B}", "\u{202D}",
+        "\u{202C}", "\u{2067}", "\u{2069}",
+    ];
+    let _scope = TextTestScope::new();
+    let properties = default_properties();
+
+    let mut seed = 0x2545_F491_4F6C_DD1D_u64;
+    let mut next = |below: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed % below as u64) as usize
+    };
+    let (mut without_walk, mut walked) = (0, 0);
+    for case in 0..4_000 {
+        // The first pieces are left to right: paragraphs of them alone have one level, and those
+        // of right-to-left letters alone too.
+        let pieces = match case % 4 {
+            0 => 0..PIECES.len(),
+            1 => 14..17,
+            _ => 0..14,
+        };
+        let mut runs: Vec<Rc<dyn TextRun>> = Vec::new();
+        for _ in 0..1 + next(4) {
+            match next(6) {
+                0 => runs.push(Rc::new(InvisibleRun::new(1 + next(3) as i32))),
+                1 => runs.push(Rc::new(CustomDrawableRun::new(properties.clone()))),
+                _ => {
+                    let text: String =
+                        (0..1 + next(8)).map(|_| PIECES[pieces.start + next(pieces.len())]).collect();
+                    runs.push(Rc::new(TextCharacters::from_str(&text, properties.clone())));
+                }
+            }
+        }
+        if next(2) == 0 {
+            runs.push(Rc::new(TextEndOfParagraph::new()));
+        }
+        let flow_direction = [FlowDirection::LeftToRight, FlowDirection::RightToLeft][next(2)];
+
+        LEVELS_WALKED.with(|count| count.set(0));
+        let taken = runs_of_line(&runs, flow_direction);
+        let count = LEVELS_WALKED.with(|count| count.get());
+        ONE_LEVEL.with(|switch| switch.set(false));
+        let expected = runs_of_line(&runs, flow_direction);
+        ONE_LEVEL.with(|switch| switch.set(true));
+
+        assert_eq!(taken, expected, "case {case}, {flow_direction:?}");
+        without_walk += usize::from(count == 0);
+        walked += usize::from(count != 0);
+    }
+    // Neither way is left out.
+    assert!(without_walk > 1_000 && walked > 1_000, "{without_walk} without the walk, {walked} with it");
+}
+
+#[test]
+fn only_a_paragraph_with_a_change_of_level_is_walked() {
+    use crate::media::text_formatting::text_formatter_impl::LEVELS_WALKED;
+
+    let _scope = TextTestScope::new();
+    let properties = default_properties();
+    let characters = |text: &str| -> Rc<dyn TextRun> { Rc::new(TextCharacters::from_str(text, properties.clone())) };
+    let end = || -> Rc<dyn TextRun> { Rc::new(TextEndOfParagraph::new()) };
+    let family = || DEFAULT_FAMILY.to_string();
+    let walked = || LEVELS_WALKED.with(|count| count.replace(0));
+
+    // Two thousand words of one level, with an object between them: no character is looked at.
+    let words = "word ".repeat(1_000);
+    let object: Rc<dyn TextRun> = Rc::new(CustomDrawableRun::new(properties.clone()));
+    let runs = runs_of_line(&[characters(&words), object, characters(&words), end()], FlowDirection::LeftToRight);
+    assert_eq!(walked(), 0);
+    assert_eq!(runs[0], (words.clone(), 5_000, Some((0, family()))));
+    assert_eq!(runs[2], (words.clone(), 5_000, Some((0, family()))));
+
+    // Letters from the right in a paragraph from the right, all of level 1.
+    let hebrew = "\u{5D0}\u{5D1} \u{5D2}";
+    let runs = runs_of_line(&[characters(hebrew)], FlowDirection::RightToLeft);
+    assert_eq!(walked(), 0);
+    assert_eq!(runs, [(hebrew.to_string(), 4, Some((1, family())))]);
+
+    // The level changes with the last word.
+    let text = format!("{words}{hebrew}");
+    let runs = runs_of_line(&[characters(&text), end()], FlowDirection::LeftToRight);
+    assert_eq!(walked(), 5_004);
+    assert_eq!(runs[0], (words, 5_000, Some((0, family()))));
+    assert_eq!(runs[1], (hebrew.to_string(), 4, Some((1, family()))));
+}
