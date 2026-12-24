@@ -63,6 +63,9 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 # The reference shaper the shaper of the engine is checked against.
 ferroui-harfbuzz.workspace = true
 
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # The offscreen Metal surface of the tests of the window target.
 ferroui-metal = { workspace = true, features = ["offscreen"] }

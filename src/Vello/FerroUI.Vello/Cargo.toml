@@ -127,6 +127,9 @@ ferroui-build = { workspace = true, features = ["shader-effects"] }
 # so that publishing this crate does not need that one.
 ferroui-svg = { path = "../../FerroUI.Svg" }
 
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+
 # The example of a window (examples/vello_window.rs) runs on the macOS platform.
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 ferroui-native.workspace = true

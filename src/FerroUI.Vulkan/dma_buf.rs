@@ -43,9 +43,9 @@ pub const DMA_BUF_DEVICE_EXTENSIONS: [&str; 5] = [
     "VK_KHR_image_format_list",
 ];
 
-/// Whether the route is turned on.
+/// Whether the route is turned on (enabled by default; set `FERROUI_VULKAN_DMA_BUF=0` to disable).
 pub fn dma_buf_switched_on() -> bool {
-    std::env::var("FERROUI_VULKAN_DMA_BUF").is_ok_and(|value| value == "1")
+    std::env::var("FERROUI_VULKAN_DMA_BUF").ok().as_deref() != Some("0")
 }
 
 /// One plane of a buffer as an image of the device. Destroyed with its [`VulkanDmaBufPlanes`].

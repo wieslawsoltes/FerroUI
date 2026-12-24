@@ -72,9 +72,9 @@ const EXTENSIONS: [&CStr; 5] = [
 /// Generations of the feature: a frame made for a device that was replaced is refused.
 static NEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
 
-/// Whether the route is turned on.
+/// Whether the route is turned on (enabled by default; set `FERROUI_VELLO_DMA_BUF_IMPORT=0` to disable).
 fn switched_on() -> bool {
-    std::env::var("FERROUI_VELLO_DMA_BUF_IMPORT").is_ok_and(|value| value == "1")
+    std::env::var("FERROUI_VELLO_DMA_BUF_IMPORT").ok().as_deref() != Some("0")
 }
 
 /// The device of `adapter` with the extensions of the import, when the route is turned on and the

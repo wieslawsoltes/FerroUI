@@ -367,3 +367,267 @@ fn ganesh_vulkan_virtualized_scroll_clip_culling_and_writeable_bitmap_mutation()
     scoped.dispose();
     gpu.dispose();
 }
+
+#[cfg(windows)]
+#[test]
+fn real_d3d11_nt_handle_is_imported_drawn_and_retired_on_ganesh_vulkan_gpu() {
+    use ferroui_base::platform::{
+        IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle,
+        KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle,
+        PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
+    };
+    use ferroui_base::rendering::composition::frames::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::{Duration, Instant};
+    use windows::core::{Interface, PCWSTR};
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_UNKNOWN;
+    use windows::Win32::Graphics::Direct3D11::{
+        D3D11CreateDevice, ID3D11Texture2D, D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE,
+        D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_QUERY_DESC, D3D11_QUERY_EVENT,
+        D3D11_RESOURCE_MISC_SHARED, D3D11_RESOURCE_MISC_SHARED_NTHANDLE, D3D11_SDK_VERSION,
+        D3D11_SUBRESOURCE_DATA, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT,
+    };
+    use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
+    use windows::Win32::Graphics::Dxgi::{
+        CreateDXGIFactory1, IDXGIFactory1, IDXGIResource1, DXGI_SHARED_RESOURCE_READ,
+        DXGI_SHARED_RESOURCE_WRITE,
+    };
+
+    let loader = match loader() {
+        Ok(loader) => loader,
+        Err(reason) => return skip(&reason),
+    };
+
+    let platform_options = VulkanPlatformSpecificOptions {
+        required_instance_extensions: Vec::new(),
+        get_proc_address_delegate: Some(loader),
+        ..Default::default()
+    };
+    let mut vulkan_options = VulkanOptions::default();
+    vulkan_options.vulkan_device_creation_options.require_swapchain_extension = false;
+    let Some(graphics) = VulkanPlatformGraphics::try_create(&vulkan_options, platform_options) else {
+        return skip("no Vulkan device");
+    };
+    let context = graphics.create_context();
+    let features: &dyn IOptionalFeatureProvider = &*context;
+    let vulkan = features.try_get::<dyn IVulkanPlatformGraphicsContext>().expect("Vulkan context");
+    let gpu = VulkanSkiaGpu::new(vulkan, Some(16 * 1024 * 1024), None);
+    let Some(ext) = (&*gpu as &dyn IOptionalFeatureProvider)
+        .try_get::<dyn IExternalObjectsRenderInterfaceContextFeature>()
+    else {
+        gpu.dispose();
+        return skip("Vulkan device lacks external memory extensions");
+    };
+    let Some(luid) = ext.device_luid() else {
+        gpu.dispose();
+        return skip("Vulkan device has no Win32 LUID");
+    };
+    assert!(ext
+        .supported_image_handle_types()
+        .iter()
+        .any(|t| t == KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE));
+
+    struct OwnedNt {
+        _tex: ID3D11Texture2D,
+        handle: HANDLE,
+        drops: Arc<AtomicUsize>,
+    }
+    unsafe impl Send for OwnedNt {}
+    unsafe impl Sync for OwnedNt {}
+    impl Drop for OwnedNt {
+        fn drop(&mut self) {
+            unsafe {
+                let _ = CloseHandle(self.handle);
+            }
+            self.drops.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    let (w, h) = (16u32, 16u32);
+    let mut bgra = vec![0u8; (w * h * 4) as usize];
+    for px in bgra.chunks_exact_mut(4) {
+        px[0] = 200; // B
+        px[1] = 100; // G
+        px[2] = 50; // R
+        px[3] = 255; // A
+    }
+
+    let (tex, nt_handle) = unsafe {
+        let factory: IDXGIFactory1 = CreateDXGIFactory1().expect("DXGI factory");
+        let mut chosen = None;
+        let mut idx = 0;
+        while let Ok(adapter) = factory.EnumAdapters1(idx) {
+            if let Ok(desc) = adapter.GetDesc1() {
+                let mut bytes = desc.AdapterLuid.LowPart.to_le_bytes().to_vec();
+                bytes.extend_from_slice(&desc.AdapterLuid.HighPart.to_le_bytes());
+                if bytes == luid {
+                    chosen = Some(adapter);
+                    break;
+                }
+            }
+            idx += 1;
+        }
+        let Some(adapter) = chosen else {
+            gpu.dispose();
+            return skip("no DXGI adapter matching Vulkan device LUID");
+        };
+        let mut d3d = None;
+        let mut ctx = None;
+        D3D11CreateDevice(
+            &adapter,
+            D3D_DRIVER_TYPE_UNKNOWN,
+            Default::default(),
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+            None,
+            D3D11_SDK_VERSION,
+            Some(&mut d3d),
+            None,
+            Some(&mut ctx),
+        )
+        .expect("D3D11CreateDevice");
+        let d3d = d3d.unwrap();
+        let ctx = ctx.unwrap();
+        let desc = D3D11_TEXTURE2D_DESC {
+            Width: w,
+            Height: h,
+            MipLevels: 1,
+            ArraySize: 1,
+            Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+            Usage: D3D11_USAGE_DEFAULT,
+            BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
+            CPUAccessFlags: 0,
+            MiscFlags: (D3D11_RESOURCE_MISC_SHARED.0 | D3D11_RESOURCE_MISC_SHARED_NTHANDLE.0) as u32,
+        };
+        let init = D3D11_SUBRESOURCE_DATA {
+            pSysMem: bgra.as_ptr().cast(),
+            SysMemPitch: w * 4,
+            SysMemSlicePitch: 0,
+        };
+        let mut tex = None;
+        d3d.CreateTexture2D(&desc, Some(&init), Some(&mut tex)).expect("CreateTexture2D");
+        let tex = tex.unwrap();
+        let mut query = None;
+        d3d.CreateQuery(&D3D11_QUERY_DESC { Query: D3D11_QUERY_EVENT, MiscFlags: 0 }, Some(&mut query))
+            .expect("CreateQuery");
+        let query = query.unwrap();
+        ctx.End(&query);
+        ctx.Flush();
+        let mut done = windows::core::BOOL(0);
+        while ctx
+            .GetData(&query, Some((&mut done as *mut windows::core::BOOL).cast()), size_of::<windows::core::BOOL>() as u32, 0)
+            .is_ok()
+            && !done.as_bool()
+        {
+            std::thread::yield_now();
+        }
+        let resource: IDXGIResource1 = tex.cast().expect("IDXGIResource1");
+        let handle = resource
+            .CreateSharedHandle(None, DXGI_SHARED_RESOURCE_READ.0 | DXGI_SHARED_RESOURCE_WRITE.0, PCWSTR::null())
+            .expect("CreateSharedHandle");
+        (tex, handle)
+    };
+
+    let drops = Arc::new(AtomicUsize::new(0));
+    let budget = FrameBudget::new(FrameBudgetLimits::default());
+    let bytes = u64::from(w * h * 4);
+    let meta = FrameMetadata {
+        identity: FrameIdentity { source: 0x564B_4E54, generation: 1, sequence: 1 },
+        width: w,
+        height: h,
+        visible: FrameRegion { x: 0, y: 0, width: w, height: h },
+        format: FrameFormat::Bgra8,
+        color: FrameColor::Srgb,
+        alpha: FrameAlpha::Premultiplied,
+        rotation: FrameRotation::None,
+        mirrored: false,
+        top_left_origin: true,
+        timestamp: Duration::ZERO,
+        device: Some(DeviceIdentity::Luid(luid)),
+        device_generation: ext.shared_context_generation(),
+        planes: vec![FramePlane { offset: 0, stride: u64::from(w * 4), length: bytes }],
+        retained_bytes: bytes,
+    };
+    let lease = budget.lease(meta, OwnedNt { _tex: tex, handle: nt_handle, drops: drops.clone() }).unwrap();
+    let counts = lease.counters();
+
+    let scoped = gpu.try_get_gr_context().expect("Vulkan Ganesh gr_context");
+    let gr = scoped.value();
+    let t0 = Instant::now();
+    let handle: Rc<dyn IPlatformHandle> = Rc::new(LeasedPlatformHandle::new(
+        nt_handle.0 as isize,
+        Some(KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE),
+        lease.clone(),
+    ));
+    let imported = ext.import_image(
+        handle,
+        PlatformGraphicsExternalImageProperties {
+            width: w as i32,
+            height: h as i32,
+            format: PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm,
+            memory_size: bytes,
+            memory_offset: 0,
+            top_left_origin: true,
+            vulkan_properties: None,
+            dma_buf_properties: None,
+        },
+    );
+    let shared = imported.acquire_shared_bitmap(lease).expect("Vulkan Ganesh acquire_shared_bitmap");
+    let info = skia_safe::ImageInfo::new(
+        (32, 32),
+        skia_safe::ColorType::RGBA8888,
+        skia_safe::AlphaType::Premul,
+        None,
+    );
+    let props = skia_safe::SurfaceProps::default();
+    let mut surface = gr.create_surface(&info, &props).expect("Vulkan offscreen surface");
+    surface.canvas().clear(Color::WHITE);
+    ferroui_skia_core::try_get_drawable_bitmap(&*shared).expect("drawable shared bitmap").draw(
+        Some(&**gr),
+        surface.canvas(),
+        &skia_safe::Rect::from_wh(16.0, 16.0),
+        &skia_safe::Rect::from_wh(16.0, 16.0),
+        skia_safe::SamplingOptions::default(),
+        &skia_safe::Paint::default(),
+    );
+    gr.flush();
+    let elapsed_us = t0.elapsed().as_micros();
+    eprintln!("skia-ganesh-vulkan real D3D11TextureNtHandle import+draw+flush: {elapsed_us} us");
+
+    let raster = gr.snapshot_to_raster(&mut surface).expect("raster snapshot");
+    let mut pixels = vec![0u8; 32 * 32 * 4];
+    assert!(raster.read_pixels(
+        &info,
+        &mut pixels,
+        32 * 4,
+        (0, 0),
+        skia_safe::image::CachingHint::Disallow,
+    ));
+    let idx = (6 * 32 + 6) * 4;
+    let px = &pixels[idx..idx + 4];
+    assert!(
+        (i32::from(px[0]) - 50).abs() <= 2
+            && (i32::from(px[1]) - 100).abs() <= 2
+            && (i32::from(px[2]) - 200).abs() <= 2
+            && px[3] == 255,
+        "Vulkan Ganesh D3D11 NT pixel mismatch: {px:?}"
+    );
+    let snap = counts.snapshot();
+    assert_eq!(1, snap.gpu_imports);
+    assert_eq!(0, snap.preview.attempts);
+
+    shared.dispose();
+    drop(shared);
+    imported.dispose();
+    drop(imported);
+    drop(surface);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while gpu.poll_pending_gpu_work() || drops.load(Ordering::SeqCst) == 0 {
+        assert!(Instant::now() < deadline, "Vulkan Ganesh D3D11 NT frame did not retire");
+        std::thread::yield_now();
+    }
+    assert_eq!(0, budget.usage().frames);
+    scoped.dispose();
+    gpu.dispose();
+}

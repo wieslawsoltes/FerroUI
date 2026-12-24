@@ -43802,7 +43802,7 @@
       "id": "src.ferro_ui_vello.gpu_gl_external_objects_lifecycle_close_fail_closed",
       "file": "src/Vello/FerroUI.Vello/gpu/gl_external_objects.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_gl_external_objects_lifecycle_close_fail_closed",
-      "pattern": "pub\\(crate\\)\\ fn\\ new\\(device:\\ Arc<VelloWgpuDevice>,\\ context_id:\\ u64,\\ generation:\\ u64\\)\\ \\->\\ Self\\ \\{"
+      "pattern": "pub\\(crate\\)\\ fn\\ new_with_external\\("
     },
     {
       "id": "src.ferro_ui_vello.gpu_i_vello_gpu_ivello_gpu_type_contract",
@@ -63511,6 +63511,69 @@
       "file": "src/Windows/FerroUI.Win32/open_gl/angle/angle_external_d3d11_texture2_d.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.OpenGlFiles.open_gl_angle_angle_external_d3d11_texture2_d_lifecycle_close_fail_closed",
       "pattern": "struct AngleFrameOwner[\\s\\S]*?fn acquire_frame_lease\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.frame_completion_queue_and_d3d11_nt_import",
+      "file": "src/FerroUI.Vulkan/vulkan_external_objects_feature.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.RootFiles.vulkan_external_objects_feature_vulkan_external_objects_feature_type_contract",
+      "pattern": "pub struct VulkanFrameCompletionQueue[\\s\\S]*?pub struct VulkanLeasedImage[\\s\\S]*?import_d3d11_nt_handle",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.dma_buf_enabled_by_default",
+      "file": "src/FerroUI.Vulkan/dma_buf.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.RootFiles.dma_buf_lifecycle_close_fail_closed",
+      "pattern": "pub fn dma_buf_switched_on\\(\\) -> bool[\\s\\S]*?!= Some\\(\"0\"\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_ganesh.vulkan_frame_completion_queue_installed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_gpu_lifecycle_close_fail_closed",
+      "pattern": "VulkanFrameCompletionQueue::new[\\s\\S]*?set_frame_completion_handler",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_ganesh.vulkan_d3d11_nt_handle_leased_import",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_external_objects_feature_lifecycle_close_fail_closed",
+      "pattern": "D3D11_TEXTURE_NT_HANDLE[\\s\\S]*?LeasedWin32NtImage",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_graphite.vulkan_frame_completion_queue_installed",
+      "file": "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_gpu_lifecycle_close_fail_closed",
+      "pattern": "VulkanFrameCompletionQueue::new[\\s\\S]*?set_frame_completion_handler",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_graphite.vulkan_d3d11_nt_handle_leased_import",
+      "file": "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_closed",
+      "pattern": "D3D11_TEXTURE_NT_HANDLE[\\s\\S]*?GraphiteVulkanLeasedNtImage",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.d3d12_enabled_by_default",
+      "file": "src/Vello/FerroUI.Vello/gpu/d3d12_external_objects.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_d3d12_external_objects_lifecycle_close_fail_closed",
+      "pattern": "FERROUI_VELLO_NT_HANDLE_IMPORT[\\s\\S]*?== Some\\(\"0\"\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.gl_external_objects_delegated_import",
+      "file": "src/Vello/FerroUI.Vello/gpu/gl_external_objects.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_gl_external_objects_lifecycle_close_fail_closed",
+      "pattern": "new_with_external[\\s\\S]*?acquire_frame_lease",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.vulkan_frame_completion_queue_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/vulkan.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "ferro_vulkan_frame_completion_queue_new[\\s\\S]*?ferro_vulkan_frame_completion_queue_poll",
       "dotall": true
     }
   ]
