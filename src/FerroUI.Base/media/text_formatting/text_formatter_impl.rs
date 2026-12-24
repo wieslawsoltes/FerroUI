@@ -567,7 +567,6 @@ impl TextFormatterImpl {
         }
 
         let mut level_index = 0usize;
-        let mut run_level = first_level;
 
         let mut previous_properties: Option<Rc<dyn TextRunProperties>> = None;
 
@@ -580,6 +579,9 @@ impl TextFormatterImpl {
                 continue;
             };
 
+            // Deviation (DEVIATIONS.md, Text formatting).
+            // The first character has the level that is there, not the one of an object before it.
+            let mut run_level = levels.get(level_index).copied().unwrap_or(first_level);
             let mut j = 0usize;
             let mut run_text = current_run.text();
 

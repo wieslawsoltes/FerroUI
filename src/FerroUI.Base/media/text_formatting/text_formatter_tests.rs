@@ -1441,3 +1441,27 @@ fn only_a_paragraph_with_a_change_of_level_is_walked() {
     assert_eq!(runs[0], (words, 5_000, Some((0, family()))));
     assert_eq!(runs[1], (hebrew.to_string(), 4, Some((1, family()))));
 }
+
+// Deviation (DEVIATIONS.md, Text formatting): upstream gives the first character of a text behind an
+// object the level of the object, so the letter is shaped alone and is on the wrong side of the
+// others.
+#[test]
+fn a_text_behind_an_object_has_its_own_level_from_the_first_character_on() {
+    let _scope = TextTestScope::new();
+    let properties = default_properties();
+    let characters = |text: &str| -> Rc<dyn TextRun> { Rc::new(TextCharacters::from_str(text, properties.clone())) };
+    let hebrew = "\u{5D0}\u{5D1}\u{5D2}";
+    let object = || -> Rc<dyn TextRun> { Rc::new(CustomDrawableRun::new(properties.clone())) };
+    let hidden = || -> Rc<dyn TextRun> { Rc::new(InvisibleRun::new(2)) };
+
+    for between in [object(), hidden()] {
+        // The object counts as a letter: level 0 in a paragraph from the left, 2 in one from the right.
+        for (flow_direction, runs_before) in [(FlowDirection::LeftToRight, 1), (FlowDirection::RightToLeft, 0)] {
+            let runs = [characters("word"), between.clone(), characters(hebrew), Rc::new(TextEndOfParagraph::new())];
+            let runs = runs_of_line(&runs[1 - runs_before..], flow_direction);
+            let shaped: Vec<_> = runs.iter().filter_map(|(text, _, shaping)| Some((&**text, shaping.as_ref()?.0))).collect();
+            let expected = [("word", 0), (hebrew, 1)];
+            assert_eq!(shaped, expected[1 - runs_before..], "{flow_direction:?}");
+        }
+    }
+}
