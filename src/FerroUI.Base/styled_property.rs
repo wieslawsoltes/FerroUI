@@ -343,13 +343,13 @@ impl<T: StyledValue> StyledProperty<T> {
 
     /// Registers the property on another class.
     pub fn add_owner<TOwner: ObjectType>(&'static self) -> &'static Self {
-        FerroPropertyRegistry::instance().register(TOwner::TYPE, self);
+        FerroPropertyRegistry::add_owner(TOwner::TYPE, self);
         self
     }
 
     /// Registers the property on another class, with metadata for that class.
     pub fn add_owner_with<TOwner: ObjectType>(&'static self, metadata: StyledPropertyMetadata<T>) -> &'static Self {
-        FerroPropertyRegistry::instance().register(TOwner::TYPE, self);
+        FerroPropertyRegistry::add_owner(TOwner::TYPE, self);
         self.override_metadata::<TOwner>(metadata);
         self
     }
@@ -907,14 +907,14 @@ impl<T: StyledValue> AttachedProperty<T> {
 
     /// Attaches the property as a non-attached property on class `TOwner`.
     pub fn add_owner<TOwner: ObjectType>(&'static self) -> &'static Self {
-        FerroPropertyRegistry::instance().register(TOwner::TYPE, &self.base);
+        FerroPropertyRegistry::add_owner(TOwner::TYPE, &self.base);
         self
     }
 
     /// Attaches the property as a non-attached property on class `TOwner`,
     /// with metadata for that class.
     pub fn add_owner_with<TOwner: ObjectType>(&'static self, metadata: StyledPropertyMetadata<T>) -> &'static Self {
-        FerroPropertyRegistry::instance().register(TOwner::TYPE, &self.base);
+        FerroPropertyRegistry::add_owner(TOwner::TYPE, &self.base);
         self.base.override_metadata::<TOwner>(metadata);
         self
     }

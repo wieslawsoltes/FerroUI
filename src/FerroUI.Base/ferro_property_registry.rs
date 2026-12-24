@@ -307,6 +307,13 @@ impl FerroPropertyRegistry {
         self.register_core(type_, property.as_registered_property());
     }
 
+    /// [`register`](Self::register) with the registry of this thread. One function: each class that takes over a property has a call of it, and not
+    /// the search for the registry of the thread (docs/binary-size.md, section 4.44).
+    #[inline(never)]
+    pub(crate) fn add_owner(type_: &'static TypeInfo, base: &'static FerroProperty) {
+        Self::instance().register_core(type_, base);
+    }
+
     /// [`register`](Self::register) for a property of any kind (compiled
     /// once, not per property type).
     pub(crate) fn register_core(&self, type_: &'static TypeInfo, base: &'static FerroProperty) {
