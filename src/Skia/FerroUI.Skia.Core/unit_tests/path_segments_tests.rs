@@ -60,9 +60,9 @@ fn blocks<T>(action: impl FnOnce() -> T) -> usize {
     BLOCKS.get() - before
 }
 
-struct Random(u64);
+struct Dice(u64);
 
-impl Random {
+impl Dice {
     fn below(&mut self, count: usize) -> usize {
         self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         (self.0 >> 33) as usize % count
@@ -113,7 +113,7 @@ fn long_line(count: usize) -> Path {
 
 #[test]
 fn the_segments_of_a_path_are_those_of_the_library() {
-    let mut random = Random(1);
+    let mut random = Dice(1);
     for _ in 0..500 {
         let path = random.path(true);
         for force_close in [false, true] {
@@ -136,7 +136,7 @@ fn the_segments_of_a_path_are_those_of_the_library() {
 /// The outline is the one the library makes of the stroke.
 #[test]
 fn the_bounds_of_stroked_lines_are_those_of_their_outline() {
-    let mut random = Random(2);
+    let mut random = Dice(2);
     for _ in 0..2000 {
         let path = random.path(false);
         let cap = [PenLineCap::Flat, PenLineCap::Round, PenLineCap::Square][random.below(3)];

@@ -133,9 +133,9 @@ struct Kind {
     round: bool,
 }
 
-struct Random(u64);
+struct Dice(u64);
 
-impl Random {
+impl Dice {
     fn below(&mut self, below: usize) -> usize {
         self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         (self.0 >> 33) as usize % below.max(1)
@@ -211,7 +211,7 @@ impl Scene {
             colors: 1,
             picture: vec![0; (SIDE * SIDE) as usize],
         };
-        let mut random = Random(seed | 1);
+        let mut random = Dice(seed | 1);
         for index in 0..kind.visuals {
             let tile = instantiate(Tile {
                 base: Visual::construct(),
@@ -626,7 +626,7 @@ fn run(kind: Kind, seed: u64, changes: &[Change]) -> Result<(), String> {
     })
 }
 
-fn history(kind: Kind, random: &mut Random, frames: usize) -> Vec<Change> {
+fn history(kind: Kind, random: &mut Dice, frames: usize) -> Vec<Change> {
     let mut changes = Vec::new();
     for _ in 0..frames {
         // Mostly a few changes, and now and then so many that most of what a visual shows is another one.
@@ -693,7 +693,7 @@ fn assert_histories(kind: Kind, histories: u64, frames: usize) {
     let until = Instant::now() + Duration::from_secs(30);
     for number in 1..=histories {
         let seed = number.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
-        let changes = history(kind, &mut Random(seed ^ 0x55), frames);
+        let changes = history(kind, &mut Dice(seed ^ 0x55), frames);
         if let Err(error) = run(kind, seed, &changes) {
             failed += 1;
             if Instant::now() < until {

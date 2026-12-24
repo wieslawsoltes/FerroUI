@@ -334,9 +334,9 @@ fn a_window_shows_what_a_new_one_shows_after_any_changes_of_rounded_elements() {
 }
 
 fn any_changes(has_corners: bool) {
-    struct Random(u64);
+    struct Dice(u64);
 
-    impl Random {
+    impl Dice {
         fn below(&mut self, count: usize) -> usize {
             self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
             (self.0 >> 33) as usize % count
@@ -355,7 +355,7 @@ fn any_changes(has_corners: bool) {
         Some(Brushes::yellow()),
         Some(Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(0x80, 0xFF, 0x00, 0xFF)))),
     ];
-    let element = |random: &mut Random, pictures: &mut Vec<Rc<WriteableBitmap>>| -> Ref<Control> {
+    let element = |random: &mut Dice, pictures: &mut Vec<Rc<WriteableBitmap>>| -> Ref<Control> {
         let (left, top) = (random.length(90) - 10.0, random.length(90) - 10.0);
         let (width, height) = (6.0 + random.length(50), 6.0 + random.length(50));
         if random.below(8) == 0 {
@@ -374,7 +374,7 @@ fn any_changes(has_corners: bool) {
     let mut others = Vec::new();
     for seed in 1..=40 {
         let scope = Scope::new();
-        let mut random = Random(seed);
+        let mut random = Dice(seed);
         let mut pictures = Vec::new();
         let content = Border::new();
         content.set_child(Canvas::new());

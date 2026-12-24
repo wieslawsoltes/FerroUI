@@ -3096,9 +3096,9 @@ fn a_tab_key_reads_the_children_of_a_panel_of_groups_once() {
 }
 
 /// Numbers that are the same in every run.
-struct Random(u32);
+struct Dice(u32);
 
-impl Random {
+impl Dice {
     fn below(&mut self, count: usize) -> usize {
         self.0 = self.0.wrapping_mul(1_103_515_245).wrapping_add(12_345);
         (self.0 >> 16) as usize % count
@@ -3107,7 +3107,7 @@ impl Random {
 
 /// A group of 50 elements at any place, some of them hidden, disabled or without a tab stop, and some a group of their own
 /// with one of `modes`. The outermost is the first.
-fn random_tree(random: &mut Random, scopes: bool, modes: &[KeyboardNavigationMode]) -> Vec<Ref<TestControl>> {
+fn random_tree(random: &mut Dice, scopes: bool, modes: &[KeyboardNavigationMode]) -> Vec<Ref<TestControl>> {
     let mut all = vec![stack_with(KeyboardNavigationMode::Cycle, &[])];
     for _ in 0..50 {
         let scope = scopes && random.below(6) == 0;
@@ -3160,7 +3160,7 @@ fn tab_order(container: &Ref<TestControl>) -> Vec<Ref<TestControl>> {
 
 #[test]
 fn a_tab_key_follows_the_tab_indexes_and_the_order_of_the_tree() {
-    let mut random = Random(11);
+    let mut random = Dice(11);
     let mut keys = 0;
     for tree in 0..200 {
         let all = random_tree(&mut random, false, &[KeyboardNavigationMode::Local]);
@@ -3181,7 +3181,7 @@ fn a_tab_key_follows_the_tab_indexes_and_the_order_of_the_tree() {
 #[test]
 fn a_walk_that_goes_on_visits_what_walks_that_begin_anew_visit() {
     let _keyboard = real_focus();
-    let mut random = Random(7);
+    let mut random = Dice(7);
     let modes = [
         KeyboardNavigationMode::None,
         KeyboardNavigationMode::Once,

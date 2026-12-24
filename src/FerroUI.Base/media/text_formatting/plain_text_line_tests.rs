@@ -181,9 +181,9 @@ fn questioned(layout: &TextLayout, length: i32) -> Vec<String> {
 }
 
 /// A small deterministic generator (the tests need no randomness from the system).
-struct Random(u64);
+struct Dice(u64);
 
-impl Random {
+impl Dice {
     fn below(&mut self, count: usize) -> usize {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
@@ -287,7 +287,7 @@ fn a_line_in_one_piece_answers_as_the_line_of_the_formatter() {
     let _scope = TextTestScope::new();
     let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Colors::RED));
     let other: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Colors::BLUE));
-    let mut random = Random(0x9E37_79B9_7F4A_7C15);
+    let mut random = Dice(0x9E37_79B9_7F4A_7C15);
     let (mut in_one_piece, mut trimmed, mut in_place) = (0, 0, 0);
     fill_the_cache();
     let mut retired: Option<Rc<TextLayout>> = None;
