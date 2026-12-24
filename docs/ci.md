@@ -49,6 +49,7 @@ sums the run up in one check:
 | Source conventions and packages | Linux | always, except for a draft and a part of a stack with a part above it (the top part runs it on a head with that code) |
 | API gate (cargo-semver-checks) | macOS | a file under `src/` changes (the rule of the gate) |
 | Build and test (Linux, the workspace) | Linux | a package of the workspace that it builds changes |
+| Build and test (Linux, the library of FerroUI.DotNet) | Linux | the same: `ferroui-avalonia-native`, and the engine built for another language (`language-binding`) |
 | Build and test (macOS, the native platform) | macOS | a package of the native platform or one they build changes |
 | Build, test and smoke run (Windows platform backend) | Windows | a package that the Windows job builds changes |
 | Check (browser, wasm32-unknown-emscripten) | Linux | a package of the browser catalog changes |
