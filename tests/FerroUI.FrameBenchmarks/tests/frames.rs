@@ -70,6 +70,10 @@
 //! `FERROUI_HEAP_SITES=build|show|first|all` adds the blocks that phase left alive by the calls
 //! that allocated them, which `scripts/perf/heap-sites.py` reads.
 //!
+//! These are first starts: a process of the benchmarks finds nothing that another one kept (the module
+//! `counting::kept`). `starts_again_of_tiles` and `starts_again_of_controls` start the same scenes five
+//! times in one folder and print the line of the second start.
+//!
 //! `sizes_of_an_element` prints the sizes of the objects an element in the tree is made of,
 //!
 //! ```text
@@ -99,6 +103,8 @@ use ferroui_themes_fluent::FluentTheme;
 use ferroui_frame_benchmarks::{Clock, FrameHost, Roboto, Scene, SCENES, STARTUP_SCENES, WARM_UP};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
+use std::path::Path;
+use std::process::Command;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Once};
@@ -109,7 +115,7 @@ mod counting;
 mod heap;
 
 use counting::nothing::{chosen, NothingSurface};
-use counting::{device, threads};
+use counting::{device, kept, threads};
 
 /// The window of the desktop program (`app.rs`), in points, and the scaling of a display of high
 /// density.
@@ -375,8 +381,8 @@ struct RenderLoopState {
     stopped: bool,
     /// The time spent inside the ticks so far.
     tick_time: Duration,
-    /// The instructions of the render thread in its ticks.
-    tick_instructions: u64,
+    /// What the render thread did in its ticks.
+    ticks: threads::Own,
     /// At the pace of a display: the frames that missed a refresh, and the refreshes they missed.
     /// A frame that changes nothing is not presented, and the one after it is late here: the two say
     /// something about the scenes whose every frame is another picture.
@@ -429,7 +435,7 @@ impl WokenRenderLoop {
             drop(state);
 
             let shown = presented();
-            let counted = threads::own_instructions();
+            let counted = threads::own();
             let start = Instant::now();
             let tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner()).clone();
             let mut wants_next_tick = false;
@@ -437,7 +443,7 @@ impl WokenRenderLoop {
                 wants_next_tick |= task.render();
             }
             let elapsed = start.elapsed();
-            let counted = threads::own_instructions() - counted;
+            let counted = threads::own().since(counted);
             let missed = display.as_mut().filter(|_| presented() != shown).map_or(0, |display| display.frame_is_ready());
 
             state = self.state();
@@ -446,7 +452,7 @@ impl WokenRenderLoop {
             state.ticking = false;
             state.wants_next_tick = wants_next_tick;
             state.tick_time += elapsed;
-            state.tick_instructions += counted;
+            state.ticks.add(counted);
             self.changed.notify_all();
         }
     }
@@ -455,8 +461,8 @@ impl WokenRenderLoop {
         self.state().tick_time
     }
 
-    fn tick_instructions(&self) -> u64 {
-        self.state().tick_instructions
+    fn ticks(&self) -> threads::Own {
+        self.state().ticks
     }
 
     /// The frames that missed a refresh so far, and the refreshes they missed.
@@ -592,8 +598,8 @@ struct Run {
     ui: Duration,
     render: Duration,
     /// The instructions the UI thread retired in the jobs of the frames, and the render thread in its ticks.
-    ui_instructions: u64,
-    render_instructions: u64,
+    jobs: threads::Own,
+    ticks: threads::Own,
     wall: Duration,
     /// Of `render`, the time the frames waited for the device (the Metal surface).
     device_wait: Duration,
@@ -645,6 +651,7 @@ impl Gate {
     /// Shows `screen`; with `pointer`, a mouse moves to that point of the window first, so that
     /// pointer-over and tooltips follow the scene as on a desktop with the pointer in the window.
     fn start(scene: &Scene) -> Gate {
+        kept::own_folder();
         let pointer = scene.pointer.then_some(Point::new(WIDTH / 2.0, HEIGHT / 2.0));
         Clock::reset();
         let started = Instant::now();
@@ -763,8 +770,8 @@ impl Gate {
             rendered: self.surface.frames(),
             ui,
             render: self.render_loop.tick_time().saturating_sub(tick_time),
-            ui_instructions: 0,
-            render_instructions: 0,
+            jobs: threads::Own::default(),
+            ticks: threads::Own::default(),
             wall,
             device_wait: self.surface.device_wait().saturating_sub(waited),
             late_frames: 0,
@@ -805,9 +812,9 @@ impl Gate {
         let target = first + frames;
         let rendered = self.surface.frames();
         let tick_time = self.render_loop.tick_time();
-        let tick_instructions = self.render_loop.tick_instructions();
+        let ticks = self.render_loop.ticks();
         let (late_frames, missed_refreshes) = self.render_loop.missed();
-        let mut ui_instructions = 0;
+        let mut jobs_did = threads::Own::default();
         let waited = self.surface.device_wait();
         let start = Instant::now();
         let mut ui = Duration::ZERO;
@@ -817,11 +824,11 @@ impl Gate {
             // A look at an empty queue is neither timed nor counted: a UI thread that is done sooner waits longer for the render thread and looks
             // more often, and would seem to cost more. A job that is posted after the look is run, and counted, in the next turn.
             if Dispatcher::ui_thread().has_jobs_with_priority(DispatcherPriority::SYSTEM_IDLE) {
-                let counted = threads::own_instructions();
+                let counted = threads::own();
                 let jobs = Instant::now();
                 Dispatcher::ui_thread().run_jobs(None);
                 ui += jobs.elapsed();
-                ui_instructions += threads::own_instructions() - counted;
+                jobs_did.add(threads::own().since(counted));
             }
             let frame = Clock::frame();
             if frame != last {
@@ -837,8 +844,8 @@ impl Gate {
             rendered: self.surface.frames() - rendered,
             ui,
             render: self.render_loop.tick_time().saturating_sub(tick_time),
-            ui_instructions,
-            render_instructions: self.render_loop.tick_instructions().saturating_sub(tick_instructions),
+            jobs: jobs_did,
+            ticks: self.render_loop.ticks().since(ticks),
             wall: start.elapsed(),
             device_wait: self.surface.device_wait().saturating_sub(waited),
             late_frames: self.render_loop.missed().0 - late_frames,
@@ -891,16 +898,18 @@ const FEW_PICTURES: [(&str, u32); 1] = [("width", 10)];
 /// The scenes in which every frame is another picture: one more of them drawn is one less left out.
 const EVERY_FRAME_CHANGES: [&str; 1] = ["cards"];
 
-/// The instructions of a frame on each of the two threads, as fields of the line of the gate: nothing where the system does not count them.
+/// The instructions and the cycles of a frame on each of the two threads, as fields of the line of the gate: nothing where the system does not count them.
 fn thread_fields(run: &Run) -> String {
-    if run.ui_instructions == 0 {
+    if run.jobs.instructions == 0 {
         return String::new();
     }
     let per_frame = |count: u64| count / u64::from(run.frames.max(1));
     format!(
-        ",\"ui_instructions_per_frame\":{},\"render_instructions_per_frame\":{}",
-        per_frame(run.ui_instructions),
-        per_frame(run.render_instructions)
+        ",\"ui_instructions_per_frame\":{},\"render_instructions_per_frame\":{},\"ui_cycles_per_frame\":{},\"render_cycles_per_frame\":{}",
+        per_frame(run.jobs.instructions),
+        per_frame(run.ticks.instructions),
+        per_frame(run.jobs.cycles),
+        per_frame(run.ticks.cycles)
     )
 }
 
@@ -913,6 +922,7 @@ fn measure(scene: &Scene) {
     warm_up_the_process();
     let gate = Gate::start(scene);
     gate.run(warmup);
+    kept::wait_until_written();
     gate.move_pointer();
     gate.run(warmup.min(10));
     let counters = ferroui_base::diagnostics::perf_counters::snapshot();
@@ -922,7 +932,7 @@ fn measure(scene: &Scene) {
     let parts = before.and_then(threads::Before::end);
     let drawn = watch.map(device::Watch::end);
     let counted =
-        parts.as_ref().map(|parts| parts.fields(run.frames, run.ui_instructions, run.render_instructions)).unwrap_or_default();
+        parts.as_ref().map(|parts| parts.fields(run.frames, run.jobs.instructions, run.ticks.instructions)).unwrap_or_default();
     // The build and the show are measured once, and their times move with the state of the
     // machine: the instructions they took say whether they did more.
     let [at_start, at_built, _, at_shown] = gate.instructions;
@@ -978,6 +988,8 @@ fn measure(scene: &Scene) {
     if cfg!(feature = "counters") {
         println!("{bench} counters:\n{}", counters.report_per(u64::from(run.frames), "frame"));
     }
+    drop(gate);
+    kept::take_away();
 }
 
 /// Shows a scene of the start, waits for its first frame, and prints the line of the gate and a
@@ -1077,6 +1089,78 @@ fn measure_start(scene: &Scene) {
             println!("{bench} heap sites:\n{sites}{bench} heap sites end");
         }
     }
+    drop(gate);
+    kept::take_away();
+}
+
+/// How often the scene of a start is started in one folder ([`measure_starts_again`]).
+const STARTS: usize = 5;
+
+/// How long such a process stays after its first frame: what the framework keeps of the pipelines is
+/// written a moment after the last of them was made.
+const WRITING_TIME_MS: &str = "1500";
+
+/// How a line of the gate begins, up to the name of the benchmark.
+const BEGINNING: &str = "GATE {\"bench\":\"";
+
+/// Starts the scene that `test` measures again and again, each time in a process of its own, with one
+/// folder for what a process keeps for the next one ([`kept`]). The scenes above are first starts: they
+/// find it empty. From the second start on it is what a user has, so the line is that of the second,
+/// under the name `startup/<scene>, second start`, with what was in the folder after it (`kept_bytes`).
+/// The fields `fifth_...` are of the fifth: it finds what the second found, so it must not cost more,
+/// and must not leave more.
+fn measure_starts_again(test: &str) {
+    let folder = kept::Folder::new("starts");
+    let program = std::env::current_exe().expect("the program of the benchmarks");
+    let starts: Vec<(String, u64)> = (0..STARTS)
+        .map(|_| {
+            let ran = Command::new(&program)
+                .args([test, "--exact", "--ignored", "--nocapture", "--test-threads=1"])
+                .env(kept::FOLDER, folder.path())
+                .env("FERROUI_GATE_END_DELAY_MS", WRITING_TIME_MS)
+                .output()
+                .expect("a start in a process of its own");
+            let text = String::from_utf8_lossy(&ran.stdout);
+            let line = text.lines().find_map(|line| line.find(BEGINNING).map(|at| line[at..].to_owned()));
+            let line = line.filter(|_| ran.status.success());
+            let line = line.unwrap_or_else(|| panic!("{test}: a start failed\n{text}{}", String::from_utf8_lossy(&ran.stderr)));
+            (line, bytes_in(folder.path()))
+        })
+        .collect();
+    let (second, kept_bytes) = &starts[1];
+    let (fifth, fifth_kept_bytes) = &starts[STARTS - 1];
+    let (name, fields) = second.strip_prefix(BEGINNING).and_then(|line| line.split_once('"')).expect("a line that begins with its name");
+    let of_the_fifth: String = ["first_frame_instructions", "startup_instructions"]
+        .iter()
+        .filter_map(|name| Some(format!(",\"fifth_{name}\":{}", number(fifth, name)?)))
+        .collect();
+    println!(
+        "{BEGINNING}{name}, second start\"{},\"kept_bytes\":{kept_bytes},\"fifth_kept_bytes\":{fifth_kept_bytes}{of_the_fifth}}}",
+        fields.trim_end().trim_end_matches('}')
+    );
+    println!("{test}, one start after another in one folder, the instructions and the render thread's time of the first frame, and the bytes kept after it:");
+    for (at, (line, bytes)) in starts.iter().enumerate() {
+        let [instructions, render] = ["first_frame_instructions", "first_render_ms"].map(|name| number(line, name).unwrap_or(0.0));
+        println!("  start {}: {:.1} M, {render:.1} ms, {:.2} MB", at + 1, instructions / 1.0e6, *bytes as f64 / 1.0e6);
+    }
+}
+
+/// The number of a field of a line of the gate.
+fn number(line: &str, field: &str) -> Option<f64> {
+    let value = line.split_once(&format!("\"{field}\":"))?.1;
+    value[..value.find([',', '}'])?].parse().ok()
+}
+
+/// The bytes of all files below a folder.
+fn bytes_in(folder: &Path) -> u64 {
+    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    entries
+        .map(|entry| match entry.metadata() {
+            Ok(data) if data.is_dir() => bytes_in(&entry.path()),
+            Ok(data) => data.len(),
+            Err(_) => 0,
+        })
+        .sum()
 }
 
 /// What the elements of a shown scene ask of the compositor: how many draw, and how many set
@@ -1358,6 +1442,21 @@ macro_rules! starts {
 starts! {
     start_of_tiles => "tiles",
     start_of_controls => "controls",
+}
+
+macro_rules! starts_again {
+    ($($test:ident => $start:literal),* $(,)?) => {$(
+        #[test]
+        #[ignore = "a start benchmark: run in an optimised build with --ignored --nocapture --test-threads=1"]
+        fn $test() {
+            measure_starts_again($start);
+        }
+    )*};
+}
+
+starts_again! {
+    starts_again_of_tiles => "start_of_tiles",
+    starts_again_of_controls => "start_of_controls",
 }
 
 #[test]

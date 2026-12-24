@@ -1,7 +1,8 @@
 //! What the frame benchmarks (`frames.rs`) and the frame gate of the gauntlet
 //! (`samples/GauntletBenchmark/tests/frame_gate.rs`) count alike: the surfaces and the modes the
-//! environment chooses, the threads of the process ([`threads`]), what the device did ([`device`]), the
-//! surface that draws nothing ([`nothing`]) and the pace of a display ([`pace`]).
+//! environment chooses, the threads of the process ([`threads`]), what the device did ([`device`]), what
+//! a process keeps for its next start ([`kept`]), the surface that draws nothing ([`nothing`]) and the
+//! pace of a display ([`pace`]).
 //!
 //! | Variable | Values | |
 //! | --- | --- | --- |
@@ -11,6 +12,7 @@
 //! | `GATE_PACED` | `1` | ticks at the refreshes of a display of 60 Hz, and counts the late frames |
 
 pub mod device;
+pub mod kept;
 pub mod nothing;
 pub mod pace;
 pub mod threads;

@@ -22,7 +22,7 @@
 //! operation does something and undoes it (`a menu, open`; `a menu, close`):
 //!
 //! ```text
-//! GATE {"bench":"operations/a text[1000]","operation":"a text","size":1000,"follows":"change","times":60,"frames":60,"rendered":60,"woken":60,"ticks":60,"ui_instructions":41200,"ui_middle":41100,"ui_most":48000,"render_instructions":310400,"render_middle":309000,"render_most":330000,"start_ui_instructions":4100000,"start_render_instructions":2600000,"held_bytes":1048576,"growth_bytes":12,"left_bytes":20480,"surface":"raster"}
+//! GATE {"bench":"operations/a text[1000]","operation":"a text","size":1000,"follows":"change","times":60,"frames":60,"rendered":60,"woken":60,"ticks":60,"ui_instructions":41200,"ui_middle":41100,"ui_most":48000,"render_instructions":310400,"render_middle":309000,"render_most":330000,"start_ui_instructions":4100000,"start_render_instructions":2600000,"held_bytes":1048576,"growth_bytes":12,"grown_bytes":720,"left_bytes":20480,"surface":"raster"}
 //! ```
 //!
 //! `ui_instructions` and `render_instructions` are what one operation took on each thread, with all the
@@ -33,7 +33,8 @@
 //! a frame, both zero for a window in which nothing happens; `start_ui_instructions` and
 //! `start_render_instructions` building the content, showing it and its first frames. The memory is that of
 //! the allocator, to the byte: `held_bytes`, what the shown content holds; `growth_bytes`, by how much an
-//! operation makes it grow; and `left_bytes`, what is still allocated when the content has gone.
+//! operation makes it grow, and `grown_bytes`, by how much all the measured ones did; and `left_bytes`, what is
+//! still allocated when the content has gone.
 //!
 //! `GATE_PROVE=1` counts nothing and holds each operation against its name (`prove`): how many elements
 //! the content has, whether the operations give other pictures, and whether what they change is
@@ -837,11 +838,12 @@ fn measure_size(operation: &Operation, size: usize) {
             "GATE {{\"bench\":\"operations/{name}[{size}]\",\"operation\":\"{name}\",\"size\":{size},\"follows\":\"{follows}\",\
              \"times\":{times},\"frames\":{frames},\"rendered\":{rendered},\"woken\":{woken},\"ticks\":{ticks},\"ui_instructions\":{ui},\"ui_middle\":{ui_middle},\"ui_most\":{ui_most},\
              \"render_instructions\":{render},\"render_middle\":{render_middle},\"render_most\":{render_most},\"start_ui_instructions\":{},\
-             \"start_render_instructions\":{},\"held_bytes\":{},\"growth_bytes\":{},\"left_bytes\":{}{}}}",
+             \"start_render_instructions\":{},\"held_bytes\":{},\"growth_bytes\":{},\"grown_bytes\":{},\"left_bytes\":{}{}}}",
             start.ui.instructions,
             start.render.instructions,
             bytes(shown, empty),
             bytes(after, before) / times as i64,
+            bytes(after, before),
             bytes(left, empty),
             counting::surface_fields(),
             follows = if operation.follows == Change { "change" } else { "size" },
