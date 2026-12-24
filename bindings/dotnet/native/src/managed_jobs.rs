@@ -327,10 +327,6 @@ impl Jobs {
         // One of FerroUI's jobs may have .NET run some while those around it wait.
         let waits = self.host.waits.swap(false, Ordering::Relaxed);
         let status = status_of(|| refusal::for_caller(end, || run(&self.dispatcher)));
-        if status != FERRO_OK {
-            // Jobs may wait that nobody is awake for: the next one of .NET has to come here.
-            self.dispatcher.close_turns();
-        }
         let waiting = {
             let mut run = self.host.run();
             run.runners.pop();
@@ -354,14 +350,16 @@ pub struct JobPlaces {
     pub jobs: *const Jobs,
     /// A bit for each priority a job waits with, the lowest for `first`.
     pub waiting: *const AtomicU32,
-    /// The number of the turns of .NET that the last item of the queue has, from bit 24 on their priority, 1 for `first`, and bit 31 where no other
-    /// item of this priority is before it; 0 where it has none.
-    pub last_turns: *const AtomicU32,
+    /// A word for each priority from `first` on: the number of the turns of .NET another one joins, with bit 31 where no other item of this priority is before
+    /// them and bit 30 after one was taken; 0 where the next turn needs a call.
+    pub turns: *const AtomicU32,
     /// 1 while a turn runs that another one of the same item may follow without a return to FerroUI.
     pub goes_on: *const AtomicU32,
     pub first: i32,
     /// The highest priority.
     pub last: i32,
+    /// A bit for each priority whose jobs the platform is asked to call for, the lowest for `first`.
+    pub calls: *const AtomicU32,
 }
 
 /// Gives the jobs behind the weak handle `jobs` a dispatcher on this thread, for which `ask` is called: that of the thread with `platform` 0, where the turns
@@ -395,10 +393,11 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_new(jobs: *mut c_void, ask: AskJobs
         jobs: std::ptr::null(),
         // The queue has the words as long as `Jobs` has the dispatcher.
         waiting: &words.waiting,
-        last_turns: &words.last_turns,
+        turns: words.turns.as_ptr(),
         goes_on: &words.goes_on,
         first: DispatcherPriority::INVALID.value(),
         last: DispatcherPriority::MAX_VALUE.value(),
+        calls: &words.calls,
     };
     JobPlaces { jobs: Box::into_raw(Box::new(Jobs { dispatcher, host })), ..places }
 }
@@ -421,8 +420,8 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_free(jobs: *const Jobs) -> isize {
     ENDED.lock().unwrap_or_else(PoisonError::into_inner).pop().unwrap_or(0) as isize
 }
 
-/// Gives a job of .NET its turn: .NET hears of it when the jobs of this priority queued before are done. Where the last item of the queue has turns of this
-/// priority, .NET adds one itself ([`JobPlaces::last_turns`]). Any thread.
+/// Gives a job of .NET its turn: .NET hears of it when the jobs of this priority queued before are done. Where the queue has turns another one joins, .NET adds
+/// it itself ([`JobPlaces::turns`]), and has the platform called with [`ferro_avalonia_jobs_wake`] where nobody has. Any thread.
 ///
 /// # Safety
 /// `jobs` is of [`ferro_avalonia_jobs_new`], and not freed.

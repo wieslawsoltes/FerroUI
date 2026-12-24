@@ -7,7 +7,7 @@
 //! The objects are those of the thread of the interface, which alone calls these functions where they say nothing else.
 
 use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_avalonia_changes_wait, ferro_avalonia_hearing_version, Answers, Changes};
-use crate::managed_jobs::JobPlaces;
+use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_wake, JobPlaces};
 use crate::managed_object::{Form, PLACE_BITS};
 use crate::managed_resources::ResourceAnswers;
 use crate::records::Record;
@@ -354,29 +354,33 @@ pub mod turns {
         places.first + 31 - (*places.waiting).load(Ordering::Acquire).max(1_u32).leading_zeros() as i32
     }
 
-    /// Gives a job its turn where the last thing FerroUI has to do is a turn of this priority: it is one more of those then. Any thread.
-    pub unsafe fn add(places: &JobPlaces, priority: i32) -> bool {
-        let last: &AtomicU32 = &*places.last_turns;
-        let mut seen = last.load(Ordering::Acquire);
-        while seen >> 24 & 0x7f == (priority - places.first + 1) as u32 && seen & 0xff_ffff != 0xff_ffff {
-            if last.compare_exchange(seen, seen + 1, Ordering::AcqRel, Ordering::Acquire).is_ok() {
-                return true;
+    /// Gives a job its turn. Where the last thing FerroUI has to do at this priority is a turn, and nothing but turns came after it, it is one more of those,
+    /// and the platform is asked to call unless somebody has since it last did. Any thread.
+    pub unsafe fn add(places: &JobPlaces, priority: i32) {
+        let at: i32 = priority - places.first;
+        let turns: &AtomicU32 = &*places.turns.add(at as usize);
+        let mut seen = turns.load(Ordering::Acquire);
+        while seen != 0 && seen & 0x3fff_ffff != 0x3fff_ffff {
+            if turns.compare_exchange(seen, seen + 1, Ordering::AcqRel, Ordering::Acquire).is_ok() {
+                if (*places.calls).load(Ordering::Acquire) & 1_u32 << at == 0 {
+                    check(ferro_avalonia_jobs_wake(places.jobs));
+                }
+                return;
             }
-            seen = last.load(Ordering::Acquire);
+            seen = turns.load(Ordering::Acquire);
         }
-        false
+        check(ferro_avalonia_jobs_post(places.jobs, priority));
     }
 
     /// The turns of this priority after the one that runs, where the next of them is the next thing FerroUI has to do, and else 0.
     pub unsafe fn following(places: &JobPlaces, priority: i32) -> u32 {
-        let first = 1_u32 << 31 | ((priority - places.first + 1) as u32) << 24;
-        let seen = (*places.last_turns).load(Ordering::Acquire);
-        if seen >= first + 2 && seen <= first + 0xff_ffff && (*places.goes_on).load(Ordering::Relaxed) != 0 && highest(places) == priority { seen } else { 0 }
+        let seen = (*places.turns.add((priority - places.first) as usize)).load(Ordering::Acquire);
+        if seen & 0xbfff_ffff > 0x8000_0000_u32 && (*places.goes_on).load(Ordering::Relaxed) != 0 && highest(places) == priority { seen } else { 0 }
     }
 
     /// Takes one of the turns `following` found, where they are the same yet.
-    pub unsafe fn take(places: &JobPlaces, seen: u32) -> bool {
-        (*places.last_turns).compare_exchange(seen, seen - 1, Ordering::AcqRel, Ordering::Acquire).is_ok()
+    pub unsafe fn take(places: &JobPlaces, priority: i32, seen: u32) -> bool {
+        (*places.turns.add((priority - places.first) as usize)).compare_exchange(seen, seen - 1 | 0x4000_0000, Ordering::AcqRel, Ordering::Acquire).is_ok()
     }
 }
 

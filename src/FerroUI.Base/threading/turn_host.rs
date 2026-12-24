@@ -120,8 +120,11 @@ impl DispatcherTimer {
 
 #[cfg(test)]
 mod tests {
-    use super::super::i_dispatcher_impl::DetachedDispatcherImpl;
+    use super::super::i_dispatcher_impl::{DetachedDispatcherImpl, DispatcherImplEvent, IDispatcherSignal};
+    use super::super::dispatcher_priority_queue::{chain_index, QueueWords, IS_FIRST, IS_TAKEN};
     use super::*;
+    use std::collections::{HashMap, VecDeque};
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Mutex;
 
     #[derive(Default)]
@@ -183,5 +186,252 @@ mod tests {
         let ended = Arc::downgrade(&beside);
         drop(beside);
         assert!(ended.upgrade().is_none());
+    }
+
+    /// A binding with jobs of its own, which adds turns and goes on with the next job as that of .NET does: a job is a number, and what it does when it runs.
+    struct Binding {
+        dispatcher: Arc<Dispatcher>,
+        words: Arc<QueueWords>,
+        jobs: Mutex<HashMap<i32, VecDeque<u32>>>,
+        done: Mutex<Vec<(DispatcherPriority, u32)>>,
+        posts: AtomicUsize,
+        wakes: AtomicUsize,
+        turns: AtomicUsize,
+        run: fn(&Binding, u32),
+    }
+
+    impl Binding {
+        fn new(dispatcher: &Arc<Dispatcher>, run: fn(&Binding, u32)) -> Arc<Self> {
+            let words = dispatcher.queue_words();
+            let (jobs, done, posts, wakes, turns) = Default::default();
+            let binding = Arc::new(Self { dispatcher: dispatcher.clone(), words, jobs, done, posts, wakes, turns, run });
+            dispatcher.set_turn_host(Some(binding.clone()));
+            binding
+        }
+
+        fn post(&self, priority: DispatcherPriority, job: u32) {
+            let mut jobs = self.jobs.lock().unwrap();
+            jobs.entry(priority.value()).or_default().push_back(job);
+            if !self.words.join(chain_index(priority)) {
+                self.posts.fetch_add(1, Ordering::Relaxed);
+                self.dispatcher.post_turn(priority);
+            } else if self.words.calls.load(Ordering::Acquire) >> chain_index(priority) & 1 == 0 {
+                self.wakes.fetch_add(1, Ordering::Relaxed);
+                self.dispatcher.wake();
+            }
+        }
+    }
+
+    impl TurnHost for Binding {
+        fn turn(&self, priority: DispatcherPriority) {
+            self.turns.fetch_add(1, Ordering::Relaxed);
+            loop {
+                let job = self.jobs.lock().unwrap().get_mut(&priority.value()).and_then(VecDeque::pop_front).expect("a job for each turn");
+                self.done.lock().unwrap().push((priority, job));
+                (self.run)(self, job);
+                let turns = &self.words.turns[chain_index(priority)];
+                let seen = turns.load(Ordering::Acquire);
+                let is_next = seen & !IS_TAKEN > IS_FIRST
+                    && self.words.goes_on.load(Ordering::Relaxed) != 0
+                    && 31 - self.words.waiting.load(Ordering::Acquire).leading_zeros() as usize == chain_index(priority);
+                if !is_next || turns.compare_exchange(seen, (seen - 1) | IS_TAKEN, Ordering::AcqRel, Ordering::Acquire).is_err() {
+                    return;
+                }
+            }
+        }
+    }
+
+    const HIGH: DispatcherPriority = DispatcherPriority::NORMAL;
+    const LOW: DispatcherPriority = DispatcherPriority::BACKGROUND;
+
+    #[test]
+    fn jobs_of_two_priorities_in_turns_are_a_call_for_each_priority() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let binding = Binding::new(&dispatcher, |_, _| {});
+        for job in 0..100 {
+            binding.post(if job % 2 == 0 { HIGH } else { LOW }, job);
+        }
+        dispatcher.run_jobs(None);
+        let expected: Vec<_> = (0..100).step_by(2).map(|job| (HIGH, job)).chain((1..100).step_by(2).map(|job| (LOW, job))).collect();
+        assert_eq!(*binding.done.lock().unwrap(), expected);
+        assert_eq!((binding.posts.load(Ordering::Relaxed), binding.turns.load(Ordering::Relaxed)), (2, 2));
+    }
+
+    #[test]
+    fn a_job_that_posts_the_next_one_of_its_priority_needs_no_call_for_it() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let binding = Binding::new(&dispatcher, |binding, job| {
+            if job < 100 {
+                binding.post(HIGH, job + 1);
+            }
+        });
+        binding.post(HIGH, 0);
+        dispatcher.run_jobs(None);
+        assert_eq!(*binding.done.lock().unwrap(), (0..=100).map(|job| (HIGH, job)).collect::<Vec<_>>());
+        assert_eq!((binding.posts.load(Ordering::Relaxed), binding.wakes.load(Ordering::Relaxed), binding.turns.load(Ordering::Relaxed)), (1, 0, 1));
+        assert!(!dispatcher.has_jobs_with_priority(DispatcherPriority::SYSTEM_IDLE));
+    }
+
+    /// A platform of the system: it calls once for all that asked it since it did.
+    struct System {
+        signal: Arc<Signal>,
+        signaled: DispatcherImplEvent,
+        timer: DispatcherImplEvent,
+    }
+
+    #[derive(Default)]
+    struct Signal(AtomicUsize);
+
+    impl IDispatcherSignal for Signal {
+        fn signal(&self) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    impl System {
+        /// A loop of the system, which ends when nobody has asked for a call.
+        fn run(&self) {
+            while self.signal.0.swap(0, Ordering::SeqCst) != 0 {
+                self.signaled.raise();
+            }
+        }
+    }
+
+    impl IDispatcherImpl for System {
+        fn current_thread_is_loop_thread(&self) -> bool {
+            true
+        }
+
+        fn signal(&self) {
+            self.signal.signal();
+        }
+
+        fn signal_handle(&self) -> Arc<dyn IDispatcherSignal> {
+            self.signal.clone()
+        }
+
+        fn signaled(&self) -> &DispatcherImplEvent {
+            &self.signaled
+        }
+
+        fn timer(&self) -> &DispatcherImplEvent {
+            &self.timer
+        }
+
+        fn now(&self) -> i64 {
+            0
+        }
+
+        fn update_timer(&self, _due_time_in_ms: Option<i64>) {}
+    }
+
+    crate::ferro_thread_local! {
+        static SYSTEM: RefCell<Option<Rc<System>>> = const { RefCell::new(None) };
+    }
+
+    /// A job may be in a loop of the system, a message box for example, where the platform has to be asked for what comes meanwhile.
+    #[test]
+    fn jobs_posted_by_one_that_is_in_a_loop_of_the_system_run_in_that_loop() {
+        let _scope = Dispatcher::unit_test_scope();
+        let system = Rc::new(System { signal: Arc::default(), signaled: DispatcherImplEvent::new(), timer: DispatcherImplEvent::new() });
+        SYSTEM.set(Some(system.clone()));
+        let dispatcher = Dispatcher::beside(system.clone());
+        let binding = Binding::new(&dispatcher, |binding, job| {
+            if job % 10 != 0 {
+                return;
+            }
+            // One of its own priority, and one from another thread, which joins the first.
+            binding.post(HIGH, job + 1);
+            std::thread::scope(|scope| scope.spawn(|| binding.post(HIGH, job + 2)).join()).unwrap();
+            let system = SYSTEM.with_borrow(Clone::clone).unwrap();
+            system.run();
+            binding.done.lock().unwrap().push((HIGH, job + 9));
+        });
+        for job in [10, 20] {
+            binding.post(HIGH, job);
+        }
+        system.run();
+        let done: Vec<_> = binding.done.lock().unwrap().iter().map(|(_, job)| *job).collect();
+        // The loop inside the first job runs the second one, which has a loop too.
+        assert_eq!(done, [10, 20, 11, 12, 21, 22, 29, 19]);
+        assert_eq!((binding.posts.load(Ordering::Relaxed), binding.wakes.load(Ordering::Relaxed)), (1, 2));
+        SYSTEM.set(None);
+        dispatcher.close_beside();
+    }
+
+    #[test]
+    fn a_job_that_posts_others_has_them_in_the_order_of_their_priorities() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let binding = Binding::new(&dispatcher, |binding, job| {
+            if job == 0 {
+                for (priority, job) in [(LOW, 10), (HIGH, 11), (DispatcherPriority::SEND, 12), (LOW, 13)] {
+                    binding.post(priority, job);
+                }
+            }
+        });
+        for (priority, job) in [(LOW, 1), (HIGH, 0), (HIGH, 2), (LOW, 3)] {
+            binding.post(priority, job);
+        }
+        dispatcher.run_jobs(None);
+        let done: Vec<_> = binding.done.lock().unwrap().iter().map(|(_, job)| *job).collect();
+        assert_eq!(done, [0, 12, 2, 11, 1, 3, 10, 13]);
+    }
+
+    #[test]
+    fn a_job_of_ferroui_keeps_its_place_among_the_turns() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let binding = Binding::new(&dispatcher, |_, _| {});
+        let own = |priority: DispatcherPriority, job: u32| {
+            let binding = binding.clone();
+            dispatcher.invoke_async_local_with_priority(move || binding.done.lock().unwrap().push((priority, job)), priority)
+        };
+        binding.post(HIGH, 0);
+        binding.post(LOW, 1);
+        let moved = own(LOW, 2);
+        binding.post(HIGH, 3);
+        binding.post(LOW, 4);
+        let _last = own(HIGH, 5);
+        binding.post(HIGH, 6);
+        // It goes where it had been with this priority from the start: behind the first job, before the second one.
+        moved.set_priority(HIGH);
+        binding.post(HIGH, 7);
+        dispatcher.run_jobs(None);
+        let done: Vec<_> = binding.done.lock().unwrap().iter().map(|(_, job)| *job).collect();
+        assert_eq!(done, [0, 2, 3, 5, 6, 7, 1, 4]);
+    }
+
+    #[test]
+    fn jobs_other_threads_post_run_once_and_in_the_order_of_each_thread() {
+        const JOBS: u32 = 3_000;
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let binding = Binding::new(&dispatcher, |_, _| {});
+        let priorities = [HIGH, LOW, DispatcherPriority::SEND];
+        let threads: Vec<_> = (0..4_u32)
+            .map(|thread| {
+                let binding = binding.clone();
+                std::thread::spawn(move || (0..JOBS).for_each(|job| binding.post(priorities[(job % 3) as usize], thread << 16 | job)))
+            })
+            .collect();
+        while !threads.iter().all(|thread| thread.is_finished()) {
+            dispatcher.run_jobs(None);
+        }
+        for thread in threads {
+            thread.join().unwrap();
+        }
+        dispatcher.run_jobs(None);
+        let done = binding.done.lock().unwrap();
+        assert_eq!(done.len(), 4 * JOBS as usize);
+        for thread in 0..4 {
+            for (at, priority) in priorities.iter().enumerate() {
+                let jobs: Vec<_> = done.iter().filter(|(of, job)| of == priority && job >> 16 == thread).map(|(_, job)| job & 0xFFFF).collect();
+                assert!(jobs.iter().copied().eq((at as u32..JOBS).step_by(3)), "each job once, in the order they came");
+            }
+        }
+        assert!(binding.posts.load(Ordering::Relaxed) <= done.len());
     }
 }
