@@ -1357,6 +1357,38 @@ fn paint_renders_immediately() {
 
 // --- bitmap cache --------------------------------------------------------------------
 
+/// The layer holds what the root of the cache shows itself, and where a child was that left. A root that only moves keeps it.
+#[test]
+fn a_bitmap_cache_is_rendered_again_for_a_change_of_its_root() {
+    use crate::media::{BitmapCache, CacheMode};
+
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let control = TestBorder::filled(10.0, 10.0, 40.0, 30.0);
+    let (first, second) = (TestBorder::filled(2.0, 2.0, 5.0, 5.0), TestBorder::filled(20.0, 2.0, 5.0, 5.0));
+    [&first, &second].into_iter().for_each(|child| child.set_background(Some(Brushes::blue())));
+    [&first, &second].into_iter().for_each(|child| control.add(child));
+    control.set_cache_mode(BitmapCache::new().upcast::<CacheMode>());
+    s.canvas.add(&control);
+    s.run_jobs();
+    let drawn = |what: &str| {
+        log.clear();
+        s.run_jobs();
+        assert_ne!(0, log.count("DrawBitmap"), "{what}: the layer is drawn: {:?}", log.entries());
+        ["Red", "Green", "Blue"].map(|color| log.count(&format!("DrawRectangle {color}")))
+    };
+
+    control.set_background(Some(Brushes::green()));
+    assert_eq!([0, 1, 2], drawn("another background"));
+    control.set_bounds(Rect::new(30.0, 10.0, 40.0, 30.0));
+    assert_eq!([0, 0, 0], drawn("another place"));
+    control.remove(&second);
+    control.set_bounds(Rect::new(50.0, 10.0, 40.0, 30.0));
+    assert_eq!([0, 1, 1], drawn("another place and one child less"));
+    control.set_bounds(Rect::new(70.0, 10.0, 40.0, 30.0));
+    assert_eq!([0, 0, 0], drawn("another place again"));
+}
+
 #[test]
 fn bitmap_cache_renders_the_subtree_once_and_redraws_from_the_layer() {
     use crate::media::{BitmapCache, CacheMode};
