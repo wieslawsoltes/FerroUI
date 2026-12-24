@@ -261,7 +261,10 @@ pub(crate) use super::surroundings::hosts_changed;
 pub(crate) fn hosts_changed() {
     let _ = SCOPES.try_with(|scopes| {
         if let Ok(mut scopes) = scopes.try_borrow_mut() {
-            COUNTS.with(|counts| counts.first_scope.set(scopes.next));
+            COUNTS.with(|counts| {
+                counts.first_scope.set(scopes.next);
+                counts.other_above();
+            });
             scopes.all.clear();
             scopes.by_lists.clear();
         }
@@ -279,7 +282,7 @@ pub(crate) fn is_scope(number: u32) -> bool {
 /// ([`Stamp`]) is asked anew.
 #[cfg(not(feature = "language-binding"))]
 pub(crate) fn moved() {
-    let _ = COUNTS.try_with(|counts| counts.moves.set(counts.moves.get().wrapping_add(1)));
+    let _ = COUNTS.try_with(Counts::other_above);
 }
 
 /// The scope of these lists; `None` when no more numbers can be given.
@@ -315,13 +318,13 @@ pub(crate) fn scope_lists(scope: u32) -> SmallVec<[u32; 6]> {
     })
 }
 
-/// When something above an element was looked at: as long as it is the same, no host has begun or stopped to have styles, nobody in a tree has another
-/// parent, and no resource has changed, so what was found there is there.
+/// When something above an element was looked at: as long as it is the same, no host has begun or stopped to have styles, no style that anybody was asked
+/// about is another, nobody in a tree has another parent, and no resource has changed, so what was found there is there.
 #[cfg(not(feature = "language-binding"))]
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Stamp {
-    first_scope: u32,
-    moves: u64,
+    above: u32,
+    generation: (u32, u32),
     resources: u64,
 }
 
@@ -329,56 +332,77 @@ pub(crate) struct Stamp {
 impl Stamp {
     #[inline]
     pub fn now() -> Self {
-        let (first_scope, moves) = COUNTS.with(|counts| (counts.first_scope.get(), counts.moves.get()));
-        Self { first_scope, moves, resources: crate::controls::shared_lookups::version() }
+        Self { above: COUNTS.with(|counts| counts.above.get()), generation: generation(), resources: crate::controls::shared_lookups::version() }
     }
 }
 
 /// The kinds of elements of a subtree that is attached which had neither a theme nor a rule, each with where it was: the next one like it there has none
-/// either. Most elements of a large subtree are of a few such kinds, one between the others.
+/// either. Most elements of a large subtree are of a few such kinds, one between the others. It is for one [`Stamp`].
 #[cfg(not(feature = "language-binding"))]
 #[derive(Default)]
 pub(crate) struct Plain {
-    stamp: Stamp,
-    lists: (u32, (u32, u32)),
-    kinds: SmallVec<[(Facts, u32, u32); 4]>,
+    kinds: [Kind; Plain::MOST],
     next: usize,
+}
+
+/// The facts of an element without a templated parent, with where it is; one of zeros is none.
+#[cfg(not(feature = "language-binding"))]
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+struct Kind {
+    style_key: usize,
+    class: usize,
+    name: u32,
+    scope: u32,
+    themes: u32,
+}
+
+#[cfg(not(feature = "language-binding"))]
+impl Kind {
+    #[inline]
+    fn of(element: &StyledElement, scope: u32, themes: u32) -> Self {
+        let address = |kind: &'static TypeInfo| std::ptr::from_ref(kind) as usize;
+        Self { style_key: address(element.style_key()), class: address(element.get_type()), name: element_name(element), scope, themes }
+    }
+
+    /// The places it may be kept at.
+    #[inline]
+    fn places(&self) -> impl Iterator<Item = usize> {
+        let first = ((self.style_key ^ self.name as usize) as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32;
+        (0..Plain::NEAR).map(move |next| (first as usize + next) % Plain::MOST)
+    }
 }
 
 #[cfg(not(feature = "language-binding"))]
 impl Plain {
     /// So many kinds are kept: more are those of a tree in which no two elements are alike.
     const MOST: usize = 16;
+    /// So many kinds are compared for an element.
+    const NEAR: usize = 4;
 
     /// Whether an element without a templated parent, a theme, styles and resources of its own is of a kind that has nothing at this place: `scope` and
-    /// `themes` are the numbers of what is above it, as it is at `now`.
+    /// `themes` are the numbers of what is above it.
     #[inline]
-    pub fn has(&self, element: &StyledElement, scope: u32, themes: u32, now: Stamp) -> bool {
-        if self.stamp != now || self.lists != (changes(), generation()) {
-            return false;
-        }
-        let kind = (facts(element), scope, themes);
-        self.kinds.iter().any(|known| *known == kind)
+    pub fn has(&self, element: &StyledElement, scope: u32, themes: u32) -> bool {
+        let kind = Kind::of(element, scope, themes);
+        kind.places().any(|place| self.kinds[place] == kind)
     }
 
-    /// The list of an element that [`has`](Self::has) may be asked for was empty ([`Has::NothingForItsKind`]), and it found no theme. `above`: the hosts
+    /// The list of an element that [`has`](Self::has) may be asked for was empty ([`Has::NothingForItsKind`]), and its kind has no theme. `above`: the hosts
     /// with styles above it, also those that were not asked, as none of their styles can be for the element: they tell their changes from now on.
-    pub fn add(&mut self, element: &StyledElement, scope: u32, themes: u32, now: Stamp, above: &[StyleHostRef]) {
+    pub fn add(&mut self, element: &StyledElement, scope: u32, themes: u32, above: &[StyleHostRef]) {
         above.iter().for_each(|host| watch(&host.styles()));
-        let lists = (changes(), generation());
-        if self.stamp != now || self.lists != lists {
-            self.kinds.clear();
-            (self.stamp, self.lists) = (now, lists);
-        }
-        let kind = (facts(element), scope, themes);
-        if self.kinds.contains(&kind) {
+        let kind = Kind::of(element, scope, themes);
+        if kind.places().any(|place| self.kinds[place] == kind) {
             return;
         }
-        if self.kinds.len() < Self::MOST {
-            self.kinds.push(kind);
-        } else {
-            self.kinds[self.next % Self::MOST] = kind;
+        // One of another place is not asked for as long as the walk is here.
+        let is_free = |known: &Kind| (known.scope, known.themes) != (scope, themes);
+        let place = kind.places().find(|place| is_free(&self.kinds[*place])).or_else(|| {
             self.next += 1;
+            kind.places().nth(self.next % Self::NEAR)
+        });
+        if let Some(place) = place {
+            self.kinds[place] = kind;
         }
     }
 }
@@ -513,8 +537,9 @@ struct Counts {
     /// The first number of a scope that is valid ([`Scopes`]).
     #[cfg(not(feature = "language-binding"))]
     first_scope: Cell<u32>,
+    /// Moves with every change above an element that is told here ([`Stamp`]), those of the lists too.
     #[cfg(not(feature = "language-binding"))]
-    moves: Cell<u64>,
+    above: Cell<u32>,
 }
 
 impl Counts {
@@ -524,8 +549,13 @@ impl Counts {
             #[cfg(not(feature = "language-binding"))]
             first_scope: Cell::new(1),
             #[cfg(not(feature = "language-binding"))]
-            moves: Cell::new(0),
+            above: Cell::new(0),
         }
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    fn other_above(&self) {
+        self.above.set(self.above.get().wrapping_add(1));
     }
 }
 
@@ -640,7 +670,11 @@ impl Drop for Known {
 
 #[cold]
 fn touched(number: u32, list: u32) {
-    let _ = COUNTS.try_with(|counts| counts.changes.set(counts.changes.get().wrapping_add(1)));
+    let _ = COUNTS.try_with(|counts| {
+        counts.changes.set(counts.changes.get().wrapping_add(1));
+        #[cfg(not(feature = "language-binding"))]
+        counts.other_above();
+    });
     let told = ENGINE.try_with(|engine| {
         let mut gone = Vec::new();
         // The lists whose sets are gone; every one while the engine can not say which.
