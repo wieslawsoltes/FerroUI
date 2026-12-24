@@ -323,7 +323,7 @@ pub trait IDrawingContextLayerImpl: IBitmapImpl {
     /// when the layer cannot; `move_pixels(&[])` asks whether it can.
     ///
     /// The pixels stay on the GPU where the layer is there: a layer that would have to read them
-    /// back says `false`. By default a layer moves none (desktop-performance.md, section 9.149).
+    /// back says `false`. By default a layer moves none (desktop-performance.md, section 9.152).
     ///
     /// Not from upstream, which draws what moved again.
     fn move_pixels(&self, moves: &[MovedPixels]) -> bool {

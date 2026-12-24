@@ -336,7 +336,7 @@ fn a_window_shows_what_a_new_one_shows_after_any_changes_of_rounded_elements() {
 }
 
 /// The same where each place that changed is drawn by itself, as on a GPU: what is outside of a rectangle is kept, what is in it is cleared and
-/// drawn (docs/porting/desktop-performance.md, section 9.148).
+/// drawn (docs/porting/desktop-performance.md, section 9.150).
 #[test]
 fn a_window_that_is_drawn_place_by_place_shows_what_a_new_one_shows() {
     place_by_place(|| any_changes(false, false));

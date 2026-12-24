@@ -87,7 +87,7 @@ const DRAW_ITEMS_DIRTY: u8 = 2;
 const KEPT_SURFACE_TRACKED: u8 = 4;
 /// Subtree content of a tracked visual changed since its kept surface was last valid (#821).
 const KEPT_SURFACE_DIRTY: u8 = 8;
-/// The visual is at another place than when it was last drawn, and that is all (section 9.149).
+/// The visual is at another place than when it was last drawn, and that is all (section 9.152).
 const MOVED_ONLY: u8 = 16;
 
 const READBACK_DIRTY_MASK: F =

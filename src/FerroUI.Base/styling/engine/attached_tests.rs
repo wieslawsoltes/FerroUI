@@ -2,7 +2,7 @@
 //! (`Plain`). Each case runs at both engines, and the one with a frame for each style, which asks every host for every element, is the judge.
 
 use crate::controls::{IResourceNode, ResourceDictionary, ResourceKey, ResourceValue};
-use crate::layout::Layoutable;
+use crate::layout::{Layoutable, LayoutableImpl};
 use crate::reactive::Subscription;
 use crate::styling::test_support::*;
 use crate::styling::testing::use_new_engine;
@@ -155,6 +155,30 @@ fn a_theme_that_comes_while_a_subtree_is_attached() {
             set_child(&root, &panel);
             widths(&items)
         });
+    }
+}
+
+/// Elements that come back into a tree have their theme applied still, and nothing else for their kind: the next one like them, which is new, is given the
+/// theme of the kind. That is the one they have, or another one where theirs is a value of their own.
+#[test]
+fn a_new_element_after_those_that_come_back_with_their_theme_has_the_theme_of_the_kind() {
+    for of_their_own in [false, true] {
+        let seen = at_both(|| {
+            let (root, (panel, items)) = (root(), panel(3));
+            root.resources().add(Class1::TYPE, Some(boxed(theme(5.0))));
+            if of_their_own {
+                let own = theme(8.0);
+                items.iter().for_each(|item| item.set_theme(own.clone()));
+            }
+            set_child(&root, &panel);
+            remove_child(&root, &panel);
+            let new = Class1::new();
+            set_child(&panel, &new);
+            set_child(&root, &panel);
+            widths(&[items[0].clone(), items[2].clone(), new])
+        });
+        let theirs = if of_their_own { 8.0 } else { 5.0 };
+        assert_eq!(seen, at_once(&[theirs, theirs, 5.0]), "of their own: {of_their_own}");
     }
 }
 
@@ -592,6 +616,117 @@ fn the_lists_are_looked_up_once_for_elements_of_one_kind() {
     let few = looks(3);
     assert_ne!(few, 0);
     assert_eq!(looks(300), few);
+}
+
+/// The same for each kind of a deep subtree, whatever is between two elements of a kind.
+#[cfg(not(feature = "language-binding"))]
+#[test]
+fn the_lists_are_looked_up_once_for_each_kind_of_a_deep_subtree() {
+    use_new_engine(true);
+    let looks = |count: usize| {
+        let (root, outer) = (root(), TestPanel::new());
+        for _ in 0..count {
+            let (tile, inner) = (TestPanel::new(), TestPanel::new());
+            inner.set_name(Some("inner".into()));
+            let named = Class1::new();
+            named.set_name(Some("named".into()));
+            set_child(&tile, &Class1::new());
+            set_child(&tile, &inner);
+            set_child(&inner, &Class3::new());
+            set_child(&inner, &named);
+            set_child(&inner, &Class1::new());
+            set_child(&outer, &tile);
+        }
+        super::LOOKS.set(0);
+        set_child(&root, &outer);
+        super::LOOKS.get()
+    };
+    let few = looks(2);
+    assert_ne!(few, 0);
+    assert_eq!(looks(200), few);
+}
+
+/// An element is found to be like the last one, and then changes itself where it is told: what is below it has what is there after that.
+#[test]
+fn an_element_like_the_last_one_that_changes_when_it_is_told() {
+    type Change = fn(&Ref<TestPanel>, &Ref<TestPanel>, &Ref<TestPanel>);
+    let changes: [(&str, Change, f64); 5] = [
+        ("a rule", |panel, _, _| panel.styles().add(width(of(), 5.0)), 5.0),
+        ("a theme", |panel, _, _| panel.resources().add(Class1::TYPE, Some(boxed(theme(6.0)))), 6.0),
+        ("empty styles", |panel, _, _| assert_eq!(panel.styles().count(), 0), 0.0),
+        ("empty resources", |panel, _, _| assert!(!panel.resources().has_resources()), 0.0),
+        (
+            "another place",
+            |panel, from, to| {
+                leave(from, panel);
+                join(to, panel);
+            },
+            7.0,
+        ),
+    ];
+    for (name, change, value) in changes {
+        let seen = at_both(|| {
+            let (root, outer, other) = (root(), TestPanel::new(), TestPanel::new());
+            other.styles().add(width(of(), 7.0));
+            set_child(&root, &other);
+            let branches: Vec<_> = (0..4).map(|_| panel(2)).collect();
+            branches.iter().for_each(|(panel, _)| join(&outer, panel));
+            let (is_first, panel, from) = (Cell::new(true), branches[1].0.clone(), outer.clone());
+            // It is told again where it comes to another place.
+            let _told = branches[1].0.attached_to_logical_tree(move |_| {
+                if is_first.replace(false) {
+                    change(&panel, &from, &other);
+                }
+            });
+            join(&root, &outer);
+            widths(&branches.iter().flat_map(|(_, items)| items.clone()).collect::<Vec<_>>())
+        });
+        assert_eq!(seen, at_once(&[0.0, 0.0, value, value, 0.0, 0.0, 0.0, 0.0]), "{name}");
+    }
+}
+
+/// More kinds than the walk knows at a time, twice, with a rule for some of them.
+#[test]
+fn more_kinds_than_are_known_at_a_time() {
+    let seen = at_both(|| {
+        let (root, (panel, items)) = (root(), panel(120));
+        for (at, item) in items.iter().enumerate() {
+            item.set_name(Some(format!("n{}", at % 60)));
+        }
+        for name in ["n7", "n33", "n59"] {
+            root.styles().add(width(of().name(name), 5.0));
+        }
+        set_child(&root, &panel);
+        widths(&items)
+    });
+    let expected: Vec<f64> = (0..120).map(|at| if [7, 33, 59].contains(&(at % 60)) { 5.0 } else { 0.0 }).collect();
+    assert_eq!(seen, at_once(&expected));
+}
+
+/// A class with a theme by default.
+#[repr(C)]
+struct Themed {
+    base: Class1,
+}
+
+ferro_class!(Themed: Class1);
+ferro_impl_classes!(Themed: FerroObjectImpl, StyledElementImpl, VisualImpl, LayoutableImpl);
+
+/// An element without a value for its theme has the one of its class, also where the one before it was given none.
+#[test]
+fn an_element_with_the_theme_of_its_class_after_one_that_was_given_none() {
+    let theme = ControlTheme::for_type::<Themed>();
+    theme.add_setter(Setter::new(Layoutable::min_width_property(), 5.0));
+    StyledElement::theme_property().override_default_value::<Themed>(Some(theme));
+    let seen = at_both(|| {
+        let (root, panel) = (root(), TestPanel::new());
+        let items: Vec<_> = (0..4).map(|_| instantiate(Themed { base: Class1::construct() })).collect();
+        items.iter().step_by(2).for_each(|item| item.set_value(StyledElement::theme_property(), None));
+        items.iter().for_each(|item| set_child(&panel, item));
+        set_child(&root, &panel);
+        items.iter().map(|item| item.min_width()).collect()
+    });
+    assert_eq!(seen, [0.0, 5.0, 0.0, 5.0]);
 }
 
 /// Trees, rules and changes chosen by chance, many of them made while a subtree is attached.

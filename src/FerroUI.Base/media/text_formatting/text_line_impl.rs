@@ -344,6 +344,35 @@ impl TextLineImpl {
         })
     }
 
+    /// This line over `text_runs`, which are its runs in the text after an edit, `offset`
+    /// characters further on (`kept_lines`). Nothing of it is measured again. The line break is
+    /// shared: the runs it had for the line after this one were taken by that line.
+    pub(crate) fn over_runs(
+        &self,
+        text_runs: Vec<Rc<dyn TextRun>>,
+        indexed_text_runs: Rc<[IndexedTextRun]>,
+        offset: i32,
+        paragraph_properties: Rc<dyn TextParagraphProperties>,
+    ) -> Rc<Self> {
+        Rc::new(Self {
+            indexed_text_runs: RefCell::new(Some(indexed_text_runs)),
+            text_runs: RefCell::new(text_runs),
+            paragraph_width: self.paragraph_width,
+            line_indent: self.line_indent,
+            paragraph_properties,
+            text_line_metrics: self.text_line_metrics.clone(),
+            text_line_break: self.text_line_break.clone(),
+            resolved_flow_direction: self.resolved_flow_direction,
+            first_text_source_index: self.first_text_source_index + offset,
+            length: self.length,
+            has_collapsed: self.has_collapsed,
+            ink_pending: self.ink_pending.clone(),
+            ink_bounds: self.ink_bounds.clone(),
+            bounds: self.bounds.clone(),
+            vertical_padding: self.vertical_padding.clone(),
+        })
+    }
+
     /// Orders two text bounds by their left edge.
     pub(crate) fn text_bounds_comparer(x: &TextBounds, y: &TextBounds) -> std::cmp::Ordering {
         x.rectangle().left().total_cmp(&y.rectangle().left())

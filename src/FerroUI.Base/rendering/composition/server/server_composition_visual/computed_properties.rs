@@ -186,7 +186,7 @@ impl ServerCompositionVisual {
             }
 
             if !is_same {
-                // Not upstream: what it shows may be moved in the layer (section 9.149).
+                // Not upstream: what it shows may be moved in the layer (section 9.152).
                 has_moved = self.transform_changed(before, set_dirty_for_render || self.composition_fields_dirty.get());
                 set_dirty_for_render |= !has_moved;
                 set_dirty_bounds = true;

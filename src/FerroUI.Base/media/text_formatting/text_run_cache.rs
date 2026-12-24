@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use crate::media::font_manager::glyph_typeface_generation;
 use crate::media::i_immutable_glyph_run_reference::release_platform_impl;
+use crate::media::text_formatting::kept_lines::{KeptLines, LaidOutParagraph, ParagraphLines};
 use crate::media::text_formatting::shaped_buffer::GlyphRange;
 use crate::media::text_formatting::shaping_edit::{common_ends, MIN_KEPT_LENGTH};
 use crate::media::text_formatting::text_layout_cache::{same_run_properties, ParagraphKey};
@@ -13,7 +14,9 @@ use crate::media::text_formatting::{
     ShapedBuffer, ShapedTextRun, SourceText, TextEndOfLine, TextEndOfParagraph, TextLine, TextLineMetricsMode,
     TextParagraphProperties, TextRun, TextRunProperties, TextShaperOptions,
 };
-use crate::media::{FlowDirection, FontFeature, GlyphInfoList, GlyphRun, IBrush, TextDecorationCollection};
+use crate::media::{
+    FlowDirection, FontFeature, GlyphInfoList, GlyphRun, IBrush, TextDecorationCollection, TextWrapping,
+};
 use crate::platform::IGlyphRunImpl;
 use crate::utilities::{current_locale, Locale};
 
@@ -63,10 +66,14 @@ struct Entry {
     shapings: Vec<KeptShaping>,
     /// Its lines in the last layout, when a layout of the same width and paragraph properties
     /// takes them (`LaidOutText::lines`).
-    lines: Option<Rc<[Rc<dyn TextLine>]>>,
+    lines: Option<ParagraphLines>,
 }
 
 impl Entry {
+    fn laid_out(&self) -> LaidOutParagraph<'_> {
+        LaidOutParagraph { start: self.start, result: &self.result, lines: self.lines.as_ref() }
+    }
+
     /// Moves the paragraph to `start`. `false` when its lines are not moved: another layout has
     /// them.
     fn move_to(&mut self, start: i32) -> bool {
@@ -102,6 +109,11 @@ struct LongText {
     /// While a layout is made: the shapings of the paragraphs of the text before that are not in
     /// the text any more. An edit of a paragraph shapes it from them.
     retired: Vec<KeptShaping>,
+    /// While a layout is made: the paragraphs of the text before that are not in the text any
+    /// more, with the lines they had, for the paragraphs an edit made of them (`KeptLines`), and
+    /// how much longer the text is than the one they are of.
+    edited: Vec<Entry>,
+    growth: i32,
     /// Whether the platform glyph runs of the lines are kept (`keep_line_glyph_runs`): a long run
     /// is among the cached ones.
     keeps_line_runs: bool,
@@ -227,7 +239,7 @@ impl LaidOutText {
 }
 
 /// Whether runs of both shape and draw the same, font features aside (`LaidOutText`).
-fn same_style(a: &Rc<dyn TextRunProperties>, b: &Rc<dyn TextRunProperties>) -> bool {
+pub(crate) fn same_style(a: &Rc<dyn TextRunProperties>, b: &Rc<dyn TextRunProperties>) -> bool {
     if Rc::ptr_eq(a, b) {
         return true;
     }
@@ -378,25 +390,51 @@ impl TextRunCacheLayout {
         self.keeps_lines
     }
 
-    /// The lines of the paragraph that starts at `start`, all of them, from the layout before.
-    pub(crate) fn lines_of_paragraph(&self, start: i32) -> Option<Rc<[Rc<dyn TextLine>]>> {
+    /// The lines the layout before made for the paragraph that starts at `start`, when the
+    /// paragraph is as it was.
+    pub(crate) fn lines_of_paragraph(&self, start: i32) -> Option<KeptLines> {
         if !self.keeps_lines {
             return None;
         }
         let state = self.cache.state.borrow();
         let entries = state.entries.as_deref()?;
-        entries[Entry::index_in(entries, start).ok()?].lines.clone()
+        KeptLines::of(&entries[Entry::index_in(entries, start).ok()?].laid_out())
     }
 
-    /// Keeps `lines`, all the lines of the paragraph that starts at `start`, for the next layout.
-    pub(crate) fn keep_lines_of_paragraph(&self, start: i32, lines: &[Rc<dyn TextLine>]) {
+    /// The lines an edit left to the paragraph that starts at `start`, once it is shaped.
+    pub(crate) fn lines_of_edit(&self, start: i32, wrapping: TextWrapping) -> Option<KeptLines> {
+        if !self.keeps_lines {
+            return None;
+        }
+        let state = self.cache.state.borrow();
+        let long = state.long.as_deref().filter(|long| !long.edited.is_empty())?;
+        let entries = state.entries.as_deref()?;
+        let paragraph = entries[Entry::index_in(entries, start).ok()?].laid_out();
+        let edited = |is_it: &dyn Fn(&LaidOutParagraph) -> bool| long.edited.iter().map(Entry::laid_out).find(is_it);
+        let first = edited(&|old| old.start == start);
+        let last = edited(&|old| old.end() + long.growth == paragraph.end());
+        KeptLines::of_edit(&paragraph, first.as_ref(), last.as_ref(), wrapping)
+    }
+
+    /// Keeps `lines`, the lines of the paragraph that starts at `start`, for the next layout. When
+    /// the layout stops before the end of the paragraph, `next` is the line it did not take.
+    pub(crate) fn keep_lines_of_paragraph(
+        &self,
+        start: i32,
+        lines: &[Rc<dyn TextLine>],
+        next: Option<&Rc<dyn TextLine>>,
+    ) {
         if !self.keeps_lines {
             return;
+        }
+        // The runs after it are those of the paragraph: they are cut out of them again.
+        if let Some(line_break) = next.and_then(|line| line.text_line_break()) {
+            line_break.release_remaining_runs();
         }
         let mut state = self.cache.state.borrow_mut();
         let Some(entries) = &mut state.entries else { return };
         if let Ok(index) = Entry::index_in(entries, start) {
-            entries[index].lines = Some(Rc::from(lines));
+            entries[index].lines = Some(lines.iter().chain(next).cloned().collect());
         }
     }
 }
@@ -534,6 +572,9 @@ impl TextRunCache {
                 }
                 _ => None,
             };
+            if let Some(edit) = &edit {
+                long.growth = edit.new.source.text.len() as i32 - edit.old.source.text.len() as i32;
+            }
             for mut entry in before {
                 match edit.as_ref().and_then(|edit| edit.start_in_new(&entry)) {
                     Some(start) => {
@@ -544,8 +585,11 @@ impl TextRunCache {
                         entries.get_or_insert_with(Vec::new).push(entry);
                     }
                     None => {
-                        lines.extend(entry.lines.take());
+                        lines.extend(entry.lines.clone());
                         long.retired.append(&mut entry.shapings);
+                        if edit.is_some() && entry.lines.is_some() {
+                            long.edited.push(entry);
+                        }
                     }
                 }
             }
@@ -577,6 +621,7 @@ impl TextRunCache {
             // What this layout did not take is of no use to the next one.
             long.retired.clear();
             long.shaped.clear();
+            long.edited = Vec::new();
             if long.is_empty() {
                 state.long = None;
             }

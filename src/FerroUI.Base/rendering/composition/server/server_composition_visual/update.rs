@@ -13,7 +13,7 @@ struct UpdateContext<'a> {
     dirty_region_disable_count: i32,
     dirty_region_disable_count_stack: Vec<i32>,
     dirty_region_collector_stack: Vec<Rc<dyn IDirtyRectCollector>>,
-    /// The visuals whose pixels may be moved (not from upstream; section 9.149), and the one the
+    /// The visuals whose pixels may be moved (not from upstream; section 9.152), and the one the
     /// walk is in.
     moves: Option<&'a Moves>,
     moving: Option<Move>,
@@ -177,7 +177,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         }
         let visit_children = node.is_dirty_for_render_in_subgraph.get() || node.needs_bounding_box_update.get();
 
-        // One that only moved (not from upstream; section 9.149): what changed below it is added at
+        // One that only moved (not from upstream; section 9.152): what changed below it is added at
         // its new place, and it is not drawn again itself.
         if node.has_moved_only() {
             node.set_has_moved_only(false);

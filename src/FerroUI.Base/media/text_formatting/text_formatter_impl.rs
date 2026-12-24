@@ -26,6 +26,17 @@ crate::ferro_thread_local! {
     static BIDI: RefCell<Option<Box<(BidiData, BidiAlgorithm)>>> = const { RefCell::new(None) };
 }
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// Off: a paragraph is walked for a change of level also when it has one level throughout, as
+    /// upstream does (the tests compare).
+    pub(crate) static ONE_LEVEL: std::cell::Cell<bool> = std::cell::Cell::new(true);
+    /// How many characters were asked whether the level changes behind them.
+    pub(crate) static LEVELS_WALKED: std::cell::Cell<usize> = std::cell::Cell::new(0);
+    /// How many lines were formatted.
+    pub(crate) static LINES_FORMATTED: std::cell::Cell<usize> = std::cell::Cell::new(0);
+}
+
 /// The text formatter.
 ///
 /// Internal upstream; public so that the Skia unit tests reach it.
@@ -247,14 +258,6 @@ impl TextFormatterImpl {
             return (shaped_runs, flow_direction);
         }
 
-        // The scratch state is taken out of its slot while it is used, so no
-        // borrow is held across the calls into fonts, runs and the shaper.
-        let mut bidi = BIDI
-            .with(|slot| slot.borrow_mut().take())
-            .unwrap_or_else(|| Box::new((BidiData::new(), BidiAlgorithm::new())));
-
-        let (bidi_data, bidi_algorithm) = &mut *bidi;
-
         // The length of a run in the paragraph: a run without text counts as letters.
         let run_length = |text_run: &Rc<dyn TextRun>| match text_run.text_span().len() {
             0 => text_run.length().max(0) as usize,
@@ -265,12 +268,29 @@ impl TextFormatterImpl {
         // has level 0 throughout: the classes are not looked up and the rules are not run.
         let left_to_right = flow_direction == FlowDirection::LeftToRight
             && text_runs.iter().all(|text_run| BidiAlgorithm::is_left_to_right_text(text_run.text_span()));
+        #[cfg(test)]
+        let left_to_right = left_to_right && ONE_LEVEL.with(std::cell::Cell::get);
+
+        let mode = paragraph_properties.line_metrics_mode();
+        let mut processed_runs = object_pool.text_run_lists.rent();
+        let mut grouped_runs = object_pool.unshaped_text_run_lists.rent();
 
         let resolved_embedding_level = if left_to_right {
-            bidi_algorithm.process_left_to_right(text_runs.iter().map(run_length).sum());
+            // Without a length there is no level, as below.
+            if text_runs.iter().any(|text_run| run_length(text_run) > 0) {
+                Self::runs_of_one_level(text_runs, 0, font_manager, mode, &mut processed_runs);
+            }
 
             0
         } else {
+            // The scratch state is taken out of its slot while it is used, so no
+            // borrow is held across the calls into fonts, runs and the shaper.
+            let mut bidi = BIDI
+                .with(|slot| slot.borrow_mut().take())
+                .unwrap_or_else(|| Box::new((BidiData::new(), BidiAlgorithm::new())));
+
+            let (bidi_data, bidi_algorithm) = &mut *bidi;
+
             bidi_data.reset();
             bidi_data.set_paragraph_embedding_level(flow_direction as i8);
 
@@ -288,27 +308,26 @@ impl TextFormatterImpl {
 
             bidi_algorithm.process(bidi_data);
 
-            bidi_algorithm.resolve_embedding_level(bidi_data.classes())
+            let resolved_embedding_level = bidi_algorithm.resolve_embedding_level(bidi_data.classes());
+
+            Self::coalesce_levels(
+                text_runs,
+                bidi_algorithm.resolved_levels(),
+                font_manager,
+                mode,
+                &mut processed_runs,
+            );
+
+            bidi_data.reset();
+            bidi_algorithm.reset();
+
+            BIDI.with(|slot| *slot.borrow_mut() = Some(bidi));
+
+            resolved_embedding_level
         };
 
         let resolved_flow_direction =
             if (resolved_embedding_level & 1) == 0 { FlowDirection::LeftToRight } else { FlowDirection::RightToLeft };
-
-        let mut processed_runs = object_pool.text_run_lists.rent();
-        let mut grouped_runs = object_pool.unshaped_text_run_lists.rent();
-
-        Self::coalesce_levels(
-            text_runs,
-            bidi_algorithm.resolved_levels(),
-            font_manager,
-            paragraph_properties.line_metrics_mode(),
-            &mut processed_runs,
-        );
-
-        bidi_data.reset();
-        bidi_algorithm.reset();
-
-        BIDI.with(|slot| *slot.borrow_mut() = Some(bidi));
 
         let text_shaper = TextShaper::current();
 
@@ -538,22 +557,23 @@ impl TextFormatterImpl {
         mode: TextLineMetricsMode,
         processed_runs: &mut Vec<Rc<dyn TextRun>>,
     ) {
-        if levels.is_empty() {
+        let Some(&first_level) = levels.first() else {
             return;
+        };
+
+        let one_level = levels.iter().all(|&level| level == first_level);
+        #[cfg(test)]
+        let one_level = one_level && ONE_LEVEL.with(std::cell::Cell::get);
+        if one_level {
+            return Self::runs_of_one_level(text_characters, first_level, font_manager, mode, processed_runs);
         }
 
         let mut level_index = 0usize;
-        let mut run_level = levels[0];
 
         let mut previous_properties: Option<Rc<dyn TextRunProperties>> = None;
-        let mut current_run: Option<&TextCharacters> = None;
-        let mut run_text: ReadOnlyMemory<u16> = ReadOnlyMemory::empty();
 
         for text_run in text_characters {
-            let mut j = 0usize;
-            current_run = text_run.downcast_ref::<TextCharacters>();
-
-            let Some(current_run) = current_run else {
+            let Some(current_run) = text_run.downcast_ref::<TextCharacters>() else {
                 processed_runs.push(text_run.clone());
 
                 level_index += text_run.length().max(0) as usize;
@@ -561,38 +581,28 @@ impl TextFormatterImpl {
                 continue;
             };
 
-            run_text = current_run.text();
+            // Deviation (DEVIATIONS.md, Text formatting).
+            // The first character has the level that is there, not the one of an object before it.
+            let mut run_level = levels.get(level_index).copied().unwrap_or(first_level);
+            let mut j = 0usize;
+            let mut run_text = current_run.text();
 
             while j < run_text.len() {
                 let (_, count) = Codepoint::read_at(run_text.span(), j);
 
-                if level_index + 1 == levels.len() {
-                    break;
-                }
-
                 level_index += 1;
                 j += count;
+                #[cfg(test)]
+                LEVELS_WALKED.with(|walked| walked.set(walked.get() + 1));
 
-                if j == run_text.len() {
-                    current_run.get_shapeable_characters_with_metrics_mode(
-                        run_text.slice(0, j),
-                        run_level,
-                        font_manager,
-                        mode,
-                        &mut previous_properties,
-                        processed_runs,
-                    );
+                // After the last character there is no level.
+                let next_level = levels.get(level_index).copied().unwrap_or(run_level);
 
-                    run_level = levels[level_index];
-
+                if j < run_text.len() && next_level == run_level {
                     continue;
                 }
 
-                if levels[level_index] == run_level {
-                    continue;
-                }
-
-                // End of this run
+                // End of this run: the level changes, or the text of the run ends.
                 current_run.get_shapeable_characters_with_metrics_mode(
                     run_text.slice(0, j),
                     run_level,
@@ -607,26 +617,36 @@ impl TextFormatterImpl {
                 j = 0;
 
                 // Move to next run
-                run_level = levels[level_index];
+                run_level = next_level;
             }
         }
+    }
 
-        let Some(current_run) = current_run else {
-            return;
-        };
+    /// The runs [`coalesce_levels`](Self::coalesce_levels) forms when every character of the
+    /// paragraph has the level `level`: each text run is one range, and no character is looked at
+    /// for a change of level.
+    fn runs_of_one_level(
+        text_characters: &[Rc<dyn TextRun>],
+        level: i8,
+        font_manager: &FontManager,
+        mode: TextLineMetricsMode,
+        processed_runs: &mut Vec<Rc<dyn TextRun>>,
+    ) {
+        let mut previous_properties: Option<Rc<dyn TextRunProperties>> = None;
 
-        if run_text.is_empty() {
-            return;
+        for text_run in text_characters {
+            match text_run.downcast_ref::<TextCharacters>() {
+                Some(characters) => characters.get_shapeable_characters_with_metrics_mode(
+                    characters.text(),
+                    level,
+                    font_manager,
+                    mode,
+                    &mut previous_properties,
+                    processed_runs,
+                ),
+                None => processed_runs.push(text_run.clone()),
+            }
         }
-
-        current_run.get_shapeable_characters_with_metrics_mode(
-            run_text,
-            run_level,
-            font_manager,
-            mode,
-            &mut previous_properties,
-            processed_runs,
-        );
     }
 
     /// Fetches text runs.
@@ -737,30 +757,22 @@ impl TextFormatterImpl {
 
         for (run_index, current_run) in text_runs.iter().enumerate() {
             if let Some(shaped_text_characters) = current_run.downcast_ref::<ShapedTextRun>() {
-                // cluster-width prefix sum lets us answer "how much fits"
-                // in O(log clusters) instead of walking every glyph. The total
-                // advance and the per-cluster start char are cached on the
-                // ShapedBuffer (which lives in the run cache), so the first
-                // layout pays the O(glyphs) cost and every subsequent layout
-                // is constant-time.
                 let buffer = shaped_text_characters.shaped_buffer();
 
                 if buffer.length() == 0 {
                     continue;
                 }
 
-                let remaining = paragraph_width - current_width;
-                let buffer_width = buffer.total_glyph_advance();
-
-                if !MathUtilities::greater_than(buffer_width, remaining) {
+                let mut run_length = match buffer.fit(paragraph_width - current_width) {
                     // Whole buffer fits: consume it and continue to the next run.
-                    current_width += buffer_width;
-                    measured_length += current_run.length();
-                    continue;
-                }
-
-                // Some part of the buffer overflows: find the cluster boundary.
-                let mut run_length = buffer.find_leading_char_count_within_width(remaining);
+                    Ok(buffer_width) => {
+                        current_width += buffer_width;
+                        measured_length += current_run.length();
+                        continue;
+                    }
+                    // Some part of the buffer overflows, from this cluster boundary on.
+                    Err(fitting_length) => fitting_length,
+                };
 
                 // "Include at least one cluster" rule preserves the existing
                 // contract that the caller always advances by at least one
@@ -1370,6 +1382,8 @@ impl TextFormatter for TextFormatterImpl {
         text_run_cache: Option<&TextRunCache>,
     ) -> Option<Rc<dyn TextLine>> {
         crate::perf_count!(TextLinesFormatted);
+        #[cfg(test)]
+        LINES_FORMATTED.with(|count| count.set(count.get() + 1));
         let object_pool = FormattingObjectPool::instance();
         let font_manager = FontManager::current();
         let line_indent = Self::get_line_indent(&**paragraph_properties, previous_line_break);

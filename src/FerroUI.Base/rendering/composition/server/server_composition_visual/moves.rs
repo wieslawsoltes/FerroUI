@@ -1,5 +1,5 @@
 //! What moved by whole pixels under a clip that stayed where it was, as the content of a list does
-//! that is scrolled (docs/porting/desktop-performance.md, section 9.149).
+//! that is scrolled (docs/porting/desktop-performance.md, section 9.152).
 //!
 //! The layer of the target has the pixels of such a visual already, only at another place. So the
 //! layer copies them ([`IDrawingContextLayerImpl::move_pixels`]) in place of drawing them again,

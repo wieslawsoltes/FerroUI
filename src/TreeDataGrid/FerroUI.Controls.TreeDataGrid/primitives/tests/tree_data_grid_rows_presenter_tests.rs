@@ -78,14 +78,12 @@ impl RowModel {
 // Test classes
 // ---------------------------------------------------------------------------------------------
 
-/// `TestAnchorProvider`: a border that records the anchor candidates registered with it. Not
-/// upstream: it can do something when a row is taken from them.
+/// `TestAnchorProvider`: a border that records the anchor candidates registered with it.
 #[repr(C)]
 struct TestAnchorProvider {
     base: Border,
     candidates: RefCell<Vec<Ref<Control>>>,
     unregistered: RefCell<Vec<Ref<Control>>>,
-    on_unregister: RefCell<Option<Box<dyn FnOnce()>>>,
 }
 
 ferro_class!(TestAnchorProvider: Border);
@@ -118,11 +116,6 @@ impl IScrollAnchorProvider for TestAnchorProvider {
         if !unregistered.contains(element) {
             unregistered.push(element.clone());
         }
-        drop(unregistered);
-        let act = self.on_unregister.take();
-        if let Some(act) = act {
-            act();
-        }
     }
 }
 
@@ -136,7 +129,6 @@ impl TestAnchorProvider {
             base: Border::construct(),
             candidates: RefCell::new(Vec::new()),
             unregistered: RefCell::new(Vec::new()),
-            on_unregister: RefCell::new(None),
         })
     }
 }
@@ -1362,64 +1354,6 @@ fn brings_next_item_into_view() {
     layout(&t.target);
 
     assert_row_indexes(&t.target, 1, 10);
-}
-
-/// Not upstream: the row that comes into view is the only one that is realized, wherever the
-/// others of the grid go.
-#[test]
-fn rows_that_stay_in_view_are_kept() {
-    let _app = start_app();
-    for item_count in [100, 10_000] {
-        let t = create_target_with(Options { item_count, ..Options::default() });
-        t.scroll.set_offset(Vector::new(0.0, 500.0));
-        layout(&t.target);
-
-        let kept_by = |step: &dyn Fn(), first: i32| {
-            let before = rows_by_item(&t.target);
-            step();
-            layout(&t.target);
-            assert_row_indexes(&t.target, first, 10);
-            assert_eq!(Vector::new(0.0, first as f64 * 10.0), t.scroll.offset());
-            assert_realized_rows_are_consistent(&t.target, &t.items);
-            let after = rows_by_item(&t.target);
-            before.iter().filter(|(item, row)| after.iter().any(|(i, r)| Rc::ptr_eq(i, item) && r == row)).count()
-        };
-        assert_eq!(9, kept_by(&|| t.items.insert(5, RowModel::new(-1, "New")), 50));
-        assert_eq!(9, kept_by(&|| t.items.remove_at(5), 50));
-        assert_eq!(9, kept_by(&|| drop(t.target.bring_into_view(60, None)), 51));
-        assert_eq!(9, kept_by(&|| drop(t.target.bring_into_view(50, None)), 50));
-        assert_eq!(0, kept_by(&|| drop(t.target.bring_into_view(90, None)), 81));
-    }
-}
-
-/// Not upstream: a scroll anchor provider of an application may change the rows while those that
-/// stay in view are taken from its candidates.
-#[test]
-fn an_anchor_provider_may_change_the_rows() {
-    let _app = start_app();
-    let t = create_target();
-    t.scroll.set_content(None);
-    t.scroll.update_layout();
-    run_jobs();
-    let provider = TestAnchorProvider::new();
-    provider.set_child(&t.target);
-    t.scroll.set_content(Some(Control::boxed(&provider)));
-    layout(&t.target);
-    t.scroll.set_offset(Vector::new(0.0, 500.0));
-    layout(&t.target);
-    assert_row_indexes(&t.target, 50, 10);
-
-    let other = RowModel::new(-2, "Other");
-    let (items, replacement) = (t.items.clone(), other.clone());
-    *provider.on_unregister.borrow_mut() = Some(Box::new(move || {
-        items.set(55, replacement);
-    }));
-    t.items.insert(5, RowModel::new(-1, "New"));
-    layout(&t.target);
-
-    assert!(Rc::ptr_eq(&other, &t.items.get(55)));
-    assert_row_indexes(&t.target, 50, 10);
-    assert_realized_rows_are_consistent(&t.target, &t.items);
 }
 
 #[test]

@@ -22,7 +22,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 /// Whether an application has drawn by itself in this process, with a custom drawing operation or a
-/// custom visual (desktop-performance.md section 9.149): where none has, nothing is looked for.
+/// custom visual (desktop-performance.md section 9.152): where none has, nothing is looked for.
 static HAS_APPLICATION_DRAWINGS: AtomicBool = AtomicBool::new(false);
 
 /// An application draws by itself. The batch that brings the drawing to the render thread comes after.

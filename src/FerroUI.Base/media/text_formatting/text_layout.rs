@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use smallvec::SmallVec;
 
+use crate::media::text_formatting::kept_lines::KeptLines;
 use crate::media::text_formatting::plain_text_line::{PlainTextLine, PlainTextWidths};
 use crate::media::text_formatting::text_line_impl::LineBox;
 use crate::media::text_formatting::{
@@ -355,7 +356,7 @@ impl TextLayout {
             let total_advance = TextLine::text_runs(&*text_line)
                 .first()
                 .and_then(|run| run.downcast_ref::<ShapedTextRun>())
-                .map_or(f64::NAN, |run| run.shaped_buffer().total_glyph_advance());
+                .map_or(f64::NAN, |run| run.shaped_buffer().advance());
             if !fits(total_advance) && !no_wrap_no_trim {
                 return None;
             }
@@ -822,7 +823,7 @@ impl TextLayout {
             // advances of its shaped run (the ones wrapping adds up).
             let mut next_breaks = LineBreakEnumerator::new(next_run.text_span());
             let word = next_breaks.move_next()?.position_measure() as i32;
-            let word_width = next_run.downcast_ref::<ShapedTextRun>()?.shaped_buffer().get_char_range_width(0, word);
+            let word_width = next_run.downcast_ref::<ShapedTextRun>()?.shaped_buffer().leading_advance(word);
             high = high.min(line.width_including_trailing_whitespace() + word_width);
             if probe.is_some_and(|probe| probe >= high - WIDTH_HOLD_MARGIN) {
                 return None;
@@ -1194,12 +1195,13 @@ impl TextLayout {
         self.text_source_length = 0;
         self.line_placements.clear();
         let mut previous_line: Option<Rc<dyn TextLine>> = None;
-        // The paragraph of the run cache that is laid out: where it starts, its first line, and its
-        // lines when the layout before had them. It ends with the line that leaves nothing of its
-        // runs for another one, whatever ends that line: a line does not count each character that
-        // ends a paragraph as a new line.
+        // The paragraph of the run cache that is laid out: where it starts, its first line, the
+        // lines the layout before left to it, and whether it has a line that layout did not make.
+        // It ends with the line that leaves nothing of its runs for another one, whatever ends that
+        // line: a line does not count each character that ends a paragraph as a new line.
         let (mut paragraph_start, mut first_line) = (0, 0);
-        let mut kept_lines: Option<Rc<[Rc<dyn TextLine>]>> = None;
+        let mut kept_lines: Option<KeptLines> = None;
+        let mut has_new_line = false;
         let mut style = self.paragraph_style_at(0).cloned();
         let mut closed_paragraph = false;
 
@@ -1211,8 +1213,13 @@ impl TextLayout {
             if let Some(layout) = layout.as_ref().filter(|_| previous_line.as_ref().is_none_or(Self::ends_runs)) {
                 (paragraph_start, first_line) = (self.text_source_length, text_lines.len());
                 kept_lines = layout.lines_of_paragraph(paragraph_start);
+                has_new_line = false;
+            } else if kept_lines.is_none() && text_lines.len() == first_line + 1 {
+                // The first line of a paragraph shaped it.
+                kept_lines = layout
+                    .as_ref()
+                    .and_then(|layout| layout.lines_of_edit(paragraph_start, self.paragraph_properties.text_wrapping()));
             }
-            let kept_line = kept_lines.as_ref().and_then(|lines| lines.get(text_lines.len() - first_line));
             let properties = style.as_ref().map_or_else(|| self.paragraph_properties.clone(),
                 |style| style.properties(&self.paragraph_properties, first_in_paragraph));
             let before = if first_in_paragraph {
@@ -1228,9 +1235,23 @@ impl TextLayout {
             let origin = Point::new(if properties.flow_direction() == FlowDirection::LeftToRight { indent } else { 0.0 },
                 self.metrics.height + before);
             let after = style.as_ref().map_or(0.0, |style| TextParagraphStyle::nonnegative(style.space_after));
-            let previous_line_break = previous_line.as_ref().and_then(|line| line.text_line_break());
+            let mut previous_line_break = previous_line.as_ref().and_then(|line| line.text_line_break());
+            let kept_line = kept_lines.as_mut().and_then(|lines| {
+                let line_indent = TextFormatterImpl::get_line_indent(&*properties, previous_line_break.as_ref());
+                let line = lines.line_at(self.text_source_length, line_indent, &properties);
+                if line.is_some() {
+                    // The runs a new line left for this one are not asked for.
+                    if let Some(line_break) = &previous_line_break {
+                        line_break.release_remaining_runs();
+                    }
+                } else if let Some(line_break) = lines.line_break_at(self.text_source_length) {
+                    previous_line_break = Some(Rc::new(line_break));
+                }
+                line
+            });
+            has_new_line |= kept_line.is_none() || !kept_lines.as_ref().is_some_and(KeptLines::are_unchanged);
             let candidate: Option<Rc<dyn TextLine>> = if kept_line.is_some() {
-                kept_line.cloned()
+                kept_line
             } else if zero_constraint {
                 Some(TextFormatterImpl::create_empty_text_line(0, width, &properties))
             } else {
@@ -1259,6 +1280,12 @@ impl TextLayout {
                 break;
             };
             let has_real_content = line.length() > line.new_line_length();
+            // The layout can stop at a line it does not take.
+            let keep_lines_so_far = |lines: &[Rc<dyn TextLine>]| {
+                if let Some(layout) = layout.as_ref().filter(|_| has_new_line) {
+                    layout.keep_lines_of_paragraph(paragraph_start, &lines[first_line..], Some(&line));
+                }
+            };
 
             if !text_lines.is_empty() && self.max_height != f64::INFINITY
                 && MathUtilities::greater_than(origin.y + line.height(), self.max_height)
@@ -1271,6 +1298,7 @@ impl TextLayout {
                     text_lines[last] = self.collapse_for_truncation(text_lines[last].clone(),
                         &self.line_placements[last].properties);
                 }
+                keep_lines_so_far(&text_lines);
                 self.truncated_by_height = true;
                 break;
             }
@@ -1282,6 +1310,7 @@ impl TextLayout {
                     text_lines[last] = self.collapse_for_truncation(text_lines[last].clone(),
                         &self.line_placements[last].properties);
                 }
+                keep_lines_so_far(&text_lines);
                 break;
             }
             // FerroLean: truncated_line_excluded_from_source_length
@@ -1296,8 +1325,8 @@ impl TextLayout {
             closed_paragraph = Self::required_break(&*line);
             if closed_paragraph { self.metrics.height += after; }
             text_lines.push(line.clone());
-            if let Some(layout) = layout.as_ref().filter(|_| kept_lines.is_none() && Self::ends_runs(&line)) {
-                layout.keep_lines_of_paragraph(paragraph_start, &text_lines[first_line..]);
+            if let Some(layout) = layout.as_ref().filter(|_| has_new_line && Self::ends_runs(&line)) {
+                layout.keep_lines_of_paragraph(paragraph_start, &text_lines[first_line..], None);
             }
             previous_line = Some(line.clone());
             let end_of_source = line.text_line_break().is_some_and(|value| value.text_end_of_line()

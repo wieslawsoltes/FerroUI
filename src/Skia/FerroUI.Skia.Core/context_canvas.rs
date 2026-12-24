@@ -192,7 +192,8 @@ pub(crate) struct ContextCanvas {
     clips: HeldClips,
     /// Whether clips wait for a draw that needs them.
     holds_clips: bool,
-    /// Whether the glyph runs of the context are merged.
+    /// Whether the glyph runs of the context are merged: those of a recorded frame, and those of a surface that
+    /// nothing reads before its end ([`merge_text`](Self::merge_text)).
     merges_text: bool,
     /// Whether the renderer joins the shape of a fill with the clips it is under, so that a clip of the same shape
     /// changes nothing of it: Graphite, which plays the recorded frames. Others would apply the coverage of the
@@ -324,6 +325,12 @@ impl ContextCanvas {
         (self.holds_clips, self.merges_text) = (holds_clips, merges_text);
     }
 
+    /// Lets the glyph runs of a surface wait, too, where its clips do. For a surface that nothing reads before the
+    /// context has drawn everything: what waits is not on it yet.
+    pub(crate) fn merge_text(&mut self) {
+        self.merges_text = self.holds_clips;
+    }
+
     /// Lets clips wait also on a surface of the raster backend, which shows whether a pixel changes.
     #[cfg(test)]
     pub(crate) fn hold_clips(&mut self) {
@@ -334,6 +341,12 @@ impl ContextCanvas {
     #[cfg(test)]
     pub(crate) fn knows_device(&self) -> bool {
         self.device.is_some()
+    }
+
+    /// How many glyph runs wait to be drawn together with others.
+    #[cfg(test)]
+    pub(crate) fn waiting_texts(&self) -> usize {
+        self.text.iter().map(|text| text.runs()).sum()
     }
 
     /// Whether the picture is one for a renderer that joins the shapes of a fill and its clips.
@@ -542,7 +555,14 @@ impl ContextCanvas {
                 TextPaint::Solid(fill, kept) => kept.set(*fill),
                 TextPaint::Paint(paint) => &**paint,
             };
-            run.draw(self.prepared(index, reach.pixels.as_ref(), None), options, render_options, origin, paint);
+            // A recorded frame is drawn when it is played, and its texts are found or made then.
+            let place = if matches!(self.source, CanvasSource::Surface(_)) {
+                self.device().place_of_text(run.font().size(), origin)
+            } else {
+                None
+            };
+            let canvas = self.prepared(index, reach.pixels.as_ref(), None);
+            run.draw_at(canvas, options, render_options, origin, paint, place);
         }
     }
 
@@ -552,6 +572,7 @@ impl ContextCanvas {
             let (width, height) = match &self.source {
                 CanvasSource::Recorder { leases: Some(leases), .. }
                 | CanvasSource::BandedRecorders { leases: Some(leases), .. } => leases.size(),
+                CanvasSource::Surface(surface) => (surface.width(), surface.height()),
                 _ => return false,
             };
             self.text.resize_with(self.source.canvases(), || MergedText::take(width, height));
@@ -734,15 +755,16 @@ pub(crate) fn text_pixels(
     upright: Option<([f32; 2], [f32; 2])>,
 ) -> Option<DeviceRect> {
     let ink = run.ink();
-    let size = upright.map_or(f32::INFINITY, |(scale, _)| run.font().size() * scale[0].max(scale[1]));
-    let [along, across] = ink.reach(options, size);
+    let sizes = upright.map_or([f32::INFINITY; 2], |(scale, _)| scale.map(|scale| run.font().size() * scale));
     if let Some((scale, offset)) = upright {
         let baseline = scale[1] * origin.y as f32 + offset[1];
-        if let Some(baseline) = ink.snapped_baseline(options, size, baseline) {
+        if let Some(baseline) = ink.snapped_baseline(options, sizes[0].max(sizes[1]), baseline) {
+            let room = ink.room(options, sizes);
             let x = |x: f32| f64::from(scale[0]) * (origin.x + f64::from(x)) + f64::from(offset[0]);
             let y = |y: f32| f64::from(baseline) + f64::from(scale[1]) * f64::from(y);
-            let (left, top) = (x(ink.bounds.left) - along, y(ink.bounds.top) - across);
-            let (right, bottom) = (x(ink.bounds.right) + along, y(ink.bounds.bottom) + across);
+            let [left, right] = ink.placed(options, x);
+            let (left, right) = (left - room.along, right + room.along);
+            let (top, bottom) = (y(ink.bounds.top) - room.above, y(ink.bounds.bottom) + room.below);
             if !(left + top + right + bottom).is_finite() {
                 return None;
             }
@@ -755,6 +777,5 @@ pub(crate) fn text_pixels(
         f64::from(ink.bounds.width()),
         f64::from(ink.bounds.height()),
     );
-    // The baseline goes to the nearest pixel, too.
-    device.touched(bounds, along.max(across) + 0.5)
+    device.touched(bounds, ink.room_anywhere(options, sizes))
 }

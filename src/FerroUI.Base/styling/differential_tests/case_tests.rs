@@ -708,6 +708,102 @@ fn a_size_that_a_handler_read_before_its_change_was_told_is_the_new_one_after() 
     });
 }
 
+/// A handler that sets a value over one of a style, while the values of the rules are told, leaves those that follow to be told: also one that follows a
+/// resource, which the element keeps by itself from then on.
+#[test]
+fn a_handler_that_sets_a_value_over_a_style_leaves_the_others_to_be_told() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        resource(&resources, "second", 1001);
+        of.style_of(None, other(), "second");
+        of.style(None, &[(coerced(), 13)]);
+        of.style_of(None, plain(), "first");
+        let part = of.part.downgrade();
+        of.part
+            .property_changed(move |change| {
+                if let Some(part) = part.upgrade().filter(|_| change.property().id() == coerced().as_property().id()) {
+                    part.set_current_value(plain(), 60);
+                }
+            })
+            .detach();
+        of.attach();
+        let told = ["DiffPlain 3 to 1000 Style", "DiffCoerced 2 to 13 Style", "DiffPlain 1000 to 60 Style", "DiffOther 4 to 1001 Style"];
+        of.is(other(), 1001, data::BindingPriority::Style, &told);
+        resource(&resources, "second", 1002);
+        of.is(other(), 1002, data::BindingPriority::Style, &["DiffOther 1001 to 1002 Style"]);
+    });
+}
+
+/// Who listened to the element before its styles came hears of a resource before them, and who came later after them.
+#[test]
+fn the_styles_hear_of_a_resource_at_their_place_among_those_who_listen() {
+    in_each_engine(|of| {
+        of.follows(plain(), "first");
+        of.style_of(None, other(), "first");
+        of.attach();
+        of.follows(coerced(), "first");
+        of.told.take();
+        resource(&of.root.resources(), "first", 40);
+        let told = ["DiffPlain 3 to 40 Template", "DiffOther 4 to 40 Style", "DiffCoerced 2 to 40 Template"];
+        of.is(plain(), 40, Template, &told);
+        for (variant, value) in [(ThemeVariant::light(), 41), (ThemeVariant::dark(), 42)] {
+            let dictionary = ResourceDictionary::new();
+            resource(&dictionary, "first", value);
+            of.root.resources().set_theme_dictionary(variant, &dictionary);
+        }
+        of.root.resources().remove(&"first".into());
+        of.root.set_value(ThemeVariant::actual_theme_variant_property(), Some(ThemeVariant::light()));
+        of.told.take();
+        of.root.set_value(ThemeVariant::actual_theme_variant_property(), Some(ThemeVariant::dark()));
+        let told = ["DiffPlain 41 to 42 Template", "DiffOther 41 to 42 Style", "DiffCoerced 41 to 42 Template"];
+        of.is(plain(), 42, Template, &told);
+    });
+}
+
+/// Styles that an element gets anew hear of a resource after all who listened by then.
+#[test]
+fn styles_that_come_anew_hear_of_a_resource_after_those_who_listen() {
+    in_each_engine(|of| {
+        of.style_of(None, other(), "first");
+        of.attach();
+        of.follows(plain(), "first");
+        of.told.take();
+        resource(&of.root.resources(), "first", 40);
+        of.is(plain(), 40, Template, &["DiffOther 4 to 40 Style", "DiffPlain 3 to 40 Template"]);
+        of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
+        of.attach();
+        of.told.take();
+        resource(&of.root.resources(), "first", 41);
+        of.is(plain(), 41, Template, &["DiffPlain 40 to 41 Template", "DiffOther 40 to 41 Style"]);
+    });
+}
+
+/// Who begins to listen while the styles are told of a resource hears of the next change.
+#[test]
+fn who_listens_because_a_style_changed_hears_of_the_next_change() {
+    in_each_engine(|of| {
+        of.style_of(None, other(), "first");
+        of.attach();
+        let (part, calls) = (of.part.downgrade(), Rc::new(Cell::new(None)));
+        let heard = calls.clone();
+        of.part
+            .property_changed(move |change| {
+                if heard.get().is_none() && change.property().id() == other().as_property().id() {
+                    heard.set(Some(0));
+                    let calls = heard.clone();
+                    let count = move |_: &crate::controls::ResourcesChangedEventArgs| calls.set(calls.get().map(|calls| calls + 1));
+                    part.upgrade().iter().for_each(|part| { part.add_resources_changed_handler(Rc::new(count.clone())); });
+                }
+            })
+            .detach();
+        resource(&of.root.resources(), "first", 1000);
+        assert_eq!(calls.get(), Some(0));
+        resource(&of.root.resources(), "first", 1001);
+        assert_eq!(calls.get(), Some(1));
+    });
+}
+
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
 /// that one until they go.
 #[test]

@@ -1,4 +1,4 @@
-//! Pixels of a layer that are moved in place of being drawn again (docs/porting/desktop-performance.md, section 9.149): they are the bytes
+//! Pixels of a layer that are moved in place of being drawn again (docs/porting/desktop-performance.md, section 9.152): they are the bytes
 //! that were there, whoever draws the frame after them, they are moved after the frame before was shown, and it costs two passes of the GPU
 //! and no texture that is made anew. When they may be moved is decided by the compositor, whose tests are in `FerroUI.Base`.
 

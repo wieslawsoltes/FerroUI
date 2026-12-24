@@ -147,7 +147,7 @@ impl RenderDataResources {
     }
 
     /// Whether what is drawn with these resources may be another drawing at another place of the
-    /// window (desktop-performance.md section 9.149): an application draws it by itself, or a
+    /// window (desktop-performance.md section 9.152): an application draws it by itself, or a
     /// composition brush in it draws other visuals, in which one may.
     pub(crate) fn has_application_drawing(&self) -> bool {
         use super::CompositionPaintedBrush;

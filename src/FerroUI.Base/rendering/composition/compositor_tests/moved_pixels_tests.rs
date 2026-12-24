@@ -1,4 +1,4 @@
-//! What moved by whole pixels is moved in the layer and not drawn again (docs/porting/desktop-performance.md, section 9.149): how much a frame
+//! What moved by whole pixels is moved in the layer and not drawn again (docs/porting/desktop-performance.md, section 9.152): how much a frame
 //! draws then, and when nothing is moved. That the pixels are the right ones is what the random histories show (`tree_history_tests.rs`).
 
 use super::*;

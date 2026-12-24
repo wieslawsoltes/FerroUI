@@ -73,15 +73,19 @@ scope is asked for anew, and only if it is another one is what those below it ke
 walk (`AttachStylingContext`) has what is above the element whose children are attached: the scope of its
 styles and the themes found there, by kind. It also has the last kinds of elements that had neither a theme
 nor a rule (`Plain`: the facts of an element with where it was), so the next one like them is done after one
-comparison, without a look for its theme. What a rule can ask for beside the facts (a class, a state, a value,
-a place, an element above) does not make a list empty: the rule is in the list of all elements with these
-facts, and they take the way of the others.
+comparison, without a look for its theme. A kind that has a theme by default is none of them, so only an
+element with a value for `Theme` is asked for it. What a rule can ask for beside the facts (a class, a state,
+a value, a place, an element above) does not make a list empty: the rule is in the list of all elements with
+these facts, and they take the way of the others.
 
-What the walk has holds while nothing above changes (`Stamp`): no host begins or stops to have styles, nobody
-in a tree gets another parent, no resource changes. A handler that runs meanwhile may do each of these. The
-place is looked at anew then, and the elements the walk comes to later have what is above them at that moment,
-as with a look at every host for every element. An element with another styling parent than the one the walk
-comes from looks for itself, and so does what is below it (`engine/attached_tests.rs`).
+What the walk has holds while nothing above changes (`Stamp`): no host begins or stops to have styles, no
+style changes, nobody in a tree gets another parent, no resource changes. A handler that runs meanwhile may do
+each of these. The walk asks once for each element whether something did, and counts what it saw; the place,
+the themes and the kinds are those of a count, and are looked at anew at another one. So the elements the walk
+comes to later have what is above them at that moment, as with a look at every host for every element. What is
+below an element without styles and resources of its own has what is above that element: the walk goes below it
+and comes back with nothing but the element exchanged. An element with another styling parent than the one the
+walk comes from looks for itself, and so does what is below it (`engine/attached_tests.rs`).
 
 **Compiling a selector** (`compile.rs`) walks it as `Selector::match_` would, for the facts: the
 result is *never*, *always*, or *sometimes* with a condition (`When`) over the classes of the element

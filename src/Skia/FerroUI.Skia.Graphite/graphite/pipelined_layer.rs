@@ -36,7 +36,7 @@
 //!
 //! Pixels of the layer that a frame shows at another place, as the content of
 //! a list that scrolls, are moved by the recorder of the context before the
-//! frame is drawn ([`draw_moved_pixels`], section 9.149): at the beginning of
+//! frame is drawn ([`draw_moved_pixels`], section 9.152): at the beginning of
 //! a direct frame, and for a frame in the threads after the flush that draws
 //! the frame before and before the threads insert its bands
 //! ([`BandPool::release`]).

@@ -11,12 +11,21 @@ use std::hash::{BuildHasher, Hasher};
 pub trait IDirtyRectTracker: IDirtyRectCollector {
     /// How the area may be cut into the rectangles a frame is drawn in, from the next
     /// [`finalize_frame`](Self::finalize_frame) on: at most `most`, and two of them as one where
-    /// no more than `clean` pixels that did not change are drawn for it, and no more than
-    /// `clean_for_changed` for each that did. For the tracker of a target that was told nothing
-    /// about its rectangles (desktop-performance.md, section 9.148).
+    /// fewer than `clean` pixels that did not change are drawn for it. `free`: the target draws
+    /// the frame one rectangle at a time, and takes them as they are
+    /// ([`walk_rects`](Self::walk_rects)). For the tracker of a target that was told nothing about
+    /// its rectangles (desktop-performance.md, section 9.150).
     #[doc(hidden)]
-    fn limit_rects(&self, most: usize, clean: f64, clean_for_changed: f64) {
-        let _ = (most, clean, clean_for_changed);
+    fn limit_rects(&self, most: usize, clean: f64, free: bool) {
+        let _ = (most, clean, free);
+    }
+
+    /// The rectangles of a frame that is drawn one rectangle at a time, put into `rects` in place
+    /// of what it holds: [`separate_rects`](Self::separate_rects), or after
+    /// [`limit_rects`](Self::limit_rects) with `free` any that hold the area.
+    #[doc(hidden)]
+    fn walk_rects(&self, rects: &mut Vec<LtrbRect>) {
+        self.separate_rects(rects);
     }
 
     /// Post-processes the dirty rect area (e. g. to account for anti-aliasing)

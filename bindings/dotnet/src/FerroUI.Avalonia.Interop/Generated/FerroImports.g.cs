@@ -113,7 +113,8 @@ public unsafe partial struct FerroPointerPoint
 public unsafe partial struct AssemblyCalls
 {
     /// <summary>Finds the assembly of a name, or that of the question for no name, and says what it has
-    /// (<c>ferro_avalonia_assembly_is</c>). It says nothing for none.</summary>
+    /// (<c>ferro_avalonia_assembly_is</c>). It says nothing for none. The name is as an address has it, in
+    /// lower case, whatever the case of that of the assembly.</summary>
     public delegate* unmanaged[Cdecl]<byte*, long, void*, void*, void> Find;
     /// <summary>Answers a question with an assembly and what was found in it: an asset at a place of its
     /// memory, a resource by its name, or the addresses of several, each on a line.</summary>

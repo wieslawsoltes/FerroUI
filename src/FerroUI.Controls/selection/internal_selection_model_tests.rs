@@ -1,3 +1,4 @@
+use super::internal_selection_model::KEYS_ASKED;
 use super::{ISelectionModel, InternalSelectionModel, WritableSelectedItems};
 use crate::items_source::{box_item, items_equal, IItemsList, ItemsChangedHandler, ItemsSource};
 use crate::utils::CollectionUtils;
@@ -6,7 +7,7 @@ use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::BoxedValue;
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 fn item(value: &str) -> Option<BoxedValue> {
@@ -326,6 +327,99 @@ fn kept_items_are_those_of_a_list_that_tells_of_every_item() {
                 }
             }
         }
+    }
+}
+
+/// An item that counts how often one of its kind is compared.
+#[derive(Clone)]
+struct ComparedItem(i32, Rc<Cell<usize>>);
+
+impl PartialEq for ComparedItem {
+    fn eq(&self, other: &Self) -> bool {
+        self.1.set(self.1.get() + 1);
+        self.0 == other.0
+    }
+}
+
+// Not from the reference tests: the second half of a long selection leaves it, as after a click with the shift key in the middle of it.
+#[test]
+fn items_that_leave_a_long_selection_are_not_compared_with_each_one_that_stays() {
+    for is_list_asked_for in [false, true] {
+        let compared = Rc::new(Cell::new(0));
+        let all = (0..1_000).map(|item| ComparedItem(item, compared.clone()));
+        let target = create_target_with(false, Some(ItemsSource::from(Rc::new(FerroList::from_items(all)))), false);
+        if is_list_asked_for {
+            target.writable_selected_items();
+        }
+        target.select_all();
+
+        compared.set(0);
+        target.deselect_range(500, 999);
+
+        assert!(compared.get() <= 4 * 1_000, "{} comparisons, the list asked for: {is_list_asked_for}", compared.get());
+        assert_eq!(500, target.items_in_selection_order().len());
+    }
+}
+
+// Not from the reference tests: whether an equal item stays before those that leave is looked up once for each item.
+#[test]
+fn each_item_is_looked_up_once_when_half_of_a_long_selection_leaves() {
+    for count in [1_000, 10_000] {
+        let all = (0..count).map(|item| format!("Item {item}"));
+        let target = create_target_with(false, Some(ItemsSource::from(Rc::new(FerroList::from_items(all)))), false);
+        target.select_all();
+
+        KEYS_ASKED.set(0);
+        target.deselect_range(count / 2, count - 1);
+
+        assert_eq!(count as usize, KEYS_ASKED.get());
+        assert_eq!(count as usize / 2, target.items_in_selection_order().len());
+        assert!(target.knows_places());
+    }
+}
+
+// Not from the reference tests: where equal items stay, those that leave are found in one pass over the list.
+#[test]
+fn each_item_is_looked_up_once_more_when_half_of_a_long_selection_of_equal_items_leaves() {
+    for is_listed in [false, true] {
+        for count in [1_000, 10_000] {
+            let all = (0..count).map(|item| ["Open", "Closed"][item as usize % 2].to_string());
+            let target = create_target_with(false, Some(ItemsSource::from(Rc::new(FerroList::from_items(all)))), false);
+            if is_listed {
+                target.writable_selected_items();
+            }
+            target.select_all();
+            let last = target.items_in_selection_order().split_off(count as usize / 2);
+
+            KEYS_ASKED.set(0);
+            target.deselect_range(count / 2, count - 1);
+
+            assert!(KEYS_ASKED.get() <= 2 * count as usize, "{} keys of {count} items", KEYS_ASKED.get());
+            // As many of each kind are in both halves, and the first ones left.
+            assert_eq!(last, target.items_in_selection_order());
+        }
+    }
+}
+
+// Not from the reference tests: of equal items that can only be compared one with another the one that was deselected leaves, and not the
+// first one. A list somebody else listens to is searched for it, as in the reference.
+#[test]
+fn of_equal_items_without_a_key_the_one_that_was_deselected_leaves() {
+    for is_heard in [false, true] {
+        let compared = Rc::new(Cell::new(0));
+        let all = [0, 1, 2, 0, 1, 2].map(|item| ComparedItem(item, compared.clone()));
+        let target = create_target_with(false, Some(ItemsSource::from(Rc::new(FerroList::from_items(all)))), false);
+        if is_heard {
+            target.writable_selected_items().add_collection_changed(Rc::new(|_| {}));
+        }
+
+        target.select_range(1, 2);
+        target.select(4);
+        target.deselect(4);
+
+        let number = |item: &Option<BoxedValue>| item.as_ref().and_then(|item| item.downcast_ref::<ComparedItem>()).map(|item| item.0);
+        let left: Vec<_> = target.items_in_selection_order().iter().map(number).collect();
+        assert_eq!(if is_heard { [Some(2), Some(1)] } else { [Some(1), Some(2)] }, *left);
     }
 }
 
