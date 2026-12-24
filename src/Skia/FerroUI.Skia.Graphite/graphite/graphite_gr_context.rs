@@ -485,6 +485,8 @@ pub struct GraphiteGrContext {
     /// what a pipelined frame layer compares between and over its frames
     /// (`pipelined_layer.rs`).
     direct_only_draws: Cell<u64>,
+    /// The frames that are drawn on surfaces of the context ([`ISkiaGrContext::open_frames`]).
+    open_frames: Cell<usize>,
     /// A pipelined layer was drawn onto a canvas of the recorder since the
     /// last flush: that flush is the one the frame in the threads of the
     /// layer waits for.
@@ -592,6 +594,7 @@ impl GraphiteGrContext {
             frame_context_id: ferroui_skia_core::gpu::next_frame_context_id(),
             uploads: Cell::new(0),
             direct_only_draws: Cell::new(0),
+            open_frames: Cell::new(0),
             layer_blit: Cell::new(false),
             last_flush_end: Cell::new(None),
             vulkan: false,
@@ -1471,6 +1474,10 @@ impl ISkiaGrContext for GraphiteGrContext {
         if let Some(state) = state.as_mut() {
             self.flush_now(state);
         }
+    }
+
+    fn open_frames(&self) -> Option<&Cell<usize>> {
+        Some(&self.open_frames)
     }
 
     fn note_direct_only_draw(&self) {

@@ -1121,6 +1121,65 @@ fn the_bands_go_to_the_gpu_with_the_next_frame_unless_that_takes_long() {
     layers.dispose();
 }
 
+/// A surface that is drawn for a frame while the frame is drawn goes to the GPU with the frame, before what reads it: in no command buffer of
+/// its own, whoever draws the frame. One that is drawn by itself is sent when its drawing ends.
+#[test]
+fn a_surface_drawn_within_a_frame_is_sent_with_the_frame() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let (area, green) = (Rect::new(0.0, 0.0, 64.0, 48.0), [0x22, 0xc5, 0x5e, 0xff]);
+    for (is_pipelined, in_bands) in [(false, false), (true, false), (true, true)] {
+        let layers = Layers::new(&device, SkiaFramePipelining::On);
+        let layer = if is_pipelined { &layers.pipelined } else { &layers.ordinary };
+        let surface = || {
+            let surface = layers.context.create_offscreen_render_target(PixelSize::new(64, 48), Vector::new(1.0, 1.0), true);
+            let mut context = surface.create_drawing_context();
+            context.draw_rectangle(Some(&solid(0xff22c55e)), None, RoundedRect::from_rect(area), &BoxShadows::default());
+            context.dispose();
+            surface
+        };
+        let target = window(&layers, WIDTH, HEIGHT);
+        let frame = |surfaces: bool| {
+            let draw = |context: &mut dyn IDrawingContextImpl| {
+                draw_scene(context);
+                if surfaces {
+                    let surface = surface();
+                    context.draw_bitmap(&*surface, 1.0, area, Rect::new(150.0, 110.0, 64.0, 48.0));
+                    surface.dispose();
+                }
+            };
+            if !in_bands || !layer.record_in_bands(None, &mut |_, context| draw(context)) {
+                let mut context = layer.create_drawing_context();
+                draw(&mut *context);
+                context.dispose();
+            }
+            assert_eq!(is_pipelined, layers.is_pending());
+            let mut context = target.create_drawing_context();
+            layer.blit(&mut *context);
+            context.dispose();
+            layers.gr_context.flush();
+            layer.complete_pending_frame();
+        };
+        (0..4).for_each(|_| frame(true));
+        // The least of a few: a frame that takes long sends the bands of the one before by themselves.
+        let commits = |surfaces| (0..8).map(|_| count(&device, || frame(surfaces)).commits).min();
+        assert_eq!(commits(false), commits(true), "pipelined: {is_pipelined}, in bands: {in_bands}");
+
+        let shown = bytes(layer);
+        for (x, y) in [(151, 111), (180, 127), (180, 128), (213, 157)] {
+            let at = ((y * WIDTH + x) * 4) as usize;
+            assert_eq!(green, shown[at..][..4], "pipelined: {is_pipelined}, in bands: {in_bands}, at {x}, {y}");
+        }
+        layers.gr_context.flush();
+        let alone = count(&device, || surface().dispose());
+        assert_eq!(1, alone.commits, "{alone:?}");
+        target.dispose();
+        layers.dispose();
+    }
+}
+
 /// A target of `width` by `height` pixels on the context of the layers, filled with an opaque colour.
 fn window(layers: &Layers, width: i32, height: i32) -> SurfaceRenderTarget {
     let info = SurfaceRenderTargetCreateInfo { width, height, ..create_info(&layers.gpu, &layers.gr_context) };
