@@ -15,7 +15,7 @@ use std::cell::Cell;
 /// Counts the blocks each thread asks for. It is the allocator of every test of this crate, and it only counts.
 struct CountingAllocator;
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     static BLOCKS: Cell<usize> = const { Cell::new(0) };
 }
 

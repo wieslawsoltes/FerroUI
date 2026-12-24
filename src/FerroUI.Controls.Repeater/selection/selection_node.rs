@@ -8,7 +8,7 @@ use ferroui_base::collections::NotifyCollectionChangedAction;
 use std::{cell::{Cell, RefCell}, rc::{Rc, Weak}};
 
 #[cfg(test)]
-thread_local! {
+ferroui_base::ferro_thread_local! {
     /// How often a node was asked for the state of one of its items.
     pub(crate) static ITEMS_ASKED: Cell<usize> = const { Cell::new(0) };
 }

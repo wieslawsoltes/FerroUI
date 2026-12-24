@@ -22,7 +22,7 @@ use std::ops::{Deref, Range};
 use std::rc::{Rc, Weak};
 
 #[cfg(test)]
-thread_local! {
+ferroui_base::ferro_thread_local! {
     /// How often an item was asked for its key.
     pub(super) static KEYS_ASKED: Cell<usize> = const { Cell::new(0) };
 }

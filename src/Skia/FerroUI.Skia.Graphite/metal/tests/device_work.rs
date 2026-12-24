@@ -77,7 +77,7 @@ static BUFFER: AtomicUsize = AtomicUsize::new(0);
 /// The passes and the commits of the queues that are watched.
 static QUEUES: Mutex<Vec<Watched>> = Mutex::new(Vec::new());
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     /// What the device made for this thread while it is watched.
     static MADE: Cell<Option<(Vec<(usize, usize)>, Vec<usize>)>> = const { Cell::new(None) };
 }

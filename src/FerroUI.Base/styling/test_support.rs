@@ -297,7 +297,7 @@ pub fn boxed<T: PartialEq + 'static>(value: T) -> BoxedValue {
     Rc::new(value)
 }
 
-thread_local! {
+crate::ferro_thread_local! {
     /// The elements and properties somebody asked for the expression of.
     static ASKED: std::cell::RefCell<Vec<(*const StyledElement, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
 }

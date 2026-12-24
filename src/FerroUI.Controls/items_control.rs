@@ -42,7 +42,7 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 #[cfg(test)]
-thread_local! {
+ferroui_base::ferro_thread_local! {
     /// How often a control was searched among the logical children of an items control.
     pub(crate) static LOGICAL_CHILDREN_SEARCHED: Cell<usize> = const { Cell::new(0) };
 }
