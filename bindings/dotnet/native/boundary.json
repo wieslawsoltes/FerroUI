@@ -361,7 +361,7 @@
         "ferro_avalonia_font_collection_base_add_font_family", "ferro_avalonia_font_collection_base_try_add_glyph_typeface",
         "ferro_avalonia_font_collection_remove", "ferro_avalonia_font_feature_parse", "ferro_avalonia_font_feature_to_string",
         "ferro_avalonia_geometry_clone", "ferro_avalonia_geometry_set_figures", "ferro_avalonia_geometry_stroke_contains",
-        "ferro_avalonia_geometry_try_get_point_and_tangent_at_distance", "ferro_avalonia_glyph_run_picture",
+        "ferro_avalonia_geometry_try_get_point_and_tangent_at_distance", "ferro_avalonia_glyph_run_measured", "ferro_avalonia_glyph_run_picture",
         "ferro_avalonia_glyph_typeface_code_page_coverage", "ferro_avalonia_glyph_typeface_design_languages",
         "ferro_avalonia_glyph_typeface_face_names", "ferro_avalonia_glyph_typeface_family_names", "ferro_avalonia_glyph_typeface_named_instances",
         "ferro_avalonia_glyph_typeface_supported_languages", "ferro_avalonia_glyph_typeface_try_get_glyph_metrics",

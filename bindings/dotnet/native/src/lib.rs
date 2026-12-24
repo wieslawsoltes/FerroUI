@@ -419,10 +419,11 @@ mod tests {
     fn white_bitmap() -> ferroui_capi::FerroHandle {
         use ferroui_capi_base::{FerroBasePixelFormat, FerroBasePixelSize, FerroBaseVector};
         let pixels = [255u8; 4 * 4 * 4];
-        let mut made = 0;
+        let (mut made, mut known) = (0, FerroBasePixelSize { width: 0, height: 0 });
         let (format, size, dpi) = (FerroBasePixelFormat { format: 1 }, FerroBasePixelSize { width: 4, height: 4 }, FerroBaseVector { x: 96.0, y: 96.0 });
         // SAFETY: the pixels are copied by the call.
-        unsafe { members_bitmaps::ferro_avalonia_bitmap_new_pixels(format, 1, pixels.as_ptr() as isize, size, dpi, 16, &mut made) };
+        unsafe { members_bitmaps::ferro_avalonia_bitmap_new_pixels(format, 1, pixels.as_ptr() as isize, size, dpi, 16, &mut made, &mut known) };
+        assert!(made == 0 || (known.width, known.height) == (4, 4));
         made
     }
 
@@ -439,7 +440,10 @@ mod tests {
             unsafe {
                 assert_eq!(ferro_avalonia_bitmap_save(bitmap, false, 0, &mut png), ferroui_capi::FERRO_OK);
                 assert_eq!(std::slice::from_raw_parts(png.data.cast::<u8>().add(1), 3), b"PNG");
-                assert_eq!(ferro_avalonia_bitmap_new(png.data.cast(), png.count, &mut read), ferroui_capi::FERRO_OK);
+                assert_eq!(ferro_avalonia_bitmap_new(png.data.cast(), png.count, &mut read, &mut size), ferroui_capi::FERRO_OK);
+                // Its size comes with it, and is the same when it is asked for.
+                assert_eq!((size.width, size.height), (4, 4));
+                size = FerroBasePixelSize { width: 0, height: 0 };
                 assert_eq!(ferroui_capi_base::ferro_slice_release(png.token), ferroui_capi::FERRO_OK);
                 assert_eq!(ferro_avalonia_bitmap_pixel_size(read, &mut size), ferroui_capi::FERRO_OK);
                 assert_eq!((size.width, size.height), (4, 4));

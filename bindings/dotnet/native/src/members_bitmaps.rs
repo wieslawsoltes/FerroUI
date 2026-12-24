@@ -34,9 +34,8 @@ enum Pixels {
 }
 
 impl ManagedBitmap {
-    /// The handle of a new one.
-    fn issue(pixels: Pixels, is_transcoded: bool) -> FerroHandle {
-        opaque::insert_value(ManagedBitmap { pixels, is_transcoded, shown: AtomicU64::new(0) })
+    fn new(pixels: Pixels, is_transcoded: bool) -> Self {
+        Self { pixels, is_transcoded, shown: AtomicU64::new(0) }
     }
 
     fn bitmap(&self) -> &Bitmap {
@@ -81,7 +80,7 @@ fn with<R>(bitmap: FerroHandle, body: impl FnOnce(&ManagedBitmap) -> Outcome<R>)
 
 /// The handle .NET has for a bitmap of FerroUI.
 pub(crate) fn fixed_bitmap(bitmap: Bitmap) -> FerroHandle {
-    ManagedBitmap::issue(Pixels::Fixed(bitmap), false)
+    opaque::insert_value(ManagedBitmap::new(Pixels::Fixed(bitmap), false))
 }
 
 /// The bitmap of a handle of .NET, which stays as long as this has it.
@@ -93,23 +92,37 @@ pub(crate) fn bitmap_of(bitmap: FerroHandle) -> Option<Bitmap> {
 /// (`ferroui_capi::images`), which a `Bitmap` of .NET can not be made of.
 #[cfg(feature = "headless")]
 pub(crate) fn issue_writeable(bitmap: WriteableBitmap) -> FerroHandle {
-    ManagedBitmap::issue(Pixels::Writeable(bitmap), false)
+    opaque::insert_value(ManagedBitmap::new(Pixels::Writeable(bitmap), false))
 }
 
-/// Writes what a new bitmap has for a handle, which a thread without a renderer gets one for.
+/// [`made_with_size`] for a bitmap whose size nobody asks for yet.
 ///
 /// # Safety
 /// `out` can be written.
 unsafe fn made(out: *mut FerroHandle, make: impl FnOnce() -> Outcome<(Pixels, bool)>) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { made_with_size(out, std::ptr::null_mut(), make) }
+}
+
+/// Writes the handle and the size of a new bitmap, which a thread without a renderer gets one for. .NET keeps the size: it never changes, and is
+/// asked for with nearly every bitmap.
+///
+/// # Safety
+/// `out` can be written, and `size` too where it is not null.
+unsafe fn made_with_size(out: *mut FerroHandle, size: *mut FerroBasePixelSize, make: impl FnOnce() -> Outcome<(Pixels, bool)>) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
-        let out = unsafe { shim::out(out) }?;
+        let (out, size) = unsafe { (shim::out(out)?, shim::optional_out(size)) };
         with_renderer();
         let before = refusal::count();
         let (pixels, is_transcoded) = make()?;
         // What was refused leaves no bitmap, which nobody would release: the call says why.
         if !refusal::since(before) {
-            out.set(ManagedBitmap::issue(pixels, is_transcoded));
+            let made = ManagedBitmap::new(pixels, is_transcoded);
+            if let Some(size) = size {
+                size.set(FerroBasePixelSize::from_rust(&made.bitmap().pixel_size()));
+            }
+            out.set(opaque::insert_value(made));
         }
         Ok(())
     })
@@ -131,6 +144,16 @@ unsafe fn read<T>(bitmap: FerroHandle, out: *mut T, of: impl FnOnce(&Bitmap) -> 
 /// What is no picture FerroUI can read.
 fn unread(_: std::io::Error) -> shim::Fault {
     shim::fault(FERRO_INVALID_ARGUMENT, "Unable to load bitmap from provided data")
+}
+
+/// An encoded picture.
+///
+/// # Safety
+/// `stream` has `stream_count` bytes.
+unsafe fn opened(stream: *const u8, stream_count: i64) -> Outcome<(Pixels, bool)> {
+    // SAFETY: the caller's.
+    let mut bytes = unsafe { shim::slice(stream, stream_count) }?;
+    Ok((Pixels::Fixed(Bitmap::from_stream(&mut bytes).map_err(unread)?), false))
 }
 
 pub(crate) fn out_of_range(what: &'static str) -> shim::Fault {
@@ -162,17 +185,17 @@ unsafe fn pixels_at<'a>(data: isize, format: PixelFormat, size: PixelSize, strid
 /// A bitmap of an encoded picture. Any thread.
 ///
 /// # Safety
-/// `stream` has `stream_count` bytes, and `out` can be written.
+/// `stream` has `stream_count` bytes, `out` and `own_pixel_size` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_new(stream: *const u8, stream_count: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_bitmap_new(stream: *const u8, stream_count: i64, out: *mut FerroHandle, own_pixel_size: *mut FerroBasePixelSize) -> FerroStatus {
     // SAFETY: the caller's.
-    unsafe { made(out, || Ok((Pixels::Fixed(Bitmap::from_stream(&mut shim::slice(stream, stream_count)?).map_err(unread)?), false))) }
+    unsafe { made_with_size(out, own_pixel_size, || opened(stream, stream_count)) }
 }
 
 /// A bitmap of a copy of pixels. Any thread.
 ///
 /// # Safety
-/// `data` is the address of `size.height` rows `stride` bytes apart, and `out` can be written.
+/// `data` is the address of `size.height` rows `stride` bytes apart, `out` and `own_pixel_size` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_bitmap_new_pixels(
     format: FerroBasePixelFormat,
@@ -182,10 +205,11 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_new_pixels(
     dpi: FerroBaseVector,
     stride: i32,
     out: *mut FerroHandle,
+    own_pixel_size: *mut FerroBasePixelSize,
 ) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
-        made(out, || {
+        made_with_size(out, own_pixel_size, || {
             let (format, alpha_format, size) = (format.into_rust()?, enums::alpha_format_from(alpha_format)?, size.into_rust()?);
             let bitmap = Bitmap::from_pixels(format, alpha_format, pixels_at(data, format, size, stride)?, size, dpi.into_rust()?, stride);
             Ok((Pixels::Fixed(bitmap), !platform::render_interface().is_supported_bitmap_pixel_format(format)))
@@ -462,7 +486,7 @@ pub extern "C" fn ferro_avalonia_bitmap_shown(bitmap: FerroHandle) -> FerroHandl
 /// An empty bitmap to write into, in the formats of the renderer where none are given. Any thread.
 ///
 /// # Safety
-/// `out` can be written.
+/// `out` and `own_pixel_size` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new(
     size: FerroBasePixelSize,
@@ -472,10 +496,11 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new(
     has_alpha_format: bool,
     alpha_format: i32,
     out: *mut FerroHandle,
+    own_pixel_size: *mut FerroBasePixelSize,
 ) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
-        made(out, || {
+        made_with_size(out, own_pixel_size, || {
             let size = size.into_rust()?;
             if size.width <= 0 || size.height <= 0 {
                 return Err(out_of_range("Size should be >= (1,1)"));
@@ -490,7 +515,7 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new(
 /// A bitmap to write into with a copy of pixels. Any thread.
 ///
 /// # Safety
-/// `data` is the address of `size.height` rows `stride` bytes apart, and `out` can be written.
+/// `data` is the address of `size.height` rows `stride` bytes apart, `out` and `own_pixel_size` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new_pixels(
     format: FerroBasePixelFormat,
@@ -500,10 +525,11 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new_pixels(
     dpi: FerroBaseVector,
     stride: i32,
     out: *mut FerroHandle,
+    own_pixel_size: *mut FerroBasePixelSize,
 ) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
-        made(out, || {
+        made_with_size(out, own_pixel_size, || {
             let (format, alpha_format, size) = (format.into_rust()?, enums::alpha_format_from(alpha_format)?, size.into_rust()?);
             let pixels = pixels_at(data, format, size, stride)?;
             Ok((Pixels::Writeable(WriteableBitmap::from_pixels(format, alpha_format, pixels, size, dpi.into_rust()?, stride)), false))
@@ -609,11 +635,11 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_lock(
 /// An empty bitmap to draw into. Any thread.
 ///
 /// # Safety
-/// `out` can be written.
+/// `out` and `own_pixel_size` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_render_target_bitmap_new(pixel_size: FerroBasePixelSize, dpi: FerroBaseVector, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_render_target_bitmap_new(pixel_size: FerroBasePixelSize, dpi: FerroBaseVector, out: *mut FerroHandle, own_pixel_size: *mut FerroBasePixelSize) -> FerroStatus {
     // SAFETY: the caller's.
-    unsafe { made(out, || Ok((Pixels::Target(RenderTargetBitmap::with_dpi(pixel_size.into_rust()?, dpi.into_rust()?)), false))) }
+    unsafe { made_with_size(out, own_pixel_size, || Ok((Pixels::Target(RenderTargetBitmap::with_dpi(pixel_size.into_rust()?, dpi.into_rust()?)), false))) }
 }
 
 /// Draws a visual into a bitmap. UI thread only.
@@ -655,11 +681,11 @@ pub unsafe extern "C" fn ferro_avalonia_render_target_bitmap_create_drawing_cont
 /// The icon of a window with the picture of an encoded one. Any thread.
 ///
 /// # Safety
-/// As [`ferro_avalonia_bitmap_new`].
+/// `stream` has `stream_count` bytes, and `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_window_icon_new(stream: *const u8, stream_count: i64, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
-    unsafe { ferro_avalonia_bitmap_new(stream, stream_count, out) }
+    unsafe { made(out, || opened(stream, stream_count)) }
 }
 
 /// The icon of a window with the picture of a bitmap, which it keeps when that is released. The platform gets it with the window it is set for. Any
