@@ -4656,6 +4656,41 @@ fn two_child_visuals_that_change_places_are_drawn_again() {
     }
 }
 
+/// Of two visuals with composition visuals that change places, only what is where both of them are is drawn again.
+#[test]
+fn what_two_child_visuals_that_change_places_do_not_both_cover_is_not_drawn_again() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    // Ten tiles in a row, of which the last one is where the first one of the next card is.
+    let card = |x: f64, brush: Rc<dyn IBrush>| {
+        let card = TestBorder::layer(x, 10.0, 200.0, 10.0);
+        card.set_background(None);
+        for index in 0..10 {
+            let tile = TestBorder::filled(f64::from(index) * 20.0, 0.0, 10.0, 10.0);
+            tile.set_background(Some(brush.clone()));
+            card.add(&tile);
+        }
+        s.canvas.add(&card);
+        card
+    };
+    card(10.0, Brushes::red());
+    let second = card(190.0, Brushes::blue());
+    s.run_jobs();
+    for (from, to, order) in [(0, 1, ["Blue", "Red"]), (1, 0, ["Red", "Blue"])] {
+        log.clear();
+        s.canvas.visual_children().move_item(from, to);
+        s.run_jobs();
+        assert_eq!(order.to_vec(), drawn(&log), "from {from} to {to}");
+    }
+    // Two that are nowhere both are not drawn at all.
+    second.set_bounds(Rect::new(300.0, 10.0, 200.0, 10.0));
+    s.run_jobs();
+    log.clear();
+    s.canvas.visual_children().move_item(0, 1);
+    s.run_jobs();
+    assert_eq!(Vec::<String>::new(), drawn(&log));
+}
+
 /// A visual with a composition visual goes below an item in the frame in which another one leaves: as many items are below the first child visual
 /// as were, and it is another one.
 #[test]
