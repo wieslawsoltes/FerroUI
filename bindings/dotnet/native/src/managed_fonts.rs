@@ -11,6 +11,7 @@ use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVAL
 use ferroui_capi_base::{enums, opaque, FerroBaseFontCollectionKey};
 use std::any::Any;
 use std::cell::Cell;
+use std::collections::BTreeMap;
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::sync::{PoisonError, RwLock};
@@ -428,7 +429,12 @@ pub unsafe extern "C" fn ferro_avalonia_font_nearest(keys: *const i32, keys_coun
     let (keys, typefaces) = unsafe { (slice(keys.cast::<FerroBaseFontCollectionKey>(), keys_count / 3), slice(typefaces, typefaces_count)) };
     let Some(Ok(wanted)) = keys.last().map(|key| key.into_rust()) else { return -1 };
     let typefaces: Vec<_> = typefaces.iter().map(|typeface| opaque::get_rc::<GlyphTypeface>(*typeface).ok()).collect();
-    let known = keys.iter().zip(&typefaces).filter_map(|(key, typeface)| Some((key.into_rust().ok()?, typeface.clone()))).collect();
+    let mut known = BTreeMap::new();
+    for (key, typeface) in keys.iter().zip(&typefaces) {
+        if let Ok(key) = key.into_rust() {
+            known.insert(key, typeface.clone());
+        }
+    }
     let found = guarded(None, || FontCollectionBase::try_get_nearest_match_in(&known, wanted));
     found.and_then(|found| typefaces.iter().position(|typeface| typeface.as_ref().is_some_and(|typeface| Rc::ptr_eq(typeface, &found)))).map_or(-1, |at| at as i64)
 }

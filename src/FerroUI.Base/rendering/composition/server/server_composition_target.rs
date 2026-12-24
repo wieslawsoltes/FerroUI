@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use super::{
     impl_animated_server_object, CompositionTargetOverlays, DebugEventsDirtyRectCollectorProxy, IAnimatedServerObject,
     IDirtyRectCollector, IDirtyRectTracker, IServerObject, MultiDirtyRectTracker, RegionDirtyRectTracker,
@@ -727,7 +728,7 @@ impl ServerCompositionTarget {
         if times.is_empty() {
             return None;
         }
-        times.sort();
+        times.sort_shared_by(Ord::cmp);
         let ms = |duration: std::time::Duration| duration.as_secs_f64() * 1000.0;
         let mean = times.iter().map(|time| ms(*time)).sum::<f64>() / times.len() as f64;
         Some(format!(

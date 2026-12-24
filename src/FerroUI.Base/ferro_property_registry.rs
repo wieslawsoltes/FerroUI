@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use crate::{DirectPropertyBase, FerroObject, FerroProperty, PropertyValue, TypeInfo};
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
@@ -65,7 +66,7 @@ fn collect(
             let start = out.len();
             out.extend(props.values().copied());
             // Keep a stable, registration-ordered listing per type.
-            out[start..].sort_by_key(|p| p.id());
+            out[start..].sort_shared_by_key(|p| p.id());
         }
         if !walk_bases {
             break;

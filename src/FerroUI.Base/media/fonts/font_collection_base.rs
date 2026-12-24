@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use std::any::Any;
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -1183,7 +1184,7 @@ impl FontCollectionBase {
         let mut files: Vec<PathBuf> =
             entries.filter_map(Result::ok).map(|entry| entry.path()).filter(|path| path.is_file()).collect();
 
-        files.sort();
+        files.sort_shared_by(Ord::cmp);
 
         let mut result = false;
 
