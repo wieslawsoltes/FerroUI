@@ -196,14 +196,33 @@ property that inherits (its holders are counted) or is kept (the element made th
 of the element gives the property too, and while the element gets its styles or goes from one state to
 another.
 
-**The first state in one step.** With a binding of another language present, an element that has no rules
-yet and asks for the lists another one like it asked for gets its set, its state and what the state gives
-without a styling pass (`apply_known_styles`, `known_set`, `ValueStore::begin_with`): the numbers of the
-lists come from the record of what is above it, the state from its own classes. That is the answer of the
-pass where the set is *plain*: no rule is open, asks for a class of the templated parent or has animations,
-and an element makes no entry for itself. An element with styles of its own, with frames, or with rules
-already takes the pass. A test holds both against each other over random histories, and a build with
-assertions compares the state each time.
+**The first state in one step.** An element that asks for the rules another one like it asked for gets
+them without the walk over the styles above it (`engine::known`): a table of the last answers has the
+list of rules by what the element is (its class, its name, the classes of its template parent), its
+themes and the styles above it. `RuleList::give` says at once what the list means for the element: no
+rule is for its kind, none of the open ones could match below the elements that are above it, or a set.
+Where it has no rules yet, the set, its state and what the state gives come in one step
+(`apply_known_styles`, `ValueStore::begin_with`), without a styling pass and with the state from its own
+classes. That is the answer of the pass where the set is *plain*: no rule is open, asks for a class of
+the templated parent or has animations, and an element makes no entry for itself. An element with styles
+of its own, with frames, or with rules already takes the pass.
+
+What stands for the styles above an element differs between the two builds. A build for another language
+has the numbers of the lists in the record of what is above the element. A program in Rust has the number
+of the scope, which is given once for each chain of hosts with styles. Two scopes in which the same lists
+speak to an element of a class have one answer: the first question in another scope compares the lists
+(`known_by_lists`) and listens to those that had nothing for the class, so that a style that comes to one
+of them ends the answer. A test holds the one step against the pass over random histories in both builds,
+and a build with assertions compares the state each time.
+
+**A setter is asked once.** A change says which setter of the new state gives the property its value, and
+at which place among the rules it is told. A setter with a value of the element's own (a binding, a
+template, a reference to a resource) is asked at that place, because asking it begins its source. What it
+gave there is what is told (`Given`), without a second search for the same setter, as long as nothing
+gave the element another state or a frame meanwhile.
+
+A source may give a value and end while it is asked. The value is told, and then the weaker one after it,
+as where the frame of the style loses its only entry. The entry is not found again when the rule turns.
 
 **Changes nobody hears.** A change that is told goes to every class of the element and to every handler
 of the property, and most of them look at the property only to find that it does not concern them. With

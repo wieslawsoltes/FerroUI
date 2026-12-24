@@ -299,6 +299,7 @@ pub(crate) fn hosts_changed() {
         if let Ok(mut scopes) = scopes.try_borrow_mut() {
             COUNTS.with(|counts| {
                 counts.first_scope.set(scopes.next);
+                counts.empty_scope.set(0);
                 counts.other_above();
             });
             scopes.all.clear();
@@ -312,6 +313,13 @@ pub(crate) fn hosts_changed() {
 #[inline]
 pub(crate) fn is_scope(number: u32) -> bool {
     number != 0 && COUNTS.with(|counts| number >= counts.first_scope.get())
+}
+
+/// Whether there are no styles in a scope.
+#[cfg(not(feature = "language-binding"))]
+#[inline]
+pub(crate) fn is_empty_scope(scope: u32) -> bool {
+    COUNTS.with(|counts| counts.empty_scope.get() == scope)
 }
 
 /// An element that was in a tree has something else above it, or nothing: what a subtree that is attached meanwhile knows of the resources above it
@@ -331,6 +339,9 @@ pub(crate) fn scope_of(lists: &[u32]) -> Option<u32> {
         }
         let number = scopes.next;
         scopes.next = number.checked_add(1).filter(|next| *next < u32::MAX)?;
+        if lists.is_empty() {
+            COUNTS.with(|counts| counts.empty_scope.set(number));
+        }
         let lists: SmallVec<[u32; 6]> = lists.into();
         scopes.all.push(lists.clone());
         scopes.by_lists.insert(lists, number);
@@ -377,7 +388,8 @@ impl Stamp {
 #[cfg(not(feature = "language-binding"))]
 #[derive(Default)]
 pub(crate) struct Plain {
-    kinds: [Kind; Plain::MOST],
+    /// [`MOST`](Self::MOST) places as soon as there is one.
+    kinds: Vec<Kind>,
     next: usize,
 }
 
@@ -419,6 +431,9 @@ impl Plain {
     /// `themes` are the numbers of what is above it.
     #[inline]
     pub fn has(&self, element: &StyledElement, scope: u32, themes: u32) -> bool {
+        if self.kinds.is_empty() {
+            return false;
+        }
         let kind = Kind::of(element, scope, themes);
         kind.places().any(|place| self.kinds[place] == kind)
     }
@@ -427,6 +442,7 @@ impl Plain {
     /// with styles above it, also those that were not asked, as none of their styles can be for the element: they tell their changes from now on.
     pub fn add(&mut self, element: &StyledElement, scope: u32, themes: u32, above: &[StyleHostRef]) {
         above.iter().for_each(|host| watch(&host.styles()));
+        self.kinds.resize(Self::MOST, Kind::default());
         let kind = Kind::of(element, scope, themes);
         if kind.places().any(|place| self.kinds[place] == kind) {
             return;
@@ -548,6 +564,9 @@ struct Counts {
     /// The first number of a scope that is valid ([`Scopes`]).
     #[cfg(not(feature = "language-binding"))]
     first_scope: Cell<u32>,
+    /// The scope without a list, 0 as long as nobody asked for it.
+    #[cfg(not(feature = "language-binding"))]
+    empty_scope: Cell<u32>,
     /// Moves with every change above an element that is told here ([`Stamp`]), those of the lists too.
     #[cfg(not(feature = "language-binding"))]
     above: Cell<u32>,
@@ -559,6 +578,8 @@ impl Counts {
             changes: Cell::new(0),
             #[cfg(not(feature = "language-binding"))]
             first_scope: Cell::new(1),
+            #[cfg(not(feature = "language-binding"))]
+            empty_scope: Cell::new(0),
             #[cfg(not(feature = "language-binding"))]
             above: Cell::new(0),
         }

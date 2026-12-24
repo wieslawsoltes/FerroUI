@@ -1432,11 +1432,11 @@ impl StyledElement {
         }
         let has_own_styles = self.is_styles_initialized() && self.styles().has_any_rules();
         if !has_own_styles
-            && !ctx.has_hosts()
             && !self.templated_parent.is_some()
-            && self.theme().is_none()
             && self.implicit_theme_known.get()
-            && self.implicit_theme.get().is_none()
+            && !self.implicit_theme.is_some()
+            && self.theme().is_none()
+            && !ctx.has_hosts(self)
         {
             self.set_applied();
             return Ok(true);
@@ -1449,7 +1449,7 @@ impl StyledElement {
         let values = self.values();
         values.begin_styling();
         let _end_styling = EndStyling(self);
-        self.apply_shared_styles(Some((ctx.hosts(), has_own_styles)));
+        self.apply_shared_styles(Some((ctx.hosts(self), has_own_styles)));
         if !self.theme_applied.get() {
             self.apply_control_theme()?;
             self.theme_applied.set(true);
@@ -1459,7 +1459,7 @@ impl StyledElement {
             self.templated_parent_theme_applied.set(true);
         }
         if !self.styles_applied.get() {
-            for host in ctx.hosts() {
+            for host in ctx.hosts(self) {
                 crate::perf_count!(StyleHostsWalked);
                 self.apply_style_candidates(host.styles().candidates(self), Some(host), FrameType::Style)?;
             }
@@ -1620,7 +1620,7 @@ impl StyledElement {
     /// Applies what is not applied yet in one step, where an element like this one was given its rules before and has no styles of its own: it is given
     /// the same, and nothing above it is asked again. Whether that was so; [`apply_shared_styles`](Self::apply_shared_styles) finds the same for all
     /// others, one after the other. `attached`: the subtree it is attached with, which knows what is above it.
-    fn apply_known_styles(&self, attached: Option<&mut AttachStylingContext>) -> bool {
+    fn apply_known_styles(&self, #[cfg_attr(feature = "language-binding", allow(unused_mut))] mut attached: Option<&mut AttachStylingContext>) -> bool {
         if !engine::is_enabled() || self.rare.get().and_then(|rare| rare.styles.get()).is_some_and(|styles| styles.count() > 0) {
             return false;
         }
@@ -1646,9 +1646,9 @@ impl StyledElement {
                 Some(attached) => attached.scope,
                 None => self.scope_above(),
             };
-            let hosts = || match &attached {
+            let hosts = || match &mut attached {
                 _ if self.styles_applied.get() => smallvec::SmallVec::new(),
-                Some(attached) => attached.hosts().iter().cloned().collect(),
+                Some(attached) => attached.hosts(self).iter().cloned().collect(),
                 None => self.hosts_above(),
             };
             scope.and_then(|scope| engine::known(self, theme.as_ref(), parent_theme.as_ref(), scope, hosts))
@@ -1661,8 +1661,8 @@ impl StyledElement {
                 let _ = (nothing, attached);
                 // One that comes back into a tree has the theme applied that it had, and nobody asked for it above.
                 #[cfg(not(feature = "language-binding"))]
-                if let Some(attached) = attached.filter(|_| matches!(nothing, engine::Given::NothingForItsKind) && !self.templated_parent.is_some()) {
-                    if self.get_effective_theme().is_none() {
+                if let Some(attached) = attached.filter(|attached| attached.is_below() && matches!(nothing, engine::Given::NothingForItsKind)) {
+                    if !self.templated_parent.is_some() && self.get_effective_theme().is_none() {
                         attached.keep_plain(self);
                     }
                 }
@@ -2282,12 +2282,12 @@ impl AttachStylingContext {
         }
     }
 
-    fn has_hosts(&self) -> bool {
+    fn has_hosts(&self, _element: &StyledElement) -> bool {
         self.above.as_ref().is_some_and(|above| above.has_hosts())
     }
 
     /// The hosts above the element that have rules, the outermost first.
-    fn hosts(&self) -> &[StyleHostRef] {
+    fn hosts(&self, _element: &StyledElement) -> &[StyleHostRef] {
         self.hosts.get_or_init(|| self.above.as_ref().map(|above| above.hosts()).unwrap_or_default())
     }
 
@@ -2308,17 +2308,20 @@ impl AttachStylingContext {
 /// and is looked at anew then. An element that has another styling parent than the one the walk comes from looks for itself.
 #[cfg(not(feature = "language-binding"))]
 struct AttachStylingContext {
-    /// When the walk last asked whether something changed, and how many changes it saw, from 1 on: what was found at another number may be another.
-    at: engine::Stamp,
+    /// When the walk last asked whether something changed, which it does below its first element, and how many changes it saw, from 1 on: what was found
+    /// at another number may be another.
+    at: Option<engine::Stamp>,
     seen: u32,
     place: Option<Place>,
     themes: Themes,
     /// The numbers given to [`Themes`].
     numbers: u32,
-    /// The scope of the element that is attached now, and the hosts above it that have styles, the outermost first, with the scope they are of.
+    /// The scope of the element that is attached now, and the hosts above it that have styles, the outermost first, with the scope they are of. Most
+    /// elements are given what others of their scope were, and nobody asks for the hosts.
     scope: Option<u32>,
     hosts: Vec<StyleHostRef>,
     hosts_of: Option<u32>,
+    has_found_hosts: bool,
     plain: engine::Plain,
 }
 
@@ -2370,7 +2373,7 @@ enum Above {
 impl AttachStylingContext {
     fn for_parent_of(_element: &StyledElement) -> Self {
         Self {
-            at: engine::Stamp::now(),
+            at: None,
             seen: 1,
             place: None,
             themes: Themes::default(),
@@ -2378,6 +2381,7 @@ impl AttachStylingContext {
             scope: None,
             hosts: Vec::new(),
             hosts_of: None,
+            has_found_hosts: false,
             plain: engine::Plain::default(),
         }
     }
@@ -2386,16 +2390,24 @@ impl AttachStylingContext {
     #[inline]
     fn look(&mut self) {
         let now = engine::Stamp::now();
-        if self.at != now {
-            self.at = now;
+        if self.at.replace(now).is_some_and(|before| before != now) {
             self.seen += 1;
             self.plain = engine::Plain::default();
         }
     }
 
+    /// Whether the walk is below its first element, so that others come after the one that is attached now.
+    #[inline]
+    fn is_below(&self) -> bool {
+        self.place.is_some()
+    }
+
     /// Whether the last element like this one had neither a theme nor a rule here. The element has the scope of its place then, for what is below it.
     #[inline]
     fn is_plain(&mut self, element: &StyledElement) -> bool {
+        if !self.is_below() {
+            return false;
+        }
         self.look();
         let Some(place) = self.place.as_ref().filter(|place| place.seen == self.seen) else { return false };
         let Some(scope) = place.scope else { return false };
@@ -2415,13 +2427,16 @@ impl AttachStylingContext {
             !element.may_have_resources() && !element.is_logical_root() && StyledElement::theme_property().get_default_value_for(element).is_none()
         };
         if let Some(scope) = self.scope.filter(|_| is_here && is_like_others()) {
+            self.find_hosts(element);
             self.plain.add(element, scope, self.themes.number, &self.hosts);
         }
     }
 
-    /// Finds the hosts above the element, those of the last one where they are the same.
+    /// Finds the scope of the styles above the element.
     fn come_to(&mut self, element: &StyledElement) {
-        self.look();
+        if self.is_below() {
+            self.look();
+        }
         let seen = self.seen;
         self.scope = match self.place.as_mut().filter(|place| place.is_above(element)) {
             Some(place) => {
@@ -2433,26 +2448,39 @@ impl AttachStylingContext {
             }
             None => element.scope_above(),
         };
-        if self.scope.is_none() || self.scope != self.hosts_of {
-            self.hosts.clear();
-            let mut host = element.styling_parent();
-            while let Some(current) = host {
-                host = current.styling_parent();
-                if current.is_styles_initialized() && current.styles().count() > 0 {
-                    self.hosts.push(current);
-                }
-            }
-            self.hosts.reverse();
-            self.hosts_of = self.scope;
+        self.has_found_hosts = self.scope.is_some() && self.scope == self.hosts_of;
+    }
+
+    #[inline]
+    fn has_hosts(&mut self, element: &StyledElement) -> bool {
+        match self.scope {
+            Some(scope) => !engine::is_empty_scope(scope),
+            None => !self.hosts(element).is_empty(),
         }
     }
 
-    fn has_hosts(&self) -> bool {
-        !self.hosts.is_empty()
+    #[inline]
+    fn hosts(&mut self, element: &StyledElement) -> &[StyleHostRef] {
+        self.find_hosts(element);
+        &self.hosts
     }
 
-    fn hosts(&self) -> &[StyleHostRef] {
-        &self.hosts
+    /// Finds the hosts above the element that is attached now, those of the last one where they are the same.
+    fn find_hosts(&mut self, element: &StyledElement) {
+        if self.has_found_hosts {
+            return;
+        }
+        self.hosts.clear();
+        let mut host = element.styling_parent();
+        while let Some(current) = host {
+            host = current.styling_parent();
+            if current.is_styles_initialized() && current.styles().count() > 0 {
+                self.hosts.push(current);
+            }
+        }
+        self.hosts.reverse();
+        self.hosts_of = self.scope;
+        self.has_found_hosts = true;
     }
 
     fn new_themes(&mut self) -> Themes {

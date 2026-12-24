@@ -129,6 +129,8 @@ pub(crate) struct StyleSet {
     kept: Box<[u32]>,
     /// The entries an element makes for itself: the rule, and the place in it.
     pub own_entries: Box<[(u32, u32)]>,
+    /// Where those of each rule begin.
+    own_starts: Box<[u32]>,
     /// The properties of which one look can become a look at all: a rule that turns has only this one, and another that
     /// turns has more.
     pub uncertain: Box<[u32]>,
@@ -147,9 +149,8 @@ pub(crate) struct StyleSet {
     /// When the kinds of rules came, two bits for each: those of a lower number are told of a change of classes first.
     /// And the order in which the rules are told, where it is not from the strongest down.
     pub batches: u8,
-    /// The classes of the element alone, all of which have a bit, decide which rules are on: where a change of them leads is the same for every
-    /// element in a state ([`StyleState::turn`]), but for one that holds a value of a property of `uncertain`.
-    #[cfg(feature = "language-binding")]
+    /// The classes of the element, all of which have a bit, and what its activators say decide which rules are on: where a change of them leads is the
+    /// same for every element in a state ([`StyleState::turn`]), but for one that holds a value of a property of `uncertain`.
     pub goes_by_own: bool,
     /// The classes of the element alone decide which rules are on, and nothing runs at an element beside its values: no animations, and nobody who
     /// tells it of a rule. Entries of its own it makes when it is asked for them.
@@ -179,6 +180,15 @@ pub(crate) struct StyleSet {
     pub(super) alone: RefCell<Weak<StyleSet>>,
 }
 
+/// Where an element went from a state.
+struct Turn {
+    /// The classes it had then, those the rules ask for, and what its activators said, a bit for each open rule.
+    by: (Mask, u64),
+    to: NonNull<StyleState>,
+    /// What changed, none where it stayed.
+    edge: Option<Rc<Edge>>,
+}
+
 /// A set with some of its rules on: what every element in this state has.
 pub(crate) struct StyleState {
     set: *const StyleSet,
@@ -191,10 +201,8 @@ pub(crate) struct StyleState {
     edges: RefCell<Vec<(u64, bool, Rc<Edge>)>>,
     /// The properties that have their value from an entry an element makes for itself: so many entries it makes, nearly always.
     pub own_givers: u32,
-    /// Where an element went from here that got other classes: those of them the rules ask for, the state, and what changes by it, none where
-    /// it is this one. The states are of the same set.
-    #[cfg(feature = "language-binding")]
-    turns: RefCell<SmallVec<[(Mask, NonNull<StyleState>, Option<Rc<Edge>>); 2]>>,
+    /// Where elements went from here. The states are of the same set.
+    turns: RefCell<SmallVec<[Turn; 2]>>,
     /// A resource of a rule that is on is not found yet: no element has the state, but one with more (`found::complete`), of which it knows some.
     #[cfg(feature = "language-binding")]
     pub(super) misses_some: bool,
@@ -307,6 +315,7 @@ impl StyleSet {
         let (mut own, mut parent, mut high, mut open) = (0, 0, Vec::new(), Vec::new());
         let mut by_property = Vec::with_capacity(rules.iter().map(|rule| rule.entries.len()).sum());
         let mut own_entries = Vec::new();
+        let mut own_starts = Vec::with_capacity(rules.len());
         let mut kept = Vec::new();
         let mut naming = 0;
         for (index, rule) in rules.iter().enumerate() {
@@ -319,6 +328,7 @@ impl StyleSet {
                     open.push(index as u32);
                 }
             }
+            own_starts.push(own_entries.len() as u32);
             for (place, entry) in rule.entries.iter().enumerate() {
                 let id = entry.property.id();
                 by_property.push((id, index as u32, place as u32));
@@ -364,8 +374,7 @@ impl StyleSet {
         let animated = rules.iter().any(|rule| rule.animations.is_some());
         Rc::new(Self {
             is_plain: parent == 0 && high.is_empty() && open.is_empty() && !animated,
-            #[cfg(feature = "language-binding")]
-            goes_by_own: own != 0 && parent == 0 && high.is_empty() && open.is_empty() && !animated,
+            goes_by_own: (own != 0 || !open.is_empty()) && open.len() <= 64 && parent == 0 && high.is_empty() && !animated,
             kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
             naming,
             batches,
@@ -381,6 +390,7 @@ impl StyleSet {
             by_property: by_property.into(),
             kept: kept.into(),
             own_entries: own_entries.into(),
+            own_starts: own_starts.into(),
             uncertain: uncertain.into(),
             states: RefCell::default(),
             all: RefCell::default(),
@@ -446,7 +456,13 @@ impl StyleSet {
     }
 
     /// The place of an entry among those the element makes for itself.
+    #[inline]
     pub fn own_entry(&self, rule: u32, place: u32) -> Option<usize> {
+        // Where the element makes all of those of the rule, or none, the place says where it is.
+        let at = (self.own_starts[rule as usize] + place) as usize;
+        if self.own_entries.get(at) == Some(&(rule, place)) {
+            return Some(at);
+        }
         self.own_entries.binary_search(&(rule, place)).ok()
     }
 
@@ -574,7 +590,6 @@ impl StyleSet {
             winners: winners.into(),
             edges: RefCell::default(),
             own_givers,
-            #[cfg(feature = "language-binding")]
             turns: RefCell::default(),
             #[cfg(feature = "language-binding")]
             misses_some,
@@ -658,20 +673,23 @@ impl StyleState {
         &self.winners
     }
 
-    /// Where an element of this state goes whose own classes became `own`, and what changes by it, none where it stays: what an element before
-    /// it found ([`remember_turn`](Self::remember_turn)). The state is one of the same set, which lives as long as this one.
-    #[cfg(feature = "language-binding")]
+    /// Where an element of this state goes whose own classes became `own` and whose activators say `open`, and what changes by it, none where it stays: what
+    /// an element before it found ([`remember_turn`](Self::remember_turn)). The state is one of the same set, which lives as long as this one.
     #[inline]
-    pub fn turn(&self, own: Mask) -> Option<(NonNull<StyleState>, Option<Rc<Edge>>)> {
-        let asked = own & self.set().own;
-        self.turns.borrow().iter().find(|(classes, _, _)| *classes == asked).map(|(_, to, edge)| (*to, edge.clone()))
+    pub fn turn(&self, own: Mask, open: u64) -> Option<(NonNull<StyleState>, Option<Rc<Edge>>)> {
+        let by = (own & self.set().own, open);
+        self.turns.borrow().iter().find(|turn| turn.by == by).map(|turn| (turn.to, turn.edge.clone()))
     }
 
-    /// Notes where an element of this state went when its own classes became `own`. Only a state of the same set is noted: one of another set was
-    /// found by what is around the element. Nor is one where a setter of a resource gives its first value: the element gets a set that knows so.
-    #[cfg(feature = "language-binding")]
-    pub fn remember_turn(&self, own: Mask, to: &StateRef) {
-        if !self.set().goes_by_own || !std::ptr::eq(self.set, to.set) || !self.keeps_order(to) || self.turn(own).is_some() {
+    /// Notes where an element of this state went when its own classes became `own` and its activators said `open`. Only a state of the same set is noted: one
+    /// of another set was found by what is around the element. Nor is one where a setter of a resource gives its first value: the element gets a set that
+    /// knows so.
+    pub fn remember_turn(&self, own: Mask, open: u64, to: &StateRef) {
+        if !self.set().goes_by_own || !std::ptr::eq(self.set, to.set) || self.turn(own, open).is_some() {
+            return;
+        }
+        #[cfg(feature = "language-binding")]
+        if !self.keeps_order(to) {
             return;
         }
         let edge = (to.0 != NonNull::from(self)).then(|| Edge::between(Some(self), Some(to), true));
@@ -680,7 +698,7 @@ impl StyleState {
         if turns.len() >= 16 {
             turns.clear();
         }
-        turns.push((own & self.set().own, to.0, edge));
+        turns.push(Turn { by: (own & self.set().own, open), to: to.0, edge });
     }
 
     /// The rules that are on and have the property, from the strongest to the weakest.
