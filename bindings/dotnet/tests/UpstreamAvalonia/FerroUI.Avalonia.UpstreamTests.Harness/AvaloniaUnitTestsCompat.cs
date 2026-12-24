@@ -281,6 +281,8 @@ namespace Avalonia.UnitTests
             if (FerroNative.IsAvailable)
             {
                 TestPlatform.Start();
+                Dispatcher.UIThread.ShutdownFinished -= CloseGone;
+                Dispatcher.UIThread.ShutdownFinished += CloseGone;
                 _host = FerroNative.Create(FerroIds.Types.Window);
                 // The window is none of a test: it has no template, whatever theme the application has.
                 FerroNative.SetHandle(_host, FerroIds.Properties.Theme, (s_noTheme ??= new(typeof(Avalonia.Controls.Window))).FerroHandle);
@@ -316,10 +318,23 @@ namespace Avalonia.UnitTests
             if (!isStyled) FerroNative.Check(FerroImports.StoreInherit(root, null));
         }
 
-        ~TestRoot()
+        /// <summary>The windows of the roots that are gone. They are closed when the dispatcher of a test has ended, and not in the middle of the test that runs by then: a root of
+        /// the original is no window, and nobody hears of its end, but this one may be the last window for a lifetime an earlier test has left, which shuts the dispatcher down.</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentQueue<(ulong Host, ulong Canvas)> s_gone = new();
+
+        ~TestRoot() { if (_host != 0) s_gone.Enqueue((_host, _canvas)); }
+
+        private static void CloseGone(object? sender, EventArgs e)
         {
-            var (host, canvas) = (_host, _canvas);
-            if (host != 0) FerroNative.PostToUiThread(() => { FerroElementBridge.Enter(); int closed = global::FerroUI.Abi.Avalonia_Controls.FerroAbi.ferro_window_close_core(host, 0, 1, 1); FerroElementBridge.Leave(); FerroNative.Check(closed); FerroHandleRegistry.ScheduleRelease(canvas); FerroHandleRegistry.ScheduleRelease(host); });
+            while (FerroNative.IsUiThread && s_gone.TryDequeue(out var gone))
+            {
+                FerroElementBridge.Enter();
+                int closed = global::FerroUI.Abi.Avalonia_Controls.FerroAbi.ferro_window_close_core(gone.Host, 0, 1, 1);
+                FerroElementBridge.Leave();
+                FerroNative.Check(closed);
+                FerroHandleRegistry.ScheduleRelease(gone.Canvas);
+                FerroHandleRegistry.ScheduleRelease(gone.Host);
+            }
         }
 
         /// <summary>FerroUI lays out what is in a window: the root is in a headless one.</summary>
