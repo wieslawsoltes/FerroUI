@@ -268,9 +268,14 @@ impl PropertyChangedListeners {
         })
     }
 
-    #[inline]
+    /// Asked for each object a value is inherited to, of which most have no listener.
+    #[inline(always)]
     fn hears_property(&self, property_id: u32) -> bool {
-        self.with(|state| state.as_ref().is_some_and(|state| state.first_that_hears(property_id).is_some()))
+        // SAFETY: only read here, and nothing is run that could reach this cell: whether somebody hears a property is a comparison of numbers.
+        match unsafe { &*self.state.as_ptr() } {
+            None => false,
+            Some(state) => state.first_that_hears(property_id).is_some(),
+        }
     }
 
     /// Those who hear a property now, and the place of the first of them.

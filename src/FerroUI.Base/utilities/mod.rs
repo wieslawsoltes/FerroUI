@@ -34,6 +34,13 @@ pub use ferroui_geometry::SpanStringTokenizer as StringTokenizer;
 pub use spring_solver::SpringSolver;
 pub use ferroui_geometry::{FormatError, SpanStringTokenizer};
 
+/// The owner of what an immutable value shares with its copies. A binding of another language has values that belong to no thread; a program in Rust keeps
+/// the elements they are given to on one, where a count that is not atomic is enough.
+#[cfg(feature = "language-binding")]
+pub(crate) type ValueRc<T> = std::sync::Arc<T>;
+#[cfg(not(feature = "language-binding"))]
+pub(crate) type ValueRc<T> = std::rc::Rc<T>;
+
 mod uri;
 mod uri_ref;
 

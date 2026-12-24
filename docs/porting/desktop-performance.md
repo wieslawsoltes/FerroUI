@@ -8536,13 +8536,16 @@ time an object of the class is reached (the handlers of the property for the cla
 layers of the class up to the root) and dropped when a handler of the property comes or goes. A
 walk finds it in a table of sixteen places, at the place of the class or the next one: twelve
 classes are always found there, and past these some come from a map. (There were eight places at
-first, for eight classes. A place has the answer in the bits of a word that the address of the class
-leaves, so sixteen take 64 bytes more for a property that inherits.) The place is the top bits of the address of the class times a
-multiplier of the table: when a new class finds both of its places taken, the table chooses
-another multiplier that gives every class it holds a place of its own two (#1736), so which
-classes share a place no longer depends on where the link puts their type information. The two walks raise the change where the answer is yes or the object has
+first, for eight classes. A place has the answer in the bits of a word that the address of the
+class leaves, so sixteen take 64 bytes more for a property that inherits.) The place is the top
+bits of the address of the class times a multiplier of the table: when a new class finds both of
+its places taken, the table chooses another multiplier that gives every class it holds a place of
+its own two (#1736), so which classes share a place no longer depends on where the link puts
+their type information. The two walks raise the change where the answer is yes or the object has
 a listener, and go on to the children in every case: a value below an object that does not
-hear it is passed on as before, and reads of the value never depended on the notification.
+hear it is passed on as before, and reads of the value never depended on the notification. What
+most objects answer, that they have no value of their own and no listener, is asked in the walk
+itself, without a call.
 
 **A question has to cost less than the change it saves.** The handlers of the six base classes
 already leave after a test of a bit (section 9.59), so raising a change nothing reacts to is a

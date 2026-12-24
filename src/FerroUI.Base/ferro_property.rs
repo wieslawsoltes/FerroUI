@@ -638,9 +638,9 @@ struct Hearing {
     /// the next one, which are compared inline. When a class finds both of its places taken by
     /// others, another multiplier is chosen that gives every class known a place of its own two
     /// (#1736), so which classes share a place does not depend on where the link puts their type
-    /// information, and up to `PLACED` classes never reach `by_class` again (#1059). The class
-    /// after those empties the places once, and from then on every class sits at one of its own
-    /// two, on the path it had before.
+    /// information, and up to `PLACED` classes never reach `by_class` again (#1059). The first class
+    /// after those that finds both of its places taken empties the places once, and from then on
+    /// every class sits at one of its own two, on the path it had before.
     recent: [Cell<Place>; RECENT],
     /// The multiplier of the addresses of the classes that makes their places.
     salt: Cell<u64>,
@@ -2267,13 +2267,18 @@ mod hearing_tests {
         misses
     }
 
-    /// What a walk over `classes` costs a `Hearing` once it is warm, and its multiplier.
-    fn misses_of_walks(classes: &[&'static TypeInfo], warm: usize, walks: usize) -> (u32, u64) {
+    /// What a walk over `classes` costs a `Hearing` once it is warm, its multiplier, and the class of the first walk at which the places were emptied:
+    /// one past those with a place for certain, which may have found one free.
+    fn misses_of_walks(classes: &[&'static TypeInfo], warm: usize, walks: usize) -> (u32, u64, usize) {
         let property: &'static FerroProperty = StyledElement::data_context_property();
         let hearing = Hearing::new();
+        let mut emptied = None;
         for _ in 0..warm {
-            for class in classes {
+            for (index, class) in classes.iter().enumerate() {
                 hearing.of_class(class, property);
+                if hearing.spilled.get() {
+                    emptied.get_or_insert(index);
+                }
             }
         }
         let before = hearing.past_recent.get();
@@ -2282,33 +2287,39 @@ mod hearing_tests {
                 hearing.of_class(class, property);
             }
         }
-        (hearing.past_recent.get() - before, hearing.salt.get())
+        let emptied = emptied.expect("more classes than places");
+        assert!((PLACED..=RECENT).contains(&emptied), "emptied at the class {emptied}");
+        (hearing.past_recent.get() - before, hearing.salt.get(), emptied)
     }
 
     #[test]
     fn past_the_classes_with_places_a_walk_misses_as_the_two_place_logic_does() {
-        const CLASSES: usize = PLACED + 4;
+        const CLASSES: usize = RECENT + 1;
         let any: Vec<&'static TypeInfo> =
             (0..CLASSES).map(|_| &*Box::leak(Box::new(TypeInfo::new("AnyPlace", None)))).collect();
         // The places are emptied once, so the two-place logic starts there, with the
         // multiplier the classes before left. Both sides see the same addresses, so the counts match
         // whatever the allocator returns; how many misses that is depends on the addresses.
-        let (misses, salt) = misses_of_walks(&any, 3, 20);
-        assert_eq!(misses, two_place_misses(&any, salt, PLACED, 3, 20));
+        let (misses, salt, emptied) = misses_of_walks(&any, 3, 20);
+        assert_eq!(misses, two_place_misses(&any, salt, emptied, 3, 20));
         let at_one_place = classes_at_one_place(CLASSES);
-        let (misses, salt) = misses_of_walks(&at_one_place, 3, 20);
-        assert_eq!(misses, two_place_misses(&at_one_place, salt, PLACED, 3, 20));
+        let (misses, salt, emptied) = misses_of_walks(&at_one_place, 3, 20);
+        assert_eq!(misses, two_place_misses(&at_one_place, salt, emptied, 3, 20));
     }
 
     #[test]
     fn no_class_stays_at_a_further_place_past_the_classes_with_places() {
         let property: &'static FerroProperty = StyledElement::data_context_property();
-        let classes = classes_at_one_place(PLACED + 1);
+        let classes = classes_at_one_place(RECENT + 1);
         let hearing = Hearing::new();
-        for class in &classes {
+        // The first class that finds no place: past those with a place for certain, one may be free.
+        let emptied = classes.iter().position(|class| {
             hearing.of_class(class, property);
-        }
-        let last = classes[PLACED];
+            hearing.spilled.get()
+        });
+        let emptied = emptied.expect("more classes than places");
+        assert!(emptied >= PLACED, "emptied at the class {emptied}");
+        let last = classes[emptied];
         let place = recent_place(last, hearing.salt.get());
         for (index, recent) in hearing.recent.iter().enumerate() {
             let held = recent.get();

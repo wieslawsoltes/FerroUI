@@ -1,7 +1,7 @@
+use crate::utilities::ValueRc;
 use ferroui_system::collections::SharedSort;
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::sync::Arc;
 use std::str::FromStr;
 
 use crate::media::fonts::OpenTypeTag;
@@ -95,7 +95,7 @@ fn write_invariant(f: &mut fmt::Formatter<'_>, value: f64) -> fmt::Result {
 /// were specified in.
 #[derive(Clone, Debug)]
 pub struct FontVariationSettings {
-    variations: Arc<[FontVariation]>,
+    variations: ValueRc<[FontVariation]>,
     hash_code: u64,
 }
 
@@ -103,7 +103,7 @@ impl FontVariationSettings {
     fn from_sorted(sorted_variations: Vec<FontVariation>) -> Self {
         let hash_code = Self::compute_hash_code(&sorted_variations);
 
-        Self { variations: Arc::from(sorted_variations), hash_code }
+        Self { variations: ValueRc::from(sorted_variations), hash_code }
     }
 
     /// The empty settings: no axis is varied.
@@ -345,7 +345,7 @@ impl fmt::Display for FontVariationSettings {
 
 impl PartialEq for FontVariationSettings {
     fn eq(&self, other: &Self) -> bool {
-        if Arc::ptr_eq(&self.variations, &other.variations) {
+        if ValueRc::ptr_eq(&self.variations, &other.variations) {
             return true;
         }
 

@@ -1,7 +1,7 @@
+use crate::utilities::ValueRc;
 use std::cell::RefCell;
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::sync::Arc;
 use std::str::FromStr;
 
 use rustc_hash::FxHashMap;
@@ -23,7 +23,7 @@ struct FontFamilyInner {
 ///
 /// A cheap to clone handle; equality compares the names, key and optical sizing.
 #[derive(Clone)]
-pub struct FontFamily(Arc<FontFamilyInner>);
+pub struct FontFamily(ValueRc<FontFamilyInner>);
 
 /// The families a thread made from text, by the text ([`FontFamily::with_base_uri`]).
 #[derive(Default)]
@@ -146,7 +146,7 @@ impl FontFamily {
         };
 
         let inner = FontFamilyInner { family_names, key, automatic_optical_sizing: false };
-        (FontFamily(Arc::new(inner)), uses_base_uri)
+        (FontFamily(ValueRc::new(inner)), uses_base_uri)
     }
 
     /// Represents the default font family.
@@ -181,7 +181,7 @@ impl FontFamily {
     /// face and font backend support the `opsz` axis.
     pub fn with_automatic_optical_sizing(mut self) -> Self {
         if !self.0.automatic_optical_sizing {
-            Arc::make_mut(&mut self.0).automatic_optical_sizing = true;
+            ValueRc::make_mut(&mut self.0).automatic_optical_sizing = true;
         }
         self
     }
@@ -193,7 +193,7 @@ impl FontFamily {
     /// Whether both handles refer to the same instance (C# `ReferenceEquals`). Families made
     /// from the same text on a thread are the same instance.
     pub fn ptr_eq(&self, other: &FontFamily) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
+        ValueRc::ptr_eq(&self.0, &other.0)
     }
 
     fn get_font_source_identifier(name: &str) -> Vec<FontSourceIdentifier> {

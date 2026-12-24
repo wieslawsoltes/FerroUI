@@ -1,6 +1,6 @@
+use crate::utilities::ValueRc;
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::sync::Arc;
 
 use url::{Position, Url};
 
@@ -26,7 +26,7 @@ pub struct FontFamilyKey {
     /// manager looks the collection up by.
     resolved: Option<Url>,
     /// The keys of a composite key (see `CompositeFontFamilyKey`).
-    pub(crate) keys: Option<Arc<[FontFamilyKey]>>,
+    pub(crate) keys: Option<ValueRc<[FontFamilyKey]>>,
 }
 
 impl FontFamilyKey {

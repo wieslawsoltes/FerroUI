@@ -1870,16 +1870,15 @@ impl ValueStore {
         self.get_rare_effective_value(property).is_none_or(|value| value.priority() > BindingPriority::Animation && !value.is_overriden_current_value())
     }
 
-    #[inline]
+    // The answer of an object that never had a value with the bit is inlined: that is most of the objects a value is inherited to.
+    #[inline(always)]
     pub fn is_set(&self, property: &FerroProperty) -> bool {
         let id = property.id();
-        if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
-            return false;
-        }
-        if self.find_inline_index(id).is_some() {
-            return true;
-        }
-        self.has_rare_value_for(id) || self.with_given(id, |_| ()).is_some()
+        (self.bloom_mask.get() & bloom_bit(id)) != 0 && self.holds(id)
+    }
+
+    fn holds(&self, id: u32) -> bool {
+        self.find_inline_index(id).is_some() || self.has_rare_value_for(id) || self.with_given(id, |_| ()).is_some()
     }
 
     pub fn has_local_value_binding(&self, property: &FerroProperty) -> bool {
