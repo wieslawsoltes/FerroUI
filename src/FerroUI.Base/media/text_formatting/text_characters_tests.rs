@@ -474,3 +474,65 @@ fn the_shapeable_length_of_ascii_runs_is_that_of_the_cluster_walk() {
     // The cases are not all empty or all whole.
     assert!(lengths > 20_000 && whole > 1_000 && whole < lengths, "{lengths} lengths, {whole} whole");
 }
+
+// Addition: a stretch of printable ASCII characters is taken at once when the typeface has a glyph
+// for each of them (desktop-performance.md section 9.148). The runs, with their scripts, are those of
+// the cluster by cluster walk, wherever the stretch ends in a chunk and whatever follows it.
+#[test]
+fn a_stretch_of_ascii_characters_gives_the_runs_of_the_cluster_walk() {
+    use crate::media::text_formatting::text_characters::{ASCII_CLUSTERS, ASCII_LOOKED_UP};
+    use crate::media::text_formatting::UnshapedTextRun;
+
+    const BETWEEN: [&str; 16] = [
+        "", "\n", "\t", "\u{7F}", "\0", "\u{301}", "\u{200D}", "\u{E9}", "\u{A0}", "\u{3B1}\u{3B2}", "\u{5D0}",
+        "\u{627}", "\u{4E2D}", "\u{1F642}", "\r\n", "\u{FE0F}",
+    ];
+    // Punctuation, digits, letters: a stretch of the first two alone has no script of its own.
+    const ASCII: [&[u8]; 3] = [b" .,-()", b"0123456789 ", b"abc XYZ~"];
+    let _scope = TextTestScope::with_fonts(vec![primary(), fallback()]);
+    let properties = run_properties(12.0);
+    assert!(properties.cached_glyph_typeface().covers_printable_ascii());
+
+    let mut seed = 0x2545_F491_4F6C_DD1D_u64;
+    let mut next = |below: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed % below as u64) as usize
+    };
+    let mut several = 0;
+    for case in 0..3_000 {
+        let mut text = String::new();
+        for _ in 0..1 + next(4) {
+            let characters = ASCII[next(ASCII.len())];
+            text.extend((0..next(70)).map(|_| char::from(characters[next(characters.len())])));
+            text.push_str(BETWEEN[next(BETWEEN.len())]);
+        }
+        let runs = |ascii_clusters: bool| -> Vec<(i32, Script, String)> {
+            ASCII_CLUSTERS.with(|switch| switch.set(ascii_clusters));
+            let mut runs = Vec::new();
+            TextCharacters::from_str(&text, properties.clone()).get_shapeable_characters(
+                utf16(&text), 0, &FontManager::current(), &mut None, &mut runs,
+            );
+            let runs = runs.iter().map(|run| run.downcast_ref::<UnshapedTextRun>().expect("an unshaped run"));
+            runs.map(|run| {
+                let family = run.run_properties().cached_glyph_typeface().family_name().to_string();
+                (run.length(), run.script(), family)
+            })
+            .collect()
+        };
+        let (walked, taken) = (runs(false), runs(true));
+        assert_eq!(taken, walked, "case {case}: {text:?}");
+        several += usize::from(taken.len() > 1);
+    }
+    assert!(several > 1_000, "{several} texts of more than one run");
+
+    // No character of a long text in one typeface is looked up by itself, with letters or without.
+    for text in ["01234 ".repeat(1_000), "some words, 42 of them. ".repeat(200)] {
+        ASCII_LOOKED_UP.with(|count| count.set(0));
+        let typeface = properties.cached_glyph_typeface();
+        let length = TextCharacters::try_get_shapeable_length(utf16(&text).span(), &typeface, None, false, true);
+        assert_eq!(length, Some(text.len()));
+        assert_eq!(ASCII_LOOKED_UP.with(|count| count.get()), 0);
+    }
+}

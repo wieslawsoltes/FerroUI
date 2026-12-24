@@ -110,7 +110,7 @@ theorem with_bidi_level_preserves_order (oldLevel newLevel : Nat) (cs : List Nat
 theorem zero_glyph_split_conserves_len (n k : Nat) (h : k ≤ n) :
     k + (n - k) = n := by omega
 
-/-- Line measurement progress step for `DrawableTextRun` (`text_formatter_impl.rs:721-724`):
+/-- Line measurement progress step for `DrawableTextRun` (`text_formatter_impl.rs:800-806`):
     mirrors `ShapedTextRun` by ALWAYS admitting at least one run when `measuredLen == 0`
     so `TextLayout::create_text_lines` makes strict progress and cannot loop forever! -/
 def drawableMeasureNext (measuredLen runLen : Nat) (fits : Bool) : Nat :=
