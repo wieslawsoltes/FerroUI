@@ -1964,6 +1964,21 @@ Skia, when the run is drawn again (`GlyphRunImpl::draw`). The pixels are the sam
 same glyphs at the same positions with the same font. Tests: the Skia backend's tests. Gauntlet
 (tier 16), Skia window, interleaved A/B: 27.4 to 31.2 frames a second.
 
+The cache keeps an entry for each place a blob was drawn at: for each scale and rotation, and for each fraction of a
+pixel. A text that turns, or moves by parts of a pixel, is never found in it. It leaves an entry with each frame, and
+Skia compares the entries of a text one by one, when it looks for the text and again when it adds the new one. In the
+scene `transforms`, where 588 texts turn in each frame, 45 % of the samples of the process were in the cache. So a
+thread remembers the texts it has drawn lately and where (`DrawnTexts`, 64 KB), and on a surface of the GPU the glyphs
+alone are drawn at a place that is new for the text. The memory belongs to the thread and not to the run, because
+text blocks with the same text share a run: a run drawn at twelve places says nothing by itself about whether they are
+the twelve of the frame before. It holds more texts than Skia's cache does, so a text that would be found there goes on
+being found, at any number of places and in frames that draw a part of the window. A text that stops is in the cache
+from its second frame there on, and one that scrolls by whole pixels stays in it. Large text and text with a
+perspective, which Skia keeps once for all places, always goes through the cache, and so does the text of a frame that
+is recorded. Tests: `a_text_that_moves_leaves_nothing_in_the_cache_of_texts`,
+`a_text_at_many_places_stays_in_the_cache_of_texts`, `the_memory_of_drawn_texts_holds_those_of_the_cache`,
+`only_a_text_of_masks_has_places`.
+
 ### 9.23 macOS: a render target made by a paint is drawn once
 
 The Metal render target of a window is made by its first paint (`TopLevelImpl::CreateMetalRenderTarget`

@@ -12,8 +12,10 @@
 //! clip covers all of it, so its coverage is one with any kind of antialiasing.
 
 use crate::composition_effects::rounded_rect_coverage;
+use crate::glyph_ink::LARGEST_MASK;
+use crate::glyph_run_impl::Place;
 use crate::skia_sharp_extensions::{matrix44_to_matrix, to_sk_matrix44, to_sk_rect};
-use ferroui_base::{Matrix, Rect, RoundedRect, Vector};
+use ferroui_base::{Matrix, Point, Rect, RoundedRect, Vector};
 use skia_safe as sk;
 
 /// The canvases a drawing context can draw to at once: one bit each in a mask of bands.
@@ -131,6 +133,24 @@ impl DeviceTransform {
         let scale = [self.exact.m11 as f32, self.exact.m22 as f32];
         (self.upright && scale[0] > 0.0 && scale[1] > 0.0)
             .then(|| (scale, [self.exact.m31 as f32, self.exact.m32 as f32]))
+    }
+
+    /// The place on the device of a text of `size` whose origin is `origin`; `None` for one that Skia may draw from
+    /// paths or distance fields, which it keeps once for all places: a large text, or one with a perspective.
+    pub(crate) fn place_of_text(&self, size: f32, origin: Point) -> Option<Place> {
+        let linear = self.linear();
+        // No text is larger than the length of the four numbers makes it.
+        let scale = linear.iter().map(|value| value * value).sum::<f32>().sqrt();
+        if size * scale > LARGEST_MASK
+            || self.of_canvas.is_some()
+            || (!self.upright && self.exact.contains_perspective())
+        {
+            return None;
+        }
+        let [m11, m12, m21, m22] = linear;
+        let (x, y) = (origin.x as f32, origin.y as f32);
+        let offset = [self.exact.m31 as f32, self.exact.m32 as f32];
+        Some(Place::new(linear, [m11 * x + m21 * y + offset[0], m12 * x + m22 * y + offset[1]]))
     }
 
     /// The linear part, for the text options that follow it.
