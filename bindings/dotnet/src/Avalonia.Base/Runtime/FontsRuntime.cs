@@ -58,15 +58,14 @@ namespace Avalonia.Media.Fonts
         internal ulong FerroHandle => Made().Handle;
         private ulong BaseHandle => Made() is var _ && _filled is { } filled ? filled.Handle : throw new NotSupportedException("The fonts of the system are those of the system.");
 
-        private delegate bool Finds(string family, FontStyle style, FontWeight weight, FontStretch stretch, out GlyphTypeface? found);
-        private delegate bool Makes(GlyphTypeface from, FontStyle style, FontWeight weight, FontStretch stretch, out GlyphTypeface? made);
-        private delegate bool Lists(string family, out IReadOnlyList<Typeface>? faces);
+        private delegate bool Finds<TFrom, TFound>(TFrom from, FontStyle style, FontWeight weight, FontStretch stretch, out TFound? found);
         private delegate bool Matches(int codepoint, FontStyle style, FontWeight weight, FontStretch stretch, string? family, System.Globalization.CultureInfo? culture, out Typeface match);
         private delegate bool Falls(int codepoint, FontCollectionKey key, string? family, System.Globalization.CultureInfo? culture, out GlyphTypeface? found);
+        private delegate bool Lists(string family, out IReadOnlyList<Typeface>? faces);
 
         /// <summary>Whether the class is one that finds fonts itself, which FerroUI asks. Most only say where their fonts are.</summary>
-        private bool FindsItself => AvaloniaObject.IsOfApplication((Finds)TryGetGlyphTypeface) || AvaloniaObject.IsOfApplication((Makes)TryCreateSyntheticGlyphTypeface) || AvaloniaObject.IsOfApplication((Lists)TryGetFamilyTypefaces)
-            || AvaloniaObject.IsOfApplication((Matches)TryMatchCharacter) || AvaloniaObject.IsOfApplication((Falls)TryMatchCharacterFromPlatform);
+        private bool FindsItself => new Delegate[] { (Finds<string, GlyphTypeface>)TryGetGlyphTypeface, (Finds<GlyphTypeface, GlyphTypeface>)TryCreateSyntheticGlyphTypeface, (Lists)TryGetFamilyTypefaces,
+            (Matches)TryMatchCharacter, (Falls)TryMatchCharacterFromPlatform }.Any(AvaloniaObject.IsOfApplication);
 
         private FerroOwned Made()
         {

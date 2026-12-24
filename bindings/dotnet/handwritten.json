@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 7953,
+    "lines": 7965,
     "imports": 0,
     "unsafe": 80
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4712,
+      "lines": 4724,
       "imports": 0,
       "unsafe": 48
     },
@@ -186,6 +186,19 @@
         "unsafe": 83
       },
       "because": "FerroSharedSignals keeps its public shape, a listed requirement of the package (MR-01): 2 lines"
+    },
+    {
+      "was": {
+        "lines": 7953,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "is": {
+        "lines": 7965,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "because": "a collection of fonts that only says where its fonts are is not asked for each typeface: two calls between .NET and FerroUI less for each look"
     }
   ]
 }
