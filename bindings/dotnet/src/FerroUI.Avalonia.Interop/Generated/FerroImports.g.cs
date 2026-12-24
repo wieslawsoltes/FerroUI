@@ -579,7 +579,8 @@ public unsafe partial struct Selecting
 {
     /// <summary>The index to select, -1 for none; then the one that is selected.</summary>
     public int Index;
-    /// <summary>Whether .NET is told what happens to the selection, as somebody there hears it.</summary>
+    /// <summary>Whether .NET is told what happens to the selection, as somebody there hears it; then whether
+    /// it was told, as somebody here hears <c>value</c>.</summary>
     public int IsTold;
     /// <summary>The property that has the value of the selected item in .NET, or null: .NET writes it after
     /// a change it was not told of.</summary>

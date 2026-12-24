@@ -297,6 +297,29 @@ fn the_listener_of_one_property_does_not_make_another_one_heard() {
     assert_eq!((0..2048).filter(|id| one.have(*id)).count(), 1);
 }
 
+#[test]
+fn whether_a_property_is_heard_is_exact_where_its_marks_are_not() {
+    let element = element();
+    let property = Layoutable::height_property().as_property();
+    let id = property.id();
+    // Two others: one with its lower mark, one with its upper one.
+    let (lower, upper) = (id ^ 64, id ^ 1);
+    let others = [lower, upper].map(|other| element.property_changed_for(other, |_| {}));
+    assert!(watched_by(&element).have(id), "the marks say that it may be heard");
+    assert!(!is_watched(&element, property), "nobody hears it");
+    let one = element.property_changed_for(id, |_| {});
+    assert!(is_watched(&element, property));
+    drop(one);
+    assert!(!is_watched(&element, property), "whoever listened is gone");
+    drop(others);
+    let transitions = with_transitions(&element);
+    transitions.add(transition_of_the_height());
+    assert!(is_watched(&element, property), "a transition of it hears it");
+    assert!(!is_watched(&element, Layoutable::width_property().as_property()));
+    let _all = element.property_changed(|_| {});
+    assert!(is_watched(&element, Layoutable::width_property().as_property()), "one for all of them does too");
+}
+
 /// Gives an element an empty list of transitions, which it has from then on.
 fn with_transitions(element: &Ref<Layoutable>) -> Transitions {
     element.enable_transitions();

@@ -421,13 +421,13 @@ namespace Avalonia.Controls.Primitives
             var item = model.GetItemAt(index);
             bool isTold = model != _selection || model.IsFollowed || _updateState != null || _selectedItemsBeforeReset != null || SelectionChangedEvent.ReachesAnybody
                 || IsHeard(SelectedIndexProperty) || IsHeard(SelectedItemProperty) || IsHeardByOthers(SelectedValueProperty);
-            var selecting = new Selecting { Index = index, IsTold = isTold ? 1 : 0, Value = SelectedValueBinding is null ? SelectedValueProperty.Slot.Address : null };
+            var selecting = new Selecting { Index = index, IsTold = isTold ? 1 : 0, Value = SelectedValueProperty.Slot.Address };
             FerroCalls.Select((void*)Address, &selecting);
-            if (isTold || selecting.Index == _oldSelectedIndex) return;
+            if (selecting.IsTold != 0 || selecting.Index == _oldSelectedIndex) return;
             // Another one, as where the first is always selected.
             bool isWanted = selecting.Index == index;
             if (!isWanted) item = model.SelectedItem;
-            if (!_isSelectionChangeActive && !(isWanted && PutAt(selecting.Place, item))) UpdateSelectedValueFromItem();
+            if (!_isSelectionChangeActive && !(isWanted && SelectedValueBinding is null && PutAt(selecting.Place, item))) UpdateSelectedValueFromItem();
             var (oldIndex, oldItem) = (_oldSelectedIndex, _oldSelectedItem);
             (_oldSelectedIndex, _oldSelectedItem) = (selecting.Index, item);
             RaisePropertyChanged(SelectedIndexProperty, oldIndex, selecting.Index);

@@ -188,4 +188,9 @@ theorem one_listener_marks_one (p q : Nat) (hp : p < 2048) (hq : q < 2048) : mar
 /-- With the lower part alone it did: 64 numbers further is another property with the same mark. -/
 theorem the_lower_part_is_shared (q : Nat) : (q + 64) % 64 = q % 64 ∧ q + 64 ≠ q := by omega
 
+/-- Two listeners may mark a third property, which nobody hears: `is_watched` looks at the listeners where that costs a call. -/
+theorem two_listeners_may_mark_a_third (p : Nat) :
+    marked [some (p + 64), some (p / 64 * 64 + (p + 1) % 64)] p ∧ p ≠ p + 64 ∧ p ≠ p / 64 * 64 + (p + 1) % 64 := by
+  refine ⟨⟨.inr ⟨p + 64, by simp, by omega⟩, .inr ⟨p / 64 * 64 + (p + 1) % 64, by simp, by omega⟩⟩, by omega, by omega⟩
+
 end FerroLean.Src.FerroUIBase.LanguageBinding

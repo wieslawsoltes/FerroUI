@@ -526,7 +526,7 @@ The thread of the finalizers may not call FerroUI, which belongs to the UI threa
 - **Laws:** [`collector_work_for_elements`](../formal/FerroLean/Bindings/DotNet/OperationLaws.lean).
 - **Code:** [`ferro_avalonia_release_later`](../bindings/dotnet/native/src/managed_released.rs), [`take_back`](../bindings/dotnet/native/src/managed_released.rs), [`Look`](../bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroElements.cs).
 - **Tests:** [`TestRound3Regressions`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestElementsThatLeft`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
-- **Source contracts:** `dotnet.release.in_one_pass` in [contracts.json](../formal/contracts.json).
+- **Source contracts:** `dotnet.release.in_one_pass`, `dotnet.release.memory_of_the_next_ones`, `dotnet.release.each_once` in [contracts.json](../formal/contracts.json).
 
 ### Object of an Element
 

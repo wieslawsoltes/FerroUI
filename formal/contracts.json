@@ -61949,6 +61949,12 @@
       "law": "FerroLean.Bindings.DotNet.Shown.a_number_reads_its_value_or_nothing"
     },
     {
+      "id": "base.language_binding.heard_exactly",
+      "file": "src/FerroUI.Base/language_binding.rs",
+      "pattern": "pub fn is_watched\\(object: &FerroObject, property: &FerroProperty\\) -> bool \\{\\s*object\\.is_listened_to\\(property\\) \\|\\| starts_transition\\(object, property\\)",
+      "law": "FerroLean.Src.FerroUIBase.LanguageBinding.two_listeners_may_mark_a_third"
+    },
+    {
       "id": "base.language_binding.two_marks_of_a_property",
       "file": "src/FerroUI.Base/language_binding.rs",
       "pattern": "self\\.low & one\\.low != 0 && self\\.high & one\\.high != 0",

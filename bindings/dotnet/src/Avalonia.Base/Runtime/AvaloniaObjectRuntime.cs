@@ -192,8 +192,8 @@ namespace Avalonia
         internal bool IsHeard(AvaloniaProperty property) => HearsAll || _rare?.Hearers.Of(property.Id) != null || _record == 0
             || AvaloniaProperty.IsTold(property.AnswerFor(this, ((FerroRecord*)_record)->Class)) || property.IsDirect && property.HasChangedObservers;
 
-        /// <summary>The same for a styled property the class itself hears: whether anybody else does, in .NET or in FerroUI.</summary>
-        private protected bool IsHeardByOthers(AvaloniaProperty property) => HearsAll || _rare?.Hearers.Of(property.Id) != null || property.HasChangedObservers || _record == 0 || ((FerroRecord*)_record)->IsWatched(property.Slot.Id);
+        /// <summary>The same for a styled property the class itself hears: whether anybody else in .NET does. Who does in FerroUI, that knows.</summary>
+        private protected bool IsHeardByOthers(AvaloniaProperty property) => HearsAll || _rare?.Hearers.Of(property.Id) != null || property.HasChangedObservers || _record == 0;
 
         // ---- Values ------------------------------------------------------------------------------------------------------
 

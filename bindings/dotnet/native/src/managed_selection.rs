@@ -678,7 +678,7 @@ pub extern "C" fn ferro_avalonia_selection_new() -> FerroHandle {
 pub struct Selecting {
     /// The index to select, -1 for none; then the one that is selected.
     pub index: i32,
-    /// Whether .NET is told what happens to the selection, as somebody there hears it.
+    /// Whether .NET is told what happens to the selection, as somebody there hears it; then whether it was told, as somebody here hears `value`.
     pub is_told: i32,
     /// The property that has the value of the selected item in .NET, or null: .NET writes it after a change it was not told of.
     pub value: *const FerroProperty,
@@ -700,10 +700,11 @@ pub unsafe extern "C" fn ferro_avalonia_select(control: *const FerroObject, sele
     };
     let control = control.to_ref();
     status_of(|| {
-        let is_told = selecting.is_told != 0;
-        selecting.index = binding::select(&control, selecting.index, !is_told);
         // SAFETY: the caller's; a property lives as long as the program.
         let value: Option<&'static FerroProperty> = unsafe { selecting.value.as_ref() };
+        let is_told = selecting.is_told != 0 || value.is_some_and(|value| ferroui_base::language_binding::is_watched(control.upcast(), value));
+        selecting.is_told = i32::from(is_told);
+        selecting.index = binding::select(&control, selecting.index, !is_told);
         let place = value.filter(|&value| !is_told && control.value_is_overridden(value)).and_then(FerroProperty::as_styled::<ManagedObject>);
         selecting.place = place.map_or(std::ptr::null_mut(), |value| control.get_value(value).only_place());
     })

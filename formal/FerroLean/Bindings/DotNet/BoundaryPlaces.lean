@@ -178,7 +178,7 @@ def placesOf : Area → Places
   | .release => {
       code := [native "managed_released" "ferro_avalonia_release_later", native "managed_released" "take_back", interop "FerroElements" "Look"]
       tests := ["TestRound3Regressions", "TestElementsThatLeft"]
-      costs := [``OperationLaws.collector_work_for_elements], contracts := ["in_one_pass"] }
+      costs := [``OperationLaws.collector_work_for_elements], contracts := ["in_one_pass", "memory_of_the_next_ones", "each_once"] }
   | .peers => {
       code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "Generated/FerroSharedCode.g" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make", native "beside" "ferro_avalonia_type_beside",
         base "AvaloniaObject" "Make", native "managed_automation" "PeerCalls", native "managed_automation" "ferro_avalonia_peer_base",

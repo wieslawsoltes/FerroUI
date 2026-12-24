@@ -706,6 +706,11 @@ pub fn watched_when_made(object: &FerroObject) -> Marks {
     if object.has_listeners() { object.listened_properties() } else { Marks::default() }
 }
 
+/// Whether the object itself hears a change of a property at once: exactly, where the marks of [`watched_by`] only say that it may.
+pub fn is_watched(object: &FerroObject, property: &FerroProperty) -> bool {
+    object.is_listened_to(property) || starts_transition(object, property)
+}
+
 /// Whether a class of FerroUI may do something with a change of `property` on an object: with one the binding registered
 /// ([`FerroProperty::mark_foreign`]) only the transitions do. A binding that hears the changes of a class itself asks this before it has
 /// the class hear them.
