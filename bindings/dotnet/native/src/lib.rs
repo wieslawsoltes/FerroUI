@@ -341,6 +341,7 @@ mod tests {
         managed_jobs::tests::a_test_finds_the_timers_of_both_sides_and_has_them_tick();
         managed_jobs::tests::a_dispatcher_that_has_ended_has_no_timers();
         managed_jobs::tests::what_becomes_of_a_timer_between_two_jobs_is_taken_once();
+        managed_jobs::tests::what_a_platform_notes_while_it_is_asked_counts_last();
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
         managed_jobs::tests::who_runs_the_jobs_has_the_turns_until_it_is_back();
         managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();

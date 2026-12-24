@@ -280,21 +280,27 @@ impl Timers {
         unsafe { std::slice::from_raw_parts(self.notes.all, self.notes.count.get() as usize) }
     }
 
-    /// Takes the notes.
+    /// Takes the first note out.
+    fn take_note(&self) -> Option<TimerNote> {
+        let first = self.noted().first()?.clone();
+        let left = self.notes.count.get() - 1;
+        // SAFETY: that many are behind the first one, and nobody has the slice of them.
+        unsafe { std::ptr::copy(self.notes.all.add(1), self.notes.all, left as usize) };
+        self.notes.count.set(left);
+        Some(first)
+    }
+
+    /// Takes the notes. A platform of .NET is asked meanwhile, and may note a timer that one of the others is about: so each is taken out just before it counts,
+    /// and what is noted there is behind all that wait.
     fn settle(self: &Arc<Self>) {
-        let mut all = Notes::default();
-        let noted = self.noted();
-        if noted.is_empty() {
+        if self.noted().is_empty() {
             return;
         }
-        let count = noted.len();
-        all[..count].clone_from_slice(noted);
-        self.notes.count.set(0);
         let now = self.host.ask(FERRO_ASK_NOW, 0);
-        for note in &all[..count] {
+        while let Some(note) = self.take_note() {
             // .NET has a priority that is one.
             let priority = DispatcherPriority::try_from(note.priority.get()).unwrap_or(DispatcherPriority::NORMAL);
-            run_timer(self, note.number.get(), priority, note.ticks.get(), now - note.since.get(), note.begins.get() != 0);
+            run_timer(self, note.number.get(), priority, note.ticks.get(), (now - note.since.get()).max(0), note.begins.get() != 0);
         }
     }
 
@@ -388,8 +394,9 @@ fn move_timers(from: &Arc<Timers>, to: &Arc<Timers>) {
     }
 }
 
-/// Ends the timers of a dispatcher that has ended: those .NET has in it, and those of FerroUI where it is that of the UI thread. The timers of another dispatcher
-/// go on, also of one on the same thread, and another thread than that of the dispatcher ends none.
+/// Ends the timers of a dispatcher that has ended: those .NET has in it, and those of FerroUI where it is that of the UI thread, which makes each one anew when
+/// it needs one again, but for what draws: the next dispatcher has the same render loop, and may have the same windows. The timers of another dispatcher go on,
+/// also of one on the same thread, and another thread than that of the dispatcher ends none.
 fn end_timers(Jobs { dispatcher, timers, .. }: &Jobs) {
     if !dispatcher.check_access() {
         return;
@@ -398,7 +405,8 @@ fn end_timers(Jobs { dispatcher, timers, .. }: &Jobs) {
     let own: Vec<_> = TIMERS.with_borrow(|all| all.iter().filter(|(_, known)| std::ptr::eq(known.of.as_ptr(), Arc::as_ptr(timers))).map(|(number, _)| *number).collect());
     own.into_iter().for_each(end_timer);
     if Arc::ptr_eq(dispatcher, &Dispatcher::ui_thread()) {
-        let others: Vec<_> = timers_of_thread().filter(|(number, _)| *number < 0).collect();
+        let draws = DispatcherPriority::UI_THREAD_RENDER..=DispatcherPriority::RENDER;
+        let others: Vec<_> = timers_of_thread().filter(|(number, timer)| *number < 0 && !draws.contains(&timer.priority())).collect();
         others.iter().for_each(|(_, timer)| timer.stop());
     }
 }
@@ -629,8 +637,8 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_timers(jobs: *const Jobs) -> FerroS
     })
 }
 
-/// The timers of the UI thread in the order they were started, each with the number .NET has for it: one below 0 for a timer of FerroUI. Those that draw are for
-/// none, and go on when a dispatcher ends: the next one may have the same windows.
+/// The timers of the UI thread in the order they were started, each with the number .NET has for it: one below 0 for a timer of FerroUI. That of the headless
+/// platform, which draws, is for none.
 fn timers_of_thread() -> impl Iterator<Item = (i64, Rc<DispatcherTimer>)> {
     if let Some(timers) = OF_THREAD.with_borrow(Weak::upgrade) {
         timers.settle();
@@ -862,10 +870,14 @@ pub(crate) mod tests {
     pub(crate) fn a_dispatcher_that_has_ended_has_no_timers() {
         let own = DispatcherTimer::new();
         own.set_interval(Duration::from_secs(3600));
-        let drawing = DispatcherTimer::with_priority(DispatcherPriority::UI_THREAD_RENDER);
-        drawing.set_interval(Duration::from_secs(3600));
+        // That of the headless platform, and that of a render loop on the UI thread, which nobody would start again.
+        let drawing = [DispatcherPriority::UI_THREAD_RENDER, DispatcherPriority::RENDER].map(DispatcherTimer::with_priority);
         own.start();
-        drawing.start();
+        for timer in &drawing {
+            timer.set_interval(Duration::from_secs(3600));
+            timer.start();
+        }
+        let draws = || drawing.iter().all(|timer| timer.is_enabled());
         const HOUR: i64 = 36_000_000_000;
         let has = |number: i64| TIMERS.with_borrow(|timers| timers.contains_key(&number));
         // SAFETY: the function lives as long as the process, and the jobs are freed at the end.
@@ -886,7 +898,7 @@ pub(crate) mod tests {
             })
             .join()
             .unwrap();
-            assert_eq!((has(7), own.is_enabled(), drawing.is_enabled()), (true, true, true));
+            assert_eq!((has(7), own.is_enabled(), draws()), (true, true, true));
             // One with a platform of .NET on this thread has its own timers too.
             let beside = ferro_avalonia_jobs_new(std::ptr::null_mut(), note, 1, std::ptr::null());
             set_timer(&beside, 9, HOUR, 0, true);
@@ -895,11 +907,41 @@ pub(crate) mod tests {
             ferro_avalonia_jobs_free(beside.jobs);
 
             run(&places, FERRO_RUN_END, DispatcherPriority::NORMAL);
-            assert_eq!((has(7), own.is_enabled(), drawing.is_enabled()), (false, false, true));
-            assert_eq!(ferro_avalonia_timer_at(0).number, 0);
+            assert_eq!((has(7), own.is_enabled(), draws()), (false, false, true));
+            // What needs its timer again starts it, or makes another one.
+            own.start();
+            assert!(own.is_enabled() && ferro_avalonia_timer_at(0).number != 0);
             ferro_avalonia_jobs_free(places.jobs);
         }
-        drawing.stop();
+        own.stop();
+        drawing.iter().for_each(|timer| timer.stop());
+    }
+
+    pub(crate) fn what_a_platform_notes_while_it_is_asked_counts_last() {
+        ferroui_base::ferro_thread_local! {
+            /// Where the platform ends the timer 5 when it is asked for its clock, once.
+            static ENDS: Cell<Option<*const JobPlaces>> = const { Cell::new(None) };
+        }
+        unsafe extern "C" fn ask(_: *mut c_void, what: i32, _: i64) -> i64 {
+            if let Some(places) = (what == FERRO_ASK_NOW).then(|| ENDS.take()).flatten() {
+                // SAFETY: the places of the test below, which are there while it notes.
+                unsafe { crate::shared::timers::note(&*places, 5, DispatcherPriority::NORMAL.value(), -1, 0, false) };
+            }
+            0
+        }
+        let known = |number: i64| TIMERS.with_borrow(|timers| timers.contains_key(&number));
+        // SAFETY: the function lives as long as the process, and the jobs are freed at the end.
+        unsafe {
+            let places = ferro_avalonia_jobs_new(std::ptr::null_mut(), ask, 1, std::ptr::null());
+            for ends in [true, false] {
+                ENDS.set(ends.then_some(&raw const places));
+                crate::shared::timers::note(&places, 5, DispatcherPriority::NORMAL.value(), 36_000_000_000, 0, true);
+                assert_eq!((known(5), (*places.timers).count.get()), (!ends, 0));
+            }
+            run(&places, FERRO_RUN_END, DispatcherPriority::NORMAL);
+            assert!(!known(5));
+            ferro_avalonia_jobs_free(places.jobs);
+        }
     }
 
     pub(crate) fn what_becomes_of_a_timer_between_two_jobs_is_taken_once() {
