@@ -143,6 +143,11 @@ jobs:
     if: contains(needs.plan.outputs.workflows, ' ios.yml ')
     uses: ./.github/workflows/ios.yml
 
+  linux-desktop:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' linux-desktop.yml ')
+    uses: ./.github/workflows/linux-desktop.yml
+
   linuxfb:
     needs: plan
     if: contains(needs.plan.outputs.workflows, ' linuxfb.yml ')

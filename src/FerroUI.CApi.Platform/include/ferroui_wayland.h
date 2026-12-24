@@ -102,6 +102,14 @@
 #define FERRO_WAYLAND_CONTENT_PURPOSE_DATETIME 12
 #define FERRO_WAYLAND_CONTENT_PURPOSE_TERMINAL 13
 
+/* `ferroui_wayland::WaylandKeyModifiers` as a C struct. */
+typedef struct FerroWaylandWaylandKeyModifiers {
+    uint32_t depressed;
+    uint32_t latched;
+    uint32_t locked;
+    uint32_t group;
+} FerroWaylandWaylandKeyModifiers;
+
 /* `ferroui_wayland::server::transient::rendering::wayland_dmabuf_feedback::DmabufFormatModifierPair` as a C struct. */
 typedef struct FerroWaylandDmabufFormatModifierPair {
     uint32_t format;
@@ -195,6 +203,10 @@ FerroStatus ferro_iw_surface_event_sink_on_key_up(FerroHandle this, uint64_t tim
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_iw_surface_event_sink_on_held_key_changed(FerroHandle this, int32_t modifiers, FerroHandle key);
 
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_keyboard_enter`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_iw_surface_event_sink_on_keyboard_enter(FerroHandle this);
+
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_keyboard_leave`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_iw_surface_event_sink_on_keyboard_leave(FerroHandle this);
@@ -218,6 +230,10 @@ FerroStatus ferro_iw_xdg_top_level_event_sink_on_configure(FerroHandle this, Fer
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWXdgTopLevelEventSink::on_close`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_iw_xdg_top_level_event_sink_on_close(FerroHandle this);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWXdgTopLevelEventSink::on_layer_closed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_iw_xdg_top_level_event_sink_on_layer_closed(FerroHandle this);
 
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWXdgTopLevelEventSink::on_decoration_mode_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -497,6 +513,10 @@ FerroStatus ferro_w_surface_event_sink_proxy_on_key_up(FerroHandle this, uint64_
 // ferro_last_error(). Any thread.
 FerroStatus ferro_w_surface_event_sink_proxy_on_held_key_changed(FerroHandle this, int32_t modifiers, FerroHandle key);
 
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_keyboard_enter`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_surface_event_sink_proxy_on_keyboard_enter(FerroHandle this);
+
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_keyboard_leave`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_w_surface_event_sink_proxy_on_keyboard_leave(FerroHandle this);
@@ -520,6 +540,10 @@ FerroStatus ferro_w_xdg_top_level_event_sink_proxy_as_surface_sink(FerroHandle t
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WXdgTopLevelEventSinkProxy::on_configure`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_w_xdg_top_level_event_sink_proxy_on_configure(FerroHandle this, FerroHandle batch);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WXdgTopLevelEventSinkProxy::on_layer_closed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_xdg_top_level_event_sink_proxy_on_layer_closed(FerroHandle this);
 
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WXdgTopLevelEventSinkProxy::on_close`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

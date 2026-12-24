@@ -55,6 +55,9 @@ impl std::fmt::Display for WaylandRenderingMode {
 /// with the application builder before `use_wayland`.
 #[derive(Clone)]
 pub struct WaylandPlatformOptions {
+    /// Attach native evdev, modifiers and XKB keymap snapshots to routed keyboard events.
+    pub capture_native_keyboard: bool,
+
     /// Gets or sets the rendering modes with fallbacks.
     /// The first element in the array has the highest priority.
     /// The default value is: [`WaylandRenderingMode::Egl`], [`WaylandRenderingMode::Software`].
@@ -64,7 +67,6 @@ pub struct WaylandPlatformOptions {
     ///
     /// The platform fails to initialize when no value is matched.
     pub rendering_mode: Vec<WaylandRenderingMode>,
-
     /// The default AppId for Wayland windows (`xdg_toplevel.set_app_id`).
     /// If `None`, no application identifier is sent. Defaults to the file name of the executable
     /// (the reference: the name of the entry assembly).
@@ -127,6 +129,7 @@ pub struct WaylandPlatformOptions {
 impl WaylandPlatformOptions {
     pub fn new() -> Self {
         Self {
+            capture_native_keyboard: false,
             rendering_mode: vec![WaylandRenderingMode::Egl, WaylandRenderingMode::Software],
             app_id: Self::entry_app_id(),
             wl_display_name: None,
@@ -162,6 +165,7 @@ impl WaylandPlatformOptions {
     /// What the worker thread needs of the options, as values.
     pub fn for_worker(&self) -> WaylandWorkerOptions {
         WaylandWorkerOptions {
+            capture_native_keyboard: self.capture_native_keyboard,
             rendering_mode: self.rendering_mode.clone(),
             wl_display_name: self.wl_display_name.clone(),
             display_fd: self.display_fd,
@@ -189,6 +193,8 @@ impl Default for WaylandPlatformOptions {
 /// thread, so the worker gets the values it needs.
 #[derive(Clone)]
 pub struct WaylandWorkerOptions {
+    /// Attach native evdev, modifiers and XKB keymap snapshots to routed keyboard events.
+    pub capture_native_keyboard: bool,
     pub rendering_mode: Vec<WaylandRenderingMode>,
     pub wl_display_name: Option<String>,
     pub display_fd: Option<i32>,
@@ -334,6 +340,7 @@ mod tests {
         assert_eq!(WaylandRenderingMode::parse("webgpu"), Some(WaylandRenderingMode::Dawn));
         assert_eq!(WaylandRenderingMode::Dawn.to_string(), "Dawn");
         assert_eq!(options.use_dmabuf_swapchain, None);
+        assert!(!options.for_worker().capture_native_keyboard);
         assert!(!options.use_g_lib_main_loop);
         assert!(options.external_g_lib_main_loop_exception_logger.is_none());
     }

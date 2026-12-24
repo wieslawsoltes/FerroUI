@@ -262,6 +262,7 @@ members = [
     "tests/FerroUI.StaticViewLocator.Tests",
     "tests/FerroUI.WebFonts.Platforms",
     "samples/HelloWorld",
+    "samples/LinuxDesktop",
     "samples/GauntletBenchmark",
     "samples/GauntletBenchmark.Android",
     "samples/GauntletBenchmark.Browser",

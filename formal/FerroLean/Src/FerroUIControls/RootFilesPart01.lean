@@ -211,4 +211,18 @@ theorem controls_controls_type_contract (s : FerroLean.Core.Models.FileInvariant
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- Model of `Button` Space keyboard click arming (`src/FerroUI.Controls/button.rs`). -/
+def buttonSpaceKeyUpClicks (focused spacePressed isPressed clickOnRelease : Bool) : Bool :=
+  focused && spacePressed && isPressed && clickOnRelease
+
+/-- `src/FerroUI.Controls/button.rs`: Space release clicks only when focused, armed by
+    Space press on the same button, pressed, and in `ClickMode::Release`; losing focus or
+    disabling disarms `spacePressed` so neither stray releases nor pointer presses click. -/
+theorem button_space_release_requires_armed_press
+    (focused isPressed clickOnRelease : Bool) :
+    buttonSpaceKeyUpClicks focused false isPressed clickOnRelease = false ∧
+    buttonSpaceKeyUpClicks false true isPressed clickOnRelease = false ∧
+    buttonSpaceKeyUpClicks true true true true = true := by
+  cases focused <;> cases isPressed <;> cases clickOnRelease <;> decide
+
 end FerroLean.Src.FerroUIControls.RootFilesPart01

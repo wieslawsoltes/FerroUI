@@ -59,4 +59,74 @@ theorem scalar_utf8_utf16_bounds (cp : Nat) :
   by_cases h1 : cp < 128 <;> by_cases h2 : cp < 2048 <;> by_cases h3 : cp < 65536 <;>
     simp [h1, h2, h3] <;> omega
 
+/-- Model of `LayerConfig::configured_size` axis resolution (`src/FerroUI.Wayland/layer_shell.rs`). -/
+def layerAxisSize (configured requested : Nat) (available : Int) : Int :=
+  if configured > 0 then Int.ofNat (min configured 2147483647)
+  else if requested > 0 then Int.ofNat (min requested 2147483647)
+  else max available 1
+
+/-- Model of `LayerConfig::check_version` (`src/FerroUI.Wayland/layer_shell.rs`):
+    a compositor-sized axis requires opposite anchors, a positive exclusive zone
+    requires one unambiguous edge, and on-demand keyboard interactivity requires v4+. -/
+def layerConfigValid (w h : Nat) (top bottom left right : Bool) (exclusiveZone : Int)
+    (onDemand : Bool) (version : Nat) : Bool :=
+  (w ≤ 2147483647) && (h ≤ 2147483647) &&
+  (!(w == 0 && !(left && right))) &&
+  (!(h == 0 && !(top && bottom))) &&
+  (exclusiveZone ≥ -1) &&
+  (!(exclusiveZone > 0 && ((left != right) == (top != bottom)))) &&
+  (!(onDemand && version < 4))
+
+/-- `src/FerroUI.Wayland/layer_shell.rs`: `LayerConfig::configured_size` always yields
+    strictly positive dimensions `≥ 1` and `check_version` rejects `OnDemand` below protocol v4
+    and rejects zero axes without opposite anchors. -/
+theorem wayland_layer_config_size_positive_and_validation_sound
+    (cfgW cfgH reqW reqH : Nat) (availW availH : Int) (v : Nat) :
+    1 ≤ layerAxisSize cfgW reqW availW ∧
+    1 ≤ layerAxisSize cfgH reqH availH ∧
+    (v < 4 → layerConfigValid 100 100 true true true true 0 true v = false) ∧
+    layerConfigValid 0 40 true false false false 0 false 4 = false := by
+  refine ⟨?_, ?_, ?_, by decide⟩
+  · unfold layerAxisSize
+    by_cases h1 : cfgW > 0
+    · simp [h1]; omega
+    · by_cases h2 : reqW > 0
+      · simp [h1, h2]; omega
+      · simp [h1, h2]; omega
+  · unfold layerAxisSize
+    by_cases h1 : cfgH > 0
+    · simp [h1]; omega
+    · by_cases h2 : reqH > 0
+      · simp [h1, h2]; omega
+      · simp [h1, h2]; omega
+  · intro hv
+    unfold layerConfigValid
+    simp [hv]
+
+/-- Model of `WaylandKeyEvent` repeat transition (`src/FerroUI.Wayland/wayland_key_event.rs`). -/
+structure WaylandKeyEventModel where
+  code : Nat
+  depressed : Nat
+  latched : Nat
+  locked : Nat
+  group : Nat
+  repeatFlag : Bool
+  deriving DecidableEq
+
+def waylandKeyEventAsRepeat (ev : WaylandKeyEventModel) : WaylandKeyEventModel :=
+  { ev with repeatFlag := true }
+
+/-- `src/FerroUI.Wayland/wayland_key_event.rs`: synthesizing a repeat event sets `repeatFlag = true`,
+    is idempotent, and preserves evdev code and all XKB modifier masks/group unchanged. -/
+theorem wayland_key_event_repeat_preserves_evdev_and_modifiers (ev : WaylandKeyEventModel) :
+    (waylandKeyEventAsRepeat ev).repeatFlag = true ∧
+    (waylandKeyEventAsRepeat ev).code = ev.code ∧
+    (waylandKeyEventAsRepeat ev).depressed = ev.depressed ∧
+    (waylandKeyEventAsRepeat ev).latched = ev.latched ∧
+    (waylandKeyEventAsRepeat ev).locked = ev.locked ∧
+    (waylandKeyEventAsRepeat ev).group = ev.group ∧
+    waylandKeyEventAsRepeat (waylandKeyEventAsRepeat ev) = waylandKeyEventAsRepeat ev := by
+  cases ev
+  simp [waylandKeyEventAsRepeat]
+
 end FerroLean.Src.FerroUIWayland.Root

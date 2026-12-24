@@ -1,4 +1,6 @@
 use super::{IKeyModifiersEventArgs, Key, KeyDeviceType, KeyModifiers, PhysicalKey, PlatformKeyInfo};
+use std::any::Any;
+use std::rc::Rc;
 use crate::ferro_routed_event_args;
 use crate::interactivity::RoutedEventArgs;
 
@@ -45,7 +47,6 @@ pub struct KeyEventArgs {
 
     /// The type of key device that sent this event.
     pub key_device_type: KeyDeviceType,
-
     /// The text that the platform attached to this key event, with all active modifiers
     /// applied, when it is available. It includes C0 control characters and DEL.
     ///
@@ -109,11 +110,23 @@ pub struct KeyEventArgs {
 
     /// Platform-specific data of the key event, or `None` if the platform provides none.
     pub platform_key_info: Option<PlatformKeyInfo>,
+
+    platform_input_event_cookie: Option<Rc<dyn Any>>,
 }
 
 ferro_routed_event_args!(KeyEventArgs: RoutedEventArgs);
 
 impl KeyEventArgs {
+    /// Native data captured for this specific event, if supplied by the input backend.
+    pub fn platform_input_event_cookie(&self) -> Option<&Rc<dyn Any>> {
+        self.platform_input_event_cookie.as_ref()
+    }
+
+    pub fn with_platform_input_event_cookie(mut self, value: Option<Rc<dyn Any>>) -> Self {
+        self.platform_input_event_cookie = value;
+        self
+    }
+
     /// Creates args with default values and no routed event.
     pub fn new() -> Self {
         Self::default()

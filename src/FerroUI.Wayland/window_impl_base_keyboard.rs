@@ -91,7 +91,8 @@ pub(crate) fn key_event_args(
         key.physical_key,
         key.key_symbol.clone(),
         KeyDeviceType::Keyboard,
-    );
+    )
+    .with_platform_input_event_cookie(key.native.clone().map(|native| Rc::new(native) as Rc<dyn Any>));
     key.apply_to(&args);
     args
 }
@@ -159,7 +160,11 @@ impl KeyRepeat {
             let mut repeat_key = self.repeat_key.borrow_mut();
             let scan_code = held.key.platform_key_info.scan_code;
             if repeat_key.as_ref().is_some_and(|k| k.platform_key_info.scan_code == scan_code) {
-                *repeat_key = Some(held.key.clone());
+                let mut updated = held.key.clone();
+                if let Some(native) = updated.native.as_mut() {
+                    native.repeat = true;
+                }
+                *repeat_key = Some(updated);
                 self.repeat_modifiers.set(held.modifiers);
             }
             return true;
@@ -194,6 +199,10 @@ impl KeyRepeat {
         let Some(platform_key_info) = key_args.platform_key_info() else {
             return;
         };
+        let native = key_args.platform_input_event_cookie().and_then(|cookie| {
+            let key = cookie.downcast_ref::<crate::WaylandKeyEvent>()?;
+            Some(crate::WaylandKeyEvent { repeat: true, ..key.clone() })
+        });
         *self.repeat_key.borrow_mut() = Some(WaylandKeyInfo {
             key: key_args.key(),
             physical_key: key_args.physical_key(),
@@ -202,6 +211,7 @@ impl KeyRepeat {
             alternate_key_text: key_args.alternate_key_text(),
             consumed_modifiers: key_args.consumed_modifiers(),
             platform_key_info,
+            native,
         });
         self.repeat_modifiers.set(key_args.modifiers());
 
@@ -271,6 +281,9 @@ impl KeyRepeat {
 
 impl Sink {
     pub(crate) fn on_key_down(&self, timestamp: u64, modifiers: RawInputModifiers, key: WaylandKeyInfo) {
+        if self.is_disposed() {
+            return;
+        }
         let (Some(parent), Some(input_root)) = (self.parent(), self.input_root()) else {
             return;
         };
@@ -280,6 +293,9 @@ impl Sink {
     }
 
     pub(crate) fn on_key_up(&self, timestamp: u64, modifiers: RawInputModifiers, key: WaylandKeyInfo) {
+        if self.is_disposed() {
+            return;
+        }
         let (Some(parent), Some(input_root)) = (self.parent(), self.input_root()) else {
             return;
         };
@@ -289,6 +305,9 @@ impl Sink {
     }
 
     pub(crate) fn on_held_key_changed(&self, modifiers: RawInputModifiers, key: WaylandKeyInfo) {
+        if self.is_disposed() {
+            return;
+        }
         let (Some(parent), Some(input_root)) = (self.parent(), self.input_root()) else {
             return;
         };

@@ -31,4 +31,18 @@ theorem x11_pixel_density_in_sane_set_and_resets_absurd (d : Nat) :
           · split <;> decide
   · intro h; simp [h]
 
+/-- Model of `x_fixes_set_bounding_shape` region handle lifecycle (`src/FerroUI.X11/xlib.rs`). -/
+def xfixesShapeLiveRegionsAfterCall (hasRects : Bool) (createdRegion : Nat) : Nat :=
+  let region := if hasRects then createdRegion else 0
+  let created := if hasRects && region ≠ 0 then 1 else 0
+  let destroyed := if region ≠ 0 then 1 else 0
+  created - destroyed
+
+/-- `src/FerroUI.X11/xlib.rs`: `x_fixes_set_bounding_shape` leaks zero XFixes regions for both
+    `None` (reset to region `0`) and `Some(rectangles)` (always destroys any non-zero region). -/
+theorem x11_xfixes_bounding_shape_zero_region_leak (hasRects : Bool) (regionId : Nat) :
+    xfixesShapeLiveRegionsAfterCall hasRects regionId = 0 := by
+  unfold xfixesShapeLiveRegionsAfterCall
+  cases hasRects <;> by_cases h : regionId = 0 <;> simp [h]
+
 end FerroLean.Src.FerroUIX11.Root
