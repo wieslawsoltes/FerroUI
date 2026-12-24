@@ -1,4 +1,3 @@
-#nullable enable
 namespace Avalonia.Controls
 {
     /// <summary>The screens a window of FerroUI may be on, as a platform in .NET has them: one that is as it was is the same object.</summary>

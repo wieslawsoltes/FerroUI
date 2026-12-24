@@ -1,4 +1,3 @@
-#nullable enable
 namespace Avalonia.Controls
 {
     /// <summary>FerroUI selects and expands. .NET knows what the items are, and has the lists of them.</summary>

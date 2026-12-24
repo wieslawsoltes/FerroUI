@@ -1,4 +1,3 @@
-#nullable enable
 // The automation peers are those of FerroUI (managed_automation.rs), and one of .NET stands in front of each. The platform asks FerroUI, which asks a class
 // of an application for its members and patterns (`Answer`); what such a class does not override, and calls of its base, FerroUI answers (`Core`).
 using System.Runtime.InteropServices;
