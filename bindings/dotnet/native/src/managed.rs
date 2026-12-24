@@ -935,19 +935,6 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     }
 }
 
-/// An element has all its first values: it is initialized, as by the end of its markup. UI thread only.
-///
-/// # Safety
-/// `object` is the address of an object.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_initialized(object: *const FerroObject) -> FerroStatus {
-    crate::changes::take_first!();
-    // SAFETY: the caller's.
-    let object = unsafe { &*object };
-    let Some(element) = object.downcast_ref::<StyledElement>() else { return FERRO_TYPE_MISMATCH };
-    status_of(|| element.initialize_if_needed())
-}
-
 /// Forgets the .NET objects of some elements, for each its handle and the weak `GCHandle` of its object: called when .NET releases the handles, which it
 /// holds still. An element that was shown on after its object was gone may have another one by now, which stays.
 pub(crate) fn forget(gone: impl Iterator<Item = (FerroHandle, isize)>) {
@@ -1277,7 +1264,8 @@ pub extern "C" fn ferro_avalonia_layout_events(handle: FerroHandle, event: i32, 
 
 // ---- the templates ------------------------------------------------------------------------------
 
-/// A template of .NET: of a control, of data (`managed_content.rs`), or of a part of a control.
+/// A template of .NET: of a control, of data (`managed_content.rs`), or of a part of a control. Also another object an application writes and FerroUI asks: an
+/// easing, a transition between pages, a collection of fonts.
 pub(crate) struct ManagedTemplate {
     pub(crate) data: *mut c_void,
     /// A data template that takes the control it built before, as it said when it was last asked.
@@ -1483,8 +1471,8 @@ impl ITemplateOf<Option<Ref<Panel>>> for PartTemplate {
     }
 }
 
-/// A handle of a template of .NET, whose weak `GCHandle` is `data`: for a property that has one, until .NET releases it. The controls
-/// that have the template then keep it, and the weak handle is used again when none does. UI thread only.
+/// A handle of a template of .NET or of another object FerroUI asks (an easing, a transition between pages, a collection of fonts), whose weak `GCHandle` is `data`:
+/// for a property that has one, until .NET releases it. The controls that have it then keep it, and the weak handle is used again when none does. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_template(data: *mut c_void) -> FerroHandle {
     TEMPLATES.with(|templates| templates.set(templates.get() + 1));

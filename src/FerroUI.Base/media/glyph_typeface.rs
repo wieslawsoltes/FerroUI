@@ -388,11 +388,22 @@ impl GlyphTypeface {
     #[inline]
     pub(crate) fn covers_ascii(&self, unit: u16) -> bool {
         debug_assert!(unit < 0x80);
-        let coverage = self.ascii_coverage.get_or_init(|| {
+        self.ascii_coverage() >> unit & 1 != 0
+    }
+
+    /// Whether the character map has a glyph for each of the 95 characters from U+0020 to U+007E.
+    #[inline]
+    pub(crate) fn covers_printable_ascii(&self) -> bool {
+        const PRINTABLE: u128 = ((1 << 95) - 1) << 0x20;
+        self.ascii_coverage() & PRINTABLE == PRINTABLE
+    }
+
+    #[inline]
+    fn ascii_coverage(&self) -> u128 {
+        *self.ascii_coverage.get_or_init(|| {
             let covered = (0..128).filter(|&code| self.cmap_table.try_get_glyph(code).is_some());
             covered.fold(0u128, |set, code| set | 1 << code)
-        });
-        coverage >> unit & 1 != 0
+        })
     }
 
     /// Gets the font metrics associated with this font.

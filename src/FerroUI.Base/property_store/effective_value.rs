@@ -315,7 +315,7 @@ impl EffectiveValueState {
 /// Asks an entry for its value, for every type of value: written into `out`, an `Option` of the storage type, or given back in its box by an untyped
 /// entry (a binding expression). Neither where the entry has none.
 #[inline(never)]
-fn entry_value(entry: &dyn IValueEntry, out: &mut dyn Any) -> Option<BoxedValue> {
+pub(super) fn entry_value(entry: &dyn IValueEntry, out: &mut dyn Any) -> Option<BoxedValue> {
     if entry.has_value() && !entry.try_get_value(out) {
         entry.get_value_boxed()
     } else {
@@ -383,12 +383,16 @@ impl dyn EffectiveValueDyn {
         self.state().value_entry.get()
     }
 
+    /// Whether the value is that of `entry`.
+    pub(crate) fn is_given_by(&self, entry: &Rc<dyn IValueEntry>) -> bool {
+        self.state().value_entry.with(|current| current.is_some_and(|current| entry_ptr_eq(current, entry)))
+    }
+
     pub(crate) fn base_value_entry(&self) -> Option<Rc<dyn IValueEntry>> {
         self.state().base_value_entry.get()
     }
 
     /// Puts `next` in the place of `entry`, which gives the same.
-    #[cfg(feature = "language-binding")]
     pub(crate) fn give_instead(&self, entry: &Rc<dyn IValueEntry>, next: Rc<dyn IValueEntry>) {
         let state = self.state();
         for giver in [&state.value_entry, &state.base_value_entry] {

@@ -8,9 +8,6 @@ namespace Avalonia
     internal sealed partial class ElementExtra
     {
         public Styles? Styles;
-        /// <summary>The lists of the children somebody asked for, tied to those of FerroUI.</summary>
-        public ChildrenLink<ILogical>? LogicalLink;
-        public ChildrenLink<Visual>? VisualLink;
         public GestureRecognizerCollection? GestureRecognizers;
         public List<KeyBinding>? KeyBindings;
         /// <summary>What a control has: its data templates, its automation peer, and the parts templates of .NET built last for it.</summary>

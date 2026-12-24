@@ -3,8 +3,11 @@
 //! nothing and passes; with `FERROUI_VULKAN_TEST_REQUIRE=1` it fails instead.
 
 use super::*;
-use crate::{IVulkanPlatformGraphicsContext, VulkanInstanceCreationOptions, VulkanOptions, VulkanPlatformGraphics};
-use crate::{VkGetInstanceProcAddressDelegate, VulkanPlatformSpecificOptions};
+use crate::live_tests::{loader, lock_live_tests};
+use crate::{
+    IVulkanPlatformGraphicsContext, VulkanInstanceCreationOptions, VulkanOptions, VulkanPlatformGraphics,
+    VulkanPlatformSpecificOptions,
+};
 use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
 use ferroui_base::media::{Color, GradientSpreadMethod, IBrush, SharedBrush};
 use ferroui_base::numerics::{Matrix4x4, Vector2, Vector3};
@@ -15,8 +18,8 @@ use ferroui_base::rendering::scene3d::{
 use ferroui_base::{PixelSize, RelativePoint, RelativeUnit};
 use ferroui_render3d::cpu::render as cpu_render;
 use ferroui_render3d::CpuRenderOptions;
-use std::ffi::CString;
 use std::rc::Rc;
+use std::sync::MutexGuard;
 
 /// The side of the images of the tests, in pixels.
 const SIDE: u32 = 100;
@@ -28,25 +31,10 @@ fn skip(reason: &str) {
     eprintln!("passed over: {reason}");
 }
 
-fn loader() -> Result<VkGetInstanceProcAddressDelegate, String> {
-    // SAFETY: the library that is opened is the Vulkan loader, whose initialisation has no
-    // preconditions.
-    let entry = unsafe { ash::Entry::load() }.map_err(|error| format!("no Vulkan loader: {error}"))?;
-    let entry = Arc::new(entry);
-    Ok(Arc::new(move |instance: isize, name: &str| {
-        let Ok(name) = CString::new(name) else { return 0 };
-        // SAFETY: a zero-terminated name, and an instance of this loader or null; the entry keeps
-        // the library open for as long as the lookup lives.
-        let address = unsafe {
-            (entry.static_fn().get_instance_proc_addr)(vk::Handle::from_raw(instance as u64), name.as_ptr())
-        };
-        address.map_or(0, |address| address as usize as isize)
-    }))
-}
-
 /// A context of the machine's implementation and an executor of its device. The context is
-/// returned so that it outlives the executor.
-fn executor() -> Option<(Rc<dyn IPlatformGraphicsContext>, Scene3DVkExecutor)> {
+/// returned so that it outlives the executor, and the lock of the live tests so that it outlives both.
+fn executor() -> Option<(MutexGuard<'static, ()>, Rc<dyn IPlatformGraphicsContext>, Scene3DVkExecutor)> {
+    let guard = lock_live_tests();
     let get_proc_address = match loader() {
         Ok(loader) => loader,
         Err(reason) => {
@@ -73,7 +61,7 @@ fn executor() -> Option<(Rc<dyn IPlatformGraphicsContext>, Scene3DVkExecutor)> {
     let features: &dyn IOptionalFeatureProvider = &*context;
     let vulkan = features.try_get::<dyn IVulkanPlatformGraphicsContext>().expect("a Vulkan context");
     let executor = Scene3DVkExecutor::new(vulkan.device()).expect("the executor of the device");
-    Some((context, executor))
+    Some((guard, context, executor))
 }
 
 /// The pixels of `size` at the top left of `texture`, after everything submitted before.
@@ -374,7 +362,7 @@ fn difference(expected: &[u8], actual: &[u8], levels: u8) -> (u8, f64) {
 /// reference.
 #[test]
 fn the_executor_draws_the_scenes_as_the_cpu_reference() {
-    let Some((_context, mut executor)) = executor() else { return };
+    let Some((_guard, _context, mut executor)) = executor() else { return };
     let output = executor.create_output_texture(128, 128).expect("an output texture");
     let mut failures = Vec::new();
     for (name, scene) in compared_scenes() {
@@ -406,7 +394,7 @@ fn the_executor_draws_the_scenes_as_the_cpu_reference() {
 /// An empty scene clears its image to transparent.
 #[test]
 fn an_empty_scene_draws_nothing() {
-    let Some((_context, mut executor)) = executor() else { return };
+    let Some((_guard, _context, mut executor)) = executor() else { return };
     let output = executor.create_output_texture(SIDE, SIDE).expect("an output texture");
     let mut viewport = Scene3DVkViewport::new();
     {
@@ -426,7 +414,7 @@ fn an_empty_scene_draws_nothing() {
 /// uniforms alone, and the same camera again writes nothing.
 #[test]
 fn a_moving_camera_writes_only_the_frame_uniforms() {
-    let Some((_context, mut executor)) = executor() else { return };
+    let Some((_guard, _context, mut executor)) = executor() else { return };
     let output = executor.create_output_texture(128, 128).expect("an output texture");
     let mut viewport = Scene3DVkViewport::new();
     {

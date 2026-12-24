@@ -6397,6 +6397,10 @@ FerroStatus ferro_text_line_get_text_bounds(FerroHandle this, int32_t first_text
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_line_dispose(FerroHandle this);
 
+// Calls `ferroui_base::media::text_formatting::TextLine::move_by`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_line_move_by(FerroHandle this, int32_t offset, bool* out);
+
 // Calls `ferroui_base::media::text_formatting::TextParagraphProperties::flow_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_paragraph_properties_flow_direction(FerroHandle this, int32_t* out);
@@ -6933,6 +6937,10 @@ FerroStatus ferro_i_drawing_context_impl_create_layer(FerroHandle this, FerroBas
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_drawing_context_impl_create_temporary_layer(FerroHandle this, FerroBasePixelSize size, FerroHandle* out);
 
+// Calls `ferroui_base::platform::IDrawingContextImpl::try_blit_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_drawing_context_impl_try_blit_layer(FerroHandle this, FerroHandle layer, bool* out);
+
 // Calls `ferroui_base::platform::IDrawingContextImpl::prefers_bounded_effect_targets`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_drawing_context_impl_prefers_bounded_effect_targets(FerroHandle this, bool* out);
@@ -7392,6 +7400,10 @@ FerroStatus ferro_i_partial_presentation_feature_succeeded(FerroHandle this);
 // Calls `ferroui_base::platform::IRenderTarget::properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_properties(FerroHandle this, FerroBaseRenderTargetProperties* out);
+
+// Calls `ferroui_base::platform::IRenderTarget::prefers_full_frame_rendering`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_render_target_prefers_full_frame_rendering(FerroHandle this, bool* out);
 
 // Calls `ferroui_base::platform::IRenderTarget::supports_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -12905,6 +12917,10 @@ FerroStatus ferro_i_renderer_add_dirty_properties(FerroHandle this, FerroHandle 
 // Calls `ferroui_base::rendering::IRenderer::recalculate_children`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_renderer_recalculate_children(FerroHandle this, FerroHandle visual);
+
+// Calls `ferroui_base::rendering::IRenderer::composition_visual_given_out`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_renderer_composition_visual_given_out(FerroHandle this, FerroHandle visual);
 
 // Calls `ferroui_base::rendering::IRenderer::children_reordered`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -41028,6 +41044,10 @@ FerroStatus ferro_server_composition_visual_text_options(FerroHandle this, Ferro
 // Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::on_cache_mode_state_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_server_composition_visual_on_cache_mode_state_changed(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::clip_shape_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_visual_clip_shape_changed(FerroHandle this);
 
 // Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::ancestor_transform_subscriber_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

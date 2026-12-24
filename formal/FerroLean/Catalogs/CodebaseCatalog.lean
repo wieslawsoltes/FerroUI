@@ -70,7 +70,7 @@ private def fcbChunk2 : List CodebaseUnit := [
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Accessibility.Contracts", .coreFramework, 1, "FerroLean.Src.FerroUIAccessibilityContracts.Root.accessibility_contracts_exports_contract"⟩,
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"⟩,
-  ⟨"src/FerroUI.Base", .coreFramework, 1891, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
+  ⟨"src/FerroUI.Base", .coreFramework, 1910, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
   ⟨"src/FerroUI.CApi", .dataReactiveDi, 104, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
@@ -80,9 +80,9 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.CApi.Controls.Extra", .dataReactiveDi, 103, "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"⟩,
   ⟨"src/FerroUI.CApi.Frameworks", .dataReactiveDi, 155, "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"⟩,
   ⟨"src/FerroUI.CApi.Platform", .dataReactiveDi, 194, "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"⟩,
-  ⟨"src/FerroUI.Controls", .controlsAndThemes, 1247, "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"⟩,
+  ⟨"src/FerroUI.Controls", .controlsAndThemes, 1249, "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"⟩,
   ⟨"src/FerroUI.Controls.Charts", .controlsAndThemes, 29, "FerroLean.Src.FerroUIControlsCharts.Root.controls_charts_axis_valid_implies_pos_span"⟩,
-  ⟨"src/FerroUI.Controls.ColorPicker", .controlsAndThemes, 71, "FerroLean.Src.FerroUIControlsColorPicker.RootPart01.controls_colorpicker_rec709_unity_and_monotone"⟩,
+  ⟨"src/FerroUI.Controls.ColorPicker", .controlsAndThemes, 72, "FerroLean.Src.FerroUIControlsColorPicker.RootPart01.controls_colorpicker_rec709_unity_and_monotone"⟩,
   ⟨"src/FerroUI.Controls.ContextHelp", .controlsAndThemes, 16, "FerroLean.Src.FerroUIControlsContextHelp.Root.controls_context_help_card_contained"⟩,
   ⟨"src/FerroUI.Controls.FlipView", .controlsAndThemes, 7, "FerroLean.Src.FerroUIControlsFlipView.Root.controls_flipview_edge_buttons_hidden_without_wrap"⟩,
   ⟨"src/FerroUI.Controls.Icons", .controlsAndThemes, 10, "FerroLean.Src.FerroUIControlsIcons.Root.controls_icons_rejects_degenerate_dims"⟩,
@@ -119,7 +119,7 @@ private def fcbChunk5 : List CodebaseUnit := [
   ⟨"src/FerroUI.Designer.Project", .designerAndDevTools, 57, "FerroLean.Src.FerroUIDesignerProject.RootPart01.designer_project_confined_path_strictly_inside_root"⟩,
   ⟨"src/FerroUI.Designer.Rsx", .designerAndDevTools, 131, "FerroLean.Src.FerroUIDesignerRsx.Root.rsx_invocation_start_after_handles_boundary"⟩,
   ⟨"src/FerroUI.Designer.Tools", .designerAndDevTools, 94, "FerroLean.Src.FerroUIDesignerTools.Root.designer_tools_guide_pigeonhole_fresh_id"⟩,
-  ⟨"src/FerroUI.DesignerSupport", .designerAndDevTools, 44, "FerroLean.Src.FerroUIDesignerSupport.RootPart01.designer_support_hosted_anim_strictly_monotonic"⟩,
+  ⟨"src/FerroUI.DesignerSupport", .designerAndDevTools, 46, "FerroLean.Src.FerroUIDesignerSupport.RootPart01.designer_support_hosted_anim_strictly_monotonic"⟩,
   ⟨"src/FerroUI.Desktop", .controlsAndThemes, 4, "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"⟩,
   ⟨"src/FerroUI.DevTools", .designerAndDevTools, 7, "FerroLean.Src.FerroUIDevTools.Root.devtools_cdp_depth_bounded"⟩,
   ⟨"src/FerroUI.Diagnostics", .designerAndDevTools, 82, "FerroLean.Src.FerroUIDiagnostics.RootPart01.diagnostics_thickness_reentrancy_no_cycle"⟩,
@@ -138,7 +138,7 @@ private def fcbChunk6 : List CodebaseUnit := [
   ⟨"src/FerroUI.Graphics.Contracts", .graphicsAndGpu, 1, "FerroLean.Src.FerroUIGraphicsContracts.Root.graphics_contracts_exports_contract"⟩,
   ⟨"src/FerroUI.HotPatch", .markupAndReload, 6, "FerroLean.Src.FerroUIHotPatch.Root.hotpatch_revision_monotone_and_latch_absorbing"⟩,
   ⟨"src/FerroUI.HotReload", .markupAndReload, 33, "FerroLean.Src.FerroUIHotReload.Root.hotreload_fail_closed_preserves_revision"⟩,
-  ⟨"src/FerroUI.Ident.Macros", .coreFramework, 2, "FerroLean.Src.FerroUIIdentMacros.Root.ident_macros_rejects_empty_and_leading_digit"⟩,
+  ⟨"src/FerroUI.Ident.Macros", .coreFramework, 3, "FerroLean.Src.FerroUIIdentMacros.Root.ident_macros_rejects_empty_and_leading_digit"⟩,
   ⟨"src/FerroUI.Inspect", .designerAndDevTools, 20, "FerroLean.Src.FerroUIInspect.Root.inspect_union_schema_blocks_object_and_oversize_string"⟩,
   ⟨"src/FerroUI.Linux.Common", .platformOs, 11, "FerroLean.Src.FerroUILinuxCommon.Root.glib_iocondition_flags_disjoint_and_priorities_ordered"⟩,
   ⟨"src/FerroUI.LiveCharts", .graphicsAndGpu, 68, "FerroLean.Src.FerroUILiveCharts.RootPart01.livecharts_stacker_conservation"⟩,
@@ -182,7 +182,7 @@ private def fcbChunk8 : List CodebaseUnit := [
   ⟨"src/FerroUI.Motion.Editor", .designerAndDevTools, 7, "FerroLean.Src.FerroUIMotionEditor.Root.motion_editor_timeline_rows_disjoint_and_inverse"⟩,
   ⟨"src/FerroUI.Native", .platformOs, 77, "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"⟩,
   ⟨"src/FerroUI.NodeGraph", .coreFramework, 30, "FerroLean.Src.FerroUINodeGraph.EvaluationAndRuntime.topological_order_acyclic_and_complete"⟩,
-  ⟨"src/FerroUI.OpenGL", .graphicsAndGpu, 56, "FerroLean.Src.FerroUIOpenGL.RootPart01.opengl_swapchain_never_reuses_broken"⟩,
+  ⟨"src/FerroUI.OpenGL", .graphicsAndGpu, 58, "FerroLean.Src.FerroUIOpenGL.RootPart01.opengl_swapchain_never_reuses_broken"⟩,
   ⟨"src/FerroUI.OspreyNative", .platformOs, 17, "FerroLean.Src.FerroUIOspreyNative.Root.osprey_placement_respects_zoom_cap"⟩
 ]
 
@@ -218,15 +218,15 @@ private def fcbChunk10 : List CodebaseUnit := [
   ⟨"src/FerroUI.View", .coreFramework, 79, "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"⟩,
   ⟨"src/FerroUI.View.Macros", .coreFramework, 5, "FerroLean.Src.FerroUIViewMacros.Root.view_macros_route_rejects_segment_after_rest"⟩,
   ⟨"src/FerroUI.View.Syntax", .markupAndReload, 2, "FerroLean.Src.FerroUIViewSyntax.Root.view_syntax_macro_path_bounds_and_mod3"⟩,
-  ⟨"src/FerroUI.Vulkan", .graphicsAndGpu, 38, "FerroLean.Src.FerroUIVulkan.Root.vulkan_frame_ring_bounded_and_involution"⟩,
-  ⟨"src/FerroUI.Wayland", .platformOs, 92, "FerroLean.Src.FerroUIWayland.Root.wayland_window_geom_in_bounds_and_nonempty"⟩,
+  ⟨"src/FerroUI.Vulkan", .graphicsAndGpu, 39, "FerroLean.Src.FerroUIVulkan.Root.vulkan_frame_ring_bounded_and_involution"⟩,
+  ⟨"src/FerroUI.Wayland", .platformOs, 95, "FerroLean.Src.FerroUIWayland.Root.wayland_window_geom_in_bounds_and_nonempty"⟩,
   ⟨"src/FerroUI.Window", .platformOs, 1, "FerroLean.Src.FerroUIWindow.Root.window_facade_exports_contract"⟩,
   ⟨"src/FerroUI.Windowing.Contracts", .platformOs, 1, "FerroLean.Src.FerroUIWindowingContracts.Root.windowing_contracts_exports_contract"⟩,
   ⟨"src/FerroUI.X11", .platformOs, 99, "FerroLean.Src.FerroUIX11.Root.x11_pixel_density_in_sane_set_and_resets_absurd"⟩,
-  ⟨"src/HarfBuzz/FerroUI.HarfBuzz", .textAndEdit, 10, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
-  ⟨"src/Headless/FerroUI.Headless", .platformOs, 36, "FerroLean.Src.Headless.FerroUIHeadless.Root.headless_row_bytes_aligned_and_ge"⟩,
+  ⟨"src/HarfBuzz/FerroUI.HarfBuzz", .textAndEdit, 11, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
+  ⟨"src/Headless/FerroUI.Headless", .platformOs, 38, "FerroLean.Src.Headless.FerroUIHeadless.Root.headless_row_bytes_aligned_and_ge"⟩,
   ⟨"src/Headless/FerroUI.Headless.Vnc", .graphicsAndGpu, 51, "FerroLean.Src.Headless.FerroUIHeadlessVnc.RootPart01.vnc_tight_compact_len_roundtrip"⟩,
-  ⟨"src/Linux/FerroUI.LinuxFramebuffer", .platformOs, 45, "FerroLean.Src.Linux.FerroUILinuxFramebuffer.RootPart01.linux_fb_locked_slice_never_exceeds_mmap"⟩,
+  ⟨"src/Linux/FerroUI.LinuxFramebuffer", .platformOs, 48, "FerroLean.Src.Linux.FerroUILinuxFramebuffer.RootPart01.linux_fb_locked_slice_never_exceeds_mmap"⟩,
   ⟨"src/Markup/FerroUI.Markup", .markupAndReload, 46, "FerroLean.Src.Markup.FerroUIMarkup.RootPart01.markup_zigzag_roundtrip_int"⟩
 ]
 
@@ -251,10 +251,11 @@ private def fcbChunk11 : List CodebaseUnit := [
 private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 25, "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"⟩,
   ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 12, "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract"⟩,
-  ⟨"src/Skia/FerroUI.Skia.Core", .graphicsAndGpu, 120, "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Core", .graphicsAndGpu, 123, "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"⟩,
   ⟨"src/Skia/FerroUI.Skia.Dawn", .graphicsAndGpu, 7, "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_non_yielding_and_lifecycle_contract"⟩,
   ⟨"src/Skia/FerroUI.Skia.Ganesh", .graphicsAndGpu, 22, "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"⟩,
-  ⟨"src/Skia/FerroUI.Skia.Graphite", .graphicsAndGpu, 33, "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Graphite", .graphicsAndGpu, 36, "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Svg", .graphicsAndGpu, 29, "FerroLean.Src.Skia.FerroUISkiaSvg.CoreExport.svg_export_fidelity_route_and_exploded_offset_linear"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocator.Root.svl_table_first_entry_wins"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Build", .markupAndReload, 19, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorBuild.Root.svl_immutable_snapshot_order_independent"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Macros", .markupAndReload, 1, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorMacros.Root.svl_macros_mapping_requires_exact_pair"⟩,
@@ -450,8 +451,8 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (202 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 202 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (203 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 203 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

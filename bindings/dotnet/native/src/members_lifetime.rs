@@ -4,6 +4,7 @@
 //! An event with arguments has one function ([`Said`]): what it says is a number and a text, and what a handler answers is a number.
 
 use crate::managed_jobs::MAIN_LOOP;
+use crate::managed_media::guarded;
 use ferroui_base::reactive::Subscription;
 use ferroui_capi::shim::{self, FerroReleaseFn};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_OK};
@@ -146,18 +147,9 @@ pub extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_afte
 }
 
 /// A platform of .NET asks for a shutdown: whether somebody cancelled it. UI thread only.
-///
-/// # Safety
-/// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(object: FerroHandle, is_os_shutdown: bool, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        // SAFETY: the caller's.
-        let out = unsafe { shim::out(out) }?;
-        let lifetime = opaque::get_rc::<ClassicDesktopStyleApplicationLifetime>(object)?;
-        out.set(language_binding::request_shutdown(&lifetime, is_os_shutdown));
-        Ok(())
-    })
+pub extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(object: FerroHandle, is_os_shutdown: bool) -> bool {
+    guarded(false, || opaque::get_rc::<ClassicDesktopStyleApplicationLifetime>(object).is_ok_and(|lifetime| language_binding::request_shutdown(&lifetime, is_os_shutdown)))
 }
 
 /// Tells a function when the application starts: its arguments, each with a zero after it.

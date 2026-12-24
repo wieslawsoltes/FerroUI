@@ -10,6 +10,15 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::{Rc, Weak};
 
+/// The place of an animation on the clock of the compositor, which the animation keeps.
+#[derive(Default)]
+pub(crate) struct ClockPlace {
+    /// The number of the animation among the clock items; 0 while it is not one of them.
+    pub(crate) number: Cell<u64>,
+    /// The animation needs no tick for its time, which stands still.
+    pub(crate) rests: Cell<bool>,
+}
+
 /// The base class for both key-frame and expression animation instances
 /// Is responsible for activation tracking and for subscribing to properties used in dependencies
 ///
@@ -30,6 +39,7 @@ pub struct AnimationInstanceBase {
     compositor: RefCell<Weak<ServerCompositor>>,
     property: Cell<Option<&'static CompositionProperty>>,
     invalidated: Cell<bool>,
+    clock_place: ClockPlace,
 }
 
 impl AnimationInstanceBase {
@@ -43,6 +53,7 @@ impl AnimationInstanceBase {
             compositor: RefCell::new(Weak::new()),
             property: Cell::new(None),
             invalidated: Cell::new(false),
+            clock_place: ClockPlace::default(),
         }
     }
 
@@ -70,6 +81,26 @@ impl AnimationInstanceBase {
     /// The property the instance animates, once initialized.
     pub fn property(&self) -> Option<&'static CompositionProperty> {
         self.property.get()
+    }
+
+    /// The instance is told every tick of the compositor from the next one on.
+    pub(crate) fn join_clock(&self) {
+        if let (Some(compositor), Some(this)) = (self.compositor(), self.this_clock_item()) {
+            compositor.animations().join_clock(&self.clock_place, this);
+        }
+    }
+
+    pub(crate) fn leave_clock(&self) {
+        if let Some(compositor) = self.compositor() {
+            compositor.animations().leave_clock(&self.clock_place);
+        }
+    }
+
+    /// Whether the time of the instance stands still: it gets each tick there is, but needs none.
+    pub(crate) fn set_rests(&self, rests: bool) {
+        if let Some(compositor) = self.compositor() {
+            compositor.animations().set_rests(&self.clock_place, rests);
+        }
     }
 
     /// The handle of the embedding instance as a clock item.

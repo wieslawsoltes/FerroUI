@@ -484,6 +484,57 @@ public enum FerroStatus
     /// <summary>What the file system refuses, with its reason as the last error. For somebody who may not do
     /// it, it is <c>FERRO_ACCESS_DENIED</c>.</summary>
     Io = -101,
+    /// <summary>An argument lies outside of what is taken: what .NET is told of
+    /// <c>FERRO_INVALID_ARGUMENT</c> whose text says so.</summary>
+    OutOfRange = -102,
+}
+
+unsafe partial class FerroNative
+{
+    /// <summary>What a status is with the text that came with it.</summary>
+    public static Exception Failure(int status, string? message)
+        => (FerroStatus)status switch
+        {
+            FerroStatus.InvalidState => new InvalidOperationException(message),
+            FerroStatus.OutOfRange => new ArgumentOutOfRangeException(null, message),
+            FerroStatus.InvalidArgument => new ArgumentException(message),
+            FerroStatus.NotSupported => new NotSupportedException(message),
+            FerroStatus.Io => new System.IO.IOException(message),
+            FerroStatus.AccessDenied => new UnauthorizedAccessException(message),
+            FerroStatus.BadHandle => new ObjectDisposedException(null, message),
+            _ => new FerroInteropException(status, message),
+        };
+}
+
+unsafe partial class FerroBound
+{
+    /// <summary>Throws what a status is where it says that a text cannot be read, which is an error of its format unless the text says what cannot be.</summary>
+    public static void ThrowFormat(int status)
+    {
+        if (status != 0 && FerroNative.Failure(status) is { Message: var message }) throw (Exception)((FerroStatus)status switch
+        {
+            FerroStatus.InvalidArgument => new ArgumentException(message),
+            _ => new FormatException(message),
+        });
+    }
+
+    /// <summary>Throws what a status is where it says that an argument cannot be.</summary>
+    public static void ThrowArgument(int status)
+    {
+        if (status != 0 && FerroNative.Failure(status) is { Message: var message }) throw new ArgumentException(message);
+    }
+
+    /// <summary>Throws what a status is where it says that data cannot be read.</summary>
+    public static void ThrowData(int status)
+    {
+        if (status != 0 && FerroNative.Failure(status) is { Message: var message }) throw new System.IO.InvalidDataException(message);
+    }
+
+    /// <summary>Throws what a status is where it says that an object refuses to do something in the state it is in.</summary>
+    public static void ThrowOperation(int status)
+    {
+        if (status != 0 && FerroNative.Failure(status) is { Message: var message }) throw new InvalidOperationException(message);
+    }
 }
 
 /// <summary>What a record of a message is (<c>FERRO_BSON_*</c>).</summary>
@@ -831,6 +882,16 @@ unsafe partial class FerroNative
     private static void OnTurn(long token, long ticks)
     {
         try { var held = GCHandle.FromIntPtr((nint)token); var target = (Action<TimeSpan>)held.Target!; held.Free(); FerroChanges.TakeIfPending(); target.Invoke(TimeSpan.FromTicks(ticks)); }
+        catch (Exception e) { Report(e); }
+    }
+}
+
+unsafe partial class FerroNative
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnEnd(long token, long ticks)
+    {
+        try { var held = GCHandle.FromIntPtr((nint)token); var target = (Action)held.Target!; held.Free(); FerroChanges.TakeIfPending(); target.Invoke(); }
         catch (Exception e) { Report(e); }
     }
 }

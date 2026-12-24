@@ -863,7 +863,7 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>The registration of a property with values of a type that have code of their own (<c>brought</c> in bind.json): a program has it where it has such a property.</summary>
-    private string Bringing(Type value, string registered) => _table.Brought.TryGetValue(value.ToString(), out var brought) ? $"{brought}({registered})" : registered;
+    private string Bringing(Type value, string registered) => _table.Brought.TryGetValue(value.ToString(), out var brought) && brought.Split(" = ") is [var place, var code] ? $"global::Avalonia.AvaloniaProperty.Brought(ref {place}, {code}, {registered})" : registered;
 
     /// <summary>Whether a value is an object of its own for each that has it.</summary>
     private static bool IsMade(string value) => value.StartsWith("new", StringComparison.Ordinal) && !value.StartsWith("new global::Avalonia.Media.Immutable", StringComparison.Ordinal)

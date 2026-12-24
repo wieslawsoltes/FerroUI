@@ -61,4 +61,35 @@ theorem base_compare_frame_bounds_and_fast_path_sound (differing : Nat) :
     baseCompareBoundsEmpty 0 = true := by
   simp [baseCompareBoundsEmpty]
 
+/-- `src/FerroUI.Base/rendering/composition/server/server_composition_target.rs`
+    and `src/FerroUI.Base/platform/i_render_target.rs` (`prefers_full_frame_rendering`, #1435):
+    direct full-frame export targets bypass the retained intermediate layer when rotation is
+    identity, no layer-requiring overlay is active, and direct rendering is suitable; they
+    still force a full-viewport redraw on every frame so unchanged siblings are preserved. -/
+def compositionNeedsLayer
+    (nonIdentityRotation overlaysRequireLayer suitableForDirect retainsPrev partialPres prefersFullFrame : Bool) : Bool :=
+  nonIdentityRotation || overlaysRequireLayer ||
+    !(suitableForDirect && (retainsPrev || partialPres || prefersFullFrame))
+
+def compositionTriggersFullRedraw
+    (fullRedrawReq needLayer prefersFullFrame hasPartialPres prevRetained : Bool) : Bool :=
+  fullRedrawReq || (!needLayer && (prefersFullFrame || (!hasPartialPres && !prevRetained)))
+
+theorem full_frame_target_bypasses_layer_and_forces_full_redraw
+    (retainsPrev partialPres fullRedrawReq prevRetained : Bool) :
+    compositionNeedsLayer false false true false false true = false ∧
+    compositionNeedsLayer false true true false false true = true ∧
+    compositionNeedsLayer true false true false false true = true ∧
+    compositionNeedsLayer false false false retainsPrev partialPres true = true ∧
+    compositionTriggersFullRedraw fullRedrawReq false true partialPres prevRetained = true := by
+  cases retainsPrev <;> cases partialPres <;> cases fullRedrawReq <;> cases prevRetained <;> decide
+
+/-- `src/FerroUI.Base/platform/i_render_target.rs` & `i_drawing_context_impl.rs` (#1435):
+    existing render targets and drawing contexts default both `prefers_full_frame_rendering`
+    and `try_blit_layer` to `false`, preserving prior incremental rendering and blit behavior. -/
+theorem render_target_full_frame_and_try_blit_layer_defaults :
+    compositionNeedsLayer false false true false false false = true ∧
+    compositionNeedsLayer false false true true false false = false := by
+  decide
+
 end FerroLean.Src.FerroUIBase.RenderingHostFrames

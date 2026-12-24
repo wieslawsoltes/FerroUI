@@ -76,11 +76,44 @@ pub struct StyledElement {
     templated_parent_theme_applied: Cell<bool>,
     implicit_theme_known: Cell<bool>,
     is_initialized: Cell<bool>,
-    /// True when this element has been removed from a logical children
-    /// collection and not added back since. Avoids a costly quadratic
-    /// `contains` check when attaching to the logical tree.
-    removed_from_logical_parent: Cell<bool>,
+    /// The collections of logical children the element is in. Avoids a costly quadratic
+    /// `contains` check when attaching to the logical tree and when a child is added.
+    logical_collections: LogicalCollections,
     _answers: crate::controls::shared_lookups::AnswersOfElement,
+}
+
+/// In how many collections of logical children an element is, and in the highest bit whether it has
+/// been removed from one and not added to one since. A collection that went with its owner is
+/// counted still, so what has no count is in none.
+struct LogicalCollections(Cell<u8>);
+
+impl LogicalCollections {
+    const REMOVED: u8 = 1 << 7;
+    /// As many or more: the count stays there for good.
+    const MANY: u8 = Self::REMOVED - 1;
+
+    fn count(&self) -> u8 {
+        self.0.get() & Self::MANY
+    }
+
+    fn count_added(&self) {
+        if self.count() < Self::MANY {
+            self.0.set(self.0.get() + 1);
+        }
+    }
+
+    fn set_added(&self) {
+        self.0.set(self.count());
+    }
+
+    fn set_removed(&self) {
+        let count = self.count();
+        self.0.set(Self::REMOVED | if count < Self::MANY { count.saturating_sub(1) } else { count });
+    }
+
+    fn is_removed(&self) -> bool {
+        self.0.get() & Self::REMOVED != 0
+    }
 }
 
 /// What few styled elements have (`StyledElement::rare`): the events few elements have a
@@ -418,7 +451,7 @@ impl StyledElement {
         data_context_updating: Cell::new(0),
         implicit_theme_known: Cell::new(false),
         is_initialized: Cell::new(false),
-        removed_from_logical_parent: Cell::new(false),
+        logical_collections: LogicalCollections(Cell::new(0)),
         _answers: crate::controls::shared_lookups::AnswersOfElement,
     });
 
@@ -846,6 +879,14 @@ impl StyledElement {
         self.logical_children.get().map_or(0, FerroList::count)
     }
 
+    /// Whether the element may be among the logical children of another. `false` is certain: it
+    /// was never added to any, or was removed from all. `true` is not: a parent that is gone did
+    /// not remove its children, so one that may be a child is searched among them.
+    #[doc(hidden)]
+    pub fn may_be_logical_child(&self) -> bool {
+        self.logical_collections.count() > 0
+    }
+
     /// A snapshot of the logical children, without creating the collection: `None` for an element
     /// that never had one.
     ///
@@ -929,7 +970,7 @@ impl StyledElement {
             if self.apply_known_styles() {
                 return Ok(true);
             }
-            if self.has_no_rules() {
+            if self.has_no_rules(None) {
                 self.set_applied();
                 return Ok(true);
             }
@@ -1017,7 +1058,7 @@ impl StyledElement {
         match (&old, &parent) {
             (_, Some(parent)) if self.place.hears_resources() => parent.hear_resources(),
             // It may be in the list of that one still.
-            (Some(old), None) if !self.removed_from_logical_parent.get() => old.hear_resources(),
+            (Some(old), None) if !self.logical_collections.is_removed() => old.hear_resources(),
             _ => {}
         }
 
@@ -1098,6 +1139,29 @@ impl StyledElement {
                 surroundings::all_moved();
             }
         }
+        // One that is in no tree has nobody below it who knows what is above.
+        #[cfg(not(feature = "language-binding"))]
+        if self.logical_root.is_some() {
+            engine::moved();
+            // Most often the new parent has the same scope, as the presenter of a control has that of the control: nobody below is asked then.
+            let known = self.style_scope.replace(0);
+            if engine::is_scope(known) && self.style_scope() != Some(known) {
+                self.forget_scopes_below();
+            }
+        }
+    }
+
+    /// The styles above the element are others: no scope that is kept below it holds. One that keeps a scope has a styling parent that keeps
+    /// one, but for what is below the root of another tree, which keeps none itself ([`style_scope`](Self::style_scope)).
+    #[cfg(not(feature = "language-binding"))]
+    fn forget_scopes_below(&self) {
+        self.for_each_inheritance_child(|child| {
+            if let Some(child) = child.downcast_ref::<StyledElement>() {
+                if child.style_scope.replace(0) != 0 || child.is_logical_root() {
+                    child.forget_scopes_below();
+                }
+            }
+        });
     }
 
     /// The number of the record of what is above the element ([`surroundings`]).
@@ -1233,13 +1297,18 @@ impl StyledElement {
         //   the logical tree
         // - That AttachedToLogicalTree signal travels down to the ListBoxItem
         let mut own_resources = self.has_resources();
+        #[cfg(feature = "language-binding")]
         ctx.come_to(self);
         if !self.logical_root.is_some() {
             crate::perf_count!(LogicalTreeAttachments);
             self.logical_root.set(Some(e.root().downgrade()));
-            self.reevaluate_implicit_theme_with_ctx(ctx, own_resources);
-            if let Err(error) = self.try_apply_styling_with_ctx(ctx) {
-                crate::refuse!(State, return, "{error}");
+            if !self.is_plain_below(ctx) {
+                #[cfg(not(feature = "language-binding"))]
+                ctx.come_to(self);
+                self.reevaluate_implicit_theme_with_ctx(ctx, own_resources);
+                if let Err(error) = self.try_apply_styling_with_ctx(ctx) {
+                    crate::refuse!(State, return, "{error}");
+                }
             }
             // One notification for the subtree, numbered when it was attached.
             self.notify_resources_changed(e.resources_changed(), false);
@@ -1258,7 +1327,7 @@ impl StyledElement {
             // enumerating a snapshot of the collection.
             for child in children.snapshot().iter() {
                 let attached_to_root = child.logical_root().is_some_and(|r| r == *e.root());
-                if !attached_to_root && (child.parent().is_some() || !child.removed_from_logical_parent.get()) {
+                if !attached_to_root && (child.parent().is_some() || !child.logical_collections.is_removed()) {
                     child.on_attached_to_logical_tree_with_ctx(e, ctx);
                 }
             }
@@ -1266,7 +1335,28 @@ impl StyledElement {
         }
     }
 
-    fn try_apply_styling_with_ctx(&self, ctx: &AttachStylingContext) -> Result<bool, DuplicateSetterError> {
+    /// Whether the element is of a kind that has neither a theme nor a rule at its place, as the walk found with the last one like it; it is marked as
+    /// styled then.
+    #[cfg(not(feature = "language-binding"))]
+    #[inline]
+    fn is_plain_below(&self, attached: &AttachStylingContext) -> bool {
+        let may_be = self.init_count.get() == 0 && !self.templated_parent.is_some() && !self.may_have_resources() && !self.implicit_theme.is_some();
+        if !may_be || !attached.is_plain(self) || self.theme().is_some() {
+            return false;
+        }
+        self.implicit_theme_known.set(true);
+        self.set_applied();
+        true
+    }
+
+    /// Each element has the record of what is above it, which says so in one step (`apply_known_styles`).
+    #[cfg(feature = "language-binding")]
+    #[inline(always)]
+    fn is_plain_below(&self, _attached: &AttachStylingContext) -> bool {
+        false
+    }
+
+    fn try_apply_styling_with_ctx(&self, ctx: &mut AttachStylingContext) -> Result<bool, DuplicateSetterError> {
         if self.init_count.get() != 0 {
             return Ok(self.styles_applied.get());
         }
@@ -1278,10 +1368,6 @@ impl StyledElement {
             return Ok(true);
         }
         let has_own_styles = self.is_styles_initialized() && self.styles().has_any_rules();
-        if !has_own_styles && self.has_no_rules() {
-            self.set_applied();
-            return Ok(true);
-        }
         if !has_own_styles
             && !ctx.has_hosts()
             && !self.templated_parent.is_some()
@@ -1289,6 +1375,10 @@ impl StyledElement {
             && self.implicit_theme_known.get()
             && self.implicit_theme.get().is_none()
         {
+            self.set_applied();
+            return Ok(true);
+        }
+        if !has_own_styles && self.has_no_rules(Some(&mut *ctx)) {
             self.set_applied();
             return Ok(true);
         }
@@ -1362,8 +1452,12 @@ impl StyledElement {
     }
 
     fn set_logical_parent_of(&self, children: &[Ref<StyledElement>]) {
+        // A handler that hears of the first of them may remove another one.
         for child in children {
-            child.removed_from_logical_parent.set(false);
+            child.logical_collections.count_added();
+        }
+        for child in children {
+            child.logical_collections.set_added();
             if child.parent().is_none() {
                 child.set_parent(self.to_ref());
             } else {
@@ -1404,7 +1498,7 @@ impl StyledElement {
     fn clear_logical_parent_of(&self, children: &[Ref<StyledElement>]) {
         let this = self.to_ref();
         for child in children {
-            child.removed_from_logical_parent.set(true);
+            child.logical_collections.set_removed();
             if child.parent().is_some_and(|p| p == this) {
                 child.set_parent(None);
             }
@@ -1490,8 +1584,9 @@ impl StyledElement {
     }
 
     /// Whether nothing of what is not applied yet has a rule for the element: it has no theme, no templated parent and no
-    /// styles of its own, and the hosts above it gave the last element like it nothing. Nothing else is asked then.
-    fn has_no_rules(&self) -> bool {
+    /// styles of its own, and the hosts above it gave the last element like it nothing. Nothing else is asked then. `attached`: the subtree it is
+    /// attached with, which knows what is above it.
+    fn has_no_rules(&self, attached: Option<&mut AttachStylingContext>) -> bool {
         if !engine::is_enabled() || self.templated_parent.is_some() || self.rare.get().is_some_and(|rare| rare.styles.get().is_some()) {
             return false;
         }
@@ -1499,11 +1594,31 @@ impl StyledElement {
             return false;
         }
         #[cfg(feature = "language-binding")]
-        return engine::has_nothing(self, &self.surroundings().lists_for(self.style_key())) == Some(true);
-        #[cfg(not(feature = "language-binding"))]
         {
-            let Some(above) = self.parent().and_then(|parent| parent.style_scope()) else { return false };
-            engine::has_nothing_in(self, above) == Some(true)
+            let _ = attached;
+            engine::has(self, &self.surroundings().lists_for(self.style_key())) != engine::Has::Rules
+        }
+        #[cfg(not(feature = "language-binding"))]
+        match attached {
+            Some(attached) => {
+                let has = engine::has(self, &attached.lists_for(self));
+                // One that comes back into a tree has the theme applied that it had, and nobody asked for it above.
+                if has == engine::Has::NothingForItsKind && self.get_effective_theme().is_none() {
+                    attached.keep_plain(self);
+                }
+                has != engine::Has::Rules
+            }
+            None => self.scope_above().is_some_and(|above| engine::has(self, &engine::scope_lists(above)) != engine::Has::Rules),
+        }
+    }
+
+    /// The scope of the styles above the element, which are those at its styling parent: for the content of a control that is the presenter, and not
+    /// the control, its logical parent. `None` where it is not known.
+    #[cfg(not(feature = "language-binding"))]
+    fn scope_above(&self) -> Option<u32> {
+        match self.styling_parent() {
+            Some(StyleHostRef::Element(parent)) => parent.style_scope(),
+            _ => None,
         }
     }
 
@@ -1534,7 +1649,7 @@ impl StyledElement {
             lists.reverse();
             engine::scope_of(&lists)?
         } else {
-            self.parent()?.style_scope()?
+            self.scope_above()?
         };
         let own = self.rare.get().and_then(|rare| rare.styles.get()).filter(|styles| styles.count() > 0);
         let scope = match own {
@@ -2106,60 +2221,174 @@ impl AttachStylingContext {
     fn come_back(&mut self, _above: [(); 0]) {}
 }
 
-/// Context carried top-down across `StyledElement::on_attached_to_logical_tree_core` so a
-/// newly attached subtree collects non-empty ancestor style hosts once and shares implicit
-/// `ControlTheme` resource lookups by `style_key()` type across siblings.
+/// What is above the elements of a subtree that is attached, carried top-down across `StyledElement::on_attached_to_logical_tree_core`: what one finds
+/// there, the next one at the same place has. It holds as long as nothing above changes ([`engine::Stamp`]), which a handler that runs meanwhile may do,
+/// and is looked at anew then. An element that has another styling parent than the one the walk comes from looks for itself.
 #[cfg(not(feature = "language-binding"))]
 struct AttachStylingContext {
-    style_hosts: Vec<StyleHostRef>,
-    implicit_themes: rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>,
+    place: Option<Place>,
+    themes: Themes,
+    /// The numbers given to [`Themes`].
+    numbers: u32,
+    /// The scope of the element that is attached now, and the hosts above it that have styles, the outermost first, with the scope they are of.
+    scope: Option<u32>,
+    hosts: Vec<StyleHostRef>,
+    hosts_of: Option<u32>,
+    plain: engine::Plain,
+}
+
+/// The element whose children are attached now, by its address, and the scope of the styles at it.
+#[cfg(not(feature = "language-binding"))]
+#[derive(Clone, Copy)]
+struct Place {
+    parent: *const StyledElement,
+    scope: Option<u32>,
+    at: engine::Stamp,
+}
+
+#[cfg(not(feature = "language-binding"))]
+impl Place {
+    fn of(parent: &StyledElement) -> Self {
+        let scope = if engine::is_enabled() { parent.style_scope() } else { None };
+        Self { parent, scope, at: engine::Stamp::now() }
+    }
+
+    /// That of an element which is at this place itself, `now`.
+    fn below(&self, element: &StyledElement, now: engine::Stamp) -> Self {
+        let has_styles = element.rare.get().is_some_and(|rare| rare.styles.get().is_some());
+        let Some(scope) = self.scope.filter(|_| !has_styles && !element.is_logical_root()) else { return Self::of(element) };
+        element.style_scope.set(scope);
+        Self { parent: element, scope: Some(scope), at: now }
+    }
+
+    #[inline]
+    fn is_above(&self, element: &StyledElement) -> bool {
+        // SAFETY: the walk is in the call of that element for its children (`go_below`, `come_back`), so it is alive.
+        element.is_inheritance_parent(crate::Upcast::upcast(unsafe { &*self.parent }))
+    }
+}
+
+/// The themes of the kinds of elements below the last element with resources. The number is that of no other.
+#[cfg(not(feature = "language-binding"))]
+#[derive(Default)]
+struct Themes {
+    number: u32,
+    at: engine::Stamp,
+    found: rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>,
+}
+
+/// What a level of a subtree has beside the one above it, to be put back after it.
+#[cfg(not(feature = "language-binding"))]
+struct Level {
+    place: Option<Place>,
+    themes: Option<Themes>,
 }
 
 #[cfg(not(feature = "language-binding"))]
 impl AttachStylingContext {
-    fn come_to(&mut self, _element: &StyledElement) {}
+    fn for_parent_of(_element: &StyledElement) -> Self {
+        Self { place: None, themes: Themes::default(), numbers: 0, scope: None, hosts: Vec::new(), hosts_of: None, plain: engine::Plain::default() }
+    }
+
+    fn new_themes(&mut self) -> Themes {
+        self.numbers += 1;
+        Themes { number: self.numbers, at: engine::Stamp::now(), found: Default::default() }
+    }
+
+    /// Whether the last element like this one had neither a theme nor a rule here.
+    #[inline]
+    fn is_plain(&self, element: &StyledElement) -> bool {
+        let Some((place, scope)) = self.place.as_ref().and_then(|place| Some((place, place.scope?))) else { return false };
+        let now = engine::Stamp::now();
+        place.at == now && self.themes.at == now && place.is_above(element) && self.plain.has(element, scope, self.themes.number, now)
+    }
+
+    /// The element has no theme, and there is no rule for its kind here.
+    fn keep_plain(&mut self, element: &StyledElement) {
+        let now = engine::Stamp::now();
+        let is_here = |place: &Place| place.at == now && place.is_above(element);
+        if let (Some(scope), true) = (self.scope, self.place.as_ref().is_some_and(is_here) && self.themes.at == now && !element.may_have_resources()) {
+            self.plain.add(element, scope, self.themes.number, now, &self.hosts);
+        }
+    }
+
+    /// Finds the hosts above the element, those of the last one where they are the same.
+    fn come_to(&mut self, element: &StyledElement) {
+        let is_here = self.place.as_ref().is_some_and(|place| place.is_above(element));
+        if let Some(place) = self.place.as_mut().filter(|place| is_here && place.at != engine::Stamp::now()) {
+            // SAFETY: as in `Place::is_above`.
+            *place = Place::of(unsafe { &*place.parent });
+        }
+        self.scope = match &self.place {
+            Some(place) if is_here => place.scope,
+            _ => element.scope_above(),
+        };
+        if self.scope.is_none() || self.scope != self.hosts_of {
+            self.hosts.clear();
+            let mut host = element.styling_parent();
+            while let Some(current) = host {
+                host = current.styling_parent();
+                if current.is_styles_initialized() && current.styles().count() > 0 {
+                    self.hosts.push(current);
+                }
+            }
+            self.hosts.reverse();
+            self.hosts_of = self.scope;
+        }
+    }
 
     fn has_hosts(&self) -> bool {
-        !self.style_hosts.is_empty()
+        !self.hosts.is_empty()
     }
 
     fn hosts(&self) -> &[StyleHostRef] {
-        &self.style_hosts
+        &self.hosts
+    }
+
+    /// The numbers of the lists of the hosts that have styles for the kind of the element, those that `apply_shared_styles` asks.
+    fn lists_for(&self, element: &StyledElement) -> smallvec::SmallVec<[u32; 6]> {
+        let key = element.style_key();
+        self.hosts.iter().map(|host| host.styles()).filter(|styles| styles.speaks_to(key)).map(|styles| engine::list_number(&styles)).collect()
     }
 
     fn theme(&mut self, element: &StyledElement) -> Option<Ref<ControlTheme>> {
+        if !self.place.as_ref().is_some_and(|place| place.is_above(element)) {
+            return element.find_implicit_theme();
+        }
+        if self.themes.at != engine::Stamp::now() {
+            self.themes = self.new_themes();
+        }
         let key = element.style_key() as *const TypeInfo as usize;
-        self.implicit_themes.entry(key).or_insert_with(|| element.find_implicit_theme()).clone()
+        if let Some(known) = self.themes.found.get(&key) {
+            return known.clone();
+        }
+        // The theme may be made by the lookup, and what makes it may change a resource: it is that of the element then, and of nobody else.
+        let found = element.find_implicit_theme();
+        if self.themes.at == engine::Stamp::now() {
+            self.themes.found.insert(key, found.clone());
+        }
+        found
     }
 
-    /// Whether the element is a host of rules, and the themes above it where it has resources itself.
-    fn go_below(&mut self, element: &StyledElement, has_own_resources: bool) -> (bool, Option<rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>>) {
-        let is_host = element.is_styles_initialized() && element.styles().has_any_rules();
-        if is_host {
-            self.style_hosts.push(StyleHostRef::Element(element.to_ref()));
-        }
-        (is_host, has_own_resources.then(|| std::mem::take(&mut self.implicit_themes)))
+    fn go_below(&mut self, element: &StyledElement, has_own_resources: bool) -> Level {
+        let now = engine::Stamp::now();
+        let here = self.place.filter(|place| place.at == now && place.is_above(element));
+        // What is below an element without resources has the themes that are above the element, where those are known.
+        let themes = (has_own_resources || here.is_none()).then(|| {
+            let below = self.new_themes();
+            std::mem::replace(&mut self.themes, below)
+        });
+        let below = here.map_or_else(|| Place::of(element), |place| place.below(element, now));
+        Level { place: self.place.replace(below), themes }
     }
 
-    fn come_back(&mut self, (is_host, themes): (bool, Option<rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>>)) {
-        if let Some(themes) = themes {
-            self.implicit_themes = themes;
+    fn come_back(&mut self, above: Level) {
+        if let Some(themes) = above.themes {
+            self.themes = themes;
+        } else if self.place.map(|place| place.at) != above.place.map(|place| place.at) {
+            // Looked at anew below an element that may be somewhere else since.
+            self.themes.at = engine::Stamp::default();
         }
-        if is_host {
-            self.style_hosts.pop();
-        }
-    }
-
-    fn for_parent_of(element: &StyledElement) -> Self {
-        let mut style_hosts = Vec::new();
-        let mut current = element.styling_parent();
-        while let Some(host) = current {
-            if host.is_styles_initialized() && host.styles().has_any_rules() {
-                style_hosts.push(host.clone());
-            }
-            current = host.styling_parent();
-        }
-        style_hosts.reverse();
-        Self { style_hosts, implicit_themes: rustc_hash::FxHashMap::default() }
+        self.place = above.place;
     }
 }

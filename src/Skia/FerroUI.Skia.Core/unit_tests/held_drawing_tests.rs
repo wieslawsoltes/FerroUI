@@ -10,17 +10,19 @@
 
 use crate::composition_effects::rounded_rect_coverage;
 use crate::context_canvas::text_pixels;
-use crate::drawing_context_impl::{set_coverage_clips_on_raster, CanvasSource, CreateInfo, RecordedLeases};
+use crate::drawing_context_impl::{set_coverage_clips_on_raster, CanvasSource, CreateInfo, FrameEnd, RecordedLeases};
+use crate::gpu::ISkiaGpu;
 use crate::held_clips::DeviceTransform;
+use crate::native_lease_tests::MockGpu;
 use super::held_scenes::{draw_scene, runs, Numbers};
-use crate::{DrawingContextImpl, GlyphRunImpl};
+use crate::{DrawingContextImpl, GlyphRunImpl, PictureRenderTarget};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::media::{BaselinePixelAlignment, BoxShadows, Color, TextHintingMode, TextOptions, TextRenderingMode};
 use ferroui_base::platform::IDrawingContextImpl;
 use ferroui_base::{Matrix, Point, Rect, RoundedRect, Vector};
 use skia_safe as sk;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const WIDTH: i32 = 240;
@@ -113,7 +115,7 @@ fn record_with(bands: usize, holds: bool, draw: impl FnOnce(&mut DrawingContextI
 }
 
 #[test]
-fn clips_that_wait_for_a_draw_they_change_give_the_pixels_of_clips_set_at_once() {
+fn clips_and_text_that_wait_on_a_surface_give_the_pixels_of_those_drawn_at_once() {
     let runs = runs();
     let mut same = 0;
     for seed in 1..=300 {
@@ -123,6 +125,7 @@ fn clips_that_wait_for_a_draw_they_change_give_the_pixels_of_clips_set_at_once()
             let canvas = context.context_canvas_for_tests();
             if holds {
                 canvas.hold_clips();
+                canvas.merge_text();
             } else {
                 canvas.hold_nothing();
             }
@@ -135,6 +138,28 @@ fn clips_that_wait_for_a_draw_they_change_give_the_pixels_of_clips_set_at_once()
         assert_eq!(held.canvas().save_count(), 1, "scene {seed}: every state is restored");
     }
     assert!(same >= MOST_SCENES, "only {same} of 300 scenes are the same in every pixel");
+}
+
+/// A surface of the raster backend has every clip at once, and where a clip or a draw is on the device is not worked out for it: only what
+/// waits needs that.
+#[test]
+fn a_canvas_that_is_given_everything_at_once_is_not_asked_for_its_pixels() {
+    let runs = runs();
+    let brush = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_10_20_30));
+    let mut context = context(CreateInfo { surface: Some(surface()), ..CreateInfo::default() });
+    for holds in [false, true] {
+        if holds {
+            context.context_canvas_for_tests().hold_clips();
+        }
+        context.set_transform(Matrix::create_translation(10.0, 20.0));
+        context.push_clip(Rect::new(0.0, 0.0, 50.0, 30.0));
+        let bounds = RoundedRect::from_rect(Rect::new(4.0, 4.0, 60.0, 20.0));
+        context.draw_rectangle(Some(&brush), None, bounds, &BoxShadows::default());
+        context.draw_glyph_run(Some(&brush), &runs[2]);
+        assert_eq!(holds, context.context_canvas_for_tests().knows_device());
+        context.pop_clip();
+    }
+    context.dispose();
 }
 
 /// The rounded clips that are shaders on a GPU surface, made on a raster surface here, wait as the others do. The
@@ -235,13 +260,67 @@ fn a_page_of_tiles_that_clip_is_a_matrix_and_a_rectangle_for_each_and_one_text()
     assert!(held * 2 < at_once, "{operations:?} operations held and at once");
 }
 
-/// The pixels a run may touch hold every pixel its masks do.
+/// A recording for an export may begin anywhere: a shape that is drawn over texts covers them there, too.
 #[test]
-fn the_masks_of_glyphs_stay_within_their_ink() {
+fn a_shape_covers_the_texts_under_it_in_an_export_that_does_not_begin_at_zero() {
+    let runs = runs();
+    let ink = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_10_10_10));
+    let cover = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_ff_ff_ff));
+    for begin in [0.0, 300.0, -300.0] {
+        let target = PictureRenderTarget::new(None, None, Vector::new(96.0, 96.0));
+        let bounds = Rect::new(begin, begin, f64::from(WIDTH), f64::from(HEIGHT));
+        let mut context = target.create_export_drawing_context_with_bounds(bounds, false);
+        for (index, run) in runs.iter().enumerate() {
+            context.set_transform(Matrix::create_translation(begin + 10.0, begin + 10.0 + 14.0 * index as f64));
+            context.draw_glyph_run(Some(&ink), run);
+        }
+        context.set_transform(Matrix::IDENTITY);
+        context.draw_rectangle(Some(&cover), None, RoundedRect::from_rect(bounds), &BoxShadows::default());
+        context.dispose();
+
+        let mut surface = surface();
+        surface.canvas().clear(sk::Color::WHITE);
+        surface.canvas().translate((-begin as f32, -begin as f32));
+        surface.canvas().draw_picture(&target.get_picture(), None, None);
+        let shown = pixels(&mut surface).chunks_exact(4).filter(|pixel| *pixel != [255; 4]).count();
+        assert_eq!(shown, 0, "pixels of the texts over the shape in a recording that begins at {begin}");
+    }
+}
+
+/// A recording for an export is shown at any size: it has a clip that changes no pixel at its own size, too.
+#[test]
+fn an_export_that_is_shown_larger_has_the_clips_that_change_no_pixel_at_its_own_size() {
+    const SCALE: f64 = 4.0;
+    let fill = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_10_10_10));
+    let clip = Rect::new(10.4, 10.4, 20.0, 20.0);
+    let shape = RoundedRect::from_rect(Rect::new(10.0, 10.0, 20.0, 20.0));
+    let target = PictureRenderTarget::new(None, None, Vector::new(96.0, 96.0));
+    let bounds = Rect::new(0.0, 0.0, f64::from(WIDTH) / SCALE, f64::from(HEIGHT) / SCALE);
+    let mut context = target.create_export_drawing_context_with_bounds(bounds, false);
+    context.push_clip(clip);
+    context.draw_rectangle(Some(&fill), None, shape, &BoxShadows::default());
+    context.pop_clip();
+    context.dispose();
+
+    let mut surface = surface();
+    surface.canvas().clear(sk::Color::WHITE);
+    surface.canvas().scale((SCALE as f32, SCALE as f32));
+    surface.canvas().draw_picture(&target.get_picture(), None, None);
+    let pixels = pixels(&mut surface);
+    // The edge of the clip is at 41.6, that of the shape at 40.
+    let shown = |x: usize| pixels[(80 * WIDTH as usize + x) * 4..][..4] != [255; 4];
+    assert_eq!([40, 41, 42, 119].map(shown), [false, false, true, true], "the pixels at the edges of the clip and the shape");
+}
+
+/// The typefaces of the machine that the scalers draw in different ways, and the ones of the scenes the frames are
+/// counted with.
+fn typefaces() -> Vec<sk::Typeface> {
     let manager = sk::FontMgr::new();
     let mut typefaces: Vec<sk::Typeface> =
         manager.legacy_make_typeface(None, sk::FontStyle::normal()).into_iter().collect();
+    typefaces.extend([ROBOTO, ROBOTO_BOLD].map(from_file));
     for family in [
+        ".AppleSystemUIFont",
         "Helvetica",
         "Times New Roman",
         "Arial",
@@ -256,50 +335,221 @@ fn the_masks_of_glyphs_stay_within_their_ink() {
         typefaces.extend(manager.match_family_style(family, sk::FontStyle::normal()));
         typefaces.extend(manager.match_family_style(family, sk::FontStyle::bold_italic()));
     }
-    let mut numbers = Numbers::new(7);
-    for typeface in &typefaces {
-        for size in [2.0, 3.0, 5.5, 8.0, 9.0, 10.0, 12.0, 13.0, 14.0, 17.0, 20.0, 24.0, 33.0, 48.0, 70.0] {
-            let font = sk::Font::from_typeface(typeface.clone(), size);
-            let text = "AgWjy0Q38|_f";
-            let mut glyphs = vec![0u16; text.chars().count()];
-            font.str_to_glyphs(text, &mut glyphs);
-            for hinting in [TextHintingMode::Unspecified, TextHintingMode::None] {
-                for (mode, alignment) in [
-                    (TextRenderingMode::Antialias, BaselinePixelAlignment::Unspecified),
-                    (TextRenderingMode::Antialias, BaselinePixelAlignment::Unaligned),
-                    (TextRenderingMode::SubpixelAntialias, BaselinePixelAlignment::Unspecified),
-                    (TextRenderingMode::Alias, BaselinePixelAlignment::Unspecified),
-                ] {
-                    let options = TextOptions {
-                        text_rendering_mode: mode,
-                        text_hinting_mode: hinting,
-                        baseline_pixel_alignment: alignment,
-                    };
-                    let glyph = glyphs[numbers.below(glyphs.len() as u32) as usize];
-                    let origin = Point::new(0.0, 0.0);
-                    let run = GlyphRunImpl::from_font(&font, f64::from(size), &[GlyphInfo::new(glyph, 0, 1.0)], origin);
-                    let place = [80.0 + numbers.length(9), 90.0 + numbers.length(9)];
-                    let device = DeviceTransform::new(Matrix::create_translation(place[0], place[1]));
-                    let upright = device.scale_and_offset();
-                    let within = text_pixels(&run, options, origin, &device, upright).expect("the pixels are known");
+    typefaces
+}
 
-                    let mut surface = surface();
-                    let canvas = surface.canvas();
-                    canvas.clear(sk::Color::WHITE);
-                    canvas.set_matrix(&device.matrix());
-                    run.draw(canvas, options, Default::default(), origin, &sk::Paint::default());
-                    let pixels = pixels(&mut surface);
-                    for (at, pixel) in pixels.chunks_exact(4).enumerate() {
-                        let (x, y) = (at as i32 % WIDTH, at as i32 / WIDTH);
-                        let inside = x >= within.left && x < within.right && y >= within.top && y < within.bottom;
-                        assert!(
-                            inside || *pixel == [255; 4],
-                            "{} glyph {glyph} at {size} with {options:?}: {pixel:?} at {x}, {y} outside of {within:?}",
-                            typeface.family_name()
-                        );
-                    }
+const ROBOTO: &[u8] = include_bytes!("../../../FerroUI.Themes.Material/Assets/Roboto-Regular.ttf");
+const ROBOTO_BOLD: &[u8] = include_bytes!("../../../FerroUI.Themes.Material/Assets/Roboto-Bold.ttf");
+
+fn from_file(bytes: &[u8]) -> sk::Typeface {
+    sk::FontMgr::new().new_from_data(sk::Data::new_copy(bytes), None).expect("the font loads")
+}
+
+/// The glyphs of `text` with the widths of the font.
+fn glyphs_of(font: &sk::Font, text: &str) -> Vec<GlyphInfo> {
+    let mut glyphs = vec![0u16; text.chars().count()];
+    font.str_to_glyphs(text, &mut glyphs);
+    let mut widths = vec![0f32; glyphs.len()];
+    font.get_widths(&glyphs, &mut widths);
+    let glyphs = glyphs.iter().zip(widths).enumerate();
+    glyphs.map(|(cluster, (glyph, width))| GlyphInfo::new(*glyph, cluster as i32, f64::from(width))).collect()
+}
+
+/// Draws a run at a place of a surface that is large enough for it. Returns by how many pixels it reaches further
+/// than it may to the left, above, to the right and below, when it does.
+fn pixels_outside(font: &sk::Font, glyphs: &[GlyphInfo], options: TextOptions, fraction: [f64; 2]) -> Option<String> {
+    let size = font.size();
+    let origin = Point::new(0.0, 0.0);
+    let run = GlyphRunImpl::from_font(font, f64::from(size), glyphs, origin);
+    let margin = f64::from(size).mul_add(1.5, 8.0).ceil();
+    let width: f64 = glyphs.iter().map(|glyph| glyph.glyph_advance).sum();
+    let extent = ((width + 2.0 * margin).ceil() as i32, (2.0 * margin) as i32);
+    let device =
+        DeviceTransform::new(Matrix::create_translation(margin + fraction[0], (1.2 * margin).floor() + fraction[1]));
+    let within = text_pixels(&run, options, origin, &device, device.scale_and_offset()).expect("the pixels are known");
+
+    // Text for subpixels is only drawn so where their order is known.
+    let props = sk::SurfaceProps::new(sk::SurfacePropsFlags::empty(), sk::PixelGeometry::RGBH);
+    let mut surface = sk::surfaces::raster(&sk::ImageInfo::new_n32_premul(extent, None), None, Some(&props))
+        .expect("a raster surface");
+    let canvas = surface.canvas();
+    canvas.clear(sk::Color::WHITE);
+    canvas.set_matrix(&device.matrix());
+    run.draw(canvas, options, Default::default(), origin, &sk::Paint::default());
+    let pixels = pixels(&mut surface);
+    let row = extent.0 as usize * 4;
+    let mut outside = [0; 4];
+    for (y, line) in pixels.chunks_exact(row).enumerate() {
+        // Most lines are untouched.
+        if line.iter().all(|byte| *byte == 255) {
+            continue;
+        }
+        for (x, pixel) in line.chunks_exact(4).enumerate() {
+            if *pixel != [255; 4] {
+                let (x, y) = (x as i32, y as i32);
+                let beyond = [within.left - x, within.top - y, x + 1 - within.right, y + 1 - within.bottom];
+                outside = std::array::from_fn(|side| outside[side].max(beyond[side]));
+            }
+        }
+    }
+    (outside != [0; 4]).then(|| {
+        let TextOptions { text_rendering_mode: mode, text_hinting_mode: hinting, .. } = options;
+        let (family, glyphs) = (font.typeface().family_name(), run.glyph_indices());
+        format!("{family} {glyphs:?} at {size} {mode:?} {hinting:?} {fraction:?}: {outside:?}")
+    })
+}
+
+/// Asserts that no run reached further than it may, and says all that did.
+#[track_caller]
+fn assert_none_outside(outside: &[String]) {
+    let first = outside.iter().take(60).map(String::as_str).collect::<Vec<_>>().join("\n");
+    assert!(outside.is_empty(), "{} runs reach outside of their pixels:\n{first}", outside.len());
+}
+
+/// The options that change what the scaler draws, or where Skia puts it.
+fn text_options() -> impl Iterator<Item = TextOptions> {
+    [TextHintingMode::Unspecified, TextHintingMode::None].into_iter().flat_map(|text_hinting_mode| {
+        [
+            (TextRenderingMode::Antialias, BaselinePixelAlignment::Unspecified),
+            (TextRenderingMode::Antialias, BaselinePixelAlignment::Unaligned),
+            (TextRenderingMode::SubpixelAntialias, BaselinePixelAlignment::Unspecified),
+            (TextRenderingMode::Alias, BaselinePixelAlignment::Unspecified),
+        ]
+        .map(|(text_rendering_mode, baseline_pixel_alignment)| TextOptions {
+            text_rendering_mode,
+            text_hinting_mode,
+            baseline_pixel_alignment,
+        })
+    })
+}
+
+const SIZES: [f32; 24] = [
+    2.0, 2.4, 3.0, 3.9, 4.5, 5.5, 6.5, 7.0, 7.5, 8.0, 8.7, 9.0, 10.0, 12.0, 13.0, 14.0, 15.0, 17.0, 18.0, 20.0, 24.0,
+    33.0, 48.0, 70.0,
+];
+
+/// The pixels a glyph may touch hold every pixel its mask does.
+#[test]
+fn the_masks_of_glyphs_stay_within_their_ink() {
+    let mut numbers = Numbers::new(7);
+    let mut outside = Vec::new();
+    for typeface in typefaces() {
+        for size in SIZES {
+            let font = sk::Font::from_typeface(typeface.clone(), size);
+            for glyph in glyphs_of(&font, "AgWjy0Q38|_fTCvwpt2%") {
+                for options in text_options() {
+                    let fraction = [numbers.length(1), numbers.length(1)];
+                    outside.extend(pixels_outside(&font, &[glyph], options, fraction));
                 }
             }
         }
     }
+    assert_none_outside(&outside);
+}
+
+/// Skia moves each glyph of a run along the baseline to a place of its own, and the pixels of the run hold them all.
+#[test]
+fn the_masks_of_a_run_stay_within_its_ink() {
+    let mut numbers = Numbers::new(11);
+    let mut outside = Vec::new();
+    for typeface in typefaces() {
+        for size in SIZES {
+            let font = sk::Font::from_typeface(typeface.clone(), size);
+            for text in ["jfA", "0f", "fjj|", "W_"] {
+                let mut glyphs = glyphs_of(&font, text);
+                for glyph in &mut glyphs {
+                    // Next to each other, or nearly on one place: then the second may be the one that reaches furthest.
+                    glyph.glyph_advance = [glyph.glyph_advance, 0.06, 0.13][numbers.below(3) as usize];
+                }
+                for options in text_options() {
+                    let fraction = f64::from(numbers.below(64)) / 64.0;
+                    outside.extend(pixels_outside(&font, &glyphs, options, [fraction, 0.0]));
+                }
+            }
+        }
+    }
+    assert_none_outside(&outside);
+}
+
+/// Draws a list of tiles of `width` by `height` points on a display at 200 percent. Each clips to its rounded shape,
+/// and its two numbers of 2 to 9 pixels to the em to the boxes the layout gives them, which fit them. Returns how
+/// many numbers there are.
+fn draw_tiles(context: &mut DrawingContextImpl, [width, height]: [f64; 2]) -> usize {
+    let columns = (f64::from(WIDTH) / 2.0 / (width + 1.0)) as usize;
+    let rows = (f64::from(HEIGHT) / 2.0 / (height + 1.0)) as usize;
+    let typeface = from_file(ROBOTO);
+    let ink = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_10_10_10));
+    let fill = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_e0_e8_f0));
+    // The layout rounds a length up to a whole pixel of the display.
+    let to_pixels = |length: f64| (length * 2.0).ceil() / 2.0;
+    // The hinting of the scalers of other systems moves the edges of a glyph, and needs more room.
+    let hinting =
+        if cfg!(target_vendor = "apple") { TextHintingMode::Unspecified } else { TextHintingMode::None };
+    context.push_text_options(TextOptions { text_hinting_mode: hinting, ..Default::default() });
+    for index in 0..columns * rows {
+        let place = [(index % columns) as f64 * (width + 1.0), (index / columns) as f64 * (height + 1.0)];
+        let at = |x: f64, y: f64| {
+            Matrix::create_translation(place[0] + x, place[1] + y) * Matrix::create_scale(2.0, 2.0)
+        };
+        context.set_transform(at(0.0, 0.0));
+        let bounds = RoundedRect::from_radius(Rect::new(0.0, 0.0, width, height), 1.0);
+        context.push_clip_rounded(bounds);
+        context.draw_rectangle(Some(&fill), None, bounds, &BoxShadows::default());
+        let padding = to_pixels(0.06 * height);
+        let mut top = padding;
+        let sizes = [0.30 * height, 0.26 * height];
+        for (text, size) in [format!("{:05}", index * 131), format!("{:03}", index * 7)].iter().zip(sizes) {
+            let mut font = sk::Font::from_typeface(typeface.clone(), size as f32);
+            // The widths and the metrics of a text do not depend on the pixels.
+            font.set_subpixel(true).set_hinting(sk::FontHinting::None).set_linear_metrics(true);
+            let glyphs = glyphs_of(&font, text);
+            let width: f64 = glyphs.iter().map(|glyph| glyph.glyph_advance).sum();
+            let (_, metrics) = font.metrics();
+            let line = f64::from(metrics.descent - metrics.ascent);
+            context.set_transform(at(padding, top));
+            let area = Rect::new(0.0, 0.0, to_pixels(width), to_pixels(line));
+            context.push_clip(area);
+            let run = GlyphRunImpl::from_font(&font, size, &glyphs, Point::new(0.0, f64::from(-metrics.ascent)));
+            context.draw_glyph_run(Some(&ink), &run);
+            context.pop_clip();
+            top += area.height;
+        }
+        context.set_transform(at(0.0, 0.0));
+        context.pop_clip();
+    }
+    context.pop_text_options();
+    2 * columns * rows
+}
+
+/// None of the clips of small numbers in boxes that fit them changes a pixel, so the numbers wait for each other and
+/// are drawn together, in a frame that is recorded in bands and in one that is drawn directly. They only do while the
+/// room that is taken around the ink of a text is not more than its masks need: with a pixel too much no text of an
+/// application is inside its box, and each is drawn alone with a clip.
+#[test]
+fn the_numbers_of_a_list_of_tiles_are_drawn_together() {
+    for tile in [[7.5, 7.5], [5.0, 4.0], [20.5, 14.5]] {
+        let mut drawn = Vec::new();
+        record_with(3, true, |context| {
+            let texts = draw_tiles(context, tile);
+            drawn.push((texts, context.context_canvas_for_tests().waiting_texts()));
+        });
+        let mut context = context(CreateInfo { surface: Some(surface()), ..CreateInfo::default() });
+        context.context_canvas_for_tests().hold_clips();
+        context.context_canvas_for_tests().merge_text();
+        let texts = draw_tiles(&mut context, tile);
+        drawn.push((texts, context.context_canvas_for_tests().waiting_texts()));
+        context.dispose();
+        for (texts, joined) in drawn {
+            assert!(joined * 10 >= texts * 9, "{joined} of {texts} texts of tiles of {tile:?} are drawn together");
+        }
+    }
+}
+
+/// The text of a frame waits on a surface that is read when the frame has ended, and not on the render target of an
+/// application, which can be read in between.
+#[test]
+fn text_waits_where_nothing_reads_the_surface_before_the_end() {
+    let frame = |flush_gpu| FrameEnd::Surface { version: Rc::new(Cell::new(1)), drawn: None, flush_gpu };
+    assert!(frame(None).shows_the_surface());
+    assert!(!frame(Some(Rc::new(MockGpu) as Rc<dyn ISkiaGpu>)).shows_the_surface());
 }

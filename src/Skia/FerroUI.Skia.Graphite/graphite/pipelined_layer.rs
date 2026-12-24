@@ -30,6 +30,10 @@
 //! owner of the layer presents the last frame of a stream by itself
 //! ([`ISkiaSurface::complete_pending_frame`]).
 //!
+//! A frame that changes only some rows of the layer leaves out the bands it
+//! does not touch, and the rows it changes are divided by themselves when
+//! such frames wait for their slowest band ([`LayerBands`], section 9.146).
+//!
 //! Nothing of Skia is repeated here: the picture, the clip and the playback
 //! are Skia's, and the bands differ from a single playback only in the clip
 //! Skia applies.
@@ -92,8 +96,8 @@ use ferroui_skia_core::{
 use skia_safe::gpu::graphite::mtl::backend_textures;
 use skia_safe::gpu::graphite::{self, InsertRecordingInfo};
 use skia_safe::{
-    AlphaType, BlendMode, Canvas, ClipOp, Color, ColorType, IRect, Paint, Picture, Point, Rect,
-    SamplingOptions, Surface, SurfaceProps,
+    AlphaType, BlendMode, Canvas, ClipOp, Color, ColorType, IRect, Image, Paint, Picture, Point, Rect,
+    SamplingOptions, Surface, SurfaceProps, TileMode,
 };
 use std::cell::{Cell, RefCell};
 #[cfg(all(target_vendor = "apple", feature = "metal"))]
@@ -542,7 +546,11 @@ fn performance_cores_of_the_system() -> Option<usize> {
 /// what is measured. A cost that cannot be divided (a strip of the layer lower than a band may be) would move
 /// the bands for nothing: after a move that did not help, the looks that follow are skipped, twice as many
 /// each time.
+///
+/// What is divided is a run of rows of the layer: all of them, or those a frame changes ([`LayerBands`]).
 struct BandBalance {
+    /// The first of the rows, and how many there are.
+    top: i32,
     height: i32,
     /// The rows the bands meet at, from the top: one fewer than there are bands.
     edges: Vec<i32>,
@@ -584,8 +592,15 @@ impl BandBalance {
     fn new(height: i32, bands: usize) -> Self {
         let bands = bands.max(1);
         let edges = (1..bands).map(|index| (i64::from(height) * index as i64 / bands as i64) as i32).collect();
+        Self::with_edges(0, height, edges)
+    }
+
+    /// The bands that meet at `edges` in the `height` rows from `top` on.
+    fn with_edges(top: i32, height: i32, edges: Vec<i32>) -> Self {
+        let bands = edges.len() + 1;
         let strips = usize::try_from((height + BALANCE_ROWS - 1) / BALANCE_ROWS).unwrap_or(0).max(1);
         Self {
+            top,
             height,
             edges,
             model: vec![1.0; strips],
@@ -623,24 +638,51 @@ impl BandBalance {
         self.busy.len()
     }
 
+    /// The row after the last.
+    fn bottom(&self) -> i32 {
+        self.top + self.height
+    }
+
+    /// Goes on from the balance of other rows, which the frames before changed: how many bands they needed and
+    /// for how long holds for these rows, too; where in them the cost lies does not.
+    fn go_on_from(&mut self, before: Self) {
+        if before.bands() > self.bands() && before.bands() <= self.most {
+            self.busy = vec![0.0; before.bands()];
+            self.edges = self.balanced_edges();
+        }
+        if before.bands() == self.bands() {
+            self.busy = before.busy;
+            self.frames = before.frames;
+            self.period = before.period;
+            self.periods = before.periods;
+            self.settle = before.settle;
+            self.grown = before.grown;
+        }
+        self.late = before.late;
+        self.light = before.light;
+        self.count_hold = before.count_hold;
+        self.count_skip = before.count_skip;
+    }
+
     /// The index of each band and the rows it draws in a layer `width` pixels wide, from the top.
     #[cfg(test)]
     fn clips(&self, width: i32) -> Vec<(usize, IRect)> {
         let mut clips = Vec::with_capacity(self.bands());
-        self.clips_into(width, &mut clips);
+        self.clips_into(width, 0, &mut clips);
         clips
     }
 
-    /// The index of each band and the rows it draws in a layer `width` pixels wide, from the top,
-    /// into `clips`, which is emptied first: a frame reuses the vector of the frame before.
-    fn clips_into(&self, width: i32, clips: &mut Vec<(usize, IRect)>) {
+    /// The index of each band, the first of which is `first`, and the rows it draws in a layer `width`
+    /// pixels wide, from the top, into `clips`, which is emptied first: a frame reuses the vector of the
+    /// frame before.
+    fn clips_into(&self, width: i32, first: usize, clips: &mut Vec<(usize, IRect)>) {
         clips.clear();
-        let mut top = 0;
+        let mut top = self.top;
         for index in 0..self.bands() {
-            let bottom = self.edges.get(index).copied().unwrap_or(self.height);
+            let bottom = self.edges.get(index).copied().unwrap_or(self.bottom());
             let clip = IRect::new(0, top, width, bottom);
             if !clip.is_empty() {
-                clips.push((index, clip));
+                clips.push((first + index, clip));
             }
             top = bottom;
         }
@@ -769,7 +811,9 @@ impl BandBalance {
             return false;
         }
         let light = mean * (busy.len() as f64) < MIN_BALANCED_COST.as_secs_f64();
-        if light || slowest <= mean * (1.0 + BALANCE_SLACK) {
+        // Rows of a frame that lie in more bands of the layer than would fit them stay in those.
+        let room = i64::from(self.height) >= i64::from(MIN_BAND_HEIGHT) * busy.len() as i64;
+        if light || !room || slowest <= mean * (1.0 + BALANCE_SLACK) {
             return false;
         }
         let edges = self.balanced_edges();
@@ -786,7 +830,7 @@ impl BandBalance {
     fn bands_of_strips(&self) -> Vec<usize> {
         (0..self.model.len())
             .map(|strip| {
-                let middle = strip as i32 * BALANCE_ROWS + BALANCE_ROWS / 2;
+                let middle = self.top + strip as i32 * BALANCE_ROWS + BALANCE_ROWS / 2;
                 self.edges.partition_point(|edge| *edge <= middle)
             })
             .collect()
@@ -826,12 +870,114 @@ impl BandBalance {
                 Some(cost) if *cost > 0.0 => (wanted - above) / cost,
                 _ => 0.0,
             };
-            let row = (strip as i32 + i32::from(inside > 0.5)) * BALANCE_ROWS;
-            let least = edges.last().copied().unwrap_or(0) + MIN_BAND_HEIGHT;
-            let most = self.height - (bands - index) as i32 * MIN_BAND_HEIGHT;
+            let row = self.top + (strip as i32 + i32::from(inside > 0.5)) * BALANCE_ROWS;
+            let least = edges.last().copied().unwrap_or(self.top) + MIN_BAND_HEIGHT;
+            let most = self.bottom() - (bands - index) as i32 * MIN_BAND_HEIGHT;
             edges.push(row.clamp(least, most.max(least)));
         }
         edges
+    }
+}
+
+/// What the times of the bands of a frame tell about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Divided {
+    /// All rows of the layer.
+    Layer,
+    /// The rows the frame changes.
+    Rows,
+}
+
+/// The bands a frame is played in.
+struct FrameBands {
+    /// The index of each band that is played and the rows it draws, from the top.
+    clips: Vec<(usize, IRect)>,
+    /// How many bands `divided` has. The frame leaves bands out when `clips` has fewer.
+    bands: usize,
+    divided: Divided,
+}
+
+/// How the frames of a layer are divided (docs/porting/desktop-performance.md, section 9.146).
+///
+/// A frame that changes rows in every band of the layer is played in the bands of the layer. A frame that
+/// changes only some rows leaves the other bands out, and what it draws may lie in one band then, however many
+/// threads there are: the bands of the layer meet where the cost of whole frames is halved, not where the cost
+/// of this one is. So the rows such frames change have a balance of their own. It begins with the bands of the
+/// layer that the rows lie in, moves them inside the rows, and takes a band more when the frames wait for the
+/// slowest ([`BandBalance::recount`]). What it learns does not move the bands of whole frames: the scroll after
+/// an animation in a part of the window begins with bands that fit a scroll.
+struct LayerBands {
+    layer: BandBalance,
+    /// The balance of the rows the frames before changed, when they left bands of the layer out.
+    rows: Option<BandBalance>,
+}
+
+impl LayerBands {
+    fn following(height: i32, least: usize, most: usize) -> Self {
+        Self { layer: BandBalance::following(height, least, most), rows: None }
+    }
+
+    /// The bands of a frame that changes `rows`, or all of them, of a layer `width` pixels wide. `clips` is the
+    /// vector of the frame before.
+    fn divide(&mut self, width: i32, rows: Option<(i32, i32)>, mut clips: Vec<(usize, IRect)>) -> FrameBands {
+        self.layer.clips_into(width, 0, &mut clips);
+        let bands = clips.len();
+        // The bands the frame cannot change keep their pixels: the layer has one texture, which every frame
+        // draws on, so a band left out still shows the frame before, and every frame since that drew it.
+        let mut clips = dirty_band_clips(clips, rows);
+        let of_the_layer = |clips| FrameBands { clips, bands, divided: Divided::Layer };
+        let (Some((top, bottom)), Some((first, _))) = (rows, clips.first().copied()) else {
+            return of_the_layer(clips);
+        };
+        // Whole strips: rows that differ by a few from frame to frame are the same rows.
+        let top = top.max(0) / BALANCE_ROWS * BALANCE_ROWS;
+        let bottom = (bottom.min(self.layer.height) + BALANCE_ROWS - 1) / BALANCE_ROWS * BALANCE_ROWS;
+        let bottom = bottom.min(self.layer.height);
+        if clips.len() == bands || bottom - top < 2 * MIN_BAND_HEIGHT {
+            return of_the_layer(clips);
+        }
+
+        let threads = self.layer.most;
+        let balance = self.balance_of_rows(top, bottom, first, clips.len());
+        let bands = balance.bands();
+        // The threads that draw these rows in whole frames, as far as there are enough after them.
+        balance.clips_into(width, first.min(threads.saturating_sub(bands)), &mut clips);
+        FrameBands { clips, bands, divided: Divided::Rows }
+    }
+
+    /// The balance of the rows from `top` to `bottom`, which lie in `bands` bands of the layer from the band
+    /// `first` on.
+    fn balance_of_rows(&mut self, top: i32, bottom: i32, first: usize, bands: usize) -> &BandBalance {
+        // The same rows, or fewer that still reach into every band.
+        let same = |balance: &BandBalance| {
+            balance.least == bands
+                && (balance.top..balance.top + MIN_BAND_HEIGHT).contains(&top)
+                && (balance.bottom() - MIN_BAND_HEIGHT + 1..=balance.bottom()).contains(&bottom)
+        };
+        let kept = self.rows.take();
+        let balance = match kept {
+            Some(balance) if same(&balance) => balance,
+            before => {
+                let edges = self.layer.edges[first..first + bands - 1].to_vec();
+                let mut balance = BandBalance::with_edges(top, bottom - top, edges);
+                let fit = usize::try_from(balance.height / MIN_BAND_HEIGHT).unwrap_or(0);
+                balance.most = self.layer.most.min(fit).max(bands);
+                if let Some(before) = before {
+                    balance.go_on_from(before);
+                }
+                balance
+            }
+        };
+        self.rows.insert(balance)
+    }
+
+    /// How long the threads worked on the bands of a frame, by band, and the time since the frame before it
+    /// ([`BandBalance::frame_after`]). Returns whether the next such frame has other bands.
+    fn frame_after(&mut self, divided: Divided, busy: &[Duration], period: Option<Duration>) -> bool {
+        match divided {
+            Divided::Layer => self.layer.frame_after(busy, period),
+            Divided::Rows => self.rows.as_mut().is_some_and(|rows| rows.frame_after(busy, period)),
+        }
     }
 }
 
@@ -1475,8 +1621,10 @@ enum PendingPictures {
 struct PendingFrame {
     /// The bands of the frame that were played: those the frame's dirty rows touch.
     clips: Vec<(usize, IRect)>,
-    /// How many bands the layer has; `clips` has fewer when the frame left clean bands out.
+    /// How many bands `divided` has; `clips` has fewer when the frame left clean bands out.
     bands: usize,
+    /// What the frame was divided as.
+    divided: Divided,
     sent: usize,
     /// The time since the frame before this one was handed to the threads, when the two follow each
     /// other.
@@ -1508,7 +1656,7 @@ fn band_draw_counts(rows: &[(f32, f32)], clips: &[(usize, IRect)]) -> (u64, u64)
     (walked, inside)
 }
 
-/// How long the threads worked on each band of a frame, by the index of the band: on the stack.
+/// How long the threads worked on each band of a frame, from the top: on the stack.
 struct BandTimes {
     times: [Duration; MAX_FRAME_PIPELINING_BANDS],
     bands: usize,
@@ -1520,8 +1668,8 @@ impl BandTimes {
     }
 }
 
-/// Whether the times of a collected frame move the bands: only a frame of which every band was
-/// played and sent. A band left out because the frame did not change it took no time, and is not
+/// Whether the times of a collected frame move the bands it was divided in: only a frame of which every
+/// band was played and sent. A band left out because the frame did not change it took no time, and is not
 /// a cheap band; counting it would move the band edges back and forth.
 fn feeds_balance(frame: &PendingFrame) -> bool {
     frame.clips.len() == frame.bands && frame.sent == frame.bands
@@ -1539,9 +1687,9 @@ fn collect_bands(
     // The bands of a frame that no flush has told to insert yet: a frame
     // that was drawn and not shown.
     pool.release();
-    // By the index of the band; the indices of the bands of a frame are
-    // below their number.
-    let bands = pending.bands.min(MAX_FRAME_PIPELINING_BANDS);
+    // By the place of the band in the frame.
+    let place = |index: usize| pending.clips.iter().position(|(band, _)| *band == index);
+    let bands = pending.clips.len().min(MAX_FRAME_PIPELINING_BANDS);
     let mut inserted = [false; MAX_FRAME_PIPELINING_BANDS];
     let mut busy = BandTimes { times: [Duration::ZERO; MAX_FRAME_PIPELINING_BANDS], bands };
     let inserted = &mut inserted[..bands];
@@ -1549,12 +1697,13 @@ fn collect_bands(
         let Some(output) = pool.receive(layer) else {
             break;
         };
-        if let Some(band) = busy.times[..bands].get_mut(output.index) {
-            *band = output.busy;
+        let place = place(output.index).filter(|place| *place < bands);
+        if let Some(place) = place {
+            busy.times[place] = output.busy;
         }
         if output.inserted {
-            if let Some(done) = inserted.get_mut(output.index) {
-                *done = true;
+            if let Some(place) = place {
+                inserted[place] = true;
             }
         } else if output.recorded {
             // The context refuses what it could not add, and may hold a part
@@ -1568,8 +1717,9 @@ fn collect_bands(
     let missing: Vec<IRect> = pending
         .clips
         .iter()
-        .filter(|(index, _)| !inserted.get(*index).copied().unwrap_or(false))
-        .map(|(_, clip)| *clip)
+        .enumerate()
+        .filter(|(place, _)| !inserted.get(*place).copied().unwrap_or(false))
+        .map(|(_, (_, clip))| *clip)
         .collect();
     if !missing.is_empty() {
         // A recorder whose recording was not inserted cannot insert another,
@@ -1631,11 +1781,9 @@ struct PipelinedLayer {
     /// How long the threads worked on the frame collected last.
     busy: Cell<Duration>,
     /// Where the bands of the next pipelined frame meet.
-    balance: RefCell<BandBalance>,
+    balance: RefCell<LayerBands>,
     /// The frame the threads are playing.
     pending: RefCell<Option<PendingFrame>>,
-    /// The paint of a blit that replaces the target's pixels (`BlendMode::Src`), made once.
-    src_paint: Paint,
     /// The rows the next frame can change, as the compositor tells them
     /// (`ISkiaSurface::set_frame_dirty_rows`); taken by the frame when it begins.
     dirty_rows: Cell<Option<(i32, i32)>>,
@@ -1651,12 +1799,12 @@ struct PipelinedLayer {
 
 impl PipelinedLayer {
     /// Draws the layer onto the canvas, which draws with the recorder of the context: the texture
-    /// itself is drawn, not a copy of it, over the canvas (`SrcOver`) or, with `paint`, as the
-    /// paint blends. The draw is inserted with the recording of that recorder by the next flush,
-    /// and a frame the threads are playing is inserted after that flush.
-    fn blit(&self, canvas: &Canvas, paint: Option<&Paint>) {
+    /// itself is drawn, not a copy of it, by `draw`, which gets the canvas in device pixels and says
+    /// whether it drew. The draw is inserted with the recording of that recorder by the next flush, and
+    /// a frame the threads are playing is inserted after that flush. `false`: nothing was drawn.
+    fn blit(&self, canvas: &Canvas, draw: impl FnOnce(&Canvas, Image) -> bool) -> bool {
         let Some(mut surface) = self.surface.borrow().clone() else {
-            return;
+            return false;
         };
         let image = match graphite::surfaces::as_image(&surface) {
             Some(image) => image,
@@ -1665,8 +1813,9 @@ impl PipelinedLayer {
         self.context.note_layer_blit();
         let old_matrix = canvas.local_to_device();
         canvas.reset_matrix();
-        canvas.draw_image_with_sampling_options(image, Point::new(0.0, 0.0), SamplingOptions::default(), paint);
+        let drawn = draw(canvas, image);
         canvas.set_matrix(&old_matrix);
+        drawn
     }
 
     fn release(&self) {
@@ -1780,12 +1929,24 @@ impl PipelinedLayer {
             }
             self.policy.borrow_mut().frame_needed_direct();
         } else if feeds_balance(&previous)
-            && self.balance.borrow_mut().frame_after(busy.as_slice(), previous.period)
+            && self.balance.borrow_mut().frame_after(previous.divided, busy.as_slice(), previous.period)
         {
             ferroui_base::perf_count!(SkiaBandsMoved);
         }
         // The vector of the bands goes back to the layer for the next frame.
         *self.clips_scratch.borrow_mut() = previous.clips;
+    }
+
+    /// The bands of a frame that changes `rows`, or all of them, on `threads` threads. A band has a thread of
+    /// its own: a layer that asks for more bands than the first pipelined layer of the context did has as many
+    /// as there are threads.
+    fn frame_bands(&self, threads: usize, rows: Option<(i32, i32)>) -> FrameBands {
+        let mut balance = self.balance.borrow_mut();
+        let (least, most) = (self.bands.min(threads), self.most.min(threads));
+        if !balance.layer.follows(least, most) {
+            *balance = LayerBands::following(self.size.1, least, most);
+        }
+        balance.divide(self.size.0, rows, std::mem::take(&mut *self.clips_scratch.borrow_mut()))
     }
 
     /// Hands the picture to the threads. `Err` tells why it was not.
@@ -1813,22 +1974,7 @@ impl PipelinedLayer {
             if threads == 0 {
                 return Err(Fallback::PoolUnavailable);
             }
-            // A band has a thread of its own: a layer that asks for more
-            // bands than the first pipelined layer of the context did has
-            // as many as there are threads.
-            let (clips, bands) = {
-                let mut balance = self.balance.borrow_mut();
-                let (least, most) = (self.bands.min(threads), self.most.min(threads));
-                if !balance.follows(least, most) {
-                    *balance = BandBalance::following(self.size.1, least, most);
-                }
-                let mut clips = std::mem::take(&mut *self.clips_scratch.borrow_mut());
-                balance.clips_into(self.size.0, &mut clips);
-                let bands = clips.len();
-                // The bands the frame cannot change keep their pixels: the layer has one texture, which every frame
-                // draws on, so a band left out still shows the frame before, and every frame since that drew it.
-                (dirty_band_clips(clips, self.frame_rows.take()), bands)
-            };
+            let FrameBands { clips, bands, divided } = self.frame_bands(threads, self.frame_rows.take());
 
             // What the recorder of the context has pending comes before the
             // bands: an earlier frame it drew on the texture, and the images
@@ -1877,6 +2023,7 @@ impl PipelinedLayer {
             *self.pending.borrow_mut() = Some(PendingFrame {
                 clips,
                 bands,
+                divided,
                 sent,
                 period,
                 pictures: PendingPictures::Whole(picture.clone()),
@@ -1892,7 +2039,7 @@ impl PipelinedLayer {
     fn play_band_pictures(
         &self,
         band_pictures: Vec<(usize, IRect, Picture)>,
-        bands: usize,
+        (bands, divided): (usize, Divided),
         walked: u64,
         inside: u64,
     ) -> Result<(), (Fallback, Vec<(usize, IRect, Picture)>)> {
@@ -1960,6 +2107,7 @@ impl PipelinedLayer {
             *self.pending.borrow_mut() = Some(PendingFrame {
                 clips,
                 bands,
+                divided,
                 sent,
                 period,
                 pictures: PendingPictures::PerBand(band_pictures),
@@ -2116,18 +2264,13 @@ impl PipelinedLayerSurface {
             last_frame: Cell::new(None),
             direct_only_draws: Cell::new(context.direct_only_draws()),
             busy: Cell::new(Duration::ZERO),
-            balance: RefCell::new(BandBalance::following(height, bands, most)),
+            balance: RefCell::new(LayerBands::following(height, bands, most)),
             pending: RefCell::new(None),
             dirty_rows: Cell::new(None),
             frame_rows: Cell::new(None),
             clips_scratch: RefCell::new(Vec::new()),
             leases: RefCell::new(None),
             draw_rows: RefCell::new(Vec::new()),
-            src_paint: {
-                let mut paint = Paint::default();
-                paint.set_blend_mode(BlendMode::Src);
-                paint
-            },
         })))
     }
 }
@@ -2139,10 +2282,28 @@ impl PipelinedLayerSurface {
         self.0.bands
     }
 
-    /// The bands the next pipelined frame of the layer is divided into.
+    /// The bands the next pipelined frame of the layer is divided into when it changes rows in all of them.
     #[cfg(all(test, any(all(target_os = "macos", feature = "metal"), feature = "vulkan")))]
     pub(crate) fn band_clips(&self) -> Vec<(usize, IRect)> {
-        self.0.balance.borrow().clips(self.0.size.0)
+        self.0.balance.borrow().layer.clips(self.0.size.0)
+    }
+
+    /// The bands of a frame that changes `rows` once such frames have come one after the other for a while,
+    /// each `period` after the one before and drawn by one thread for as long as `cost` (the Metal tests).
+    #[cfg(all(test, target_os = "macos", feature = "metal"))]
+    pub(crate) fn band_clips_after_late_frames(
+        &self,
+        rows: (i32, i32),
+        cost: Duration,
+        period: Duration,
+    ) -> Vec<(usize, IRect)> {
+        let mut balance = self.0.balance.borrow_mut();
+        for _ in 0..GROW_LOOKS * BALANCE_FRAMES {
+            let FrameBands { clips, bands, divided } = balance.divide(self.0.size.0, Some(rows), Vec::new());
+            assert_eq!((clips.len(), divided), (bands, Divided::Rows));
+            balance.frame_after(divided, &vec![cost / bands as u32; bands], Some(period / bands as u32));
+        }
+        balance.divide(self.0.size.0, Some(rows), Vec::new()).clips
     }
 }
 
@@ -2176,15 +2337,29 @@ impl ISkiaSurface for PipelinedLayerSurface {
     /// is inserted with the recording of that recorder by the next flush,
     /// and a frame the threads are playing is inserted after that flush.
     fn blit(&self, canvas: &Canvas) {
-        self.0.blit(canvas, None);
+        self.0.blit(canvas, |canvas, image| {
+            canvas.draw_image_with_sampling_options(image, Point::new(0.0, 0.0), SamplingOptions::default(), None);
+            true
+        });
     }
 
-    /// The full-window layer replaces the pixels of the window's canvas: with the `Src` blend mode
-    /// (its cached paint) the GPU does not read the target, which a tile-based GPU otherwise loads,
-    /// and the clear before it is left out.
+    /// The full-window layer replaces the pixels of the window's canvas, and the clear before it is
+    /// left out.
+    ///
+    /// The layer is the shader of a paint that fills the canvas, not an image that is drawn onto it.
+    /// Graphite begins a render pass without the pixels the target had when a paint that blends
+    /// nothing floods it, and only then (`overwritesAllPixels` in `Device::drawGeometry`): an image is
+    /// a rectangle to it, whatever it covers, and a tile-based GPU then reads the whole target into
+    /// its tiles before the image replaces every pixel of it. Both are the same step with the same
+    /// shading, so the same pipeline and the same pixels.
     fn blit_replacing(&self, canvas: &Canvas) -> bool {
-        self.0.blit(canvas, Some(&self.0.src_paint));
-        true
+        self.0.blit(canvas, |canvas, image| {
+            let layer = image.to_shader((TileMode::Clamp, TileMode::Clamp), SamplingOptions::default(), None);
+            let Some(layer) = layer else { return false };
+            let mut paint = Paint::default();
+            canvas.draw_paint(paint.set_blend_mode(BlendMode::Src).set_shader(layer));
+            true
+        })
     }
 
     fn set_frame_dirty_rows(&self, rows: Option<(i32, i32)>) {
@@ -2218,17 +2393,7 @@ impl ISkiaSurface for PipelinedLayerSurface {
             return false;
         }
 
-        let (clips, bands) = {
-            let mut balance = layer.balance.borrow_mut();
-            let (least, most) = (layer.bands.min(threads), layer.most.min(threads));
-            if !balance.follows(least, most) {
-                *balance = BandBalance::following(layer.size.1, least, most);
-            }
-            let mut clips = std::mem::take(&mut *layer.clips_scratch.borrow_mut());
-            balance.clips_into(layer.size.0, &mut clips);
-            let bands = clips.len();
-            (dirty_band_clips(clips, dirty_rows), bands)
-        };
+        let FrameBands { clips, bands, divided } = layer.frame_bands(threads, dirty_rows);
 
         if clips.is_empty() {
             *layer.clips_scratch.borrow_mut() = clips;
@@ -2286,7 +2451,7 @@ impl ISkiaSurface for PipelinedLayerSurface {
         let played = if direct_only {
             Err((Fallback::DirectOnly, band_pictures))
         } else {
-            layer.play_band_pictures(band_pictures, bands, walked_total, inside_total)
+            layer.play_band_pictures(band_pictures, (bands, divided), walked_total, inside_total)
         };
         match played {
             Ok(()) => {
@@ -2750,6 +2915,145 @@ mod tests {
         assert!(rows(Some((300, 310))).is_empty(), "rows below the layer");
     }
 
+    /// Draws `frames` frames that change `rows(frame)` of the layer, whose row `row` costs `cost(row, rows)`
+    /// seconds, each as far from the one before as its slowest band takes. Returns the bands of the last frame,
+    /// the time of its slowest band, and the first frame that was played in more than one band.
+    fn draw_rows_of_a_layer(
+        layer: &mut LayerBands,
+        frames: i32,
+        rows: &dyn Fn(i32) -> (i32, i32),
+        cost: &dyn Fn(i32, (i32, i32)) -> f64,
+    ) -> (Vec<(usize, IRect)>, f64, Option<i32>) {
+        let mut divided_at = None;
+        let mut last = (Vec::new(), 0.0);
+        for frame in 0..frames {
+            let rows = rows(frame);
+            let FrameBands { clips, bands, divided } = layer.divide(100, Some(rows), Vec::new());
+            assert_eq!(clips.len(), bands, "every band of the rows is played");
+            assert!(clips[0].1.top <= rows.0 && clips[bands - 1].1.bottom >= rows.1, "{clips:?} hold {rows:?}");
+            for (place, (index, clip)) in clips.iter().enumerate() {
+                assert_eq!(*index, clips[0].0 + place, "each band has a thread of its own");
+                assert!(*index < layer.layer.most);
+                assert!(place == 0 || clip.top == clips[place - 1].1.bottom, "{clips:?} are disjoint");
+            }
+            let time = |clip: &IRect| -> Duration {
+                Duration::from_secs_f64((clip.top..clip.bottom).map(|row| cost(row, rows)).sum())
+            };
+            let times: Vec<Duration> = clips.iter().map(|(_, clip)| time(clip)).collect();
+            let slowest = times.iter().copied().max().unwrap_or_default();
+            layer.frame_after(divided, &times, Some(slowest + Duration::from_micros(200)));
+            if bands > 1 && divided_at.is_none() {
+                divided_at = Some(frame);
+            }
+            last = (clips, slowest.as_secs_f64());
+        }
+        (last.0, last.1, divided_at)
+    }
+
+    /// A cost of `milliseconds` spread evenly over the rows the frame changes.
+    fn spread(milliseconds: f64) -> impl Fn(i32, (i32, i32)) -> f64 {
+        move |row, (top, bottom)| {
+            if (top..bottom).contains(&row) { milliseconds / 1000.0 / f64::from(bottom - top) } else { 0.0 }
+        }
+    }
+
+    /// Section 9.146: four thousand tiles in twenty lines of ten rows, all inside the upper of two bands. One
+    /// thread draws them all until the frames have waited for it for three looks; then two draw half each, and
+    /// the bands of whole frames are where they were.
+    #[test]
+    fn the_rows_a_late_frame_changes_are_drawn_by_more_than_one_band() {
+        let tiles: Vec<(f32, f32)> =
+            (0..4_000).map(|tile| (48.0 + (tile / 200 * 10) as f32, 56.0 + (tile / 200 * 10) as f32)).collect();
+        let drawn_by = |clips: &[(usize, IRect)]| -> Vec<u64> {
+            (0..clips.len()).map(|band| band_draw_counts(&tiles, &clips[band..=band]).1).collect()
+        };
+        let mut layer = LayerBands::following(1640, 2, 4);
+        let whole = layer.divide(100, None, Vec::new()).clips;
+
+        let rows = |_frame| (48, 248);
+        let (clips, before, divided_at) = draw_rows_of_a_layer(&mut layer, 72, &rows, &spread(14.2));
+        assert_eq!((drawn_by(&clips), divided_at), (vec![4_000], None));
+
+        let (clips, after, divided_at) = draw_rows_of_a_layer(&mut layer, 400, &rows, &spread(14.2));
+        assert_eq!(divided_at, Some(0), "after three looks");
+        // The line of tiles across the row the bands meet at is drawn by both.
+        assert_eq!(drawn_by(&clips), vec![2_000, 2_200], "{clips:?}");
+        assert!(after < before * 0.6, "the slowest band: {before} to {after}");
+
+        assert_eq!(layer.divide(100, None, Vec::new()).clips, whole, "the bands of whole frames");
+        assert_eq!(layer.divide(100, Some((0, 1640)), Vec::new()).clips, whole);
+    }
+
+    /// Bands that work for a small part of the time between two frames are given back.
+    #[test]
+    fn the_rows_of_light_frames_stay_in_one_band() {
+        let mut layer = LayerBands::following(1640, 2, 4);
+        let rows = |_frame| (48, 248);
+        let (clips, _, divided_at) = draw_rows_of_a_layer(&mut layer, 400, &rows, &spread(1.0));
+        assert_eq!((clips.len(), divided_at), (1, None));
+
+        draw_rows_of_a_layer(&mut layer, 200, &rows, &spread(14.2));
+        assert_eq!(layer.divide(100, Some((48, 248)), Vec::new()).bands, 2);
+        for _ in 0..300 {
+            let FrameBands { bands, divided, .. } = layer.divide(100, Some((48, 248)), Vec::new());
+            layer.frame_after(divided, &vec![Duration::from_millis(1) / bands as u32; bands], Some(FRAME));
+        }
+        assert_eq!(layer.divide(100, Some((48, 248)), Vec::new()).bands, 1, "the frames are light again");
+    }
+
+    /// Rows with no room for two bands, a caret that blinks, are drawn by the band of the layer they lie in, and
+    /// such a frame between the others does not touch what they learned.
+    #[test]
+    fn a_frame_of_a_few_rows_is_drawn_by_the_band_of_the_layer() {
+        let mut layer = LayerBands::following(1640, 2, 4);
+        let whole = layer.divide(100, None, Vec::new()).clips;
+        let caret = |layer: &mut LayerBands| {
+            let FrameBands { clips, bands, divided } = layer.divide(100, Some((1200, 1230)), Vec::new());
+            assert_eq!((clips, bands, divided), (vec![whole[1]], 2, Divided::Layer));
+        };
+        caret(&mut layer);
+        assert!(layer.rows.is_none());
+        draw_rows_of_a_layer(&mut layer, 100, &|_frame| (48, 248), &spread(14.2));
+        caret(&mut layer);
+        assert_eq!(layer.divide(100, Some((48, 248)), Vec::new()).bands, 2);
+    }
+
+    /// The rows of something that moves down the window: how many bands they need is kept from frame to frame.
+    #[test]
+    fn rows_that_move_keep_the_bands_they_need() {
+        let mut layer = LayerBands::following(1640, 2, 4);
+        let rows = |frame: i32| (20 + frame * 2 % 500, 320 + frame * 2 % 500);
+        let (_, _, divided_at) = draw_rows_of_a_layer(&mut layer, 240, &rows, &spread(14.2));
+        assert_eq!(divided_at, Some(72));
+        let (clips, slowest, divided_at) = draw_rows_of_a_layer(&mut layer, 200, &rows, &spread(14.2));
+        assert_eq!((clips.len(), divided_at), (2, Some(0)));
+        assert!(slowest < 0.6 * 0.0142, "{slowest}");
+    }
+
+    /// Rows that lie in two of three bands begin with the row those two meet at.
+    #[test]
+    fn rows_in_several_bands_begin_with_the_bands_of_the_layer() {
+        let mut layer = LayerBands::following(1536, 3, 3);
+        let FrameBands { clips, bands, divided } = layer.divide(100, Some((600, 1300)), Vec::new());
+        assert_eq!((bands, divided), (2, Divided::Rows));
+        assert_eq!(clips, vec![(1, IRect::new(0, 592, 100, 1024)), (2, IRect::new(0, 1024, 100, 1312))]);
+    }
+
+    /// A cost that lies in one strip of the rows cannot be divided: the band is given back, and asked for again
+    /// at intervals that double.
+    #[test]
+    fn rows_whose_cost_cannot_be_divided_stay_in_one_band() {
+        let mut layer = LayerBands::following(1640, 2, 4);
+        let knot = |row: i32, _rows: (i32, i32)| {
+            if (64..64 + BALANCE_ROWS).contains(&row) { 0.0142 / f64::from(BALANCE_ROWS) } else { 0.0 }
+        };
+        let mut divided = 0;
+        for _ in 0..3_000 {
+            divided += u32::from(draw_rows_of_a_layer(&mut layer, 1, &|_frame| (48, 448), &knot).0.len() > 1);
+        }
+        assert!((1..=300).contains(&divided), "{divided} of 3000 frames in more than one band");
+    }
+
     #[test]
     fn only_frames_of_which_every_band_was_played_move_the_bands() {
         let picture = {
@@ -2760,6 +3064,7 @@ mod tests {
         let frame = |played: usize, sent: usize| PendingFrame {
             clips: band_clips((100, 256), 4).into_iter().take(played).collect(),
             bands: 4,
+            divided: Divided::Layer,
             sent,
             period: None,
             pictures: PendingPictures::Whole(picture.clone()),

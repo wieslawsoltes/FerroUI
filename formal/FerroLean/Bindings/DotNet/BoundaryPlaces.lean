@@ -132,7 +132,7 @@ def placesOf : Area → Places
       contracts := ["freed_with_its_subscription", "once_for_the_first_handler", "connected_where_a_class_overrides"] }
   | .layoutOverrides => {
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
-        interop "FerroClasses" "SetHooks", base "Objects" "OverriddenMembers"]
+        interop "FerroClasses" "SetHooks", ⟨"bindings/dotnet/src/Avalonia.Base/Runtime/Virtuals.g.cs", "OverriddenMembers"⟩]
       tests := ["TestForeignControl", "TestExceptionsBelowCalls"]
       laws := [``FerroLean.Src.FerroUIBase.RefusedCalls.a_call_leaves_the_older_ones, ``FerroLean.Src.FerroUIBase.RefusedCalls.a_call_hears_its_first,
         ``FerroLean.Src.FerroUIBase.RefusedCalls.the_newest_is_kept, ``FerroLean.Src.FerroUIBase.RefusedCalls.a_mark_is_heard_by_the_wrong_call,
@@ -215,7 +215,7 @@ def placesOf : Area → Places
       code := [native "managed_culture" "ferro_avalonia_set_culture", interop "FerroCulture" "FerroCulture"]
       tests := ["TestConverters"], contracts := ["sent_as_a_whole"] }
   | .popups => {
-      code := [native "managed_popups" "connect_popup", native "managed_popups" "ferro_avalonia_layer", controls "ScrollBarAndFlyout" "FlyoutBase", native "members_windows" "NetPlatform"]
+      code := [native "managed_popups" "connect_popup", controls "ScrollBarAndFlyout" "FlyoutBase", native "members_windows" "NetPlatform"]
       tests := ["TestPopupsOpen", "TestLayers", "TestPlatformOfAnApplication", "TestPopupsOfAPlatform"]
       laws := [``DialogEnds.the_end_calls_everybody_once, ``DialogEnds.who_asks_late_is_called_at_once, ``DialogEnds.one_place_loses_who_waits,
         ``WindowPlatforms.the_first_platform_stays, ``WindowPlatforms.without_insets_nobody_hears, ``WindowPlatforms.nothing_holds_the_window,

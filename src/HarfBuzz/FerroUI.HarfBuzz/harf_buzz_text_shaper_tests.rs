@@ -114,3 +114,42 @@ fn shape_text_with_sliced_memory_cluster_values_are_slice_relative() {
         );
     }
 }
+
+#[test]
+fn a_plain_text_shaped_into_a_list_has_the_glyphs_of_its_buffer() {
+    // Kerning pairs, ligatures, contextual forms and digits; a font with much of it and one with
+    // little; short texts and texts longer than the shaper keeps.
+    const PIECES: &[&str] = &["AV", "Ta", "office", "->", "<=", "12:30", " ", "fj", "~x!", "WAVE", "1/2", "tt", "...", "a"];
+    const SOURCE_SANS: &[u8] =
+        include_bytes!("../../../samples/ControlCatalog/Assets/Fonts/SourceSansPro-Regular.ttf");
+    let (shaper, _app) = start();
+    let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+    let mut below = |count: usize| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state % count as u64) as usize
+    };
+    let mut ligatures = 0;
+
+    for font in [INTER_FONT, SOURCE_SANS] {
+        let platform_typeface =
+            TestPlatformTypeface::from_bytes(font.to_vec(), FontSimulations::None).expect("the font loads");
+        let typeface = GlyphTypeface::new(platform_typeface, FontSimulations::None).expect("the font has its tables");
+        for (font_size, letter_spacing) in [(16.0, 0.0), (12.0, 1.5), (13.3, 0.0), (9.0, -0.25)] {
+            let options = TextShaperOptions::with_all(typeface.clone(), font_size, 0, None, 0.0, letter_spacing, None);
+            for case in 0..200 {
+                let count = 1 + below(if case % 20 == 0 { 90 } else { 9 });
+                let text: String = (0..count).map(|_| PIECES[below(PIECES.len())]).collect();
+
+                let mut glyphs = Vec::new();
+                shaper.shape_ascii(text.as_bytes(), &options, &mut glyphs);
+
+                let shaped_buffer = shaper.shape_text(&utf16(&text), &options);
+                assert_eq!(glyphs, shaped_buffer.glyph_infos().to_vec(), "{text:?} at {font_size}");
+                ligatures += usize::from(glyphs.len() < text.len());
+            }
+        }
+    }
+    assert!(ligatures > 0, "no text of the test has a ligature");
+}

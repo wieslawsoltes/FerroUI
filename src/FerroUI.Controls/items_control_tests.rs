@@ -590,6 +590,73 @@ fn adding_string_item_should_make_content_presenter_appear_in_logical_children()
     assert!(target.logical_children().get(0).is::<ContentPresenter>());
 }
 
+/// Not from the reference tests: a new container is not searched among those that are there.
+#[test]
+fn a_new_container_is_not_searched_among_the_others() {
+    let searched = || crate::items_control::LOGICAL_CHILDREN_SEARCHED.take();
+    for count in [10, 1_000] {
+        searched();
+        let items = Rc::new(FerroList::from_items(0..count));
+        let target = create_target(|o| o.items_source = Some(items.clone().into()));
+        assert_eq!((0, count as usize), (searched(), target.logical_children().count()));
+        items.insert(count as usize / 2, -1);
+        assert_eq!((0, count as usize + 1), (searched(), target.logical_children().count()));
+        items.remove_at(1);
+        assert_eq!((1, count as usize), (searched(), target.logical_children().count()));
+    }
+}
+
+/// Not from the reference tests: an element knows that it is among no logical children, in two
+/// collections and when a handler takes it out while the ones before it are attached.
+#[test]
+fn an_element_that_is_among_no_logical_children_knows_it() {
+    let _scope = start();
+    let [first, second] = [(); 2].map(|()| -> Ref<StyledElement> { Border::new().upcast() });
+    let child: Ref<StyledElement> = Button::new().upcast();
+    assert!(!child.may_be_logical_child());
+    first.logical_children().add(child.clone());
+    second.logical_children().add(child.clone());
+    first.logical_children().remove(&child);
+    assert!(child.may_be_logical_child());
+    second.logical_children().remove(&child);
+    assert!(!child.may_be_logical_child());
+
+    let root = TestRoot::new();
+    root.set_child(ItemsControl::new());
+    let parent: Ref<StyledElement> = root.child().unwrap().upcast();
+    let before: Ref<StyledElement> = Button::new().upcast();
+    second.logical_children().add(child.clone());
+    let (taken, from) = (child.clone(), parent.clone());
+    before.attached_to_logical_tree(move |_| {
+        assert!(from.logical_children().remove(&taken));
+        assert!(taken.may_be_logical_child());
+    }).detach();
+    parent.logical_children().add_range([before.clone(), child.clone()]);
+    assert_eq!(parent.logical_children().to_vec(), [before]);
+    assert!(child.may_be_logical_child());
+    second.logical_children().remove(&child);
+    assert!(!child.may_be_logical_child());
+}
+
+/// Not from the reference tests: a control that is an item and was the child of another element
+/// has no logical parent any more, and is still among the logical children.
+#[test]
+fn an_item_another_element_let_go_is_not_added_twice() {
+    let scope = start();
+    let child: Ref<Control> = Button::new().upcast();
+    let border = Border::new();
+    border.set_child(child.clone());
+    let target = create_target_in(scope, ItemsControl::new(), |o| {
+        o.items = controls(&[&child]);
+        o.no_layout = true;
+    });
+    border.set_child(None);
+    assert_eq!(target.logical_children().to_vec(), logical(&[&child]));
+
+    target.root.execute_initial_layout_pass();
+    assert_eq!(target.logical_children().to_vec(), logical(&[&child]));
+}
+
 #[test]
 fn adding_items_should_fire_logical_children_collection_changed() {
     let target = create_target(|_| {});

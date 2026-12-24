@@ -2,8 +2,9 @@
 
 use crate::drawing_context_impl::{KeptPaint, RecordedLeases, SolidFillState};
 use crate::glyph_run_impl::GlyphRunImpl;
-use crate::held_clips::{ClipShape, DeviceRect, DeviceTransform, HeldClips, Popped, MOST_CANVASES};
+use crate::held_clips::{ClipShape, DeviceRect, DeviceTransform, HeldClips, Popped, Saved, MOST_CANVASES};
 use crate::merged_text::{MergedText, TextToMerge};
+use crate::skia_sharp_extensions::to_sk_matrix44;
 use ferroui_base::media::{RenderOptions, TextOptions};
 use ferroui_base::{Matrix, Point, Rect, RoundedRect};
 use skia_safe as sk;
@@ -99,7 +100,8 @@ impl CanvasSource {
     pub(crate) fn records_frame(&self) -> bool {
         matches!(
             self,
-            CanvasSource::Recorder { leases: Some(_), .. } | CanvasSource::BandedRecorders { leases: Some(_), .. }
+            CanvasSource::Recorder { leases: Some(leases), .. } | CanvasSource::BandedRecorders { leases: Some(leases), .. }
+                if leases.of_frame()
         )
     }
 
@@ -190,7 +192,8 @@ pub(crate) struct ContextCanvas {
     clips: HeldClips,
     /// Whether clips wait for a draw that needs them.
     holds_clips: bool,
-    /// Whether the glyph runs of the context are merged.
+    /// Whether the glyph runs of the context are merged: those of a recorded frame, and those of a surface that
+    /// nothing reads before its end ([`merge_text`](Self::merge_text)).
     merges_text: bool,
     /// Whether the renderer joins the shape of a fill with the clips it is under, so that a clip of the same shape
     /// changes nothing of it: Graphite, which plays the recorded frames. Others would apply the coverage of the
@@ -282,6 +285,17 @@ impl ContextCanvas {
         self.device.get_or_insert_with(|| DeviceTransform::of_canvas(source.get().local_to_device()))
     }
 
+    /// The linear part of the transform to the pixels of the device, for the text options that follow it.
+    #[inline]
+    pub(crate) fn linear(&mut self) -> [f32; 4] {
+        match (&self.pending_transform, &self.post_transform) {
+            (Some(transform), None) => {
+                [transform.m11 as f32, transform.m12 as f32, transform.m21 as f32, transform.m22 as f32]
+            }
+            _ => self.device().linear(),
+        }
+    }
+
     /// Records the transform the canvas takes with its next use.
     #[inline]
     pub(crate) fn set_transform(&mut self, value: Matrix) {
@@ -311,10 +325,28 @@ impl ContextCanvas {
         (self.holds_clips, self.merges_text) = (holds_clips, merges_text);
     }
 
+    /// Lets the glyph runs of a surface wait, too, where its clips do. For a surface that nothing reads before the
+    /// context has drawn everything: what waits is not on it yet.
+    pub(crate) fn merge_text(&mut self) {
+        self.merges_text = self.holds_clips;
+    }
+
     /// Lets clips wait also on a surface of the raster backend, which shows whether a pixel changes.
     #[cfg(test)]
     pub(crate) fn hold_clips(&mut self) {
         self.holds_clips = true;
+    }
+
+    /// Whether the transform to the pixels of the device was worked out since one was set last.
+    #[cfg(test)]
+    pub(crate) fn knows_device(&self) -> bool {
+        self.device.is_some()
+    }
+
+    /// How many glyph runs wait to be drawn together with others.
+    #[cfg(test)]
+    pub(crate) fn waiting_texts(&self) -> usize {
+        self.text.iter().map(|text| text.runs()).sum()
     }
 
     /// Whether the picture is one for a renderer that joins the shapes of a fill and its clips.
@@ -350,16 +382,42 @@ impl ContextCanvas {
 
     /// Whether something depends on the pixels a draw touches: a band, a clip or a text that waits.
     #[inline]
-    fn asks_for_pixels(&self) -> bool {
-        self.source.canvases() > 1
-            || self.clips.applied(0) < self.clips.len()
-            || self.text.first().is_some_and(|text| !text.is_empty())
+    pub(crate) fn asks_for_pixels(&self) -> bool {
+        self.holds()
+            && (self.source.canvases() > 1
+                || self.clips.applied(0) < self.clips.len()
+                || self.text.first().is_some_and(|text| !text.is_empty()))
+    }
+
+    /// The canvas, when it is a single one that is given everything at once: it has every clip, and with this the
+    /// transform. What a draw or a clip costs here it costs for each control of a frame of the raster backend.
+    #[inline]
+    fn direct(&mut self) -> Option<&sk::Canvas> {
+        if self.holds_clips {
+            return None;
+        }
+        let canvas = match &mut self.source {
+            CanvasSource::Surface(surface) => surface.canvas(),
+            CanvasSource::Recorder { recorder, leases: None, .. } => recorder.recording_canvas()?,
+            _ => return None,
+        };
+        if self.stale & 1 != 0 {
+            self.stale &= !1;
+            ferroui_base::perf_count!(RenderCanvasTransformsApplied);
+            let matrix = match (&self.pending_transform, &self.device) {
+                (Some(transform), _) => to_sk_matrix44(self.post_transform.map_or(*transform, |post| *transform * post)),
+                (None, Some(device)) => device.matrix(),
+                (None, None) => return Some(canvas),
+            };
+            canvas.set_matrix(&matrix);
+        }
+        Some(canvas)
     }
 
     /// What a draw within `bounds`, wider by `outset` pixels on every side, can touch.
     #[inline]
     pub(crate) fn reach(&mut self, every: bool, bounds: Rect, outset: f64) -> Reach {
-        if every || !self.holds() || !self.asks_for_pixels() {
+        if every || !self.asks_for_pixels() {
             return Reach::unknown(every);
         }
         Reach { every, bands: None, pixels: self.device().touched(bounds, outset) }
@@ -370,6 +428,10 @@ impl ContextCanvas {
     /// `fill` is the rounded rectangle an antialiased draw fills, when that is all it does.
     #[inline]
     pub(crate) fn draw(&mut self, reach: &Reach, fill: Option<&RoundedRect>, mut draw: impl FnMut(&sk::Canvas)) {
+        if let Some(canvas) = self.direct() {
+            ferroui_base::perf_count!(SkiaCanvasDraws);
+            return draw(canvas);
+        }
         let mut bands = self.begin_draw(reach);
         while bands != 0 {
             let index = bands.trailing_zeros() as usize;
@@ -457,10 +519,18 @@ impl ContextCanvas {
         mut paint: TextPaint<'_>,
     ) {
         let options = GlyphRunImpl::resolve_text_options(options, render_options);
+        if let Some(canvas) = self.direct() {
+            ferroui_base::perf_count!(SkiaCanvasDraws);
+            let paint = match &mut paint {
+                TextPaint::Solid(fill, kept) => kept.set(*fill),
+                TextPaint::Paint(paint) => &**paint,
+            };
+            return run.draw(canvas, options, render_options, origin, paint);
+        }
         let mut reach = Reach::unknown(every);
         let mut merged = None;
         let merges = self.merges_text && !GlyphRunImpl::draws_outlines();
-        if !every && self.holds() && (merges || self.asks_for_pixels()) {
+        if !every && ((merges && self.holds()) || self.asks_for_pixels()) {
             let device = self.device();
             let upright = device.scale_and_offset();
             reach.pixels = text_pixels(run, options, origin, device, upright);
@@ -495,6 +565,7 @@ impl ContextCanvas {
             let (width, height) = match &self.source {
                 CanvasSource::Recorder { leases: Some(leases), .. }
                 | CanvasSource::BandedRecorders { leases: Some(leases), .. } => leases.size(),
+                CanvasSource::Surface(surface) => (surface.width(), surface.height()),
                 _ => return false,
             };
             self.text.resize_with(self.source.canvases(), || MergedText::take(width, height));
@@ -564,24 +635,40 @@ impl ContextCanvas {
             state(self.source.canvas(index));
         }
         for _ in before..self.source.canvas(0).save_count() {
-            self.clips.push_saved();
+            self.clips.push_saved(Saved::default());
         }
     }
 
     /// Clips what is drawn until the matching [`pop`](Self::pop). `transform` is the one of the context.
     pub(crate) fn push_clip(&mut self, shape: ClipShape, transform: Matrix) {
-        self.source.draw_leases();
-        let holds = self.holds();
         if ferroui_base::diagnostics::perf_counters::ENABLED {
             use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
             add(PerfCounter::SkiaClipsPushed, self.source.canvases() as u64);
         }
-        self.device();
-        let device = self.device.as_ref().expect("the transform was made");
-        self.clips.push_clip(shape, device, transform, holds);
-        if !holds {
-            self.settle();
+        if self.holds() {
+            self.source.draw_leases();
+            self.device();
+            let device = self.device.as_ref().expect("the transform was made");
+            self.clips.push_clip(shape, device, transform);
+            return;
         }
+        // A clip that does not wait is a state of the canvases, and nothing is asked of it until it ends.
+        let is_rounded = shape.is_rounded_element();
+        let matrix = matches!(shape, ClipShape::Coverage { .. }).then(|| self.device().matrix());
+        let apply = |canvas: &sk::Canvas| {
+            ferroui_base::perf_count!(SkiaClipsApplied);
+            canvas.save();
+            shape.apply(canvas, || matrix.clone().unwrap_or_default());
+        };
+        if let Some(canvas) = self.direct() {
+            apply(canvas);
+        } else {
+            self.settle();
+            for index in 0..self.source.canvases() {
+                apply(self.source.canvas(index));
+            }
+        }
+        self.clips.push_saved(Saved { transform: Some(transform), is_rounded });
     }
 
     /// Ends the last clip or saved state. Returns the transform of the context when a clip ended; after a state of
@@ -608,9 +695,9 @@ impl ContextCanvas {
                 }
                 Some(transform)
             }
-            Popped::Saved => {
+            Popped::Saved(transform) => {
                 self.restore_canvases();
-                None
+                transform
             }
             Popped::Nothing => {
                 // Restores what was saved on the canvas itself; without that the canvas takes the transform.
@@ -661,15 +748,16 @@ pub(crate) fn text_pixels(
     upright: Option<([f32; 2], [f32; 2])>,
 ) -> Option<DeviceRect> {
     let ink = run.ink();
-    let size = upright.map_or(f32::INFINITY, |(scale, _)| run.font().size() * scale[0].max(scale[1]));
-    let [along, across] = ink.reach(options, size);
+    let sizes = upright.map_or([f32::INFINITY; 2], |(scale, _)| scale.map(|scale| run.font().size() * scale));
     if let Some((scale, offset)) = upright {
         let baseline = scale[1] * origin.y as f32 + offset[1];
-        if let Some(baseline) = ink.snapped_baseline(options, size, baseline) {
+        if let Some(baseline) = ink.snapped_baseline(options, sizes[0].max(sizes[1]), baseline) {
+            let room = ink.room(options, sizes);
             let x = |x: f32| f64::from(scale[0]) * (origin.x + f64::from(x)) + f64::from(offset[0]);
             let y = |y: f32| f64::from(baseline) + f64::from(scale[1]) * f64::from(y);
-            let (left, top) = (x(ink.bounds.left) - along, y(ink.bounds.top) - across);
-            let (right, bottom) = (x(ink.bounds.right) + along, y(ink.bounds.bottom) + across);
+            let [left, right] = ink.placed(options, x);
+            let (left, right) = (left - room.along, right + room.along);
+            let (top, bottom) = (y(ink.bounds.top) - room.above, y(ink.bounds.bottom) + room.below);
             if !(left + top + right + bottom).is_finite() {
                 return None;
             }
@@ -682,6 +770,5 @@ pub(crate) fn text_pixels(
         f64::from(ink.bounds.width()),
         f64::from(ink.bounds.height()),
     );
-    // The baseline goes to the nearest pixel, too.
-    device.touched(bounds, along.max(across) + 0.5)
+    device.touched(bounds, ink.room_anywhere(options, sizes))
 }

@@ -10848,6 +10848,10 @@ FerroStatus ferro_controls_insert(FerroHandle this, int64_t index, FerroHandle i
 // ferro_last_error(). Any thread.
 FerroStatus ferro_controls_remove(FerroHandle this, FerroHandle item, bool* out);
 
+// Calls `ferroui_controls::Controls::index_of`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_controls_index_of(FerroHandle this, FerroHandle item, int64_t* out, bool* present);
+
 // Calls `ferroui_controls::Controls::set`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_controls_set(FerroHandle this, int64_t index, FerroHandle item);

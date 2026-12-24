@@ -3,6 +3,7 @@
 pub mod dirty_rects;
 
 mod bounds_order_index;
+mod child_order;
 mod composition_property;
 mod composition_target_overlays;
 mod compositor_lock;

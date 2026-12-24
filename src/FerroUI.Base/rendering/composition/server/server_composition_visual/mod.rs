@@ -510,6 +510,16 @@ impl ServerCompositionVisual {
         self.invalidate_content();
     }
 
+    /// The content cuts what is under the visual in another shape than before
+    /// ([`IServerVisualContent::push_clip_to_bounds`]): a visual that clips is drawn again with
+    /// all that is under it. The bounds of the clip, which the visual compares itself, may be
+    /// the same (not from upstream; docs/porting/desktop-performance.md, section 9.137).
+    pub fn clip_shape_changed(&self) {
+        if self.clip_to_bounds() {
+            self.trigger_composition_fields_dirty();
+        }
+    }
+
     fn render_core(&self, context: &mut ServerVisualRenderContext<'_>, current_transformed_clip: LtrbRect) {
         self.content.render_core(self, context, current_transformed_clip);
     }

@@ -32,7 +32,7 @@ public static unsafe partial class FerroCulture
     public static void Give(ulong target, long property, NumberFormatInfo numbers) => FerroNative.Check(FerroImports.SetNumberFormat(target, property, Text(ValuesOf(numbers))));
 
     /// <summary>The culture a text is written or read in, for one call; 0 for the one of FerroUI.</summary>
-    internal static ulong Of(IFormatProvider? provider)
+    public static ulong Of(IFormatProvider? provider)
     {
         if (provider is null) return 0;
         if (provider is CultureInfo culture && !ReferenceEquals(culture, CultureInfo.CurrentCulture)) return FerroImports.Culture(culture.Name);

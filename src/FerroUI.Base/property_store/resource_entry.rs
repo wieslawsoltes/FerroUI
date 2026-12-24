@@ -96,7 +96,8 @@ impl ResourceEntry {
     /// Looks the resource up again after a change of the resources (`resources`) or of the theme variant; tells the
     /// element where the value is another one. As the expression of the original: a change of the resources forgets
     /// where the resource was found, and a resource that is the same for every theme variant there is not looked up for
-    /// another one.
+    /// another one. The expression of a setter runs while it gives its property the value, and not from when another value
+    /// took its place, one of a weaker setter too: then nothing is told, and the next look finds what is there now.
     pub(crate) fn look_up(self: &Rc<Self>, element: &StyledElement, resources: bool) {
         let mut found = ResourceFound::default();
         if !resources {
@@ -120,7 +121,9 @@ impl ResourceEntry {
         }
         self.set_value(element, value);
         let entry: Rc<dyn IValueEntry> = self.clone();
-        element.values().on_entry_changed(element, self.property, &entry, self.priority, true, false);
+        if element.values().is_giving(&entry) {
+            element.values().on_entry_changed(element, self.property, &entry, self.priority, true, false);
+        }
     }
 }
 

@@ -5,7 +5,7 @@ using FerroAbi = FerroUI.Abi.FerroUI_Avalonia_Interop.FerroAbi;
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>A call of FerroUI failed, with its status (<see cref="FerroStatus"/>).</summary>
-public sealed class FerroInteropException(int status, string message) : Exception(message)
+public sealed class FerroInteropException(int status, string? message) : Exception($"{message} [status {status}]")
 {
     public int Status { get; } = status;
 }
@@ -39,8 +39,8 @@ public static unsafe partial class FerroNative
             try { table = FerroImports.ApiTable(); }
             // What only reads the assembly has no library.
             catch (Exception) { return null; }
-            // The numbers of the types, properties and events are of one build: with another one, values go to other properties without any error.
-            if (table->Version != FerroAvaloniaApiTableNative.Expected || table->StructSize != sizeof(FerroAvaloniaApiTableNative) || table->ApiFingerprint() != FerroIds.Fingerprint) return Other();
+            // The numbers of the types, properties and events, and the places of the functions, are of one build: with another one, values go to other properties and calls to other functions.
+            if (table->Version != FerroAvaloniaApiTableNative.Expected || table->StructSize != sizeof(FerroAvaloniaApiTableNative) || table->ApiFingerprint() != FerroIds.Fingerprint || FerroImports.Bound(FerroAbi.Fingerprint) == null) return Other();
             // SkiaSharp draws with the Skia of this library, and asks for it at its first call. Linked in, it calls the function itself.
             AppContext.SetData("FerroUI.SkiaApiTable", (nint)table->SkiaApiTable());
             return table;
@@ -55,7 +55,7 @@ public static unsafe partial class FerroNative
 
     public static string? LoadedLibraryPath { get; private set; }
 
-    public static bool IsAvailable => Library.Table != null || TryEnsureLoaded();
+    public static bool IsAvailable => Library.Table != null || (Library.OtherBuild is { } failure ? throw new InvalidOperationException(failure) : false);
 
     public static FerroAvaloniaApiTableNative* Api
     {
@@ -67,11 +67,9 @@ public static unsafe partial class FerroNative
         }
     }
 
-    public static bool TryEnsureLoaded() => Library.Table != null || (Library.OtherBuild is { } failure ? throw new InvalidOperationException(failure) : false);
-
     public static void EnsureLoaded()
     {
-        if (!TryEnsureLoaded()) throw new DllNotFoundException($"There is no library '{LibraryName}' of FerroUI for {RuntimeInformation.RuntimeIdentifier}. Install the NuGet package '{Package}.{RuntimeInformation.RuntimeIdentifier}' or '{Package}', or set {Variable} to the path of the library.");
+        if (!IsAvailable) throw new DllNotFoundException($"There is no library '{LibraryName}' of FerroUI for {RuntimeInformation.RuntimeIdentifier}. Install the NuGet package '{Package}.{RuntimeInformation.RuntimeIdentifier}' or '{Package}', or set {Variable} to the path of the library.");
     }
 
     private static nint s_library;
@@ -200,46 +198,8 @@ public static unsafe partial class FerroNative
             FerroElementBridge.ThrowPending();
             return null;
         }
-        return Failure(status, Marshal.PtrToStringUTF8((nint)Api->ErrorText(status)));
-    }
-
-    /// <summary>What a status is with the text that came with it.</summary>
-    public static Exception Failure(int status, string? message)
-    {
-        // FerroUI refuses what an object cannot do now with a panic.
-        const string Refused = "the framework panicked: ";
-        if (status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true) (status, message) = ((int)FerroStatus.InvalidState, message[Refused.Length..]);
-        return (FerroStatus)status switch
-        {
-            FerroStatus.InvalidState => new InvalidOperationException(message),
-            FerroStatus.InvalidArgument when FerroImports.ErrorIsRange() || message?.EndsWith("is out of range", StringComparison.Ordinal) == true => new ArgumentOutOfRangeException(null, message),
-            FerroStatus.InvalidArgument => new ArgumentException(message),
-            FerroStatus.NotSupported => new NotSupportedException(message),
-            FerroStatus.Io => new System.IO.IOException(message),
-            FerroStatus.AccessDenied => new UnauthorizedAccessException(message),
-            FerroStatus.BadHandle => new ObjectDisposedException(null, message),
-            _ => new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]"),
-        };
-    }
-
-    /// <summary>Calls back with the time of the next frame of a window.</summary>
-    public static void RequestAnimationFrame(ulong topLevel, Action<TimeSpan> callback)
-    {
-        FerroChanges.TakeIfPending();
-        if (topLevel != 0) CallOnce(topLevel, callback);
-    }
-
-    /// <summary>Calls back when the dialog a window is ends, however it does; at once when it did.</summary>
-    public static void WhenDialogEnds(ulong window, Action callback) => CallOnce(window, _ => callback(), true);
-
-    public static void PostToUiThread(Action callback) => CallOnce(0, _ => callback());
-
-    /// <summary>Has FerroUI call back once: the handle that keeps the callback until then is its number.</summary>
-    private static void CallOnce(ulong topLevel, Action<TimeSpan> callback, bool isEnd = false)
-    {
-        if (!IsAvailable) return;
-        var kept = GCHandle.Alloc(callback);
-        if (FerroImports.CallOnce(topLevel, isEnd, &OnTurn, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
+        string? message = Marshal.PtrToStringUTF8((nint)Api->ErrorText(status));
+        return Failure(FerroImports.ErrorKind(), message);
     }
 
     /// <summary>What becomes of an exception below a call nobody of .NET made: the dispatcher throws it as one of a job.</summary>

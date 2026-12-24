@@ -1234,3 +1234,40 @@ fn a_template_binding_that_follows_its_parent_makes_no_rare_state() {
     target.set_templated_parent(&parent);
     assert_eq!(target.text(), Some(s("two")));
 }
+
+/// What a typed binding gives reaches the store as it is: with no box, which would be a block of memory for each change.
+#[test]
+fn a_typed_value_reaches_the_store_without_a_box() {
+    struct Typed(Cell<f64>);
+    impl crate::property_store::IValueEntry for Typed {
+        fn property(&self) -> &'static FerroProperty {
+            Layoutable::width_property()
+        }
+        fn has_value(&self) -> bool {
+            true
+        }
+        fn try_get_value(&self, out: &mut dyn Any) -> bool {
+            let Some(out) = out.downcast_mut::<Option<f64>>() else { return false };
+            *out = Some(self.0.get());
+            true
+        }
+        fn get_value_boxed(&self) -> Option<BoxedValue> {
+            unreachable!("the value was given")
+        }
+        fn unsubscribe(&self) {}
+    }
+
+    let target = TextBlock::new();
+    let entry = Rc::new(Typed(Cell::new(1.0)));
+    let given: Rc<dyn crate::property_store::IValueEntry> = entry.clone();
+    // The first value makes the place of the property, the next one is written there. The last one goes to a value under an animation.
+    for value in [1.0, 2.0, 3.0] {
+        if value == 3.0 {
+            target.set_value_with_priority(Layoutable::width_property(), 9.0, BindingPriority::Animation);
+        }
+        entry.0.set(value);
+        target.values().on_entry_changed(&target, given.property(), &given, BindingPriority::LocalValue, true, false);
+        assert_eq!(target.get_base_value(Layoutable::width_property()), Some(value));
+    }
+    assert_eq!(target.width(), 9.0);
+}

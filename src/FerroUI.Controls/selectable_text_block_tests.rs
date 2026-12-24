@@ -1085,3 +1085,37 @@ fn a_selectable_text_block_shapes_its_text_once_for_layouts_at_other_widths() {
     block.measure(Size::new(80.0, 100.0));
     assert!(block.text_layout().text_lines().len() > 1);
 }
+
+/// A selection without a foreground of its own draws the text again and leaves its layout; with one
+/// the runs of the text are others.
+#[test]
+fn a_selection_lays_the_text_out_again_only_for_its_foreground() {
+    let _scope = test_scope();
+    let block = text_block("a text of several words");
+    let root = root_with(&block, Size::new(300.0, 100.0));
+    let renderer = Rc::new(crate::test_support::MarkingRenderer::default());
+    root.set_renderer(renderer.clone());
+    let runs = |block: &SelectableTextBlock| block.text_layout().text_lines()[0].text_runs().len();
+    let layout = block.text_layout();
+    let plain = runs(&block);
+
+    for (start, end) in [(2, 6), (2, 9), (12, 9), (3, 3)] {
+        renderer.take(&block);
+        block.set_selection_start(start);
+        block.set_selection_end(end);
+        assert!(renderer.take(&block).0 > 0, "the selection is drawn");
+        assert!(block.is_measure_valid());
+        assert!(Rc::ptr_eq(&layout, &block.text_layout()));
+    }
+
+    block.set_selection_foreground_brush(Some(Brushes::red()));
+    block.set_selection_end(8);
+    root.layout_manager().execute_layout_pass();
+    assert!(!Rc::ptr_eq(&layout, &block.text_layout()));
+    assert_eq!(runs(&block), plain + 2);
+
+    // Without the foreground the text is of one run again.
+    block.set_selection_foreground_brush(None);
+    root.layout_manager().execute_layout_pass();
+    assert_eq!(runs(&block), plain);
+}
