@@ -10,13 +10,13 @@ use objc2_metal::{
 };
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 /// How many pipelines a started process makes.
 const PIPELINES: &str = "FERROUI_ARCHIVE_TEST_PIPELINES";
 
 /// Longer than a program waits before it writes.
-const WAIT: Duration = Duration::from_secs(2);
+const WAIT: Duration = Duration::from_millis(1500);
 
 /// The descriptions of `count` pipelines, the same at each start.
 fn pipelines(device: &ProtocolObject<dyn MTLDevice>, count: u32) -> Vec<Retained<MTLRenderPipelineDescriptor>> {
@@ -81,8 +81,8 @@ impl Program {
         keeps_pipelines(&program.0).then_some(program)
     }
 
-    /// Starts the program with `count` pipelines, and returns the size of the file and when it was written.
-    fn start(&self, count: u32) -> (u64, std::time::SystemTime) {
+    /// Starts the program with `count` pipelines, and returns its files after that.
+    fn start(&self, count: u32) -> Vec<Archive> {
         let begun = Instant::now();
         let output = Command::new(std::env::current_exe().expect("the tests"))
             .args(["--exact", "shader_archive_tests::a_start_makes_its_pipelines"])
@@ -93,21 +93,32 @@ impl Program {
             .env_remove("MTL_SHADER_CACHE_DISABLE")
             .output()
             .expect("a start");
-        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stdout));
+        let (said, failed) = (String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+        assert!(output.status.success(), "{}: {said}{failed}", output.status);
         assert!(begun.elapsed() >= WAIT, "the start made its pipelines");
-        let file = self.file().metadata().expect("the file of the pipelines");
-        (file.len(), file.modified().expect("a time"))
+        self.files()
     }
 
-    fn files(&self) -> Vec<PathBuf> {
+    fn files(&self) -> Vec<Archive> {
         let folder = std::fs::read_dir(self.0.join("metal-pso")).expect("the folder");
-        folder.map(|file| file.expect("a file").path()).collect()
+        let mut files: Vec<Archive> = folder
+            .map(|file| {
+                let file = file.expect("a file");
+                let metadata = file.metadata().expect("its size");
+                Archive { path: file.path(), size: metadata.len(), written: metadata.modified().expect("a time") }
+            })
+            .collect();
+        files.sort_by(|a, b| a.written.cmp(&b.written));
+        files
     }
+}
 
-    fn file(&self) -> PathBuf {
-        let is_archive = |file: &PathBuf| file.file_name().is_some_and(|name| name.to_string_lossy().starts_with("pso-"));
-        self.files().into_iter().find(is_archive).expect("the file of the pipelines")
-    }
+/// A file of kept pipelines.
+#[derive(Clone, Debug, PartialEq)]
+struct Archive {
+    path: PathBuf,
+    size: u64,
+    written: SystemTime,
 }
 
 impl Drop for Program {
@@ -116,25 +127,50 @@ impl Drop for Program {
     }
 }
 
-/// Metal writes all of an archive again with each pipeline that is added to one it has read: a program that adds what
-/// is there already doubles its file with each start.
+/// A start reads what the ones before it kept, and writes only what is new, into a file of its own: Metal writes all of
+/// an archive again with each pipeline that is added to one it has read, or fails to.
 #[test]
 fn a_start_adds_only_pipelines_that_are_new() {
     let Some(program) = Program::new("new") else { return };
-    let (first, written) = program.start(24);
-    assert_eq!(program.start(24), (first, written), "a start without a new pipeline writes nothing");
-    let sizes: Vec<u64> = (25..30).map(|count| program.start(count).0).collect();
-    assert!(sizes[4] < 4 * first, "{first} bytes became {sizes:?} with five new pipelines");
-    assert_eq!(program.files().len(), 1, "nothing else is left: {:?}", program.files());
+    let mut files = program.start(24);
+    assert_eq!(files.len(), 1, "{files:?}");
+    let first = files[0].size;
+    assert_eq!(program.start(24), files, "a start without a new pipeline writes nothing");
+    for count in 25..31 {
+        let after = program.start(count);
+        assert_eq!(after.len(), files.len() + 1, "one new pipeline is one new file: {after:?}");
+        assert_eq!(after[..files.len()], files[..], "the files before it stay");
+        assert!(after[files.len()].size < first / 4, "it has the new pipeline alone: {after:?}");
+        files = after;
+    }
+    assert_eq!(program.start(30), files, "each is found in the file it is in");
+    // Eight files are not opened, and the pipelines of the start take their place.
+    assert_eq!(program.start(31).len(), 8);
+    let after = program.start(31);
+    assert_eq!(after.len(), 1, "{after:?}");
+    assert!(after[0].path == files[0].path && after[0].size < 2 * first, "{after:?}");
+    assert_eq!(program.start(31), after);
 }
 
 /// A file that has become too large is not read, and the pipelines of the program take its place.
 #[test]
 fn a_large_file_is_begun_anew() {
     let Some(program) = Program::new("large") else { return };
-    let (first, _) = program.start(4);
-    let file = program.file();
-    std::fs::File::options().write(true).open(&file).expect("the file").set_len(5 << 20).expect("a larger file");
-    let (size, _) = program.start(4);
-    assert!(size < 2 * first, "{size} bytes in place of {first}");
+    let first = program.start(4);
+    let file = std::fs::File::options().write(true).open(&first[0].path).expect("the file");
+    file.set_len(5 << 20).expect("a larger file");
+    let after = program.start(4);
+    assert_eq!(after.len(), 1, "{after:?}");
+    assert!(after[0].size < 2 * first[0].size, "{after:?} in place of {first:?}");
+}
+
+/// A file that Metal cannot read is written again.
+#[test]
+fn a_broken_file_is_begun_anew() {
+    let Some(program) = Program::new("broken") else { return };
+    let first = program.start(4);
+    std::fs::write(&first[0].path, b"not an archive").expect("the file");
+    let after = program.start(4);
+    assert!(after.len() == 1 && after[0].size > first[0].size / 2, "{after:?} in place of {first:?}");
+    assert_eq!(program.start(4), after);
 }

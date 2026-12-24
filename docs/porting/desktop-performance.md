@@ -8912,11 +8912,12 @@ profiled and optimized using the Cranpose desktop comparison harness (`gauntlet:
      keyed by `arguments[0].lastPathComponent` so app cache state is cleanly isolated and reset on
      fresh installs; disabled via `FERROUI_SHADER_CACHE=0`, `FERROUI_METAL_LIBRARIES=off`, or
      `MTL_SHADER_CACHE_DISABLE=1`, overridable via `FERROUI_SHADER_CACHE_DIR`).
-   - A pipeline is first asked of the archive alone, and made, added and written only when it is not there. Adding what
-     the archive has made its file larger with every start, because Metal writes all of an opened archive again with each
-     addition: six starts of a program with the same pipelines took it from 1.0 to 21.5 MB, and the first frame from 602
-     to 1,207 million instructions over five starts. A file of more than 4 MB is not opened and is begun anew, and what a
-     process left that ended while it wrote is removed after a day.
+   - An archive that was opened is only read, and each start writes the pipelines it did not find into one of its own beside
+     it. Adding to an opened archive made the file larger with every start, because Metal writes all of it again with each
+     addition: six starts of a program with the same pipelines took it from 1.0 to 21.5 MB, and the first frame from 602 to
+     1,207 million instructions over five starts (on macOS 26 Metal can also fail to write such an archive at all). Up to
+     seven files of 4 MB in all are opened; where there is more, the pipelines of the process take the place of all. What a
+     process left that ended while it wrote is removed after a day (`shader_archive_tests.rs`).
 2. **Core framework, declarative mount, and macOS host (`FerroUI.Base`, `FerroUI.View`, `FerroUI.Native`)**:
    - Deferred system font enumeration (`SystemFontCollection::ensure_families_loaded`) and
      `GlyphTypeface` `glyf`/localized-name/vertical-metric parsing until first access.
