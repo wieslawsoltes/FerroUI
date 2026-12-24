@@ -10196,7 +10196,7 @@ the one rectangle around them all (section 9.56). In `moves` 500 of 4,000 tiles 
 **Up to 24 rectangles** (`ChangedPlaces`) are kept as they come. A change becomes one with the first rectangle that has little between it and the change, and is a new one
 otherwise. They come in the order of the first change in each. These are the rules of `MultiDirtyRectTracker` and its number. So a frame that had room in that one has the
 same rectangles in the same order, on every target but those of the last kind in the table below. On these, only changes with no more than 64 clean pixels between them are joined at
-once, and others when all are known, by what a walk costs; the order is the same. Where the target draws one rectangle at a time, up to 16 come with the largest first, and
+once, and others when all are known, by what a rectangle costs; the order is the same. Where the target draws one rectangle at a time, up to 16 come with the largest first, and
 those of one size in that order, as before.
 
 **When a change needs a 25th**, the surface is divided into cells of 32 pixels. Each cell keeps the rectangle around what changed in it, in four bytes. A change is
@@ -10206,7 +10206,7 @@ added to the cells it touches, and one inside the largest one so far is not adde
 
 1. The rectangles of neighbouring cells become one where no more than 64 clean pixels are between them, first along each row of cells and then with the row above. A change
    that reaches over many cells is one rectangle again.
-2. Two of these become one where drawing what is between them costs less than another walk of the scene. Each is compared with the nearest of the ones before it, at
+2. Two of these become one where drawing what is between them costs less than another rectangle. Each is compared with the nearest of the ones before it, at
    most 64, and with fewer where there are thousands. Where there are more rectangles than the limit, more is allowed between two of them until the limit holds, and no more
    are joined than have to be.
 
@@ -10229,15 +10229,25 @@ when a backdrop is in the area.
 | --- | ---: | --- |
 | Draws under a clip of a region (raster surfaces) | 24 | 1,000, as before |
 | Draws one rectangle at a time and makes masks again for each (Ganesh, ProGPU, Quartz), or tells the platform the rectangles | 24, of which 16 apart from each other are drawn | 1,000, and the rule of section 9.56, as before |
-| Draws one rectangle at a time for the price of the walk (Graphite, `IRenderTarget::draws_rects_freely`) | up to 512 | by the last frame |
+| Draws under the clip of one rectangle after the other for the price of what is drawn (Graphite, `IRenderTarget::draws_rects_freely`) | up to 512 | by the last frame |
 
-For the last kind the target counts what the last frame drew: how many drawings on how many pixels, how many children the walks passed over, how many layers they opened
-(`LastWalks`). A walk is reckoned as three drawings for the clip, the clear and the background, one for 400 children that are passed over, and 20 for each layer. From
-these and the drawings on a pixel follows how many clean pixels a walk is worth. These weights are estimates; no scene was fitted to them.
+For the last kind the target counts what the last frame drew: how many drawings on how many pixels, how many of them were drawn again because another part of them was in
+another rectangle, how many layers were opened (`LastWalks`). A rectangle is reckoned as two drawings for its clip and its clear, those that are drawn again, and 20 for each
+layer. From these and the drawings on a pixel follows how many clean pixels a rectangle is worth. These weights are estimates; no scene was fitted to them.
 
-**A walk** visits only what meets its rectangle. The children of a visual are skipped through the table of their bounds, and the items of a list through the
-bounds of 64 items and of 64 such ranges. An item is compared with the rectangle in the space of its holder first, so that most are left without
-the multiplication with the transform.
+**One walk of the scene draws into all rectangles** on such a target (`Places`, `RenderContext::places`). With a walk for each, a frame of `items` went through the tree 281 times
+to draw 329 elements, and each time cost as much as 20 to 30 drawings. Now all rectangles are cleared first. Then the scene is walked once, in its order, and what a visual or an
+item draws is drawn once in each rectangle it touches, under a clip that is the rectangle.
+
+- No two rectangles have a pixel in common: of each, what is in one before it is cut away. So no pixel is drawn twice, and each one gets what a whole frame draws there, in the
+  same order (`a_walk_for_all_of_them_draws_each_pixel_as_a_whole_frame_does`).
+- Which rectangles a drawing touches is found by an index: a list of the rectangles for each 32 rows of pixels. The children of a visual are left out by the table of
+  their bounds, and the items of a list by the bounds of 64 items and of 64 such ranges, as in any walk; those of a range are asked whether any rectangle touches them.
+- Most drawings lie in one rectangle as a whole. The Skia canvas holds a clip back until something is drawn that it could change (section 9.114), so that these
+  need none.
+- What is drawn as a whole is walked once for each rectangle it touches, under its clip, as before: a visual with an opacity, an effect, a mask, a backdrop, a cache or a kept
+  surface, one below a perspective, an adorner, and one whose content does not say what it draws (`IServerVisualContent::own_drawing`).
+- With lights in the scene, or a layer around the frame, there is a walk for each rectangle, as before. The bands of a frame that is recorded on several threads have one walk each.
 
 **What is not measured.** The numbers of the frame before are counts of the two scenes on Metal. Those of this section are not. They are calculated from the places
 of the elements, with the rules of both trackers:
@@ -10257,7 +10267,8 @@ An application that sets `CompositionOptions::max_dirty_rects` or `dirty_rect_me
 
 `up_to_as_many_rectangles_as_before_are_those_of_before` compares the area with `MultiDirtyRectTracker` for 4,000 random frames, the order included.
 `the_rectangles_hold_what_changed_of_any_frame` compares the area with a picture of all changed pixels for 2,000 random frames and limits.
-`small_changes_all_over_the_window_draw_only_what_changed` counts: 64 of 1,600 elements change, and 64 are drawn. The histories
+`every_pixel_of_the_rectangles_is_in_one_of_the_places` and `each_place_a_rectangle_touches_is_found_once` compare the rectangles of the one walk, and their index, with a picture
+of pixels for 2,000 random frames each. `small_changes_all_over_the_window_draw_only_what_changed` counts: 64 of 1,600 elements change, and 64 are drawn. The histories
 (`drawings_in_any_history_are_shown_where_only_what_changed_is_drawn`) compare the picture after each frame with one painted anew from the tree, and
 `a_window_that_is_drawn_place_by_place_has_the_soft_edges_of_a_new_one` compares the bytes of the raster surface with those of a new window.
 
