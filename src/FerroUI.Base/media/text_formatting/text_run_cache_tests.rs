@@ -1013,11 +1013,13 @@ mod edits {
                 assert_eq!(picture(&edited, length), picture(&fresh, length), "word {word} in {height}");
                 edited.dispose();
             }
-            // Nothing changed: no line is made. (A layout that ends at the text asks for no more.)
+            // Nothing changed: no line is made. A layout that reaches the end of the text asks for a
+            // line there, too, and gets none; one that ends at its height does not.
             cache.retire();
             let before = lines_formatted();
             let (again, _) = lay_out(&text, Some(&cache));
-            assert_eq!((again.text_lines().len(), lines_formatted()), (count, before));
+            let asked_at_the_end = usize::from(height.is_infinite());
+            assert_eq!((again.text_lines().len(), lines_formatted()), (count, before + asked_at_the_end));
             cache.dispose();
         }
     }
