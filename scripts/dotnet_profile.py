@@ -141,8 +141,25 @@ def merge_tools():
     return [place for place in dict.fromkeys(places) if place and os.access(place, os.X_OK)]
 
 
-def merge(folder: Path) -> str:
-    """Makes the recording from the runs, with the first tool whose file rustc reads; returns that tool."""
+def without_rare(text: str, times: int) -> str:
+    """A recording as text in which a function counts as never run when no part of it ran `times` times. The parts are asked and not the calls: a function
+    that is called once and goes round often is not rare."""
+    kept = []
+    for one in text.split("\n\n"):
+        lines = one.split("\n")
+        if "# Counter Values:" in lines:
+            first = lines.index("# Counter Values:") + 1
+            after = first + int(lines[lines.index("# Num Counters:") + 1])
+            counts = [int(count) for count in lines[first:after]]
+            if 0 < max(counts) < times:
+                # Without what it called, too: that would be a call to copy into it.
+                one = "\n".join(lines[:first] + ["0"] * len(counts))
+        kept.append(one)
+    return "\n\n".join(kept)
+
+
+def merge(folder: Path, rare: int = 0) -> str:
+    """Makes the recording from the runs, with the first tool whose file rustc reads; returns that tool. What ran less than `rare` times counts as never run."""
     runs = sorted((folder / "runs").glob("*.profraw"))
     if not runs:
         raise SystemExit(f"no run wrote anything to {folder / 'runs'}: LLVM_PROFILE_FILE names the file, and a process that is ended writes none")
@@ -152,6 +169,10 @@ def merge(folder: Path) -> str:
         if done.returncode:
             refused.append(f"{tool}: {done.stderr.strip()}")
             continue
+        if rare:
+            text = subprocess.check_output([tool, "merge", "-text", "-o", "-", str(folder / RECORDING)], text=True)
+            (folder / "often.proftext").write_text(without_rare(text, rare), encoding="utf-8")
+            subprocess.run([tool, "merge", "-o", str(folder / RECORDING), str(folder / "often.proftext")], check=True)
         try:
             check_readable(folder / RECORDING, folder)
         except SystemExit as reason:
@@ -215,6 +236,7 @@ def main(arguments=None) -> int:
     parser.add_argument("command", choices=("record", "merge", "use", "crates", "check"))
     parser.add_argument("--folder", type=Path, required=True)
     parser.add_argument("--without", default="", help="crates that are built without the recording, with commas between: those it can not judge, as nothing of them can run where it is made")
+    parser.add_argument("--rare", type=int, default=0, help="for merge: a function no part of which ran so many times is made small like one that never ran")
     parser.add_argument("--library", type=Path)
     given = parser.parse_args(arguments)
     folder = given.folder.resolve()
@@ -222,7 +244,7 @@ def main(arguments=None) -> int:
     if given.command == "record":
         print(record(folder))
     elif given.command == "merge":
-        tool = merge(folder)
+        tool = merge(folder, given.rare)
         found = recorded(folder)
         print(f"{folder / RECORDING}: {len(found)} functions, {sum(found.values())} ran, by {tool}")
     elif given.command == "use":

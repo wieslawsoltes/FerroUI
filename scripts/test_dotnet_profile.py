@@ -140,6 +140,14 @@ Total functions: 3
         self.assertEqual(found, {"_ZN12ferroui_base5store3set17h0E": True, "_ZN52_$LT$ferroui_base..Rect$u20$as$u20$core..Clone$GT$5clone17h0E": False, "ferro_run": True})
         self.assertEqual(sorted(profile.crates(found)), [("exported", 1, 1), ("ferroui_base", 2, 1)])
 
+    def test_what_is_rare_is_asked_of_every_part_of_a_function(self):
+        head = "# IR level Instrumentation Flag\n:ir\n"
+        started, loops, never = ("once\n# Func Hash:\n1\n# Num Counters:\n2\n# Counter Values:\n1\n9\n# Num Value Kinds:\n1\n# ValueKind = IPVK_IndirectCallTarget:\n0\n"
+                                 "# NumValueSites:\n1\n1\nother:9\n", "loops\n# Func Hash:\n2\n# Num Counters:\n2\n# Counter Values:\n1\n10\n", "never\n# Func Hash:\n3\n# Num Counters:\n1\n# Counter Values:\n0\n")
+        self.assertEqual(profile.without_rare(head + "\n".join((started, loops, never)), 10),
+                         head + "\n".join(("once\n# Func Hash:\n1\n# Num Counters:\n2\n# Counter Values:\n0\n0\n", loops, never)))
+        self.assertEqual(profile.without_rare(head + started, 9), head + started)
+
     def test_a_recording_rustc_does_not_read_is_an_error(self):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / profile.RECORDING).write_bytes(b"\xfflprofi\x81" + bytes([99, 0, 0, 0, 0, 0, 0, 1]) + bytes(64))
@@ -187,6 +195,22 @@ class Library(unittest.TestCase):
 
     def test_a_function_that_is_called_once_and_loops_stays_fast(self):
         self.assertEqual({"run_1", "run_7"} & self.small, set())
+
+    def test_what_ran_a_few_times_is_made_small_when_that_is_said(self):
+        copy = self.folder / "rare"
+        (copy / "runs").mkdir(parents=True)
+        for run in (self.folder / "runs").iterdir():
+            (copy / "runs" / run.name).write_bytes(run.read_bytes())
+        for source in ("base.rs", "lib.rs"):
+            (copy / source).write_text((self.folder / source).read_text(encoding="utf-8"), encoding="utf-8")
+        # `run_1` and `run_7` go round 20,000 times each.
+        ran = {name for name, once in profile.recorded(self.folder).items() if once}
+        profile.merge(copy, 1_000)
+        self.assertLess({name for name, once in profile.recorded(copy).items() if once}, ran)
+        built(copy, "uses", profile.use(copy), "fourth")
+        self.assertEqual({"run_1", "run_7"} & small(copy / "uses" / f"{profile.LINKED}.ll"), set())
+        profile.merge(copy, 10_000_000)
+        self.assertFalse(any(profile.recorded(copy).values()))
 
     def test_no_piece_of_a_function_that_ran_is_taken_out(self):
         if sys.platform != "darwin":
