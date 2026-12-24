@@ -301,7 +301,8 @@ impl IDirtyRectCollector for ServerCompositionVisualCache {
     }
 }
 
-/// Consecutive rendered frames a subtree must replay unchanged before earning a kept GPU surface (#821).
+/// Frames that replay a subtree unchanged before it earns a kept GPU surface (#821). A frame that draws little of it, as one
+/// that moved its pixels, is not among them and does not begin the count again.
 pub(crate) const KEPT_SETTLED_FRAMES: u32 = 8;
 /// Minimum replayed drawings inside a subtree before an offscreen GPU surface pays off (#821).
 pub(crate) const KEPT_MIN_SUBTREE_DRAWS: u32 = 32;
@@ -317,6 +318,34 @@ pub(crate) const KEPT_MAX_TOTAL_VRAM_BYTES: usize = 16 * 1024 * 1024;
 pub(crate) const KEPT_IDLE_EVICT_FRAMES: u64 = 120;
 /// Maximum number of candidate visuals tracked simultaneously by a target.
 pub(crate) const KEPT_MAX_TRACKED_CANDIDATES: usize = 128;
+
+/// What a subtree has to be for a kept surface.
+#[derive(Clone, Copy)]
+struct Worth {
+    frames: u32,
+    draws: u32,
+    area: f64,
+}
+
+const WORTH: Worth = Worth { frames: KEPT_SETTLED_FRAMES, draws: KEPT_MIN_SUBTREE_DRAWS, area: KEPT_MIN_LOGICAL_AREA };
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    static WORTH_OF_TEST: Cell<Worth> = const { Cell::new(WORTH) };
+}
+
+/// Has the visuals of this thread kept as soon as they are drawn unchanged a second time, worth it or not.
+#[cfg(test)]
+pub(crate) fn keep_all_visuals(all: bool) {
+    WORTH_OF_TEST.with(|worth| worth.set(if all { Worth { frames: 1, draws: 1, area: 1.0 } } else { WORTH }));
+}
+
+fn worth() -> Worth {
+    #[cfg(test)]
+    return WORTH_OF_TEST.with(Cell::get);
+    #[cfg(not(test))]
+    WORTH
+}
 
 struct KeptSurfaceEntry {
     key: *const ServerCompositionVisual,
@@ -345,6 +374,13 @@ impl KeptSurfaceEntry {
     }
 }
 
+/// A visual that cannot be kept whole ([`KeptSurfacePool::divide`]).
+struct DividedVisual {
+    key: *const ServerCompositionVisual,
+    visual: Weak<ServerCompositionVisual>,
+    last_seen_frame: u64,
+}
+
 struct KeptSurfaceState {
     frame_id: u64,
     vram_bytes: usize,
@@ -354,6 +390,7 @@ struct KeptSurfaceState {
     invalidations: u64,
     evictions: u64,
     entries: Vec<KeptSurfaceEntry>,
+    divided: Vec<DividedVisual>,
 }
 
 impl KeptSurfaceState {
@@ -394,6 +431,7 @@ impl KeptSurfacePool {
                 invalidations: 0,
                 evictions: 0,
                 entries: Vec::new(),
+                divided: Vec::new(),
             }),
         }
     }
@@ -426,6 +464,35 @@ impl KeptSurfacePool {
             true
         });
         state.vram_bytes = state.vram_bytes.saturating_sub(freed);
+        state.divided.retain(|divided| {
+            let Some(visual) = divided.visual.upgrade() else { return false };
+            let stays = frame_id.saturating_sub(divided.last_seen_frame) <= KEPT_IDLE_EVICT_FRAMES;
+            if !stays {
+                visual.set_kept_surface_divided(false);
+            }
+            stays
+        });
+    }
+
+    /// `visual` cannot be kept whole: something below it is drawn from a kept surface of its own, or has to be drawn anew
+    /// in each frame. Only the topmost unchanged visual is considered for a surface, and this one would stand in the way
+    /// of all others below it. So it is passed over, until nothing of this kind was drawn below it for
+    /// [`KEPT_IDLE_EVICT_FRAMES`] frames.
+    #[inline(never)]
+    pub(crate) fn divide(&self, visual: &Rc<ServerCompositionVisual>) {
+        let key = Rc::as_ptr(visual);
+        let mut state = self.state.borrow_mut();
+        let last_seen_frame = state.frame_id;
+        if visual.is_kept_surface_divided() {
+            if let Some(divided) = state.divided.iter_mut().find(|divided| divided.key == key) {
+                divided.last_seen_frame = last_seen_frame;
+                return;
+            }
+        }
+        if state.divided.len() < KEPT_MAX_TRACKED_CANDIDATES {
+            visual.set_kept_surface_divided(true);
+            state.divided.push(DividedVisual { key, visual: visual.weak(), last_seen_frame });
+        }
     }
 
     /// Clears per-frame dirty flags on tracked visuals once all bands/passes of a frame finish.
@@ -499,6 +566,11 @@ impl KeptSurfacePool {
             }
         }
         state.vram_bytes = 0;
+        for divided in state.divided.drain(..) {
+            if let Some(visual) = divided.visual.upgrade() {
+                visual.set_kept_surface_divided(false);
+            }
+        }
     }
 
     /// Whether `visual` itself satisfies the static preconditions for an automatic kept surface.
@@ -542,7 +614,7 @@ impl KeptSurfacePool {
         if !(w.is_finite() && h.is_finite() && scale.is_finite() && w > 0.0 && h > 0.0 && scale > 0.0) {
             return None;
         }
-        if w * h < KEPT_MIN_LOGICAL_AREA {
+        if w * h < worth().area {
             return None;
         }
         let ox = (bounds.left * scale).floor();
@@ -582,6 +654,7 @@ impl KeptSurfacePool {
         if !self.enabled
             || !visual.is_kept_surface_tracked()
             || visual.is_kept_surface_dirty()
+            || visual.is_kept_surface_divided()
             || !Self::transform_eligible(world_transform, scale)
             || !Self::visual_eligible(visual, scale, max_size)
         {
@@ -625,7 +698,7 @@ impl KeptSurfacePool {
                     if entry.layer.is_some() {
                         freed += entry.drop_layer();
                     }
-                    if entry.streak >= KEPT_SETTLED_FRAMES && entry.last_frame_draws >= KEPT_MIN_SUBTREE_DRAWS {
+                    if entry.streak >= worth().frames && entry.last_frame_draws >= worth().draws {
                         match Self::surface_dimensions(bounds, scale, max_size) {
                             Some((ox, oy, desired, bytes)) => Action::Promote(ox, oy, desired, bytes),
                             None => Action::Miss,
@@ -775,11 +848,13 @@ impl KeptSurfacePool {
                     entry.last_frame_draws = prev_draws;
                     entry.cur_frame_draws = draws;
                     entry.last_seen_frame = frame_id;
-                    if prev_draws >= KEPT_MIN_SUBTREE_DRAWS && entry.bounds == bounds {
-                        entry.streak = entry.streak.saturating_add(1);
-                    } else {
+                    if entry.bounds != bounds {
                         entry.streak = 1;
                         entry.bounds = bounds;
+                    } else if prev_draws >= worth().draws {
+                        entry.streak = entry.streak.saturating_add(1);
+                    } else {
+                        entry.streak = entry.streak.max(1);
                     }
                 }
                 return;
@@ -787,7 +862,7 @@ impl KeptSurfacePool {
         }
 
         // Start tracking a new candidate once it replays a meaningful number of draws.
-        if draws < KEPT_MIN_SUBTREE_DRAWS / 2 {
+        if draws < worth().draws / 2 {
             return;
         }
         if state.entries.len() >= KEPT_MAX_TRACKED_CANDIDATES {
@@ -799,7 +874,8 @@ impl KeptSurfacePool {
                     cold_idx = Some(idx);
                 }
             }
-            let Some(cold_idx) = cold_idx else { return };
+            // One that was seen in this frame is no colder than this one.
+            let Some(cold_idx) = cold_idx.filter(|_| cold_frame < frame_id) else { return };
             let entry = state.entries.swap_remove(cold_idx);
             if let Some(v) = entry.visual.upgrade() {
                 v.clear_kept_surface_flags();

@@ -89,6 +89,8 @@ const KEPT_SURFACE_TRACKED: u8 = 4;
 const KEPT_SURFACE_DIRTY: u8 = 8;
 /// The visual is at another place than when it was last drawn, and that is all (section 9.152).
 const MOVED_ONLY: u8 = 16;
+/// Something below the visual cannot be in a kept surface of the visual ([`super::KeptSurfacePool::divide`]).
+const KEPT_SURFACE_DIVIDED: u8 = 32;
 
 const READBACK_DIRTY_MASK: F =
     COMBINED_TRANSFORM_FIELDS_MASK.union(F::ROOT).union(F::VISIBLE).union(F::VISIBLE_ANIMATED);
@@ -381,6 +383,18 @@ impl ServerCompositionVisual {
     #[inline]
     pub(crate) fn clear_kept_surface_flags(&self) {
         self.draw_item_flags.set(self.draw_item_flags.get() & !(KEPT_SURFACE_TRACKED | KEPT_SURFACE_DIRTY));
+    }
+
+    /// Whether what is below the visual is looked at in parts, as the visual itself cannot be kept whole.
+    #[inline]
+    pub(crate) fn is_kept_surface_divided(&self) -> bool {
+        self.draw_item_flags.get() & KEPT_SURFACE_DIVIDED != 0
+    }
+
+    #[inline]
+    pub(crate) fn set_kept_surface_divided(&self, value: bool) {
+        let flags = self.draw_item_flags.get();
+        self.draw_item_flags.set(if value { flags | KEPT_SURFACE_DIVIDED } else { flags & !KEPT_SURFACE_DIVIDED });
     }
 
     /// Marks any automatic kept GPU surface for this visual dirty and drops its GPU layer (#821).

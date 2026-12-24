@@ -27,6 +27,7 @@ use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
 mod clip_shapes_tests;
+mod kept_surfaces_tests;
 mod left_out_tests;
 mod moved_pixels_tests;
 #[path = "full_frame_render_tests.rs"]

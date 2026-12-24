@@ -332,7 +332,9 @@ impl<'a> RenderContext<'a> {
             || visual.opacity_mask_brush().is_some()
             || visual.adorned_visual().is_some()
             || visual.cache().is_some()
-            || visual.is_kept_surface_tracked() && !visual.is_kept_surface_dirty()
+            || visual.is_kept_surface_tracked()
+                && !visual.is_kept_surface_dirty()
+                && !visual.is_kept_surface_divided()
             || visual.own_transform.get().is_some_and(|transform| transform.contains_perspective())
             || self.walk_context.transform.contains_perspective()
     }
@@ -654,6 +656,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
             let self_clean_eligible = !Rc::ptr_eq(visual, &self.root_visual)
                 && !self_ineligible
                 && !visual.is_kept_surface_dirty()
+                && !visual.is_kept_surface_divided()
                 && KeptSurfacePool::transform_eligible(self.walk_context.transform, self.kept_scale)
                 && KeptSurfacePool::visual_eligible(visual, self.kept_scale, self.kept_max_size);
             self.kept_stack.push(KeptTrackFrame {
@@ -765,11 +768,19 @@ impl IServerTreeVisitor for RenderContext<'_> {
                         parent.ineligible_subtree |= frame.ineligible_subtree;
                         parent.child_cached |= frame.child_cached;
                     }
+                    if (frame.child_cached || frame.ineligible_subtree)
+                        && (frame.clean_ancestor || visual.is_kept_surface_divided())
+                    {
+                        if let Some(target) = &self.kept_target {
+                            target.kept_surfaces().divide(visual);
+                        }
+                    }
                     if !Rc::ptr_eq(visual, &self.root_visual) && !parent_was_clean {
                         if let Some(target) = &self.kept_target {
                             let draws = self.draws_replayed.saturating_sub(frame.start_draws);
                             let eligible = !frame.ineligible_subtree
                                 && !frame.child_cached
+                                && !visual.is_kept_surface_divided()
                                 && KeptSurfacePool::transform_eligible(self.walk_context.transform, self.kept_scale);
                             target.kept_surfaces().observe_rendered_subtree(
                                 visual,

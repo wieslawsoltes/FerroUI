@@ -29,7 +29,7 @@ pub(crate) use moves::Moves;
 pub use readback::{ReadbackData, VisualReadback};
 pub use server_composition_visual_cache::{KeptSurfacePool, ServerCompositionVisualCache};
 #[cfg(test)]
-pub(crate) use server_composition_visual_cache::KEPT_SETTLED_FRAMES;
+pub(crate) use server_composition_visual_cache::{keep_all_visuals, KEPT_IDLE_EVICT_FRAMES, KEPT_SETTLED_FRAMES};
 pub use walker::TreeWalkerFrame;
 
 use super::{

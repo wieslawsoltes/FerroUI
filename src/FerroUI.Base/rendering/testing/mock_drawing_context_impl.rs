@@ -270,7 +270,11 @@ impl IDrawingContextImpl for MockDrawingContextImpl {
         self.log.push(format!("DrawColor {color} {blend:?}"));
     }
 
-    fn draw_bitmap(&mut self, _source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
+    fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
+        // A test that has to know which one it is numbers them.
+        if source.version() != 0 {
+            self.log.push(format!("Bitmap {}", source.version()));
+        }
         self.log.push(format!("DrawBitmap {opacity} {source_rect} {dest_rect}"));
     }
 

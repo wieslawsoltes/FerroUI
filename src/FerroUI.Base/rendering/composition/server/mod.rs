@@ -126,7 +126,9 @@ pub use server_composition_visual::{
     ServerCompositionVisualCache, TreeWalkerFrame, VisualReadback,
 };
 #[cfg(test)]
-pub(crate) use server_composition_visual::{move_all_visuals, KEPT_SETTLED_FRAMES};
+pub(crate) use server_composition_visual::{
+    keep_all_visuals, move_all_visuals, KEPT_IDLE_EVICT_FRAMES, KEPT_SETTLED_FRAMES,
+};
 pub use server_composition_visual_collection::ServerCompositionVisualCollection;
 #[cfg(test)]
 pub(crate) use server_composition_visual_collection::{set_without_children_tables, take_children_left_out};
