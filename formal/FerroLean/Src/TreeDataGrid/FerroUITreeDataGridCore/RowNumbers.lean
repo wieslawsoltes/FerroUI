@@ -3,7 +3,7 @@
 
   How the place of a row is found by its number (`src/TreeDataGrid/FerroUI.TreeDataGrid.Core/models/hierarchical_rows.rs`).
 
-  1. `rows_between_two_others_keep_the_order`: `HierarchicalRows::number_rows`. New rows get numbers in even steps between
+  1. `rows_between_two_others_keep_the_order`: `HierarchicalRows::numbers_at`. New rows get numbers in even steps between
      those of the row before them and of the row after them. Where a step is left, the numbers rise from the one to the other.
   2. `numbers_behind_the_last_row_fit`: the same. Behind the last row they stay in what 64 bits hold.
   3. `a_row_is_where_its_number_says`: `HierarchicalRows::index_of_row`. Where the numbers rise, as many rows have a

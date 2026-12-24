@@ -30,8 +30,70 @@ struct Answer {
 
 type Answers = FxHashMap<usize, HashMap<ResourceKey, Vec<Answer>, ResourceKeyBuildHasher>>;
 
+/// An answer to an asker that has the key a dictionary or a binding keeps, found by the address of the key: who follows a resource asks with the same key
+/// each time, and its text is neither hashed nor compared for each host on the way.
+struct Known {
+    host: usize,
+    /// The address of the text or of the type, which nobody else gets while `_key` is there.
+    address: usize,
+    theme: Option<ThemeVariant>,
+    found: Option<(ResourceValue, bool)>,
+    _key: ResourceKey,
+}
+
+impl Known {
+    /// So many answers there are, each at the place that its host and its key say.
+    const PLACES: usize = 64;
+
+    #[inline]
+    fn place(host: usize, address: usize) -> usize {
+        (((host >> 4) as u64 ^ ((address >> 3) as u64).rotate_left(32)).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 58) as usize
+    }
+
+    /// The address of a key that is known by it.
+    #[inline]
+    fn address(key: &ResourceKey) -> Option<usize> {
+        match key {
+            ResourceKey::String(text) => Some(std::rc::Rc::as_ptr(text) as *const u8 as usize),
+            ResourceKey::Type(type_) => Some(std::ptr::from_ref(*type_) as usize),
+            ResourceKey::Object(_) => None,
+        }
+    }
+
+    #[inline]
+    fn find(host: usize, address: usize, theme: Option<&ThemeVariant>) -> Option<Option<(ResourceValue, bool)>> {
+        KNOWN.with(|known| {
+            let known = known.borrow();
+            let answer = known.get(Self::place(host, address))?.as_ref()?;
+            (answer.host == host && answer.address == address && answer.theme.as_ref() == theme).then(|| answer.found.clone())
+        })
+    }
+
+    fn keep(self) {
+        let before = KNOWN.with(|known| {
+            let mut known = known.borrow_mut();
+            if known.is_empty() {
+                known.resize_with(Self::PLACES, || None);
+            }
+            known[Self::place(self.host, self.address)].replace(self)
+        });
+        drop(before);
+    }
+
+    /// The answers of a host, taken out for the caller to drop.
+    fn take_of(host: usize) -> Vec<Self> {
+        let of_host = |known: &RefCell<Vec<Option<Self>>>| {
+            let Ok(mut known) = known.try_borrow_mut() else { return Vec::new() };
+            known.iter_mut().filter_map(|known| known.take_if(|known| known.host == host)).collect()
+        };
+        KNOWN.try_with(of_host).unwrap_or_default()
+    }
+}
+
 crate::ferro_thread_local! {
     static ANSWERS: RefCell<Answers> = RefCell::new(Answers::default());
+    /// Some of the answers, by the address of their key: with every change of those it is empty again.
+    static KNOWN: RefCell<Vec<Option<Known>>> = const { RefCell::new(Vec::new()) };
     /// Counts the changes, and the resources that are made anew for each question.
     static CHANGES: Cell<u64> = const { Cell::new(0) };
 }
@@ -142,6 +204,9 @@ impl Drop for AnswersOfHost {
         if host != 0 {
             // Dropped outside the borrow, as in `changed`; at the end of the thread there are none any more.
             let before = ANSWERS.try_with(|answers| answers.try_borrow_mut().map(|mut answers| answers.remove(&host)));
+            if matches!(before, Ok(Ok(Some(_)))) {
+                drop(Known::take_of(host));
+            }
             drop(before);
         }
     }
@@ -161,7 +226,8 @@ pub(crate) fn changed() {
     count();
     // Dropped outside the borrow: a resource may have anything in it.
     let before = ANSWERS.with(|answers| answers.try_borrow_mut().map(|mut answers| if answers.is_empty() { None } else { Some(std::mem::take(&mut *answers)) }));
-    drop(before);
+    let known = KNOWN.with(|known| known.try_borrow_mut().map(|mut known| std::mem::take(&mut *known)));
+    drop((before, known));
     #[cfg(feature = "language-binding")]
     crate::styling::engine::found::forget_found();
 }
@@ -173,6 +239,9 @@ pub(crate) fn begins(host: usize) {
     element_answers_changed();
     // Dropped outside the borrow, as above.
     let before = ANSWERS.with(|answers| answers.try_borrow_mut().map(|mut answers| answers.remove(&host)));
+    if matches!(before, Ok(Some(_))) {
+        drop(Known::take_of(host));
+    }
     drop(before);
 }
 
@@ -199,12 +268,21 @@ pub(crate) fn find(host: usize, key: &ResourceKey, theme: Option<&ThemeVariant>,
     if super::resource_preview::is_active() {
         return find();
     }
+    let address = Known::address(key);
+    if let Some(found) = address.and_then(|address| Known::find(host, address, theme)) {
+        return found;
+    }
     let known = ANSWERS.with(|answers| {
         let answers = answers.borrow();
-        let answer = answers.get(&host)?.get(key)?.iter().find(|answer| answer.theme.as_ref() == theme)?;
-        Some(answer.found.clone())
+        let (kept, all) = answers.get(&host)?.get_key_value(key)?;
+        let answer = all.iter().find(|answer| answer.theme.as_ref() == theme)?;
+        Some((answer.found.clone(), Known::address(kept) == address))
     });
-    if let Some(found) = known {
+    if let Some((found, is_same_key)) = known {
+        // One that asks with another key each time finds nothing by its address.
+        if let Some(address) = address.filter(|_| is_same_key) {
+            Known { host, address, theme: theme.cloned(), found: found.clone(), _key: key.clone() }.keep();
+        }
         return found;
     }
     // Not borrowed while looking: a resource that is made may look for others, and change them.
@@ -280,19 +358,22 @@ pub fn convert_for_target(value: Option<BoxedValue>, target: ValueType) -> Optio
 
 #[cfg(test)]
 mod tests {
+    use super::Known;
     use crate::controls::ResourceKey;
+    use crate::styling::ThemeVariant;
     use crate::{BoxedValue, StyledElement};
     use std::rc::Rc;
 
     #[test]
     fn what_a_host_answered_ends_with_it() {
         let key = ResourceKey::from("Model");
-        for ask_twice in [false, true] {
+        // Asked again, the answer is known by the address of the key too.
+        for times in 1..4 {
             let host = StyledElement::new();
             let model: BoxedValue = Rc::new(String::from("a model"));
             let weak = Rc::downgrade(&model);
             host.resources().add(key.clone(), Some(model));
-            for _ in 0..=usize::from(ask_twice) {
+            for _ in 0..times {
                 let found = host.try_get_resource_with_variance(&key, None).expect("the host has it");
                 drop(found);
             }
@@ -300,5 +381,41 @@ mod tests {
             drop(host);
             assert!(weak.upgrade().is_none(), "an answer keeps the resource of a host that is gone");
         }
+    }
+
+    /// Keys with one text are one key, whoever made them, and what the hosts have is what they answer after any change of it, however often it was asked
+    /// before and with which of the keys.
+    #[test]
+    fn an_answer_known_by_its_key_is_the_one_a_dictionary_gives() {
+        let texts = ["One", "Two", "Three"];
+        let keys: Vec<ResourceKey> = texts.iter().chain(&texts).map(|text| ResourceKey::from(*text)).collect();
+        let themes = [None, Some(ThemeVariant::light()), Some(ThemeVariant::dark())];
+        let hosts: Vec<_> = (0..3).map(|_| StyledElement::new()).collect();
+        let mut has: Vec<[Option<i32>; 3]> = vec![[None; 3]; hosts.len()];
+        let mut chance = 7u64;
+        let mut next = |count: usize| {
+            chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+            (chance >> 40) as usize % count
+        };
+        let mut by_address = 0;
+        for step in 0..4000 {
+            let (host, key) = (next(hosts.len()), next(keys.len()));
+            let text = key % texts.len();
+            if next(40) == 0 {
+                let resources = hosts[host].resources();
+                resources.remove(&keys[key]);
+                has[host][text] = (next(3) != 0).then_some(step);
+                if let Some(value) = has[host][text] {
+                    resources.add(ResourceKey::from(texts[text]), Some(Rc::new(value) as BoxedValue));
+                }
+            }
+            let theme = &themes[next(themes.len())];
+            let address = Known::address(&keys[key]).expect("a text has one");
+            by_address += usize::from(Known::find(std::ptr::from_ref(&*hosts[host]) as usize, address, theme.as_ref()).is_some());
+            let found = hosts[host].try_get_resource_with_variance(&keys[key], theme.as_ref());
+            let found = found.and_then(|(value, _)| value).and_then(|value| value.downcast_ref::<i32>().copied());
+            assert_eq!(found, has[host][text], "step {step}");
+        }
+        assert!(by_address > 100, "{by_address} answers were known by the address of the key");
     }
 }

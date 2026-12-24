@@ -1,4 +1,4 @@
-//! An element that gets the rules of another one like it in one step ([`super::known_set`]) has what a styling pass of its own gives it.
+//! An element that gets the rules of another one like it in one step ([`super::known`]) has what a styling pass of its own gives it.
 
 use super::ONE_BY_ONE;
 use crate::layout::Layoutable;

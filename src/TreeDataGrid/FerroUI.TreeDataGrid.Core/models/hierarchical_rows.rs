@@ -300,39 +300,44 @@ impl<M: TreeModel> HierarchicalRows<M> {
         Self::typed(row)
     }
 
-    /// Gives the rows of `places`, which are new, numbers between those of the row before them and
-    /// of the row after them; all rows new ones when there are not enough.
-    fn number_rows(&self, places: Range<usize>) {
+    /// The numbers of `count` rows that come at `index`: the one before the first of them, and how far apart they are, 0 where there are not enough between
+    /// the row before them and the row after them.
+    fn numbers_at(&self, index: usize, count: usize) -> (u64, u64) {
         let rows = self.flattened_rows.borrow();
-        let order_at = |place: usize| Self::typed(&rows[place]).order();
-        let before = places.start.checked_sub(1).map(order_at);
-        let after = (places.end < rows.len()).then(|| order_at(places.end));
-        let parts = places.len() as u64 + 1;
+        let before = index.checked_sub(1).map(|place| Self::typed(&rows[place]).order());
+        let after = rows.get(index).map(|row| Self::typed(row).order());
+        let parts = count as u64 + 1;
         let room = parts * ORDER_STEP;
-        let (first, step) = match (before, after) {
+        match (before, after) {
             (Some(before), Some(after)) => (before, (after - before) / parts),
             (Some(before), None) => (before, (u64::MAX - before).min(room) / parts),
             (None, Some(after)) => (after - after.min(room), after.min(room) / parts),
             (None, None) => (u64::MAX / 2, ORDER_STEP),
-        };
-        if step == 0 {
-            let all = 0..rows.len();
-            drop(rows);
-            return self.number_rows(all);
         }
-        let mut order = first;
-        for row in &rows[places] {
+    }
+
+    /// Inserts `rows` at `index` of the rows shown and gives them their numbers; all rows get new ones where there are not enough.
+    fn put_rows(&self, index: usize, rows: Vec<Rc<HierarchicalRow<M>>>) {
+        let (mut order, step) = self.numbers_at(index, rows.len());
+        // Each row is reached once.
+        let indents = rows.iter().map(|row| {
             order += step;
-            Self::typed(row).set_order(order);
+            row.set_order(order);
+            row.indent()
+        });
+        self.flattened_indents.borrow_mut().splice(index..index, indents);
+        self.rows_mut().splice(index..index, rows.into_iter().map(|row| row as RowRef));
+        if step == 0 {
+            for (place, row) in self.flattened_rows.borrow().iter().enumerate() {
+                Self::typed(row).set_order(u64::MAX / 2 + (place as u64 + 1) * ORDER_STEP);
+            }
         }
     }
 
     fn initialize_rows(&self) {
         let mut rows = Vec::new();
         Self::collect_child_rows(&self.roots(), &mut rows);
-        self.flattened_indents.borrow_mut().splice(0..0, rows.iter().map(|row| row.indent()));
-        self.rows_mut().splice(0..0, rows.into_iter().map(|row| row as RowRef));
-        self.number_rows(0..self.count());
+        self.put_rows(0, rows);
     }
 
     /// The rows `AddRowsAndDescendants` inserts for `row`: the row and the rows of its expanded
@@ -396,9 +401,7 @@ impl<M: TreeModel> HierarchicalRows<M> {
             return;
         }
         let count = rows.len();
-        self.flattened_indents.borrow_mut().splice(index..index, rows.iter().map(|row| row.indent()));
-        self.rows_mut().splice(index..index, rows.into_iter().map(|row| row as RowRef));
-        self.number_rows(index..index + count);
+        self.put_rows(index, rows);
         if self.changed.has_handlers() {
             let snapshot = self.flattened_rows.borrow().clone();
             self.changed.raise(&RowsChangedArgs {

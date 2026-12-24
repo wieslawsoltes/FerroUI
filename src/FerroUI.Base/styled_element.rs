@@ -1028,12 +1028,7 @@ impl StyledElement {
                 || !self.theme_applied.get()
                 || !self.templated_parent_theme_applied.get())
         {
-            #[cfg(feature = "language-binding")]
-            if self.apply_known_styles() {
-                return Ok(true);
-            }
-            if self.has_no_rules(None) {
-                self.set_applied();
+            if self.apply_known_styles(None) {
                 return Ok(true);
             }
             let values = self.values();
@@ -1432,7 +1427,7 @@ impl StyledElement {
             return Ok(true);
         }
         #[cfg(feature = "language-binding")]
-        if self.apply_known_styles() {
+        if self.apply_known_styles(None) {
             return Ok(true);
         }
         let has_own_styles = self.is_styles_initialized() && self.styles().has_any_rules();
@@ -1446,8 +1441,8 @@ impl StyledElement {
             self.set_applied();
             return Ok(true);
         }
-        if !has_own_styles && self.has_no_rules(Some(&mut *ctx)) {
-            self.set_applied();
+        #[cfg(not(feature = "language-binding"))]
+        if self.apply_known_styles(Some(&mut *ctx)) {
             return Ok(true);
         }
 
@@ -1622,12 +1617,11 @@ impl StyledElement {
         self.styles_applied.set(true);
     }
 
-    /// Applies what is not applied yet in one step, where an element like this one was given the same: it has no rules, and those that come are of a set
-    /// whose elements keep nothing but their state. Whether that was so; [`apply_shared_styles`](Self::apply_shared_styles) finds the same for all others,
-    /// one after the other.
-    #[cfg(feature = "language-binding")]
-    fn apply_known_styles(&self) -> bool {
-        if !engine::is_enabled() || self.is_styles_initialized() {
+    /// Applies what is not applied yet in one step, where an element like this one was given its rules before and has no styles of its own: it is given
+    /// the same, and nothing above it is asked again. Whether that was so; [`apply_shared_styles`](Self::apply_shared_styles) finds the same for all
+    /// others, one after the other. `attached`: the subtree it is attached with, which knows what is above it.
+    fn apply_known_styles(&self, attached: Option<&mut AttachStylingContext>) -> bool {
+        if !engine::is_enabled() || self.rare.get().and_then(|rare| rare.styles.get()).is_some_and(|styles| styles.count() > 0) {
             return false;
         }
         #[cfg(test)]
@@ -1640,44 +1634,65 @@ impl StyledElement {
         } else {
             self.templated_parent().and_then(|parent| parent.downcast_ref::<StyledElement>().and_then(StyledElement::get_effective_theme))
         };
-        let lists = if self.styles_applied.get() { smallvec::SmallVec::new() } else { self.surroundings().lists_for(self.style_key()) };
-        match engine::known_set(self, theme.as_ref(), parent_theme.as_ref(), &lists) {
-            Some(Some(set)) => self.values().begin_with(self, set, || self.set_applied()),
-            Some(None) => {
+        #[cfg(feature = "language-binding")]
+        let list = {
+            let lists = if self.styles_applied.get() { smallvec::SmallVec::new() } else { self.surroundings().lists_for(self.style_key()) };
+            engine::known(self, theme.as_ref(), parent_theme.as_ref(), &lists)
+        };
+        #[cfg(not(feature = "language-binding"))]
+        let list = {
+            let scope = match &attached {
+                _ if self.styles_applied.get() => Some(0),
+                Some(attached) => attached.scope,
+                None => self.scope_above(),
+            };
+            let hosts = || match &attached {
+                _ if self.styles_applied.get() => smallvec::SmallVec::new(),
+                Some(attached) => attached.hosts().iter().cloned().collect(),
+                None => self.hosts_above(),
+            };
+            scope.and_then(|scope| engine::known(self, theme.as_ref(), parent_theme.as_ref(), scope, hosts))
+        };
+        let (set, activated) = match list.and_then(|list| list.give(self)) {
+            None => return false,
+            Some(engine::Given::Rules(set, activated)) => (set, activated),
+            Some(nothing) => {
+                #[cfg(feature = "language-binding")]
+                let _ = (nothing, attached);
+                // One that comes back into a tree has the theme applied that it had, and nobody asked for it above.
+                #[cfg(not(feature = "language-binding"))]
+                if let Some(attached) = attached.filter(|_| matches!(nothing, engine::Given::NothingForItsKind) && !self.templated_parent.is_some()) {
+                    if self.get_effective_theme().is_none() {
+                        attached.keep_plain(self);
+                    }
+                }
                 self.set_applied();
-                true
+                return true;
             }
-            None => false,
+        };
+        let values = self.values();
+        if !activated.is_empty() || !values.begin_with(self, &set, || self.set_applied()) {
+            values.begin_styling();
+            let _end_styling = EndStyling(self);
+            values.set_style_set(engine::union(values.style_set(), Some(set)), activated);
+            self.set_applied();
         }
+        true
     }
 
-    /// Whether nothing of what is not applied yet has a rule for the element: it has no theme, no templated parent and no
-    /// styles of its own, and the hosts above it gave the last element like it nothing. Nothing else is asked then. `attached`: the subtree it is
-    /// attached with, which knows what is above it.
-    fn has_no_rules(&self, attached: Option<&mut AttachStylingContext>) -> bool {
-        if !engine::is_enabled() || self.templated_parent.is_some() || self.rare.get().is_some_and(|rare| rare.styles.get().is_some()) {
-            return false;
-        }
-        if !self.theme_applied.get() && self.get_effective_theme().is_some() {
-            return false;
-        }
-        #[cfg(feature = "language-binding")]
-        {
-            let _ = attached;
-            engine::has(self, &self.surroundings().lists_for(self.style_key())) != engine::Has::Rules
-        }
-        #[cfg(not(feature = "language-binding"))]
-        match attached {
-            Some(attached) => {
-                let has = engine::has(self, &attached.lists_for(self));
-                // One that comes back into a tree has the theme applied that it had, and nobody asked for it above.
-                if has == engine::Has::NothingForItsKind && self.get_effective_theme().is_none() {
-                    attached.keep_plain(self);
-                }
-                has != engine::Has::Rules
+    /// The hosts above the element that have styles, the outermost first.
+    #[cfg(not(feature = "language-binding"))]
+    fn hosts_above(&self) -> smallvec::SmallVec<[StyleHostRef; 4]> {
+        let mut all = smallvec::SmallVec::new();
+        let mut host = StyleHostRef::Element(self.to_ref()).styling_parent();
+        while let Some(current) = host {
+            host = current.styling_parent();
+            if current.is_styles_initialized() && current.styles().count() > 0 {
+                all.push(current);
             }
-            None => self.scope_above().is_some_and(|above| engine::has(self, &engine::scope_lists(above)) != engine::Has::Rules),
         }
+        all.reverse();
+        all
     }
 
     /// The scope of the styles above the element, which are those at its styling parent: for the content of a control that is the presenter, and not
@@ -1777,15 +1792,9 @@ impl StyledElement {
                     all.retain(|host| speaks(host));
                 }
                 #[cfg(not(feature = "language-binding"))]
-                {
-                    let mut host = StyleHostRef::Element(self.to_ref()).styling_parent().filter(|_| asked.styles);
-                    while let Some(current) = host {
-                        host = current.styling_parent();
-                        if current.is_styles_initialized() && current.styles().count() > 0 && speaks(&current) {
-                            all.push(current);
-                        }
-                    }
-                    all.reverse();
+                if asked.styles {
+                    all = self.hosts_above();
+                    all.retain(|host| speaks(host));
                 }
                 (&*all, self.is_styles_initialized() && self.styles().count() > 0)
             }
@@ -2444,12 +2453,6 @@ impl AttachStylingContext {
 
     fn hosts(&self) -> &[StyleHostRef] {
         &self.hosts
-    }
-
-    /// The numbers of the lists of the hosts that have styles for the kind of the element, those that `apply_shared_styles` asks.
-    fn lists_for(&self, element: &StyledElement) -> smallvec::SmallVec<[u32; 6]> {
-        let key = element.style_key();
-        self.hosts.iter().map(|host| host.styles()).filter(|styles| styles.speaks_to(key)).map(|styles| engine::list_number(&styles)).collect()
     }
 
     fn new_themes(&mut self) -> Themes {

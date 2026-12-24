@@ -1983,6 +1983,54 @@ fn a_setter_that_becomes_a_binding_is_instanced_for_each_element() {
     assert_eq!((target.foo().as_str(), subscriptions.get()), ("Bound", 1));
 }
 
+/// A source may give a value and end, or end without one, while the setter is asked for it: what the element has then is what an instance of the style gives it,
+/// at first, with a class that comes, and with one that goes.
+#[test]
+fn a_source_that_ends_while_it_is_asked_gives_what_an_instance_gives() {
+    let ends = || Observable::return_(boxed("Ended".to_string()));
+    let empty = || Observable::create::<BoxedValue>(|observer| {
+        observer.on_completed();
+        Disposable::empty()
+    });
+    let stays = || Observable::single_value(boxed("Stays".to_string()));
+    let sources: [fn() -> Rc<dyn IObservable<BoxedValue>>; 3] = [ends, empty, stays];
+    let run = |shares: bool| {
+        use_new_engine(shares);
+        let mut seen = Vec::new();
+        for (source, has_weaker) in sources.iter().flat_map(|source| [(source, false), (source, true)]) {
+            for with_class in [false, true] {
+                let root = TestRoot::new();
+                if has_weaker {
+                    root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), [foo_setter("Weaker")]));
+                }
+                let of = Selectors::of_type::<Class1>();
+                let setter = Setter::new_binding(Class1::foo_property().as_property(), source());
+                root.styles().add(Style::with_setters(if with_class { of.class("on") } else { of }, [setter]));
+                let element = Class1::new();
+                let told = Rc::new(RefCell::new(Vec::new()));
+                let to = told.clone();
+                let _listener = element.property_changed_for(Class1::foo_property().id(), move |change| {
+                    let change = change.to_owned_args();
+                    let text = |value: Option<BoxedValue>| value.and_then(|value| value.downcast_ref::<String>().cloned());
+                    to.borrow_mut().push((text(change.old_value()), text(change.new_value())));
+                });
+                set_child(&root, &element);
+                let mut values = vec![element.foo()];
+                for _ in 0..2 {
+                    element.classes().add("on");
+                    values.push(element.foo());
+                    element.classes().remove("on");
+                    values.push(element.foo());
+                }
+                seen.push((values, std::mem::take(&mut *told.borrow_mut())));
+            }
+        }
+        seen
+    };
+    let reference = run(false);
+    assert_eq!(run(true), reference);
+}
+
 #[test]
 fn setters_are_made_when_the_style_first_matches() {
     let made = Rc::new(Cell::new(0));

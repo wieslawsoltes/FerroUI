@@ -27,8 +27,8 @@ pub(crate) mod found;
 mod attached_tests;
 #[cfg(all(test, feature = "language-binding"))]
 mod found_tests;
-#[cfg(all(test, feature = "language-binding"))]
-mod known_set_tests;
+#[cfg(test)]
+mod known_tests;
 mod names;
 mod set;
 
@@ -213,6 +213,42 @@ impl Asks {
 struct Last {
     generation: (u32, u32),
     places: Vec<Option<(Asks, Rc<RuleList>)>>,
+    /// The same by the scope above an element ([`Like`]), with all lists of the scope: one that has nothing for elements like it may have something
+    /// after a change.
+    #[cfg(not(feature = "language-binding"))]
+    likes: Vec<Option<(Like, SmallVec<[u32; 6]>, Rc<RuleList>)>>,
+}
+
+impl Last {
+    /// So many places each table has.
+    const PLACES: usize = 64;
+
+    /// Drops what is of another generation, for the caller to let go of once nothing is borrowed.
+    fn renew(&mut self) -> Option<Self> {
+        let now = generation();
+        (self.generation != now).then(|| std::mem::replace(self, Self { generation: now, ..Self::default() }))
+    }
+}
+
+/// What the rules of an element without styles of its own follow from: the facts, the themes and the scope of the styles above it. A theme or a scope
+/// that is applied already is 0, as is a theme that there is none of.
+#[cfg(not(feature = "language-binding"))]
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Like {
+    facts: Facts,
+    theme: u32,
+    parent_theme: u32,
+    scope: u32,
+}
+
+#[cfg(not(feature = "language-binding"))]
+impl Like {
+    #[inline]
+    fn place(&self) -> usize {
+        let near = self.scope ^ self.theme.rotate_left(7) ^ self.parent_theme.rotate_left(13);
+        let key = (self.facts.style_key as u64 >> 4) ^ u64::from(near ^ self.facts.name.rotate_left(19)) << 24;
+        (key.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 58) as usize
+    }
 }
 
 /// The hosts with styles at an element and above it, by the numbers of their lists, the outermost first: a scope. An
@@ -387,7 +423,7 @@ impl Plain {
         kind.places().any(|place| self.kinds[place] == kind)
     }
 
-    /// The list of an element that [`has`](Self::has) may be asked for was empty ([`Has::NothingForItsKind`]), and its kind has no theme. `above`: the hosts
+    /// The list of an element that [`has`](Self::has) may be asked for was empty ([`Given::NothingForItsKind`]), and its kind has no theme. `above`: the hosts
     /// with styles above it, also those that were not asked, as none of their styles can be for the element: they tell their changes from now on.
     pub fn add(&mut self, element: &StyledElement, scope: u32, themes: u32, above: &[StyleHostRef]) {
         above.iter().for_each(|host| watch(&host.styles()));
@@ -407,91 +443,66 @@ impl Plain {
     }
 }
 
-/// What an element has of the rules of the hosts above it, where that is known before they are applied.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Has {
-    /// It is not known, or it may have some.
-    Rules,
-    /// The rules there are for elements like it are not for this one.
-    Nothing,
+/// What an element without styles of its own is given by the rules for those like it.
+pub(crate) enum Given {
     /// There is no rule for elements like it.
     NothingForItsKind,
+    /// The rules there are for elements like it are not for this one.
+    Nothing,
+    Rules(Rc<StyleSet>, Vec<Activated>),
 }
 
-/// What an element without a theme, a templated parent and styles of its own has, where the hosts above it have the lists with these numbers: what the
-/// last of its kind found says so.
-pub(crate) fn has(element: &StyledElement, lists: &[u32]) -> Has {
-    let Some(list) = Asks::of_lists(facts(element), 0, 0, lists).and_then(|asks| last_found(&asks)) else { return Has::Rules };
-    if list.items.is_empty() {
-        return Has::NothingForItsKind;
-    }
-    if list.open.len() != list.items.len() {
-        return Has::Rules;
-    }
-    // Rules that ask for classes above have a rule here exactly where one could match: no activator is made to know.
-    if list.open.iter().all(|open| open.above_test.is_some() && open.style.upgrade().is_some()) {
-        let could = list.open.iter().any(|open| {
-            open.above.is_none_or(|above| above.holds(element)) && open.above_test.as_ref().is_some_and(|test| test.could_match(element))
-        });
-        return if could { Has::Rules } else { Has::Nothing };
-    }
-    let mut activated = Vec::new();
-    let found = list.resolve(element, &mut activated);
-    if matches!(found, Ok(None)) && activated.is_empty() {
-        return Has::Nothing;
-    }
-    // The styling of the element comes next and takes what was resolved here (`resolve_kept`).
-    RESOLVED.with(|resolved| {
-        *resolved.borrow_mut() = Some(Resolved { element: element.to_ref().downgrade(), list: Rc::downgrade(&list), generation: generation(), found, activated });
-    });
-    Has::Rules
-}
-
-/// The rules of an element without styles of its own, where another one like it asked for the same lists and no style has to be matched at each element:
-/// what [`find`] gives then, in one step. `Some(None)` where they have none, `None` where that is not known.
+/// The rules for an element, where one like it asked for them before. `lists`: the lists above it that have styles for its kind.
 #[cfg(feature = "language-binding")]
-pub(crate) fn known_set(element: &StyledElement, theme: Option<&Ref<ControlTheme>>, parent_theme: Option<&Ref<ControlTheme>>, lists: &[u32]) -> Option<Option<Rc<StyleSet>>> {
-    let number = |theme: Option<&Ref<ControlTheme>>| theme.map_or(0, |theme| theme.known().number());
-    let list = last_found(&Asks::of_lists(facts(element), number(theme), number(parent_theme), lists)?)?;
-    if list.items.is_empty() {
-        return Some(None);
-    }
-    if !list.open.is_empty() {
-        return None;
-    }
-    // Without open styles there is one set, made for the first element.
-    let sets = list.sets.borrow();
-    let (_, (set, _)) = sets.first()?;
-    Some(set.clone())
+pub(crate) fn known(element: &StyledElement, theme: Option<&Ref<ControlTheme>>, parent_theme: Option<&Ref<ControlTheme>>, lists: &[u32]) -> Option<Rc<RuleList>> {
+    last_found(&Asks::of_lists(facts(element), theme_number(theme), theme_number(parent_theme), lists)?)
 }
 
-/// What [`has`] resolved for an element that has rules.
-struct Resolved {
-    element: WeakRef<StyledElement>,
-    list: Weak<RuleList>,
-    generation: (u32, u32),
-    found: Result<Option<Rc<StyleSet>>, OneByOne>,
-    activated: Vec<Activated>,
+/// The rules for an element, where one like it asked for them before. `scope`: that of the styles above it, 0 where they are applied; `hosts` tells
+/// which hosts these are.
+#[cfg(not(feature = "language-binding"))]
+pub(crate) fn known(
+    element: &StyledElement,
+    theme: Option<&Ref<ControlTheme>>,
+    parent_theme: Option<&Ref<ControlTheme>>,
+    scope: u32,
+    hosts: impl FnOnce() -> SmallVec<[StyleHostRef; 4]>,
+) -> Option<Rc<RuleList>> {
+    let like = Like { facts: facts(element), theme: theme_number(theme), parent_theme: theme_number(parent_theme), scope };
+    let known = LAST.with(|last| {
+        let last = last.borrow();
+        let (known, _, list) = last.likes.get(like.place())?.as_ref()?;
+        (*known == like && last.generation == generation()).then(|| list.clone())
+    });
+    known.or_else(|| known_by_lists(element, like, hosts()))
 }
 
-crate::ferro_thread_local! {
-    /// What [`has`] resolved last, for the styling of the same element right after it: the rules are resolved
-    /// once, and the activators made for them are the ones the element keeps.
-    static RESOLVED: RefCell<Option<Resolved>> = const { RefCell::new(None) };
-}
-
-/// `RuleList::resolve`, or what [`has`] resolved for the same element and list with the sets as they are.
-fn resolve_kept(list: &Rc<RuleList>, element: &StyledElement, activated: &mut Vec<Activated>) -> Result<Option<Rc<StyleSet>>, OneByOne> {
-    if let Some(kept) = RESOLVED.with(|resolved| resolved.borrow_mut().take()) {
-        let is_it = kept.list.upgrade().is_some_and(|held| Rc::ptr_eq(&held, list))
-            && kept.generation == generation()
-            && kept.element.upgrade().is_some_and(|held| std::ptr::eq(&*held, element));
-        if is_it {
-            activated.extend(kept.activated);
-            return kept.found;
+/// [`known`] by the lists of `hosts`, which one of another scope may have asked for.
+#[cfg(not(feature = "language-binding"))]
+#[inline(never)]
+fn known_by_lists(element: &StyledElement, like: Like, hosts: SmallVec<[StyleHostRef; 4]>) -> Option<Rc<RuleList>> {
+    let key = element.style_key();
+    let speaking = hosts.iter().map(|host| host.styles()).filter(|styles| styles.speaks_to(key));
+    let lists: SmallVec<[u32; 6]> = speaking.map(|styles| list_number(&styles)).collect();
+    let list = last_found(&Asks::of_lists(like.facts, like.theme, like.parent_theme, &lists)?)?;
+    // Those that were not asked, as none of their styles can be for the element, tell their changes from now on.
+    hosts.iter().for_each(|host| watch(&host.styles()));
+    let all = hosts.iter().map(|host| list_number(&host.styles())).collect();
+    let gone = LAST.with(|last| {
+        let mut last = last.borrow_mut();
+        let old = last.renew();
+        if last.likes.is_empty() {
+            last.likes.resize_with(Last::PLACES, || None);
         }
-    }
-    list.resolve(element, activated)
+        (last.likes[like.place()].replace((like, all, list.clone())), old)
+    });
+    drop(gone);
+    Some(list)
+}
+
+#[inline]
+fn theme_number(theme: Option<&Ref<ControlTheme>>) -> u32 {
+    theme.map_or(0, |theme| theme.known().number())
 }
 
 /// The rules, or an error when they are applied one by one.
@@ -583,7 +594,7 @@ crate::ferro_thread_local! {
     static ENABLED: Cell<bool> = const { Cell::new(true) };
 }
 
-#[cfg(all(test, feature = "language-binding"))]
+#[cfg(test)]
 crate::ferro_thread_local! {
     /// No element gets the rules of another one in one step.
     pub(crate) static ONE_BY_ONE: Cell<bool> = const { Cell::new(false) };
@@ -713,7 +724,7 @@ fn touched(number: u32, list: u32) {
 }
 
 fn forget_last() {
-    let last = LAST.try_with(|last| last.try_borrow_mut().map(|mut last| std::mem::take(&mut last.places)));
+    let last = LAST.try_with(|last| last.try_borrow_mut().map(|mut last| std::mem::take(&mut *last)));
     drop(last);
 }
 
@@ -725,6 +736,13 @@ fn forget_last_of(lists: &[u32]) {
             for place in &mut last.places {
                 let is_in = place.as_ref().is_some_and(|(asks, _)| lists.iter().any(|list| asks.has(*list)));
                 gone.extend(place.take_if(|_| is_in).map(|(_, list)| list));
+            }
+            #[cfg(not(feature = "language-binding"))]
+            for place in &mut last.likes {
+                let is_in = place.as_ref().is_some_and(|(like, all, _)| {
+                    lists.iter().any(|list| like.theme == *list || like.parent_theme == *list || all.contains(list))
+                });
+                gone.extend(place.take_if(|_| is_in).map(|(_, _, list)| list));
             }
             gone
         })
@@ -745,13 +763,11 @@ fn last_found(asks: &Asks) -> Option<Rc<RuleList>> {
 }
 
 fn keep_last(asks: Asks, list: &Rc<RuleList>) {
-    let now = generation();
     let gone = LAST.with(|last| {
         let mut last = last.borrow_mut();
-        let old = (last.generation != now).then(|| std::mem::take(&mut last.places));
-        last.generation = now;
+        let old = last.renew();
         if last.places.is_empty() {
-            last.places.resize_with(64, || None);
+            last.places.resize_with(Last::PLACES, || None);
         }
         (last.places[asks.place()].replace((asks, list.clone())), old)
     });
@@ -827,14 +843,13 @@ pub(crate) fn find(
     above: &[StyleHostRef],
     has_own: bool,
 ) -> Result<(Option<Rc<StyleSet>>, Vec<Activated>), OneByOne> {
-    let number = |theme: Option<&Ref<ControlTheme>>| theme.map_or(0, |theme| theme.known().number());
-    let asks = Asks::new(facts(element), number(theme), number(parent_theme), above);
+    let asks = Asks::new(facts(element), theme_number(theme), theme_number(parent_theme), above);
     let list = match asks.as_ref().and_then(last_found) {
         Some(list) => list,
         None => find_joined(element, theme, parent_theme, above)?,
     };
     let mut activated = Vec::new();
-    let found = if list.items.is_empty() { None } else { resolve_kept(&list, element, &mut activated)? };
+    let found = if list.items.is_empty() { None } else { list.resolve(element, &mut activated)? };
     if !has_own {
         return Ok((found, activated));
     }
@@ -852,10 +867,9 @@ fn find_joined(
     parent_theme: Option<&Ref<ControlTheme>>,
     above: &[StyleHostRef],
 ) -> Found {
-    let number = |theme: Option<&Ref<ControlTheme>>| theme.map_or(0, |theme| theme.known().number());
     let lists = Lists {
-        theme: number(theme),
-        parent_theme: number(parent_theme),
+        theme: theme_number(theme),
+        parent_theme: theme_number(parent_theme),
         hosts: above.iter().map(|host| host.styles().known().number()).collect(),
     };
     let mut key = (facts(element), lists);
@@ -894,6 +908,30 @@ impl RuleList {
     fn new(items: Vec<Item>, class: &'static TypeInfo) -> Rc<Self> {
         let open = items.iter().filter_map(|item| if let Item::Open(open) = item { Some(open.clone()) } else { None }).collect();
         Rc::new(Self { items: items.into(), open, class, sets: RefCell::default() })
+    }
+
+    /// What an element without styles of its own is given; `None` where its styles are applied one by one.
+    pub(crate) fn give(&self, element: &StyledElement) -> Option<Given> {
+        if self.items.is_empty() {
+            return Some(Given::NothingForItsKind);
+        }
+        if self.open.is_empty() {
+            // Without open styles there is one set, made for the first element.
+            if let Some((_, (set, _))) = self.sets.borrow().first() {
+                return Some(set.as_ref().map_or(Given::Nothing, |set| Given::Rules(set.clone(), Vec::new())));
+            }
+        } else if self.open.len() == self.items.len() && self.open.iter().all(|open| open.above_test.is_some() && open.style.upgrade().is_some()) {
+            // Rules that ask for classes above have a rule here exactly where one could match: no activator is made to know.
+            let could = self.open.iter().any(|open| {
+                open.above.is_none_or(|above| above.holds(element)) && open.above_test.as_ref().is_some_and(|test| test.could_match(element))
+            });
+            if !could {
+                return Some(Given::Nothing);
+            }
+        }
+        let mut activated = Vec::new();
+        let set = self.resolve(element, &mut activated).ok()?;
+        Some(set.map_or(Given::Nothing, |set| Given::Rules(set, activated)))
     }
 
     /// The set of an element: the open styles are matched, in their order.
@@ -1507,7 +1545,7 @@ impl IClassesChangedListener for ParentClasses {
 /// The state of an element in a set, by its classes, those of the templated parent the set was applied with, and what
 /// its activators say, a bit for each open rule.
 pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&ParentClasses>, open: SmallVec<[u64; 1]>) -> StateRef {
-    let own = owner.downcast_ref::<StyledElement>().and_then(StyledElement::classes_if_created);
+    let own = owner.downcast_ref::<StyledElement>().filter(|_| set.asked() != 0).and_then(StyledElement::classes_if_created);
     let parent = parent.filter(|_| set.asks_parent());
     let mut key = Key { open, ..Key::default() };
     let mut is_twice = parent.is_some_and(|parent| parent.former.is_some());

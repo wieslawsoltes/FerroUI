@@ -153,7 +153,6 @@ pub(crate) struct StyleSet {
     pub goes_by_own: bool,
     /// The classes of the element alone decide which rules are on, and nothing runs at an element beside its values: no animations, and nobody who
     /// tells it of a rule. Entries of its own it makes when it is asked for them.
-    #[cfg(feature = "language-binding")]
     pub is_plain: bool,
     told_order: Option<Box<[u32]>>,
     /// The sets with the same rules in other batches.
@@ -364,7 +363,6 @@ impl StyleSet {
         });
         let animated = rules.iter().any(|rule| rule.animations.is_some());
         Rc::new(Self {
-            #[cfg(feature = "language-binding")]
             is_plain: parent == 0 && high.is_empty() && open.is_empty() && !animated,
             #[cfg(feature = "language-binding")]
             goes_by_own: own != 0 && parent == 0 && high.is_empty() && open.is_empty() && !animated,
@@ -488,10 +486,14 @@ impl StyleSet {
     }
 
     /// The state of an element with these classes, whose set is plain, with the resources it finds.
-    #[cfg(feature = "language-binding")]
     pub fn plain_state(self: &Rc<Self>, own: Mask, owner: &crate::FerroObject) -> StateRef {
         debug_assert!(self.is_plain);
-        super::found::complete(self.state(Key { own: own & self.own, ..Key::default() }), owner)
+        let state = self.state(Key { own: own & self.own, ..Key::default() });
+        #[cfg(feature = "language-binding")]
+        let state = super::found::complete(state, owner);
+        #[cfg(not(feature = "language-binding"))]
+        let _ = owner;
+        state
     }
 
     /// The state where `has` tells of the classes, one test after the other: for lists that have a class twice.

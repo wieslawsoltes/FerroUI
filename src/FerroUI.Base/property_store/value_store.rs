@@ -41,8 +41,10 @@ mod style_part;
 mod template_part;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
+#[cfg(test)]
+pub(crate) use style_part::take_beginnings;
 #[cfg(all(feature = "language-binding", test))]
-pub(crate) use style_part::{take_beginnings, take_turns};
+pub(crate) use style_part::take_turns;
 #[cfg(feature = "language-binding")]
 pub(crate) use style_part::states_going;
 
@@ -475,7 +477,18 @@ impl ValueStore {
             }
             return None;
         }
-        #[cfg(not(target_arch = "x86_64"))]
+        #[cfg(all(target_arch = "aarch64", target_endian = "little"))]
+        {
+            use std::arch::aarch64::{vceqq_u16, vdupq_n_u16, vget_lane_u64, vld1q_u16, vreinterpret_u64_u8, vshrn_n_u16};
+            // SAFETY: NEON is part of every aarch64 target with a float unit; `inline_ids` is a 16-byte `[u16; 8]`.
+            let hits = unsafe {
+                let is_target = vceqq_u16(vld1q_u16(self.inline_ids.get() as *const u16), vdupq_n_u16(target));
+                // A byte for each number that is the one looked for.
+                vget_lane_u64::<0>(vreinterpret_u64_u8(vshrn_n_u16::<4>(is_target)))
+            };
+            return if hits != 0 { Some((hits.trailing_zeros() >> 3) as usize) } else { None };
+        }
+        #[cfg(not(any(target_arch = "x86_64", all(target_arch = "aarch64", target_endian = "little"))))]
         {
             // SAFETY: `inline_ids` is only mutated on this single thread in short non-reentrant
             // sections that never call out to user code while holding `&mut`.
@@ -1632,6 +1645,8 @@ impl ValueStore {
 
     /// The value of a styled property: the inline slot, else the rare effective value,
     /// else the inherited value, else the default value.
+    // Inlined into the accessors: a local value and the default one. What an effective value, a template or a style gives is read out of line
+    // (`get_given_value`).
     #[inline]
     pub fn get_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
         // <!> Performance critical method.
@@ -1641,23 +1656,31 @@ impl ValueStore {
                 // SAFETY: inline slot was written exclusively for `StyledProperty<T>`.
                 return unsafe { T::from_storage_trusted(val) };
             }
-            if self.has_rare_values() {
-                if let Some(val) = self.try_read_rare_stored::<T::Storage>(id) {
-                    // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
-                    return unsafe { T::from_storage_trusted(val) };
-                }
-            }
-            if !property.inherits() {
-                // SAFETY: what a template or a style gives a property is of the value type of the property.
-                let given = self.with_given(id, |value| unsafe { (*(value as *const T)).clone() });
-                return given.unwrap_or_else(|| property.get_default_value_for(owner));
-            }
+            return self.get_given_value(owner, property);
         }
         if property.inherits() {
             self.inherited_or_default(owner, property)
         } else {
             property.get_default_value_for(owner)
         }
+    }
+
+    /// [`get_value`](Self::get_value) of a property without a slot, which something else may give a value.
+    #[inline(never)]
+    fn get_given_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
+        let id = property.id();
+        if self.has_rare_values() {
+            if let Some(val) = self.try_read_rare_stored::<T::Storage>(id) {
+                // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+                return unsafe { T::from_storage_trusted(val) };
+            }
+        }
+        if property.inherits() {
+            return self.inherited_or_default(owner, property);
+        }
+        // SAFETY: what a template or a style gives a property is of the value type of the property.
+        let given = self.with_given(id, |value| unsafe { (*(value as *const T)).clone() });
+        given.unwrap_or_else(|| property.get_default_value_for(owner))
     }
 
     /// The value of a property as the store keeps it, `None` for the default one.
@@ -2370,6 +2393,10 @@ impl ValueStore {
                     drop(frames);
                     self.set_flag(FLAG_HAS_FRAMES, !empty);
                     self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, higher);
+                    self.frames_did_change();
+                } else if frame.as_any().is::<style_part::EntryFrame>() {
+                    // The entry of a rule: a look that asked it begins anew, as with the frame of a style.
+                    drop(frames);
                     self.frames_did_change();
                 }
             }
