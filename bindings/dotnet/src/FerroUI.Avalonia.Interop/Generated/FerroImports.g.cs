@@ -2317,14 +2317,14 @@ public static unsafe partial class FerroImports
     /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
     /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
     /// <c>own</c> is the handle of the object (<c>crate::managed::ferro_avalonia_template</c>) where its
-    /// class is one of an application, which may find fonts itself, else <c>0</c>. UI thread only.</summary>
+    /// class finds fonts itself, else <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection")]
     public static partial ulong FontCollection(byte* key, long keyLength, ulong* filled, ulong own);
 
     /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
     /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
     /// <c>own</c> is the handle of the object (<c>crate::managed::ferro_avalonia_template</c>) where its
-    /// class is one of an application, which may find fonts itself, else <c>0</c>. UI thread only.</summary>
+    /// class finds fonts itself, else <c>0</c>. UI thread only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static ulong FontCollection(string? key, ulong* filled, ulong own)
     {

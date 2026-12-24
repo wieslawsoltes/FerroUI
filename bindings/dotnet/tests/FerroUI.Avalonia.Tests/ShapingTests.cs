@@ -202,7 +202,10 @@ internal static partial class Program
         Assert(manager.TryGetGlyphTypeface(new Typeface("fonts:Found#Mine", weight: FontWeight.Black), out var mine) && mine.FamilyName == known.FamilyName && fonts.Asked.SequenceEqual(["Mine 900"]), $"A class finds a typeface itself: {string.Join(", ", fonts.Asked)}");
         Assert(new FontFamily("fonts:Found#Mine").FamilyTypefaces.Select(static one => one.Weight).SequenceEqual([FontWeight.Normal, FontWeight.Black]), "A class says which typefaces a family has");
         fonts.Asked.Clear();
-        Assert(manager.TryMatchCharacter('y', FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, new FontFamily("fonts:Found#Mine"), null, out var found) && found.Weight == FontWeight.Black && fonts.Asked.Contains("character 121"), $"A class finds a typeface for a character: {found}, {string.Join(", ", fonts.Asked)}");
+// As in the original, the manager matches a character among the fonts of a class that derives from the base class, and only who calls the class gets what it finds itself.
+        manager.TryMatchCharacter('y', FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, new FontFamily("fonts:Found#Mine"), null, out _);
+        Assert(!fonts.Asked.Contains("character 121"), $"The manager goes past the match of a class: {string.Join(", ", fonts.Asked)}");
+        Assert(fonts.TryMatchCharacter('y', FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, "Mine", null, out var found) && found.Weight == FontWeight.Black && fonts.Asked.Contains("character 121"), $"A class finds a typeface for a character: {found.Weight}, {string.Join(", ", fonts.Asked)}");
         Assert(!fonts.TryGetFamilyTypefaces("None", out var none) && none is null && new FontFamily("fonts:Found#None").FamilyTypefaces.Count == 0, "A family nobody knows has none");
 
         // The names of a font are those its table has for a language: the default font of a system may have none, and is not taken then.
