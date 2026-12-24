@@ -832,17 +832,24 @@ regeneration of each theme's `compiled_xaml_tests`) and the emitter corpus
 
 ## 10. Themes written in Rust (#988, a prototype)
 
-A prototype, not on `main`: the measurements of the PR of #988 decide which form the themes
-use. Nothing changes by default.
+A standalone prototype crate (`ferroui-themes-winui-rust`, at `src/FerroUI.Themes.WinUI.Rust`)
+lives beside `ferroui-themes-winui`: the existing XAML theme crate, `ferroui-markup-xaml`, and
+`ferroui-build` stay untouched.
 
 A theme can be written as Rust instead of XAML. `scripts/themes/xaml_to_rust.py` converts the
-documents of a theme into one Rust module per document, over a small API of
-`ferroui-markup-xaml` (`ferroui_markup_xaml::rust_theme`). The prototype converts the WinUI
-theme into `src/FerroUI.Themes.WinUI/rust_theme/`.
+documents of `src/FerroUI.Themes.WinUI` into one Rust module per document under
+`src/FerroUI.Themes.WinUI.Rust/rust_theme/`, over the standalone builder API
+`ferroui_themes_winui_rust::runtime` (which uses only public `ferroui-markup-xaml` APIs).
 
 ```bash
-python3 scripts/themes/xaml_to_rust.py --crate src/FerroUI.Themes.WinUI --target-dir "$CARGO_TARGET_DIR"
-python3 scripts/themes/xaml_to_rust.py --crate src/FerroUI.Themes.WinUI --target-dir "$CARGO_TARGET_DIR" --check
+python3 scripts/themes/xaml_to_rust.py \
+    --crate src/FerroUI.Themes.WinUI \
+    --output src/FerroUI.Themes.WinUI.Rust \
+    --target-dir "$CARGO_TARGET_DIR"
+python3 scripts/themes/xaml_to_rust.py \
+    --crate src/FerroUI.Themes.WinUI \
+    --output src/FerroUI.Themes.WinUI.Rust \
+    --target-dir "$CARGO_TARGET_DIR" --check
 ```
 
 The converter reads the documents and the type models of the build (the `.xamlmeta` files that
@@ -915,22 +922,23 @@ zero unsupported constructs and zero `__markup_parse` calls. Optional control th
 `media-controls`) are feature-gated in both Mode 2 (`#[cfg(feature = "...")]`) and Mode 3
 (`stmt_cfg_active`).
 
-The runtime API (`ferroui_markup_xaml::rust_theme`) is opt-in behind the `rust-theme` feature of
-`ferroui-markup-xaml` (enabled by `ferroui-themes-winui/rust-theme`), so default builds compile
-none of it. Hot builder methods split into `#[inline(always)]` typed wrappers forwarding to
-`#[inline(never)]` non-generic cores; bulk resource slices share a single `DeferredResourceGroup`
-and pre-reserve dictionary capacity; nested styles avoid closures via `style_dynamics` and
-`nested`; and `Element` carries a `Copy` `ElementCtx` without `Rc` or custom `Drop` while
-recording template element errors on `TemplateContext` to eliminate `?` landing pads across
-nested `.children([..])` trees.
+The runtime API (`ferroui_themes_winui_rust::runtime`) lives inside the separate theme crate and
+builds solely on public `ferroui-markup-xaml` APIs (reusable thread-local `XamlIlContext` pools
+for `{DynamicResource}` bindings), so `ferroui-markup-xaml`, `ferroui-build`, and
+`ferroui-themes-winui` require zero changes. Hot builder methods split into `#[inline(always)]`
+typed wrappers forwarding to `#[inline(never)]` non-generic cores; bulk resource slices share a
+single `DeferredResourceGroup` and pre-reserve dictionary capacity; nested styles avoid closures
+via `style_dynamics` and `nested`; and `Element` carries a `Copy` `ElementCtx` without `Rc` or
+custom `Drop` while recording template element errors on `TemplateContext` to eliminate `?`
+landing pads across nested `.children([..])` trees.
 
-### 10.2 The three forms of a theme
+### 10.2 The three forms of the WinUI theme
 
-| Form | Feature of the theme crate | What is compiled |
+| Form | Crate & feature | What is compiled |
 |---|---|---|
-| 1. XAML through the XAML compiler | none (the default) | The documents, by the build script, into `compiled_xaml.rs` (sections 2 and 3) |
-| 2. Rust, compiled directly | `rust-theme` | The modules of `rust_theme/` as code of the crate (enabling `ferroui-markup-xaml/rust-theme`). The build script compiles no markup and exports the checked-in `compiled_xaml.xamlmeta`, whose unit graph the applications that trim the theme read. `rust_theme/units.rs` has the units with the same names and paths (`compiled_xaml::THEME_UNIT_<n>`) |
-| 3. Rust through the XAML compiler | `rust-theme-compiled` | The modules of `rust_theme/`, read back by the front end of the compiler (`ferroui_build::rust_theme`, `XamlGroup::rust_theme`), which gives the documents they describe to the compiler, so units, trimming by roots, packed rows, shared helpers and compiled bindings apply as in form 1. The front end is the feature `rust-theme` of ferroui-build, which this feature turns on; other builds compile neither it nor `syn` with `visit` |
+| 1. XAML through the XAML compiler | `ferroui-themes-winui` (unchanged) | The `.xaml` documents, by `build.rs`, into `compiled_xaml.rs` (sections 2 and 3) |
+| 2. Rust, compiled directly | `ferroui-themes-winui-rust` (default) | The modules of `rust_theme/` directly against `crate::runtime`. `build.rs` compiles no markup and exports the checked-in `compiled_xaml.xamlmeta`, whose unit graph applications that trim the theme read. `rust_theme/units.rs` exposes the same unit statics (`compiled_xaml::THEME_UNIT_<n>`) |
+| 3. Rust through the XAML compiler | `ferroui-themes-winui-rust --features compiled-xaml` | The modules of `rust_theme/`, read back into XAML by `build_rust_theme.rs` inside `build.rs` and passed to `ferroui-build`, so units, trimming by roots, packed rows, shared helpers and compiled bindings apply identically to form 1 |
 
 The front end of form 3 parses the Rust with `syn`, resolves the types and properties through
 the type models of the build, and writes the XAML document of each module. It reads the API of

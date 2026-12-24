@@ -195,6 +195,7 @@ members = [
     "src/FerroUI.Themes.Simple",
     "src/FerroUI.Themes.Fluent",
     "src/FerroUI.Themes.WinUI",
+    "src/FerroUI.Themes.WinUI.Rust",
     "src/FerroUI.Themes.MacOS",
     "src/FerroUI.Themes.Material",
     "src/FerroUI.OpenGL",
@@ -541,6 +542,7 @@ ferroui-controls-motion = { version = "=0.7.0-preview.1", path = "src/FerroUI.Co
 ferroui-themes-simple = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Simple" }
 ferroui-themes-fluent = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Fluent" }
 ferroui-themes-winui = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.WinUI" }
+ferroui-themes-winui-rust = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.WinUI.Rust" }
 ferroui-themes-macos = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.MacOS" }
 ferroui-themes-material = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Material" }
 ferroui-opengl = { version = "=0.7.0-preview.1", path = "src/FerroUI.OpenGL" }
@@ -785,6 +787,9 @@ panic = "unwind"
 [profile.dist.package.ferroui-themes-winui]
 opt-level = "z"
 
+[profile.dist.package.ferroui-themes-winui-rust]
+opt-level = "z"
+
 [profile.dist.package.ferroui-themes-fluent]
 opt-level = "z"
 
@@ -833,6 +838,9 @@ panic = "abort"
 # Compiled theme markup runs once at startup: keep theme crates optimised for size in `dist-pgo`
 # while hot layout/text/rendering crates stay at opt-level = 3 under LLVM IRPGO (#2235).
 [profile.dist-pgo.package.ferroui-themes-winui]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-themes-winui-rust]
 opt-level = "z"
 
 [profile.dist-pgo.package.ferroui-themes-fluent]

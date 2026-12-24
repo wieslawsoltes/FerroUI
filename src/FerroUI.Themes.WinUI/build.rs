@@ -25,22 +25,6 @@ const EXCLUDED_LIST: &str = "Controls/excluded.txt";
 /// Directories of the crate that hold no assets.
 const SKIPPED_DIRECTORIES: &[&str] = &["target", "tests", "examples"];
 
-fn rerun_tree(directory: &Path) {
-    println!("cargo::rerun-if-changed={}", directory.display());
-    let Ok(entries) = fs::read_dir(directory) else {
-        return;
-    };
-    let mut paths: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
-    paths.sort();
-    for path in paths {
-        if path.is_dir() {
-            rerun_tree(&path);
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            println!("cargo::rerun-if-changed={}", path.display());
-        }
-    }
-}
-
 fn collect(root: &Path, directory: &Path, found: &mut Vec<(String, PathBuf)>) {
     println!("cargo::rerun-if-changed={}", directory.display());
     let mut entries: Vec<PathBuf> = fs::read_dir(directory)
@@ -181,34 +165,11 @@ fn main() {
         })
         .collect();
     let documents: Vec<(&str, &str)> = documents.iter().map(|(name, text)| (name.as_str(), text.as_str())).collect();
-    // The theme in Rust (#988): no markup is compiled; the checked-in description of the units
-    // of the theme is exported with the type model of the crate, so that the applications that
-    // trim the theme name the same units.
-    if env::var_os("CARGO_FEATURE_RUST_THEME").is_some() {
-        ferroui_build::Build::from_env()
-            .type_system(ferroui_build::TypeSystem::Model)
-            .export_metadata()
-            .checked_in_metadata("compiled_xaml.xamlmeta")
-            .run();
-        if fs::read_to_string(&out).ok().as_deref() != Some(text.as_str()) {
-            fs::write(&out, text).unwrap_or_else(|e| panic!("cannot write {}: {e}", out.display()));
-        }
-        return;
-    }
-    // The theme in Rust through the compiler (#988): the same group, its documents read from the
-    // modules of the theme in Rust.
-    let names: Vec<&str> = documents.iter().map(|(name, _)| *name).collect();
-    let group = ferroui_build::XamlGroup::new("compiled_xaml");
-    let group = if env::var_os("CARGO_FEATURE_RUST_THEME_COMPILED").is_some() {
-        rerun_tree(&root.join("rust_theme"));
-        group.rust_theme("rust_theme", &names, "compiled_xaml.xamlmeta")
-    } else {
-        group.documents(&documents)
-    };
     ferroui_build::Build::from_env()
         .type_system(ferroui_build::TypeSystem::Model)
         .compile_group(
-            group
+            ferroui_build::XamlGroup::new("compiled_xaml")
+                .documents(&documents)
                 .class_document("WinUITheme.xaml")
                 .constructor(ferroui_build::ClassConstructor::ServiceProvider("with_registered_parts")),
         )

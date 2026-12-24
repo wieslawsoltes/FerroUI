@@ -10,8 +10,6 @@ pub mod data;
 pub mod diagnostics;
 pub mod markup_extensions;
 pub mod parsers;
-#[cfg(feature = "rust-theme")]
-pub mod rust_theme;
 pub mod styling;
 pub mod templates;
 pub mod xaml_il;

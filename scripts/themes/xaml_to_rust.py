@@ -4,12 +4,13 @@
 The converter reads the documents of a theme crate (`--crate src/FerroUI.Themes.WinUI`) and
 the type models the build writes for the crates the theme is built on (the `.xamlmeta` files
 of their build scripts, found below `--target-dir`), and writes one Rust module per document
-into `<crate>/rust_theme/`, over the API of `ferroui_markup_xaml::rust_theme`
-(docs/xaml-themes.md, section 10). The output is deterministic: the same documents and models
-give the same files, byte for byte (`--check` compares instead of writing, for CI).
+into `<output>/rust_theme/` (`--output src/FerroUI.Themes.WinUI.Rust`), over the API of
+`crate::runtime` (docs/xaml-themes.md, section 10). The output is deterministic: the same
+documents and models give the same files, byte for byte (`--check` compares instead of writing,
+for CI).
 
     python3 scripts/themes/xaml_to_rust.py --crate src/FerroUI.Themes.WinUI \
-        --target-dir "$CARGO_TARGET_DIR" [--check]
+        --output src/FerroUI.Themes.WinUI.Rust --target-dir "$CARGO_TARGET_DIR" [--check]
 
 What the Rust looks like: a document is a module; its resources are calls of `Resources`
 (`resources.add("Key", 8.0)`, `resources.alias(..)`, `resources.control_theme(..)`), a control
@@ -400,8 +401,9 @@ class Converter:
         if not path.startswith("::"):
             return path
         if path.rsplit("::", 1)[1] in RESERVED_NAMES:
-            if path.startswith("::ferroui_themes_winui::"):
-                return "crate::" + path[len("::ferroui_themes_winui::"):]
+            for prefix in ("::ferroui_themes_winui::", "::ferroui_themes_winui_rust::"):
+                if path.startswith(prefix):
+                    return "crate::" + path[len(prefix):]
             return path
         self.uses.add(path)
         # A placeholder the rendering replaces by the short name, or by the path when two
@@ -704,12 +706,12 @@ class Converter:
             elif kind == "is":
                 entry = self.type_name(value.replace("|", ":"))
                 p = self.type_path(entry)
-                chain(f"is::<{p}>()", f"{self.use('::ferroui_markup_xaml::rust_theme::is')}::<{p}>()")
+                chain(f"is::<{p}>()", f"{self.use('::ferroui_themes_winui_rust::runtime::is')}::<{p}>()")
                 target = entry
             elif kind == "class":
-                chain(f"class({rust_str(value)})", f"{self.use('::ferroui_markup_xaml::rust_theme::class')}({rust_str(value)})")
+                chain(f"class({rust_str(value)})", f"{self.use('::ferroui_themes_winui_rust::runtime::class')}({rust_str(value)})")
             elif kind == "name":
-                chain(f"name({rust_str(value)})", f"{self.use('::ferroui_markup_xaml::rust_theme::named')}({rust_str(value)})")
+                chain(f"name({rust_str(value)})", f"{self.use('::ferroui_themes_winui_rust::runtime::named')}({rust_str(value)})")
             elif kind == "child":
                 chain("child()", "?")
                 target = None
@@ -809,12 +811,19 @@ class Converter:
                 replacements[paths[0]] = short
             else:
                 for path in paths:
-                    replacements[path] = ("crate::" + path[len("::ferroui_themes_winui::"):]) if path.startswith("::ferroui_themes_winui::") else path
+                    rewritten = path
+                    for prefix in ("::ferroui_themes_winui::", "::ferroui_themes_winui_rust::"):
+                        if path.startswith(prefix):
+                            rewritten = "crate::" + path[len(prefix):]
+                            break
+                    replacements[path] = rewritten
         for path in sorted(imports):
             if path.split("::")[-1] in PRELUDE_NAMES:
                 continue
-            if path.startswith("ferroui_themes_winui::"):
-                path = "crate::" + path[len("ferroui_themes_winui::"):]
+            for prefix in ("ferroui_themes_winui::", "ferroui_themes_winui_rust::"):
+                if path.startswith(prefix):
+                    path = "crate::" + path[len(prefix):]
+                    break
             out.append(f"use {path};")
         for function in functions:
             out.append("")
@@ -1060,7 +1069,7 @@ class Converter:
         if key is None or key.startswith("{"):
             type_entry = self.type_name(key) if key else target_type
             key_expr = f"type_key::<{self.type_path(type_entry)}>()"
-            self.use("::ferroui_markup_xaml::rust_theme::type_key")
+            self.use("::ferroui_themes_winui_rust::runtime::type_key")
             base_name = f"{type_entry['name']}_theme"
             title = f"The default control theme of `{type_entry['name']}`."
         else:
@@ -1076,7 +1085,7 @@ class Converter:
             based = ext.positional[0]
             if isinstance(based, Ext) and based.name == "x:Type":
                 inner.add(f"theme.based_on(type_key::<{self.type_path(self.type_name(based.positional[0]))}>())?;")
-                self.use("::ferroui_markup_xaml::rust_theme::type_key")
+                self.use("::ferroui_themes_winui_rust::runtime::type_key")
             else:
                 inner.add(f"theme.based_on({rust_str(based)})?;")
         context = Context(target_type, template_parent=target_type)
@@ -1217,7 +1226,7 @@ class Converter:
             if vname == "Template" and "ITemplate" in prop.value_type:
                 function = self.adorner_template(value_node, context, owner_fn)
                 maker = "template_of_option" if "ITemplateOf<Option<" in prop.value_type else "template_of"
-                body.add(f"{style}.set({self.accessor(prop)}, {self.optional(self.use('::ferroui_markup_xaml::rust_theme::' + maker) + '(' + style + '.scope(), ' + function + ')', prop)});")
+                body.add(f"{style}.set({self.accessor(prop)}, {self.optional(self.use('::ferroui_themes_winui_rust::runtime::' + maker) + '(' + style + '.scope(), ' + function + ')', prop)});")
                 return
             if vname == "WindowDrawnDecorationsTemplate":
                 content = [c for c in list(value_node) if not is_comment(c)][0]
@@ -1232,7 +1241,7 @@ class Converter:
                 decorations = self.use("::ferroui_controls::chrome::WindowDrawnDecorationsContent")
                 self.functions.append(Function(function, [f"/// The decorations of `{owner_fn}`."],
                     f"fn {function}(t: &Template<{self.type_path(parent)}>) -> Result<Ref<{decorations}>>", inner.lines))
-                body.add(f"{style}.set({self.accessor(prop)}, {self.optional(self.use('::ferroui_markup_xaml::rust_theme::decorations_template') + '(' + style + '.scope(), ' + function + ')', prop)});")
+                body.add(f"{style}.set({self.accessor(prop)}, {self.optional(self.use('::ferroui_themes_winui_rust::runtime::decorations_template') + '(' + style + '.scope(), ' + function + ')', prop)});")
                 return
             if vname == "Template":
                 function = self.value_template(value_node, prop, owner_fn, context.data_type)
@@ -1325,7 +1334,7 @@ class Converter:
                 inner = Code()
                 context = Context(target, scope="style.scope()", maker="style.scope()")
                 self.style_members(child, inner, "style", context, "style")
-                body.add(f"styles.add({self.use('::ferroui_markup_xaml::rust_theme::style')}(scope, {selector}, |style| {{")
+                body.add(f"styles.add({self.use('::ferroui_themes_winui_rust::runtime::style')}(scope, {selector}, |style| {{")
                 body.extend(inner.lines)
                 body.add("Ok(())")
                 body.add("})?);")
@@ -1392,13 +1401,13 @@ class Converter:
             if target is None:
                 target = self.model.by_full["FerroUI.Controls.Primitives.TemplatedControl"]
             function = self.template(node, context, owner_fn)
-            return f"{self.use('::ferroui_markup_xaml::rust_theme::control_template')}({context.scope}, {function})"
+            return f"{self.use('::ferroui_themes_winui_rust::runtime::control_template')}({context.scope}, {function})"
         if vname == "FocusAdornerTemplate":
             function = self.adorner_template(node, context, owner_fn)
-            return f"{self.use('::ferroui_markup_xaml::rust_theme::focus_adorner')}({context.scope}, {function})"
+            return f"{self.use('::ferroui_themes_winui_rust::runtime::focus_adorner')}({context.scope}, {function})"
         if vname == "ItemsPanelTemplate":
             function = self.panel_template(node, context, owner_fn)
-            return f"{self.use('::ferroui_markup_xaml::rust_theme::items_panel')}({context.scope}, {function})"
+            return f"{self.use('::ferroui_themes_winui_rust::runtime::items_panel')}({context.scope}, {function})"
         if vname == "DataTemplate":
             control_entry = self.model.by_full["FerroUI.Controls.Control"]
             control = self.use("::ferroui_controls::Control")
@@ -1407,7 +1416,7 @@ class Converter:
                     node, control_entry, owner_fn, "data_template", f"/// A data template of `{owner_fn}` for text.", control, ".control()",
                     None,
                 )
-                return f"{self.use('::ferroui_markup_xaml::rust_theme::data_template_for')}::<String>({context.scope}, {function})"
+                return f"{self.use('::ferroui_themes_winui_rust::runtime::data_template_for')}::<String>({context.scope}, {function})"
             # `DataType` (and `x:DataType`, which the compiler also sets as the `DataType` of the
             # template) is the type of the data the template is for.
             typed_text = node.attrib.get("DataType") or node.attrib.get(f"{{{NS_X}}}DataType")
@@ -1417,8 +1426,8 @@ class Converter:
                 typed or context.data_type,
             )
             if typed is not None:
-                return f"{self.use('::ferroui_markup_xaml::rust_theme::data_template_of')}::<{self.markup_type(typed)}>({context.scope}, {function})"
-            return f"{self.use('::ferroui_markup_xaml::rust_theme::data_template')}({context.scope}, {function})"
+                return f"{self.use('::ferroui_themes_winui_rust::runtime::data_template_of')}::<{self.markup_type(typed)}>({context.scope}, {function})"
+            return f"{self.use('::ferroui_themes_winui_rust::runtime::data_template')}({context.scope}, {function})"
         return None
 
     def value_template(self, node, prop: Prop, owner_fn: str, data_type) -> str:
@@ -1583,10 +1592,10 @@ class Converter:
             raise Unsupported(f"{ext.name} without a default value")
         options = [(k, v) for k, v in ext.named.items() if k != "Default"]
         if ext.name == "OnPlatform":
-            helper = self.use("::ferroui_markup_xaml::rust_theme::on_platform")
+            helper = self.use("::ferroui_themes_winui_rust::runtime::on_platform")
             key_fn = lambda k: rust_str(k)
         else:
-            helper = self.use("::ferroui_markup_xaml::rust_theme::on_form_factor")
+            helper = self.use("::ferroui_themes_winui_rust::runtime::on_form_factor")
             factor_ty = self.use("::ferroui_base::platform::FormFactorType")
             key_fn = lambda k: f"{factor_ty}::{k}"
         all_vals = [default_val] + [v for _, v in options]
@@ -1767,7 +1776,7 @@ class Converter:
         attributes = {local(k)[1]: v for k, v in node.attrib.items() if local(k)[0] != NS_X}
         children = [c for c in list(node) if not is_comment(c)]
         if name == "DynamicResource":
-            return f"{self.use('::ferroui_markup_xaml::rust_theme::dynamic_resource_binding')}({rust_str(attributes['ResourceKey'])})"
+            return f"{self.use('::ferroui_themes_winui_rust::runtime::dynamic_resource_binding')}({rust_str(attributes['ResourceKey'])})"
         if name in ("Binding", "CompiledBinding", "ReflectionBinding"):
             named = {k: parse_extension(v) for k, v in attributes.items()}
             for child in children:
@@ -1793,11 +1802,11 @@ class Converter:
             ext = parse_extension(value_text)
             if isinstance(ext, Ext) and ext.name in ("Binding", "CompiledBinding"):
                 binding = self.binding(ext, context, prop)
-                return f"{self.use('::ferroui_markup_xaml::rust_theme::bound_setter')}({self.accessor(prop)}, {binding})"
+                return f"{self.use('::ferroui_themes_winui_rust::runtime::bound_setter')}({self.accessor(prop)}, {binding})"
             if isinstance(ext, Ext):
                 raise Unsupported(f"{ext.name} in an animation setter")
             literal = self.literal(value_text, prop.value_type, context)
-            return f"{self.use('::ferroui_markup_xaml::rust_theme::setter')}({self.accessor(prop)}, {literal})"
+            return f"{self.use('::ferroui_themes_winui_rust::runtime::setter')}({self.accessor(prop)}, {literal})"
         if name == "MultiBinding":
             for child in list(children):
                 if local(child.tag)[1] == "MultiBinding.Converter":
@@ -2284,9 +2293,18 @@ def documents_of(crate: str) -> list[str]:
     return sorted(out)
 
 
+def rewrite_xamlmeta_for_rust_crate(text: str) -> str:
+    return (
+        text.replace("FerroUI.Themes.WinUI", "FerroUI.Themes.WinUI.Rust")
+        .replace("ferroui.themes.winui", "ferroui.themes.winui.rust")
+        .replace("ferroui_themes_winui", "ferroui_themes_winui_rust")
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--crate", default="src/FerroUI.Themes.WinUI")
+    parser.add_argument("--crate", default="src/FerroUI.Themes.WinUI", help="source XAML theme crate")
+    parser.add_argument("--output", default="src/FerroUI.Themes.WinUI.Rust", help="target Rust theme crate")
     parser.add_argument("--target-dir", default=os.environ.get("CARGO_TARGET_DIR", "target"))
     parser.add_argument("--check", action="store_true", help="compare with the files instead of writing them")
     parser.add_argument("--report", action="store_true", help="print what was not converted")
@@ -2295,7 +2313,8 @@ def main():
 
     model = Model(find_models(args.target_dir))
     with open(os.path.join(args.crate, "compiled_xaml.xamlmeta"), encoding="utf-8") as handle:
-        metadata = json.load(handle)
+        raw_metadata = handle.read()
+    metadata = json.loads(raw_metadata)
     units = metadata["theme_units"][0]["units"]
     unit_names = {}
     for unit in units:
@@ -2316,12 +2335,14 @@ def main():
         outputs[os.path.join("rust_theme", module_of(document).replace("::", "/") + ".rs")] = text
     outputs.update(module_files(outputs, units))
     formatted = rustfmt(outputs)
+    if not args.only:
+        formatted["compiled_xaml.xamlmeta"] = rewrite_xamlmeta_for_rust_crate(raw_metadata)
     if args.report or converter.unsupported:
         for what, count in sorted(converter.unsupported.items(), key=lambda item: -item[1]):
             print(f"{count:6} {what}", file=sys.stderr)
     changed = []
     for relative, text in sorted(formatted.items()):
-        path = os.path.join(args.crate, relative)
+        path = os.path.join(args.output, relative)
         current = open(path, encoding="utf-8").read() if os.path.exists(path) else None
         if current != text:
             changed.append(relative)
@@ -2331,18 +2352,18 @@ def main():
                     handle.write(text)
     stale = []
     if not args.only:
-        rust_theme_root = os.path.join(args.crate, "rust_theme")
+        rust_theme_root = os.path.join(args.output, "rust_theme")
         if os.path.isdir(rust_theme_root):
             expected = set(formatted.keys()) | {"rust_theme/mod.rs"}
             for directory, _, files in os.walk(rust_theme_root):
                 for name in files:
                     if not name.endswith(".rs"):
                         continue
-                    rel = os.path.relpath(os.path.join(directory, name), args.crate).replace(os.sep, "/")
+                    rel = os.path.relpath(os.path.join(directory, name), args.output).replace(os.sep, "/")
                     if rel not in expected:
                         stale.append(rel)
                         if not args.check:
-                            os.remove(os.path.join(args.crate, rel))
+                            os.remove(os.path.join(args.output, rel))
     if args.check:
         if changed or stale:
             if changed:
@@ -2395,7 +2416,7 @@ def units_file(units: list[dict]) -> str:
         "//! The units of the theme (#568) over the documents in Rust: generated by",
         "//! `scripts/themes/xaml_to_rust.py` (#988) from the unit graph of `compiled_xaml.xamlmeta`.",
         "",
-        "use ferroui_markup_xaml::rust_theme::{populating, Resources};",
+        "use crate::runtime::{populating, Resources};",
         "use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;",
         "use ferroui_markup_xaml::xaml_il::runtime::XamlIlContext;",
         "use ferroui_markup_xaml::XamlLoadError;",
@@ -2405,9 +2426,9 @@ def units_file(units: list[dict]) -> str:
         "use std::rc::Rc;",
         "",
         "/// The full name of the class of the theme.",
-        "pub const THEME_CLASS: &str = \"FerroUI.Themes.WinUI.WinUITheme\";",
+        "pub const THEME_CLASS: &str = \"FerroUI.Themes.WinUI.Rust.WinUITheme\";",
         "",
-        "static DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: Some(\"ferres://FerroUI.Themes.WinUI/WinUITheme.xaml\"), namespaces: &[] };",
+        "static DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: Some(\"ferres://FerroUI.Themes.WinUI.Rust/WinUITheme.xaml\"), namespaces: &[] };",
         "",
     ]
     for unit in units:
@@ -2488,7 +2509,7 @@ pub fn populate_with_parts(
     rt::set_active_theme_units(THEME_CLASS, parts);
     let context = rt::populate_context(service_provider, &DOCUMENT, rt::to_value(root.clone()));
     let styles = root.upcast_ref::<ferroui_base::styling::Styles>();
-    let scope = ferroui_markup_xaml::rust_theme::Scope::empty().with_styles(styles);
+    let scope = crate::runtime::Scope::empty().with_styles(styles);
     populating(scope.clone(), parts, context, || crate::rust_theme::win_ui_theme::populate(styles, &scope))
 }
 
@@ -2498,7 +2519,7 @@ pub fn try_load(
     service_provider: Option<&Rc<dyn IServiceProvider>>,
     uri: &str,
 ) -> Result<Option<ferroui_base::BoxedValue>, XamlLoadError> {
-    if rt::uri_equals(uri, "ferres://ferroui.themes.winui/WinUITheme.xaml", "") {
+    if rt::uri_equals(uri, "ferres://ferroui.themes.winui.rust/WinUITheme.xaml", "") {
         let service_provider = ferroui_markup_xaml::xaml_il::runtime::XamlIlRuntimeHelpers::create_root_service_provider_v3(service_provider.cloned());
         return Ok(ferroui_base::metadata::into_markup_value(crate::WinUITheme::with_registered_parts(Some(service_provider))));
     }

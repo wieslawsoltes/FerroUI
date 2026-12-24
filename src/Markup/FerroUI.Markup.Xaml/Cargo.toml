@@ -35,8 +35,6 @@ runtime-populate = []
 # The performance counters of the base crate, which the counting site of this crate (dynamic
 # resource expressions) counts into.
 perf-counters = ["ferroui-base/perf-counters", "ferroui-controls/perf-counters"]
-# Opt-in runtime builder API for themes authored in Rust (`ferroui_markup_xaml::rust_theme`, #988).
-rust-theme = []
 
 [dependencies]
 # The runtime helpers of compiled XAML call the typed functions of the declared members, as

@@ -315,8 +315,7 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIControls.PlatformMenu.context_request_anchor_precedence" "controlsAndThemes" "src/FerroUI.Controls/menu_request.rs" "L28-L34" "context_request_anchor selects pointer position over placement rect over fallback.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.PlatformMenu.platform_menu_open_dismiss_lifecycle" "controlsAndThemes" "src/FerroUI.Controls/platform_menu.rs" "L36-L54" "PlatformMenu open/dismiss lifecycle supersedes active menus cleanly and makes repeat dismiss idempotent.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.Upstream122.table_view_row_automation_peer_contract" "controlsAndThemes" "src/FerroUI.Controls/automation/peers/table_view_row_automation_peer.rs" "L16-L21" "table_view_row_automation_peer.rs: upstream 12.2.0 module bounds invariant is bounded and idempotent.",
-  LawEntry.mk "FerroLean.Components.FerroRibbon.FerroRibbon.Controls.ribbon_keytip_escape_final_scope_preserves_teardown_focus" "controlsAndThemes" "components/FerroRibbon/src/FerroRibbon/controls/ribbon_keyboard.rs" "L586-L594" "Keeping final KeyTip scope active on depth <= 1 lets hide_key_tips restore document focus and emit exit notification while depth > 1 pops cleanly.",
-  LawEntry.mk "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_rust_theme_units_canonical_order" "controlsAndThemes" "src/FerroUI.Themes.WinUI/rust_theme/units.rs" "L1-L60" "WinUI rust_theme canonical 185-unit table preserves ambient unit 0 first with pairwise-distinct indices."
+  LawEntry.mk "FerroLean.Components.FerroRibbon.FerroRibbon.Controls.ribbon_keytip_escape_final_scope_preserves_teardown_focus" "controlsAndThemes" "components/FerroRibbon/src/FerroRibbon/controls/ribbon_keyboard.rs" "L586-L594" "Keeping final KeyTip scope active on depth <= 1 lets hide_key_tips restore document focus and emit exit notification while depth > 1 pops cleanly."
 ]
 
 end FerroLean.Registry.ControlsAndThemesPart08

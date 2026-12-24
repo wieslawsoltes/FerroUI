@@ -290,7 +290,7 @@
     {
       "path": "src/FerroUI.Build.Tasks",
       "domain": "coreFramework",
-      "fileCount": 21,
+      "fileCount": 20,
       "primaryLaw": "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"
     },
     {
@@ -980,8 +980,14 @@
     {
       "path": "src/FerroUI.Themes.WinUI",
       "domain": "controlsAndThemes",
-      "fileCount": 233,
+      "fileCount": 35,
       "primaryLaw": "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
+    },
+    {
+      "path": "src/FerroUI.Themes.WinUI.Rust",
+      "domain": "controlsAndThemes",
+      "fileCount": 231,
+      "primaryLaw": "FerroLean.Src.FerroUIThemesWinUIRust.Root.themes_winui_rust_tab_width_min_wins"
     },
     {
       "path": "src/FerroUI.View",
@@ -1058,7 +1064,7 @@
     {
       "path": "src/Markup/FerroUI.Markup.Xaml",
       "domain": "markupAndReload",
-      "fileCount": 109,
+      "fileCount": 108,
       "primaryLaw": "FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions.xaml_xbind_trigger_requires_twoway"
     },
     {

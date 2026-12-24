@@ -1991,11 +1991,9 @@ dependencies = [
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "naga 30.0.1",
- "quote",
  "roxmltree 0.20.0",
  "serde",
  "serde_json",
- "syn 2.0.119",
  "toml 1.1.6+spec-1.1.0",
  "winnow 1.0.4",
  "xamlx",
@@ -4466,6 +4464,23 @@ dependencies = [
  "ferroui-markup-xaml-loader",
  "ferroui-media-camera-controls",
  "ferroui-media-video-controls",
+]
+
+[[package]]
+name = "ferroui-themes-winui-rust"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-dialogs",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-media-camera-controls",
+ "ferroui-media-video-controls",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
