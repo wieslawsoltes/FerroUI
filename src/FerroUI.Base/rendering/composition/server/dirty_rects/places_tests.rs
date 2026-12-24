@@ -70,7 +70,12 @@ fn each_place_a_rectangle_touches_is_found_once() {
 #[test]
 fn no_place_is_touched_by_what_is_nowhere() {
     let mut places = Places::default();
-    assert!(!places.touches(LtrbRect::new(0.0, 0.0, 10.0, 10.0)));
+    for _ in 0..2 {
+        // Without any, and after a frame that had some.
+        assert!(!places.touches(LtrbRect::new(-10.0, -10.0, 10.0, 10.0)));
+        places.set(&[LtrbRect::new(0.0, 0.0, 10.0, 10.0)]);
+        places.set(&[]);
+    }
     places.set(&[LtrbRect::new(0.0, 40.0, 10.0, 50.0), LtrbRect::new(0.0, 400.0, 10.0, 500.0)]);
     for nowhere in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert!(!places.touches(LtrbRect::new(nowhere, nowhere, nowhere, nowhere)));

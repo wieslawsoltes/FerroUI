@@ -11,7 +11,9 @@ use smallvec::SmallVec;
 /// The height of a row of the index.
 const ROW: f64 = 32.0;
 
-#[derive(Default)]
+/// Around no rectangle at all: no other one meets it.
+const NOWHERE: LtrbRect = LtrbRect { left: f64::INFINITY, top: f64::INFINITY, right: f64::NEG_INFINITY, bottom: f64::NEG_INFINITY };
+
 pub(crate) struct Places {
     rects: Vec<LtrbRect>,
     /// The rectangle around them all.
@@ -25,6 +27,13 @@ pub(crate) struct Places {
     /// the top of the one that is looked at.
     sorted: Vec<LtrbRect>,
     open: Vec<usize>,
+}
+
+impl Default for Places {
+    fn default() -> Self {
+        let (rects, rows, in_rows, sorted, open) = Default::default();
+        Self { rects, all: NOWHERE, first: 0.0, rows, in_rows, sorted, open }
+    }
 }
 
 impl Places {
@@ -44,7 +53,7 @@ impl Places {
         apart.clear();
         open.clear();
         sorted.clear();
-        sorted.extend(rects.iter().filter(|rect| !rect.is_zero_size()));
+        sorted.extend(rects.iter().filter(|rect| rect.left < rect.right && rect.top < rect.bottom));
         sorted.sort_unstable_by(|one, other| one.top.total_cmp(&other.top));
         for rect in sorted.iter() {
             open.retain(|&at| apart[at].bottom > rect.top);
@@ -62,7 +71,7 @@ impl Places {
     }
 
     fn index(&mut self) {
-        self.all = self.rects.iter().copied().reduce(|all, rect| all.union(rect)).unwrap_or_default();
+        self.all = self.rects.iter().copied().reduce(|all, rect| all.union(rect)).unwrap_or(NOWHERE);
         self.first = (self.all.top / ROW).floor();
         let count = if self.rects.is_empty() { 0 } else { ((self.all.bottom / ROW).floor() - self.first) as usize + 1 };
         // How many there are in each row, then where each row ends, and from there back to where it begins.
