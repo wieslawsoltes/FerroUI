@@ -25,6 +25,7 @@ exception FerroUI.Markup.Xaml.Diagnostics # source information of the loader, us
 exception FerroUI.Markup.Xaml.MarkupExtensions.CompiledBindings # support of compiled bindings, which no document names
 exception FerroUI.Markup.Xaml.XamlIl.Runtime # the runtime of compiled markup, which no document names
 exception FerroUI.Metadata # the content contract of controls, used from code
+exception FerroUI.Themes.WinUI.Rust # prototype standalone Rust-authored WinUI theme crate beside FerroUI.Themes.WinUI (#988); stays out of the default XML namespace so WinUITheme remains unambiguous
 exception FerroUI.Xaml.Interactions.DragAndDrop.Controls # the preview window the drag behaviors create from code, which no document names
 exception ReactiveUI # metadata for types of another library
 exception ReactiveUI.Reactive # metadata for types of another library

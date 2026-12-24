@@ -8,7 +8,7 @@ use crate::primitives::{InfoBarPanel, TabViewEqualWidthPanel};
 use crate::winui_theme::{DensityStyle, WinUITheme};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::ValueTypes;
-use ferroui_base::metadata::{MarkupAssembly, MarkupType, MarkupTyped, XmlnsDefinition, FERRO_XML_NAMESPACE};
+use ferroui_base::metadata::{MarkupAssembly, MarkupType, MarkupTyped};
 use ferroui_base::TypeInfo;
 use ferroui_markup_xaml::FerroXamlLoader;
 use std::rc::Rc;
@@ -21,12 +21,13 @@ const NAMESPACES: &[(&str, &str)] = &[
     ("ferroui_themes_winui_rust::primitives", "FerroUI.Themes.WinUI.Rust.Internal.Primitives"),
 ];
 
-/// What this crate states about itself for markup: its assembly name and
-/// the namespace the XML namespace of the framework maps to.
+/// What this crate states about itself for markup: its assembly name. The standalone Rust WinUI
+/// theme stays out of the default XML namespace so `WinUITheme` remains unambiguous with
+/// `FerroUI.Themes.WinUI`; markup references it explicitly via `using:FerroUI.Themes.WinUI.Rust`.
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroUI.Themes.WinUI.Rust",
     crate_name: "ferroui_themes_winui_rust",
-    xmlns_definitions: &[XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Themes.WinUI.Rust" }],
+    xmlns_definitions: &[],
     xmlns_prefixes: &[],
     metadata: &[],
 };
