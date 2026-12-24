@@ -767,1670 +767,1850 @@ pub static THEME_UNIT_53: rt::ThemeUnit = rt::ThemeUnit {
     runs: &[run_53],
 };
 
-/// Applies `Resources/SwipeControl_themeresources.xaml`.
+/// Applies `Resources/ScrollView_themeresources.xaml`.
 fn run_54(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::resources::scroll_view_themeresources::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Resources/ScrollView_themeresources.xaml` of the theme (#568).
+pub static THEME_UNIT_54: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Resources/ScrollView_themeresources.xaml",
+    index: 54,
+    runs: &[run_54],
+};
+
+/// Applies `Resources/SwipeControl_themeresources.xaml`.
+fn run_55(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::swipe_control_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/SwipeControl_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_54: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_55: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/SwipeControl_themeresources.xaml",
-    index: 54,
-    runs: &[run_54],
+    index: 55,
+    runs: &[run_55],
 };
 
 /// Applies `Resources/SplitButton_themeresources.xaml`.
-fn run_55(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_56(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::split_button_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/SplitButton_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_55: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_56: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/SplitButton_themeresources.xaml",
-    index: 55,
-    runs: &[run_55],
+    index: 56,
+    runs: &[run_56],
 };
 
 /// Applies `Resources/DropDownButton_themeresources.xaml`.
-fn run_56(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_57(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::drop_down_button_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/DropDownButton_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_56: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_57: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/DropDownButton_themeresources.xaml",
-    index: 56,
-    runs: &[run_56],
+    index: 57,
+    runs: &[run_57],
 };
 
 /// Applies `Resources/RadioButtons_themeresources.xaml`.
-fn run_57(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_58(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::radio_buttons_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/RadioButtons_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_57: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_58: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/RadioButtons_themeresources.xaml",
-    index: 57,
-    runs: &[run_57],
+    index: 58,
+    runs: &[run_58],
 };
 
 /// Applies `Resources/TabView_themeresources.xaml`.
-fn run_58(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_59(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::tab_view_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/TabView_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_58: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_59: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/TabView_themeresources.xaml",
-    index: 58,
-    runs: &[run_58],
+    index: 59,
+    runs: &[run_59],
 };
 
 /// Applies `Resources/AutoSuggestBox_themeresources.xaml`.
-fn run_59(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_60(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::auto_suggest_box_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/AutoSuggestBox_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_59: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_60: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/AutoSuggestBox_themeresources.xaml",
-    index: 59,
-    runs: &[run_59],
+    index: 60,
+    runs: &[run_60],
 };
 
 /// Applies `Resources/ComboBox_themeresources.xaml`.
-fn run_60(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_61(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::combo_box_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/ComboBox_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_60: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_61: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/ComboBox_themeresources.xaml",
-    index: 60,
-    runs: &[run_60],
+    index: 61,
+    runs: &[run_61],
 };
 
 /// Applies `Resources/SplitView_themeresources.xaml`.
-fn run_61(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_62(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::split_view_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/SplitView_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_61: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_62: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/SplitView_themeresources.xaml",
-    index: 61,
-    runs: &[run_61],
+    index: 62,
+    runs: &[run_62],
 };
 
 /// Applies `Resources/ProgressBar_themeresources.xaml`.
-fn run_62(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_63(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::progress_bar_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/ProgressBar_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_62: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_63: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/ProgressBar_themeresources.xaml",
-    index: 62,
-    runs: &[run_62],
+    index: 63,
+    runs: &[run_63],
 };
 
 /// Applies `Resources/ProgressRing_themeresources.xaml`.
-fn run_63(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_64(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::progress_ring_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/ProgressRing_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_63: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_64: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/ProgressRing_themeresources.xaml",
-    index: 63,
-    runs: &[run_63],
+    index: 64,
+    runs: &[run_64],
 };
 
 /// Applies `Resources/NumberBox_themeresources.xaml`.
-fn run_64(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_65(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::number_box_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/NumberBox_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_64: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_65: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/NumberBox_themeresources.xaml",
-    index: 64,
-    runs: &[run_64],
+    index: 65,
+    runs: &[run_65],
 };
 
 /// Applies `Resources/Expander_themeresources.xaml`.
-fn run_65(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_66(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::expander_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/Expander_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_65: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_66: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/Expander_themeresources.xaml",
-    index: 65,
-    runs: &[run_65],
+    index: 66,
+    runs: &[run_66],
 };
 
 /// Applies `Resources/PagerControl_themeresources.xaml`.
-fn run_66(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_67(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::pager_control_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/PagerControl_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_66: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_67: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/PagerControl_themeresources.xaml",
-    index: 66,
-    runs: &[run_66],
+    index: 67,
+    runs: &[run_67],
 };
 
 /// Applies `Resources/InfoBar_themeresources.xaml`.
-fn run_67(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_68(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::info_bar_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/InfoBar_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_67: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_68: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/InfoBar_themeresources.xaml",
-    index: 67,
-    runs: &[run_67],
+    index: 68,
+    runs: &[run_68],
+};
+
+/// Applies `Resources/BreadcrumbBar_themeresources.xaml`.
+fn run_69(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::resources::breadcrumb_bar_themeresources::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Resources/BreadcrumbBar_themeresources.xaml` of the theme (#568).
+pub static THEME_UNIT_69: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Resources/BreadcrumbBar_themeresources.xaml",
+    index: 69,
+    runs: &[run_69],
 };
 
 /// Applies `Resources/PipsPager_themeresources.xaml`.
-fn run_68(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_70(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::pips_pager_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/PipsPager_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_68: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_70: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/PipsPager_themeresources.xaml",
-    index: 68,
-    runs: &[run_68],
+    index: 70,
+    runs: &[run_70],
+};
+
+/// Applies `Resources/AnnotatedScrollBar_themeresources.xaml`.
+fn run_71(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::resources::annotated_scroll_bar_themeresources::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Resources/AnnotatedScrollBar_themeresources.xaml` of the theme (#568).
+pub static THEME_UNIT_71: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Resources/AnnotatedScrollBar_themeresources.xaml",
+    index: 71,
+    runs: &[run_71],
 };
 
 /// Applies `Resources/SelectorBar_themeresources.xaml`.
-fn run_69(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_72(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::selector_bar_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/SelectorBar_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_69: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_72: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/SelectorBar_themeresources.xaml",
-    index: 69,
-    runs: &[run_69],
+    index: 72,
+    runs: &[run_72],
 };
 
 /// Applies `Resources/TitleBar_themeresources.xaml`.
-fn run_70(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_73(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::title_bar_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/TitleBar_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_70: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_73: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/TitleBar_themeresources.xaml",
-    index: 70,
-    runs: &[run_70],
+    index: 73,
+    runs: &[run_73],
 };
 
 /// Applies `Resources/TabularSurfaces_themeresources.xaml`.
-fn run_71(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_74(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::tabular_surfaces_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/TabularSurfaces_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_71: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_74: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/TabularSurfaces_themeresources.xaml",
-    index: 71,
-    runs: &[run_71],
+    index: 74,
+    runs: &[run_74],
 };
 
 /// Applies `Resources/TableView_themeresources.xaml`.
-fn run_72(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_75(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::table_view_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/TableView_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_72: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_75: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/TableView_themeresources.xaml",
-    index: 72,
-    runs: &[run_72],
+    index: 75,
+    runs: &[run_75],
 };
 
 /// Applies `Resources/ResizeGripper_themeresources.xaml`.
-fn run_73(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_76(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::resize_gripper_themeresources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/ResizeGripper_themeresources.xaml` of the theme (#568).
-pub static THEME_UNIT_73: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_76: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/ResizeGripper_themeresources.xaml",
-    index: 73,
-    runs: &[run_73],
+    index: 76,
+    runs: &[run_76],
 };
 
 /// Applies `Resources/ThemeShadows.xaml`.
-fn run_74(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_77(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::theme_shadows::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/ThemeShadows.xaml` of the theme (#568).
-pub static THEME_UNIT_74: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_77: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/ThemeShadows.xaml",
-    index: 74,
-    runs: &[run_74],
+    index: 77,
+    runs: &[run_77],
 };
 
 /// Applies `Resources/Glyphs.xaml`.
-fn run_75(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_78(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::resources::glyphs::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Resources/Glyphs.xaml` of the theme (#568).
-pub static THEME_UNIT_75: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_78: rt::ThemeUnit = rt::ThemeUnit {
     name: "Resources/Glyphs.xaml",
-    index: 75,
-    runs: &[run_75],
+    index: 78,
+    runs: &[run_78],
 };
 
 /// Applies `Strings/InvariantResources.xaml`.
-fn run_76(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_79(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::strings::invariant_resources::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Strings/InvariantResources.xaml` of the theme (#568).
-pub static THEME_UNIT_76: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_79: rt::ThemeUnit = rt::ThemeUnit {
     name: "Strings/InvariantResources.xaml",
-    index: 76,
-    runs: &[run_76],
+    index: 79,
+    runs: &[run_79],
+};
+
+/// Applies `Controls/OverlayPopupHost.xaml`.
+fn run_80(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::controls::overlay_popup_host::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Controls/OverlayPopupHost.xaml` of the theme (#568).
+pub static THEME_UNIT_80: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Controls/OverlayPopupHost.xaml",
+    index: 80,
+    runs: &[run_80],
+};
+
+/// Applies `Controls/PopupRoot.xaml`.
+fn run_81(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::controls::popup_root::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Controls/PopupRoot.xaml` of the theme (#568).
+pub static THEME_UNIT_81: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Controls/PopupRoot.xaml",
+    index: 81,
+    runs: &[run_81],
 };
 
 /// Applies `Controls/TextBlock.xaml`.
-fn run_77(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_82(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::text_block::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TextBlock.xaml` of the theme (#568).
-pub static THEME_UNIT_77: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_82: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TextBlock.xaml",
-    index: 77,
-    runs: &[run_77],
+    index: 82,
+    runs: &[run_82],
 };
 
 /// Applies `Controls/Button.xaml`.
-fn run_78(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_83(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::button::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Button.xaml` of the theme (#568).
-pub static THEME_UNIT_78: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_83: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Button.xaml",
-    index: 78,
-    runs: &[run_78],
+    index: 83,
+    runs: &[run_83],
 };
 
 /// Applies `Controls/RepeatButton.xaml`.
-fn run_79(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_84(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::repeat_button::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/RepeatButton.xaml` of the theme (#568).
-pub static THEME_UNIT_79: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_84: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/RepeatButton.xaml",
-    index: 79,
-    runs: &[run_79],
+    index: 84,
+    runs: &[run_84],
 };
 
 /// Applies `Controls/ToggleButton.xaml`.
-fn run_80(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_85(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::toggle_button::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ToggleButton.xaml` of the theme (#568).
-pub static THEME_UNIT_80: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_85: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ToggleButton.xaml",
-    index: 80,
-    runs: &[run_80],
+    index: 85,
+    runs: &[run_85],
 };
 
 /// Applies `Controls/RevealStyles.xaml`.
-fn run_81(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_86(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::reveal_styles::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/RevealStyles.xaml` of the theme (#568).
-pub static THEME_UNIT_81: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_86: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/RevealStyles.xaml",
-    index: 81,
-    runs: &[run_81],
+    index: 86,
+    runs: &[run_86],
 };
 
 /// Applies `Controls/HyperlinkButton.xaml`.
-fn run_82(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_87(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::hyperlink_button::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/HyperlinkButton.xaml` of the theme (#568).
-pub static THEME_UNIT_82: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_87: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/HyperlinkButton.xaml",
-    index: 82,
-    runs: &[run_82],
+    index: 87,
+    runs: &[run_87],
 };
 
 /// Applies `Controls/CheckBox.xaml`.
-fn run_83(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_88(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::check_box::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/CheckBox.xaml` of the theme (#568).
-pub static THEME_UNIT_83: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_88: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/CheckBox.xaml",
-    index: 83,
-    runs: &[run_83],
+    index: 88,
+    runs: &[run_88],
 };
 
 /// Applies `Controls/RadioButton.xaml`.
-fn run_84(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_89(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::radio_button::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/RadioButton.xaml` of the theme (#568).
-pub static THEME_UNIT_84: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_89: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/RadioButton.xaml",
-    index: 84,
-    runs: &[run_84],
+    index: 89,
+    runs: &[run_89],
 };
 
 /// Applies `Controls/Thumb.xaml`.
-fn run_85(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_90(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::thumb::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Thumb.xaml` of the theme (#568).
-pub static THEME_UNIT_85: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_90: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Thumb.xaml",
-    index: 85,
-    runs: &[run_85],
+    index: 90,
+    runs: &[run_90],
 };
 
 /// Applies `Controls/ScrollBar.xaml`.
-fn run_86(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_91(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::scroll_bar::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ScrollBar.xaml` of the theme (#568).
-pub static THEME_UNIT_86: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_91: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ScrollBar.xaml",
-    index: 86,
-    runs: &[run_86],
+    index: 91,
+    runs: &[run_91],
 };
 
 /// Applies `Controls/ScrollViewer.xaml`.
-fn run_87(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_92(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::scroll_viewer::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ScrollViewer.xaml` of the theme (#568).
-pub static THEME_UNIT_87: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_92: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ScrollViewer.xaml",
-    index: 87,
-    runs: &[run_87],
+    index: 92,
+    runs: &[run_92],
 };
 
 /// Applies `Controls/TextBox.xaml`.
-fn run_88(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_93(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::text_box::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TextBox.xaml` of the theme (#568).
-pub static THEME_UNIT_88: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_93: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TextBox.xaml",
-    index: 88,
-    runs: &[run_88],
+    index: 93,
+    runs: &[run_93],
 };
 
 /// Applies `Controls/ToolTip.xaml`.
-fn run_89(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_94(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::tool_tip::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ToolTip.xaml` of the theme (#568).
-pub static THEME_UNIT_89: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_94: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ToolTip.xaml",
-    index: 89,
-    runs: &[run_89],
+    index: 94,
+    runs: &[run_94],
 };
 
 /// Applies `Controls/ProgressBar.xaml`.
-fn run_90(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_95(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::progress_bar::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ProgressBar.xaml` of the theme (#568).
-pub static THEME_UNIT_90: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_95: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ProgressBar.xaml",
-    index: 90,
-    runs: &[run_90],
+    index: 95,
+    runs: &[run_95],
 };
 
 /// Applies `Controls/Separator.xaml`.
-fn run_91(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_96(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::separator::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Separator.xaml` of the theme (#568).
-pub static THEME_UNIT_91: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_96: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Separator.xaml",
-    index: 91,
-    runs: &[run_91],
+    index: 96,
+    runs: &[run_96],
 };
 
 /// Applies `Controls/PathIcon.xaml`.
-fn run_92(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_97(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::path_icon::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/PathIcon.xaml` of the theme (#568).
-pub static THEME_UNIT_92: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_97: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/PathIcon.xaml",
-    index: 92,
-    runs: &[run_92],
+    index: 97,
+    runs: &[run_97],
 };
 
 /// Applies `Controls/FontIcon.xaml`.
-fn run_93(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_98(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::font_icon::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/FontIcon.xaml` of the theme (#568).
-pub static THEME_UNIT_93: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_98: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/FontIcon.xaml",
-    index: 93,
-    runs: &[run_93],
+    index: 98,
+    runs: &[run_98],
 };
 
 /// Applies `Controls/SymbolIcon.xaml`.
-fn run_94(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_99(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::symbol_icon::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/SymbolIcon.xaml` of the theme (#568).
-pub static THEME_UNIT_94: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_99: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/SymbolIcon.xaml",
-    index: 94,
-    runs: &[run_94],
+    index: 99,
+    runs: &[run_99],
 };
 
 /// Applies `Controls/Label.xaml`.
-fn run_95(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_100(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::label::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Label.xaml` of the theme (#568).
-pub static THEME_UNIT_95: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_100: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Label.xaml",
-    index: 95,
-    runs: &[run_95],
+    index: 100,
+    runs: &[run_100],
 };
 
 /// Applies `Controls/ItemsControl.xaml`.
-fn run_96(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_101(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::items_control::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ItemsControl.xaml` of the theme (#568).
-pub static THEME_UNIT_96: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_101: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ItemsControl.xaml",
-    index: 96,
-    runs: &[run_96],
+    index: 101,
+    runs: &[run_101],
 };
 
 /// Applies `Controls/HeaderedContentControl.xaml`.
-fn run_97(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_102(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::headered_content_control::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/HeaderedContentControl.xaml` of the theme (#568).
-pub static THEME_UNIT_97: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_102: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/HeaderedContentControl.xaml",
-    index: 97,
-    runs: &[run_97],
+    index: 102,
+    runs: &[run_102],
 };
 
 /// Applies `Controls/GroupBox.xaml`.
-fn run_98(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_103(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::group_box::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/GroupBox.xaml` of the theme (#568).
-pub static THEME_UNIT_98: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_103: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/GroupBox.xaml",
-    index: 98,
-    runs: &[run_98],
+    index: 103,
+    runs: &[run_103],
 };
 
 /// Applies `Controls/SelectableTextBlock.xaml`.
-fn run_99(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_104(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::selectable_text_block::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/SelectableTextBlock.xaml` of the theme (#568).
-pub static THEME_UNIT_99: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_104: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/SelectableTextBlock.xaml",
-    index: 99,
-    runs: &[run_99],
+    index: 104,
+    runs: &[run_104],
 };
 
 /// Applies `Controls/TransitioningContentControl.xaml`.
-fn run_100(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_105(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::transitioning_content_control::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TransitioningContentControl.xaml` of the theme (#568).
-pub static THEME_UNIT_100: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_105: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TransitioningContentControl.xaml",
-    index: 100,
-    runs: &[run_100],
+    index: 105,
+    runs: &[run_105],
 };
 
 /// Applies `Controls/TextSelectionHandle.xaml`.
-fn run_101(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_106(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::text_selection_handle::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TextSelectionHandle.xaml` of the theme (#568).
-pub static THEME_UNIT_101: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_106: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TextSelectionHandle.xaml",
-    index: 101,
-    runs: &[run_101],
+    index: 106,
+    runs: &[run_106],
 };
 
 /// Applies `Controls/DataValidationErrors.xaml`.
-fn run_102(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_107(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::data_validation_errors::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/DataValidationErrors.xaml` of the theme (#568).
-pub static THEME_UNIT_102: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_107: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/DataValidationErrors.xaml",
-    index: 102,
-    runs: &[run_102],
+    index: 107,
+    runs: &[run_107],
 };
 
 /// Applies `Controls/GridSplitter.xaml`.
-fn run_103(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_108(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::grid_splitter::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/GridSplitter.xaml` of the theme (#568).
-pub static THEME_UNIT_103: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_108: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/GridSplitter.xaml",
-    index: 103,
-    runs: &[run_103],
+    index: 108,
+    runs: &[run_108],
 };
 
 /// Applies `Controls/DateTimePickerShared.xaml`.
-fn run_104(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_109(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::date_time_picker_shared::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/DateTimePickerShared.xaml` of the theme (#568).
-pub static THEME_UNIT_104: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_109: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/DateTimePickerShared.xaml",
-    index: 104,
-    runs: &[run_104],
+    index: 109,
+    runs: &[run_109],
 };
 
 /// Applies `Controls/CalendarDayButton.xaml`.
-fn run_105(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_110(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::calendar_day_button::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/CalendarDayButton.xaml` of the theme (#568).
-pub static THEME_UNIT_105: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_110: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/CalendarDayButton.xaml",
-    index: 105,
-    runs: &[run_105],
+    index: 110,
+    runs: &[run_110],
 };
 
 /// Applies `Controls/CalendarButton.xaml`.
-fn run_106(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_111(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::calendar_button::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/CalendarButton.xaml` of the theme (#568).
-pub static THEME_UNIT_106: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_111: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/CalendarButton.xaml",
-    index: 106,
-    runs: &[run_106],
+    index: 111,
+    runs: &[run_111],
 };
 
 /// Applies `Controls/CalendarItem.xaml`.
-fn run_107(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_112(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::calendar_item::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/CalendarItem.xaml` of the theme (#568).
-pub static THEME_UNIT_107: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_112: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/CalendarItem.xaml",
-    index: 107,
-    runs: &[run_107],
+    index: 112,
+    runs: &[run_112],
 };
 
 /// Applies `Controls/Calendar.xaml`.
-fn run_108(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_113(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::calendar::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Calendar.xaml` of the theme (#568).
-pub static THEME_UNIT_108: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_113: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Calendar.xaml",
-    index: 108,
-    runs: &[run_108],
+    index: 113,
+    runs: &[run_113],
 };
 
 /// Applies `Controls/CalendarDatePicker.xaml`.
-fn run_109(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_114(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::calendar_date_picker::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/CalendarDatePicker.xaml` of the theme (#568).
-pub static THEME_UNIT_109: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_114: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/CalendarDatePicker.xaml",
-    index: 109,
-    runs: &[run_109],
+    index: 114,
+    runs: &[run_114],
 };
 
 /// Applies `Controls/DatePicker.xaml`.
-fn run_110(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_115(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::date_picker::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/DatePicker.xaml` of the theme (#568).
-pub static THEME_UNIT_110: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_115: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/DatePicker.xaml",
-    index: 110,
-    runs: &[run_110],
+    index: 115,
+    runs: &[run_115],
 };
 
 /// Applies `Controls/TimePicker.xaml`.
-fn run_111(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_116(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::time_picker::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TimePicker.xaml` of the theme (#568).
-pub static THEME_UNIT_111: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_116: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TimePicker.xaml",
-    index: 111,
-    runs: &[run_111],
+    index: 116,
+    runs: &[run_116],
+};
+
+/// Applies `Controls/WindowDrawnDecorations.xaml`.
+fn run_117(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::controls::window_drawn_decorations::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Controls/WindowDrawnDecorations.xaml` of the theme (#568).
+pub static THEME_UNIT_117: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Controls/WindowDrawnDecorations.xaml",
+    index: 117,
+    runs: &[run_117],
 };
 
 /// Applies `Controls/NotificationCard.xaml`.
-fn run_112(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_118(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::notification_card::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/NotificationCard.xaml` of the theme (#568).
-pub static THEME_UNIT_112: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_118: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/NotificationCard.xaml",
-    index: 112,
-    runs: &[run_112],
+    index: 118,
+    runs: &[run_118],
 };
 
 /// Applies `Controls/InfoBar.xaml`.
-fn run_113(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_119(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::info_bar::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/InfoBar.xaml` of the theme (#568).
-pub static THEME_UNIT_113: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_119: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/InfoBar.xaml",
-    index: 113,
-    runs: &[run_113],
+    index: 119,
+    runs: &[run_119],
+};
+
+/// Applies `Controls/ContentDialog.xaml`.
+fn run_120(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::controls::content_dialog::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Controls/ContentDialog.xaml` of the theme (#568).
+pub static THEME_UNIT_120: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Controls/ContentDialog.xaml",
+    index: 120,
+    runs: &[run_120],
 };
 
 /// Applies `Controls/InfoBadge.xaml`.
-fn run_114(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_121(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::info_badge::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/InfoBadge.xaml` of the theme (#568).
-pub static THEME_UNIT_114: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_121: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/InfoBadge.xaml",
-    index: 114,
-    runs: &[run_114],
+    index: 121,
+    runs: &[run_121],
 };
 
 /// Applies `Controls/Pivot.xaml`.
-fn run_115(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_122(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::pivot::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Pivot.xaml` of the theme (#568).
-pub static THEME_UNIT_115: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_122: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Pivot.xaml",
-    index: 115,
-    runs: &[run_115],
+    index: 122,
+    runs: &[run_122],
 };
 
 /// Applies `Controls/SwipeControl.xaml`.
-fn run_116(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_123(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::swipe_control::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/SwipeControl.xaml` of the theme (#568).
-pub static THEME_UNIT_116: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_123: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/SwipeControl.xaml",
-    index: 116,
-    runs: &[run_116],
+    index: 123,
+    runs: &[run_123],
+};
+
+/// Applies `Controls/ScrollView.xaml`.
+fn run_124(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::controls::scroll_view::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Controls/ScrollView.xaml` of the theme (#568).
+pub static THEME_UNIT_124: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Controls/ScrollView.xaml",
+    index: 124,
+    runs: &[run_124],
+};
+
+/// Applies `Controls/AnnotatedScrollBar.xaml`.
+fn run_125(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::controls::annotated_scroll_bar::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Controls/AnnotatedScrollBar.xaml` of the theme (#568).
+pub static THEME_UNIT_125: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Controls/AnnotatedScrollBar.xaml",
+    index: 125,
+    runs: &[run_125],
+};
+
+/// Applies `Controls/BreadcrumbBar.xaml`.
+fn run_126(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::controls::breadcrumb_bar::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Controls/BreadcrumbBar.xaml` of the theme (#568).
+pub static THEME_UNIT_126: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Controls/BreadcrumbBar.xaml",
+    index: 126,
+    runs: &[run_126],
 };
 
 /// Applies `Controls/TitleBar.xaml`.
-fn run_117(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_127(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::title_bar::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TitleBar.xaml` of the theme (#568).
-pub static THEME_UNIT_117: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_127: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TitleBar.xaml",
-    index: 117,
-    runs: &[run_117],
+    index: 127,
+    runs: &[run_127],
 };
 
 /// Applies `Controls/ProgressRing.xaml`.
-fn run_118(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_128(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::progress_ring::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ProgressRing.xaml` of the theme (#568).
-pub static THEME_UNIT_118: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_128: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ProgressRing.xaml",
-    index: 118,
-    runs: &[run_118],
+    index: 128,
+    runs: &[run_128],
 };
 
 /// Applies `Controls/WindowNotificationManager.xaml`.
-fn run_119(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_129(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::window_notification_manager::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/WindowNotificationManager.xaml` of the theme (#568).
-pub static THEME_UNIT_119: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_129: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/WindowNotificationManager.xaml",
-    index: 119,
-    runs: &[run_119],
+    index: 129,
+    runs: &[run_129],
 };
 
 /// Applies `Controls/TableView.xaml`.
-fn run_120(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_130(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::table_view::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TableView.xaml` of the theme (#568).
-pub static THEME_UNIT_120: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_130: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TableView.xaml",
-    index: 120,
-    runs: &[run_120],
+    index: 130,
+    runs: &[run_130],
 };
 
 /// Applies `Controls/TableViewCell.xaml`.
-fn run_121(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_131(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::table_view_cell::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TableViewCell.xaml` of the theme (#568).
-pub static THEME_UNIT_121: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_131: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TableViewCell.xaml",
-    index: 121,
-    runs: &[run_121],
+    index: 131,
+    runs: &[run_131],
 };
 
 /// Applies `Controls/TableViewColumnHeader.xaml`.
-fn run_122(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_132(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::table_view_column_header::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TableViewColumnHeader.xaml` of the theme (#568).
-pub static THEME_UNIT_122: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_132: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TableViewColumnHeader.xaml",
-    index: 122,
-    runs: &[run_122],
+    index: 132,
+    runs: &[run_132],
 };
 
 /// Applies `Controls/TableViewRow.xaml`.
-fn run_123(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_133(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::table_view_row::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TableViewRow.xaml` of the theme (#568).
-pub static THEME_UNIT_123: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_133: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TableViewRow.xaml",
-    index: 123,
-    runs: &[run_123],
+    index: 133,
+    runs: &[run_133],
 };
 
 /// Applies `Controls/ManagedFileChooser.xaml`.
-fn run_124(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+#[cfg(feature = "dialogs")]
+fn run_134(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::managed_file_chooser::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ManagedFileChooser.xaml` of the theme (#568).
-pub static THEME_UNIT_124: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_134: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ManagedFileChooser.xaml",
-    index: 124,
-    runs: &[run_124],
+    index: 134,
+    #[cfg(feature = "dialogs")]
+    runs: &[run_134],
+    #[cfg(not(feature = "dialogs"))]
+    runs: &[],
 };
 
 /// Applies `Controls/TabStrip.xaml`.
-fn run_125(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_135(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::tab_strip::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TabStrip.xaml` of the theme (#568).
-pub static THEME_UNIT_125: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_135: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TabStrip.xaml",
-    index: 125,
-    runs: &[run_125],
+    index: 135,
+    runs: &[run_135],
 };
 
 /// Applies `Controls/TabStripItem.xaml`.
-fn run_126(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_136(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::tab_strip_item::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TabStripItem.xaml` of the theme (#568).
-pub static THEME_UNIT_126: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_136: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TabStripItem.xaml",
-    index: 126,
-    runs: &[run_126],
+    index: 136,
+    runs: &[run_136],
 };
 
 /// Applies `Controls/TabControl.xaml`.
-fn run_127(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_137(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::tab_control::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TabControl.xaml` of the theme (#568).
-pub static THEME_UNIT_127: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_137: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TabControl.xaml",
-    index: 127,
-    runs: &[run_127],
+    index: 137,
+    runs: &[run_137],
 };
 
 /// Applies `Controls/TabItem.xaml`.
-fn run_128(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_138(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::tab_item::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TabItem.xaml` of the theme (#568).
-pub static THEME_UNIT_128: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_138: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TabItem.xaml",
-    index: 128,
-    runs: &[run_128],
+    index: 138,
+    runs: &[run_138],
 };
 
 /// Applies `Controls/SplitView.xaml`.
-fn run_129(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_139(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::split_view::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/SplitView.xaml` of the theme (#568).
-pub static THEME_UNIT_129: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_139: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/SplitView.xaml",
-    index: 129,
-    runs: &[run_129],
+    index: 139,
+    runs: &[run_139],
 };
 
 /// Applies `Controls/ContentPage.xaml`.
-fn run_130(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_140(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::content_page::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ContentPage.xaml` of the theme (#568).
-pub static THEME_UNIT_130: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_140: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ContentPage.xaml",
-    index: 130,
-    runs: &[run_130],
+    index: 140,
+    runs: &[run_140],
 };
 
 /// Applies `Controls/TabbedPage.xaml`.
-fn run_131(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_141(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::tabbed_page::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TabbedPage.xaml` of the theme (#568).
-pub static THEME_UNIT_131: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_141: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TabbedPage.xaml",
-    index: 131,
-    runs: &[run_131],
+    index: 141,
+    runs: &[run_141],
 };
 
 /// Applies `Controls/NavigationPage.xaml`.
-fn run_132(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_142(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::navigation_page::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/NavigationPage.xaml` of the theme (#568).
-pub static THEME_UNIT_132: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_142: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/NavigationPage.xaml",
-    index: 132,
-    runs: &[run_132],
+    index: 142,
+    runs: &[run_142],
 };
 
 /// Applies `Controls/DrawerPage.xaml`.
-fn run_133(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_143(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::drawer_page::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/DrawerPage.xaml` of the theme (#568).
-pub static THEME_UNIT_133: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_143: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/DrawerPage.xaml",
-    index: 133,
-    runs: &[run_133],
+    index: 143,
+    runs: &[run_143],
 };
 
 /// Applies `Controls/Frame.xaml`.
-fn run_134(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_144(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::frame::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Frame.xaml` of the theme (#568).
-pub static THEME_UNIT_134: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_144: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Frame.xaml",
-    index: 134,
-    runs: &[run_134],
+    index: 144,
+    runs: &[run_144],
 };
 
 /// Applies `Controls/NavigationView.xaml`.
-fn run_135(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_145(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::navigation_view::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/NavigationView.xaml` of the theme (#568).
-pub static THEME_UNIT_135: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_145: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/NavigationView.xaml",
-    index: 135,
-    runs: &[run_135],
+    index: 145,
+    runs: &[run_145],
 };
 
 /// Applies `Controls/Carousel.xaml`.
-fn run_136(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_146(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::carousel::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Carousel.xaml` of the theme (#568).
-pub static THEME_UNIT_136: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_146: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Carousel.xaml",
-    index: 136,
-    runs: &[run_136],
+    index: 146,
+    runs: &[run_146],
 };
 
 /// Applies `Controls/CarouselPage.xaml`.
-fn run_137(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_147(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::carousel_page::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/CarouselPage.xaml` of the theme (#568).
-pub static THEME_UNIT_137: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_147: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/CarouselPage.xaml",
-    index: 137,
-    runs: &[run_137],
+    index: 147,
+    runs: &[run_147],
 };
 
 /// Applies `Controls/CommandBar.xaml`.
-fn run_138(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_148(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::command_bar::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/CommandBar.xaml` of the theme (#568).
-pub static THEME_UNIT_138: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_148: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/CommandBar.xaml",
-    index: 138,
-    runs: &[run_138],
+    index: 148,
+    runs: &[run_148],
 };
 
 /// Applies `Controls/DropDownButton.xaml`.
-fn run_139(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_149(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::drop_down_button::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/DropDownButton.xaml` of the theme (#568).
-pub static THEME_UNIT_139: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_149: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/DropDownButton.xaml",
-    index: 139,
-    runs: &[run_139],
+    index: 149,
+    runs: &[run_149],
 };
 
 /// Applies `Controls/SplitButton.xaml`.
-fn run_140(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_150(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::split_button::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/SplitButton.xaml` of the theme (#568).
-pub static THEME_UNIT_140: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_150: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/SplitButton.xaml",
-    index: 140,
-    runs: &[run_140],
+    index: 150,
+    runs: &[run_150],
 };
 
 /// Applies `Controls/ToggleSwitch.xaml`.
-fn run_141(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_151(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::toggle_switch::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ToggleSwitch.xaml` of the theme (#568).
-pub static THEME_UNIT_141: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_151: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ToggleSwitch.xaml",
-    index: 141,
-    runs: &[run_141],
+    index: 151,
+    runs: &[run_151],
 };
 
 /// Applies `Controls/Slider.xaml`.
-fn run_142(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_152(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::slider::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Slider.xaml` of the theme (#568).
-pub static THEME_UNIT_142: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_152: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Slider.xaml",
-    index: 142,
-    runs: &[run_142],
+    index: 152,
+    runs: &[run_152],
 };
 
 /// Applies `Controls/MediaTransportControls.xaml`.
-fn run_143(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+#[cfg(feature = "media-controls")]
+fn run_153(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::media_transport_controls::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/MediaTransportControls.xaml` of the theme (#568).
-pub static THEME_UNIT_143: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_153: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/MediaTransportControls.xaml",
-    index: 143,
-    runs: &[run_143],
+    index: 153,
+    #[cfg(feature = "media-controls")]
+    runs: &[run_153],
+    #[cfg(not(feature = "media-controls"))]
+    runs: &[],
 };
 
 /// Applies `Controls/CameraCaptureUI.xaml`.
-fn run_144(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+#[cfg(feature = "media-controls")]
+fn run_154(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::camera_capture_ui::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/CameraCaptureUI.xaml` of the theme (#568).
-pub static THEME_UNIT_144: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_154: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/CameraCaptureUI.xaml",
-    index: 144,
-    runs: &[run_144],
+    index: 154,
+    #[cfg(feature = "media-controls")]
+    runs: &[run_154],
+    #[cfg(not(feature = "media-controls"))]
+    runs: &[],
 };
 
 /// Applies `Controls/NumericUpDown.xaml`.
-fn run_145(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_155(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::numeric_up_down::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/NumericUpDown.xaml` of the theme (#568).
-pub static THEME_UNIT_145: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_155: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/NumericUpDown.xaml",
-    index: 145,
-    runs: &[run_145],
+    index: 155,
+    runs: &[run_155],
 };
 
 /// Applies `Controls/NumberBox.xaml`.
-fn run_146(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_156(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::number_box::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/NumberBox.xaml` of the theme (#568).
-pub static THEME_UNIT_146: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_156: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/NumberBox.xaml",
-    index: 146,
-    runs: &[run_146],
+    index: 156,
+    runs: &[run_156],
 };
 
 /// Applies `Controls/ButtonSpinner.xaml`.
-fn run_147(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_157(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::button_spinner::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ButtonSpinner.xaml` of the theme (#568).
-pub static THEME_UNIT_147: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_157: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ButtonSpinner.xaml",
-    index: 147,
-    runs: &[run_147],
+    index: 157,
+    runs: &[run_157],
 };
 
 /// Applies `Controls/Expander.xaml`.
-fn run_148(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_158(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::expander::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Expander.xaml` of the theme (#568).
-pub static THEME_UNIT_148: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_158: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Expander.xaml",
-    index: 148,
-    runs: &[run_148],
+    index: 158,
+    runs: &[run_158],
 };
 
 /// Applies `Controls/PipsPager.xaml`.
-fn run_149(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_159(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::pips_pager::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/PipsPager.xaml` of the theme (#568).
-pub static THEME_UNIT_149: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_159: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/PipsPager.xaml",
-    index: 149,
-    runs: &[run_149],
+    index: 159,
+    runs: &[run_159],
 };
 
 /// Applies `Controls/RatingControl.xaml`.
-fn run_150(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_160(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::rating_control::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/RatingControl.xaml` of the theme (#568).
-pub static THEME_UNIT_150: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_160: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/RatingControl.xaml",
-    index: 150,
-    runs: &[run_150],
+    index: 160,
+    runs: &[run_160],
 };
 
 /// Applies `Controls/PersonPicture.xaml`.
-fn run_151(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_161(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::person_picture::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/PersonPicture.xaml` of the theme (#568).
-pub static THEME_UNIT_151: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_161: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/PersonPicture.xaml",
-    index: 151,
-    runs: &[run_151],
+    index: 161,
+    runs: &[run_161],
 };
 
 /// Applies `Controls/PagerControl.xaml`.
-fn run_152(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_162(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::pager_control::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/PagerControl.xaml` of the theme (#568).
-pub static THEME_UNIT_152: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_162: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/PagerControl.xaml",
-    index: 152,
-    runs: &[run_152],
+    index: 162,
+    runs: &[run_162],
 };
 
 /// Applies `Controls/RefreshContainer.xaml`.
-fn run_153(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_163(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::refresh_container::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/RefreshContainer.xaml` of the theme (#568).
-pub static THEME_UNIT_153: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_163: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/RefreshContainer.xaml",
-    index: 153,
-    runs: &[run_153],
+    index: 163,
+    runs: &[run_163],
+};
+
+/// Applies `Controls/SemanticZoom.xaml`.
+fn run_164(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::controls::semantic_zoom::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Controls/SemanticZoom.xaml` of the theme (#568).
+pub static THEME_UNIT_164: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Controls/SemanticZoom.xaml",
+    index: 164,
+    runs: &[run_164],
 };
 
 /// Applies `Controls/RefreshVisualizer.xaml`.
-fn run_154(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_165(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::refresh_visualizer::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/RefreshVisualizer.xaml` of the theme (#568).
-pub static THEME_UNIT_154: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_165: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/RefreshVisualizer.xaml",
-    index: 154,
-    runs: &[run_154],
+    index: 165,
+    runs: &[run_165],
 };
 
 /// Applies `Controls/FlyoutPresenter.xaml`.
-fn run_155(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_166(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::flyout_presenter::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/FlyoutPresenter.xaml` of the theme (#568).
-pub static THEME_UNIT_155: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_166: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/FlyoutPresenter.xaml",
-    index: 155,
-    runs: &[run_155],
+    index: 166,
+    runs: &[run_166],
 };
 
 /// Applies `Controls/MenuScrollViewer.xaml`.
-fn run_156(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_167(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::menu_scroll_viewer::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/MenuScrollViewer.xaml` of the theme (#568).
-pub static THEME_UNIT_156: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_167: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/MenuScrollViewer.xaml",
-    index: 156,
-    runs: &[run_156],
+    index: 167,
+    runs: &[run_167],
 };
 
 /// Applies `Controls/MenuFlyoutPresenter.xaml`.
-fn run_157(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_168(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::menu_flyout_presenter::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/MenuFlyoutPresenter.xaml` of the theme (#568).
-pub static THEME_UNIT_157: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_168: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/MenuFlyoutPresenter.xaml",
-    index: 157,
-    runs: &[run_157],
+    index: 168,
+    runs: &[run_168],
 };
 
 /// Applies `Controls/ContextMenu.xaml`.
-fn run_158(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_169(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::context_menu::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ContextMenu.xaml` of the theme (#568).
-pub static THEME_UNIT_158: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_169: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ContextMenu.xaml",
-    index: 158,
-    runs: &[run_158],
+    index: 169,
+    runs: &[run_169],
 };
 
 /// Applies `Controls/MenuItem.xaml`.
-fn run_159(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_170(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::menu_item::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/MenuItem.xaml` of the theme (#568).
-pub static THEME_UNIT_159: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_170: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/MenuItem.xaml",
-    index: 159,
-    runs: &[run_159],
+    index: 170,
+    runs: &[run_170],
 };
 
 /// Applies `Controls/Menu.xaml`.
-fn run_160(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_171(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::menu::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/Menu.xaml` of the theme (#568).
-pub static THEME_UNIT_160: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_171: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/Menu.xaml",
-    index: 160,
-    runs: &[run_160],
+    index: 171,
+    runs: &[run_171],
 };
 
 /// Applies `Controls/ListBoxItem.xaml`.
-fn run_161(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_172(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::list_box_item::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ListBoxItem.xaml` of the theme (#568).
-pub static THEME_UNIT_161: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_172: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ListBoxItem.xaml",
-    index: 161,
-    runs: &[run_161],
+    index: 172,
+    runs: &[run_172],
 };
 
 /// Applies `Controls/ListBox.xaml`.
-fn run_162(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_173(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::list_box::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ListBox.xaml` of the theme (#568).
-pub static THEME_UNIT_162: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_173: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ListBox.xaml",
-    index: 162,
-    runs: &[run_162],
+    index: 173,
+    runs: &[run_173],
 };
 
 /// Applies `Controls/ListView.xaml`.
-fn run_163(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_174(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::list_view::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ListView.xaml` of the theme (#568).
-pub static THEME_UNIT_163: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_174: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ListView.xaml",
-    index: 163,
-    runs: &[run_163],
+    index: 174,
+    runs: &[run_174],
+};
+
+/// Applies `Controls/TabView.xaml`.
+fn run_175(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+    let resources = Resources::of(dictionary);
+    crate::rust_theme::controls::tab_view::merge(&resources)?;
+    Ok(())
+}
+
+/// The unit `Controls/TabView.xaml` of the theme (#568).
+pub static THEME_UNIT_175: rt::ThemeUnit = rt::ThemeUnit {
+    name: "Controls/TabView.xaml",
+    index: 175,
+    runs: &[run_175],
 };
 
 /// Applies `Controls/GridView.xaml`.
-fn run_164(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_176(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::grid_view::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/GridView.xaml` of the theme (#568).
-pub static THEME_UNIT_164: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_176: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/GridView.xaml",
-    index: 164,
-    runs: &[run_164],
+    index: 176,
+    runs: &[run_176],
 };
 
 /// Applies `Controls/ComboBoxItem.xaml`.
-fn run_165(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_177(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::combo_box_item::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ComboBoxItem.xaml` of the theme (#568).
-pub static THEME_UNIT_165: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_177: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ComboBoxItem.xaml",
-    index: 165,
-    runs: &[run_165],
+    index: 177,
+    runs: &[run_177],
 };
 
 /// Applies `Controls/ComboBox.xaml`.
-fn run_166(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_178(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::combo_box::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/ComboBox.xaml` of the theme (#568).
-pub static THEME_UNIT_166: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_178: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/ComboBox.xaml",
-    index: 166,
-    runs: &[run_166],
+    index: 178,
+    runs: &[run_178],
 };
 
 /// Applies `Controls/TreeViewItem.xaml`.
-fn run_167(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_179(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::tree_view_item::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TreeViewItem.xaml` of the theme (#568).
-pub static THEME_UNIT_167: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_179: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TreeViewItem.xaml",
-    index: 167,
-    runs: &[run_167],
+    index: 179,
+    runs: &[run_179],
 };
 
 /// Applies `Controls/TreeView.xaml`.
-fn run_168(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_180(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::tree_view::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/TreeView.xaml` of the theme (#568).
-pub static THEME_UNIT_168: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_180: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/TreeView.xaml",
-    index: 168,
-    runs: &[run_168],
+    index: 180,
+    runs: &[run_180],
 };
 
 /// Applies `Controls/AutoCompleteBox.xaml`.
-fn run_169(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_181(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::auto_complete_box::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/AutoCompleteBox.xaml` of the theme (#568).
-pub static THEME_UNIT_169: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_181: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/AutoCompleteBox.xaml",
-    index: 169,
-    runs: &[run_169],
+    index: 181,
+    runs: &[run_181],
 };
 
 /// Applies `Controls/AutoSuggestBox.xaml`.
-fn run_170(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_182(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::auto_suggest_box::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/AutoSuggestBox.xaml` of the theme (#568).
-pub static THEME_UNIT_170: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_182: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/AutoSuggestBox.xaml",
-    index: 170,
-    runs: &[run_170],
+    index: 182,
+    runs: &[run_182],
 };
 
 /// Applies `Controls/RadioButtons.xaml`.
-fn run_171(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_183(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::radio_buttons::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/RadioButtons.xaml` of the theme (#568).
-pub static THEME_UNIT_171: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_183: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/RadioButtons.xaml",
-    index: 171,
-    runs: &[run_171],
+    index: 183,
+    runs: &[run_183],
 };
 
 /// Applies `Controls/RichEditBox.xaml`.
-fn run_172(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
+fn run_184(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {
     let resources = Resources::of(dictionary);
     crate::rust_theme::controls::rich_edit_box::merge(&resources)?;
     Ok(())
 }
 
 /// The unit `Controls/RichEditBox.xaml` of the theme (#568).
-pub static THEME_UNIT_172: rt::ThemeUnit = rt::ThemeUnit {
+pub static THEME_UNIT_184: rt::ThemeUnit = rt::ThemeUnit {
     name: "Controls/RichEditBox.xaml",
-    index: 172,
-    runs: &[run_172],
+    index: 184,
+    runs: &[run_184],
 };
 
 /// Every unit of the theme, in canonical order.
@@ -2608,9 +2788,22 @@ pub static THEME_UNITS: &[&rt::ThemeUnit] = &[
     &THEME_UNIT_170,
     &THEME_UNIT_171,
     &THEME_UNIT_172,
+    &THEME_UNIT_173,
+    &THEME_UNIT_174,
+    &THEME_UNIT_175,
+    &THEME_UNIT_176,
+    &THEME_UNIT_177,
+    &THEME_UNIT_178,
+    &THEME_UNIT_179,
+    &THEME_UNIT_180,
+    &THEME_UNIT_181,
+    &THEME_UNIT_182,
+    &THEME_UNIT_183,
+    &THEME_UNIT_184,
 ];
 
 /// The ambient unit alone.
+#[cfg(not(ferroui_full_themes))]
 static AMBIENT_THEME_UNITS: &[&rt::ThemeUnit] = &[&THEME_UNIT_0];
 
 /// The type keys each unit defines, for the diagnostic of a trimmed control theme.
@@ -2618,12 +2811,9 @@ pub static THEME_UNIT_TYPE_KEYS: &[&[&str]] = &[
     &[
         "AdornerLayer",
         "EmbeddableControlRoot",
-        "OverlayPopupHost",
-        "PopupRoot",
         "TextBlock",
         "ThemeVariantScope",
         "Window",
-        "WindowDrawnDecorations",
     ],
     &[],
     &[],
@@ -2701,6 +2891,11 @@ pub static THEME_UNIT_TYPE_KEYS: &[&[&str]] = &[
     &[],
     &[],
     &[],
+    &[],
+    &[],
+    &[],
+    &["OverlayPopupHost"],
+    &["PopupRoot"],
     &[],
     &["Button"],
     &["RepeatButton"],
@@ -2736,15 +2931,20 @@ pub static THEME_UNIT_TYPE_KEYS: &[&[&str]] = &[
     &["CalendarDatePicker"],
     &["DatePicker", "DatePickerPresenter"],
     &["TimePicker", "TimePickerPresenter"],
+    &["WindowDrawnDecorations"],
     &["NotificationCard"],
     &["InfoBar"],
+    &["ContentDialog"],
     &["InfoBadge"],
     &["Pivot", "PivotHeaderItem", "PivotItem"],
     &["SwipeControl"],
+    &["ScrollView"],
+    &["AnnotatedScrollBar"],
+    &["BreadcrumbBar", "BreadcrumbBarItem"],
     &["TitleBar"],
     &["ProgressRing"],
     &["WindowNotificationManager"],
-    &["TableView"],
+    &["TableView", "TableViewGroupHeader"],
     &["TableViewCell"],
     &["TableViewColumnHeader"],
     &["TableViewRow"],
@@ -2770,6 +2970,7 @@ pub static THEME_UNIT_TYPE_KEYS: &[&[&str]] = &[
     &[
         "CommandBar",
         "CommandBarButton",
+        "CommandBarFlyoutCommandBar",
         "CommandBarSeparator",
         "CommandBarToggleButton",
     ],
@@ -2788,6 +2989,7 @@ pub static THEME_UNIT_TYPE_KEYS: &[&[&str]] = &[
     &["PersonPicture"],
     &["PagerControl"],
     &["RefreshContainer"],
+    &["SemanticZoom"],
     &["RefreshVisualizer"],
     &["FlyoutPresenter"],
     &[],
@@ -2797,8 +2999,9 @@ pub static THEME_UNIT_TYPE_KEYS: &[&[&str]] = &[
     &["Menu"],
     &["ListBoxItem"],
     &["ListBox"],
-    &["ListView", "ListViewItem"],
-    &["GridView", "GridViewItem"],
+    &["ListView", "ListViewHeaderItem", "ListViewItem"],
+    &["TabView", "TabViewItem", "TabViewListView"],
+    &["GridView", "GridViewHeaderItem", "GridViewItem"],
     &["ComboBoxItem"],
     &["ComboBox"],
     &["TreeViewItem"],

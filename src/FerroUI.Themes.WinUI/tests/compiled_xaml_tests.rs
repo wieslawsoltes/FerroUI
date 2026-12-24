@@ -16,11 +16,13 @@
 //! cargo test -p ferroui-themes-winui --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored
 //! ```
 
-#[cfg(all(feature = "dialogs", feature = "media-controls"))]
+#[cfg(all(feature = "dialogs", feature = "media-controls", not(feature = "rust-theme")))]
 use ferroui_base::StaticType;
+#[cfg(all(feature = "dialogs", feature = "media-controls", not(feature = "rust-theme")))]
+use ferroui_markup_xaml_loader::rust_emitter::{generate_class_file, ClassConstructor, ClassFile};
 #[cfg(all(feature = "dialogs", feature = "media-controls"))]
-use ferroui_markup_xaml_loader::rust_emitter::{generate_class_file, ClassConstructor, ClassFile, XamlMetadata};
-#[cfg(all(feature = "dialogs", feature = "media-controls"))]
+use ferroui_markup_xaml_loader::rust_emitter::XamlMetadata;
+#[cfg(all(feature = "dialogs", feature = "media-controls", not(feature = "rust-theme")))]
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
 
 use super::support::start_application;
@@ -81,15 +83,24 @@ fn compiled_xaml_is_up_to_date() {
 #[cfg(all(feature = "dialogs", feature = "media-controls", not(feature = "rust-theme")))]
 #[test]
 fn build_script_output_is_the_checked_in_reference() {
-    let built = include_str!(concat!(env!("OUT_DIR"), "/xaml/compiled_xaml.rs"));
-    let checked_in = std::fs::read_to_string(PATH).expect("compiled_xaml.rs can be read");
-    if built != checked_in {
-        let line = built
-            .lines()
-            .zip(checked_in.lines())
-            .position(|(a, b)| a != b)
-            .unwrap_or_else(|| built.lines().count().min(checked_in.lines().count()));
-        panic!("compiled_xaml.rs of the build script differs from the checked-in reference (first difference at line {})", line + 1);
+    // Mode 3 (`rust-theme-compiled`) compiles the theme from `rust_theme/` rather than the
+    // checked-in `.xaml` files, so source line numbers and XML prefixes differ in `compiled_xaml.rs`,
+    // while the compiled document list and unit graph still match the checked-in `.xamlmeta`.
+    #[cfg(not(feature = "rust-theme-compiled"))]
+    {
+        let built = include_str!(concat!(env!("OUT_DIR"), "/xaml/compiled_xaml.rs"));
+        let checked_in = std::fs::read_to_string(PATH).expect("compiled_xaml.rs can be read");
+        if built != checked_in {
+            let line = built
+                .lines()
+                .zip(checked_in.lines())
+                .position(|(a, b)| a != b)
+                .unwrap_or_else(|| built.lines().count().min(checked_in.lines().count()));
+            panic!(
+                "compiled_xaml.rs of the build script differs from the checked-in reference (first difference at line {})",
+                line + 1
+            );
+        }
     }
     // The `.xamlmeta` of the build has the same documents, next to the type model of the crate
     // and the files of the crates it is built on.

@@ -1095,6 +1095,10 @@ impl Build {
                 (_, Some((directory, names, units))) => {
                     let directory = self.manifest_dir.join(directory);
                     rerun(&mut lines, &directory);
+                    for name in names {
+                        let module_path = directory.join(format!("{}.rs", rust_theme::module_of(name).replace("::", "/")));
+                        rerun(&mut lines, &module_path);
+                    }
                     let units_path = self.manifest_dir.join(units);
                     rerun(&mut lines, &units_path);
                     let units: std::collections::HashMap<u32, String> = match fs::read_to_string(&units_path)

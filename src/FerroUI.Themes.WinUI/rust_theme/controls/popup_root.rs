@@ -34,6 +34,7 @@ use ferroui_controls::Panel;
 use ferroui_controls::TextBlock;
 use ferroui_controls::TextLayoutRoundingPlacement;
 use ferroui_controls::TopLevel;
+use ferroui_controls::WindowTransparencyLevel;
 use ferroui_controls::WindowTransparencyLevelCollection;
 use ferroui_markup_xaml::rust_theme::type_key;
 
@@ -98,9 +99,11 @@ fn popup_root_theme(theme: &StyleBuilder) -> Result {
     theme.set_null(TemplatedControl::background_property());
     theme.set(
         TopLevel::transparency_level_hint_property(),
-        literal(WindowTransparencyLevelCollection::__markup_parse(String::from(
-            "Transparent",
-        )))?,
+        WindowTransparencyLevelCollection::new([WindowTransparencyLevel::transparent()]),
+    );
+    theme.dynamic(
+        TopLevel::transparency_background_fallback_property(),
+        "SolidBackgroundFillColorBaseBrush",
     );
     theme.dynamic(TemplatedControl::foreground_property(), "TextFillColorPrimaryBrush");
     theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");

@@ -25,6 +25,22 @@ const EXCLUDED_LIST: &str = "Controls/excluded.txt";
 /// Directories of the crate that hold no assets.
 const SKIPPED_DIRECTORIES: &[&str] = &["target", "tests", "examples"];
 
+fn rerun_tree(directory: &Path) {
+    println!("cargo::rerun-if-changed={}", directory.display());
+    let Ok(entries) = fs::read_dir(directory) else {
+        return;
+    };
+    let mut paths: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            rerun_tree(&path);
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            println!("cargo::rerun-if-changed={}", path.display());
+        }
+    }
+}
+
 fn collect(root: &Path, directory: &Path, found: &mut Vec<(String, PathBuf)>) {
     println!("cargo::rerun-if-changed={}", directory.display());
     let mut entries: Vec<PathBuf> = fs::read_dir(directory)
@@ -184,7 +200,7 @@ fn main() {
     let names: Vec<&str> = documents.iter().map(|(name, _)| *name).collect();
     let group = ferroui_build::XamlGroup::new("compiled_xaml");
     let group = if env::var_os("CARGO_FEATURE_RUST_THEME_COMPILED").is_some() {
-        println!("cargo::rerun-if-changed={}", root.join("rust_theme").display());
+        rerun_tree(&root.join("rust_theme"));
         group.rust_theme("rust_theme", &names, "compiled_xaml.xamlmeta")
     } else {
         group.documents(&documents)

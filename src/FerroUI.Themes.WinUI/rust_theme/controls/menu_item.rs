@@ -127,6 +127,9 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     // the check column (15 px margin) and the chevron E76C.
     resources.control_theme("RadioMenuFlyoutSubItemStyle", radio_menu_flyout_sub_item_style);
     resources.control_theme(type_key::<MenuItem>(), menu_item_theme);
+    // An item of the touch text menus of the framework (#1801): the label alone, as a button of
+    // WinUI's TextCommandBarFlyout on touch; no icon column and no keyboard shortcut.
+    resources.control_theme("TouchMenuItem", touch_menu_item);
     Ok(())
 }
 
@@ -1262,5 +1265,59 @@ fn radio_menu_flyout_sub_item_style(theme: &StyleBuilder) -> Result {
 fn menu_item_theme(theme: &StyleBuilder) -> Result {
     theme.target::<MenuItem>();
     theme.based_on("DefaultMenuFlyoutItemStyle")?;
+    Ok(())
+}
+
+/// The template of `MenuItem` of `touch_menu_item`.
+fn touch_menu_item_template(t: &Template<MenuItem>) -> Result<Ref<Control>> {
+    Ok(t.make(Border::new())
+        .name("PART_LayoutRoot")?
+        .template_bind(Border::background_property(), TemplatedControl::background_property())
+        .dynamic(Border::corner_radius_property(), "ControlCornerRadius")
+        .template_bind(Decorator::padding_property(), TemplatedControl::padding_property())
+        .child(
+            Decorator::child_property(),
+            t.make(ContentPresenter::new())
+                .name("PART_HeaderPresenter")?
+                .template_bind(
+                    ContentPresenter::content_property(),
+                    HeaderedSelectingItemsControl::header_property(),
+                )
+                .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
+                .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center),
+        )
+        .control())
+}
+
+/// `TouchMenuItem`: a control theme of `MenuItem`.
+fn touch_menu_item(theme: &StyleBuilder) -> Result {
+    theme.target::<MenuItem>();
+    theme.set(
+        TemplatedControl::background_property(),
+        Some(literal(Brush::parse("Transparent"))?),
+    );
+    theme.dynamic(TemplatedControl::foreground_property(), "MenuFlyoutItemForeground");
+    theme.dynamic(TemplatedControl::font_size_property(), "ControlContentThemeFontSize");
+    theme.set(TemplatedControl::padding_property(), Thickness::symmetric(14.0, 10.0));
+    theme.set(Layoutable::min_height_property(), 40.0);
+    theme.template(touch_menu_item_template);
+    theme.style(
+        nesting()
+            .class(":pointerover")
+            .template()
+            .of::<Border>()
+            .name("PART_LayoutRoot"),
+        |style| {
+            style.dynamic(Border::background_property(), "MenuFlyoutItemBackgroundPointerOver");
+            Ok(())
+        },
+    )?;
+    theme.style(nesting().class(":disabled"), |style| {
+        style.dynamic(
+            TemplatedControl::foreground_property(),
+            "MenuFlyoutItemForegroundDisabled",
+        );
+        Ok(())
+    })?;
     Ok(())
 }

@@ -38,6 +38,7 @@ use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::input::KeyboardNavigation;
 use ferroui_base::input::KeyboardNavigationMode;
 use ferroui_base::layout::Layoutable;
+use ferroui_base::layout::Orientation;
 use ferroui_base::media::BackgroundSizing;
 use ferroui_base::StyledElement;
 use ferroui_base::Vector3D;
@@ -52,13 +53,21 @@ use ferroui_controls::Decorator;
 use ferroui_controls::Grid;
 use ferroui_controls::ItemsControl;
 use ferroui_controls::MenuFlyoutPresenter;
+use ferroui_controls::Panel;
 use ferroui_controls::ScrollViewer;
+use ferroui_controls::StackPanel;
+use ferroui_markup_xaml::rust_theme::items_panel;
 use ferroui_markup_xaml::rust_theme::type_key;
 
 /// Adds the resources of the document to `resources`.
 pub(crate) fn merge(resources: &Resources) -> Result {
     resources.control_theme("DefaultMenuFlyoutPresenterStyle", default_menu_flyout_presenter_style);
     resources.control_theme(type_key::<MenuFlyoutPresenter>(), menu_flyout_presenter_theme);
+    // The presenter of the touch text menus of the framework (TouchTextBoxContextFlyout, #1801):
+    // the commands in one row, as WinUI's TextCommandBarFlyout shows them on touch. The background
+    // is opaque: the acrylic of the desktop menus needs a system backdrop, which a phone does not
+    // draw, and the menu would show what is under it.
+    resources.control_theme("TouchMenuFlyoutPresenter", touch_menu_flyout_presenter);
     Ok(())
 }
 
@@ -173,5 +182,30 @@ fn default_menu_flyout_presenter_style(theme: &StyleBuilder) -> Result {
 fn menu_flyout_presenter_theme(theme: &StyleBuilder) -> Result {
     theme.target::<MenuFlyoutPresenter>();
     theme.based_on("DefaultMenuFlyoutPresenterStyle")?;
+    Ok(())
+}
+
+/// The items panel of `touch_menu_flyout_presenter`.
+fn touch_menu_flyout_presenter_items_panel(t: &Template<Control>) -> Result<Ref<Panel>> {
+    Ok(t.make(StackPanel::new())
+        .set(StackPanel::orientation_property(), Orientation::Horizontal)
+        .end()
+        .upcast())
+}
+
+/// `TouchMenuFlyoutPresenter`: a control theme of `MenuFlyoutPresenter`.
+fn touch_menu_flyout_presenter(theme: &StyleBuilder) -> Result {
+    theme.target::<MenuFlyoutPresenter>();
+    theme.based_on("DefaultMenuFlyoutPresenterStyle")?;
+    theme.dynamic(
+        TemplatedControl::background_property(),
+        "SolidBackgroundFillColorQuarternaryBrush",
+    );
+    theme.set_null(MenuFlyoutPresenter::system_backdrop_property());
+    theme.set(Layoutable::min_width_property(), 0.0);
+    theme.set(
+        ItemsControl::items_panel_property(),
+        items_panel(theme.scope(), touch_menu_flyout_presenter_items_panel),
+    );
     Ok(())
 }

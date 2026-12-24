@@ -21,8 +21,10 @@
 //! Resources/ResizeGripper_themeresources.xaml (TableView.xaml).
 //! Translation notes (docs/porting/winui-theme.md, section 4):
 //! - The PointerOver and Pressed fills of a header (TabularSurfaceHeader*PointerOver/Pressed) are
-//!   the states of a header WinUI's TableView can sort by; FerroUI's TableView does not sort, so a
-//!   header has only the Normal state, as a header of a column WinUI does not sort by.
+//!   the states of a header the rows can be sorted by: the pseudo-class :sortable (a WinUI addition
+//!   of FerroUI's TableView, docs/porting/winui-controls.md, section 10.21) with :pointerover and
+//!   :pressed. The sort indicator is PART_SortIndicator, a chevron path for :sortascending and
+//!   :sortdescending.
 //! - The ResizeGripper is the keyed Thumb theme TableViewColumnHeaderResizerStyle: its separator
 //!   (ResizeGripperSeparatorBrush, ResizeGripperSeparatorThickness) shows on pointer over and press
 //!   (the states PointerOver and Pressed of the source).
@@ -30,7 +32,7 @@
 //!   presenter (BorderThickness 0,0,1,0), which the last header draws without a brush; the
 //!   presenter honours the background, the border, the corner radius and the padding of the header
 //!   as the Fluent template of FerroUI does.
-//! - The sort indicator, the tool tip of the header and the automation view are left out.
+//! - The tool tip of the header is the column's HeaderToolTip; the automation view is left out.
 
 #![allow(unused_imports, clippy::all)]
 
@@ -43,12 +45,16 @@ use ferroui_base::layout::Layoutable;
 use ferroui_base::layout::VerticalAlignment;
 use ferroui_base::media::BackgroundSizing;
 use ferroui_base::media::Brush;
+use ferroui_base::media::Geometry;
+use ferroui_base::media::Stretch;
 use ferroui_base::StyledElement;
 use ferroui_base::Thickness;
 use ferroui_base::Visual;
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::TemplatedControl;
 use ferroui_controls::primitives::Thumb;
+use ferroui_controls::shapes::Path;
+use ferroui_controls::shapes::Shape;
 use ferroui_controls::Border;
 use ferroui_controls::ContentControl;
 use ferroui_controls::Control;
@@ -148,6 +154,7 @@ fn table_view_column_header_theme_template(t: &Template<TableViewColumnHeader>) 
         .name("HeaderCell")?
         // The content presenter draws the fill and the grid line (the border at the trailing
         // edge) and honours the corner radius, as in the Fluent template of FerroUI.
+        // The sort indicator (WinUI): shown while the rows are sorted by the column.
         .children([
             t.make(ContentPresenter::new())
                 .name("PART_ContentPresenter")?
@@ -188,6 +195,19 @@ fn table_view_column_header_theme_template(t: &Template<TableViewColumnHeader>) 
                     ContentPresenter::vertical_content_alignment_property(),
                     ContentControl::vertical_content_alignment_property(),
                 )
+                .control(),
+            t.make(Path::new())
+                .name("PART_SortIndicator")?
+                .set(Layoutable::width_property(), 10.0)
+                .set(Layoutable::height_property(), 5.0)
+                .set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 12.0, 0.0))
+                .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
+                .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
+                .set(Shape::stretch_property(), Stretch::None)
+                .template_bind(Shape::stroke_property(), TemplatedControl::foreground_property())
+                .set(Shape::stroke_thickness_property(), 1.0)
+                .set(InputElement::is_hit_test_visible_property(), false)
+                .set(Visual::is_visible_property(), false)
                 .control(),
             t.make(Thumb::new())
                 .name("PART_Resizer")?
@@ -255,5 +275,105 @@ fn table_view_column_header_theme(theme: &StyleBuilder) -> Result {
             Ok(())
         },
     )?;
+    // Sorting (WinUI): the indicator of the direction.
+    theme.style(
+        nesting()
+            .class(":sortascending")
+            .template()
+            .of::<Path>()
+            .name("PART_SortIndicator"),
+        |style| {
+            style.set(Visual::is_visible_property(), true);
+            style.set(
+                Path::data_property(),
+                Some(literal(Geometry::parse("M 0,5 L 5,0 L 10,5"))?),
+            );
+            Ok(())
+        },
+    )?;
+    theme.style(
+        nesting()
+            .class(":sortdescending")
+            .template()
+            .of::<Path>()
+            .name("PART_SortIndicator"),
+        |style| {
+            style.set(Visual::is_visible_property(), true);
+            style.set(
+                Path::data_property(),
+                Some(literal(Geometry::parse("M 0,0 L 5,5 L 10,0"))?),
+            );
+            Ok(())
+        },
+    )?;
+    // PointerOver and Pressed of a header the rows can be sorted by (TabularSurfaceHeader*).
+    theme.style(
+        nesting()
+            .class(":sortable")
+            .class(":pointerover")
+            .template()
+            .of::<ContentPresenter>()
+            .name("PART_ContentPresenter"),
+        |style| {
+            style.dynamic(
+                ContentPresenter::background_property(),
+                "TabularSurfaceHeaderBackgroundPointerOverBrush",
+            );
+            style.dynamic(
+                ContentPresenter::foreground_property(),
+                "TabularSurfaceHeaderForegroundPointerOverBrush",
+            );
+            Ok(())
+        },
+    )?;
+    theme.style(
+        nesting()
+            .class(":sortable")
+            .class(":pressed")
+            .template()
+            .of::<ContentPresenter>()
+            .name("PART_ContentPresenter"),
+        |style| {
+            style.dynamic(
+                ContentPresenter::background_property(),
+                "TabularSurfaceHeaderBackgroundPressedBrush",
+            );
+            style.dynamic(
+                ContentPresenter::foreground_property(),
+                "TabularSurfaceHeaderForegroundPressedBrush",
+            );
+            Ok(())
+        },
+    )?;
+    // GridLinesVisibility and Density of the table (WinUI): the table gives the header its
+    // pseudo-classes.
+    theme.style(nesting().class(":noverticalgridlines"), |style| {
+        style.set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
+        Ok(())
+    })?;
+    theme.style(nesting().class(":compact"), |style| {
+        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightCompact");
+        style.dynamic(
+            TemplatedControl::padding_property(),
+            "TableViewHeaderCellPaddingCompact",
+        );
+        Ok(())
+    })?;
+    theme.style(nesting().class(":comfortable"), |style| {
+        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightComfortable");
+        style.dynamic(
+            TemplatedControl::padding_property(),
+            "TableViewHeaderCellPaddingComfortable",
+        );
+        Ok(())
+    })?;
+    // A frozen header (FrozenEdge of its column) covers the headers that scroll under it.
+    theme.style(nesting().class(":frozen"), |style| {
+        style.dynamic(
+            TemplatedControl::background_property(),
+            "TabularSurfaceHeaderBackgroundBrush",
+        );
+        Ok(())
+    })?;
     Ok(())
 }

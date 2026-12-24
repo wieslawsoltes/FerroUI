@@ -585,6 +585,9 @@ impl<'a> Reader<'a> {
     fn styles_statements(&mut self, statements: &[Stmt], root: &mut Node) -> R<()> {
         let mut dictionary: Option<Node> = None;
         for statement in statements {
+            if !stmt_cfg_active(statement) {
+                continue;
+            }
             let expr: &Expr = match statement {
                 Stmt::Expr(expr, _) => expr,
                 Stmt::Local(syn::Local { init: Some(syn::LocalInit { expr, .. }), .. }) => expr,
@@ -638,6 +641,9 @@ impl<'a> Reader<'a> {
 
     fn dictionary_statements(&mut self, statements: &[Stmt], node: &mut Node, target: &str) -> R<()> {
         for statement in statements {
+            if !stmt_cfg_active(statement) {
+                continue;
+            }
             match statement {
                 Stmt::Expr(expr, _) => {
                     if matches!(expr, Expr::Call(call) if path_of_call(call) == "Ok") {
@@ -959,8 +965,8 @@ impl<'a> Reader<'a> {
                             }
                         }
                         "set_null" => setter.attribute("Value", "{x:Null}"),
-                        "dynamic" => setter.attribute("Value", format!("{{DynamicResource {}}}", string_literal(args[1]).unwrap_or_default())),
-                        "static_resource" => setter.attribute("Value", format!("{{StaticResource {}}}", string_literal(args[1]).unwrap_or_default())),
+                        "dynamic" => setter.attribute("Value", self.resource_ref_text(args[1], "DynamicResource")?),
+                        "static_resource" => setter.attribute("Value", self.resource_ref_text(args[1], "StaticResource")?),
                         "template_bind" => {
                             let source = self.source_name(args[1])?;
                             setter.attribute("Value", format!("{{TemplateBinding {source}}}"));
@@ -1276,7 +1282,7 @@ impl<'a> Reader<'a> {
             "control_template" => "ControlTemplate",
             "focus_adorner" => "FocusAdornerTemplate",
             "items_panel" => "ItemsPanelTemplate",
-            "template_of" => "Template",
+            "template_of" | "template_of_option" => "Template",
             "data_template" | "data_template_of" | "data_template_for" => "DataTemplate",
             "decorations_template" => "WindowDrawnDecorationsTemplate",
             _ => return Ok(None),
@@ -1348,11 +1354,11 @@ impl<'a> Reader<'a> {
                 }
                 "dynamic" => {
                     let property = self.attribute_name(model, args[0])?;
-                    node.attribute(property, format!("{{DynamicResource {}}}", string_literal(args[1]).unwrap_or_default()));
+                    node.attribute(property, self.resource_ref_text(args[1], "DynamicResource")?);
                 }
                 "static_resource" => {
                     let property = self.attribute_name(model, args[0])?;
-                    node.attribute(property, format!("{{StaticResource {}}}", string_literal(args[1]).unwrap_or_default()));
+                    node.attribute(property, self.resource_ref_text(args[1], "StaticResource")?);
                 }
                 "template_bind" => {
                     let property = self.attribute_name(model, args[0])?;
@@ -1398,7 +1404,11 @@ impl<'a> Reader<'a> {
                     self.add_property_child(&mut node, &xaml, model, &content, &property, child);
                 }
                 "children" => {
-                    let Expr::Array(array) = args[0] else { return Err(at(call, "an array of children")) };
+                    let array_expr = match strip_try(args[0]) {
+                        Expr::Reference(reference) => strip_try(&reference.expr),
+                        other => other,
+                    };
+                    let Expr::Array(array) = array_expr else { return Err(at(call, "an array of children")) };
                     for item in &array.elems {
                         let child = self.element(item, template_parent)?;
                         node.child(child);
@@ -1425,10 +1435,19 @@ impl<'a> Reader<'a> {
 
     fn add_property_child(&mut self, node: &mut Node, xaml: &XamlType, _model: &'a TypeModel, content: &Option<String>, property: &str, child: Node) {
         if content.as_deref() == Some(property) {
-            node.child(child);
+            if child.tag == "GradientStops" && child.attributes.is_empty() && child.text.is_none() {
+                node.children.extend(child.children);
+            } else {
+                node.child(child);
+            }
         } else {
             let tag = if property.contains('.') { property.to_string() } else { format!("{}.{property}", xaml.name) };
-            self.property_element(node, &tag, false).child(child);
+            let target = self.property_element(node, &tag, false);
+            if child.tag == "GradientStops" && child.tag == property && child.attributes.is_empty() && child.text.is_none() {
+                target.children.extend(child.children);
+            } else {
+                target.child(child);
+            }
         }
     }
 
@@ -1821,6 +1840,7 @@ impl<'a> Reader<'a> {
         // `path()..binding()..`.
         let mut text = String::new();
         let mut options = Vec::new();
+        let mut inline_converter: Option<Node> = None;
         let mut relative = None;
         let mut negations = 0;
         let mut after_binding = false;
@@ -1830,7 +1850,19 @@ impl<'a> Reader<'a> {
             if after_binding {
                 match method.as_str() {
                     "with_mode" => options.push(format!("Mode={}", expr_text(args[0]).rsplit("::").next().unwrap_or_default())),
-                    "with_converter_value" => options.push(format!("Converter={}", self.converter_text(args[0])?)),
+                    "with_converter_value" => {
+                        let inner = strip_try(unwrap_call(args[0], &["Some"]));
+                        if matches!(
+                            inner,
+                            Expr::Call(c)
+                                if path_of_call(c).ends_with("Rc::new")
+                                    || (path_of_call(c).ends_with("::new") && c.args.is_empty())
+                        ) {
+                            inline_converter = Some(self.object_node(inner, None)?);
+                        } else {
+                            options.push(format!("Converter={}", self.converter_text(args[0])?));
+                        }
+                    }
                     "with_converter_parameter" => options.push(format!("ConverterParameter={}", self.option_text(args[0])?)),
                     "with_string_format" => {
                         let format = unwrap_call(args[0], &["Some"]);
@@ -1890,6 +1922,24 @@ impl<'a> Reader<'a> {
             }
         }
         let path = format!("{}{text}", "!".repeat(negations));
+        if let Some(converter) = inline_converter {
+            let mut binding_node = Node::new("Binding");
+            if !path.is_empty() {
+                binding_node.attribute("Path", path);
+            }
+            if let Some(relative) = relative {
+                binding_node.attribute("RelativeSource", format!("{{RelativeSource {relative}}}"));
+            }
+            for option in options {
+                if let Some((k, v)) = option.split_once('=') {
+                    binding_node.attribute(k, v.trim_matches('\''));
+                }
+            }
+            let mut prop_elem = Node::new("Binding.Converter");
+            prop_elem.child(converter);
+            binding_node.child(prop_elem);
+            return Ok(BindingValue::Node(binding_node));
+        }
         let mut parts = Vec::new();
         if !path.is_empty() {
             parts.push(path);
@@ -1922,7 +1972,7 @@ impl<'a> Reader<'a> {
             }
             Expr::Path(path) => {
                 let text = path_text(&path.path);
-                if let Some(constant) = text.strip_prefix("f64::") {
+                if let Some(constant) = text.strip_prefix("f64::").or_else(|| text.strip_prefix("f32::")) {
                     return Ok(match constant {
                         "NAN" => "NaN",
                         "INFINITY" => "Infinity",
@@ -1968,6 +2018,27 @@ impl<'a> Reader<'a> {
                         let parts: Vec<String> = args.iter().map(|a| number_text(a).unwrap_or_default()).collect();
                         Ok(parts.join(","))
                     }
+                    "new" if function.ends_with("WindowTransparencyLevelCollection::new") => {
+                        let array_expr = match strip_try(args[0]) {
+                            Expr::Reference(reference) => strip_try(&reference.expr),
+                            other => other,
+                        };
+                        let Expr::Array(array) = array_expr else {
+                            return Err(at(call, "an array of transparency levels"));
+                        };
+                        let mut parts = Vec::with_capacity(array.elems.len());
+                        for elem in &array.elems {
+                            let level = match strip_try(elem) {
+                                Expr::Call(level_call) => {
+                                    let (_, method) = self.static_owner(level_call)?;
+                                    pascal(&method)
+                                }
+                                other => self.value_text(other, None)?,
+                            };
+                            parts.push(level);
+                        }
+                        Ok(parts.join(", "))
+                    }
                     "from_uint32" => Ok(color_text(hex_of(args[0]).unwrap_or_default())),
                     "literal" => {
                         let Expr::Call(parse) = strip_try(args[0]) else { return Err(at(call, "a parse call")) };
@@ -1983,6 +2054,7 @@ impl<'a> Reader<'a> {
                     }
                     "from" if function.ends_with("String::from") => Ok(string_literal(args[0]).unwrap_or_default()),
                     "value" => self.value_text(args[0], property),
+                    "on_platform" | "on_form_factor" => self.conditional_value_text(&last, &args, property, None),
                     _ => {
                         if let Some(text) = self.static_member_text(call)? {
                             // A static member of the type of the value is its name.
@@ -2010,6 +2082,67 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// A resource key argument of `static_resource` / `dynamic`: either a string literal
+    /// (`"Key"` -> `{StaticResource Key}`) or `on_platform`/`on_form_factor` selecting a key
+    /// (`{OnFormFactor Default={StaticResource A}, Mobile={StaticResource B}}`).
+    fn resource_ref_text(&mut self, expr: &Expr, extension: &str) -> R<String> {
+        let stripped = strip_try(expr);
+        if let Expr::Call(call) = stripped {
+            let function = path_of_call(call);
+            let last = function.rsplit("::").next().unwrap_or_default().to_string();
+            if last == "on_platform" || last == "on_form_factor" {
+                let args: Vec<&Expr> = call.args.iter().collect();
+                return self.conditional_value_text(&last, &args, None, Some(extension));
+            }
+        }
+        Ok(format!("{{{extension} {}}}", string_literal(stripped).unwrap_or_default()))
+    }
+
+    /// Formats `on_platform(default, &[(k, v), ...])` or `on_form_factor(default, &[(FormFactorType::Mobile, v), ...])`
+    /// as `{OnPlatform ...}` or `{OnFormFactor ...}`.
+    fn conditional_value_text(
+        &mut self,
+        kind: &str,
+        args: &[&Expr],
+        property: Option<&Expr>,
+        wrap_resource: Option<&str>,
+    ) -> R<String> {
+        let format_val = |this: &mut Self, expr: &Expr| -> R<String> {
+            match wrap_resource {
+                Some(ext) => Ok(format!("{{{ext} {}}}", string_literal(strip_try(expr)).unwrap_or_default())),
+                None => this.value_text(expr, property),
+            }
+        };
+        let default_val = format_val(self, args[0])?;
+        let array_expr = match strip_try(args[1]) {
+            Expr::Reference(reference) => strip_try(&reference.expr),
+            other => other,
+        };
+        let Expr::Array(array) = array_expr else {
+            return Err(at(args[1], "an array of conditional options"));
+        };
+        let ext_name = if kind == "on_platform" { "OnPlatform" } else { "OnFormFactor" };
+        let mut parts = Vec::with_capacity(array.elems.len() + 1);
+        if wrap_resource.is_some() || kind == "on_form_factor" {
+            parts.push(format!("Default={default_val}"));
+        } else {
+            parts.push(default_val);
+        }
+        for elem in &array.elems {
+            let Expr::Tuple(tuple) = strip_try(elem) else {
+                return Err(at(elem, "a (condition, value) tuple"));
+            };
+            let key = if kind == "on_platform" {
+                string_literal(strip_try(&tuple.elems[0])).ok_or_else(|| at(&tuple.elems[0], "a platform string"))?
+            } else {
+                expr_text(&tuple.elems[0]).rsplit("::").next().unwrap_or_default().to_string()
+            };
+            let val = format_val(self, &tuple.elems[1])?;
+            parts.push(format!("{key}={val}"));
+        }
+        Ok(format!("{{{ext_name} {}}}", parts.join(", ")))
+    }
+
     /// Whether the static member `call` is a member of the type of the value of `property`
     /// (`TextTrimming="CharacterEllipsis"`), which the document writes by its name.
     fn is_literal_member(&mut self, call: &ExprCall, property: &Expr) -> R<bool> {
@@ -2023,6 +2156,61 @@ impl<'a> Reader<'a> {
 
 fn is_none(expr: &Expr) -> bool {
     matches!(strip_try(expr), Expr::Path(path) if path_text(&path.path) == "None")
+}
+
+/// Evaluates `#[cfg(feature = "...")]` attributes on a statement against Cargo's active
+/// `CARGO_FEATURE_*` environment variables (used for optional control themes such as `dialogs`
+/// and `media-controls`). Statements without `#[cfg(...)]` are always active.
+fn stmt_cfg_active(stmt: &Stmt) -> bool {
+    let attrs: &[syn::Attribute] = match stmt {
+        Stmt::Expr(expr, _) => expr_attrs(expr),
+        Stmt::Local(local) => &local.attrs,
+        Stmt::Item(item) => match item {
+            Item::Fn(f) => &f.attrs,
+            Item::Use(u) => &u.attrs,
+            _ => &[],
+        },
+        Stmt::Macro(m) => &m.attrs,
+    };
+    for attr in attrs {
+        if !attr.path().is_ident("cfg") {
+            continue;
+        }
+        let mut active = true;
+        let _ = attr.parse_nested_meta(|meta| {
+            if meta.path.is_ident("feature") {
+                if let Ok(value) = meta.value() {
+                    if let Ok(Lit::Str(name)) = value.parse::<Lit>() {
+                        let env_key = format!("CARGO_FEATURE_{}", name.value().to_ascii_uppercase().replace('-', "_"));
+                        if std::env::var_os(&env_key).is_none() {
+                            active = false;
+                        }
+                    }
+                }
+            }
+            Ok(())
+        });
+        if !active {
+            return false;
+        }
+    }
+    true
+}
+
+fn expr_attrs(expr: &Expr) -> &[syn::Attribute] {
+    match expr {
+        Expr::Call(e) => &e.attrs,
+        Expr::MethodCall(e) => &e.attrs,
+        Expr::Try(e) => {
+            if !e.attrs.is_empty() {
+                &e.attrs
+            } else {
+                expr_attrs(&e.expr)
+            }
+        }
+        Expr::Block(e) => &e.attrs,
+        _ => &[],
+    }
 }
 
 fn pascal(snake_name: &str) -> String {

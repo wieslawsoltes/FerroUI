@@ -29,11 +29,16 @@
 //!   hides the track (its setters) and runs the storyboard of the source as keyframe animations
 //!   of the translation of each indicator (2 s, forever, spline 0.4,0,0.6,1, the key times of the
 //!   source) in the nested style of :indeterminate; PART_Indicator is hidden, which WinUI does by
-//!   setting its width to 0 in code. FerroUI's ProgressBar has no ShowError and no ShowPaused:
-//!   Error, Paused, UpdatingError, IndeterminateError and IndeterminatePaused have no
-//!   counterpart. Updating and the visual transitions (RepositionThemeAnimation of the indicator
-//!   when the value changes, FadeInThemeAnimation when an indeterminate bar becomes determinate,
-//!   the colour animations from Error and Paused) are not ported.
+//!   setting its width to 0 in code.
+//! - Error and Paused are the pseudoclasses :error and :paused of the control (ShowError goes
+//!   before ShowPaused, as in WinUI's UpdateStates): the determinate indicator takes the colour of
+//!   ProgressBarErrorForegroundColor or ProgressBarPausedForegroundColor through a brush of that
+//!   colour. IndeterminateError and IndeterminatePaused stop the repeating storyboard, hide the
+//!   first indicator and bring the second to ContainerAnimationMidPosition (0, the start of the
+//!   bar) in 0.75 s with the spline of the source, in the state's colour. UpdatingError, Updating
+//!   and the visual transitions (RepositionThemeAnimation of the indicator when the value changes,
+//!   FadeInThemeAnimation when an indeterminate bar becomes determinate, the 0.167 s colour
+//!   animations into and out of Error and Paused) are not ported.
 //! - FerroUI's ProgressBar has an Orientation, WinUI's has none: the vertical bar is the
 //!   horizontal one turned, with the track and the indicators along the height, PART_Indicator at
 //!   the bottom, and the minimum width of ProgressBarMinHeight.
@@ -47,6 +52,7 @@
 
 use crate::rust_theme::prelude::*;
 use ferroui_base::animation::Animation;
+use ferroui_base::animation::FillMode;
 use ferroui_base::animation::IterationCount;
 use ferroui_base::animation::KeyFrame;
 use ferroui_base::animation::KeySpline;
@@ -58,6 +64,7 @@ use ferroui_base::layout::HorizontalAlignment;
 use ferroui_base::layout::Layoutable;
 use ferroui_base::layout::VerticalAlignment;
 use ferroui_base::media::TranslateTransform;
+use ferroui_base::styling::Selectors;
 use ferroui_base::Thickness;
 use ferroui_base::Visual;
 use ferroui_controls::converters::StringFormatConverter;
@@ -76,6 +83,7 @@ use ferroui_controls::TextBlock;
 use ferroui_markup_xaml::rust_theme::bound_setter;
 use ferroui_markup_xaml::rust_theme::class;
 use ferroui_markup_xaml::rust_theme::named;
+use ferroui_markup_xaml::rust_theme::setter;
 use ferroui_markup_xaml::rust_theme::type_key;
 
 /// Adds the resources of the document to `resources`.
@@ -389,20 +397,97 @@ fn default_progress_bar_style(theme: &StyleBuilder) -> Result {
     // ContainerAnimationEndPosition in 1.5 s, held to 2 s, and of
     // IndeterminateProgressBarIndicator2 held at Container2AnimationStartPosition to 0.75 s,
     // then to Container2AnimationEndPosition at 2 s.
-    theme.style(nesting().class(":horizontal").class(":indeterminate").template().of::<Border>().name("IndeterminateProgressBarIndicator"), |style| {
+    theme.style(nesting().class(":horizontal").class(":indeterminate").not(class(":error")).not(class(":paused")).template().of::<Border>().name("IndeterminateProgressBarIndicator"), |style| {
 style.animation(style.scope().make(Animation::new()).set(Animation::iteration_count_property(), literal(IterationCount::parse("Infinite"))?).set(Animation::duration_property(), SignedDuration::from_milliseconds(2000.0)).with(|e| { let items = Animation::children(e); items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_time(SignedDuration::from_milliseconds(0.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::x_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container_animation_start_position_property()).binding())); Ok(()) })?.end().into());items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_spline(Some(literal(KeySpline::parse("0.4,0,0.6,1"))?)); Ok(()) })?.with(|e| { e.set_key_time(SignedDuration::from_milliseconds(1500.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::x_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container_animation_end_position_property()).binding())); Ok(()) })?.end().into());items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_time(SignedDuration::from_milliseconds(2000.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::x_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container_animation_end_position_property()).binding())); Ok(()) })?.end().into()); Ok(()) })?.end());
 Ok(())
 })?;
-    theme.style(nesting().class(":horizontal").class(":indeterminate").template().of::<Border>().name("IndeterminateProgressBarIndicator2"), |style| {
+    theme.style(nesting().class(":horizontal").class(":indeterminate").not(class(":error")).not(class(":paused")).template().of::<Border>().name("IndeterminateProgressBarIndicator2"), |style| {
 style.animation(style.scope().make(Animation::new()).set(Animation::iteration_count_property(), literal(IterationCount::parse("Infinite"))?).set(Animation::duration_property(), SignedDuration::from_milliseconds(2000.0)).with(|e| { let items = Animation::children(e); items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_time(SignedDuration::from_milliseconds(0.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::x_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container2_animation_start_position_property()).binding())); Ok(()) })?.end().into());items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_time(SignedDuration::from_milliseconds(750.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::x_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container2_animation_start_position_property()).binding())); Ok(()) })?.end().into());items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_spline(Some(literal(KeySpline::parse("0.4,0,0.6,1"))?)); Ok(()) })?.with(|e| { e.set_key_time(SignedDuration::from_milliseconds(2000.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::x_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container2_animation_end_position_property()).binding())); Ok(()) })?.end().into()); Ok(()) })?.end());
 Ok(())
 })?;
-    theme.style(nesting().class(":vertical").class(":indeterminate").template().of::<Border>().name("IndeterminateProgressBarIndicator"), |style| {
+    theme.style(nesting().class(":vertical").class(":indeterminate").not(class(":error")).not(class(":paused")).template().of::<Border>().name("IndeterminateProgressBarIndicator"), |style| {
 style.animation(style.scope().make(Animation::new()).set(Animation::iteration_count_property(), literal(IterationCount::parse("Infinite"))?).set(Animation::duration_property(), SignedDuration::from_milliseconds(2000.0)).with(|e| { let items = Animation::children(e); items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_time(SignedDuration::from_milliseconds(0.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::y_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container_animation_start_position_property()).binding())); Ok(()) })?.end().into());items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_spline(Some(literal(KeySpline::parse("0.4,0,0.6,1"))?)); Ok(()) })?.with(|e| { e.set_key_time(SignedDuration::from_milliseconds(1500.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::y_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container_animation_end_position_property()).binding())); Ok(()) })?.end().into());items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_time(SignedDuration::from_milliseconds(2000.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::y_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container_animation_end_position_property()).binding())); Ok(()) })?.end().into()); Ok(()) })?.end());
 Ok(())
 })?;
-    theme.style(nesting().class(":vertical").class(":indeterminate").template().of::<Border>().name("IndeterminateProgressBarIndicator2"), |style| {
+    theme.style(nesting().class(":vertical").class(":indeterminate").not(class(":error")).not(class(":paused")).template().of::<Border>().name("IndeterminateProgressBarIndicator2"), |style| {
 style.animation(style.scope().make(Animation::new()).set(Animation::iteration_count_property(), literal(IterationCount::parse("Infinite"))?).set(Animation::duration_property(), SignedDuration::from_milliseconds(2000.0)).with(|e| { let items = Animation::children(e); items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_time(SignedDuration::from_milliseconds(0.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::y_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container2_animation_start_position_property()).binding())); Ok(()) })?.end().into());items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_time(SignedDuration::from_milliseconds(750.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::y_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container2_animation_start_position_property()).binding())); Ok(()) })?.end().into());items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_spline(Some(literal(KeySpline::parse("0.4,0,0.6,1"))?)); Ok(()) })?.with(|e| { e.set_key_time(SignedDuration::from_milliseconds(2000.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::y_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container2_animation_end_position_property()).binding())); Ok(()) })?.end().into()); Ok(()) })?.end());
+Ok(())
+})?;
+    // Paused and Error: the colour of the indicator.
+    theme.style(
+        nesting()
+            .class(":paused")
+            .template()
+            .of::<Border>()
+            .name("PART_Indicator"),
+        |style| {
+            style.dynamic(Border::background_property(), "ProgressBarPausedForegroundBrush");
+            Ok(())
+        },
+    )?;
+    theme.style(
+        nesting()
+            .class(":error")
+            .template()
+            .of::<Border>()
+            .name("PART_Indicator"),
+        |style| {
+            style.dynamic(Border::background_property(), "ProgressBarErrorForegroundBrush");
+            Ok(())
+        },
+    )?;
+    // IndeterminatePaused and IndeterminateError: the second indicator alone, in the colour of
+    // the state, brought to the start of the bar.
+    theme.style(
+        Selectors::or([
+            nesting()
+                .class(":indeterminate")
+                .class(":paused")
+                .template()
+                .of::<Border>()
+                .name("IndeterminateProgressBarIndicator"),
+            nesting()
+                .class(":indeterminate")
+                .class(":error")
+                .template()
+                .of::<Border>()
+                .name("IndeterminateProgressBarIndicator"),
+        ]),
+        |style| {
+            style.set(Visual::opacity_property(), 0.0);
+            Ok(())
+        },
+    )?;
+    theme.style(
+        nesting()
+            .class(":indeterminate")
+            .class(":paused")
+            .template()
+            .of::<Border>()
+            .name("IndeterminateProgressBarIndicator2"),
+        |style| {
+            style.dynamic(Border::background_property(), "ProgressBarPausedForegroundBrush");
+            Ok(())
+        },
+    )?;
+    theme.style(
+        nesting()
+            .class(":indeterminate")
+            .class(":error")
+            .template()
+            .of::<Border>()
+            .name("IndeterminateProgressBarIndicator2"),
+        |style| {
+            style.dynamic(Border::background_property(), "ProgressBarErrorForegroundBrush");
+            Ok(())
+        },
+    )?;
+    theme.style(Selectors::or([nesting().class(":horizontal").class(":indeterminate").class(":paused").template().of::<Border>().name("IndeterminateProgressBarIndicator2"), nesting().class(":horizontal").class(":indeterminate").class(":error").template().of::<Border>().name("IndeterminateProgressBarIndicator2")]), |style| {
+style.animation(style.scope().make(Animation::new()).set(Animation::fill_mode_property(), FillMode::Forward).set(Animation::duration_property(), SignedDuration::from_milliseconds(750.0)).with(|e| { let items = Animation::children(e); items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_time(SignedDuration::from_milliseconds(0.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::x_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container2_animation_start_position_property()).binding())); Ok(()) })?.end().into());items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_spline(Some(literal(KeySpline::parse("0,0,0,1"))?)); Ok(()) })?.with(|e| { e.set_key_time(SignedDuration::from_milliseconds(750.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(setter(TranslateTransform::x_property(), 0.0)); Ok(()) })?.end().into()); Ok(()) })?.end());
+Ok(())
+})?;
+    theme.style(Selectors::or([nesting().class(":vertical").class(":indeterminate").class(":paused").template().of::<Border>().name("IndeterminateProgressBarIndicator2"), nesting().class(":vertical").class(":indeterminate").class(":error").template().of::<Border>().name("IndeterminateProgressBarIndicator2")]), |style| {
+style.animation(style.scope().make(Animation::new()).set(Animation::fill_mode_property(), FillMode::Forward).set(Animation::duration_property(), SignedDuration::from_milliseconds(750.0)).with(|e| { let items = Animation::children(e); items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_time(SignedDuration::from_milliseconds(0.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(bound_setter(TranslateTransform::y_property(), path().ancestor_of::<ProgressBar>(0).class_member::<ProgressBar>("TemplateSettings").prop(ProgressBarTemplateSettings::container2_animation_start_position_property()).binding())); Ok(()) })?.end().into());items.add(style.scope().make(KeyFrame::new()).with(|e| { e.set_key_spline(Some(literal(KeySpline::parse("0,0,0,1"))?)); Ok(()) })?.with(|e| { e.set_key_time(SignedDuration::from_milliseconds(750.0)); Ok(()) })?.with(|e| { let items = KeyFrame::setters(e); items.add(setter(TranslateTransform::y_property(), 0.0)); Ok(()) })?.end().into()); Ok(()) })?.end());
 Ok(())
 })?;
     Ok(())

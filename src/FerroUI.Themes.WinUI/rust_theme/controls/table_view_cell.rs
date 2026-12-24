@@ -35,6 +35,7 @@ use ferroui_controls::ContentControl;
 use ferroui_controls::Control;
 use ferroui_controls::Decorator;
 use ferroui_controls::TableViewCell;
+use ferroui_markup_xaml::rust_theme::class;
 use ferroui_markup_xaml::rust_theme::named;
 use ferroui_markup_xaml::rust_theme::type_key;
 
@@ -121,5 +122,29 @@ fn table_view_cell_theme(theme: &StyleBuilder) -> Result {
             Ok(())
         },
     )?;
+    // A frozen cell (FrozenEdge of its column) covers the cells that scroll under it.
+    theme.style(nesting().class(":frozen"), |style| {
+        style.dynamic(
+            TemplatedControl::background_property(),
+            "TabularSurfaceRowBackgroundBrush",
+        );
+        Ok(())
+    })?;
+    // GridLinesVisibility and Density of the table (WinUI): the table gives the cell its
+    // pseudo-classes, as the styles of the control theme of the table do not reach it.
+    theme.style(nesting().class(":noverticalgridlines"), |style| {
+        style.set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
+        Ok(())
+    })?;
+    theme.style(nesting().class(":compact"), |style| {
+        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightCompact");
+        style.dynamic(TemplatedControl::padding_property(), "TableViewCellPaddingCompact");
+        Ok(())
+    })?;
+    theme.style(nesting().class(":comfortable"), |style| {
+        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightComfortable");
+        style.dynamic(TemplatedControl::padding_property(), "TableViewCellPaddingComfortable");
+        Ok(())
+    })?;
     Ok(())
 }

@@ -32,8 +32,9 @@
 //!   matching one gives the value the chrome chooses.
 //! - The text: DayItemFontSize (CalendarViewDayItemFontSize), DayItemFontFamily (XamlAutoFontFamily),
 //!   TodayFontWeight (CalendarViewTodayFontWeight) for today, the text margin DayItemMargin
-//!   (CalendarViewDayItemMargin) inside the item; the labels of the first day of a month
-//!   (IsGroupLabelVisible, False by default) are not ported: FerroUI's Calendar has no such labels.
+//!   (CalendarViewDayItemMargin) inside the item. The label of the first day of a month
+//!   (IsGroupLabelVisible, False by default) is the TextBlock PART_GroupLabel of the template of the
+//!   :grouplabel pseudo-class, which the calendar sets on those days only.
 //! - The Padding 0,0,0,4 of the implicit style of CalendarViewDayItem is 0,0,0,2: measured at 200 %
 //!   against WinUI, 0 put the text of the days 2 px below WinUI's and 4 put it 2 px above (CDB-10).
 //! - The focus visual (UseSystemFocusVisuals, FocusVisualMargin -3, CalendarViewFocusVisualPrimaryBrush
@@ -69,6 +70,7 @@ use ferroui_controls::ContentControl;
 use ferroui_controls::Control;
 use ferroui_controls::Decorator;
 use ferroui_controls::Panel;
+use ferroui_controls::TextBlock;
 use ferroui_markup_xaml::rust_theme::class;
 use ferroui_markup_xaml::rust_theme::named;
 use ferroui_markup_xaml::rust_theme::type_key;
@@ -180,6 +182,114 @@ fn calendar_day_button_theme_template(t: &Template<CalendarDayButton>) -> Result
         .control())
 }
 
+/// The template of `CalendarDayButton` of `calendar_day_button_theme`.
+fn calendar_day_button_theme_template_2(t: &Template<CalendarDayButton>) -> Result<Ref<Control>> {
+    Ok(t.make(Panel::new())
+        // 1.25 x 14 px wide and high, centred (CalendarViewBaseItemChrome::SetBlackoutStrikethroughSize).
+        .children([
+            t.make(Border::new())
+                .name("OuterBorder")?
+                .template_bind(Border::background_property(), TemplatedControl::background_property())
+                .template_bind(
+                    Border::border_brush_property(),
+                    TemplatedControl::border_brush_property(),
+                )
+                .set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge)
+                .template_bind(
+                    Border::border_thickness_property(),
+                    TemplatedControl::border_thickness_property(),
+                )
+                .template_bind(
+                    Border::corner_radius_property(),
+                    TemplatedControl::corner_radius_property(),
+                )
+                .set(InputElement::is_hit_test_visible_property(), false)
+                .control(),
+            t.make(Border::new())
+                .name("InnerBorder")?
+                .template_bind(
+                    Layoutable::margin_property(),
+                    TemplatedControl::border_thickness_property(),
+                )
+                .set(Border::border_thickness_property(), Thickness::uniform(1.0))
+                .set(Border::corner_radius_property(), CornerRadius::uniform(19.0))
+                .set(InputElement::is_hit_test_visible_property(), false)
+                .control(),
+            t.make(Panel::new())
+                .template_bind(
+                    Layoutable::margin_property(),
+                    TemplatedControl::border_thickness_property(),
+                )
+                .children([
+                    t.make(ContentPresenter::new())
+                        .name("PART_ContentPresenter")?
+                        .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
+                        .template_bind(
+                            ContentPresenter::content_template_property(),
+                            ContentControl::content_template_property(),
+                        )
+                        .template_bind(
+                            ContentPresenter::foreground_property(),
+                            TemplatedControl::foreground_property(),
+                        )
+                        .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
+                        .dynamic(ContentPresenter::padding_property(), "CalendarViewDayItemMargin")
+                        .template_bind(
+                            ContentPresenter::horizontal_content_alignment_property(),
+                            ContentControl::horizontal_content_alignment_property(),
+                        )
+                        .template_bind(
+                            ContentPresenter::vertical_content_alignment_property(),
+                            ContentControl::vertical_content_alignment_property(),
+                        )
+                        .control(),
+                    t.make(TextBlock::new())
+                        .name("PART_GroupLabel")?
+                        .dynamic(TextBlock::font_size_property(), "CalendarViewFirstOfMonthLabelFontSize")
+                        .set(TextBlock::font_weight_property(), FontWeight::Normal)
+                        .dynamic(Layoutable::margin_property(), "CalendarViewFirstOfMonthLabelMargin")
+                        .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
+                        .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
+                        .bind(
+                            TextBlock::foreground_property(),
+                            path()
+                                .named(t.names(), "PART_ContentPresenter")
+                                .prop(ContentPresenter::foreground_property())
+                                .binding(),
+                        )
+                        .control(),
+                ])
+                .control(),
+            t.make(Path::new())
+                .name("BlackoutStrikethrough")?
+                .set(Path::data_property(), Some(literal(Geometry::parse("M 0,0 L 18,18"))?))
+                .dynamic(Shape::stroke_property(), "CalendarViewBlackoutStrikethroughBrush")
+                .set(Shape::stroke_thickness_property(), 1.0)
+                .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
+                .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
+                .set(InputElement::is_hit_test_visible_property(), false)
+                .set(Visual::is_visible_property(), false)
+                .control(),
+            t.make(Border::new())
+                .name("FocusVisual")?
+                .set(Layoutable::margin_property(), Thickness::uniform(-3.0))
+                .set(Border::border_thickness_property(), Thickness::uniform(2.0))
+                .dynamic(Border::border_brush_property(), "CalendarViewFocusVisualPrimaryBrush")
+                .set(Border::corner_radius_property(), CornerRadius::uniform(23.0))
+                .set(InputElement::is_hit_test_visible_property(), false)
+                .set(Visual::is_visible_property(), false)
+                .child(
+                    Decorator::child_property(),
+                    t.make(Border::new())
+                        .set(Border::border_thickness_property(), Thickness::uniform(1.0))
+                        .dynamic(Border::border_brush_property(), "CalendarViewFocusVisualSecondaryBrush")
+                        .set(Border::corner_radius_property(), CornerRadius::uniform(21.0)),
+                )
+                .control(),
+        ])
+        .control())
+}
+
 /// The default control theme of `CalendarDayButton`.
 fn calendar_day_button_theme(theme: &StyleBuilder) -> Result {
     theme.target::<CalendarDayButton>();
@@ -222,6 +332,18 @@ fn calendar_day_button_theme(theme: &StyleBuilder) -> Result {
     theme.set(Visual::clip_to_bounds_property(), false);
     theme.set_null(Control::focus_adorner_property());
     theme.template(calendar_day_button_theme_template);
+    // First of month (Calendar.IsGroupLabelVisible, CalendarViewGeneratorMonthViewHost::UpdateLabel):
+    // the label text block of the chrome with the abbreviated name of the month,
+    // FirstOfMonthLabelFontSize (CalendarViewFirstOfMonthLabelFontSize), the Normal
+    // FirstOfMonthLabelFontWeight, FirstOfMonthLabelMargin (CalendarViewFirstOfMonthLabelMargin),
+    // centred at the top (HorizontalFirstOfMonthLabelAlignment, VerticalFirstOfMonthLabelAlignment)
+    // and the foreground of the text of the day (UpdateTextBlockForeground). Only the first days
+    // of the months use this template while the labels are shown, so a calendar without labels
+    // creates nothing more.
+    theme.style(nesting().class(":grouplabel"), |style| {
+        style.template(calendar_day_button_theme_template_2);
+        Ok(())
+    })?;
     // Hovered
     theme.style(nesting().class(":pointerover"), |style| {
         style.style(nesting().template().of::<Border>().name("OuterBorder"), |style| {

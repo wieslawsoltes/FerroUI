@@ -107,8 +107,10 @@ use ferroui_controls::ScrollViewer;
 use ferroui_controls::StackPanel;
 use ferroui_controls::TextBlock;
 use ferroui_controls::TextBox;
+use ferroui_dialogs::internal::FileSizeStringConverter;
 use ferroui_dialogs::internal::ManagedFileChooserItemViewModel;
 use ferroui_dialogs::internal::ManagedFileChooserViewModel;
+use ferroui_dialogs::internal::ManagedStorageFallback;
 use ferroui_dialogs::ManagedFileChooser;
 use ferroui_dialogs::ManagedFileChooserOverwritePrompt;
 use ferroui_markup_xaml::rust_theme::class;
@@ -121,6 +123,7 @@ use ferroui_markup_xaml::rust_theme::type_key;
 
 /// Adds the resources of the document to `resources`.
 pub(crate) fn merge(resources: &Resources) -> Result {
+    resources.deferred("ManagedStorageFallback", |_| Ok(value(ManagedStorageFallback::new())));
     // The texts of the file chooser (as the invariant strings of the Fluent theme of FerroUI).
     resources.text("StringManagedFileChooserFileNamePlaceholder", "File name");
     resources.text("StringManagedFileChooserShowHiddenFilesText", "Show hidden files");
@@ -150,7 +153,7 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.control_theme(type_key::<ManagedFileChooser>(), managed_file_chooser_theme);
     // DefaultContentDialogStyle (ContentDialog_themeresources.xaml), as the overwrite prompt of the
     // file chooser.
-    resources.control_theme("DefaultContentDialogStyle", default_content_dialog_style);
+    resources.control_theme("ManagedFileChooserPromptStyle", managed_file_chooser_prompt_style);
     resources.control_theme(
         type_key::<ManagedFileChooserOverwritePrompt>(),
         managed_file_chooser_overwrite_prompt_theme,
@@ -855,7 +858,10 @@ fn template_data_template_2(t: &Template<Control>) -> Result<Ref<Control>> {
                 .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
                 .bind(
                     TextBlock::text_property(),
-                    path().member::<ManagedFileChooserItemViewModel>("Size").binding(),
+                    path()
+                        .member::<ManagedFileChooserItemViewModel>("Size")
+                        .binding()
+                        .with_converter_value(Some(FileSizeStringConverter::new())),
                 )
                 .control(),
         ])
@@ -1299,8 +1305,8 @@ fn managed_file_chooser_theme(theme: &StyleBuilder) -> Result {
     Ok(())
 }
 
-/// The template of `ManagedFileChooserOverwritePrompt` of `default_content_dialog_style`.
-fn default_content_dialog_style_template(t: &Template<ManagedFileChooserOverwritePrompt>) -> Result<Ref<Control>> {
+/// The template of `ManagedFileChooserOverwritePrompt` of `managed_file_chooser_prompt_style`.
+fn managed_file_chooser_prompt_style_template(t: &Template<ManagedFileChooserOverwritePrompt>) -> Result<Ref<Control>> {
     Ok(t.make(Border::new())
         .name("BackgroundElement")?
         .template_bind(Border::background_property(), TemplatedControl::background_property())
@@ -1471,8 +1477,8 @@ fn default_content_dialog_style_template(t: &Template<ManagedFileChooserOverwrit
         .control())
 }
 
-/// `DefaultContentDialogStyle`: a control theme of `ManagedFileChooserOverwritePrompt`.
-fn default_content_dialog_style(theme: &StyleBuilder) -> Result {
+/// `ManagedFileChooserPromptStyle`: a control theme of `ManagedFileChooserOverwritePrompt`.
+fn managed_file_chooser_prompt_style(theme: &StyleBuilder) -> Result {
     theme.target::<ManagedFileChooserOverwritePrompt>();
     theme.dynamic(TemplatedControl::foreground_property(), "ContentDialogForeground");
     theme.dynamic(TemplatedControl::background_property(), "ContentDialogBackground");
@@ -1483,7 +1489,7 @@ fn default_content_dialog_style(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::border_brush_property(), "ContentDialogBorderBrush");
     theme.set(InputElement::is_tab_stop_property(), false);
     theme.dynamic(TemplatedControl::corner_radius_property(), "OverlayCornerRadius");
-    theme.template(default_content_dialog_style_template);
+    theme.template(managed_file_chooser_prompt_style_template);
     // The DialogShowing transition: ControlFasterAnimationDuration (83 ms) for the opacity,
     // ControlNormalAnimationDuration (250 ms) with ControlFastOutSlowInKeySpline (0,0,0,1) for the
     // scale.
@@ -1587,6 +1593,6 @@ fn default_content_dialog_style(theme: &StyleBuilder) -> Result {
 /// The default control theme of `ManagedFileChooserOverwritePrompt`.
 fn managed_file_chooser_overwrite_prompt_theme(theme: &StyleBuilder) -> Result {
     theme.target::<ManagedFileChooserOverwritePrompt>();
-    theme.based_on("DefaultContentDialogStyle")?;
+    theme.based_on("ManagedFileChooserPromptStyle")?;
     Ok(())
 }

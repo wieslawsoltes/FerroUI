@@ -93,6 +93,7 @@ fn default_theme(resources: &Resources) -> Result {
     resources.add("FlyoutThemeTouchMinWidth", 240.0);
     resources.add("GridViewItemSelectedBorderThemeThickness", 4.0);
     resources.add("GridViewItemReorderHintThemeOffset", 16.0);
+    resources.add("SemanticZoomButtonFontSize", 4.0);
     resources.add("TextControlBackgroundThemeOpacity", 0.8);
     resources.add("TextControlBorderThemeOpacity", 0.8);
     resources.add("TextControlBorderThemeBrushOpacity", 1.0);
@@ -588,6 +589,15 @@ fn default_theme(resources: &Resources) -> Result {
     resources.color_brush("MediaDownloadProgressIndicatorThemeBrush", 0x38FFFFFF);
     resources.color_brush("MediaErrorBackgroundThemeBrush", 0xFF000000);
     resources.color_brush("MediaTextThemeBrush", 0xFFFFFFFF);
+    resources.color_brush("SemanticZoomButtonBackgroundThemeBrush", 0x59D5D5D5);
+    resources.color_brush("SemanticZoomButtonBorderThemeBrush", 0x59D5D5D5);
+    resources.color_brush("SemanticZoomButtonForegroundThemeBrush", 0x99000000);
+    resources.color_brush("SemanticZoomButtonPointerOverBackgroundThemeBrush", 0xFFDADADA);
+    resources.color_brush("SemanticZoomButtonPointerOverBorderThemeBrush", 0xFFDADADA);
+    resources.color_brush("SemanticZoomButtonPointerOverForegroundThemeBrush", 0xFF000000);
+    resources.color_brush("SemanticZoomButtonPressedBackgroundThemeBrush", 0x99000000);
+    resources.color_brush("SemanticZoomButtonPressedBorderThemeBrush", 0x99000000);
+    resources.color_brush("SemanticZoomButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
     resources.color_brush("TextSelectionHighlightColorThemeBrush", 0xFF4617B4);
     resources.color_brush("ThumbBackgroundThemeBrush", 0xFFCDCDCD);
     resources.color_brush("ThumbBorderThemeBrush", 0x3B555555);
@@ -661,6 +671,7 @@ fn light_theme(resources: &Resources) -> Result {
     resources.add("FlyoutThemeTouchMinWidth", 240.0);
     resources.add("GridViewItemSelectedBorderThemeThickness", 4.0);
     resources.add("GridViewItemReorderHintThemeOffset", 16.0);
+    resources.add("SemanticZoomButtonFontSize", 4.0);
     resources.add("TextControlBackgroundThemeOpacity", 0.8);
     resources.add("TextControlBorderThemeOpacity", 0.45);
     resources.add("TextControlBorderThemeBrushOpacity", 0.5625);
@@ -1155,6 +1166,15 @@ fn light_theme(resources: &Resources) -> Result {
     resources.color_brush("MediaDownloadProgressIndicatorThemeBrush", 0x38FFFFFF);
     resources.color_brush("MediaErrorBackgroundThemeBrush", 0xFF000000);
     resources.color_brush("MediaTextThemeBrush", 0xFFFFFFFF);
+    resources.color_brush("SemanticZoomButtonBackgroundThemeBrush", 0x59D5D5D5);
+    resources.color_brush("SemanticZoomButtonBorderThemeBrush", 0x59D5D5D5);
+    resources.color_brush("SemanticZoomButtonForegroundThemeBrush", 0x99000000);
+    resources.color_brush("SemanticZoomButtonPointerOverBackgroundThemeBrush", 0xFFDADADA);
+    resources.color_brush("SemanticZoomButtonPointerOverBorderThemeBrush", 0xFFDADADA);
+    resources.color_brush("SemanticZoomButtonPointerOverForegroundThemeBrush", 0xFF000000);
+    resources.color_brush("SemanticZoomButtonPressedBackgroundThemeBrush", 0x99000000);
+    resources.color_brush("SemanticZoomButtonPressedBorderThemeBrush", 0x99000000);
+    resources.color_brush("SemanticZoomButtonPressedForegroundThemeBrush", 0xFFFFFFFF);
     resources.color_brush("TextSelectionHighlightColorThemeBrush", 0xFF4617B4);
     resources.color_brush("ThumbBackgroundThemeBrush", 0xFFCDCDCD);
     resources.color_brush("ThumbBorderThemeBrush", 0x3B555555);
@@ -1640,6 +1660,7 @@ fn high_contrast_theme(resources: &Resources) -> Result {
     resources.add("FlyoutThemeTouchMinWidth", 240.0);
     resources.add("GridViewItemSelectedBorderThemeThickness", 4.0);
     resources.add("GridViewItemReorderHintThemeOffset", 16.0);
+    resources.add("SemanticZoomButtonFontSize", 4.0);
     resources.add("TextControlBackgroundThemeOpacity", 1.0);
     resources.add("TextControlBorderThemeOpacity", 1.0);
     resources.add("TextControlBorderThemeBrushOpacity", 1.0);
@@ -1762,6 +1783,33 @@ fn high_contrast_theme(resources: &Resources) -> Result {
     resources.dynamic_color_brush("MediaDownloadProgressIndicatorThemeBrush", "SystemColorHotlightColor");
     resources.dynamic_color_brush("MediaErrorBackgroundThemeBrush", "SystemColorButtonFaceColor");
     resources.dynamic_color_brush("MediaTextThemeBrush", "SystemColorButtonTextColor");
+    resources.dynamic_color_brush("SemanticZoomButtonBackgroundThemeBrush", "SystemColorButtonFaceColor");
+    resources.dynamic_color_brush("SemanticZoomButtonBorderThemeBrush", "SystemColorButtonTextColor");
+    resources.dynamic_color_brush("SemanticZoomButtonForegroundThemeBrush", "SystemColorButtonTextColor");
+    resources.dynamic_color_brush(
+        "SemanticZoomButtonPointerOverBackgroundThemeBrush",
+        "SystemColorHighlightColor",
+    );
+    resources.dynamic_color_brush(
+        "SemanticZoomButtonPointerOverBorderThemeBrush",
+        "SystemColorButtonTextColor",
+    );
+    resources.dynamic_color_brush(
+        "SemanticZoomButtonPointerOverForegroundThemeBrush",
+        "SystemColorHighlightTextColor",
+    );
+    resources.dynamic_color_brush(
+        "SemanticZoomButtonPressedBackgroundThemeBrush",
+        "SystemColorButtonTextColor",
+    );
+    resources.dynamic_color_brush(
+        "SemanticZoomButtonPressedBorderThemeBrush",
+        "SystemColorButtonTextColor",
+    );
+    resources.dynamic_color_brush(
+        "SemanticZoomButtonPressedForegroundThemeBrush",
+        "SystemColorButtonFaceColor",
+    );
     resources.dynamic_color_brush("TextSelectionHighlightColorThemeBrush", "SystemColorHighlightColor");
     resources.dynamic_color_brush("ThumbBackgroundThemeBrush", "SystemColorButtonTextColor");
     resources.dynamic_color_brush("ThumbBorderThemeBrush", "SystemColorButtonTextColor");

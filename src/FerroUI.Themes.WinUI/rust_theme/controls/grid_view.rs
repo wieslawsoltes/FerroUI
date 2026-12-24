@@ -5,7 +5,7 @@
 //!
 //! Ported from microsoft-ui-xaml (https://github.com/microsoft/microsoft-ui-xaml),
 //! commit 7e4b0c2096be402f51cc8f7d203ebf67cff183d0:
-//!   dxaml/xcp/dxaml/themes/generic.xaml (the implicit style of GridView)
+//!   dxaml/xcp/dxaml/themes/generic.xaml (the implicit styles of GridView and GridViewHeaderItem)
 //!   controls/dev/CommonStyles/GridViewItem_themeresources.xaml (DefaultGridViewItemStyle and the
 //!   implicit style; the resources are Resources/GridViewItem_themeresources.xaml)
 //!   dxaml/xcp/core/core/elements/ListViewBaseItemChrome.cpp (the chrome that
@@ -23,10 +23,18 @@
 //!   GridViewItemCornerRadius in the background of the state, and the selection border
 //!   (GridViewItemSelectedBorderThickness of GridViewItemSelectedBorderBrush and its pointer and
 //!   pressed brushes) over the content while the item is selected; the disabled opacity is
-//!   ListViewItemDisabledThemeOpacity. The check mark of the selected item and the check box of the
-//!   multi-select mode (SelectionCheckMarkVisualEnabled, CheckMode, the Check and CheckBox brushes)
-//!   are left out, as in DefaultListViewItemStyle (LBI-6); the drag and placeholder brushes and the
-//!   reorder hint belong to drag and drop, which is not ported.
+//!   ListViewItemDisabledThemeOpacity. The check mark of the selected item
+//!   (SelectionCheckMarkVisualEnabled) is left out, as in DefaultListViewItemStyle (LBI-6); the drag
+//!   and placeholder brushes and the reorder hint belong to drag and drop, which is not ported.
+//! - The check box of an item of a grid in Multiple (MultiSelectStates of the presenter, CheckMode
+//!   Overlay of ListViewBaseItemChrome.cpp) is the template of the :multiselect pseudo-class of
+//!   GridViewItem, with the values of the chrome (#1424); the other grids keep the template of
+//!   DefaultGridViewItemStyle.
+//! - GridViewHeaderItem: the implicit style of generic.xaml, the header of a group that the
+//!   ItemsWrapGrid of a grouped source places before the items of the group (#1424). Its theme
+//!   resources (GridViewHeaderItemThemeFontSize, GridViewHeaderItemMinHeight,
+//!   GridViewHeaderItemBackground, GridViewHeaderItemDividerStroke) are their values, as for
+//!   ListViewHeaderItem; UseSystemFocusVisuals is left out: a header takes no focus.
 //! - The states of the presenter are pseudo-classes: :pointerover, :pressed, :selected, :disabled.
 //! - UseSystemFocusVisuals with its margin and brushes is the focus adorner, as in
 //!   DefaultListViewItemStyle.
@@ -42,6 +50,8 @@ use ferroui_base::layout::HorizontalAlignment;
 use ferroui_base::layout::Layoutable;
 use ferroui_base::layout::Orientation;
 use ferroui_base::layout::VerticalAlignment;
+use ferroui_base::media::FlowDirection;
+use ferroui_base::media::Stretch;
 use ferroui_base::Thickness;
 use ferroui_base::Visual;
 use ferroui_controls::automation::AccessibilityView;
@@ -50,11 +60,15 @@ use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::presenters::ItemsPresenter;
 use ferroui_controls::primitives::ScrollBarVisibility;
 use ferroui_controls::primitives::TemplatedControl;
+use ferroui_controls::shapes::Path;
+use ferroui_controls::shapes::Rectangle;
+use ferroui_controls::shapes::Shape;
 use ferroui_controls::Border;
 use ferroui_controls::ContentControl;
 use ferroui_controls::Control;
 use ferroui_controls::Decorator;
 use ferroui_controls::GridView;
+use ferroui_controls::GridViewHeaderItem;
 use ferroui_controls::GridViewItem;
 use ferroui_controls::ItemsControl;
 use ferroui_controls::ItemsWrapGrid;
@@ -74,7 +88,10 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     resources.control_theme("DefaultGridViewStyle", default_grid_view_style);
     resources.control_theme(type_key::<GridView>(), grid_view_theme);
     resources.control_theme("DefaultGridViewItemStyle", default_grid_view_item_style);
+    // GridViewItem: DefaultGridViewItemStyle, and the chrome of the multiple selection mode.
     resources.control_theme(type_key::<GridViewItem>(), grid_view_item_theme);
+    // The header of a group: the implicit style of GridViewHeaderItem of generic.xaml.
+    resources.control_theme(type_key::<GridViewHeaderItem>(), grid_view_header_item_theme);
     Ok(())
 }
 
@@ -383,9 +400,271 @@ fn default_grid_view_item_style(theme: &StyleBuilder) -> Result {
     Ok(())
 }
 
+/// The template of `GridViewItem` of `grid_view_item_theme`.
+fn grid_view_item_theme_template(t: &Template<GridViewItem>) -> Result<Ref<Control>> {
+    Ok(t.make(Panel::new())
+        .name("Root")?
+        .children([
+            t.make(Border::new())
+                .name("Backplate")?
+                .template_bind(Border::background_property(), TemplatedControl::background_property())
+                .dynamic(Border::corner_radius_property(), "GridViewItemCornerRadius")
+                .set(InputElement::is_hit_test_visible_property(), false)
+                .set(TemplatedControl::is_template_focus_target_property(), true)
+                .control(),
+            t.make(ContentPresenter::new())
+                .name("PART_ContentPresenter")?
+                .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
+                .template_bind(
+                    ContentPresenter::content_template_property(),
+                    ContentControl::content_template_property(),
+                )
+                .template_bind(
+                    ContentPresenter::foreground_property(),
+                    TemplatedControl::foreground_property(),
+                )
+                .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
+                .template_bind(
+                    ContentPresenter::horizontal_content_alignment_property(),
+                    ContentControl::horizontal_content_alignment_property(),
+                )
+                .template_bind(
+                    ContentPresenter::vertical_content_alignment_property(),
+                    ContentControl::vertical_content_alignment_property(),
+                )
+                .control(),
+            t.make(Border::new())
+                .name("SelectionBorder")?
+                .dynamic(
+                    Border::border_thickness_property(),
+                    "GridViewItemSelectedBorderThickness",
+                )
+                .dynamic(Border::border_brush_property(), "GridViewItemSelectedBorderBrush")
+                .dynamic(Border::corner_radius_property(), "GridViewItemCornerRadius")
+                .set(InputElement::is_hit_test_visible_property(), false)
+                .set(Visual::is_visible_property(), false)
+                .control(),
+            t.make(Border::new())
+                .name("MultiSelectSquare")?
+                .set(Layoutable::margin_property(), Thickness::new(0.0, 4.0, 4.0, 0.0))
+                .set(Layoutable::min_width_property(), 20.0)
+                .set(Layoutable::height_property(), 20.0)
+                .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right)
+                .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top)
+                .set(Visual::clip_to_bounds_property(), true)
+                .dynamic(Border::corner_radius_property(), "GridViewItemCheckBoxCornerRadius")
+                .set(Border::border_thickness_property(), Thickness::uniform(1.0))
+                .dynamic(Border::border_brush_property(), "GridViewItemCheckBoxBorderBrush")
+                .dynamic(Border::background_property(), "GridViewItemCheckBoxBrush")
+                .set(InputElement::is_hit_test_visible_property(), false)
+                // E73E at 16 px: the ink of the glyph in the symbol font.
+                .child(
+                    Decorator::child_property(),
+                    t.make(Path::new())
+                        .name("MultiSelectCheck")?
+                        .static_resource(Path::data_property(), "GlyphGeometryE73E")?
+                        .dynamic(Shape::fill_property(), "GridViewItemCheckBrush")
+                        .set(Shape::stretch_property(), Stretch::Uniform)
+                        .set(Layoutable::width_property(), 13.0)
+                        .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
+                        .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
+                        .set(Visual::flow_direction_property(), FlowDirection::LeftToRight)
+                        .set(Visual::opacity_property(), 0.0),
+                )
+                .control(),
+        ])
+        .control())
+}
+
 /// The default control theme of `GridViewItem`.
 fn grid_view_item_theme(theme: &StyleBuilder) -> Result {
     theme.target::<GridViewItem>();
     theme.based_on("DefaultGridViewItemStyle")?;
+    // MultiSelectEnabled (the `:multiselect` pseudo-class the grid sets in Multiple): the check
+    // box of the presenter (CheckMode Overlay, the rounded chrome): a square of 20 px
+    // (s_multiSelectSquareSize) in the top right corner, at 1 px (s_innerSelectionBorderThickness)
+    // plus GridViewItemSelectedBorderThickness (2 px) plus 1 px from the top and the right edge,
+    // with the corner radius GridViewItemCheckBoxCornerRadius and a border of 1 px
+    // (s_multiSelectRoundedSquareThickness) while unselected, and the check glyph E73E of 16 px
+    // (s_checkMarkGlyphFontSize). The content does not move. Only grids in this mode use this
+    // template.
+    theme.style(nesting().class(":multiselect"), |style| {
+        style.template(grid_view_item_theme_template);
+        Ok(())
+    })?;
+    // The brushes of the check box (SetMultiSelectCheckBoxBackground, SetMultiSelectCheckBoxBorder,
+    // SetMultiSelectCheckBoxForeground), in the order of their precedence.
+    theme.style(nesting().class(":multiselect").class(":selected"), |style| {
+        style.style(nesting().template().of::<Border>().name("MultiSelectSquare"), |style| {
+            style.dynamic(Border::background_property(), "GridViewItemCheckBoxSelectedBrush");
+            style.set(Border::border_thickness_property(), Thickness::uniform(0.0));
+            Ok(())
+        })?;
+        style.style(nesting().template().of::<Path>().name("MultiSelectCheck"), |style| {
+            style.set(Visual::opacity_property(), 1.0);
+            Ok(())
+        })?;
+        Ok(())
+    })?;
+    theme.style(
+        nesting()
+            .class(":multiselect")
+            .class(":pointerover")
+            .template()
+            .of::<Border>()
+            .name("MultiSelectSquare"),
+        |style| {
+            style.dynamic(Border::background_property(), "GridViewItemCheckBoxPointerOverBrush");
+            style.dynamic(
+                Border::border_brush_property(),
+                "GridViewItemCheckBoxPointerOverBorderBrush",
+            );
+            Ok(())
+        },
+    )?;
+    theme.style(
+        nesting()
+            .class(":multiselect")
+            .class(":selected")
+            .class(":pointerover")
+            .template()
+            .of::<Border>()
+            .name("MultiSelectSquare"),
+        |style| {
+            style.dynamic(
+                Border::background_property(),
+                "GridViewItemCheckBoxSelectedPointerOverBrush",
+            );
+            Ok(())
+        },
+    )?;
+    theme.style(
+        nesting()
+            .class(":multiselect")
+            .class(":pressed")
+            .template()
+            .of::<Border>()
+            .name("MultiSelectSquare"),
+        |style| {
+            style.dynamic(Border::background_property(), "GridViewItemCheckBoxPressedBrush");
+            style.dynamic(
+                Border::border_brush_property(),
+                "GridViewItemCheckBoxPressedBorderBrush",
+            );
+            Ok(())
+        },
+    )?;
+    theme.style(
+        nesting().class(":multiselect").class(":selected").class(":pressed"),
+        |style| {
+            style.style(nesting().template().of::<Border>().name("MultiSelectSquare"), |style| {
+                style.dynamic(
+                    Border::background_property(),
+                    "GridViewItemCheckBoxSelectedPressedBrush",
+                );
+                Ok(())
+            })?;
+            style.style(nesting().template().of::<Path>().name("MultiSelectCheck"), |style| {
+                style.dynamic(Shape::fill_property(), "GridViewItemCheckPressedBrush");
+                Ok(())
+            })?;
+            Ok(())
+        },
+    )?;
+    theme.style(nesting().class(":multiselect").class(":disabled"), |style| {
+        style.style(nesting().template().of::<Border>().name("MultiSelectSquare"), |style| {
+            style.dynamic(Border::background_property(), "GridViewItemCheckBoxDisabledBrush");
+            style.dynamic(
+                Border::border_brush_property(),
+                "GridViewItemCheckBoxDisabledBorderBrush",
+            );
+            Ok(())
+        })?;
+        style.style(nesting().template().of::<Path>().name("MultiSelectCheck"), |style| {
+            style.dynamic(Shape::fill_property(), "GridViewItemCheckDisabledBrush");
+            Ok(())
+        })?;
+        Ok(())
+    })?;
+    theme.style(
+        nesting()
+            .class(":multiselect")
+            .class(":selected")
+            .class(":disabled")
+            .template()
+            .of::<Border>()
+            .name("MultiSelectSquare"),
+        |style| {
+            style.dynamic(
+                Border::background_property(),
+                "GridViewItemCheckBoxSelectedDisabledBrush",
+            );
+            Ok(())
+        },
+    )?;
+    Ok(())
+}
+
+/// The template of `GridViewHeaderItem` of `grid_view_header_item_theme`.
+fn grid_view_header_item_theme_template(t: &Template<GridViewHeaderItem>) -> Result<Ref<Control>> {
+    Ok(t.make(StackPanel::new())
+        .template_bind(Panel::background_property(), TemplatedControl::background_property())
+        .children([
+            t.make(ContentPresenter::new())
+                .name("PART_ContentPresenter")?
+                .template_bind(Layoutable::margin_property(), TemplatedControl::padding_property())
+                .template_bind(ContentPresenter::content_property(), ContentControl::content_property())
+                .template_bind(
+                    ContentPresenter::content_template_property(),
+                    ContentControl::content_template_property(),
+                )
+                .template_bind(
+                    ContentPresenter::horizontal_content_alignment_property(),
+                    ContentControl::horizontal_content_alignment_property(),
+                )
+                .template_bind(
+                    ContentPresenter::vertical_content_alignment_property(),
+                    ContentControl::vertical_content_alignment_property(),
+                )
+                .control(),
+            t.make(Rectangle::new())
+                .dynamic(Shape::stroke_property(), "SystemControlForegroundBaseLowBrush")
+                .set(Shape::stroke_thickness_property(), 0.5)
+                .set(Layoutable::height_property(), 1.0)
+                .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Bottom)
+                .set(
+                    Layoutable::horizontal_alignment_property(),
+                    HorizontalAlignment::Stretch,
+                )
+                .set(Layoutable::margin_property(), Thickness::new(12.0, 8.0, 12.0, 0.0))
+                .control(),
+        ])
+        .control())
+}
+
+/// The default control theme of `GridViewHeaderItem`.
+fn grid_view_header_item_theme(theme: &StyleBuilder) -> Result {
+    theme.target::<GridViewHeaderItem>();
+    theme.dynamic(
+        TemplatedControl::font_family_property(),
+        "ContentControlThemeFontFamily",
+    );
+    theme.set(TemplatedControl::font_size_property(), 20.0);
+    theme.dynamic(TemplatedControl::background_property(), "SystemControlTransparentBrush");
+    theme.set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 0.0, 4.0));
+    theme.set(
+        TemplatedControl::padding_property(),
+        Thickness::new(12.0, 8.0, 12.0, 0.0),
+    );
+    theme.set(
+        ContentControl::horizontal_content_alignment_property(),
+        HorizontalAlignment::Left,
+    );
+    theme.set(
+        ContentControl::vertical_content_alignment_property(),
+        VerticalAlignment::Top,
+    );
+    theme.set(Layoutable::min_height_property(), 44.0);
+    theme.template(grid_view_header_item_theme_template);
     Ok(())
 }

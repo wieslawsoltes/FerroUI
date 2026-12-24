@@ -74,6 +74,13 @@ pub(crate) fn merge(resources: &Resources) -> Result {
         ))?))
     });
     resources.deferred("GlyphGeometryF13D", |_| Ok(value(literal(StreamGeometry::parse("M 0,1.41 L 1.41,0 L 5,3.59 L 8.59,0 L 10,1.41 L 6.41,5 L 10,8.59 L 8.59,10 L 5,6.41 L 1.41,10 L 0,8.59 L 3.59,5 Z"))?)));
+    // E710 Add: the add tab button of TabView (TabViewButtonStyle), drawn after the ink of the
+    // glyph at 12 px: two 1 px bars crossing in the middle of a 12 px square.
+    resources.deferred("GlyphGeometryE710", |_| {
+        Ok(value(literal(StreamGeometry::parse(
+            "M5.5 0h1v5.5H12v1H6.5V12h-1V6.5H0v-1h5.5Z",
+        ))?))
+    });
     // E711 Cancel: the dismiss button of the date and time picker flyouts (DatePickerFlyoutPresenter,
     // TimePickerFlyoutPresenter) and InfoBarCloseButtonSymbol, the close button of InfoBar (NotificationCard).
     resources.deferred("GlyphGeometryE711", |_| {

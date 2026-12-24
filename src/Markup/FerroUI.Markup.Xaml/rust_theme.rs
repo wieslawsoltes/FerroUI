@@ -27,7 +27,7 @@ use crate::xaml_il::runtime::compiled as rt;
 use crate::xaml_il::runtime::XamlIlContext;
 use crate::XamlLoadError;
 use ferroui_base::controls::{
-    IResourceNode, IResourceProvider, NameScope, NameScopeRef, ResourceDictionary, ResourceKey,
+    IResourceProvider, NameScope, NameScopeRef, ResourceDictionary, ResourceKey,
 };
 use ferroui_base::data::core::ValueType;
 use ferroui_base::data::converters::IValueConverter;
@@ -36,11 +36,11 @@ use ferroui_base::data::{
     TemplateBinding,
 };
 use ferroui_base::metadata::MarkupTyped;
-use ferroui_base::metadata::{IServiceProvider, MarkupValue};
-use ferroui_base::styling::{ControlTheme, Selector, Setter, SetterBase, Style, StyleBase, Styles, ThemeVariant};
+use ferroui_base::metadata::MarkupValue;
+use ferroui_base::styling::{ControlTheme, Selector, Setter, Style, StyleBase, Styles, ThemeVariant};
 use ferroui_base::{
-    AttachedProperty, BoxedValue, DirectProperty, FerroObject, FerroProperty, ObjectType, PropertyValue, Ref,
-    StyledElement, StyledProperty, TypeInfo, Upcast, WeakRef,
+    AttachedProperty, BoxedValue, DirectProperty, FerroObject, FerroProperty, LocatorExtensions, ObjectType,
+    PropertyValue, Ref, StyledElement, StyledProperty, Upcast, WeakRef,
 };
 use ferroui_controls::primitives::TemplatedControl;
 use ferroui_controls::templates::{FuncControlTemplate, FuncDataTemplate, FuncTemplate, IControlTemplate, IDataTemplate};
@@ -74,7 +74,7 @@ pub trait ThemeProperty: 'static {
     fn set_on(&'static self, object: &FerroObject, value: Self::Value, priority: BindingPriority);
 }
 
-impl<T: PropertyValue> ThemeProperty for StyledProperty<T> {
+impl<T: PropertyValue + ferroui_base::StyledValue> ThemeProperty for StyledProperty<T> {
     type Value = T;
     fn untyped(&'static self) -> &'static FerroProperty {
         self.as_property()
@@ -89,7 +89,7 @@ impl<T: PropertyValue> ThemeProperty for StyledProperty<T> {
     }
 }
 
-impl<T: PropertyValue> ThemeProperty for AttachedProperty<T> {
+impl<T: PropertyValue + ferroui_base::StyledValue> ThemeProperty for AttachedProperty<T> {
     type Value = T;
     fn untyped(&'static self) -> &'static FerroProperty {
         let styled: &'static StyledProperty<T> = self;
@@ -125,13 +125,13 @@ impl AnyProperty for FerroProperty {
     }
 }
 
-impl<T: PropertyValue> AnyProperty for StyledProperty<T> {
+impl<T: PropertyValue + ferroui_base::StyledValue> AnyProperty for StyledProperty<T> {
     fn property(&'static self) -> &'static FerroProperty {
         self.untyped()
     }
 }
 
-impl<T: PropertyValue> AnyProperty for AttachedProperty<T> {
+impl<T: PropertyValue + ferroui_base::StyledValue> AnyProperty for AttachedProperty<T> {
     fn property(&'static self) -> &'static FerroProperty {
         self.untyped()
     }
@@ -147,6 +147,31 @@ impl<O: ObjectType, T: PropertyValue> AnyProperty for DirectProperty<O, T> {
 /// error of the parser as the error of the step.
 pub fn literal<T, E: std::fmt::Display>(parsed: std::result::Result<T, E>) -> Result<T> {
     parsed.map_err(|error| XamlLoadError::with_message(error.to_string()))
+}
+
+/// Selects a value for the current operating system (`{OnPlatform default, Android=..., iOS=...}`).
+pub fn on_platform<T: Clone>(default: T, options: &[(&str, T)]) -> T {
+    for (platform, value) in options {
+        if crate::markup_extensions::OnPlatformExtension::should_provide_option(platform) {
+            return value.clone();
+        }
+    }
+    default
+}
+
+/// Selects a value for the current device form factor (`{OnFormFactor Default=..., Mobile=...}`).
+pub fn on_form_factor<T: Clone>(default: T, options: &[(ferroui_base::platform::FormFactorType, T)]) -> T {
+    let current = ferroui_base::FerroLocator::current()
+        .get_service::<dyn ferroui_base::platform::IRuntimePlatform>()
+        .map(|platform| platform.get_runtime_info().form_factor());
+    if let Some(current) = current {
+        for (factor, value) in options {
+            if *factor == current {
+                return value.clone();
+            }
+        }
+    }
+    default
 }
 
 /// `{TemplateBinding property}` as a binding (the value of a setter).
@@ -419,13 +444,23 @@ ferroui_base::ferro_thread_local! {
     static POPULATING: RefCell<Vec<Populating>> = const { RefCell::new(Vec::new()) };
 }
 
+/// Guard that pops [`POPULATING`] on drop even if `populate` unwinds.
+struct PopulatingGuard;
+
+impl Drop for PopulatingGuard {
+    fn drop(&mut self) {
+        POPULATING.with(|stack| {
+            stack.borrow_mut().pop();
+        });
+    }
+}
+
 /// Runs `populate` as the population of a theme in `scope` that applies the units `units`
 /// ([`Resources::of`], [`Resources::include`]).
 pub fn populating<R>(scope: Scope, units: rt::ThemeParts, context: Rc<XamlIlContext>, populate: impl FnOnce() -> R) -> R {
     POPULATING.with(|stack| stack.borrow_mut().push(Populating { scope, units, context }));
-    let result = populate();
-    POPULATING.with(|stack| stack.borrow_mut().pop());
-    result
+    let _guard = PopulatingGuard;
+    populate()
 }
 
 /// A dynamic resource as a binding: `{DynamicResource key}` declared at a place whose
@@ -810,6 +845,11 @@ pub fn items_panel(scope: &Scope, build: fn(&Template<Control>) -> Result<Ref<Pa
 
 /// A focus adorner template (`FocusAdornerTemplate`) whose adorner `build` makes.
 pub fn focus_adorner(scope: &Scope, build: fn(&Template<Control>) -> Result<Ref<Control>>) -> Rc<FuncTemplate<Option<Ref<Control>>>> {
+    template_of_option(scope, build)
+}
+
+/// A template of an optional control (`<Template>` for a property of `ITemplateOf<Option<Ref<Control>>>`).
+pub fn template_of_option(scope: &Scope, build: fn(&Template<Control>) -> Result<Ref<Control>>) -> Rc<FuncTemplate<Option<Ref<Control>>>> {
     let scope = scope.clone();
     FuncTemplate::new(move || {
         let names = NameScopeRef::new(NameScope::new());
@@ -1010,6 +1050,18 @@ pub struct ElementCore<'a> {
     elements: Option<&'a RefCell<Vec<Ref<FerroObject>>>>,
     /// The object as a styled element, if it is one.
     styled: Option<Ref<StyledElement>>,
+    /// Whether this element was pushed onto `elements` and has not yet been popped.
+    pushed: bool,
+}
+
+impl Drop for ElementCore<'_> {
+    fn drop(&mut self) {
+        if self.pushed {
+            if let Some(elements) = self.elements {
+                elements.borrow_mut().pop();
+            }
+        }
+    }
 }
 
 impl<'a> ElementCore<'a> {
@@ -1022,12 +1074,13 @@ impl<'a> ElementCore<'a> {
         elements: Option<&'a RefCell<Vec<Ref<FerroObject>>>>,
     ) -> Self {
         let styled = object.to_ref().cast::<StyledElement>();
-        let mut core = ElementCore { scope, names, priority, anchor: None, elements, styled };
+        let mut core = ElementCore { scope, names, priority, anchor: None, elements, styled, pushed: false };
         match &core.styled {
             Some(element) => {
                 element.begin_init();
                 if let Some(elements) = elements {
                     elements.borrow_mut().push(element.clone().upcast());
+                    core.pushed = true;
                 }
             }
             None => core.anchor = elements.and_then(|elements| elements.borrow().last().cloned()),
@@ -1145,10 +1198,13 @@ impl<'a> ElementCore<'a> {
     }
 
     #[inline(never)]
-    fn end(&self) {
+    fn end(&mut self) {
         if let Some(element) = &self.styled {
-            if let Some(elements) = self.elements {
-                elements.borrow_mut().pop();
+            if self.pushed {
+                self.pushed = false;
+                if let Some(elements) = self.elements {
+                    elements.borrow_mut().pop();
+                }
             }
             element.end_init();
         }
@@ -1312,7 +1368,7 @@ impl<'a, E: ObjectType + Upcast<FerroObject>> Element<'a, E> {
 
     /// Ends the initialisation of the element and returns it.
     #[inline]
-    pub fn end(self) -> Ref<E> {
+    pub fn end(mut self) -> Ref<E> {
         self.core.end();
         self.object
     }
@@ -1337,6 +1393,3 @@ pub fn element<E: ObjectType + Upcast<FerroObject>>(object: Ref<E>, scope: &Scop
 pub fn type_key<T: ObjectType>() -> ResourceKey {
     ResourceKey::Type(T::TYPE)
 }
-
-#[doc(hidden)]
-pub fn __unused(_: &TypeInfo, _: &dyn IServiceProvider, _: &Rc<Setter>, _: &Rc<dyn SetterBase>) {}

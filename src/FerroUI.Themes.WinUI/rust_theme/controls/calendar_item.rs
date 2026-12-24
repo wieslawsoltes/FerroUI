@@ -77,6 +77,7 @@ use ferroui_controls::TextBlock;
 use ferroui_markup_xaml::rust_theme::class;
 use ferroui_markup_xaml::rust_theme::focus_adorner;
 use ferroui_markup_xaml::rust_theme::named;
+use ferroui_markup_xaml::rust_theme::template_of_option;
 use ferroui_markup_xaml::rust_theme::type_key;
 
 /// Adds the resources of the document to `resources`.
@@ -944,7 +945,7 @@ fn calendar_item_theme(theme: &StyleBuilder) -> Result {
     theme.dynamic(TemplatedControl::corner_radius_property(), "ControlCornerRadius");
     theme.set(
         CalendarItem::day_title_template_property(),
-        Some(focus_adorner(theme.scope(), calendar_item_theme_focus_adorner)),
+        Some(template_of_option(theme.scope(), calendar_item_theme_focus_adorner)),
     );
     theme.template(calendar_item_theme_template);
     // The foreground of the day names (WeekDay1..WeekDay7, TemplateBinding CalendarItemForeground).

@@ -73,6 +73,7 @@ use ferroui_base::layout::VerticalAlignment;
 use ferroui_base::media::BackgroundSizing;
 use ferroui_base::media::Stretch;
 use ferroui_base::media::TextWrapping;
+use ferroui_base::platform::FormFactorType;
 use ferroui_base::StyledElement;
 use ferroui_base::Visual;
 use ferroui_controls::presenters::ContentPresenter;
@@ -100,6 +101,7 @@ use ferroui_controls::TextBlock;
 use ferroui_controls::TextBox;
 use ferroui_markup_xaml::rust_theme::class;
 use ferroui_markup_xaml::rust_theme::named;
+use ferroui_markup_xaml::rust_theme::on_form_factor;
 use ferroui_markup_xaml::rust_theme::type_key;
 
 /// Adds the resources of the document to `resources`.
@@ -384,6 +386,221 @@ pub(crate) fn merge(resources: &Resources) -> Result {
                                     .make(PathIcon::new())
                                     .static_resource(PathIcon::data_property(), "GlyphGeometryE77F")?,
                             )?
+                            .end(),
+                    ));
+                    items.add(value(
+                        scope
+                            .make(MenuItem::new())
+                            .dynamic(
+                                HeaderedSelectingItemsControl::header_property(),
+                                "StringTextFlyoutSelectAllText",
+                            )
+                            .bind(
+                                MenuItem::command_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .method::<Ref<TextBox>>("SelectAll", |this| {
+                                        let _ = this.select_all();
+                                    })
+                                    .binding(),
+                            )
+                            .bind(
+                                Visual::is_visible_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .prop(TextBox::text_property())
+                                    .binding()
+                                    .with_converter_value(Some(StringConverters::is_not_null_or_empty())),
+                            )
+                            .end(),
+                    ));
+                    Ok(())
+                })?
+                .end(),
+        ))
+    });
+    // The touch text menus of the framework (#1801), on a phone when TextMenu.UseSystemMenu is
+    // false or the platform has no text menu: the commands of WinUI's TextCommandBarFlyout on
+    // touch in one opaque row, without keyboard shortcuts.
+    resources.deferred("TouchTextBoxContextFlyout", |scope| {
+        Ok(value(
+            scope
+                .make(MenuFlyout::new())
+                .static_resource(
+                    MenuFlyout::flyout_presenter_theme_property(),
+                    "TouchMenuFlyoutPresenter",
+                )?
+                .static_resource(MenuFlyout::item_container_theme_property(), "TouchMenuItem")?
+                .with(|e| {
+                    let items = MenuFlyout::items(e);
+                    items.add(value(
+                        scope
+                            .make(MenuItem::new())
+                            .dynamic(
+                                HeaderedSelectingItemsControl::header_property(),
+                                "StringTextFlyoutCutText",
+                            )
+                            .bind(
+                                MenuItem::command_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .method::<Ref<TextBox>>("Cut", |this| {
+                                        let _ = this.cut();
+                                    })
+                                    .binding(),
+                            )
+                            .bind(
+                                InputElement::is_enabled_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .prop(TextBox::can_cut_property())
+                                    .binding(),
+                            )
+                            .bind(
+                                Visual::is_visible_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .prop(TextBox::can_cut_property())
+                                    .binding(),
+                            )
+                            .end(),
+                    ));
+                    items.add(value(
+                        scope
+                            .make(MenuItem::new())
+                            .dynamic(
+                                HeaderedSelectingItemsControl::header_property(),
+                                "StringTextFlyoutCopyText",
+                            )
+                            .bind(
+                                MenuItem::command_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .method::<Ref<TextBox>>("Copy", |this| {
+                                        let _ = this.copy();
+                                    })
+                                    .binding(),
+                            )
+                            .bind(
+                                InputElement::is_enabled_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .prop(TextBox::can_copy_property())
+                                    .binding(),
+                            )
+                            .bind(
+                                Visual::is_visible_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .prop(TextBox::can_copy_property())
+                                    .binding(),
+                            )
+                            .end(),
+                    ));
+                    items.add(value(
+                        scope
+                            .make(MenuItem::new())
+                            .dynamic(
+                                HeaderedSelectingItemsControl::header_property(),
+                                "StringTextFlyoutPasteText",
+                            )
+                            .bind(
+                                MenuItem::command_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .method::<Ref<TextBox>>("Paste", |this| {
+                                        let _ = this.paste();
+                                    })
+                                    .binding(),
+                            )
+                            .bind(
+                                InputElement::is_enabled_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .prop(TextBox::can_paste_property())
+                                    .binding(),
+                            )
+                            .bind(
+                                Visual::is_visible_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .prop(TextBox::can_paste_property())
+                                    .binding(),
+                            )
+                            .end(),
+                    ));
+                    items.add(value(
+                        scope
+                            .make(MenuItem::new())
+                            .dynamic(
+                                HeaderedSelectingItemsControl::header_property(),
+                                "StringTextFlyoutSelectAllText",
+                            )
+                            .bind(
+                                MenuItem::command_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .method::<Ref<TextBox>>("SelectAll", |this| {
+                                        let _ = this.select_all();
+                                    })
+                                    .binding(),
+                            )
+                            .bind(
+                                Visual::is_visible_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .prop(TextBox::text_property())
+                                    .binding()
+                                    .with_converter_value(Some(StringConverters::is_not_null_or_empty())),
+                            )
+                            .end(),
+                    ));
+                    Ok(())
+                })?
+                .end(),
+        ))
+    });
+    resources.deferred("TouchPasswordBoxContextFlyout", |scope| {
+        Ok(value(
+            scope
+                .make(MenuFlyout::new())
+                .static_resource(
+                    MenuFlyout::flyout_presenter_theme_property(),
+                    "TouchMenuFlyoutPresenter",
+                )?
+                .static_resource(MenuFlyout::item_container_theme_property(), "TouchMenuItem")?
+                .with(|e| {
+                    let items = MenuFlyout::items(e);
+                    items.add(value(
+                        scope
+                            .make(MenuItem::new())
+                            .dynamic(
+                                HeaderedSelectingItemsControl::header_property(),
+                                "StringTextFlyoutPasteText",
+                            )
+                            .bind(
+                                MenuItem::command_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .method::<Ref<TextBox>>("Paste", |this| {
+                                        let _ = this.paste();
+                                    })
+                                    .binding(),
+                            )
+                            .bind(
+                                InputElement::is_enabled_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .prop(TextBox::can_paste_property())
+                                    .binding(),
+                            )
+                            .bind(
+                                Visual::is_visible_property(),
+                                path()
+                                    .ancestor_of::<TextBox>(0)
+                                    .prop(TextBox::can_paste_property())
+                                    .binding(),
+                            )
                             .end(),
                     ));
                     items.add(value(
@@ -935,7 +1152,13 @@ fn default_text_box_style(theme: &StyleBuilder) -> Result {
         TemplatedControl::background_sizing_property(),
         BackgroundSizing::InnerBorderEdge,
     );
-    theme.static_resource(Control::context_flyout_property(), "TextBoxContextFlyout")?;
+    theme.static_resource(
+        Control::context_flyout_property(),
+        on_form_factor(
+            "TextBoxContextFlyout",
+            &[(FormFactorType::Mobile, "TouchTextBoxContextFlyout")],
+        ),
+    )?;
     theme.template(default_text_box_style_template);
     // A box of several lines: its text at the top, as in WinUI (G-28).
     theme.style(
@@ -1082,7 +1305,13 @@ fn default_password_box_style(theme: &StyleBuilder) -> Result {
     theme.target::<TextBox>();
     theme.based_on("DefaultTextBoxStyle")?;
     theme.set(TextBox::password_char_property(), '●');
-    theme.static_resource(Control::context_flyout_property(), "PasswordBoxContextFlyout")?;
+    theme.static_resource(
+        Control::context_flyout_property(),
+        on_form_factor(
+            "PasswordBoxContextFlyout",
+            &[(FormFactorType::Mobile, "TouchPasswordBoxContextFlyout")],
+        ),
+    )?;
     // ButtonCollapsed: a password box has no delete button.
     theme.style(
         nesting()

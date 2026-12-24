@@ -559,6 +559,10 @@ fn default_auto_suggest_box_style_template(t: &Template<AutoCompleteBox>) -> Res
                     TextBox::placeholder_foreground_property(),
                     AutoCompleteBox::placeholder_foreground_property(),
                 )
+                .template_bind(
+                    TextBox::use_floating_placeholder_property(),
+                    AutoCompleteBox::use_floating_placeholder_property(),
+                )
                 .template_bind(Layoutable::width_property(), Layoutable::width_property())
                 .template_bind(
                     TemplatedControl::foreground_property(),

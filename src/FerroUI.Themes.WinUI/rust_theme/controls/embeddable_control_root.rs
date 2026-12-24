@@ -86,6 +86,10 @@ fn embeddable_control_root_theme(theme: &StyleBuilder) -> Result {
         "SolidBackgroundFillColorBaseBrush",
     );
     theme.dynamic(
+        TopLevel::transparency_background_fallback_property(),
+        "SolidBackgroundFillColorBaseBrush",
+    );
+    theme.dynamic(
         TopLevel::system_bar_color_property(),
         "SolidBackgroundFillColorBaseBrush",
     );

@@ -33,11 +33,16 @@
 //! - The ItemsRepeaters (MenuItemsHost, FooterMenuItemsHost, TopNavMenuItemsHost,
 //!   TopFooterMenuItemsHost, NavigationViewItemMenuItemsHost) are StackPanels whose children the
 //!   controls realize; the ItemsRepeaterScrollHosts are left out.
-//! - The overflow of the top pane (TopNavOverflowButton, its flyout and TopNavMenuItemsOverflowHost,
-//!   OverflowLabelGroup) is not ported; the items of the top pane stay in TopNavMenuItemsHost.
-//! - ShadowCaster and the transitions of PaneOverlayGroup (the shadow of the overlaying pane) are
-//!   left out (ThemeShadow, follow-up F3), as is the shadow of the flyout of the children of an
-//!   item. TitleBarVisibilityGroup (the title bar of an extended window) and PaneSeparatorStates (the
+//! - The Flyout of TopNavOverflowButton is the Popup TopNavOverflowFlyout, whose Border is the
+//!   FlyoutPresenter of WinUI with TopNavigationViewOverflowMenuPadding; the control opens it on a
+//!   click and moves the items that do not fit into TopNavMenuItemsOverflowHost. OverflowLabelGroup
+//!   is left out: the control has no OverflowLabelMode, and its NoLabel style differs only in the
+//!   vertical alignment of the button.
+//! - ShadowCaster is a Grid without its CompositeTransform: the control sets its ThemeShadow and
+//!   elevation (SetDropShadow, UnsetDropShadow) and plays the transitions of PaneOverlayGroup and
+//!   ShadowCasterEaseOutStoryboard as composition animations of its offset and opacity, which also
+//!   give it the opacity 0 of PaneNotOverlaying. The shadow of the flyout of the children of an item
+//!   is left out. TitleBarVisibilityGroup (the title bar of an extended window) and PaneSeparatorStates (the
 //!   separator of overflowing menu items) are left out: the controls never go to their states.
 //! - Grids with a BorderBrush and no BorderThickness (TopNavGrid, PaneContentGrid) draw nothing:
 //!   the brush is left out. The ContentGrid of the content (border, background, corner radius) is a
@@ -55,8 +60,9 @@
 //!   NavigationViewItem brushes) are the states of NavigationViewPaneSearchButtonStyle.
 //! - NavigationViewItemPresenter has no FerroUI control: the template of NavigationViewItem holds
 //!   its template for the left pane in the element NavigationViewItemPresenter, and the states
-//!   OnTopNavigationPrimary (:on-top-navigation-primary) restyle it as the presenter of the top
-//!   pane. The presenter uses :pointerover on LayoutRoot and these pseudo-classes of the item: :pressed,
+//!   OnTopNavigationPrimary (:on-top-navigation-primary) and OnTopNavigationOverflow
+//!   (:on-top-navigation-overflow) restyle it as the presenter of the top pane and of its overflow
+//!   menu. The presenter uses :pointerover on LayoutRoot and these pseudo-classes of the item: :pressed,
 //!   :selected, :disabled; :icon-collapsed (IconCollapsed), :icon-only and :content-only
 //!   (NavigationViewIconPositionStates); :info-badge-collapsed; :chevron-visible-open,
 //!   :chevron-visible-closed; :closed-compact-and-top-level-item. The opacity of SelectionIndicator
@@ -98,6 +104,7 @@ use ferroui_base::media::BackgroundSizing;
 use ferroui_base::media::Brush;
 use ferroui_base::media::FontFamily;
 use ferroui_base::media::FontWeight;
+use ferroui_base::media::Stretch;
 use ferroui_base::media::TextAlignment;
 use ferroui_base::media::TextWrapping;
 use ferroui_base::styling::Selectors;
@@ -112,6 +119,7 @@ use ferroui_controls::primitives::NavigationViewTemplateSettings;
 use ferroui_controls::primitives::Popup;
 use ferroui_controls::primitives::ScrollBarVisibility;
 use ferroui_controls::primitives::TemplatedControl;
+use ferroui_controls::shapes::Path;
 use ferroui_controls::shapes::Rectangle;
 use ferroui_controls::shapes::Shape;
 use ferroui_controls::Border;
@@ -144,11 +152,20 @@ use ferroui_markup_xaml::rust_theme::type_key;
 
 /// Adds the resources of the document to `resources`.
 pub(crate) fn merge(resources: &Resources) -> Result {
+    resources.control_theme("NavigationViewPathIconTheme", navigation_view_path_icon_theme);
     // The search button of the closed compact pane (PaneAutoSuggestButton), with the
     // NavigationViewItem brushes of the Button.Resources of the template.
     resources.control_theme(
         "NavigationViewPaneSearchButtonStyle",
         navigation_view_pane_search_button_style,
+    );
+    // NavigationViewOverflowButtonStyleWhenPaneOnTop: the "More" button of the top pane. The
+    // FontIcon E712 of WinUI is the Path of GlyphGeometryE712; the content "More" is the name of
+    // the button for automation, not drawn. WinUI's PointerRectangle is collapsed in every state and
+    // is left out.
+    resources.control_theme(
+        "NavigationViewOverflowButtonStyleWhenPaneOnTop",
+        navigation_view_overflow_button_style_when_pane_on_top,
     );
     resources.control_theme(type_key::<NavigationView>(), navigation_view_theme);
     resources.control_theme(type_key::<NavigationViewItem>(), navigation_view_item_theme);
@@ -170,6 +187,13 @@ pub(crate) fn build(scope: &Scope) -> Result<Ref<ResourceDictionary>> {
     let dictionary = ResourceDictionary::new();
     merge(&Resources::new(&dictionary, scope))?;
     Ok(dictionary)
+}
+
+/// `NavigationViewPathIconTheme`: a control theme of `PathIcon`.
+fn navigation_view_path_icon_theme(theme: &StyleBuilder) -> Result {
+    theme.target::<PathIcon>();
+    theme.static_resource(TemplatedControl::template_property(), "PathIconUnscaledTemplate")?;
+    Ok(())
 }
 
 /// The focus adorner of `navigation_view_pane_search_button_style`.
@@ -287,6 +311,82 @@ fn navigation_view_pane_search_button_style(theme: &StyleBuilder) -> Result {
     Ok(())
 }
 
+/// The template of `Button` of `navigation_view_overflow_button_style_when_pane_on_top`.
+fn navigation_view_overflow_button_style_when_pane_on_top_template(t: &Template<Button>) -> Result<Ref<Control>> {
+    Ok(t.make(Grid::new())
+        .name("RootGrid")?
+        .template_bind(Panel::background_property(), TemplatedControl::background_property())
+        .children([t
+            .make(Path::new())
+            .name("Icon")?
+            .static_resource(Path::data_property(), "GlyphGeometryE712")?
+            .set(Layoutable::width_property(), 16.0)
+            .set(Layoutable::height_property(), 16.0)
+            .set(Shape::stretch_property(), Stretch::Uniform)
+            .template_bind(Shape::fill_property(), TemplatedControl::foreground_property())
+            .set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center)
+            .set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center)
+            .set(InputElement::is_hit_test_visible_property(), false)
+            .control()])
+        .control())
+}
+
+/// `NavigationViewOverflowButtonStyleWhenPaneOnTop`: a control theme of `Button`.
+fn navigation_view_overflow_button_style_when_pane_on_top(theme: &StyleBuilder) -> Result {
+    theme.target::<Button>();
+    theme.dynamic(TemplatedControl::background_property(), "NavigationViewItemBackground");
+    theme.dynamic(
+        TemplatedControl::foreground_property(),
+        "TopNavigationViewItemForeground",
+    );
+    theme.dynamic(
+        TemplatedControl::border_brush_property(),
+        "NavigationViewItemBorderBrush",
+    );
+    theme.dynamic(
+        TemplatedControl::border_thickness_property(),
+        "NavigationViewItemBorderThickness",
+    );
+    theme.dynamic(Layoutable::height_property(), "TopNavigationViewOverflowButtonHeight");
+    theme.dynamic(Layoutable::width_property(), "TopNavigationViewOverflowButtonWidth");
+    theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
+    theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Stretch);
+    theme.template(navigation_view_overflow_button_style_when_pane_on_top_template);
+    theme.style(nesting().class(":pointerover"), |style| {
+        style.style(nesting().template().of::<Grid>().name("RootGrid"), |style| {
+            style.dynamic(
+                Panel::background_property(),
+                "TopNavigationViewItemBackgroundPointerOver",
+            );
+            Ok(())
+        })?;
+        style.style(nesting().template().of::<Path>().name("Icon"), |style| {
+            style.dynamic(Shape::fill_property(), "TopNavigationViewItemForegroundPointerOver");
+            Ok(())
+        })?;
+        Ok(())
+    })?;
+    theme.style(nesting().class(":pressed"), |style| {
+        style.style(nesting().template().of::<Grid>().name("RootGrid"), |style| {
+            style.dynamic(Panel::background_property(), "TopNavigationViewItemBackgroundPressed");
+            Ok(())
+        })?;
+        style.style(nesting().template().of::<Path>().name("Icon"), |style| {
+            style.dynamic(Shape::fill_property(), "TopNavigationViewItemForegroundPressed");
+            Ok(())
+        })?;
+        Ok(())
+    })?;
+    theme.style(
+        nesting().class(":disabled").template().of::<Path>().name("Icon"),
+        |style| {
+            style.dynamic(Shape::fill_property(), "TopNavigationViewItemForegroundDisabled");
+            Ok(())
+        },
+    )?;
+    Ok(())
+}
+
 /// The template of `NavigationView` of `navigation_view_theme`.
 fn navigation_view_theme_template(t: &Template<NavigationView>) -> Result<Ref<Control>> {
     Ok(t.make(Grid::new()).name("RootGrid")?
@@ -297,11 +397,17 @@ fn navigation_view_theme_template(t: &Template<NavigationView>) -> Result<Ref<Co
 // DisplayMode top
 
 // DisplayMode (compact/minimal/normal) left
+
+// The caster of the shadow of the overlaying pane (SetDropShadow): the control gives it
+// its ThemeShadow and moves and fades it with the pane (PaneOverlayGroup).
 .children([t.make(StackPanel::new()).name("TopNavArea")?.dynamic(Panel::background_property(), "NavigationViewTopPaneBackground").set(Grid::row_property(), 0).set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Stretch).set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top).set(Visual::z_index_property(), 1).children([t.make(Panel::new()).name("TopNavTopPadding")?.bind(Layoutable::height_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::top_padding_property()).binding()).bind(Visual::is_visible_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::top_pane_visibility_property()).binding()).control(), t.make(Grid::new()).name("TopNavGrid")?.dynamic(Layoutable::height_property(), "NavigationViewTopPaneHeight").dynamic(Layoutable::margin_property(), "TopNavigationViewTopNavGridMargin").bind(Visual::is_visible_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::top_pane_visibility_property()).binding()).with(|e| { e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto"))?); Ok(()) })?
 // Top nav ItemsRepeater
 
+// TopNavOverflowButton. Its Flyout is the popup TopNavOverflowFlyout, as the
+// ChildrenFlyout of the items: the menu of the items that do not fit.
+
 // Top footer menu ItemsRepeater
-.children([t.make(Panel::new()).name("BackButtonPlaceholderOnTopNav")?.dynamic(Layoutable::width_property(), "NavigationBackButtonWidth").control(), t.make(Panel::new()).name("TopNavLeftPadding")?.set(Grid::column_property(), 1).set(Layoutable::width_property(), 0.0).control(), t.make(ContentControl::new()).name("PaneHeaderOnTopPane")?.set(InputElement::is_tab_stop_property(), false).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).set(Grid::column_property(), 2).control(), t.make(ContentControl::new()).name("PaneTitleOnTopPane")?.set(InputElement::is_tab_stop_property(), false).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).dynamic(Layoutable::margin_property(), "NavigationViewItemInnerHeaderMargin").set(Grid::column_property(), 2).control(), t.make(ScrollViewer::new()).set(Grid::column_property(), 3).set(ScrollViewer::horizontal_scroll_bar_visibility_property(), ScrollBarVisibility::Disabled).set(ScrollViewer::vertical_scroll_bar_visibility_property(), ScrollBarVisibility::Disabled).content(ContentControl::content_property(), t.make(StackPanel::new()).name("TopNavMenuItemsHost")?.set(StackPanel::orientation_property(), Orientation::Horizontal))?.control(), t.make(ContentControl::new()).name("PaneCustomContentOnTopPane")?.set(InputElement::is_tab_stop_property(), false).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).dynamic(Layoutable::min_width_property(), "TopNavigationViewPaneCustomContentMinWidth").set(Grid::column_property(), 5).control(), t.make(Grid::new()).name("TopPaneAutoSuggestArea")?.dynamic(Layoutable::height_property(), "NavigationViewTopPaneHeight").set(Grid::column_property(), 6).children([t.make(ContentControl::new()).name("TopPaneAutoSuggestBoxPresenter")?.dynamic(Layoutable::margin_property(), "TopNavigationViewAutoSuggestBoxMargin").set(Layoutable::min_width_property(), 216.0).set(InputElement::is_tab_stop_property(), false).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Center).control()]).control(), t.make(ContentControl::new()).name("PaneFooterOnTopPane")?.set(InputElement::is_tab_stop_property(), false).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).set(Grid::column_property(), 7).control(), t.make(StackPanel::new()).name("TopFooterMenuItemsHost")?.set(Grid::column_property(), 8).set(StackPanel::orientation_property(), Orientation::Horizontal).control()]).control(), t.make(ContentPresenter::new()).name("TopNavContentOverlayAreaGrid")?.template_bind(ContentPresenter::content_property(), NavigationView::content_overlay_property()).control()]).control(), t.make(SplitView::new()).name("RootSplitView")?.template_bind(TemplatedControl::background_property(), TemplatedControl::background_property()).dynamic(TemplatedControl::border_brush_property(), "NavigationViewItemSeparatorForeground").dynamic(TemplatedControl::border_thickness_property(), "NavigationViewBorderThickness").template_bind(SplitView::compact_pane_length_property(), NavigationView::compact_pane_length_property()).set(SplitView::display_mode_property(), SplitViewDisplayMode::Inline).set(InputElement::is_tab_stop_property(), false).bind(SplitView::open_pane_length_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::open_pane_length_property()).binding()).dynamic(SplitView::pane_background_property(), "NavigationViewDefaultPaneBackground").set(Grid::row_property(), 1).template_bind_with(TemplatedControl::corner_radius_property(), Some(TemplatedControl::corner_radius_property().property()), Some(t.scope().converter("RightCornerRadiusFilterConverter")?), None, None).content(SplitView::pane_property(), t.make(Grid::new()).name("PaneContentGrid")?.dynamic(Layoutable::margin_property(), "NavigationViewPaneContentGridMargin").bind(Visual::is_visible_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::left_pane_visibility_property()).binding()).with(|e| { e.set_row_definitions(literal(RowDefinitions::parse("Auto,Auto,Auto,Auto,Auto,0,*"))?); Ok(()) })?
+.children([t.make(Panel::new()).name("BackButtonPlaceholderOnTopNav")?.dynamic(Layoutable::width_property(), "NavigationBackButtonWidth").control(), t.make(Panel::new()).name("TopNavLeftPadding")?.set(Grid::column_property(), 1).set(Layoutable::width_property(), 0.0).control(), t.make(ContentControl::new()).name("PaneHeaderOnTopPane")?.set(InputElement::is_tab_stop_property(), false).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).set(Grid::column_property(), 2).control(), t.make(ContentControl::new()).name("PaneTitleOnTopPane")?.set(InputElement::is_tab_stop_property(), false).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).dynamic(Layoutable::margin_property(), "NavigationViewItemInnerHeaderMargin").set(Grid::column_property(), 2).control(), t.make(ScrollViewer::new()).set(Grid::column_property(), 3).set(ScrollViewer::horizontal_scroll_bar_visibility_property(), ScrollBarVisibility::Disabled).set(ScrollViewer::vertical_scroll_bar_visibility_property(), ScrollBarVisibility::Disabled).content(ContentControl::content_property(), t.make(StackPanel::new()).name("TopNavMenuItemsHost")?.set(StackPanel::orientation_property(), Orientation::Horizontal))?.control(), t.make(Button::new()).name("TopNavOverflowButton")?.set(Grid::column_property(), 4).set(ContentControl::content_property(), Some(value("More".to_string()).expect("a value"))).dynamic(Layoutable::margin_property(), "TopNavigationViewOverflowButtonMargin").static_resource(StyledElement::theme_property(), "NavigationViewOverflowButtonStyleWhenPaneOnTop")?.bind(Visual::is_visible_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::overflow_button_visibility_property()).binding()).control(), t.make(Popup::new()).name("TopNavOverflowFlyout")?.set(Grid::column_property(), 4).bind(Popup::placement_target_property(), path().named(t.names(), "TopNavOverflowButton").binding()).set(Popup::placement_property(), PlacementMode::BottomEdgeAlignedRight).set(Popup::is_light_dismiss_enabled_property(), true).set(Popup::window_manager_add_shadow_hint_property(), false).child(Popup::child_property(), t.make(Border::new()).dynamic(Border::background_property(), "FlyoutPresenterBackground").dynamic(Border::border_brush_property(), "FlyoutBorderThemeBrush").dynamic(Border::border_thickness_property(), "FlyoutBorderThemeThickness").dynamic(Decorator::padding_property(), "TopNavigationViewOverflowMenuPadding").dynamic(Layoutable::min_width_property(), "FlyoutThemeMinWidth").dynamic(Layoutable::max_width_property(), "FlyoutThemeMaxWidth").dynamic(Layoutable::min_height_property(), "FlyoutThemeMinHeight").dynamic(Layoutable::max_height_property(), "FlyoutThemeMaxHeight").dynamic(Border::corner_radius_property(), "OverlayCornerRadius").set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge).child(Decorator::child_property(), t.make(ScrollViewer::new()).set(ScrollViewer::horizontal_scroll_bar_visibility_property(), ScrollBarVisibility::Auto).set(ScrollViewer::vertical_scroll_bar_visibility_property(), ScrollBarVisibility::Auto).content(ContentControl::content_property(), t.make(StackPanel::new()).name("TopNavMenuItemsOverflowHost")?)?)).control(), t.make(ContentControl::new()).name("PaneCustomContentOnTopPane")?.set(InputElement::is_tab_stop_property(), false).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).dynamic(Layoutable::min_width_property(), "TopNavigationViewPaneCustomContentMinWidth").set(Grid::column_property(), 5).control(), t.make(Grid::new()).name("TopPaneAutoSuggestArea")?.dynamic(Layoutable::height_property(), "NavigationViewTopPaneHeight").set(Grid::column_property(), 6).children([t.make(ContentControl::new()).name("TopPaneAutoSuggestBoxPresenter")?.dynamic(Layoutable::margin_property(), "TopNavigationViewAutoSuggestBoxMargin").set(Layoutable::min_width_property(), 216.0).set(InputElement::is_tab_stop_property(), false).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Center).control()]).control(), t.make(ContentControl::new()).name("PaneFooterOnTopPane")?.set(InputElement::is_tab_stop_property(), false).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).set(Grid::column_property(), 7).control(), t.make(StackPanel::new()).name("TopFooterMenuItemsHost")?.set(Grid::column_property(), 8).set(StackPanel::orientation_property(), Orientation::Horizontal).control()]).control(), t.make(ContentPresenter::new()).name("TopNavContentOverlayAreaGrid")?.template_bind(ContentPresenter::content_property(), NavigationView::content_overlay_property()).control()]).control(), t.make(SplitView::new()).name("RootSplitView")?.template_bind(TemplatedControl::background_property(), TemplatedControl::background_property()).dynamic(TemplatedControl::border_brush_property(), "NavigationViewItemSeparatorForeground").dynamic(TemplatedControl::border_thickness_property(), "NavigationViewBorderThickness").template_bind(SplitView::compact_pane_length_property(), NavigationView::compact_pane_length_property()).set(SplitView::display_mode_property(), SplitViewDisplayMode::Inline).set(InputElement::is_tab_stop_property(), false).bind(SplitView::open_pane_length_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::open_pane_length_property()).binding()).dynamic(SplitView::pane_background_property(), "NavigationViewDefaultPaneBackground").set(Grid::row_property(), 1).template_bind_with(TemplatedControl::corner_radius_property(), Some(TemplatedControl::corner_radius_property().property()), Some(t.scope().converter("RightCornerRadiusFilterConverter")?), None, None).content(SplitView::pane_property(), t.make(Grid::new()).name("PaneContentGrid")?.dynamic(Layoutable::margin_property(), "NavigationViewPaneContentGridMargin").bind(Visual::is_visible_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::left_pane_visibility_property()).binding()).with(|e| { e.set_row_definitions(literal(RowDefinitions::parse("Auto,Auto,Auto,Auto,Auto,0,*"))?); Ok(()) })?
 // above button margin + back button space
 
 // "Non header" content
@@ -311,7 +417,7 @@ fn navigation_view_theme_template(t: &Template<NavigationView>) -> Result<Ref<Co
 // PaneFooter
 
 // FooterItems
-.children([t.make(ScrollViewer::new()).name("MenuItemsScrollViewer")?.set(KeyboardNavigation::tab_navigation_property(), KeyboardNavigationMode::Local).set(ScrollViewer::horizontal_scroll_bar_visibility_property(), ScrollBarVisibility::Disabled).set(ScrollViewer::vertical_scroll_bar_visibility_property(), ScrollBarVisibility::Auto).content(ContentControl::content_property(), t.make(StackPanel::new()).name("MenuItemsHost")?)?.control(), t.make(NavigationViewItemSeparator::new()).name("VisualItemsSeparator")?.set(Grid::row_property(), 1).set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 0.0, 2.0)).set(Visual::is_visible_property(), false).set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center).set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Stretch).control(), t.make(ContentControl::new()).name("FooterContentBorder")?.set(InputElement::is_tab_stop_property(), false).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 0.0, 4.0)).set(Grid::row_property(), 2).control(), t.make(ScrollViewer::new()).name("FooterItemsScrollViewer")?.set(Grid::row_property(), 3).set(ScrollViewer::horizontal_scroll_bar_visibility_property(), ScrollBarVisibility::Disabled).set(ScrollViewer::vertical_scroll_bar_visibility_property(), ScrollBarVisibility::Auto).content(ContentControl::content_property(), t.make(StackPanel::new()).name("FooterMenuItemsHost")?)?.control()]).control()]))?.content(ContentControl::content_property(), t.make(Border::new()).name("ContentGrid")?.dynamic(Border::border_brush_property(), "NavigationViewContentGridBorderBrush").dynamic(Border::border_thickness_property(), "NavigationViewContentGridBorderThickness").set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge).dynamic(Border::background_property(), "NavigationViewContentBackground").dynamic(Layoutable::margin_property(), "NavigationViewContentMargin").dynamic(Border::corner_radius_property(), "NavigationViewContentGridCornerRadius").child(Decorator::child_property(), t.make(Grid::new()).with(|e| { e.set_row_definitions(literal(RowDefinitions::parse("Auto,Auto,*"))?); Ok(()) })?.with(|e| { e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,*"))?); Ok(()) })?.children([t.make(Panel::new()).name("ContentTopPadding")?.set(Grid::column_span_property(), 2).bind(Layoutable::height_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::top_padding_property()).binding()).bind(Visual::is_visible_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::left_pane_visibility_property()).binding()).control(), t.make(Panel::new()).name("ContentLeftPadding")?.set(Grid::row_property(), 1).control(), t.make(ContentControl::new()).name("HeaderContent")?.set(Grid::row_property(), 1).set(Grid::column_property(), 1).static_resource(Layoutable::min_height_property(), "PaneToggleButtonHeight")?.set(InputElement::is_tab_stop_property(), false).template_bind(ContentControl::content_property(), NavigationView::header_property()).template_bind(ContentControl::content_template_property(), NavigationView::header_template_property()).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).static_resource(StyledElement::theme_property(), "NavigationViewTitleHeaderContentControlTextStyle")?.control(), t.make(ContentPresenter::new()).name("PART_ContentPresenter")?.set(Grid::row_property(), 2).set(Grid::column_span_property(), 2).template_bind(ContentPresenter::content_property(), ContentControl::content_property()).template_bind(ContentPresenter::content_template_property(), ContentControl::content_template_property()).dynamic(Layoutable::margin_property(), "NavigationViewContentPresenterMargin").control()])))?.control()]).control()]).control())
+.children([t.make(ScrollViewer::new()).name("MenuItemsScrollViewer")?.set(KeyboardNavigation::tab_navigation_property(), KeyboardNavigationMode::Local).set(ScrollViewer::horizontal_scroll_bar_visibility_property(), ScrollBarVisibility::Disabled).set(ScrollViewer::vertical_scroll_bar_visibility_property(), ScrollBarVisibility::Auto).content(ContentControl::content_property(), t.make(StackPanel::new()).name("MenuItemsHost")?)?.control(), t.make(NavigationViewItemSeparator::new()).name("VisualItemsSeparator")?.set(Grid::row_property(), 1).set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 0.0, 2.0)).set(Visual::is_visible_property(), false).set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center).set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Stretch).control(), t.make(ContentControl::new()).name("FooterContentBorder")?.set(InputElement::is_tab_stop_property(), false).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 0.0, 4.0)).set(Grid::row_property(), 2).control(), t.make(ScrollViewer::new()).name("FooterItemsScrollViewer")?.set(Grid::row_property(), 3).set(ScrollViewer::horizontal_scroll_bar_visibility_property(), ScrollBarVisibility::Disabled).set(ScrollViewer::vertical_scroll_bar_visibility_property(), ScrollBarVisibility::Auto).content(ContentControl::content_property(), t.make(StackPanel::new()).name("FooterMenuItemsHost")?)?.control()]).control()]))?.content(ContentControl::content_property(), t.make(Border::new()).name("ContentGrid")?.dynamic(Border::border_brush_property(), "NavigationViewContentGridBorderBrush").dynamic(Border::border_thickness_property(), "NavigationViewContentGridBorderThickness").set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge).dynamic(Border::background_property(), "NavigationViewContentBackground").dynamic(Layoutable::margin_property(), "NavigationViewContentMargin").dynamic(Border::corner_radius_property(), "NavigationViewContentGridCornerRadius").child(Decorator::child_property(), t.make(Grid::new()).with(|e| { e.set_row_definitions(literal(RowDefinitions::parse("Auto,Auto,*"))?); Ok(()) })?.with(|e| { e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,*"))?); Ok(()) })?.children([t.make(Panel::new()).name("ContentTopPadding")?.set(Grid::column_span_property(), 2).bind(Layoutable::height_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::top_padding_property()).binding()).bind(Visual::is_visible_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::left_pane_visibility_property()).binding()).control(), t.make(Panel::new()).name("ContentLeftPadding")?.set(Grid::row_property(), 1).control(), t.make(ContentControl::new()).name("HeaderContent")?.set(Grid::row_property(), 1).set(Grid::column_property(), 1).static_resource(Layoutable::min_height_property(), "PaneToggleButtonHeight")?.set(InputElement::is_tab_stop_property(), false).template_bind(ContentControl::content_property(), NavigationView::header_property()).template_bind(ContentControl::content_template_property(), NavigationView::header_template_property()).set(ContentControl::vertical_content_alignment_property(), VerticalAlignment::Stretch).set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Stretch).static_resource(StyledElement::theme_property(), "NavigationViewTitleHeaderContentControlTextStyle")?.control(), t.make(ContentPresenter::new()).name("PART_ContentPresenter")?.set(Grid::row_property(), 2).set(Grid::column_span_property(), 2).template_bind(ContentPresenter::content_property(), ContentControl::content_property()).template_bind(ContentPresenter::content_template_property(), ContentControl::content_template_property()).dynamic(Layoutable::margin_property(), "NavigationViewContentPresenterMargin").control()])))?.control(), t.make(Grid::new()).name("ShadowCaster")?.set(Grid::row_span_property(), 2).bind(Layoutable::width_property(), path().templated_parent().prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::open_pane_length_property()).binding()).set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left).set(Visual::opacity_property(), 0.0).control()]).control()]).control())
 }
 
 /// The default control theme of `NavigationView`.
@@ -515,6 +621,16 @@ fn navigation_view_theme(theme: &StyleBuilder) -> Result {
             style.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
             Ok(())
         })?;
+        style.style(nesting().template().of::<Grid>().name("ShadowCaster"), |style| {
+            style.bind(
+                Layoutable::width_property(),
+                path()
+                    .templated_parent()
+                    .prop(NavigationView::compact_pane_length_property())
+                    .binding(),
+            );
+            Ok(())
+        })?;
         style.style(
             nesting().template().of::<TextBlock>().name("PaneTitleTextBlock"),
             |style| {
@@ -551,7 +667,9 @@ fn navigation_view_theme(theme: &StyleBuilder) -> Result {
         )?;
         Ok(())
     })?;
-    // PaneOverlayGroup: PaneNotOverlaying (PaneOverlaying is the base; ShadowCaster is left out).
+    // PaneOverlayGroup: PaneNotOverlaying (PaneOverlaying is the base). The opacity 0 of
+    // ShadowCaster and the transitions of the group are set by the control, which animates them
+    // on the compositor.
     theme.style(
         nesting()
             .class(":pane-not-overlaying")
@@ -595,6 +713,10 @@ fn navigation_view_theme(theme: &StyleBuilder) -> Result {
                 Ok(())
             },
         )?;
+        style.style(nesting().template().of::<Grid>().name("ShadowCaster"), |style| {
+            style.set(Layoutable::width_property(), 0.0);
+            Ok(())
+        })?;
         Ok(())
     })?;
     // The row of the back button of PaneContentGrid, which NavigationView sizes in code
@@ -624,11 +746,10 @@ fn navigation_view_item_theme_template(t: &Template<NavigationViewItem>) -> Resu
 .children([t.make(Panel::new()).name("NavigationViewItemPresenter")?.children([t.make(Border::new()).name("LayoutRoot")?.dynamic(Layoutable::min_height_property(), "NavigationViewItemOnLeftMinHeight").template_bind(Border::background_property(), TemplatedControl::background_property()).template_bind(Border::corner_radius_property(), TemplatedControl::corner_radius_property()).dynamic(Layoutable::margin_property(), "NavigationViewItemButtonMargin").child(Decorator::child_property(), t.make(Panel::new()).name("PresenterContentRootGrid")?
 // Wrap SelectionIndicator in a grid so that its offset is 0,0 - this enables the offset animation.
 .children([t.make(Panel::new()).name("SelectionIndicatorGrid")?.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left).set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center).children([t.make(SelectionIndicator::new()).name("SelectionIndicator")?.dynamic(Layoutable::width_property(), "NavigationViewSelectionIndicatorWidth").dynamic(Layoutable::height_property(), "NavigationViewSelectionIndicatorHeight").dynamic(Shape::fill_property(), "NavigationViewSelectionIndicatorForeground").set(Visual::opacity_property(), 0.0).static_resource(Rectangle::radius_x_property(), "NavigationViewSelectionIndicatorRadius")?.static_resource(Rectangle::radius_y_property(), "NavigationViewSelectionIndicatorRadius")?.control()]).control(), t.make(Border::new()).name("ContentGridHost")?.set(Layoutable::margin_property(), Thickness::new(0.0, 0.0, 14.0, 0.0)).child(Decorator::child_property(), t.make(Grid::new()).name("ContentGrid")?.dynamic(Layoutable::min_height_property(), "NavigationViewItemOnLeftMinHeight").set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Stretch).with(|e| { e.set_column_definitions(literal(ColumnDefinitions::parse("Auto,*,Auto,Auto"))?); Ok(()) })?.children([t.make(Border::new()).name("IconColumn")?.bind(Layoutable::width_property(), path().ancestor_of::<NavigationView>(0).prop(NavigationView::template_settings_property()).prop(NavigationViewTemplateSettings::smaller_pane_toggle_button_width_property()).binding()).child(Decorator::child_property(), t.make(Viewbox::new()).name("IconBox")?.dynamic(Layoutable::height_property(), "NavigationViewItemOnLeftIconBoxHeight").set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center).dynamic(Layoutable::margin_property(), "NavigationViewItemOnLeftIconBoxMargin").child(Viewbox::child_property(), t.make(ContentPresenter::new()).name("Icon")?.template_bind(ContentPresenter::content_property(), NavigationViewItem::icon_property()).template_bind(ContentPresenter::foreground_property(), TemplatedControl::foreground_property()).dynamic(ContentPresenter::background_property(), "NavigationViewItemIconBackground")
-// A path icon as WinUI's, unscaled, so that the Viewbox scales its geometry as WinUI's does (PI-3).
+// Use the geometry's natural extent in the Viewbox (PI-3). An
+// explicit Theme on the icon takes precedence over this default.
 .style(of::<PathIcon>(), |style| {
-style.set(Layoutable::width_property(), f64::NAN);
-style.set(Layoutable::height_property(), f64::NAN);
-style.static_resource(TemplatedControl::template_property(), "PathIconUnscaledTemplate")?;
+style.static_resource(StyledElement::theme_property(), "NavigationViewPathIconTheme")?;
 Ok(())
 })?)).control(), t.make(ContentPresenter::new()).name("PART_ContentPresenter")?.set(Grid::column_property(), 1).dynamic(Layoutable::margin_property(), "NavigationViewItemContentPresenterMargin").template_bind(ContentPresenter::content_template_property(), ContentControl::content_template_property()).template_bind(ContentPresenter::content_property(), ContentControl::content_property()).template_bind(ContentPresenter::foreground_property(), TemplatedControl::foreground_property()).template_bind(Layoutable::horizontal_alignment_property(), ContentControl::horizontal_content_alignment_property()).template_bind(Layoutable::vertical_alignment_property(), ContentControl::vertical_content_alignment_property()).template_bind(ContentPresenter::padding_property(), TemplatedControl::padding_property()).control(), t.make(Border::new()).name("ExpandCollapseChevron")?.set(Grid::column_property(), 3).set(Visual::is_visible_property(), false).set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Right).set(Layoutable::width_property(), 40.0).dynamic(Layoutable::margin_property(), "NavigationViewItemExpandChevronMargin").set(Border::background_property(), Some(literal(Brush::parse("Transparent"))?)).child(Decorator::child_property(), t.make(TextBlock::new()).name("ExpandCollapseChevronIcon")?.set(Layoutable::width_property(), 12.0).set(Layoutable::height_property(), 12.0).set(Visual::render_transform_origin_property(), literal(RelativePoint::parse("50%,50%"))?).set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Center).set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center).set(TextBlock::text_alignment_property(), TextAlignment::Center).set(Visual::is_visible_property(), false).static_resource(TextBlock::text_property(), "NavigationViewItemExpandedGlyph")?.dynamic(TextBlock::font_family_property(), "SymbolThemeFontFamily").dynamic(TextBlock::font_size_property(), "NavigationViewItemExpandedGlyphFontSize").dynamic(TextBlock::foreground_property(), "NavigationViewItemForeground").set(AutomationProperties::accessibility_view_property(), AccessibilityView::Raw)).control(), t.make(ContentPresenter::new()).name("InfoBadgePresenter")?.set(Grid::column_property(), 2).set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center).template_bind(ContentPresenter::content_property(), NavigationViewItem::info_badge_property()).control()])).control()])).control()]).control(), t.make(Popup::new()).name("ChildrenFlyout")?.bind(Popup::placement_target_property(), path().named(t.names(), "NavigationViewItemPresenter").binding()).set(Popup::placement_property(), PlacementMode::RightEdgeAlignedTop).set(Popup::is_light_dismiss_enabled_property(), true).set(Popup::window_manager_add_shadow_hint_property(), false).child(Popup::child_property(), t.make(Border::new()).name("ChildrenFlyoutPresenter")?.dynamic(Border::background_property(), "FlyoutPresenterBackground").dynamic(Border::border_brush_property(), "FlyoutBorderThemeBrush").dynamic(Border::border_thickness_property(), "FlyoutBorderThemeThickness").dynamic(Decorator::padding_property(), "NavigationViewItemChildrenMenuFlyoutPadding").set(Layoutable::margin_property(), Thickness::new(0.0, -4.0, 0.0, 0.0)).dynamic(Layoutable::min_width_property(), "FlyoutThemeMinWidth").dynamic(Layoutable::max_width_property(), "FlyoutThemeMaxWidth").dynamic(Layoutable::min_height_property(), "FlyoutThemeMinHeight").dynamic(Layoutable::max_height_property(), "FlyoutThemeMaxHeight").dynamic(Border::corner_radius_property(), "OverlayCornerRadius").set(Border::background_sizing_property(), BackgroundSizing::InnerBorderEdge).child(Decorator::child_property(), t.make(ScrollViewer::new()).set(ScrollViewer::horizontal_scroll_bar_visibility_property(), ScrollBarVisibility::Auto).set(ScrollViewer::vertical_scroll_bar_visibility_property(), ScrollBarVisibility::Auto).content(ContentControl::content_property(), t.make(Grid::new()).name("FlyoutRootGrid")?.children([t.make(Grid::new()).name("FlyoutContentGrid")?.control()]))?)).control(), t.make(StackPanel::new()).name("NavigationViewItemMenuItemsHost")?.set(Grid::row_property(), 1).set(Visual::is_visible_property(), false).control()]).control())
 }
@@ -1336,6 +1457,127 @@ fn navigation_view_item_theme(theme: &StyleBuilder) -> Result {
                     style.dynamic(
                         Layoutable::margin_property(),
                         "TopNavigationViewItemContentOnlyExpandChevronMargin",
+                    );
+                    Ok(())
+                },
+            )?;
+            Ok(())
+        })?;
+        Ok(())
+    })?;
+    // ItemOnNavigationViewListPositionStates: OnTopNavigationOverflow, the presenter of the
+    // overflow menu of the top pane: the presenter of the left pane at WinUI's height of 36,
+    // without the indentation and the icon column, with the margins and the foregrounds of the
+    // menu; its pointer states are those of the left pane, as in WinUI.
+    // WinUI: MUX_NavigationViewItemPresenterStyleWhenOnTopPaneOverflow
+    theme.style(nesting().class(":on-top-navigation-overflow"), |style| {
+        style.dynamic(
+            TemplatedControl::foreground_property(),
+            "TopNavigationViewItemForeground",
+        );
+        style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
+            style.set(Layoutable::min_height_property(), 0.0);
+            style.set(Layoutable::height_property(), 36.0);
+            style.set(Layoutable::margin_property(), Thickness::uniform(0.0));
+            Ok(())
+        })?;
+        style.style(nesting().template().of::<Grid>().name("ContentGrid"), |style| {
+            style.set(Layoutable::min_height_property(), 0.0);
+            Ok(())
+        })?;
+        style.style(
+            nesting().template().of::<Panel>().name("SelectionIndicatorGrid"),
+            |style| {
+                style.set(Layoutable::margin_property(), Thickness::new(4.0, 0.0, 0.0, 0.0));
+                Ok(())
+            },
+        )?;
+        style.style(
+            nesting().template().of::<Rectangle>().name("SelectionIndicator"),
+            |style| {
+                style.set(Layoutable::width_property(), 2.0);
+                style.set(Layoutable::height_property(), 24.0);
+                Ok(())
+            },
+        )?;
+        style.style(nesting().template().of::<Border>().name("IconColumn"), |style| {
+            style.set(Layoutable::width_property(), f64::NAN);
+            Ok(())
+        })?;
+        style.style(nesting().template().of::<Viewbox>().name("IconBox"), |style| {
+            style.set(Layoutable::height_property(), 16.0);
+            style.set(Layoutable::width_property(), 16.0);
+            style.set(Layoutable::margin_property(), Thickness::new(16.0, 0.0, 0.0, 0.0));
+            style.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Center);
+            Ok(())
+        })?;
+        style.style(
+            nesting()
+                .template()
+                .of::<ContentPresenter>()
+                .name("PART_ContentPresenter"),
+            |style| {
+                style.dynamic(
+                    Layoutable::margin_property(),
+                    "TopNavigationViewItemOnOverflowContentPresenterMargin",
+                );
+                style.set(ContentPresenter::text_wrapping_property(), TextWrapping::NoWrap);
+                Ok(())
+            },
+        )?;
+        style.style(
+            nesting().template().of::<Border>().name("ExpandCollapseChevron"),
+            |style| {
+                style.dynamic(
+                    Layoutable::margin_property(),
+                    "TopNavigationViewItemOnOverflowExpandChevronMargin",
+                );
+                style.dynamic(
+                    Decorator::padding_property(),
+                    "TopNavigationViewItemOnOverflowExpandChevronPadding",
+                );
+                Ok(())
+            },
+        )?;
+        // DisabledStates of the menu: the foregrounds, not the opacity.
+        style.style(nesting().class(":disabled"), |style| {
+            style.style(nesting().template().of::<Border>().name("LayoutRoot"), |style| {
+                style.set(Visual::opacity_property(), 1.0);
+                Ok(())
+            })?;
+            style.style(
+                Selectors::or([
+                    nesting().template().of::<ContentPresenter>().name("Icon"),
+                    nesting()
+                        .template()
+                        .of::<ContentPresenter>()
+                        .name("PART_ContentPresenter"),
+                ]),
+                |style| {
+                    style.dynamic(
+                        ContentPresenter::foreground_property(),
+                        "TopNavigationViewItemForegroundDisabled",
+                    );
+                    Ok(())
+                },
+            )?;
+            Ok(())
+        })?;
+        // NavigationViewIconPositionStates: ContentOnly
+        style.style(nesting().class(":content-only"), |style| {
+            style.style(nesting().template().of::<Viewbox>().name("IconBox"), |style| {
+                style.set(Visual::is_visible_property(), false);
+                Ok(())
+            })?;
+            style.style(
+                nesting()
+                    .template()
+                    .of::<ContentPresenter>()
+                    .name("PART_ContentPresenter"),
+                |style| {
+                    style.dynamic(
+                        Layoutable::margin_property(),
+                        "TopNavigationViewItemOnOverflowNoIconContentPresenterMargin",
                     );
                     Ok(())
                 },

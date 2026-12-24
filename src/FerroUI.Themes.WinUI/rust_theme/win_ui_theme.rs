@@ -81,32 +81,35 @@ pub(crate) fn populate(styles: &Ref<Styles>, scope: &Scope) -> Result {
     resources.include(51)?; // Resources/RefreshVisualizer_themeresources.xaml
     resources.include(52)?; // Resources/MenuBar_themeresources.xaml
     resources.include(53)?; // Resources/TreeView_themeresources.xaml
-    resources.include(54)?; // Resources/SwipeControl_themeresources.xaml
-    resources.include(55)?; // Resources/SplitButton_themeresources.xaml
-    resources.include(56)?; // Resources/DropDownButton_themeresources.xaml
-    resources.include(57)?; // Resources/RadioButtons_themeresources.xaml
-    resources.include(58)?; // Resources/TabView_themeresources.xaml
-    resources.include(59)?; // Resources/AutoSuggestBox_themeresources.xaml
-    resources.include(60)?; // Resources/ComboBox_themeresources.xaml
-    resources.include(61)?; // Resources/SplitView_themeresources.xaml
-    resources.include(62)?; // Resources/ProgressBar_themeresources.xaml
-    resources.include(63)?; // Resources/ProgressRing_themeresources.xaml
-    resources.include(64)?; // Resources/NumberBox_themeresources.xaml
-    resources.include(65)?; // Resources/Expander_themeresources.xaml
-    resources.include(66)?; // Resources/PagerControl_themeresources.xaml
-    resources.include(67)?; // Resources/InfoBar_themeresources.xaml
-    resources.include(68)?; // Resources/PipsPager_themeresources.xaml
-    resources.include(69)?; // Resources/SelectorBar_themeresources.xaml
-    resources.include(70)?; // Resources/TitleBar_themeresources.xaml
-    resources.include(71)?; // Resources/TabularSurfaces_themeresources.xaml
-    resources.include(72)?; // Resources/TableView_themeresources.xaml
-    resources.include(73)?; // Resources/ResizeGripper_themeresources.xaml
-    resources.include(74)?; // Resources/ThemeShadows.xaml
-    resources.include(75)?; // Resources/Glyphs.xaml
+    resources.include(54)?; // Resources/ScrollView_themeresources.xaml
+    resources.include(55)?; // Resources/SwipeControl_themeresources.xaml
+    resources.include(56)?; // Resources/SplitButton_themeresources.xaml
+    resources.include(57)?; // Resources/DropDownButton_themeresources.xaml
+    resources.include(58)?; // Resources/RadioButtons_themeresources.xaml
+    resources.include(59)?; // Resources/TabView_themeresources.xaml
+    resources.include(60)?; // Resources/AutoSuggestBox_themeresources.xaml
+    resources.include(61)?; // Resources/ComboBox_themeresources.xaml
+    resources.include(62)?; // Resources/SplitView_themeresources.xaml
+    resources.include(63)?; // Resources/ProgressBar_themeresources.xaml
+    resources.include(64)?; // Resources/ProgressRing_themeresources.xaml
+    resources.include(65)?; // Resources/NumberBox_themeresources.xaml
+    resources.include(66)?; // Resources/Expander_themeresources.xaml
+    resources.include(67)?; // Resources/PagerControl_themeresources.xaml
+    resources.include(68)?; // Resources/InfoBar_themeresources.xaml
+    resources.include(69)?; // Resources/BreadcrumbBar_themeresources.xaml
+    resources.include(70)?; // Resources/PipsPager_themeresources.xaml
+    resources.include(71)?; // Resources/AnnotatedScrollBar_themeresources.xaml
+    resources.include(72)?; // Resources/SelectorBar_themeresources.xaml
+    resources.include(73)?; // Resources/TitleBar_themeresources.xaml
+    resources.include(74)?; // Resources/TabularSurfaces_themeresources.xaml
+    resources.include(75)?; // Resources/TableView_themeresources.xaml
+    resources.include(76)?; // Resources/ResizeGripper_themeresources.xaml
+    resources.include(77)?; // Resources/ThemeShadows.xaml
+    resources.include(78)?; // Resources/Glyphs.xaml
                             // resources:end
                             // The labels of the commands of the context flyout of the text controls (not part of the
                             // WinUI theme: WinUI takes them from the resources of the framework).
-    resources.include(76)?; // Strings/InvariantResources.xaml
+    resources.include(79)?; // Strings/InvariantResources.xaml
                             // Not part of the merged dictionaries: the theme looks it up first when its density style is compact.
     resources.deferred("CompactStyles", |scope| {
         Ok(value(crate::rust_theme::density_styles::compact::build(scope)?))

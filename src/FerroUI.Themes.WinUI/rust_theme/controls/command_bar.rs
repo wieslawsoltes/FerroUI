@@ -110,6 +110,7 @@ use ferroui_base::Vector3D;
 use ferroui_base::Visual;
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::presenters::ItemsPresenter;
+use ferroui_controls::primitives::CommandBarFlyoutCommandBar;
 use ferroui_controls::primitives::Popup;
 use ferroui_controls::primitives::ScrollBarVisibility;
 use ferroui_controls::primitives::TemplatedControl;
@@ -167,6 +168,15 @@ pub(crate) fn merge(resources: &Resources) -> Result {
     );
     resources.control_theme("DefaultCommandBarStyle", default_command_bar_style);
     resources.control_theme(type_key::<CommandBar>(), command_bar_theme);
+    // WinUI's CommandBarFlyoutCommandBar (CommandBarFlyout_themeresources.xaml,
+    // DefaultCommandBarFlyoutCommandBarStyle): the setters of the style over the template of the
+    // command bar. The flyout's own template (the expand and collapse animations, the secondary
+    // commands attached below the row) is not ported; the secondary commands are the bar's
+    // overflow (docs/porting/winui-controls.md, section 10.17).
+    resources.control_theme(
+        type_key::<CommandBarFlyoutCommandBar>(),
+        command_bar_flyout_command_bar_theme,
+    );
     Ok(())
 }
 
@@ -2140,5 +2150,27 @@ fn default_command_bar_style(theme: &StyleBuilder) -> Result {
 fn command_bar_theme(theme: &StyleBuilder) -> Result {
     theme.target::<CommandBar>();
     theme.based_on("DefaultCommandBarStyle")?;
+    Ok(())
+}
+
+/// The default control theme of `CommandBarFlyoutCommandBar`.
+fn command_bar_flyout_command_bar_theme(theme: &StyleBuilder) -> Result {
+    theme.target::<CommandBarFlyoutCommandBar>();
+    theme.based_on("DefaultCommandBarStyle")?;
+    theme.dynamic(TemplatedControl::background_property(), "FlyoutPresenterBackground");
+    theme.dynamic(TemplatedControl::border_brush_property(), "FlyoutBorderThemeBrush");
+    theme.dynamic(
+        TemplatedControl::border_thickness_property(),
+        "FlyoutBorderThemeThickness",
+    );
+    theme.dynamic(TemplatedControl::corner_radius_property(), "OverlayCornerRadius");
+    theme.set(Layoutable::vertical_alignment_property(), VerticalAlignment::Top);
+    theme.set(Layoutable::horizontal_alignment_property(), HorizontalAlignment::Left);
+    theme.set(
+        CommandBar::default_label_position_property(),
+        CommandBarDefaultLabelPosition::Collapsed,
+    );
+    theme.set(Layoutable::max_width_property(), 440.0);
+    theme.set(CommandBar::is_dynamic_overflow_enabled_property(), true);
     Ok(())
 }

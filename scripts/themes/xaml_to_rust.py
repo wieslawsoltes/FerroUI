@@ -20,7 +20,7 @@ elements with builder chains, and the comments of the document are kept where th
 from __future__ import annotations
 
 import argparse
-import difflib
+import concurrent.futures
 import glob
 import json
 import os
@@ -28,7 +28,23 @@ import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+
+# Optional control-theme documents gated behind Cargo features of `ferroui-themes-winui`
+# (mirroring `src/FerroUI.Themes.WinUI/build.rs`).
+OPTIONAL_FEATURE_DOCS: dict[str, str] = {
+    "Controls/ManagedFileChooser.xaml": "dialogs",
+    "Controls/MediaTransportControls.xaml": "media-controls",
+    "Controls/CameraCaptureUI.xaml": "media-controls",
+}
+
+TRANSPARENCY_LEVEL_METHODS: dict[str, str] = {
+    "none": "none",
+    "transparent": "transparent",
+    "blur": "blur",
+    "acrylicblur": "acrylic_blur",
+    "mica": "mica",
+}
 
 NS_X = "http://schemas.microsoft.com/winfx/2006/xaml"
 NS_FERRO = "https://github.com/ferroui"
@@ -487,10 +503,18 @@ class Converter:
             return f"std::time::Duration::from_secs_f64({f64_lit(str(ms / 1000))})"
         if name == "Type" or vt.startswith("&'static ::ferroui_base::type_system::TypeInfo"):
             return f"{self.type_path(self.type_name(t))}::TYPE"
+        if name == "WindowTransparencyLevelCollection":
+            levels = []
+            level_type = self.use("::ferroui_controls::WindowTransparencyLevel")
+            for part in [p.strip() for p in re.split(r"[,\s]+", t) if p.strip()]:
+                method = TRANSPARENCY_LEVEL_METHODS.get(part.lower())
+                if method is None:
+                    raise Unsupported(f"the transparency level {part}")
+                levels.append(f"{level_type}::{method}()")
+            return f"{self.use('::ferroui_controls::WindowTransparencyLevelCollection')}::new([{', '.join(levels)}])"
         if entry is not None:
             for m in entry.get("static_properties", []) + entry.get("fields", []):
                 if m.get("name", "").lower() == t.lower():
-                    expr, _ = self.static_member(f"{entry['namespace']}.{entry['name']}.{m['name']}".replace(entry['namespace'] + ".", "", 1)) if False else (None, None)
                     holder = m.get("getter") if isinstance(m.get("getter"), dict) else m
                     callable_path = (holder.get("callable") or {}).get("path")
                     function = callable_path.rsplit("::", 1)[1] if callable_path else snake(m["name"])
@@ -691,7 +715,6 @@ class Converter:
                 target = None
             elif kind == "not":
                 inner, _ = self.selector(value, target or parent_target)
-                inner = inner
                 chain(f"not({inner})", "?")
             elif kind == "nth-child" or kind == "nth-last-child":
                 step, offset = nth(value)
@@ -859,11 +882,13 @@ class Converter:
             index = self.unit_names.get(document)
             if index is None:
                 raise Unsupported(f"the include {source}")
+            feature = OPTIONAL_FEATURE_DOCS.get(document)
+            cfg = f'#[cfg(feature = "{feature}")]\n' if feature else ""
             if index == 0:
                 # A document of the ambient unit: always merged.
-                body.add(f"crate::rust_theme::{module_of(document)}::merge(&{target})?;")
+                body.add(f"{cfg}crate::rust_theme::{module_of(document)}::merge(&{target})?;")
             else:
-                body.add(f"{target}.include({index})?; // {document}")
+                body.add(f"{cfg}{target}.include({index})?; // {document}")
             return
         entry = self.type_of(node)
         body.add(f"{target}.merge({self.type_path(entry)}::new());")
@@ -1037,7 +1062,7 @@ class Converter:
                              data_type=context.data_type, names=context.names)
             if vname == "Template" and "ITemplate" in prop.value_type:
                 function = self.adorner_template(value_node, context, owner_fn)
-                maker = "focus_adorner" if "ITemplateOf<Option<" in prop.value_type else "template_of"
+                maker = "template_of_option" if "ITemplateOf<Option<" in prop.value_type else "template_of"
                 body.add(f"{style}.set({self.accessor(prop)}, {self.optional(self.use('::ferroui_markup_xaml::rust_theme::' + maker) + '(' + style + '.scope(), ' + function + ')', prop)});")
                 return
             if vname == "WindowDrawnDecorationsTemplate":
@@ -1108,6 +1133,9 @@ class Converter:
                         else:
                             raise Unsupported(f"the option {key} of a template binding")
                     body.add(f"{style}.bind({self.accessor(prop)}, {binding});")
+            elif ext.name in ("OnPlatform", "OnFormFactor"):
+                call = self.conditional_extension(ext, prop, context)
+                body.add(f"{style}{call}")
             else:
                 raise Unsupported(f"the markup extension {ext.name} in a setter")
             return
@@ -1385,12 +1413,43 @@ class Converter:
                 return f".set({accessor}, Some({self.type_path(entry)}::TYPE))"
             if ext.name in ("Binding", "CompiledBinding", "ReflectionBinding"):
                 return f".bind({accessor}, {self.binding(ext, own, prop)})"
+            if ext.name in ("OnPlatform", "OnFormFactor"):
+                return self.conditional_extension(ext, prop, own, terminator="")
             raise Unsupported(f"the markup extension {ext.name}")
         try:
             literal = self.literal(text, prop.value_type, own)
         except ElementRefLiteral:
             return f".set({accessor}, t.element_ref({rust_str(text.strip())})?)"
         return f".set({accessor}, {literal})"
+
+    def conditional_extension(self, ext: Ext, prop: Prop, context: Context, terminator: str = ";") -> str:
+        """`{OnPlatform ...}` or `{OnFormFactor ...}` on a setter or element property."""
+        default_val = ext.positional[0] if ext.positional else ext.named.get("Default")
+        if default_val is None:
+            raise Unsupported(f"{ext.name} without a default value")
+        options = [(k, v) for k, v in ext.named.items() if k != "Default"]
+        if ext.name == "OnPlatform":
+            helper = self.use("::ferroui_markup_xaml::rust_theme::on_platform")
+            key_fn = lambda k: rust_str(k)
+        else:
+            helper = self.use("::ferroui_markup_xaml::rust_theme::on_form_factor")
+            factor_ty = self.use("::ferroui_base::platform::FormFactorType")
+            key_fn = lambda k: f"{factor_ty}::{k}"
+        all_vals = [default_val] + [v for _, v in options]
+        accessor = self.accessor(prop)
+        if all(isinstance(v, Ext) and v.name == "StaticResource" for v in all_vals):
+            d = rust_str(default_val.positional[0])
+            pairs = ", ".join(f"({key_fn(k)}, {rust_str(v.positional[0])})" for k, v in options)
+            return f".static_resource({accessor}, {helper}({d}, &[{pairs}]))?{terminator}"
+        if all(isinstance(v, Ext) and v.name == "DynamicResource" for v in all_vals):
+            d = rust_str(default_val.positional[0])
+            pairs = ", ".join(f"({key_fn(k)}, {rust_str(v.positional[0])})" for k, v in options)
+            return f".dynamic({accessor}, {helper}({d}, &[{pairs}])){terminator}"
+        if any(isinstance(v, Ext) for v in all_vals):
+            raise Unsupported(f"{ext.name} with mixed markup extensions")
+        d = self.literal(default_val, prop.value_type, context)
+        pairs = ", ".join(f"({key_fn(k)}, {self.literal(v, prop.value_type, context)})" for k, v in options)
+        return f".set({accessor}, {helper}({d}, &[{pairs}])){terminator}"
 
     def template_binding(self, ext: Ext, prop: Prop, own: Context) -> str:
         source_name = ext.positional[0] if ext.positional else ext.named.get("Property")
@@ -1497,8 +1556,6 @@ class Converter:
                 return f".content({accessor}, {element})?"
             return f".set({accessor}, {self.optional(element + '.end().into()', prop)})"
         value = self.plain_object(child, own)
-        if local(child.tag)[1] in ("MultiBinding", "Binding", "CompiledBinding", "ReflectionBinding", "TemplateBinding", "DynamicResource"):
-            return f".bind({accessor}, {value})"
         if inner.endswith("BoxedValue"):
             return f".set_value({accessor}, value({value}))?"
         return f".set({accessor}, {self.optional(value, prop)})"
@@ -1542,7 +1599,7 @@ class Converter:
         if entry.get("object_model"):
             if untyped:
                 return f"value({self.element(child, own, own.maker)}.end())"
-            if own.target and own.target["name"] in ("GestureRecognizerCollection",) or "GestureRecognizers" in str(own.property_owner and ""):
+            if own.target and own.target["name"] == "GestureRecognizerCollection":
                 return f"{self.element(child, own, own.maker)}.end()"
             return f"{self.element(child, own, own.maker)}.end().into()"
         return self.plain_object(child, own)
@@ -1557,15 +1614,22 @@ class Converter:
         if name == "DynamicResource":
             return f"{self.use('::ferroui_markup_xaml::rust_theme::dynamic_resource_binding')}({rust_str(attributes['ResourceKey'])})"
         if name in ("Binding", "CompiledBinding", "ReflectionBinding"):
-            ext = Ext(name, [], {k: parse_extension(v) for k, v in attributes.items()})
+            named = {k: parse_extension(v) for k, v in attributes.items()}
+            for child in children:
+                cname = local(child.tag)[1]
+                if cname == f"{name}.Converter":
+                    converter_nodes = [c for c in list(child) if not is_comment(c)]
+                    if len(converter_nodes) != 1:
+                        raise Unsupported(f"{cname} with {len(converter_nodes)} children")
+                    named["Converter"] = converter_nodes[0]
+                else:
+                    raise Unsupported(f"the child {cname} of {name}")
+            ext = Ext(name, [], named)
             return self.binding(ext, context, None)
         entry = self.type_of(node)
         if name == "TemplateBinding":
             source = self.property(context.template_parent, attributes["Property"])
             return f"template_binding({self.accessor(source)})"
-        if name in ("Binding", "CompiledBinding", "ReflectionBinding"):
-            ext = Ext(name, [], dict(attributes))
-            return self.binding(ext, context, None)
         if name == "Setter":
             prop = self.property(context.property_owner, attributes["Property"])
             value_text = attributes.get("Value")
@@ -1656,7 +1720,6 @@ class Converter:
                 value = self.plain_object(values[0], context, shared=False)
             statements.append(f"object.{setter}({value});")
         if children:
-            content = self.model.content_property(entry)
             method = None
             for m in entry.get("methods", []):
                 if m["name"] == "Add" and isinstance(m.get("call"), dict):
@@ -1700,12 +1763,14 @@ class Converter:
     # --- bindings ---
 
     def converter(self, ext, own: Context) -> str:
-        """A value converter: `{x:Static Type.Member}` or `{StaticResource Key}`."""
+        """A value converter: `{x:Static Type.Member}`, `{StaticResource Key}`, or an inline object."""
         if isinstance(ext, Ext) and ext.name == "x:Static":
             expr, _ = self.static_member(ext.positional[0])
             return f"Some({expr})"
         if isinstance(ext, Ext) and ext.name == "StaticResource":
             return f"Some({own.scope}.converter({rust_str(ext.positional[0])})?)"
+        if isinstance(ext, ET.Element):
+            return f"Some({self.plain_object(ext, own)})"
         raise Unsupported(f"the converter {ext}")
 
     def binding(self, ext: Ext, own: Context, prop: Prop | None) -> str:
@@ -2091,18 +2156,40 @@ def main():
                 os.makedirs(os.path.dirname(path), exist_ok=True)
                 with open(path, "w", encoding="utf-8") as handle:
                     handle.write(text)
+    stale = []
+    if not args.only:
+        rust_theme_root = os.path.join(args.crate, "rust_theme")
+        if os.path.isdir(rust_theme_root):
+            expected = set(formatted.keys()) | {"rust_theme/mod.rs"}
+            for directory, _, files in os.walk(rust_theme_root):
+                for name in files:
+                    if not name.endswith(".rs"):
+                        continue
+                    rel = os.path.relpath(os.path.join(directory, name), args.crate).replace(os.sep, "/")
+                    if rel not in expected:
+                        stale.append(rel)
+                        if not args.check:
+                            os.remove(os.path.join(args.crate, rel))
     if args.check:
-        if changed:
-            print("out of date: " + ", ".join(changed), file=sys.stderr)
+        if changed or stale:
+            if changed:
+                print("out of date: " + ", ".join(changed), file=sys.stderr)
+            if stale:
+                print("stale generated files: " + ", ".join(sorted(stale)), file=sys.stderr)
             sys.exit(1)
         print(f"{len(formatted)} files up to date")
     else:
-        print(f"{len(formatted)} files, {len(changed)} written")
+        removed = f", {len(stale)} stale removed" if stale else ""
+        print(f"{len(formatted)} files, {len(changed)} written{removed}")
 
 
 def module_files(outputs: dict[str, str], units: list[dict]) -> dict[str, str]:
     """The `mod.rs` files of the directories of the modules."""
     tree: dict[str, set[str]] = {}
+    module_features: dict[str, str] = {
+        f"rust_theme/{module_of(doc).replace('::', '/')}.rs": feat
+        for doc, feat in OPTIONAL_FEATURE_DOCS.items()
+    }
     for relative in outputs:
         parts = relative.split("/")
         for depth in range(1, len(parts)):
@@ -2114,7 +2201,11 @@ def module_files(outputs: dict[str, str], units: list[dict]) -> dict[str, str]:
         if directory == "rust_theme":
             continue
         lines = ["//! Generated by `scripts/themes/xaml_to_rust.py` (#988): one module per document.", ""]
-        lines += [f"pub(crate) mod {name};" for name in sorted(names)]
+        for name in sorted(names):
+            feat = module_features.get(f"{directory}/{name}.rs")
+            if feat:
+                lines.append(f'#[cfg(feature = "{feat}")]')
+            lines.append(f"pub(crate) mod {name};")
         files[f"{directory}/mod.rs"] = "\n".join(lines) + "\n"
     root = ["// Generated by `scripts/themes/xaml_to_rust.py` (#988): the documents of the theme as Rust.", ""]
     root += [f"pub(crate) mod {name};" for name in sorted(tree.get("rust_theme", set()))]
@@ -2149,10 +2240,13 @@ def units_file(units: list[dict]) -> str:
     for unit in units:
         index = unit["index"]
         runs = []
+        documents = unit["documents"]
+        feature = OPTIONAL_FEATURE_DOCS.get(documents[0]) if index != 0 and documents else None
         if index != 0:
-            documents = unit["documents"]
             function = f"run_{index}"
             out.append(f"/// Applies `{documents[0]}`.")
+            if feature:
+                out.append(f'#[cfg(feature = "{feature}")]')
             out.append(f"fn {function}(_: &Rc<XamlIlContext>, dictionary: &Ref<ResourceDictionary>) -> Result<(), XamlLoadError> {{")
             out.append("    let resources = Resources::of(dictionary);")
             for document in documents:
@@ -2162,12 +2256,23 @@ def units_file(units: list[dict]) -> str:
             out.append("")
             runs.append(function)
         out.append(f"/// The unit `{unit['name']}` of the theme (#568).")
-        out.append(f"pub static THEME_UNIT_{index}: rt::ThemeUnit = rt::ThemeUnit {{ name: {json.dumps(unit['name'])}, index: {index}, runs: &[{', '.join(runs)}] }};")
+        if feature:
+            out.append(f"pub static THEME_UNIT_{index}: rt::ThemeUnit = rt::ThemeUnit {{")
+            out.append(f"    name: {json.dumps(unit['name'])},")
+            out.append(f"    index: {index},")
+            out.append(f'    #[cfg(feature = "{feature}")]')
+            out.append(f"    runs: &[{', '.join(runs)}],")
+            out.append(f'    #[cfg(not(feature = "{feature}"))]')
+            out.append("    runs: &[],")
+            out.append("};")
+        else:
+            out.append(f"pub static THEME_UNIT_{index}: rt::ThemeUnit = rt::ThemeUnit {{ name: {json.dumps(unit['name'])}, index: {index}, runs: &[{', '.join(runs)}] }};")
         out.append("")
     out.append("/// Every unit of the theme, in canonical order.")
     out.append("pub static THEME_UNITS: &[&rt::ThemeUnit] = &[" + ", ".join(f"&THEME_UNIT_{u['index']}" for u in units) + "];")
     out.append("")
     out.append("/// The ambient unit alone.")
+    out.append("#[cfg(not(ferroui_full_themes))]")
     out.append("static AMBIENT_THEME_UNITS: &[&rt::ThemeUnit] = &[&THEME_UNIT_0];")
     out.append("")
     out.append("/// The type keys each unit defines, for the diagnostic of a trimmed control theme.")
@@ -2229,21 +2334,24 @@ pub fn try_load(
     return "\n".join(out) + "\n"
 
 
+def _rustfmt_one(item: tuple[str, str]) -> tuple[str, str]:
+    relative, text = item
+    process = subprocess.run(
+        ["rustfmt", "--edition", "2021", "--emit", "stdout", "--config", "max_width=120,newline_style=Unix"],
+        input=text,
+        capture_output=True,
+        text=True,
+    )
+    if process.returncode != 0:
+        print(f"rustfmt failed on {relative}:\n{process.stderr[:2000]}", file=sys.stderr)
+        return relative, text
+    return relative, process.stdout
+
+
 def rustfmt(outputs: dict[str, str]) -> dict[str, str]:
-    result = {}
-    for relative, text in outputs.items():
-        process = subprocess.run(
-            ["rustfmt", "--edition", "2021", "--emit", "stdout", "--config", "max_width=120,newline_style=Unix"],
-            input=text,
-            capture_output=True,
-            text=True,
-        )
-        if process.returncode != 0:
-            print(f"rustfmt failed on {relative}:\n{process.stderr[:2000]}", file=sys.stderr)
-            result[relative] = text
-        else:
-            result[relative] = process.stdout
-    return result
+    workers = min(os.cpu_count() or 4, max(1, len(outputs)))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        return dict(pool.map(_rustfmt_one, outputs.items()))
 
 
 if __name__ == "__main__":

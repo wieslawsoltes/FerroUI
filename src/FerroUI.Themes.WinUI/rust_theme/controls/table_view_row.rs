@@ -423,5 +423,19 @@ fn table_view_row_theme(theme: &StyleBuilder) -> Result {
             Ok(())
         },
     )?;
+    // GridLinesVisibility and Density of the table (WinUI): the table gives the row its
+    // pseudo-classes, as the styles of the control theme of the table do not reach it.
+    theme.style(nesting().class(":nohorizontalgridlines"), |style| {
+        style.set(TemplatedControl::border_thickness_property(), Thickness::uniform(0.0));
+        Ok(())
+    })?;
+    theme.style(nesting().class(":compact"), |style| {
+        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightCompact");
+        Ok(())
+    })?;
+    theme.style(nesting().class(":comfortable"), |style| {
+        style.dynamic(Layoutable::min_height_property(), "TableViewRowMinHeightComfortable");
+        Ok(())
+    })?;
     Ok(())
 }
