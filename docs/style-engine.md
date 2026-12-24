@@ -425,11 +425,27 @@ presence bits of an edge kept once, one presence build per state change, checks 
 activators by flags of the set, constant-time stopping of activators above, the look skipped where a
 single frame's rank decides.
 
-**Still slower than the original:** the first window of a theme (0.93 to 0.95x), a value by a
-binding or a template in a style (0.80 to 0.83x), attaching a single plain element (0.93x), and
-attaching an element with a property selector (0.87x: the element makes the activator of its open rule
-and the place to keep it). The value itself costs the same in both engines; the difference is the
-machinery around a value an element makes for itself, and the parts of a template restyled one by one
+**All cases, 24 December 2026.** Of 189 cases 128 are faster than with the engine of the original, 36 the same and 25 slower. By instructions:
+
+| Case | Original | Now | Factor |
+|---|---:|---:|---|
+| 100 rules of one type, attach | 318,326 | 4,799 | 66.3x faster |
+| Descendant at 50 levels, no match | 17,166 | 4,543 | 3.8x faster |
+| Select 1,000 items | 39,410 | 12,477 | 3.2x faster |
+| Two values by a type, taken away | 5,383 | 1,808 | 3.0x faster |
+| Select the next item of a list | 70,856 | 26,713 | 2.7x faster |
+| Pointer over an item of a list | 44,174 | 27,055 | 1.6x faster |
+| A style with an animation | 37,116 | 23,811 | 1.6x faster |
+| Pointer over a button | 52,589 | 34,227 | 1.5x faster |
+| Press a button | 53,443 | 43,694 | 1.2x faster |
+| Focus the next text box | 61,390 | 51,660 | 1.2x faster |
+| The first window, Fluent | 18,694,610 | 19,403,333 | 0.96x |
+| The first window, WinUI | 23,825,387 | 25,141,195 | 0.95x slower |
+
+**Still slower than the original**, each with its factor: an element no rule matches (0.61x: 1,567 instead of 957 instructions, the place of its shared state), a class nobody asks for on such an
+element (0.61x), `nth-child` when it is attached (0.69x), a local value over a style (0.72x), a text box taken away (0.74x) and pages taken away (0.81 to 0.91x), a value by a binding (0.77x) or a
+template (0.78x) in a style, a class above without a match at 3 levels (0.82x), a property selector when it is attached (0.83x), a popup (0.87x), a value by a brush (0.93x) and the first window
+of WinUI (0.95x). The value itself costs the same in both engines; the difference is the machinery around a value an element makes for itself, and the parts of a template restyled one by one
 (section 10).
 
 ## 10. Where the time goes, and what comes next

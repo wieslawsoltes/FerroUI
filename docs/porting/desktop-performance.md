@@ -1552,6 +1552,7 @@ They hold for time, instructions, memory, size, start and test results alike, on
 | A renderer became up to 39 % slower | The benchmark drew with another renderer, on both sides | 6 |
 | A branch changed the numbers | They were compared with a newer base; the changes were of others | 3 |
 | Tests of a state pass or fail | The sources were a mix of two states, or an older library was loaded | 3 |
+| A paragraph takes 3.7 ms for a frame where main takes 2.9, with 0.68 times the instructions | An Apple M1 gave the lighter program its small cores (15 % of the instructions ran on the big ones, 91 % of main's). With both on the small cores it is 4.8 to 5.7 ms against 8.6 | 3, 7 |
 
 ## 9. Deviations from upstream for frame cost
 
@@ -10328,25 +10329,27 @@ item draws is drawn once in each rectangle it touches, under a clip that is the 
 
 | Scene | main | This | Factor |
 | --- | ---: | ---: | ---: |
-| `rows` | 970.8 | 41.1 | 23.6x |
-| `patchwork`, tier 17 | 327.4 | 78.8 | 4.16x |
+| `rows` | 970.8 | 41.2 | 23.6x |
+| `patchwork`, tier 17 | 327.4 | 75.9 | 4.31x |
 | `moves` | 250.0 | 64.1 | 3.90x |
-| `patchwork`, tier 17, without bands | 310.5 | 114.9 | 2.70x |
+| `patchwork`, tier 17, without bands | 310.5 | 90.2 | 3.44x |
 | `cards` | 253.6 | 103.4 | 2.45x |
-| `list` | 2.3 | 0.9 | 2.42x |
+| `list` | 2.3 | 1.0 | 2.29x |
 | `wall` | 5.6 | 2.6 | 2.14x |
-| `text` | 58.2 | 32.8 | 1.78x |
-| `items` | 65.2 | 42.1 | 1.55x |
-| `transforms` | 35.6 | 23.6 | 1.51x |
+| `text` | 58.2 | 32.9 | 1.77x |
+| `items` | 65.2 | 42.0 | 1.55x |
+| `transforms` | 35.6 | 23.5 | 1.51x |
 | `paragraph` | 14.5 | 10.1 | 1.43x |
-| `lines` | 34.8 | 25.6 | 1.36x |
+| still wall, tier 20, with the pointer in the window, UI and render thread | 1.15 | 0.82 | 1.40x |
+| `gauntlet`, tier 16, without bands | 282.5 | 203.0 | 1.39x |
+| `lines` | 34.8 | 25.7 | 1.36x |
 | `theme_switch` | 18.7 | 14.6 | 1.28x |
-| `gauntlet`, tier 16, without bands | 282.5 | 226.9 | 1.25x |
-| `gauntlet`, tier 16 | 283.4 | 248.1 | 1.14x |
+| `gauntlet`, tier 16 | 283.4 | 224.8 | 1.26x |
+| still wall, tier 20, UI and render thread | 1.00 | 0.81 | 1.23x |
 
 The factors are of everything that differs from main, not of this section alone. `rows` and `list` scroll: there it is the copy of section 9.152. What this section is about shows in
 `moves`, which took 162.3 with a walk for each rectangle and 64.1 with one walk for all: it is drawn without bands now, since little of the window is. `items` went from 51.9 to 42.1.
-With the bands switched off, which only a test does, `list` takes 0.96 times what main takes with them: its pixels are not moved there, and a frame of it is small.
+`moves` has been counted between 64 and 69 with bands, as they are used in some of its frames and not in others.
 
 The pixels that are drawn for a picture, counted on Metal in the same scenes (the target has 4,198,400):
 
@@ -10357,7 +10360,7 @@ The pixels that are drawn for a picture, counted on Metal in the same scenes (th
 
 In `text`, whose texts change in every tile, all of the target is drawn with either, and 7 clips are put on the canvas for a picture.
 
-**What is not measured** is a scene with thousands of composition visuals, where a walk costs most, and the time of a frame on the GPU.
+**What is not measured** is a scene with thousands of composition visuals, where a walk costs most.
 
 An application that sets `CompositionOptions::max_dirty_rects` or `dirty_rect_merge_eagerness` has the tracker of before with its numbers.
 
@@ -10473,8 +10476,12 @@ application.
 `what_an_application_draws_by_its_place_is_right_in_moved_pixels` makes such histories with visuals whose color is their place in the window.
 
 **Measured on Metal**, in million instructions of all threads for a picture, 240 frames, with main as it was before the new style engine: `rows`, rows of 150 tiles that scroll by a row in each
-frame, 970.8 and now 41.1 (23.6x). `list`, 2.3 and now 0.9 (2.42x). `cards`, whose cards move by their render transforms, took 103.4 before the copy and takes 103.4 with it. The
-copy costs the look at the other visuals, two passes, and for a frame in the threads one more recording. What is not measured is the time of a frame on the GPU.
+frame, 970.8 and now 41.2 (23.6x). `list`, 2.3 and now 1.0 (2.29x). `cards`, whose cards move by their render transforms, took 103.4 before the copy and takes 103.4 with it. The
+copy costs the look at the other visuals, two passes, and for a frame in the threads one more recording.
+
+**The time on the GPU, and what is open.** On an Apple M1 the GPU takes 2.16 ms for a frame of `list` and took 1.83 (0.85x), three turns of each side. The cards of that list are simple, and two passes over
+the window cost the GPU more than drawing them. The whole frame is faster nevertheless, 3.14 ms instead of 3.53 (1.12x), as the threads do a third of the work. A copy in one pass
+is possible between two layers that are used in turns. The band threads share the texture of the layer, so that is a change of its own and is not done.
 
 ### 9.153 A shadow is blurred the same way wherever it is
 
