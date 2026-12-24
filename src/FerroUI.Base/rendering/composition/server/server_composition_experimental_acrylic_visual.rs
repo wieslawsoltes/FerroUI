@@ -1,4 +1,7 @@
-use super::{IServerVisualContent, ServerCompositionDrawListVisual, ServerCompositionVisual, ServerVisualRenderContext};
+use super::{
+    note_shows_what_is_behind, IServerVisualContent, ServerCompositionDrawListVisual, ServerCompositionVisual,
+    ServerVisualRenderContext,
+};
 use crate::platform::LtrbRect;
 use crate::rendering::composition::generated::{
     CompositionExperimentalAcrylicVisualChangedFields, ServerCompositionExperimentalAcrylicVisualHooks,
@@ -75,6 +78,8 @@ impl IServerVisualContent for ServerCompositionExperimentalAcrylicVisual {
         let material = self.props.material();
         let size = visual.size();
         let rect = RoundedRect::from_corner_radius(Rect::new(0.0, 0.0, size.x, size.y), corner_radius);
+        // The material may take away what is behind it, down to the desktop.
+        note_shows_what_is_behind();
         if let Some(supported) = context.canvas().as_drawing_context_with_acrylic_like_support() {
             supported.draw_rectangle_with_material(&material, rect);
         }

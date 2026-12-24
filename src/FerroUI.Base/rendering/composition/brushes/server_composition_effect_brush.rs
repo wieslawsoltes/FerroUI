@@ -1504,6 +1504,8 @@ impl ServerCompositionHostBackdropBrush {
 
     /// Makes `rect` transparent in a transparent window.
     pub fn paint(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
+        // It takes away what is behind it, down to what is behind the window.
+        crate::rendering::composition::server::note_shows_what_is_behind();
         let transparent = crate::rendering::composition::server::painting_visual()
             .and_then(|visual| visual.root())
             .is_some_and(|target| target.transparency_level() != crate::rendering::composition::CompositionTransparencyLevel::None);

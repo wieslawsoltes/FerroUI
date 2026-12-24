@@ -6,6 +6,7 @@ use crate::rendering::composition::server::{
     IDirtyRectCollector, IDirtyRectTracker, ServerCompositionBitmapCache, ServerCompositionContainerVisual,
     ServerCompositionDrawListVisual, ServerCompositionSolidColorVisual, SingleDirtyRectTracker,
 };
+use crate::rendering::composition::server::shown_from_behind;
 use crate::{Matrix, PixelSize, Rect, Vector};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -828,6 +829,7 @@ impl KeptSurfacePool {
         {
             return None;
         }
+        let shown = shown_from_behind();
         let bounds = visual.sub_tree_bounds.get()?;
         let key = Rc::as_ptr(visual);
         let held = {
@@ -871,6 +873,13 @@ impl KeptSurfacePool {
                 (layer, counts)
             }
         };
+
+        if shown_from_behind() != shown {
+            // The surface has nothing behind it for what shows that, which no frame came to before, as it was cut away.
+            self.invalidate_visual(visual);
+            self.divide(visual);
+            return None;
+        }
 
         crate::perf_count!(RenderCachedVisualsDrawn);
         Self::blit_exact(&*layer, outer_canvas, ox, oy, scale);
