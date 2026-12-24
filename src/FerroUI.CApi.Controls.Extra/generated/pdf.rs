@@ -13,6 +13,47 @@ pub mod enums {
 
 }
 
+/// `ferroui_controls_pdf::PdfSearchOptions` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroPdfPdfSearchOptions {
+    pub case_sensitive: bool,
+    pub whole_word: bool,
+}
+
+impl FerroPdfPdfSearchOptions {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_controls_pdf::PdfSearchOptions> {
+        Ok(::ferroui_controls_pdf::PdfSearchOptions { case_sensitive: self.case_sensitive, whole_word: self.whole_word })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_controls_pdf::PdfSearchOptions) -> Self {
+        Self { case_sensitive: value.case_sensitive, whole_word: value.whole_word }
+    }
+}
+
+/// `ferroui_controls_pdf::PdfTextSelection` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroPdfPdfTextSelection {
+    pub page_index: i64,
+    pub start_char: i64,
+    pub end_char: i64,
+}
+
+impl FerroPdfPdfTextSelection {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_controls_pdf::PdfTextSelection> {
+        Ok(::ferroui_controls_pdf::PdfTextSelection { page_index: shim::index(self.page_index)?, start_char: shim::index(self.start_char)?, end_char: shim::index(self.end_char)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_controls_pdf::PdfTextSelection) -> Self {
+        Self { page_index: shim::count(value.page_index), start_char: shim::count(value.start_char), end_char: shim::count(value.end_char) }
+    }
+}
+
 /// Calls `ferroui_controls_pdf::is_pdfium_linked` (generated; see `include/ferroui_pdf.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_pdf_is_pdfium_linked(out: *mut bool) -> FerroStatus {
@@ -78,6 +119,31 @@ pub extern "C" fn ferro_pdf_register_classes() -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_controls_pdf::PdfViewAutomationPeer::new` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_automation_peer_new(owner: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let owner = shim::object::<::ferroui_controls_pdf::PdfView>(owner)?;
+        let result = ::ferroui_controls_pdf::PdfViewAutomationPeer::new(&owner);
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfViewAutomationPeer::owner` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_automation_peer_owner(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfViewAutomationPeer>(object)?;
+        let result = ::ferroui_controls_pdf::PdfViewAutomationPeer::owner(&receiver);
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_pdf::PdfError::to_string` (generated; see `include/ferroui_pdf.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_pdf_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -121,6 +187,64 @@ pub unsafe extern "C" fn ferro_pdf_document_page_size(this: FerroHandle, index: 
     })
 }
 
+/// Calls `ferroui_controls_pdf::PdfDocument::metadata` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_document_metadata(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfDocument, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfDocument::metadata(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_pdf::PdfMetadata>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfDocument::bookmarks` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_document_bookmarks(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfDocument, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfDocument::bookmarks(receiver);
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfBookmark>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfDocument::page_label` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_document_page_label(this: FerroHandle, index: i64, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfDocument, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfDocument::page_label(receiver, shim::index(index)?);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfDocument::search` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_document_search(this: FerroHandle, query: *const c_char, query_length: i64, options: crate::pdf::FerroPdfPdfSearchOptions, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let query = unsafe { shim::text(query, query_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfDocument, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfDocument::search(receiver, query, options.into_rust()?);
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfSearchMatch>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_pdf::PdfPage::index` (generated; see `include/ferroui_pdf.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_pdf_page_index(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -157,6 +281,107 @@ pub unsafe extern "C" fn ferro_pdf_page_links(this: FerroHandle, buffer: *mut Fe
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
             let result = ::ferroui_controls_pdf::PdfPage::links(receiver);
             buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfLink>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfPage::label` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_page_label(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfPage::label(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfPage::extract_text` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_page_extract_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfPage::extract_text(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfPage::extract_text_range` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_page_extract_text_range(this: FerroHandle, start_char: i64, char_count: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfPage::extract_text_range(receiver, shim::index(start_char)?, shim::index(char_count)?);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfPage::text_rects` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_page_text_rects(this: FerroHandle, start_char: i64, char_count: i64, buffer: *mut ::ferroui_capi_base::FerroBaseRect, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfPage::text_rects(receiver, shim::index(start_char)?, shim::index(char_count)?);
+            buffer.set(result.iter().map(::ferroui_capi_base::FerroBaseRect::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfPage::text_rects` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_page_text_rects_view(this: FerroHandle, start_char: i64, char_count: i64, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfPage::text_rects(receiver, shim::index(start_char)?, shim::index(char_count)?);
+            ::ferroui_capi_base::memory::view(result.iter().map(::ferroui_capi_base::FerroBaseRect::from_rust).collect::<Vec<_>>(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfPage::char_index_at` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_page_char_index_at(this: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, tolerance: f64, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfPage::char_index_at(receiver, point.into_rust()?, tolerance);
+            match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfPage::search` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_page_search(this: FerroHandle, query: *const c_char, query_length: i64, options: crate::pdf::FerroPdfPdfSearchOptions, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let query = unsafe { shim::text(query, query_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfPage::search(receiver, query, options.into_rust()?);
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfSearchMatch>))?;
             Ok(())
         })?;
         Ok(())
@@ -466,6 +691,182 @@ pub extern "C" fn ferro_pdf_view_scroll_to_vertical_offset(object: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_controls_pdf::PdfView::bookmarks` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_bookmarks(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        let result = ::ferroui_controls_pdf::PdfView::bookmarks(&receiver);
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfBookmark>))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::metadata` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_metadata(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        let result = ::ferroui_controls_pdf::PdfView::metadata(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_controls_pdf::PdfMetadata>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::search` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_search(object: FerroHandle, query: *const c_char, query_length: i64, options: crate::pdf::FerroPdfPdfSearchOptions, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        let query = unsafe { shim::text(query, query_length) }?;
+        let result = ::ferroui_controls_pdf::PdfView::search(&receiver, query, options.into_rust()?);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::search_matches` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_search_matches(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        let result = ::ferroui_controls_pdf::PdfView::search_matches(&receiver);
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfSearchMatch>))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::active_search_match_index` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_active_search_match_index(object: FerroHandle, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        let result = ::ferroui_controls_pdf::PdfView::active_search_match_index(&receiver);
+        match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::next_search_match` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_next_search_match(object: FerroHandle, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        let result = ::ferroui_controls_pdf::PdfView::next_search_match(&receiver);
+        match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::previous_search_match` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_previous_search_match(object: FerroHandle, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        let result = ::ferroui_controls_pdf::PdfView::previous_search_match(&receiver);
+        match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::clear_search` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_pdf_view_clear_search(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        ::ferroui_controls_pdf::PdfView::clear_search(&receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::text_selection` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_text_selection(object: FerroHandle, out: *mut crate::pdf::FerroPdfPdfTextSelection, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        let result = ::ferroui_controls_pdf::PdfView::text_selection(&receiver);
+        match result { Some(result) => { present.set(true); out.set(crate::pdf::FerroPdfPdfTextSelection::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::selected_text` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_selected_text(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        let result = ::ferroui_controls_pdf::PdfView::selected_text(&receiver);
+        buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::select_text` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_pdf_view_select_text(object: FerroHandle, page_index: i64, start_char: i64, end_char: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        ::ferroui_controls_pdf::PdfView::select_text(&receiver, shim::index(page_index)?, shim::index(start_char)?, shim::index(end_char)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::clear_selection` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_pdf_view_clear_selection(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        ::ferroui_controls_pdf::PdfView::clear_selection(&receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::copy_selected_text` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_view_copy_selected_text(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        let result = ::ferroui_controls_pdf::PdfView::copy_selected_text(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::fit_width` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_pdf_view_fit_width(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        ::ferroui_controls_pdf::PdfView::fit_width(&receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfView::fit_page` (generated; see `include/ferroui_pdf.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_pdf_view_fit_page(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
+        ::ferroui_controls_pdf::PdfView::fit_page(&receiver);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_pdf::PdfPagesPresenter::new` (generated; see `include/ferroui_pdf.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_pdf_pages_presenter_new(out: *mut FerroHandle) -> FerroStatus {
@@ -548,6 +949,41 @@ pub unsafe extern "C" fn ferro_pdf_page_visual_page_index(object: FerroHandle, o
         let receiver = shim::object::<::ferroui_controls_pdf::PdfPageVisual>(object)?;
         let result = ::ferroui_controls_pdf::PdfPageVisual::page_index(&receiver);
         out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfTextSelection::normalized` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_text_selection_normalized(page_index: i64, anchor: i64, focus: i64, out: *mut crate::pdf::FerroPdfPdfTextSelection) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_controls_pdf::PdfTextSelection::normalized(shim::index(page_index)?, shim::index(anchor)?, shim::index(focus)?);
+        out.set(crate::pdf::FerroPdfPdfTextSelection::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfTextSelection::len` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_text_selection_len(this: *const crate::pdf::FerroPdfPdfTextSelection, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_controls_pdf::PdfTextSelection::len(&receiver);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_pdf::PdfTextSelection::is_empty` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_text_selection_is_empty(this: *const crate::pdf::FerroPdfPdfTextSelection, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_controls_pdf::PdfTextSelection::is_empty(&receiver);
+        out.set(result);
         Ok(())
     })
 }

@@ -4,11 +4,18 @@
 //! (`Windows.Data.Pdf`) renders pages to bitmaps; the name `PdfView` is FerroUI's, recorded in
 //! docs/pdf.md. The document types keep the names of `Windows.Data.Pdf` (`PdfDocument`, `PdfPage`).
 
+use crate::automation::PdfViewAutomationPeer;
 use crate::document::{PdfDocument, PdfError};
 use crate::links::{PdfLink, PdfLinkTarget};
+use crate::outline::{PdfBookmark, PdfMetadata};
 use crate::page_cache::DEFAULT_PAGE_CACHE_BUDGET;
 use crate::presenter::{PdfPagesPresenter, DIPS_PER_POINT};
-use ferroui_base::input::{InputElementImpl, InputElementImplExt, KeyModifiers, PointerWheelEventArgs};
+use crate::text::{PdfSearchMatch, PdfSearchOptions, PdfTextSelection};
+use ferroui_base::input::platform::ClipboardExtensions;
+use ferroui_base::input::{
+    InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers, PointerPressedEventArgs,
+    PointerWheelEventArgs,
+};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::IBrush;
@@ -18,11 +25,14 @@ use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::utilities::{HandlerList, UriRef};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
-    FerroPropertyChangedEventArgs, Ref, StyledElementImpl, StyledProperty, Vector, VisualImpl,
-    VisualImplExt, VisualTreeAttachmentEventArgs,
+    FerroPropertyChangedEventArgs, Ref, Size, StyledElementImpl, StyledProperty, Vector, VisualImpl, VisualImplExt,
+    VisualTreeAttachmentEventArgs,
 };
-use ferroui_controls::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
-use ferroui_controls::{ControlImpl, ScrollViewer};
+use ferroui_controls::automation::peers::AutomationPeer;
+use ferroui_controls::primitives::{
+    TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
+};
+use ferroui_controls::{ControlImpl, ScrollViewer, TopLevel};
 use std::cell::{Cell, RefCell};
 use std::io::Read;
 use std::rc::Rc;
@@ -32,6 +42,8 @@ pub const MIN_ZOOM_FACTOR: f64 = 0.1;
 pub const MAX_ZOOM_FACTOR: f64 = 10.0;
 /// What one notch of the wheel with Control held multiplies the zoom by.
 const WHEEL_ZOOM_STEP: f64 = 1.1;
+/// What keyboard zoom in / out multiplies or divides the zoom by.
+const KEYBOARD_ZOOM_STEP: f64 = 1.15;
 
 /// What a click on a link reports. Setting `handled` keeps the view from following a link to a
 /// page of the document; the view never opens an address by itself.
@@ -79,6 +91,9 @@ pub struct PdfView {
     page_cache_budget: Cell<u64>,
     parts: RefCell<Parts>,
     link_handlers: Rc<LinkClickedHandlers>,
+    search_matches: RefCell<Vec<PdfSearchMatch>>,
+    active_search_match: Cell<Option<usize>>,
+    text_selection: Cell<Option<PdfTextSelection>>,
     active_load_token: RefCell<Option<CancellationToken>>,
     load_generation: Cell<u64>,
 }
@@ -103,7 +118,13 @@ ferroui_base::ferro_class_info!(PdfView {
         ],
     },
 });
-ferro_impl_classes!(PdfView: StyledElementImpl, LayoutableImpl, InteractiveImpl, ControlImpl);
+ferro_impl_classes!(PdfView: StyledElementImpl, LayoutableImpl, InteractiveImpl);
+
+impl ControlImpl for PdfView {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        PdfViewAutomationPeer::new(this).upcast()
+    }
+}
 
 impl VisualImpl for PdfView {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -145,6 +166,7 @@ impl TemplatedControlImpl for PdfView {
         Self::parent_on_apply_template(this, e);
         if let Some(old) = this.presenter() {
             old.set_link_handler(None);
+            old.set_selection_handler(None);
             old.set_document(None);
         }
         let parts = Parts {
@@ -158,10 +180,18 @@ impl TemplatedControlImpl for PdfView {
             presenter.set_page_cache_enabled(this.is_page_cache_enabled());
             presenter.set_page_cache_budget(this.page_cache_budget());
             presenter.set_document(this.document());
+            presenter.set_search_highlights(this.search_matches.borrow().clone(), this.active_search_match.get());
+            presenter.set_selection(this.text_selection.get());
             let weak = this.to_ref().downgrade();
             presenter.set_link_handler(Some(Rc::new(move |link: &PdfLink| {
                 if let Some(this) = weak.upgrade() {
                     this.on_link_clicked(link);
+                }
+            })));
+            let weak = this.to_ref().downgrade();
+            presenter.set_selection_handler(Some(Rc::new(move |selection| {
+                if let Some(this) = weak.upgrade() {
+                    this.text_selection.set(selection);
                 }
             })));
         }
@@ -170,14 +200,73 @@ impl TemplatedControlImpl for PdfView {
 }
 
 impl InputElementImpl for PdfView {
+    fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        Self::parent_on_pointer_pressed(this, e);
+        if this.focusable() {
+            let _ = this.focus();
+        }
+    }
+
     fn on_pointer_wheel_changed(this: &Self, e: &PointerWheelEventArgs) {
-        if e.key_modifiers().contains(KeyModifiers::CONTROL) && e.delta().y != 0.0 {
+        let zoom_modifier = e.key_modifiers().intersects(KeyModifiers::CONTROL | KeyModifiers::META);
+        if zoom_modifier && e.delta().y != 0.0 {
             let factor = WHEEL_ZOOM_STEP.powf(e.delta().y);
             this.set_zoom_factor(this.zoom_factor() * factor);
             e.set_handled(true);
             return;
         }
         Self::parent_on_pointer_wheel_changed(this, e);
+    }
+
+    fn on_key_down(this: &Self, e: &KeyEventArgs) {
+        Self::parent_on_key_down(this, e);
+        if e.handled() {
+            return;
+        }
+        let modifiers = e.key_modifiers;
+        let command = modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::META);
+        match e.key {
+            Key::C if command => {
+                if this.copy_selected_text() {
+                    e.set_handled(true);
+                }
+            }
+            Key::OemPlus | Key::Add if command => {
+                this.set_zoom_factor(this.zoom_factor() * KEYBOARD_ZOOM_STEP);
+                e.set_handled(true);
+            }
+            Key::OemMinus | Key::Subtract if command => {
+                this.set_zoom_factor(this.zoom_factor() / KEYBOARD_ZOOM_STEP);
+                e.set_handled(true);
+            }
+            Key::D0 | Key::NumPad0 if command => {
+                this.set_zoom_factor(1.0);
+                e.set_handled(true);
+            }
+            Key::Home => {
+                if this.page_count() > 0 {
+                    this.scroll_to_page(0, None);
+                    e.set_handled(true);
+                }
+            }
+            Key::End => {
+                let count = this.page_count();
+                if count > 0 {
+                    this.scroll_to_page(count - 1, None);
+                    e.set_handled(true);
+                }
+            }
+            Key::Escape => {
+                if this.text_selection.get().is_some() {
+                    this.clear_selection();
+                    e.set_handled(true);
+                } else if !this.search_matches.borrow().is_empty() {
+                    this.clear_search();
+                    e.set_handled(true);
+                }
+            }
+            _ => {}
+        }
     }
 }
 
@@ -226,6 +315,9 @@ impl PdfView {
             page_cache_budget: Cell::new(DEFAULT_PAGE_CACHE_BUDGET),
             parts: RefCell::new(Parts::default()),
             link_handlers: Rc::new(HandlerList::new()),
+            search_matches: RefCell::new(Vec::new()),
+            active_search_match: Cell::new(None),
+            text_selection: Cell::new(None),
             active_load_token: RefCell::new(None),
             load_generation: Cell::new(0),
         }
@@ -240,7 +332,9 @@ impl PdfView {
 
     /// Creates a view without a document.
     pub fn new() -> Ref<Self> {
-        instantiate!(Self::construct())
+        let this = instantiate!(Self::construct());
+        this.set_focusable(true);
+        this
     }
 
     pub fn source(&self) -> Option<String> {
@@ -315,6 +409,9 @@ impl PdfView {
     pub fn set_document(&self, document: Option<Rc<PdfDocument>>) {
         *self.document.borrow_mut() = document.clone();
         *self.error.borrow_mut() = None;
+        self.search_matches.borrow_mut().clear();
+        self.active_search_match.set(None);
+        self.text_selection.set(None);
         if let Some(presenter) = self.presenter() {
             presenter.set_document(document);
         }
@@ -382,6 +479,169 @@ impl PdfView {
         }
     }
 
+    /// The document's outline (table of contents / bookmarks), or empty when no document is loaded.
+    pub fn bookmarks(&self) -> Vec<PdfBookmark> {
+        self.document().map(|document| document.bookmarks()).unwrap_or_default()
+    }
+
+    /// Standard `/Info` metadata of the loaded document, if any.
+    pub fn metadata(&self) -> Option<PdfMetadata> {
+        self.document().map(|document| document.metadata())
+    }
+
+    /// Searches the loaded document for `query`, highlights all matches, scrolls to the first
+    /// match if found, and returns the total number of matches.
+    pub fn search(&self, query: &str, options: PdfSearchOptions) -> usize {
+        let matches = self.document().map(|document| document.search(query, options)).unwrap_or_default();
+        let count = matches.len();
+        let active = (count > 0).then_some(0);
+        *self.search_matches.borrow_mut() = matches.clone();
+        self.active_search_match.set(active);
+        if let Some(presenter) = self.presenter() {
+            presenter.set_search_highlights(matches, active);
+        }
+        if let Some(index) = active {
+            self.scroll_to_search_match(index);
+        }
+        count
+    }
+
+    /// All matches from the most recent [`search`](Self::search).
+    pub fn search_matches(&self) -> Vec<PdfSearchMatch> {
+        self.search_matches.borrow().clone()
+    }
+
+    /// Zero-based index of the currently highlighted active search match, if any.
+    pub fn active_search_match_index(&self) -> Option<usize> {
+        self.active_search_match.get()
+    }
+
+    /// Advances to the next search match (wrapping to 0 after the last), scrolls to it, and
+    /// returns the new active match index.
+    pub fn next_search_match(&self) -> Option<usize> {
+        let count = self.search_matches.borrow().len();
+        if count == 0 {
+            return None;
+        }
+        let next = self.active_search_match.get().map_or(0, |index| (index + 1) % count);
+        self.set_active_search_match(next);
+        Some(next)
+    }
+
+    /// Moves to the previous search match (wrapping to the last before 0), scrolls to it, and
+    /// returns the new active match index.
+    pub fn previous_search_match(&self) -> Option<usize> {
+        let count = self.search_matches.borrow().len();
+        if count == 0 {
+            return None;
+        }
+        let prev = self.active_search_match.get().map_or(count - 1, |index| if index == 0 { count - 1 } else { index - 1 });
+        self.set_active_search_match(prev);
+        Some(prev)
+    }
+
+    /// Clears all search matches and removes their highlight overlays.
+    pub fn clear_search(&self) {
+        self.search_matches.borrow_mut().clear();
+        self.active_search_match.set(None);
+        if let Some(presenter) = self.presenter() {
+            presenter.set_search_highlights(Vec::new(), None);
+        }
+    }
+
+    /// The active character selection on a page, if any.
+    pub fn text_selection(&self) -> Option<PdfTextSelection> {
+        self.text_selection.get().filter(|sel| !sel.is_empty())
+    }
+
+    /// Extracts the currently selected text, or `None` when nothing is selected.
+    pub fn selected_text(&self) -> Option<String> {
+        let selection = self.text_selection()?;
+        let document = self.document()?;
+        let page = document.get_page(selection.page_index)?;
+        let text = page.extract_text_range(selection.start_char, selection.len());
+        (!text.is_empty()).then_some(text)
+    }
+
+    /// Programmatically selects characters `[start_char, end_char)` on `page_index`.
+    pub fn select_text(&self, page_index: usize, start_char: usize, end_char: usize) {
+        let selection = (page_index < self.page_count())
+            .then(|| PdfTextSelection::normalized(page_index, start_char, end_char))
+            .filter(|sel| !sel.is_empty());
+        self.text_selection.set(selection);
+        if let Some(presenter) = self.presenter() {
+            presenter.set_selection(selection);
+        }
+    }
+
+    /// Clears the current text selection.
+    pub fn clear_selection(&self) {
+        self.text_selection.set(None);
+        if let Some(presenter) = self.presenter() {
+            presenter.set_selection(None);
+        }
+    }
+
+    /// Copies the currently selected text to the top-level clipboard. Returns `true` when non-empty
+    /// text was dispatched to the clipboard.
+    pub fn copy_selected_text(&self) -> bool {
+        let Some(text) = self.selected_text() else { return false };
+        let Some(clipboard) = TopLevel::get_top_level(Some(self)).and_then(|tl| tl.clipboard()) else {
+            return false;
+        };
+        drop(Dispatcher::ui_thread().spawn_local(async move {
+            let _ = clipboard.set_text_async(Some(&text)).await;
+        }));
+        true
+    }
+
+    /// Adjusts [`zoom_factor`](Self::zoom_factor) so the current (or first) page fits the viewport
+    /// width, keeping [`page_spacing`](Self::page_spacing) margins.
+    pub fn fit_width(&self) {
+        if let Some(zoom) = self.compute_fit_zoom(false) {
+            self.set_zoom_factor(zoom);
+        }
+    }
+
+    /// Adjusts [`zoom_factor`](Self::zoom_factor) so the entire current (or first) page fits
+    /// within the viewport width and height.
+    pub fn fit_page(&self) {
+        if let Some(zoom) = self.compute_fit_zoom(true) {
+            self.set_zoom_factor(zoom);
+        }
+    }
+
+    fn compute_fit_zoom(&self, fit_height: bool) -> Option<f64> {
+        let document = self.document()?;
+        let page_index = self.current_page_index().unwrap_or(0);
+        let page_points = document.page_size(page_index)?;
+        let viewport = self
+            .scroll_viewer()
+            .map(|sv| sv.viewport())
+            .filter(|size| size.width > 0.0 && size.height > 0.0)
+            .unwrap_or_else(|| self.bounds().size());
+        fit_zoom_for(viewport, page_points, self.page_spacing(), fit_height)
+    }
+
+    fn set_active_search_match(&self, index: usize) {
+        self.active_search_match.set(Some(index));
+        if let Some(presenter) = self.presenter() {
+            presenter.set_search_highlights(self.search_matches.borrow().clone(), Some(index));
+        }
+        self.scroll_to_search_match(index);
+    }
+
+    fn scroll_to_search_match(&self, index: usize) {
+        let target = self
+            .search_matches
+            .borrow()
+            .get(index)
+            .map(|item| (item.page_index, item.bounds.first().map(|rect| ferroui_base::Point::new(rect.x, rect.y))));
+        if let Some((page_index, point)) = target {
+            self.scroll_to_page(page_index, point);
+        }
+    }
+
     /// Occurs when a link of a page is clicked, before the view follows a link to a page.
     pub fn link_clicked(&self, handler: impl Fn(&PdfLinkClickedEventArgs) + 'static) -> Subscription {
         let handlers = self.link_handlers.clone();
@@ -442,7 +702,7 @@ impl PdfView {
                     let token = CancellationToken::new();
                     *self.active_load_token.borrow_mut() = Some(token.clone());
                     let weak = self.to_ref().downgrade();
-                    let _ = Dispatcher::ui_thread().spawn_local(async move {
+                    drop(Dispatcher::ui_thread().spawn_local(async move {
                         let fetched = loader.load(req, &token).await;
                         let Some(view) = weak.upgrade() else { return };
                         if view.load_generation.get() != generation || token.is_cancelled() {
@@ -461,7 +721,7 @@ impl PdfView {
                                 *view.error.borrow_mut() = Some(PdfError::Io(err.to_string()));
                             }
                         }
-                    });
+                    }));
                     return;
                 }
             }
@@ -491,4 +751,34 @@ fn read_source(source: &str) -> Result<Vec<u8>, PdfError> {
         }
     }
     std::fs::read(source).map_err(|error| PdfError::Io(error.to_string()))
+}
+
+/// Computes the clamped fit-to-width (or fit-to-page) zoom factor for a page in points inside
+/// `viewport` DIPs with `spacing` DIP margins.
+pub(crate) fn fit_zoom_for(viewport: Size, page_points: Size, spacing: f64, fit_height: bool) -> Option<f64> {
+    if !viewport.width.is_finite()
+        || !viewport.height.is_finite()
+        || !page_points.width.is_finite()
+        || !page_points.height.is_finite()
+        || page_points.width <= 0.0
+        || page_points.height <= 0.0
+    {
+        return None;
+    }
+    let margin = spacing.max(0.0) * 2.0;
+    let avail_w = viewport.width - margin;
+    if avail_w <= 0.0 {
+        return None;
+    }
+    let width_zoom = avail_w / (page_points.width * DIPS_PER_POINT);
+    let zoom = if fit_height {
+        let avail_h = viewport.height - margin;
+        if avail_h <= 0.0 {
+            return None;
+        }
+        width_zoom.min(avail_h / (page_points.height * DIPS_PER_POINT))
+    } else {
+        width_zoom
+    };
+    zoom.is_finite().then(|| zoom.clamp(MIN_ZOOM_FACTOR, MAX_ZOOM_FACTOR))
 }

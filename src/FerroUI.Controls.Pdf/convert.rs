@@ -449,8 +449,11 @@ impl PageConverter {
             ))
         });
         // Image space is the unit square with the first row at the top (y = 1 in PDF space).
+        // 1-bit stencil masks and tiny pixel patterns use nearest-neighbor sampling to match PDF's
+        // non-interpolated default and prevent sharp masks from blurring into grey edges.
+        let nearest = stencil || (pixels.width <= 32 && pixels.height <= 32);
         let unit = Matrix::new(1.0, 0.0, 0.0, -1.0, 0.0, 1.0);
-        Some(Node::Image { bitmap, transform: unit * matrix })
+        Some(Node::Image { bitmap, transform: unit * matrix, nearest })
     }
 
     fn shading_object(&mut self, object: sys::FPDF_PAGEOBJECT) -> Option<Node> {

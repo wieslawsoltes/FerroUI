@@ -13,6 +13,19 @@
 #include "ferroui_base.h"
 #include "ferroui_controls.h"
 
+/* `ferroui_controls_pdf::PdfSearchOptions` as a C struct. */
+typedef struct FerroPdfPdfSearchOptions {
+    bool case_sensitive;
+    bool whole_word;
+} FerroPdfPdfSearchOptions;
+
+/* `ferroui_controls_pdf::PdfTextSelection` as a C struct. */
+typedef struct FerroPdfPdfTextSelection {
+    int64_t page_index;
+    int64_t start_char;
+    int64_t end_char;
+} FerroPdfPdfTextSelection;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -48,6 +61,14 @@ FerroStatus ferro_pdf_register_types(void);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pdf_register_classes(void);
 
+// Calls `ferroui_controls_pdf::PdfViewAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_automation_peer_new(FerroHandle owner, FerroHandle* out);
+
+// Calls `ferroui_controls_pdf::PdfViewAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_automation_peer_owner(FerroHandle object, FerroHandle* out);
+
 // Calls `ferroui_controls_pdf::PdfError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pdf_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -60,6 +81,22 @@ FerroStatus ferro_pdf_document_page_count(FerroHandle this, int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pdf_document_page_size(FerroHandle this, int64_t index, FerroBaseSize* out, bool* present);
 
+// Calls `ferroui_controls_pdf::PdfDocument::metadata`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_document_metadata(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls_pdf::PdfDocument::bookmarks`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_document_bookmarks(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_controls_pdf::PdfDocument::page_label`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_document_page_label(FerroHandle this, int64_t index, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls_pdf::PdfDocument::search`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_document_search(FerroHandle this, const char* query, int64_t query_length, FerroPdfPdfSearchOptions options, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_controls_pdf::PdfPage::index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pdf_page_index(FerroHandle this, int64_t* out);
@@ -71,6 +108,34 @@ FerroStatus ferro_pdf_page_size(FerroHandle this, FerroBaseSize* out);
 // Calls `ferroui_controls_pdf::PdfPage::links`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pdf_page_links(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_controls_pdf::PdfPage::label`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_page_label(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls_pdf::PdfPage::extract_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_page_extract_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_controls_pdf::PdfPage::extract_text_range`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_page_extract_text_range(FerroHandle this, int64_t start_char, int64_t char_count, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_controls_pdf::PdfPage::text_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_page_text_rects(FerroHandle this, int64_t start_char, int64_t char_count, FerroBaseRect* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_controls_pdf::PdfPage::text_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_page_text_rects_view(FerroHandle this, int64_t start_char, int64_t char_count, FerroSlice* out);
+
+// Calls `ferroui_controls_pdf::PdfPage::char_index_at`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_page_char_index_at(FerroHandle this, FerroBasePoint point, double tolerance, int64_t* out, bool* present);
+
+// Calls `ferroui_controls_pdf::PdfPage::search`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_page_search(FerroHandle this, const char* query, int64_t query_length, FerroPdfPdfSearchOptions options, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_controls_pdf::PdfPage::document`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -176,6 +241,66 @@ FerroStatus ferro_pdf_view_vertical_offset(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pdf_view_scroll_to_vertical_offset(FerroHandle object, double offset);
 
+// Calls `ferroui_controls_pdf::PdfView::bookmarks`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_bookmarks(FerroHandle object, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_controls_pdf::PdfView::metadata`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_metadata(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls_pdf::PdfView::search`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_search(FerroHandle object, const char* query, int64_t query_length, FerroPdfPdfSearchOptions options, int64_t* out);
+
+// Calls `ferroui_controls_pdf::PdfView::search_matches`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_search_matches(FerroHandle object, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_controls_pdf::PdfView::active_search_match_index`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_active_search_match_index(FerroHandle object, int64_t* out, bool* present);
+
+// Calls `ferroui_controls_pdf::PdfView::next_search_match`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_next_search_match(FerroHandle object, int64_t* out, bool* present);
+
+// Calls `ferroui_controls_pdf::PdfView::previous_search_match`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_previous_search_match(FerroHandle object, int64_t* out, bool* present);
+
+// Calls `ferroui_controls_pdf::PdfView::clear_search`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_clear_search(FerroHandle object);
+
+// Calls `ferroui_controls_pdf::PdfView::text_selection`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_text_selection(FerroHandle object, FerroPdfPdfTextSelection* out, bool* present);
+
+// Calls `ferroui_controls_pdf::PdfView::selected_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_selected_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls_pdf::PdfView::select_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_select_text(FerroHandle object, int64_t page_index, int64_t start_char, int64_t end_char);
+
+// Calls `ferroui_controls_pdf::PdfView::clear_selection`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_clear_selection(FerroHandle object);
+
+// Calls `ferroui_controls_pdf::PdfView::copy_selected_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_copy_selected_text(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls_pdf::PdfView::fit_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_fit_width(FerroHandle object);
+
+// Calls `ferroui_controls_pdf::PdfView::fit_page`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pdf_view_fit_page(FerroHandle object);
+
 // Calls `ferroui_controls_pdf::PdfPagesPresenter::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pdf_pages_presenter_new(FerroHandle* out);
@@ -203,6 +328,18 @@ FerroStatus ferro_pdf_page_visual_new(FerroHandle* out);
 // Calls `ferroui_controls_pdf::PdfPageVisual::page_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pdf_page_visual_page_index(FerroHandle object, int64_t* out);
+
+// Calls `ferroui_controls_pdf::PdfTextSelection::normalized`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_text_selection_normalized(int64_t page_index, int64_t anchor, int64_t focus, FerroPdfPdfTextSelection* out);
+
+// Calls `ferroui_controls_pdf::PdfTextSelection::len`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_text_selection_len(const FerroPdfPdfTextSelection* this, int64_t* out);
+
+// Calls `ferroui_controls_pdf::PdfTextSelection::is_empty`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_text_selection_is_empty(const FerroPdfPdfTextSelection* this, bool* out);
 
 #ifdef __cplusplus
 }

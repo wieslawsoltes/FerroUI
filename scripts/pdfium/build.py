@@ -190,6 +190,69 @@ def guard_ios_test_template(pdfium):
         handle.write(text.replace(IOS_CERTS_USE, IOS_CERTS_GUARD))
 
 
+# PDFium's `core/fxge/cfx_font.cpp` and `core/fxge/agg/cfx_agg_devicedriver.cpp` guard Apple
+# platform methods with `BUILDFLAG(IS_APPLE)`, so iOS object files reference
+# `CFX_GEModule::PlatformIface::Create()`, `CFX_Font::ReleasePlatformResource()`, and
+# `CFX_AggDeviceDriver::{InitPlatform,DestroyPlatform,DrawDeviceText}`. However,
+# `core/fxge/BUILD.gn` only compiles `apple/fx_apple_{impl,platform}.cpp` and
+# `apple/fx_quartz_device.cpp` (which use only CoreGraphics) under `if (is_mac)`, leaving those
+# symbols undefined when linking an iOS binary (#2299). Switching that block to `if (is_apple)`
+# compiles the CoreGraphics platform glue for both iOS device and simulator archives.
+IOS_FXGE_BUILD_GN = os.path.join("core", "fxge", "BUILD.gn")
+IOS_FXGE_MAC_BLOCK = (
+    "  if (is_mac) {\n"
+    "    sources += [\n"
+    '      "apple/fx_apple_impl.cpp",\n'
+    '      "apple/fx_apple_platform.cpp",\n'
+    '      "apple/fx_apple_platform.h",\n'
+    '      "apple/fx_quartz_device.cpp",\n'
+    '      "apple/fx_quartz_device.h",\n'
+    "    ]\n"
+    '    frameworks = [ "CoreGraphics.framework" ]\n'
+    "  }"
+)
+IOS_FXGE_APPLE_BLOCK = IOS_FXGE_MAC_BLOCK.replace("  if (is_mac) {", "  if (is_apple) {", 1)
+
+APPLE_REQUIRED_DEFINED_SYMBOLS = (
+    "__ZN12CFX_GEModule13PlatformIface6CreateEv",
+    "__ZN8CFX_Font23ReleasePlatformResourceEv",
+    "__ZN6pdfium19CFX_AggDeviceDriver12InitPlatformEv",
+    "__ZN6pdfium19CFX_AggDeviceDriver15DestroyPlatformEv",
+)
+
+
+def enable_ios_apple_fxge(pdfium):
+    """Includes PDFium's Apple FXGE platform sources for iOS targets; idempotent (#2299)."""
+    path = os.path.join(pdfium, IOS_FXGE_BUILD_GN)
+    with open(path, encoding="utf-8", newline="") as handle:
+        text = handle.read()
+    normalized = text.replace("\r\n", "\n")
+    if IOS_FXGE_APPLE_BLOCK in normalized:
+        return
+    newline = "\r\n" if "\r\n" in text else "\n"
+    mac_block = IOS_FXGE_MAC_BLOCK.replace("\n", newline)
+    if text.count(mac_block) != 1:
+        raise SystemExit(f"{IOS_FXGE_BUILD_GN}: expected one `if (is_mac)` Apple FXGE block; PDFium changed, see #2299")
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text.replace(mac_block, IOS_FXGE_APPLE_BLOCK.replace("\n", newline)))
+
+
+def verify_apple_library_symbols(library, nm_output=None):
+    """Checks that required Apple FXGE symbols are defined in a static Mach-O PDFium archive (#2299)."""
+    if nm_output is None:
+        nm_output = subprocess.check_output(["nm", "-gU", library], text=True, stderr=subprocess.DEVNULL)
+    defined = set()
+    for line in nm_output.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[1] in ("T", "D", "S", "B", "R"):
+            defined.add(parts[2])
+    missing = [symbol for symbol in APPLE_REQUIRED_DEFINED_SYMBOLS if symbol not in defined]
+    if missing:
+        raise SystemExit(
+            f"{library}: missing required Apple FXGE symbol(s): {', '.join(missing)} (see #2299)"
+        )
+
+
 # Chromium's build gives desktop Windows the static C runtime (/MT) outside component builds. A Rust
 # binary links the dynamic one (/MD, msvcrt and msvcprt, in debug builds too), and objects of both
 # in one link fail (LNK2038 for `RuntimeLibrary`, LNK2005 for the C++ library). The Windows targets
@@ -220,6 +283,7 @@ def build(work, target):
     run([sys.executable, os.path.join(ROOT, "scripts", "pdfium", "apply_patch.py"), pdfium])
     if TARGETS[target]["os"] == "ios":
         guard_ios_test_template(pdfium)
+        enable_ios_apple_fxge(pdfium)
     if TARGETS[target]["os"] == "win":
         use_dynamic_crt(pdfium)
     out = os.path.join(pdfium, "out", target)
@@ -242,6 +306,8 @@ def package(work, target, out_dir, mtime=0):
     """Writes the archive and `<archive>.sha256`; returns the archive's path."""
     pdfium = os.path.join(work, "pdfium")
     library = os.path.join(pdfium, "out", target, "obj", library_name(target))
+    if TARGETS[target]["os"] in ("mac", "ios") and os.path.getsize(library) > 64:
+        verify_apple_library_symbols(library)
     entries = [(f"lib/{library_name(target)}", library)]
     public = os.path.join(pdfium, "public")
     for name in sorted(os.listdir(public)):

@@ -1,0 +1,36 @@
+[package]
+name = "ferroui-integration-tests-control-catalog"
+description = "Comprehensive cross-platform UI automation & integration test suite for ControlCatalog across Headless, Desktop (macOS/Windows/Linux), Browser WASM, Android, and iOS"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+default = ["headless"]
+headless = [
+    "ferroui-automation/headless",
+    "dep:control-catalog",
+    "dep:ferroui-base",
+    "dep:ferroui-controls",
+    "dep:ferroui-headless",
+    "dep:ferroui-vello",
+]
+
+[[test]]
+name = "catalog_suite"
+path = "main.rs"
+harness = false
+
+[dependencies]
+ferroui-automation = { workspace = true, features = ["client", "os", "appium", "golden"] }
+serde.workspace = true
+serde_json.workspace = true
+
+control-catalog = { path = "../../samples/ControlCatalog", features = ["automation"], optional = true }
+ferroui-base = { workspace = true, optional = true }
+ferroui-controls = { workspace = true, optional = true }
+ferroui-headless = { workspace = true, optional = true }
+ferroui-vello = { workspace = true, optional = true }

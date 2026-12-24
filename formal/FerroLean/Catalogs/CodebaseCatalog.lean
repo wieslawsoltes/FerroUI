@@ -70,6 +70,7 @@ private def fcbChunk2 : List CodebaseUnit := [
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Accessibility.Contracts", .coreFramework, 1, "FerroLean.Src.FerroUIAccessibilityContracts.Root.accessibility_contracts_exports_contract"⟩,
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"⟩,
+  ⟨"src/FerroUI.Automation", .designerAndDevTools, 30, "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact"⟩,
   ⟨"src/FerroUI.Base", .coreFramework, 1910, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
@@ -97,7 +98,7 @@ private def fcbChunk4 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.Markdown", .controlsAndThemes, 13, "FerroLean.Src.FerroUIControlsMarkdown.Root.controls_markdown_blocks_unsafe_schemes"⟩,
   ⟨"src/FerroUI.Controls.Motion", .controlsAndThemes, 10, "FerroLean.Src.FerroUIControlsMotion.Root.controls_motion_ticks_nonneg_and_monotone"⟩,
   ⟨"src/FerroUI.Controls.PasswordBox", .controlsAndThemes, 7, "FerroLean.Src.FerroUIControlsPasswordBox.Root.controls_password_box_hidden_never_exposes"⟩,
-  ⟨"src/FerroUI.Controls.Pdf", .controlsAndThemes, 16, "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"⟩,
+  ⟨"src/FerroUI.Controls.Pdf", .controlsAndThemes, 19, "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"⟩,
   ⟨"src/FerroUI.Controls.Repeater", .controlsAndThemes, 79, "FerroLean.Src.FerroUIControlsRepeater.RootPart01.controls_repeater_index_path_rejects_negative"⟩,
   ⟨"src/FerroUI.Controls.SplitMenu", .controlsAndThemes, 6, "FerroLean.Src.FerroUIControlsSplitMenu.Root.controls_splitmenu_narrow_never_hits_primary"⟩,
   ⟨"src/FerroUI.Controls.TeachingTip", .controlsAndThemes, 8, "FerroLean.Src.FerroUIControlsTeachingTip.Root.controls_teaching_tip_tail_opposite_involution"⟩,
@@ -451,8 +452,8 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (203 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 203 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (204 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 204 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

@@ -8,11 +8,12 @@
 #          it, and a local archive for it is used with a warning.
 #
 # From the SHA256SUMS of the release (runs 47287851972 and 47300820819 of .github/workflows/pdfium.yml;
-# the two Windows archives from run 48534629001, built with the dynamic C runtime).
+# the two Windows archives from run 48534629001, built with the dynamic C runtime;
+# the two iOS archives from run 51442764235, with Apple FXGE platform sources compiled for iOS, #2299).
 release=pdfium-7533-ferroui1
 aarch64-apple-darwin f9e0dc36784c95902f95d07bad7a296ed9811c51270132f54584e8a2ed88c2b1
-aarch64-apple-ios 0f63566b07ab5fb36cbc8502ac8e2846e89005634ceb1158de2b7e018fe25902
-aarch64-apple-ios-sim 3c86ad34dfda65ff90ffb1a4b8f325444e24bed7b3a7f0e031aefd17797272b9
+aarch64-apple-ios 80daf9601df6196b79ccf6bf0b216be2d0d337e74a012bbc3e1843622df1c597
+aarch64-apple-ios-sim aeb5ed9a4b221bfde58c7101afe4e93df68b2b2df6069793eb54a59e461b0e13
 aarch64-linux-android 2d6885588a5df365f093b083f471f017dfc23a4a6e085cb6d51bb851f8941ccc
 aarch64-pc-windows-msvc a35787d5014645c4c65e5196f5181292b7c5da6813745ceada395db357950d1a
 aarch64-unknown-linux-gnu 4fea8cbce8f30941cda81e3b387fc0368dd18fab45f19a799efeb6ffc4e90ae4

@@ -253,6 +253,35 @@
       "primaryLaw": "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"
     },
     {
+      "path": "src/FerroUI.Automation",
+      "domain": "designerAndDevTools",
+      "fileCount": 30,
+      "primaryLaw": "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact",
+      "lawRefs": [
+        "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact",
+        "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_http_status_partition",
+        "FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.w3c_route_method_distinction_sound",
+        "FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.w3c_cookie_store_crud_sound",
+        "FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.appium_execute_extensions_distinct_and_complete",
+        "FerroLean.Src.FerroUIAutomation.W3cActionsStateMachine.w3c_release_actions_lifo_and_clears_all",
+        "FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.appium_locator_wire_roundtrip",
+        "FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.source_xml_escape_attr_safe",
+        "FerroLean.Src.FerroUIAutomation.WireProtocolAndHost.server_constant_time_token_eq_sound",
+        "FerroLean.Src.FerroUIAutomation.WireProtocolAndHost.host_detached_visual_always_stale",
+        "FerroLean.Src.FerroUIAutomation.TransportDrivers.transport_drivers_all_five_distinct",
+        "FerroLean.Src.FerroUIAutomation.TransportDrivers.driver_static_site_path_confinement_sound",
+        "FerroLean.Src.FerroUIAutomation.TransportDrivers.headless_driver_mutators_always_pump",
+        "FerroLean.Src.FerroUIAutomation.TransportDrivers.browser_bridge_install_drop_involution",
+        "FerroLean.Src.FerroUIAutomation.OsDriverCoreAndDesktop.os_all_six_backends_distinct",
+        "FerroLean.Src.FerroUIAutomation.OsDriverCoreAndDesktop.win32_sendinput_absolute_bounded_and_monotone",
+        "FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.browser_cdp_modifiers_bijection",
+        "FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.ios_simulator_canvas_map_contained_and_monotone",
+        "FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.android_uiautomator_bounds_center_contained",
+        "FerroLean.Src.FerroUIAutomation.GoldenAnnotationVideoReport.golden_yiq_distance_zero_nonneg_symmetric",
+        "FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.automation_standards_catalog_complete_and_unique"
+      ]
+    },
+    {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
       "fileCount": 1910,
@@ -399,7 +428,7 @@
     {
       "path": "src/FerroUI.Controls.Pdf",
       "domain": "controlsAndThemes",
-      "fileCount": 16,
+      "fileCount": 19,
       "primaryLaw": "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"
     },
     {

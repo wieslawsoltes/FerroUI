@@ -139,6 +139,7 @@ pub fn corpus() -> Vec<(&'static str, Vec<u8>)> {
         ("forms", forms()),
         ("rotated", rotated()),
         ("annotations", annotations()),
+        ("outlined-document", outlined_document()),
         ("many-pages", many_pages(40)),
     ]
 }
@@ -200,8 +201,8 @@ pub fn axial_shadings() -> Vec<u8> {
     let mut page = TestPage::new(
         200.0,
         200.0,
-        "q 0 100 100 100 re W n 0 100 cm /S0 sh Q q 100 100 100 100 re W n 100 100 cm /S1 sh Q \
-         q 0 0 100 100 re W n /S2 sh Q q 100 0 100 100 re W n 100 0 cm /S3 sh Q",
+        "q 0 100 100 100 re W n 1 0 0 1 0 100 cm /S0 sh Q q 100 100 100 100 re W n 1 0 0 1 100 100 cm /S1 sh Q \
+         q 0 0 100 100 re W n /S2 sh Q q 100 0 100 100 re W n 1 0 0 1 100 0 cm /S3 sh Q",
     );
     page.resources = format!("/Shading << /S0 {none} 0 R /S1 {start} 0 R /S2 {end} 0 R /S3 {both} 0 R >>");
     write_document(writer, vec![page])
@@ -277,7 +278,7 @@ pub fn alpha_and_groups() -> Vec<u8> {
         200.0,
         200.0,
         "q /A gs 1 0 0 rg 10 110 50 50 re f 0 0 1 rg 40 140 50 50 re f 0 0.5 0 RG 6 w 110 120 m 190 180 l S Q \
-         q /A gs 100 0 cm /Fm0 Do Q",
+         q /A gs 1 0 0 1 100 0 cm /Fm0 Do Q",
     );
     page.resources = format!("/ExtGState << /A {half} 0 R >> /XObject << /Fm0 {form} 0 R >>");
     write_document(writer, vec![page])
@@ -570,4 +571,78 @@ pub fn repeated_image(pages: usize) -> Vec<u8> {
         })
         .collect();
     write_document(writer, pages)
+}
+
+/// Two-page document with `/Info` metadata, a nested `/Outlines` bookmark tree, `/PageLabels`,
+/// and searchable multi-line text across both pages.
+pub fn outlined_document() -> Vec<u8> {
+    let mut writer = PdfWriter::new();
+    let catalog = writer.reserve();
+    let tree = writer.reserve();
+    let font = writer.add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+    let c1 = writer.add_stream(
+        "",
+        b"BT /F1 16 Tf 20 165 Td (Chapter One: FerroUI PDF) Tj 0 -24 Td (Searchable vector text on page one.) Tj ET",
+    );
+    let c2 = writer.add_stream(
+        "",
+        b"BT /F1 16 Tf 20 165 Td (Chapter Two: Outlines) Tj 0 -24 Td (FerroUI renders PDF on the GPU.) Tj ET",
+    );
+    let p1 = writer.add(format!(
+        "<< /Type /Page /Parent {tree} 0 R /MediaBox [0 0 260 200] /Contents {c1} 0 R /Resources << /Font << /F1 {font} 0 R >> >> >>"
+    ));
+    let p2 = writer.add(format!(
+        "<< /Type /Page /Parent {tree} 0 R /MediaBox [0 0 260 200] /Contents {c2} 0 R /Resources << /Font << /F1 {font} 0 R >> >> >>"
+    ));
+    let outlines = writer.reserve();
+    let b1 = writer.reserve();
+    let b1_child = writer.reserve();
+    let b2 = writer.reserve();
+    writer.set(
+        b1_child,
+        format!("<< /Title (Section 1.1) /Parent {b1} 0 R /Dest [{p1} 0 R /XYZ 20 140 0] >>"),
+    );
+    writer.set(
+        b1,
+        format!(
+            "<< /Title (Chapter 1) /Parent {outlines} 0 R /Next {b2} 0 R /First {b1_child} 0 R /Last {b1_child} 0 R /Count 1 /Dest [{p1} 0 R /XYZ 0 200 0] >>"
+        ),
+    );
+    writer.set(
+        b2,
+        format!("<< /Title (Chapter 2) /Parent {outlines} 0 R /Prev {b1} 0 R /Dest [{p2} 0 R /XYZ 0 200 0] >>"),
+    );
+    writer.set(outlines, format!("<< /Type /Outlines /First {b1} 0 R /Last {b2} 0 R /Count 3 >>"));
+    let info = writer.add(
+        "<< /Title (FerroUI PDF Guide) /Author (FerroUI) /Subject (PDF Control) /Keywords (pdf,gpu,ferroui) /Creator (FerroUI Tests) /Producer (FerroUI Writer) >>",
+    );
+    writer.set(tree, format!("<< /Type /Pages /Kids [{p1} 0 R {p2} 0 R] /Count 2 >>"));
+    writer.set(
+        catalog,
+        format!(
+            "<< /Type /Catalog /Pages {tree} 0 R /Outlines {outlines} 0 R /PageLabels << /Nums [0 << /S /r >> 1 << /P (P-) /S /D >>] >> >>"
+        ),
+    );
+
+    let mut pdf = b"%PDF-1.7\n%\xE2\xE3\xCF\xD3\n".to_vec();
+    let mut offsets = Vec::with_capacity(writer.objects.len());
+    for (index, body) in writer.objects.iter().enumerate() {
+        offsets.push(pdf.len());
+        pdf.extend_from_slice(format!("{} 0 obj\n", index + 1).as_bytes());
+        pdf.extend_from_slice(body.as_ref().unwrap_or_else(|| panic!("object {} was not written", index + 1)));
+        pdf.extend_from_slice(b"\nendobj\n");
+    }
+    let xref = pdf.len();
+    let mut table = format!("xref\n0 {}\n0000000000 65535 f \n", writer.objects.len() + 1);
+    for offset in offsets {
+        writeln!(table, "{offset:010} 00000 n ").expect("write to a string");
+    }
+    write!(
+        table,
+        "trailer\n<< /Size {} /Root {catalog} 0 R /Info {info} 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+        writer.objects.len() + 1
+    )
+    .expect("write to a string");
+    pdf.extend_from_slice(table.as_bytes());
+    pdf
 }

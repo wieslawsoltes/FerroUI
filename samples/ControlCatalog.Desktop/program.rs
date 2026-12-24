@@ -283,6 +283,8 @@ fn build_ferro_app_with_renderer(args: &[String], requested: Option<&str>) -> Re
             smoke_run();
             #[cfg(feature = "cdp")]
             start_cdp();
+            #[cfg(feature = "automation")]
+            start_automation();
         });
     #[cfg(feature = "diagnostics")]
     let builder = builder.after_setup(attach_dev_tools);
@@ -2182,4 +2184,34 @@ fn start_cdp() {
     let server = ferroui_devtools::DevToolsServer::start(port).expect("Could not start the CDP endpoint");
     println!("FerroUI CDP: http://{}", server.local_addr());
     CDP_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
+}
+
+#[cfg(feature = "automation")]
+ferroui_base::ferro_thread_local! {
+    static AUTOMATION_SERVER: std::cell::RefCell<Option<ferroui_automation::server::AutomationServer>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(feature = "automation")]
+fn start_automation() {
+    let Ok(value) = std::env::var("FERROUI_AUTOMATION_PORT") else { return; };
+    let port: u16 = value.parse().expect("FERROUI_AUTOMATION_PORT must be a port number (0 selects a free port)");
+    let require_auth = std::env::var("FERROUI_AUTOMATION_NO_AUTH").as_deref() != Ok("1");
+    let fixed_token = std::env::var("FERROUI_AUTOMATION_TOKEN").ok().filter(|t| !t.is_empty());
+    control_catalog::register_automation_actions();
+    let server = ferroui_automation::server::AutomationServer::start_with_options(
+        ferroui_automation::server::ServerOptions {
+            port,
+            token: fixed_token,
+            require_auth,
+            ..Default::default()
+        },
+    )
+    .expect("Could not start the FerroUI automation server");
+    println!("FERROUI_AUTOMATION_ADDR={}", server.local_addr());
+    if let Some(tok) = server.token() {
+        println!("FERROUI_AUTOMATION_TOKEN={tok}");
+    }
+    let _ = std::io::Write::flush(&mut std::io::stdout());
+    AUTOMATION_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
 }

@@ -50,7 +50,7 @@ pub const BOUNDS: &[(&str, f64, &str)] = &[
     ("text", 6.0, "glyph edges: PDFium's hinted FreeType raster against unhinted outlines on the GPU"),
     ("text-clip", 6.0, "glyph edges of the clip"),
     ("shading-patterns", 6.0, "glyph edges of the shaded text"),
-    ("images", 8.0, "image filtering of 4 x 4 and 8 x 8 images scaled by 20: PDFium and the backends interpolate differently"),
+    ("blend-modes", 4.0, "half-pixel rectangle edges: PDFium AGG snaps axis-aligned fills while Skia and Vello anti-alias at 50 % coverage"),
     ("many-pages", 5.0, "glyph edges of the page numbers"),
 ];
 

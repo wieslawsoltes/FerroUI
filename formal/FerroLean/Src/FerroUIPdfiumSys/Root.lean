@@ -24,4 +24,17 @@ theorem pdfium_sys_fs_matrix_identity_preserves_point (x y : Int) :
   unfold fsMatrixApply fsMatrixIdentity
   simp
 
+/-- `src/FerroUI.Pdfium.Sys/lib.rs` (L228-L230): `FPDF_MATCHCASE` (1), `FPDF_MATCHWHOLEWORD` (2),
+    and `FPDF_CONSECUTIVE` (4) are pairwise disjoint single-bit search flags. -/
+def fpdfMatchCase : Nat := 1
+def fpdfMatchWholeWord : Nat := 2
+def fpdfConsecutive : Nat := 4
+
+theorem pdfium_sys_search_flag_bits_disjoint :
+    (fpdfMatchCase &&& fpdfMatchWholeWord) = 0 ∧
+    (fpdfMatchCase &&& fpdfConsecutive) = 0 ∧
+    (fpdfMatchWholeWord &&& fpdfConsecutive) = 0 ∧
+    (fpdfMatchCase ||| fpdfMatchWholeWord ||| fpdfConsecutive) = 7 := by
+  decide
+
 end FerroLean.Src.FerroUIPdfiumSys.Root

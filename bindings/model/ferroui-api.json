@@ -71692,7 +71692,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 7798961512398100753,
+ "model_fingerprint": 4910167570973444677,
  "generated_areas": [
   {
    "name": "base",
@@ -94440,7 +94440,10 @@
     "base",
     "controls"
    ],
-   "structs": [],
+   "structs": [
+    "FerroPdfPdfSearchOptions",
+    "FerroPdfPdfTextSelection"
+   ],
    "functions": [
     "ferro_pdf_is_pdfium_linked",
     "ferro_pdf_default_page_cache_budget",
@@ -94448,12 +94451,25 @@
     "ferro_pdf_max_zoom_factor",
     "ferro_pdf_register_types",
     "ferro_pdf_register_classes",
+    "ferro_pdf_view_automation_peer_new",
+    "ferro_pdf_view_automation_peer_owner",
     "ferro_pdf_error_to_string",
     "ferro_pdf_document_page_count",
     "ferro_pdf_document_page_size",
+    "ferro_pdf_document_metadata",
+    "ferro_pdf_document_bookmarks",
+    "ferro_pdf_document_page_label",
+    "ferro_pdf_document_search",
     "ferro_pdf_page_index",
     "ferro_pdf_page_size",
     "ferro_pdf_page_links",
+    "ferro_pdf_page_label",
+    "ferro_pdf_page_extract_text",
+    "ferro_pdf_page_extract_text_range",
+    "ferro_pdf_page_text_rects",
+    "ferro_pdf_page_text_rects_view",
+    "ferro_pdf_page_char_index_at",
+    "ferro_pdf_page_search",
     "ferro_pdf_page_document",
     "ferro_pdf_link_clicked_event_args_handled",
     "ferro_pdf_link_clicked_event_args_set_handled",
@@ -94480,13 +94496,31 @@
     "ferro_pdf_view_scroll_to_page",
     "ferro_pdf_view_vertical_offset",
     "ferro_pdf_view_scroll_to_vertical_offset",
+    "ferro_pdf_view_bookmarks",
+    "ferro_pdf_view_metadata",
+    "ferro_pdf_view_search",
+    "ferro_pdf_view_search_matches",
+    "ferro_pdf_view_active_search_match_index",
+    "ferro_pdf_view_next_search_match",
+    "ferro_pdf_view_previous_search_match",
+    "ferro_pdf_view_clear_search",
+    "ferro_pdf_view_text_selection",
+    "ferro_pdf_view_selected_text",
+    "ferro_pdf_view_select_text",
+    "ferro_pdf_view_clear_selection",
+    "ferro_pdf_view_copy_selected_text",
+    "ferro_pdf_view_fit_width",
+    "ferro_pdf_view_fit_page",
     "ferro_pdf_pages_presenter_new",
     "ferro_pdf_pages_presenter_document",
     "ferro_pdf_pages_presenter_page_cache_bytes",
     "ferro_pdf_pages_presenter_page_bounds",
     "ferro_pdf_pages_presenter_page_at",
     "ferro_pdf_page_visual_new",
-    "ferro_pdf_page_visual_page_index"
+    "ferro_pdf_page_visual_page_index",
+    "ferro_pdf_text_selection_normalized",
+    "ferro_pdf_text_selection_len",
+    "ferro_pdf_text_selection_is_empty"
    ]
   },
   {

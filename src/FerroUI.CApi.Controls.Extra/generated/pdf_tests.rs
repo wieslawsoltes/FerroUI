@@ -23,12 +23,25 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_pdf_max_zoom_factor(std::ptr::null_mut()) } < 0, "ferro_pdf_max_zoom_factor");
     assert!(ferro_pdf_register_types() < 0, "ferro_pdf_register_types");
     assert!(ferro_pdf_register_classes() < 0, "ferro_pdf_register_classes");
+    assert!(unsafe { ferro_pdf_view_automation_peer_new(0, std::ptr::null_mut()) } < 0, "ferro_pdf_view_automation_peer_new");
+    assert!(unsafe { ferro_pdf_view_automation_peer_owner(0, std::ptr::null_mut()) } < 0, "ferro_pdf_view_automation_peer_owner");
     assert!(unsafe { ferro_pdf_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_error_to_string");
     assert!(unsafe { ferro_pdf_document_page_count(0, std::ptr::null_mut()) } < 0, "ferro_pdf_document_page_count");
     assert!(unsafe { ferro_pdf_document_page_size(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_document_page_size");
+    assert!(unsafe { ferro_pdf_document_metadata(0, std::ptr::null_mut()) } < 0, "ferro_pdf_document_metadata");
+    assert!(unsafe { ferro_pdf_document_bookmarks(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_document_bookmarks");
+    assert!(unsafe { ferro_pdf_document_page_label(0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_document_page_label");
+    assert!(unsafe { ferro_pdf_document_search(0, std::ptr::null(), 1, zeroed(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_document_search");
     assert!(unsafe { ferro_pdf_page_index(0, std::ptr::null_mut()) } < 0, "ferro_pdf_page_index");
     assert!(unsafe { ferro_pdf_page_size(0, std::ptr::null_mut()) } < 0, "ferro_pdf_page_size");
     assert!(unsafe { ferro_pdf_page_links(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_page_links");
+    assert!(unsafe { ferro_pdf_page_label(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_page_label");
+    assert!(unsafe { ferro_pdf_page_extract_text(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_page_extract_text");
+    assert!(unsafe { ferro_pdf_page_extract_text_range(0, 0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_page_extract_text_range");
+    assert!(unsafe { ferro_pdf_page_text_rects(0, 0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_page_text_rects");
+    assert!(unsafe { ferro_pdf_page_text_rects_view(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_pdf_page_text_rects_view");
+    assert!(unsafe { ferro_pdf_page_char_index_at(0, zeroed(), 0.0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_page_char_index_at");
+    assert!(unsafe { ferro_pdf_page_search(0, std::ptr::null(), 1, zeroed(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_page_search");
     assert!(unsafe { ferro_pdf_page_document(0, std::ptr::null_mut()) } < 0, "ferro_pdf_page_document");
     assert!(unsafe { ferro_pdf_link_clicked_event_args_handled(0, std::ptr::null_mut()) } < 0, "ferro_pdf_link_clicked_event_args_handled");
     assert!(ferro_pdf_link_clicked_event_args_set_handled(0, false) < 0, "ferro_pdf_link_clicked_event_args_set_handled");
@@ -55,6 +68,25 @@ fn generated_functions_0() {
     assert!(ferro_pdf_view_scroll_to_page(0, 0, false, zeroed()) < 0, "ferro_pdf_view_scroll_to_page");
     assert!(unsafe { ferro_pdf_view_vertical_offset(0, std::ptr::null_mut()) } < 0, "ferro_pdf_view_vertical_offset");
     assert!(ferro_pdf_view_scroll_to_vertical_offset(0, 0.0) < 0, "ferro_pdf_view_scroll_to_vertical_offset");
+    assert!(unsafe { ferro_pdf_view_bookmarks(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_view_bookmarks");
+    assert!(unsafe { ferro_pdf_view_metadata(0, std::ptr::null_mut()) } < 0, "ferro_pdf_view_metadata");
+    assert!(unsafe { ferro_pdf_view_search(0, std::ptr::null(), 1, zeroed(), std::ptr::null_mut()) } < 0, "ferro_pdf_view_search");
+    assert!(unsafe { ferro_pdf_view_search_matches(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_view_search_matches");
+    assert!(unsafe { ferro_pdf_view_active_search_match_index(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_view_active_search_match_index");
+    assert!(unsafe { ferro_pdf_view_next_search_match(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_view_next_search_match");
+    assert!(unsafe { ferro_pdf_view_previous_search_match(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_view_previous_search_match");
+    assert!(ferro_pdf_view_clear_search(0) < 0, "ferro_pdf_view_clear_search");
+    assert!(unsafe { ferro_pdf_view_text_selection(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_view_text_selection");
+    assert!(unsafe { ferro_pdf_view_selected_text(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_view_selected_text");
+    assert!(ferro_pdf_view_select_text(0, 0, 0, 0) < 0, "ferro_pdf_view_select_text");
+    assert!(ferro_pdf_view_clear_selection(0) < 0, "ferro_pdf_view_clear_selection");
+    assert!(unsafe { ferro_pdf_view_copy_selected_text(0, std::ptr::null_mut()) } < 0, "ferro_pdf_view_copy_selected_text");
+}
+
+#[test]
+fn generated_functions_1() {
+    assert!(ferro_pdf_view_fit_width(0) < 0, "ferro_pdf_view_fit_width");
+    assert!(ferro_pdf_view_fit_page(0) < 0, "ferro_pdf_view_fit_page");
     assert!(unsafe { ferro_pdf_pages_presenter_new(std::ptr::null_mut()) } < 0, "ferro_pdf_pages_presenter_new");
     assert!(unsafe { ferro_pdf_pages_presenter_document(0, std::ptr::null_mut()) } < 0, "ferro_pdf_pages_presenter_document");
     assert!(unsafe { ferro_pdf_pages_presenter_page_cache_bytes(0, std::ptr::null_mut()) } < 0, "ferro_pdf_pages_presenter_page_cache_bytes");
@@ -62,5 +94,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_pdf_pages_presenter_page_at(0, 0.0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_pages_presenter_page_at");
     assert!(unsafe { ferro_pdf_page_visual_new(std::ptr::null_mut()) } < 0, "ferro_pdf_page_visual_new");
     assert!(unsafe { ferro_pdf_page_visual_page_index(0, std::ptr::null_mut()) } < 0, "ferro_pdf_page_visual_page_index");
+    assert!(unsafe { ferro_pdf_text_selection_normalized(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_pdf_text_selection_normalized");
+    assert!(unsafe { ferro_pdf_text_selection_len(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_pdf_text_selection_len");
+    assert!(unsafe { ferro_pdf_text_selection_is_empty(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_pdf_text_selection_is_empty");
 }
 

@@ -24,6 +24,7 @@ quartz-metal = ["ferroui-ios/quartz-metal", "dep:ferroui-quartz", "ferroui-quart
 quartz-runtime-shaders = ["quartz-metal", "ferroui-ios/quartz-runtime-shaders"]
 progpu = ["dep:ferroui-progpu"]
 progpu-rust = ["dep:ferroui-progpu-rust"]
+automation = ["control-catalog/automation", "dep:ferroui-automation"]
 
 [dependencies]
 ferroui-base = { workspace = true }
@@ -38,6 +39,7 @@ ferroui-quartz = { workspace = true, optional = true }
 control-catalog = { path = "../ControlCatalog" }
 # Named only to turn on its 3D scenes (feature `skia`); the backend itself comes with `ferroui-ios/skia`.
 ferroui-skia = { workspace = true, optional = true }
+ferroui-automation = { workspace = true, optional = true, features = ["server"] }
 
 [build-dependencies]
 ferroui-build = { workspace = true }

@@ -9,22 +9,32 @@
   <ContentPage.Styles>
     <StyleInclude Source="ferres://FerroUI.Controls.Pdf/Themes/WinUI/WinUI.xaml" />
   </ContentPage.Styles>
-  <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" Margin="20">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="10" Margin="20">
     <StackPanel Spacing="6">
       <TextBlock Classes="h2" Text="PdfView" />
       <TextBlock TextWrapping="Wrap"
-                 Text="PDF pages drawn on the GPU: PDFium reads the document, and its paths, text, images, shadings, clips, blend modes and soft masks are drawn through the drawing context of the render backend. Only the pages near the viewport are realized. Ctrl and the wheel zoom." />
+                 Text="PDF pages drawn on the GPU: PDFium reads the document, and its paths, text, images, shadings, clips, blend modes and soft masks are drawn through the drawing context of the render backend. Supports virtualization, GPU page textures, text selection (drag + Ctrl/Cmd+C), document search, outlines, metadata, and Ctrl/Cmd + wheel zoom." />
     </StackPanel>
     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12">
       <ComboBox x:Name="DocumentPicker" MinWidth="200" AutomationProperties.Name="Document" />
       <TextBlock Text="Zoom" VerticalAlignment="Center" />
-      <Slider x:Name="ZoomSlider" Minimum="0.25" Maximum="4" Value="1" Width="200"
+      <Slider x:Name="ZoomSlider" Minimum="0.25" Maximum="4" Value="1" Width="180"
               AutomationProperties.Name="Zoom" />
+      <Button x:Name="FitWidthButton" Content="Fit Width" />
+      <Button x:Name="FitPageButton" Content="Fit Page" />
       <TextBlock x:Name="PageStatus" VerticalAlignment="Center" />
     </StackPanel>
-    <PdfView x:Name="Viewer" Grid.Row="2"
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+      <TextBox x:Name="SearchBox" Width="220" PlaceholderText="Search PDF text..." AutomationProperties.Name="Search PDF text" />
+      <Button x:Name="SearchButton" Content="Find" />
+      <Button x:Name="PrevMatchButton" Content="Prev" />
+      <Button x:Name="NextMatchButton" Content="Next" />
+      <Button x:Name="CopyButton" Content="Copy Selection" />
+      <TextBlock x:Name="SearchStatus" VerticalAlignment="Center" />
+    </StackPanel>
+    <PdfView x:Name="Viewer" Grid.Row="3"
              ZoomFactor="{Binding #ZoomSlider.Value}" />
-    <TextBlock x:Name="LinkStatus" Grid.Row="3" TextWrapping="Wrap"
-               Text="Click a link: a link to a page scrolls there, an address is shown here." />
+    <TextBlock x:Name="LinkStatus" Grid.Row="4" TextWrapping="Wrap"
+               Text="Click a link to navigate, or drag across text to select and copy." />
   </Grid>
 </ContentPage>
