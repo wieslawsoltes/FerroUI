@@ -319,10 +319,15 @@ impl CompositionDrawListVisual {
             }
             positions.clear();
         }
-        let list = data.items.get_or_init(Default::default);
+        let list = self.draw_items_or_empty();
         if list.set(&self.0, items, positions) {
             self.0.register_for_serialization();
         }
+    }
+
+    /// The items the visual shows: a list without any where it never had one.
+    pub(crate) fn draw_items_or_empty(&self) -> &DrawItemList {
+        self.data().items.get_or_init(Default::default)
     }
 
     /// Has other drawings in ranges of the list of [`set_draw_items`](Self::set_draw_items), and the rest of it as it is.
