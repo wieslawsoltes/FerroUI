@@ -430,7 +430,7 @@ impl Classes {
 
     fn notify_styles(&self) {
         if let Some(element) = self.0.styled.upgrade() {
-            element.values().style_classes_changed(&element);
+            element.values().style_classes_changed(&element, self);
         }
     }
 

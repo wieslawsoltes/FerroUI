@@ -389,10 +389,19 @@ impl LayoutManager {
         // first. This has been shown by benchmarks to be the fastest and most memory-efficient algorithm.
         let mut way_up = std::mem::take(&mut *self.way_up.borrow_mut());
         let mut known = 0;
+        // The highest element that is not laid out, and the lowest above the first one with more than one child.
+        let (mut highest, mut shared) = (0, None);
         let mut at = control.clone();
         let is_shown = loop {
             if !at.is_visible() || !at.is_attached_to_visual_tree() {
                 break false;
+            }
+            let place = way_up.len();
+            if !at.has_flags(flags) {
+                highest = place;
+            }
+            if place > 0 && shared.is_none() && at.visual_children_count() > 1 {
+                shared = Some(place);
             }
             #[cfg(test)]
             WAY_STEPS.set(WAY_STEPS.get() + 1);
@@ -416,13 +425,10 @@ impl LayoutManager {
             // The way of a later element comes to this one at an element with more than one child, so what is below the lowest of these is not left
             // behind. The last element leaves no way, unless its new size makes the one above it invalid: then that one comes next, and those above
             // it one after the other.
-            let end = if is_last {
-                1
-            } else {
-                (1..way_up.len()).find(|&place| way_up[place].visual_children_count() > 1).unwrap_or(way_up.len())
-            };
+            let end = if is_last { 1 } else { shared.unwrap_or(way_up.len()) };
             let leaves_way = end < way_up.len() && self.has_in_tree(&way_up[1]);
-            for element in way_up.iter().rev() {
+            // Nothing has run since the way up, so those above the highest are as they were.
+            for element in way_up[..=highest].iter().rev() {
                 if flags & FLAG_ARRANGE_VALID == 0 {
                     // If the control being measured has a valid measure here then its measure was handled by an ancestor and can be ignored. The
                     // measure may have also caused the control to be removed.

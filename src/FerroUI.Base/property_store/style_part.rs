@@ -85,7 +85,7 @@ struct RuleTurned {
 impl IStyleActivatorSink for RuleTurned {
     fn on_next(&self, _value: bool) {
         if let Some(element) = self.element.upgrade() {
-            element.values().style_changed(&element, Some(self.rule.as_ptr()), None);
+            element.values().style_changed(&element, None, Some(self.rule.as_ptr()), None);
         }
     }
 }
@@ -688,7 +688,7 @@ impl ValueStore {
 
     /// The classes changed that a rule asks of the templated parent.
     pub(crate) fn parent_classes_changed(&self, owner: &FerroObject, change: &ClassChange<'_>) {
-        self.style_changed(owner, None, Some(change));
+        self.style_changed(owner, None, None, Some(change));
     }
 
     /// Makes what the element keeps beside its state fit the set: the entries of rules that stay go with them, those of
@@ -1116,8 +1116,8 @@ impl ValueStore {
 
     /// The classes of the element or of its templated parent changed.
     #[inline]
-    pub(crate) fn style_classes_changed(&self, owner: &FerroObject) {
-        self.style_changed(owner, None, None);
+    pub(crate) fn style_classes_changed(&self, owner: &FerroObject, classes: &Classes) {
+        self.style_changed(owner, Some(classes), None, None);
     }
 
     /// The classes of the element that selectors name, unless one is there twice.
@@ -1136,7 +1136,7 @@ impl ValueStore {
     ///
     /// It is what [`style_changed`](Self::style_changed) does then, without what is the same for every element: the look-up of the state and of the edge, and
     /// the questions about rules that ask for more. An element with frames, or with values that a look may change, goes the way where each is asked.
-    fn turn(&self, owner: &FerroObject, from: &StyleState, open: u64) -> bool {
+    fn turn(&self, owner: &FerroObject, classes: Option<&Classes>, from: &StyleState, open: u64) -> bool {
         let set = from.set();
         let is_busy = || self.styling_count() > 0 || self.flag(FLAG_STYLE_GOING);
         if !set.goes_by_own || is_busy() || self.has_frames() || self.has_current_values() || set.is_stale() {
@@ -1146,7 +1146,8 @@ impl ValueStore {
         if set.uncertain.iter().any(|id| self.held(*id).is_some()) {
             return false;
         }
-        let Some((to, edge)) = Self::own_classes(owner).and_then(|own| from.turn(own, open)) else { return false };
+        let own = classes.map_or_else(|| Self::own_classes(owner), Self::own_of);
+        let Some((to, edge)) = own.and_then(|own| from.turn(own, open)) else { return false };
         debug_assert!(
             std::ptr::eq(&*engine::state(&from.set_rc(), owner, None, if set.open.is_empty() { SmallVec::new() } else { smallvec::smallvec![open] }), to.as_ptr()),
             "the state its classes lead to"
@@ -1173,7 +1174,7 @@ impl ValueStore {
             unsafe { self.rare.turn_state(to) };
             self.bump_frame_generation();
             self.advance_value_generation();
-            self.rebuild_bloom_mask();
+            self.has_presence_after(&edge);
             if let Some((quiet, effects)) = quiet {
                 quiet.give(owner, &edge.changes, effects);
             }
@@ -1190,9 +1191,9 @@ impl ValueStore {
         true
     }
 
-    /// What turns the rules of the element changed. `only`: the rule whose activator said so. On the way to another
-    /// state no other one reacts to that. `parent`: a change of the classes of the templated parent.
-    fn style_changed(&self, owner: &FerroObject, only: Option<*const engine::Rule>, parent: Option<&ClassChange<'_>>) {
+    /// What turns the rules of the element changed: its `classes`, where they are given, or what the activator of the rule `only` says, on the way to another
+    /// state no other one reacts to that, or a class of the templated `parent`.
+    fn style_changed(&self, owner: &FerroObject, classes: Option<&Classes>, only: Option<*const engine::Rule>, parent: Option<&ClassChange<'_>>) {
         let Some(now) = self.style_now() else { return };
         if self.styling_count() > 0 {
             self.set_flag(FLAG_REEVALUATION_PENDING, true);
@@ -1206,14 +1207,14 @@ impl ValueStore {
                 return;
             }
         }
-        if now.set().open.is_empty() && self.turn(owner, now, 0) {
+        if now.set().open.is_empty() && self.turn(owner, classes, now, 0) {
             return;
         }
         let state = now.hold();
         let open = self.open_rules(state.set());
         // What an activator looks at may have changed the element.
         let is_there = || self.style_now().is_some_and(|now| std::ptr::eq(now, &*state));
-        if open.first().is_some_and(|open| is_there() && self.turn(owner, &state, *open)) {
+        if open.first().is_some_and(|open| is_there() && self.turn(owner, classes, &state, *open)) {
             return;
         }
         let said = open.first().copied().unwrap_or(0);
@@ -1372,7 +1373,7 @@ impl ValueStore {
         let mut quiet = is_shared.then(|| self.quiet_changes(owner, &edge, unasked)).flatten();
         #[cfg(feature = "language-binding")]
         if let Some((quiet, effects)) = quiet.as_ref().filter(|_| unasked.is_empty()).and_then(|(quiet, own)| Some((quiet, quiet.all_but(*own)?))) {
-            self.rebuild_bloom_mask();
+            self.has_presence_after(&edge);
             let set = self.style_now().filter(|_| !turned).map(StyleState::set).filter(|set| !set.is_met.replace(true));
             drop(set.map(SharedAreMet));
             quiet.give(owner, &edge.changes, effects);
@@ -1381,15 +1382,16 @@ impl ValueStore {
         #[cfg(feature = "language-binding")]
         let mut waiting_effects = 0;
         self.reserve_effective_values(|| edge.changes.iter().filter(|change| change.is_kept && change.new.is_some()).count());
-        // The presence bits are made once the element is going: they take in what it has not told yet.
         let going = Going::new(self, edge.clone(), from, turned);
         let mut end = self.begin_going(&going);
         let state = self.rare.state();
-        // Then the presence bits are those of the state as soon as they are made.
-        end.ends_with = state.as_ref().filter(|state| edge.untold_old(0) & !state.presence == 0).map(|state| &**state as *const StyleState);
+        // The presence bits have what the element had, which it has until it is told, and have what the state gives from now on. Where that is all of it, they
+        // are those of the state already.
+        let presence = state.as_ref().map_or(0, |state| state.presence);
+        self.bloom_mask.set(self.bloom_mask.get() | presence);
+        end.ends_with = state.as_ref().filter(|_| edge.untold_old(0) & !presence == 0).map(|state| &**state as *const StyleState);
         let set = state.as_ref().filter(|_| !turned).map(|state| state.set()).filter(|set| !set.is_met.replace(true));
         let _met = set.map(|set| SharedAreMet(set));
-        self.rebuild_bloom_mask();
         // Changes that wait for a later place: the setter that would give the value has none (a binding without one). Each
         // setter is asked when the look comes to it and not before: asking one begins its binding, and a source tells
         // those that listen in the order in which they began.
@@ -1402,10 +1404,10 @@ impl ValueStore {
         let property_at = |index: usize| edge.changes.get(index).map_or_else(|| unasked[index - edge.changes.len()].1, |change| change.property);
         loop {
             // Of a property that nobody asked for before, a frame gives the value where the change of a rule is told that it hides: the frame comes first.
-            let waits = waiting.iter().position(|(place, index)| match index.checked_sub(edge.changes.len()) {
+            let waits = if waiting.is_empty() { None } else { waiting.iter().position(|(place, index)| match index.checked_sub(edge.changes.len()) {
                 Some(unasked) => before[unasked] <= next,
                 None => place_of(next).is_none_or(|at| *place < at || *place == at && self.is_before_in_frames(property_at(*index), property_at(next))),
-            });
+            }) };
             let (place, index) = match waits {
                 Some(waits) => waiting.remove(waits),
                 None => {
@@ -1453,34 +1455,37 @@ impl ValueStore {
                 }
                 continue;
             };
-            match self.next_place(owner, change, place) {
-                NextPlace::Later(later) => {
-                    if self.get_rare_effective_value(change.property).is_none() {
-                        change.old.iter().for_each(|old| { self.keep_winner(owner, old); });
-                    }
-                    let at = waiting.partition_point(|(known, other)| {
-                        *known < later || *known == later && self.is_before_in_frames(property_at(*other), change.property)
-                    });
-                    waiting.insert(at, (later, index));
-                }
-                NextPlace::Here(given) => {
-                    going.tells.set(change.property.id());
-                    self.tell(owner, change, given);
-                    if self.was_diverted(owner, &going, change.property, place) {
-                        // Each value that follows a resource is told by itself, whatever a handler of another one does.
-                        #[cfg(feature = "language-binding")]
-                        if is_found {
-                            let met = going.met.borrow().clone();
-                            self.look_at_each(owner, edge.changes[next..].iter().map(|change| change.property), met.as_ref());
+            if !state.as_ref().is_some_and(|state| self.tell_first(owner, &going, state, change, place)) {
+                match self.next_place(owner, change, place) {
+                    NextPlace::Later(later) => {
+                        if self.get_rare_effective_value(change.property).is_none() {
+                            change.old.iter().for_each(|old| { self.keep_winner(owner, old); });
                         }
-                        return;
+                        let at = waiting.partition_point(|(known, other)| {
+                            *known < later || *known == later && self.is_before_in_frames(property_at(*other), change.property)
+                        });
+                        waiting.insert(at, (later, index));
+                        continue;
                     }
-                    // A handler may have begun to hear another one, or given it a value of the element itself.
-                    #[cfg(feature = "language-binding")]
-                    if quiet.is_some() {
-                        quiet = self.quiet_changes(owner, &edge, unasked);
+                    NextPlace::Here(given) => {
+                        going.tells.set(change.property.id());
+                        self.tell(owner, change, given);
                     }
                 }
+            }
+            if self.was_diverted(owner, &going, change.property, place) {
+                // Each value that follows a resource is told by itself, whatever a handler of another one does.
+                #[cfg(feature = "language-binding")]
+                if is_found {
+                    let met = going.met.borrow().clone();
+                    self.look_at_each(owner, edge.changes[next..].iter().map(|change| change.property), met.as_ref());
+                }
+                return;
+            }
+            // A handler may have begun to hear another one, or given it a value of the element itself.
+            #[cfg(feature = "language-binding")]
+            if quiet.is_some() {
+                quiet = self.quiet_changes(owner, &edge, unasked);
             }
         }
     }
@@ -1929,6 +1934,49 @@ impl ValueStore {
             of_property.map(|frame| Self::place_of_frame(frame.base(), &state.set().rules)).filter(|place| *place > at).min()
         });
         NextPlace::Later(by_frame.map_or(next, |by_frame| by_frame.min(next)))
+    }
+
+    /// Tells the value of the setter at `at` for a property that has none, neither from before nor from anybody but the rules: what `next_place` and `tell`
+    /// do for it, without a look at the places where there is nothing. `state`: the one `going` leads to. Whether it was told; the setter was not asked, or
+    /// has no value, where it was not.
+    fn tell_first(&self, owner: &FerroObject, going: &Going, state: &StateRef, change: &engine::Change, at: Place) -> bool {
+        let Place::Of(from_strongest, place) = at else { return false };
+        if !change.is_kept || change.old.is_some() || change.place != at || place == u32::MAX {
+            return false;
+        }
+        // Asking the setter, and telling the changes before, runs code that may have changed the element.
+        let has_none = || {
+            let is_bare = !self.has_frames() && self.inline_len() == 0 && !self.has_template_part();
+            is_bare && self.get_rare_effective_value(change.property).is_none() && self.style_now().is_some_and(|now| std::ptr::eq(now, &**state))
+        };
+        if !has_none() {
+            return false;
+        }
+        let rule = state.set().rules.len() as u32 - 1 - from_strongest;
+        let Some(entry) = self.framed_rule_entry(owner, state, rule, place).filter(|(entry, _)| entry.has_value()) else { return false };
+        going.tells.set(change.property.id());
+        let priority = state.set().rules[rule as usize].priority;
+        if has_ended(&entry.1) || !has_none() {
+            self.tell(owner, change, Some(Given { entry, priority, state: &**state }));
+            return true;
+        }
+        let _guard = self.evaluate();
+        self.add_effective_value_and_raise(owner, change.property, &entry.0, priority);
+        if let Some(value) = self.get_rare_effective_value(change.property).filter(|_| going.met.borrow().is_none()) {
+            self.end_evaluation(owner, change.property, &value);
+        }
+        true
+    }
+
+    /// Makes the presence bits those of the state the element came to by `edge`, which is told already.
+    #[cfg(feature = "language-binding")]
+    fn has_presence_after(&self, edge: &Edge) {
+        let presence = self.style_now().map_or(0, |state| state.presence);
+        if edge.untold_old(0) & !presence == 0 {
+            self.bloom_mask.set(self.bloom_mask.get() | presence);
+        } else {
+            self.rebuild_bloom_mask();
+        }
     }
 
     /// `going` is told until the result is dropped.
@@ -2760,7 +2808,9 @@ pub(crate) fn take_turns() -> u32 {
 fn testing_note(reasons: [bool; 3]) {
     GOING_BY.with(|by| {
         by[0].set(by[0].get() + 1);
-        by[1..].iter().zip(reasons).filter(|(_, is)| *is).for_each(|(by, _)| by.set(by.get() + 1));
+        if reasons != [false; 3] {
+            by[1..].iter().zip(reasons).filter(|(_, is)| *is).for_each(|(by, _)| by.set(by.get() + 1));
+        }
     });
 }
 

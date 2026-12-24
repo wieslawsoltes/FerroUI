@@ -61495,19 +61495,19 @@
     {
       "id": "base.styles.ways_go_by_the_classes_alone",
       "file": "src/FerroUI.Base/styling/engine/set.rs",
-      "pattern": "goes_by_own: own != 0 && parent == 0 && high\\.is_empty\\(\\) && open\\.is_empty\\(\\) && !animated,",
+      "pattern": "goes_by_own: \\(own != 0 \\|\\| !open\\.is_empty\\(\\)\\) && open\\.len\\(\\) <= 64 && parent == 0 && high\\.is_empty\\(\\) && !animated,",
       "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
     },
     {
       "id": "base.styles.no_known_way_with_an_uncertain_value",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "from\\.set\\(\\)\\.uncertain\\.iter\\(\\)\\.any\\(\\|id\\| self\\.held\\(\\*id\\)\\.is_some\\(\\)\\) \\{\\s*return false;\\s*\\}\\s*let Some\\(\\(to, edge\\)\\) = Self::own_classes",
+      "pattern": "set\\.uncertain\\.iter\\(\\)\\.any\\(\\|id\\| self\\.held\\(\\*id\\)\\.is_some\\(\\)\\) \\{\\s*return false;\\s*\\}\\s*let own = [^;]*;\\s*let Some\\(\\(to, edge\\)\\) = own\\.and_then",
       "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
     },
     {
       "id": "base.styles.a_way_is_noted_for_the_classes_asked_for",
       "file": "src/FerroUI.Base/styling/engine/set.rs",
-      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\)[\\s\\S]*?turns\\.push\\(\\(own & self\\.set\\(\\)\\.own, to\\.0, edge\\)\\);",
+      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\)[\\s\\S]*?turns\\.push\\(Turn \\{ by: \\(own & self\\.set\\(\\)\\.own, open\\), to: to\\.0, edge \\}\\);",
       "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
     },
     {
@@ -61591,7 +61591,7 @@
     {
       "id": "base.resources.a_known_way_keeps_the_order",
       "file": "src/FerroUI.Base/styling/engine/set.rs",
-      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\) \\|\\| !self\\.keeps_order\\(to\\)",
+      "pattern": "if !self\\.keeps_order\\(to\\) \\{\\s*return;\\s*\\}\\s*let edge = \\(to\\.0 != NonNull::from\\(self\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.FoundResources.nothing_new_leaves_the_order"
     },
     {
@@ -63966,7 +63966,7 @@
     {
       "id": "src.ferro_ui_base.style_turns_asks_in_order",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "givers\\.find\\(\\|\\(_, _, place\\)\\| \\*place > at\\)\\s*\\}\\s*\\};\\s*let next = next\\.map_or\\(Place::Lost\\(u32::MAX - id\\)",
+      "pattern": "let next = givers\\(\\)\\.find\\(\\|\\(_, _, place\\)\\| \\*place > at\\)\\.map_or\\(Place::Lost\\(u32::MAX - id\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleAsking.setters_are_asked_in_the_order_of_a_look"
     },
     {

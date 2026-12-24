@@ -994,7 +994,13 @@ impl Layoutable {
     /// Whether the element is visible, in a tree, and has all the flags `valid`.
     #[inline]
     pub(super) fn is_laid_out(&self, valid: u8) -> bool {
-        self.layout_flags.get() & valid == valid && self.is_visible() && self.is_attached_to_visual_tree()
+        self.has_flags(valid) && self.is_visible() && self.is_attached_to_visual_tree()
+    }
+
+    /// Whether the element has all of these flags.
+    #[inline]
+    pub(super) fn has_flags(&self, flags: u8) -> bool {
+        self.layout_flags.get() & flags == flags
     }
 
     /// Whether the element is on the way to the root the layout manager keeps.
