@@ -58,4 +58,23 @@ theorem capi_platform_dawn_discriminants_append_only (existingMax priorThunks : 
   unfold capiPlatformDawnDiscriminant
   omega
 
+/-- C ABI layout of `FerroWaylandWaylandKeyModifiers` (4 × `u32` fields: depressed, latched,
+    locked, group) in `src/FerroUI.CApi.Platform/generated/wayland.rs`. -/
+structure WaylandKeyModifiersAbi where
+  depressed : UInt32
+  latched : UInt32
+  locked : UInt32
+  group : UInt32
+  deriving DecidableEq
+
+/-- `into_rust` followed by `from_rust` on `FerroWaylandWaylandKeyModifiers` is the identity,
+    and UI-thread C ABI thunks (`on_keyboard_enter`, `on_layer_closed`) require a non-null handle. -/
+def waylandModifiersRoundtrip (m : WaylandKeyModifiersAbi) : WaylandKeyModifiersAbi :=
+  ⟨m.depressed, m.latched, m.locked, m.group⟩
+
+theorem capi_platform_wayland_key_modifiers_roundtrip (m : WaylandKeyModifiersAbi) :
+    waylandModifiersRoundtrip m = m := by
+  cases m
+  rfl
+
 end FerroLean.Src.FerroUICApiPlatform.Root

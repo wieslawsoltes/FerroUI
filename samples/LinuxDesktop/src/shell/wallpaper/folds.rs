@@ -292,7 +292,7 @@ fn artwork(dark: bool) -> Rc<dyn IImage> {
 pub(super) fn wallpaper(dark: bool) -> Element {
     // Drawing data is independent of the output size and the WinUI density.
     // A monitor hotplug or profile round-trip can share the same immutable scene.
-    thread_local! {
+    ferroui_base::ferro_thread_local! {
         static CACHE: [std::cell::OnceCell<Rc<dyn IImage>>; 2] = Default::default();
     }
     let source = CACHE.with(|cache| {

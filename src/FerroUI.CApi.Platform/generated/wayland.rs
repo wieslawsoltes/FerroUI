@@ -196,6 +196,28 @@ pub mod enums {
 
 }
 
+/// `ferroui_wayland::WaylandKeyModifiers` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWaylandWaylandKeyModifiers {
+    pub depressed: u32,
+    pub latched: u32,
+    pub locked: u32,
+    pub group: u32,
+}
+
+impl FerroWaylandWaylandKeyModifiers {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_wayland::WaylandKeyModifiers> {
+        Ok(::ferroui_wayland::WaylandKeyModifiers { depressed: self.depressed, latched: self.latched, locked: self.locked, group: self.group })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_wayland::WaylandKeyModifiers) -> Self {
+        Self { depressed: value.depressed, latched: value.latched, locked: value.locked, group: value.group }
+    }
+}
+
 /// `ferroui_wayland::server::transient::rendering::wayland_dmabuf_feedback::DmabufFormatModifierPair` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -378,6 +400,19 @@ pub extern "C" fn ferro_iw_surface_event_sink_on_touch_cancel(this: FerroHandle,
     })
 }
 
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_keyboard_enter` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_iw_surface_event_sink_on_keyboard_enter(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_keyboard_enter(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_keyboard_leave` (generated; see `include/ferroui_wayland.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_iw_surface_event_sink_on_keyboard_leave(this: FerroHandle) -> FerroStatus {
@@ -452,6 +487,19 @@ pub extern "C" fn ferro_iw_xdg_top_level_event_sink_on_close(this: FerroHandle) 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWXdgTopLevelEventSink, _>(this, |receiver| {
             ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWXdgTopLevelEventSink::on_close(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWXdgTopLevelEventSink::on_layer_closed` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_iw_xdg_top_level_event_sink_on_layer_closed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWXdgTopLevelEventSink, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWXdgTopLevelEventSink::on_layer_closed(receiver);
             Ok(())
         })?;
         Ok(())
@@ -1205,6 +1253,18 @@ pub extern "C" fn ferro_w_surface_event_sink_proxy_on_touch_cancel(this: FerroHa
     })
 }
 
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_keyboard_enter` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_w_surface_event_sink_proxy_on_keyboard_enter(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_keyboard_enter(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_keyboard_leave` (generated; see `include/ferroui_wayland.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_w_surface_event_sink_proxy_on_keyboard_leave(this: FerroHandle) -> FerroStatus {
@@ -1275,6 +1335,18 @@ pub extern "C" fn ferro_w_xdg_top_level_event_sink_proxy_on_configure(this: Ferr
         let batch = ::ferroui_capi_base::opaque::get_arc::<::ferroui_wayland::server::persistent::xdg_configure_batch::XdgConfigureBatch>(batch)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WXdgTopLevelEventSinkProxy, _>(this, |receiver| {
             ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WXdgTopLevelEventSinkProxy::on_configure(receiver, batch);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WXdgTopLevelEventSinkProxy::on_layer_closed` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_w_xdg_top_level_event_sink_proxy_on_layer_closed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WXdgTopLevelEventSinkProxy, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WXdgTopLevelEventSinkProxy::on_layer_closed(receiver);
             Ok(())
         })?;
         Ok(())

@@ -65,7 +65,7 @@ impl Service {
             let owner =
                 ferroui_view::Owner::current().expect("notification endpoint has a shell owner");
             drop(
-                Dispatcher::ui_thread().invoke_async_local(move || async move {
+                Dispatcher::ui_thread().spawn_local(async move {
                     let result = zbus::connection::Builder::session()
                         .serve_at(PATH, object)
                         .name(NAME)

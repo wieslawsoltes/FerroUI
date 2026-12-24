@@ -99,7 +99,7 @@ pub(super) fn glyph(icon: Icon, size: f64, color: &'static str) -> Element {
     };
     // Path controls can share a geometry. The parsed glyph never changes and
     // all of its consumers live on the UI thread.
-    thread_local! {
+    ferroui_base::ferro_thread_local! {
         static GLYPHS: std::cell::RefCell<std::collections::HashMap<Icon, ferroui_base::Ref<Geometry>>> =
             std::cell::RefCell::default();
     }
