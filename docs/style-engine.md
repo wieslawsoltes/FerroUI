@@ -470,28 +470,38 @@ presence bits of an edge kept once, one presence build per state change, checks 
 activators by flags of the set, constant-time stopping of activators above, the look skipped where a
 single frame's rank decides.
 
-**All cases, 24 December 2026.** Of 189 cases 128 are faster than with the engine of the original, 36 the same and 25 slower. By instructions:
+**All cases, 24 December 2026, at `cdacf9cb7b`.** Of 186 cases 149 are faster than with the engine of the original, 26 the same and 11 slower, by instructions; by time 157, 17 and 10 of 184. In the
+morning of that day it was 128, 33 and 25. What came between (not measured one by one): one step from an element to the ready state of its rules, which only
+builds with the language binding had, a setter that finds its property without a search and tells a first value in one step, and a frame of a rule that lists no entries. By instructions:
 
 | Case | Original | Now | Factor |
 |---|---:|---:|---|
-| 100 rules of one type, attach | 318,326 | 4,799 | 66.3x faster |
-| Descendant at 50 levels, no match | 17,166 | 4,543 | 3.8x faster |
-| Select 1,000 items | 39,410 | 12,477 | 3.2x faster |
-| Two values by a type, taken away | 5,383 | 1,808 | 3.0x faster |
-| Select the next item of a list | 70,856 | 26,713 | 2.7x faster |
-| Pointer over an item of a list | 44,174 | 27,055 | 1.6x faster |
-| A style with an animation | 37,116 | 23,811 | 1.6x faster |
-| Pointer over a button | 52,589 | 34,227 | 1.5x faster |
-| Press a button | 53,443 | 43,694 | 1.2x faster |
-| Focus the next text box | 61,390 | 51,660 | 1.2x faster |
-| The first window, Fluent | 18,694,610 | 19,403,333 | 0.96x |
-| The first window, WinUI | 23,825,387 | 25,141,195 | 0.95x slower |
+| 10,000 rules of one type, attach | 28,517,469 | 2,406 | 11,853x faster |
+| 100 rules of one type, attach | 289,036 | 1,852 | 156x faster |
+| Descendant at 50 levels, no match | 15,125 | 4,295 | 3.5x faster |
+| Two values by a type, attach | 5,891 | 1,781 | 3.3x faster |
+| Two values by a type, taken away | 5,370 | 1,631 | 3.3x faster |
+| Select 1,000 items | 37,742 | 11,365 | 3.3x faster |
+| Select the next item of a list | 68,936 | 25,129 | 2.7x faster |
+| An element no rule matches | 928 | 402 | 2.3x faster |
+| A value by a brush | 3,645 | 1,705 | 2.1x faster |
+| Descendant of a class, 50 levels | 74,948 | 40,110 | 1.9x faster |
+| Pointer over an item of a list | 42,431 | 25,285 | 1.7x faster |
+| A style with an animation | 36,943 | 21,805 | 1.7x faster |
+| Pointer over a button | 50,107 | 31,708 | 1.6x faster |
+| A value by a template, by a binding | 5,328, 6,234 | 3,765, 4,969 | 1.4x, 1.3x faster |
+| Press a button | 50,882 | 41,623 | 1.2x faster |
+| Focus the next text box | 55,845 | 49,016 | 1.1x faster |
+| The first window, Fluent | 18,108,272 | 18,935,010 | 0.96x |
+| The first window, WinUI | 23,308,561 | 24,665,073 | 0.95x slower |
+| A popup, opened and closed | 22,092 | 26,629 | 0.83x slower |
+| A text box taken away | 123,072 | 154,696 | 0.80x slower |
+| A local value over a style | 552 | 763 | 0.72x slower |
+| A class nobody asks for, on an element without a rule | 1,256 | 2,184 | 0.58x slower |
 
-**Still slower than the original**, each with its factor: an element no rule matches (0.61x: 1,567 instead of 957 instructions, the place of its shared state), a class nobody asks for on such an
-element (0.61x), `nth-child` when it is attached (0.69x), a local value over a style (0.72x), a text box taken away (0.74x) and pages taken away (0.81 to 0.91x), a value by a binding (0.77x) or a
-template (0.78x) in a style, a class above without a match at 3 levels (0.82x), a property selector when it is attached (0.83x), a popup (0.87x), a value by a brush (0.93x) and the first window
-of WinUI (0.95x). The value itself costs the same in both engines; the difference is the machinery around a value an element makes for itself, and the parts of a template restyled one by one
-(section 10).
+**Still slower than the original**, all of them: a class nobody asks for on an element without a rule (0.58x, 928 instructions more) and on one with rules (0.95x), a local value over a style (0.72x), a
+text box taken away (0.80x) and pages of WinUI and Simple taken away (0.83x, 0.93x), a popup (0.83x), a theme of 1,000 rules at the start (0.94x), the first window of WinUI (0.95x), and a style added to or taken
+from a panel beside (10 instead of 9 instructions, 22 instead of 8).
 
 ## 10. Where the time goes, and what comes next
 
