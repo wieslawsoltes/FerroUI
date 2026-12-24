@@ -10250,9 +10250,15 @@ when a backdrop is in the area.
 | Draws one rectangle at a time and makes masks again for each (Ganesh, ProGPU, Quartz), or tells the platform the rectangles | 24, of which 16 apart from each other are drawn | 1,000, and the rule of section 9.56, as before |
 | Draws under the clip of one rectangle after the other for the price of what is drawn (Graphite, `IRenderTarget::draws_rects_freely`) | up to 512 | by the last frame |
 
-For the last kind the target counts what the last frame drew: how many drawings on how many pixels, how many of them were drawn again because another part of them was in
-another rectangle, how many layers were opened (`LastWalks`). A rectangle is reckoned as two drawings for its clip and its clear, those that are drawn again, and 20 for each
-layer. From these and the drawings on a pixel follows how many clean pixels a rectangle is worth. These weights are estimates; no scene was fitted to them.
+For the last kind the target counts what the last frame drew (`LastWalks`): how many drawings on how many pixels, how many layers were opened, and what the rectangles cut. A drawing
+in two rectangles is drawn once more, and each part needs the clip that is its rectangle: that counts as three drawings. One that reaches over the edge of a single
+rectangle needs a clip: one. A rectangle is reckoned as two drawings for its clip and its clear, what it cuts, and 20 for each layer. A clean pixel is reckoned as the drawings that were
+on a pixel of the last frame, and as a 16,384th of a drawing for the pixel itself, which counts where next to nothing is drawn. From both follows how many clean pixels a
+rectangle is worth. These weights are estimates; no scene was fitted to them.
+
+A frame that is one rectangle does not say what rectangles cut. What the frames before it said is kept then, and a 64th of it is forgotten with each frame, so that a scene that
+changes is tried again. Before it was kept, a frame drawn as one made rectangles look cheap, the next one was cut into them, and the one after that was one again: `text`, whose texts change in
+every tile, was drawn with 1,062 clips on the canvas for a picture, where 4 do.
 
 **One walk of the scene draws into all rectangles** on such a target (`Places`, `RenderContext::places`). With a walk for each, a frame of `items` went through the tree 281 times
 to draw 329 elements, and each time cost as much as 20 to 30 drawings. Now all rectangles are cleared first. Then the scene is walked once, in its order, and what a visual or an

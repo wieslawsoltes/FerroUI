@@ -174,12 +174,20 @@ impl InPlaces<'_> {
         }
     }
 
-    /// Calls `draw` once for each rectangle `world` touches, under a clip that is the rectangle: how
-    /// often that was. The transform of the canvas is for `draw` to set, and another one afterwards.
+    /// Calls `draw` once for each rectangle `world` touches, under a clip that is the rectangle. The
+    /// transform of the canvas is for `draw` to set, and another one afterwards.
+    ///
+    /// The number is what that is more than to draw it once and whole: every time but the first, and
+    /// every clip that cuts it. A clip around all of it never gets to the renderer.
     pub(crate) fn draw(&self, canvas: &mut dyn IDrawingContextImpl, world: LtrbRect, mut draw: impl FnMut(&mut dyn IDrawingContextImpl)) -> u32 {
-        let mut drawn = 0;
-        self.places.each(world, |place| drawn += u32::from(self.clipped(canvas, place, &mut draw)));
-        drawn
+        let (mut times, mut cuts) = (0u32, 0u32);
+        self.places.each(world, |place| {
+            if self.clipped(canvas, place, &mut draw) {
+                times += 1;
+                cuts += u32::from(!place.contains_rect(world));
+            }
+        });
+        times.saturating_sub(1) + cuts
     }
 
     fn clipped(&self, canvas: &mut dyn IDrawingContextImpl, place: LtrbRect, draw: &mut dyn FnMut(&mut dyn IDrawingContextImpl)) -> bool {

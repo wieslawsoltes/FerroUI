@@ -1,3 +1,4 @@
+use super::super::test_mocks::MockDrawingContext;
 use super::*;
 
 const SIDE: usize = 96;
@@ -81,4 +82,21 @@ fn no_place_is_touched_by_what_is_nowhere() {
         assert!(!places.touches(LtrbRect::new(nowhere, nowhere, nowhere, nowhere)));
     }
     assert!(places.touches(LtrbRect::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::INFINITY)));
+}
+
+/// By it the next frame is cut into rectangles: a drawing that lies in one costs what it always does.
+#[test]
+fn a_drawing_that_is_cut_costs_a_clip_for_each_part_and_another_drawing() {
+    let mut places = Places::default();
+    places.set(&[LtrbRect::new(0.0, 0.0, 10.0, 10.0), LtrbRect::new(20.0, 0.0, 30.0, 10.0)]);
+    let in_places = InPlaces { places: &places, part: LtrbRect::new(0.0, 0.0, 96.0, 96.0), transform: Matrix::IDENTITY };
+    let cost = |left: f64, right: f64| {
+        let mut times = 0;
+        let cost = in_places.draw(&mut MockDrawingContext::default(), LtrbRect::new(left, 2.0, right, 8.0), |_| times += 1);
+        (times, cost)
+    };
+    assert_eq!((1, 0), cost(0.0, 10.0));
+    assert_eq!((1, 1), cost(4.0, 15.0));
+    assert_eq!((2, 3), cost(4.0, 25.0));
+    assert_eq!((0, 0), cost(12.0, 18.0));
 }

@@ -35,7 +35,7 @@ pub type RenderSurfaces = std::sync::Arc<dyn Fn() -> Vec<std::sync::Arc<dyn IPla
 
 /// What the walks of a frame came to, one for each rectangle it was drawn in or one for them all:
 /// by it the next frame is cut into rectangles (section 9.150 of desktop-performance.md).
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Debug, Default)]
 struct LastWalks {
     walks: u32,
     rects: u32,
@@ -44,6 +44,10 @@ struct LastWalks {
     /// The visuals that were visited or passed over.
     visited: f64,
     drawn: Drawn,
+    /// Whether one walk drew into several rectangles.
+    in_places: bool,
+    /// What a rectangle makes of the drawings it cuts, counted in drawings.
+    cuts: f64,
 }
 
 impl LastWalks {
@@ -57,6 +61,7 @@ impl LastWalks {
     /// One walk for all of `places` on `part` of the surface.
     fn add_places(&mut self, places: &Places, part: LtrbRect, visited: i32) {
         self.walks += 1;
+        self.in_places = true;
         self.visited += f64::from(visited);
         for rect in places.rects().iter().map(|rect| rect.intersect_or_empty(part)).filter(|rect| !rect.is_zero_size()) {
             self.rects += 1;
@@ -67,21 +72,36 @@ impl LastWalks {
     /// The most rectangles, and the clean pixels to draw rather than one more
     /// (`IDirtyRectTracker::limit_rects`).
     ///
-    /// Another rectangle is worth what it costs where drawing what it leaves out costs more. What
-    /// there is on so many pixels is what there was on those of the last frame, and a rectangle is
-    /// counted in drawings: two for its clip and its clear, one for each that is drawn again
-    /// because a part of it is in this one (the background is), and as many as a layer costs for
-    /// each one it opens. A walk of its own costs one more for so many children that are passed
-    /// over. The bounds are for a frame that says little: hardly anything drawn, or too much.
+    /// Another rectangle is worth what it costs where drawing what it leaves out costs more. A
+    /// rectangle is counted in drawings: two for its clip and its clear, what it cuts, and as many
+    /// as a layer costs for each one it opens. So is a pixel: there are as many drawings on it as on
+    /// those of the last frame, and filling 16,384 of them is reckoned as one more, which counts
+    /// where next to nothing is drawn. These weights are estimates.
     fn limits(self) -> (usize, f64) {
+        const FILLED: f64 = 128.0 * 128.0;
+        let layers = f64::from(self.drawn.layers) / f64::from(self.rects.max(1));
+        let rect = 2.0 + self.cuts + 20.0 * layers;
+        let pixel = f64::from(self.drawn.drawings.max(1)) / self.pixels.max(1.0) + 1.0 / FILLED;
+        (((512.0 / (1.0 + layers)) as usize).max(16), (rect / pixel).max(64.0))
+    }
+
+    /// What a rectangle makes of the drawings it cuts, by this frame and by `before`, what was known
+    /// after the last one: a drawing on the edge between two is drawn once more, and needs the clip
+    /// of both.
+    ///
+    /// One walk for all of them counts it. A frame that is one rectangle says nothing of it. What
+    /// is known is forgotten slowly then, so that a scene in which rectangles were once not worth
+    /// what they cost is tried again, and not every other frame. With a walk for each rectangle nobody counts:
+    /// the background is drawn again, at least, and passing over 400 children costs as much as a drawing.
+    fn cuts_after(&self, before: f64, once: bool) -> f64 {
         let rects = f64::from(self.rects.max(1));
-        let layers = f64::from(self.drawn.layers) / rects;
-        // With one walk for each nobody counted what is drawn again: the background, at least.
-        let again = if self.walks < self.rects { f64::from(self.drawn.repeated) / rects } else { 1.0 + self.visited / rects / 400.0 };
-        let rect = 2.0 + again + 20.0 * layers;
-        let pixels = self.pixels / f64::from(self.drawn.drawings.max(1));
-        let clean = (rect * pixels).clamp(64.0, 128.0 * 128.0 * (1.0 + layers));
-        (((512.0 / (1.0 + layers)) as usize).max(16), clean)
+        if self.in_places {
+            f64::from(self.drawn.cuts) / rects
+        } else if once {
+            before * (1.0 - 1.0 / 64.0)
+        } else {
+            1.0 + self.visited / rects / 400.0
+        }
     }
 }
 
@@ -661,7 +681,9 @@ impl ServerCompositionTarget {
         use crate::diagnostics::perf_counters::{add, PerfCounter};
         add(PerfCounter::RenderWalks, u64::from(walks.walks));
         add(PerfCounter::RenderWalkPixels, walks.pixels as u64);
-        self.last_walks.set(LastWalks { drawn: compositor.pools().take_drawn(), ..walks });
+        let walks = LastWalks { drawn: compositor.pools().take_drawn(), ..walks };
+        let cuts = walks.cuts_after(self.last_walks.get().cuts, self.walks_once.get());
+        self.last_walks.set(LastWalks { cuts, ..walks });
     }
 
     /// The end of a frame: nothing is dirty any more.
@@ -1667,5 +1689,61 @@ mod output_transform_tests {
             corners(SurfaceOrientation::Rotation270),
             [Point::new(0.0, 200.0), Point::new(0.0, 0.0), Point::new(100.0, 0.0), Point::new(100.0, 200.0)]
         );
+    }
+}
+
+#[cfg(test)]
+mod walk_cost_tests {
+    use super::{Drawn, LastWalks};
+
+    fn next(frame: LastWalks, before: LastWalks) -> LastWalks {
+        LastWalks { cuts: frame.cuts_after(before.cuts, true), ..frame }
+    }
+
+    /// A frame that is drawn as one rectangle says nothing of what rectangles cut. If it counted as one that cuts nothing, the next frame would
+    /// be drawn in rectangles that are not worth it, the one after that whole, and so on.
+    #[test]
+    fn what_rectangles_cut_is_known_after_frames_that_are_one() {
+        let cut = LastWalks {
+            walks: 1,
+            rects: 40,
+            pixels: 400_000.0,
+            in_places: true,
+            drawn: Drawn { drawings: 400, layers: 0, cuts: 1200 },
+            ..LastWalks::default()
+        };
+        let whole = LastWalks {
+            walks: 1,
+            rects: 1,
+            pixels: 500_000.0,
+            drawn: Drawn { drawings: 500, layers: 0, cuts: 0 },
+            ..LastWalks::default()
+        };
+        // Two for the clip and the clear, and thirty that are cut, of a thousand pixels each.
+        let after_cut = next(cut, LastWalks::default());
+        assert_eq!(30.0, after_cut.cuts);
+        let (most, clean) = after_cut.limits();
+        assert_eq!(512, most);
+        assert!((29_000.0..32_000.0).contains(&clean), "{clean}");
+
+        let after_whole = next(whole, after_cut);
+        assert!(after_whole.limits().1 > 0.95 * clean, "{after_whole:?}");
+        // It is tried again some time later, as the scene may be another one by then.
+        let later = (0..200).fold(after_whole, |before, _| next(whole, before));
+        assert!(later.limits().1 < 0.2 * clean, "{later:?}");
+    }
+
+    /// Where next to nothing is drawn, the pixels that are filled count: small changes in two corners are not the window between them.
+    #[test]
+    fn an_empty_window_is_not_filled_for_two_small_changes() {
+        let frame = LastWalks {
+            walks: 1,
+            rects: 1,
+            pixels: 4_000_000.0,
+            drawn: Drawn { drawings: 1, layers: 0, cuts: 0 },
+            ..LastWalks::default()
+        };
+        let (_, clean) = next(frame, LastWalks::default()).limits();
+        assert!((16_384.0..65_536.0).contains(&clean), "{clean}");
     }
 }

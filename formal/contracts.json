@@ -65320,7 +65320,7 @@
       "id": "src.ferro_ui_base.walked_places_draw",
       "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/places.rs",
       "law": "FerroLean.Src.FerroUIBase.WalkedPlaces.a_walk_for_all_of_them_draws_each_pixel_as_a_whole_frame_does",
-      "pattern": "self\\.places\\.each\\(world,\\ \\|place\\|\\ drawn\\ \\+=\\ u32::from\\(self\\.clipped\\(canvas,\\ place,\\ \\&mut\\ draw\\)\\)\\);"
+      "pattern": "if\\ self\\.clipped\\(canvas,\\ place,\\ \\&mut\\ draw\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.moved_pixels_drawn_again",
