@@ -3,6 +3,7 @@ use std::num::NonZeroU64;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use crate::media::text_formatting::shaping_edit::common_ends;
 use crate::media::text_formatting::{GlyphInfo, SplitResult};
 use crate::media::GlyphTypeface;
 use crate::utilities::{MathUtilities, ReadOnlyMemory};
@@ -152,15 +153,7 @@ impl BreakTable {
         if self.end - self.start != old_length || new_length == 0 {
             return None;
         }
-        let common = old_length.min(new_length);
-        let prefix = old.iter().zip(new).take_while(|(x, y)| x == y).count();
-        let suffix = old[prefix..]
-            .iter()
-            .rev()
-            .zip(new[prefix..].iter().rev())
-            .take(common - prefix)
-            .take_while(|(x, y)| x == y)
-            .count();
+        let (prefix, suffix) = common_ends(old, new);
         let change_end = new_length - suffix;
         let shift = new_length as isize - old_length as isize;
 

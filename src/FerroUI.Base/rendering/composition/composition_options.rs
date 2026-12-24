@@ -12,7 +12,7 @@ pub struct CompositionOptions {
     /// directly. Without a value, and without one for
     /// `dirty_rect_merge_eagerness`, the compositor chooses the rectangles of
     /// each frame by what changed and what another rectangle costs the target
-    /// (docs/porting/desktop-performance.md, section 9.148).
+    /// (docs/porting/desktop-performance.md, section 9.150).
     pub max_dirty_rects: Option<i32>,
     /// Controls the eagerness of merging dirty rects. Unstable: the default
     /// is subject to change.

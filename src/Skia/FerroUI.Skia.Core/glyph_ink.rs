@@ -26,6 +26,8 @@ const STACK_GLYPHS: usize = 64;
 pub(crate) struct Ink {
     /// The box of the outlines of the glyphs.
     pub bounds: sk::Rect,
+    /// The left and the right end of the box along the baseline.
+    ends: [End; 2],
     /// The longer side of the largest glyph.
     pub largest_glyph: f32,
     /// Whether every glyph is on the baseline of the run.
@@ -33,6 +35,25 @@ pub(crate) struct Ink {
     /// Whether the box is the one of outlines that scale with the text; the glyphs of a colour font are pictures,
     /// and the strokes of a simulated bold do not scale, so for those it is the box of the masks.
     outlines: bool,
+}
+
+/// An end of the ink along the baseline. Skia moves each glyph to a place of its own there, so the one that reaches
+/// furthest has to be known.
+#[derive(Clone, Copy, Default)]
+struct End {
+    /// The position of the glyph that reaches furthest: to the edge of the box.
+    position: f32,
+    /// How far the other glyphs reach; infinite, inward, where there is none.
+    others: f32,
+}
+
+/// How far the masks of a run may reach over the ink of its glyphs, in pixels.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Room {
+    /// To the left and to the right.
+    pub along: f64,
+    pub above: f64,
+    pub below: f64,
 }
 
 /// The glyphs of a typeface that were measured.
@@ -71,10 +92,13 @@ impl Ink {
         if font.is_embolden() || !measure(font, glyphs, boxes) {
             let bounds = sk::Rect::from_xywh(masks.x as f32, masks.y as f32, masks.width as f32, masks.height as f32);
             let largest_glyph = bounds.width().max(bounds.height());
-            return Self { bounds, largest_glyph, on_baseline, outlines: false };
+            // Which glyph has the edge of the masks is not known: each may.
+            let ends = [bounds.left, bounds.right].map(|others| End { position: 0.0, others });
+            return Self { bounds, ends, largest_glyph, on_baseline, outlines: false };
         }
         let scale = font.size() / MEASURED_SIZE;
         let mut bounds: Option<sk::Rect> = None;
+        let mut ends = [End::default(); 2];
         let mut largest_glyph = 0.0f32;
         for (glyph, position) in boxes.iter().zip(positions) {
             if glyph.is_empty() {
@@ -87,17 +111,48 @@ impl Ink {
                 position.x + glyph.right * scale,
                 position.y + glyph.bottom * scale,
             );
-            bounds = Some(match bounds {
-                Some(bounds) => sk::Rect::new(
-                    bounds.left.min(ink.left),
-                    bounds.top.min(ink.top),
-                    bounds.right.max(ink.right),
-                    bounds.bottom.max(ink.bottom),
-                ),
-                None => ink,
-            });
+            let Some(all) = &mut bounds else {
+                bounds = Some(ink);
+                ends = [f32::INFINITY, f32::NEG_INFINITY].map(|others| End { position: position.x, others });
+                continue;
+            };
+            let [left, right] = &mut ends;
+            if ink.left < all.left {
+                *left = End { position: position.x, others: all.left };
+            } else {
+                left.others = left.others.min(ink.left);
+            }
+            if ink.right > all.right {
+                *right = End { position: position.x, others: all.right };
+            } else {
+                right.others = right.others.max(ink.right);
+            }
+            *all = sk::Rect::new(
+                all.left.min(ink.left),
+                all.top.min(ink.top),
+                all.right.max(ink.right),
+                all.bottom.max(ink.bottom),
+            );
         }
-        Self { bounds: bounds.unwrap_or_default(), largest_glyph, on_baseline, outlines: true }
+        Self { bounds: bounds.unwrap_or_default(), ends, largest_glyph, on_baseline, outlines: true }
+    }
+
+    /// The left and the right edge of the ink on the device when Skia has moved each glyph along the baseline to one
+    /// of its places. `x` takes a position of the run to the device.
+    pub(crate) fn placed(&self, options: TextOptions, x: impl Fn(f32) -> f64) -> [f64; 2] {
+        /// How far the position Skia works out in single precision may be from the one here.
+        const UNCERTAIN: f64 = 1.0 / 256.0;
+        let step = step(options);
+        // Skia adds half a step and takes the place before that.
+        let move_of = |position: f32, uncertain: f64| {
+            let at = x(position);
+            ((at + 0.5 * step + uncertain) / step).floor() * step - at
+        };
+        let [left, right] = &self.ends;
+        [
+            (x(self.bounds.left) + move_of(left.position, -UNCERTAIN)).min(x(left.others) - 0.5 * step),
+            (x(self.bounds.right) + move_of(right.position, UNCERTAIN)).max(x(right.others) + 0.5 * step),
+        ]
     }
 
     /// The baseline the masks of the run are drawn at, when Skia moves it to a whole pixel: `baseline` is the one of
@@ -109,34 +164,55 @@ impl Ink {
             .then(|| (baseline + 0.5).floor())
     }
 
-    /// How far a glyph may reach over its ink across and along the baseline, in pixels, when it is drawn with
-    /// `size` pixels to the em on a whole pixel of the baseline.
+    /// How far the masks reach over the ink, where the glyphs are on a whole pixel of the baseline and have been
+    /// moved along it ([`placed`](Self::placed)). `sizes` are the pixels to the em along and across the baseline.
     ///
-    /// Skia moves a glyph along the baseline by up to half a step of its positions: a quarter of a pixel, or a
-    /// pixel for text without antialiasing. The rest is what the font scaler draws outside the outline. CoreText
-    /// draws hinted text, which on Apple's systems means smoothed, a little bolder: by 0.27 pixels along and 0.53
-    /// across the baseline at 48 and more pixels to the em, and in proportion below (the test
-    /// `the_masks_of_glyphs_stay_within_their_ink` measures it). The hinting of the other scalers moves an edge to
-    /// the next pixel, and their filter for subpixels blurs over one more. From macOS 27 on CoreText does so too, across
-    /// the baseline and with any hinting: by up to 0.72 pixels from 7 to 17 pixels to the em, and not from 20 on. An
-    /// edge on its way to a whole pixel goes less than one.
-    pub(crate) fn reach(&self, options: TextOptions, size: f32) -> [f64; 2] {
-        let step = if options.text_rendering_mode == TextRenderingMode::Alias { 0.5 } else { 0.125 };
-        let outside = if !self.outlines || size > LARGEST_MASK {
-            1.5
-        } else if cfg!(target_vendor = "apple") {
-            0.05 + (0.02 * f64::from(size)).min(0.7)
-        } else {
-            let hinted = if options.text_hinting_mode == TextHintingMode::None { 0.1 } else { 1.25 };
-            hinted + if options.text_rendering_mode == TextRenderingMode::SubpixelAntialias { 1.0 } else { 0.0 }
-        };
-        let across = if cfg!(target_vendor = "apple") && size < SNAPPED_BELOW { outside.max(1.0) } else { outside };
-        [outside + step, across]
+    /// This is what the font scaler draws outside the outline. On Apple's systems CoreText draws hinted text, which
+    /// there means smoothed, a little bolder: by at most 0.0025 of the size along the baseline, more across it. From
+    /// 7 to 18 pixels to the em it also moves the upper edges of a glyph up to the next whole pixel, by up to 0.85
+    /// pixels, with any hinting; the lower ones it never moves out. Without antialiasing it fits the outlines to the
+    /// pixels in all directions, by up to 1.6 pixels at 18 and 2.3 at 64 pixels to the em. That was measured glyph by
+    /// glyph on macOS 26 and 27, which are the same in it. The hinting of the other scalers moves an edge to the next
+    /// pixel. The filter for subpixels blurs over one more. The test `the_masks_of_glyphs_stay_within_their_ink`
+    /// holds all of it.
+    pub(crate) fn room(&self, options: TextOptions, sizes: [f32; 2]) -> Room {
+        let size = f64::from(sizes[0].max(sizes[1]));
+        let filtered = options.text_rendering_mode == TextRenderingMode::SubpixelAntialias;
+        if cfg!(target_vendor = "apple") && options.text_rendering_mode == TextRenderingMode::Alias {
+            let outside = 1.25 + size.min(f64::from(LARGEST_MASK)) / 32.0;
+            return Room { along: outside, above: outside, below: outside };
+        }
+        if !self.outlines || size > f64::from(LARGEST_MASK) {
+            return Room { along: 1.5, above: 1.5, below: 1.5 };
+        }
+        if cfg!(target_vendor = "apple") {
+            let across = 0.05 + (0.02 * size).min(0.7);
+            let along = if filtered { across } else { 0.01 + (0.005 * size).min(0.7) };
+            let raised = RAISED.start < sizes[0].max(sizes[1]) && sizes[0].min(sizes[1]) < RAISED.end;
+            return Room { along, above: if raised { across.max(1.0) } else { across }, below: across };
+        }
+        let hinted = if options.text_hinting_mode == TextHintingMode::None { 0.1 } else { 1.25 };
+        let outside = hinted + if filtered { 1.0 } else { 0.0 };
+        Room { along: outside, above: outside, below: outside }
+    }
+
+    /// How far the masks reach over the ink on any side, wherever the glyphs are.
+    pub(crate) fn room_anywhere(&self, options: TextOptions, sizes: [f32; 2]) -> f64 {
+        let Room { along, above, below } = self.room(options, sizes);
+        // The baseline goes to the nearest pixel, too.
+        (along + 0.5 * step(options)).max(above).max(below) + 0.5
     }
 }
 
-/// The size below which CoreText may move the edges of a glyph to whole pixels across the baseline.
-const SNAPPED_BELOW: f32 = 24.0;
+/// How far apart the places are that Skia moves a glyph along the baseline to: a quarter of a pixel, or a pixel for
+/// text without antialiasing.
+fn step(options: TextOptions) -> f64 {
+    if options.text_rendering_mode == TextRenderingMode::Alias { 1.0 } else { 0.25 }
+}
+
+/// The sizes, in pixels to the em, at which CoreText moves the upper edges of a glyph to whole pixels: 7 to 18, and
+/// a little more on both sides.
+const RAISED: std::ops::Range<f32> = 6.5..20.0;
 
 /// The size from which on glyphs may be drawn as paths or distance fields, on no whole pixel.
 const LARGEST_MASK: f32 = 128.0;

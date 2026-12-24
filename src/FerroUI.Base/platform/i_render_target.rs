@@ -214,7 +214,7 @@ pub trait IRenderTarget {
     /// than the walks of the scene: the clip of a rectangle is a scissor there, and nothing is
     /// made again for each of them, as the masks of clips are on Skia's Ganesh. A frame of such
     /// a target is cut into as many rectangles as leave out more than they cost
-    /// (desktop-performance.md, section 9.148).
+    /// (desktop-performance.md, section 9.150).
     #[doc(hidden)]
     fn draws_rects_freely(&self) -> bool {
         false

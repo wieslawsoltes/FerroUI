@@ -719,6 +719,11 @@ impl DrawingContextImpl {
         // (#455, E6) go with this frame, and their textures with its flush.
         crate::custom_shader_effects::release_dropped_images();
 
+        let mut canvas = ContextCanvas::new(canvas, post_transform);
+        if frame_end.as_ref().is_some_and(FrameEnd::shows_the_surface) {
+            canvas.merge_text();
+        }
+
         let mut context = Self {
             disposables,
             frame_end,
@@ -750,7 +755,7 @@ impl DrawingContextImpl {
             leased: Rc::new(Cell::new(false)),
             native_lease_state: None,
             use_opacity_save_layer,
-            canvas: ContextCanvas::new(canvas, post_transform),
+            canvas,
             surface: create_info.surface,
             render_options: RenderOptions::default(),
             text_options: TextOptions::default(),
@@ -3813,6 +3818,13 @@ pub(crate) enum FrameEnd {
 }
 
 impl FrameEnd {
+    /// Whether the surface of the frame is first read when the frame has ended: that of a window or of a layer. An
+    /// offscreen render target of an application can be read while a context draws on it, and shows what was drawn
+    /// until then.
+    pub(crate) fn shows_the_surface(&self) -> bool {
+        matches!(self, Self::Session(_) | Self::Surface { flush_gpu: None, .. })
+    }
+
     fn run(self) {
         match self {
             Self::Surface { version, drawn, flush_gpu } => {

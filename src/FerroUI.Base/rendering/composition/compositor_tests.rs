@@ -1184,7 +1184,7 @@ fn target_that_clips_regions_per_draw_renders_each_dirty_rectangle_under_its_own
 }
 
 /// A frame draws the visuals that changed, wherever they are, and not the ones between them
-/// (section 9.148 of desktop-performance.md): 64 of 1,600 change, all over the window.
+/// (section 9.150 of desktop-performance.md): 64 of 1,600 change, all over the window.
 #[test]
 fn small_changes_all_over_the_window_draw_only_what_changed() {
     let s = CompositorCanvas::new();

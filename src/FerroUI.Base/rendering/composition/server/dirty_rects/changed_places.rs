@@ -1,5 +1,5 @@
 //! The dirty area of a frame as the places that changed (docs/porting/desktop-performance.md,
-//! section 9.148).
+//! section 9.150).
 //!
 //! What changes in a frame is often many small places all over the window. A few rectangles that
 //! hold them all hold what did not change between them as well, and that is drawn again.

@@ -34,7 +34,7 @@ use std::time::Duration;
 pub type RenderSurfaces = std::sync::Arc<dyn Fn() -> Vec<std::sync::Arc<dyn IPlatformRenderSurface>> + Send + Sync>;
 
 /// What the walks of a frame came to, one for each rectangle it was drawn in: by it the next frame
-/// is cut into rectangles (section 9.148 of desktop-performance.md).
+/// is cut into rectangles (section 9.150 of desktop-performance.md).
 #[derive(Clone, Copy, Default)]
 struct LastWalks {
     walks: u32,
@@ -234,7 +234,7 @@ impl ServerCompositionTarget {
             if platform_render.supports_regions() && compositor.options().region_dirty_rect_clipping() {
                 let options = compositor.options();
                 dirty_rects = Some(match (options.max_dirty_rects, options.dirty_rect_merge_eagerness) {
-                    // The places that changed (section 9.148 of desktop-performance.md).
+                    // The places that changed (section 9.150 of desktop-performance.md).
                     (None, None) => Rc::new(ChangedPlaces::new(platform_render)),
                     (Some(..=0), _) => Rc::new(RegionDirtyRectTracker::new(platform_render)),
                     // WPF uses 50K, we want to be more conservative.

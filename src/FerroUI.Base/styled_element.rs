@@ -1602,7 +1602,8 @@ impl StyledElement {
         match attached {
             Some(attached) => {
                 let has = engine::has(self, &attached.lists_for(self));
-                if has == engine::Has::NothingForItsKind {
+                // One that comes back into a tree has the theme applied that it had, and nobody asked for it above.
+                if has == engine::Has::NothingForItsKind && self.get_effective_theme().is_none() {
                     attached.keep_plain(self);
                 }
                 has != engine::Has::Rules

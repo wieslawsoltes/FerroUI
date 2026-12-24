@@ -14,7 +14,7 @@ pub trait IDirtyRectTracker: IDirtyRectCollector {
     /// fewer than `clean` pixels that did not change are drawn for it. `free`: the target draws
     /// the frame one rectangle at a time, and takes them as they are
     /// ([`walk_rects`](Self::walk_rects)). For the tracker of a target that was told nothing about
-    /// its rectangles (desktop-performance.md, section 9.148).
+    /// its rectangles (desktop-performance.md, section 9.150).
     #[doc(hidden)]
     fn limit_rects(&self, most: usize, clean: f64, free: bool) {
         let _ = (most, clean, free);

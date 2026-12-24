@@ -15,9 +15,92 @@ use ferroui_base::data::model::{Event, INotifyPropertyChanged};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::BoxedValue;
 use smallvec::SmallVec;
+use std::any::TypeId;
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::ops::{Deref, Range};
 use std::rc::{Rc, Weak};
+
+#[cfg(test)]
+thread_local! {
+    /// How often an item was asked for its key.
+    pub(super) static KEYS_ASKED: Cell<usize> = const { Cell::new(0) };
+}
+
+/// The type, the number and the text of an item, or nothing of an item that is null.
+type ItemKey<'a> = (Option<TypeId>, u64, &'a str);
+
+/// What an item is looked up by among others: two that have a key are equal when their keys are. `None` for the types of an application,
+/// whose values can only be compared one with another.
+fn key_of(item: &Option<BoxedValue>) -> Option<ItemKey<'_>> {
+    #[cfg(test)]
+    KEYS_ASKED.set(KEYS_ASKED.get() + 1);
+    let Some(item) = item else { return Some((None, 0, "")) };
+    let id = item.value_type_id();
+    macro_rules! numbers {
+        ($($type:ty),*) => {
+            $(if id == TypeId::of::<$type>() {
+                return item.downcast_ref::<$type>().map(|number| (Some(id), *number as u64, ""));
+            })*
+        };
+    }
+    if id == TypeId::of::<String>() {
+        return item.downcast_ref::<String>().map(|text| (Some(id), 0, text.as_str()));
+    }
+    numbers!(i32, i64, u32, u64, isize, usize, i16, u16, i8, u8);
+    // As the values compare: both zeros are equal, and what is no number equals another that is none.
+    let bits = |number: f64| if number.is_nan() { f64::NAN.to_bits() } else { (number + 0.0).to_bits() };
+    if id == TypeId::of::<f64>() {
+        return item.downcast_ref::<f64>().map(|number| (Some(id), bits(*number), ""));
+    }
+    if id == TypeId::of::<f32>() {
+        return item.downcast_ref::<f32>().map(|number| (Some(id), bits(f64::from(*number)), ""));
+    }
+    None
+}
+
+/// Items that others are looked up in. Up to two of them are compared with each other item, which costs less than its key, and so are
+/// those that have no key.
+#[derive(Default)]
+struct ItemSet<'a> {
+    compared: SmallVec<[&'a Option<BoxedValue>; 2]>,
+    by_key: HashMap<ItemKey<'a>, usize>,
+}
+
+impl<'a> ItemSet<'a> {
+    fn insert(&mut self, item: &'a Option<BoxedValue>, key: Option<ItemKey<'a>>) {
+        match key {
+            Some(key) if self.compared.len() >= self.compared.inline_size() => *self.by_key.entry(key).or_insert(0) += 1,
+            _ => self.compared.push(item),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.compared.is_empty() && self.by_key.is_empty()
+    }
+
+    fn contains(&self, item: &'a Option<BoxedValue>) -> bool {
+        self.compared.contains(&item) || (!self.by_key.is_empty() && key_of(item).is_some_and(|key| self.by_key.contains_key(&key)))
+    }
+
+    /// Takes one item that equals `item` out of the set. Of the compared ones the last is looked at first.
+    fn take(&mut self, item: &'a Option<BoxedValue>) -> bool {
+        if let Some(place) = self.compared.iter().rposition(|compared| *compared == item) {
+            self.compared.swap_remove(place);
+            return true;
+        }
+        if self.by_key.is_empty() {
+            return false;
+        }
+        let Some(key) = key_of(item) else { return false };
+        let Some(count) = self.by_key.get_mut(&key) else { return false };
+        *count -= 1;
+        if *count == 0 {
+            self.by_key.remove(&key);
+        }
+        true
+    }
+}
 
 /// The list of selected items that can be written to: a notifying list of
 /// untyped, nullable items.
@@ -437,16 +520,11 @@ impl InternalSelectionModel {
         let Some(items) = writable_selected_items else {
             let mut items = self.kept_items.take();
             places = places.filter(|_| Self::are_first(&items, &leaving));
-            if places.is_some() {
-                for left in leaving {
-                    items.drain(left);
-                }
-            } else {
-                for i in e.items_now(false) {
-                    if let Some(place) = items.iter().position(|item| *item == i) {
-                        items.remove(place);
-                    }
-                }
+            if places.is_none() {
+                leaving = Self::first_places(&items, &e.items_now(false));
+            }
+            for left in leaving {
+                items.drain(left);
             }
             if items.is_empty() {
                 places = Some(SelectedPlaces::default());
@@ -463,22 +541,21 @@ impl InternalSelectionModel {
         // Who else hears of the list hears of its items one by one.
         let own_handlers = usize::from(self.selected_items_subscription.get().is_some());
         let is_heard = items.collection_changed_handler_count() > own_handlers || items.property_changed().has_handlers();
-        places = places.filter(|_| !is_heard && Self::are_first(&items.snapshot(), &leaving));
-        if places.is_some() {
-            for left in leaving {
-                items.remove_range(left.start, left.len());
-            }
-        } else {
+        if is_heard {
             for i in e.items_now(false) {
                 items.remove(&i);
             }
-        }
-
-        if is_heard {
             for i in selected {
                 items.add(i);
             }
             return;
+        }
+        places = places.filter(|_| Self::are_first(&items.snapshot(), &leaving));
+        if places.is_none() {
+            leaving = Self::first_places(&items.snapshot(), &e.items_now(false));
+        }
+        for left in leaving {
+            items.remove_range(left.start, left.len());
         }
         if items.is_empty() {
             places = Some(SelectedPlaces::default());
@@ -488,24 +565,53 @@ impl InternalSelectionModel {
     }
 
     /// Whether the items at `leaving`, each place without the items before it, are those that leave the list: of items that are equal
-    /// the first one does, so none of what stays before them is equal to one of them.
+    /// the first one does, so none of what stays before them is equal to one of them. Of items without a key ([`key_of`]) the one that
+    /// was deselected leaves: to find an equal one, each that leaves would be compared with each that stays.
     fn are_first(items: &[Option<BoxedValue>], leaving: &[Range<usize>]) -> bool {
-        let mut staying = SmallVec::<[&[Option<BoxedValue>]; 2]>::new();
+        // What stays, and what leaves after it.
+        let mut parts = SmallVec::<[(&[Option<BoxedValue>], &[Option<BoxedValue>]); 2]>::new();
         let (mut rest, mut count) = (items, 0);
         for left in leaving {
             // The source changed twice before it was told, the second time further to the front.
             let Some(between) = left.start.checked_sub(count) else { return false };
             let (stays, after) = rest.split_at(between);
             let (leaves, after) = after.split_at(left.len());
-            if !stays.is_empty() {
-                staying.push(stays);
-            }
-            if leaves.iter().any(|item| staying.iter().any(|stays| stays.contains(item))) {
-                return false;
-            }
+            parts.push((stays, leaves));
             (rest, count) = (after, left.start);
         }
-        true
+        // From the last part to the first, so that what stays is looked up once among all that leaves after it.
+        let mut left = ItemSet::default();
+        parts.into_iter().rev().all(|(stays, leaves)| {
+            for item in leaves {
+                if let Some(key) = key_of(item) {
+                    left.insert(item, Some(key));
+                }
+            }
+            left.is_empty() || !stays.iter().any(|item| left.contains(item))
+        })
+    }
+
+    /// Where the items `gone` are in the list, each place without the items before it: of items that are equal the first one leaves.
+    fn first_places(items: &[Option<BoxedValue>], gone: &[Option<BoxedValue>]) -> SmallVec<[Range<usize>; 1]> {
+        let mut left = ItemSet::default();
+        // The first one is found first, as both are mostly in one order.
+        gone.iter().rev().for_each(|item| left.insert(item, key_of(item)));
+        let mut places = SmallVec::<[Range<usize>; 1]>::new();
+        let mut stays = 0;
+        for item in items {
+            if left.is_empty() {
+                break;
+            }
+            if !left.take(item) {
+                stays += 1;
+                continue;
+            }
+            match places.last_mut() {
+                Some(last) if last.start == stays => last.end += 1,
+                _ => places.push(stays..stays + 1),
+            }
+        }
+        places
     }
 
     /// The items a change selected are the last of the list.
