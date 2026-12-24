@@ -357,6 +357,42 @@ impl ProGpuDevice {
         }
     }
 
+    /// Instance flags for `wgpuCreateInstance` on Android.
+    ///
+    /// Passing a null `WGPUInstanceDescriptor` to `wgpu-native` uses
+    /// `InstanceFlags::from_build_config()`, which enables `DEBUG` and `VALIDATION` in debug
+    /// builds. On Android Vulkan drivers (notably Android 16's `vulkan.ranchu.so` / gfxstream ICD),
+    /// enabling `VK_EXT_debug_utils` causes `vk_common_SetDebugUtilsObjectNameEXT` to crash with
+    /// `SIGSEGV` when naming non-dispatchable `VkDescriptorSetLayout` handles (#2326).
+    /// Explicitly discarding HAL labels and omitting `Debug` / `Validation` prevents the driver
+    /// crash while keeping Vulkan/GLES backend selection intact.
+    #[cfg(any(target_os = "android", all(test, not(target_os = "emscripten"))))]
+    pub(crate) const fn android_instance_flags() -> WGPUInstanceFlag {
+        WGPUInstanceFlag_DiscardHalLabels
+    }
+
+    /// Creates a WebGPU instance configured safely for the active platform.
+    #[cfg(not(target_os = "emscripten"))]
+    unsafe fn create_wgpu_instance() -> WGPUInstance {
+        #[cfg(target_os = "android")]
+        {
+            let mut extras: WGPUInstanceExtras = std::mem::zeroed();
+            extras.chain = WGPUChainedStruct {
+                next: ptr::null_mut(),
+                sType: WGPUSType_InstanceExtras as WGPUSType,
+            };
+            extras.backends = WGPUInstanceBackend_All;
+            extras.flags = Self::android_instance_flags();
+            let mut desc: WGPUInstanceDescriptor = std::mem::zeroed();
+            desc.nextInChain = &mut extras.chain as *mut WGPUChainedStruct;
+            wgpuCreateInstance(&desc)
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            wgpuCreateInstance(ptr::null())
+        }
+    }
+
     /// Creates a device on the default adapter of the WebGPU implementation.
     #[cfg(not(target_os = "emscripten"))]
     pub fn new() -> Result<Self, ProGpuDeviceError> {
@@ -367,7 +403,7 @@ impl ProGpuDevice {
         // SAFETY: the calls of the WebGPU C ABI with the handles they return; the callbacks of
         // the requests write the slots they are given and run before the events are processed.
         unsafe {
-            let instance = wgpuCreateInstance(ptr::null());
+            let instance = Self::create_wgpu_instance();
             if instance.is_null() {
                 return Err(ProGpuDeviceError::NoAdapter);
             }
@@ -2064,5 +2100,23 @@ impl Drop for ProGpuEngine {
         }
         // SAFETY: the engine is owned here and goes before the device it retains.
         unsafe { progpu_native_engine_destroy(self.enter()) };
+    }
+}
+
+#[cfg(all(test, not(target_os = "emscripten")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn android_instance_flags_discard_hal_labels_without_debug_or_validation() {
+        let flags = ProGpuDevice::android_instance_flags();
+        assert_ne!(flags & WGPUInstanceFlag_DiscardHalLabels, 0);
+        assert_eq!(flags & WGPUInstanceFlag_Debug, 0);
+        assert_eq!(flags & WGPUInstanceFlag_Validation, 0);
+        assert_eq!(flags & WGPUInstanceFlag_GPUBasedValidation, 0);
+        assert_eq!(
+            flags & (WGPUInstanceFlag_Default | WGPUInstanceFlag_Debugging | WGPUInstanceFlag_AdvancedDebugging),
+            0
+        );
     }
 }
