@@ -32,6 +32,8 @@ toast() { xdotool search --onlyvisible --name '^Ferro Desktop Notification$' 2>/
 until_ok() {
   local attempt
   for ((attempt=0; attempt<100; ++attempt)); do if "$@"; then return 0; fi; sleep .05; done
+  # What was on the display, for whoever looks at the captures.
+  import -window root "$output/timed-out.png" || :
   echo "Timed out waiting for $*" >&2; return 1
 }
 no_toast() { [[ -z $(toast || :) ]]; }
