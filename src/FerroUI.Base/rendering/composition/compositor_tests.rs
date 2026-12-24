@@ -1224,6 +1224,40 @@ fn small_changes_all_over_the_window_draw_only_what_changed() {
     assert_eq!(1, log.count("PushClip "));
 }
 
+/// A cursor that jumps along a row of a wall changes two small places, and the wall between them is not drawn again (section 9.150 of
+/// desktop-performance.md), also where a clock changes with it, which draws next to nothing on many pixels: by the drawings on a pixel alone the row
+/// between the two places looks as if there were hardly anything on it.
+#[test]
+fn a_cursor_that_jumps_along_a_row_does_not_draw_the_row() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    log.clip_regions_per_draw(true);
+    log.draw_rects_freely(true);
+    const COLUMNS: usize = 120;
+    let tile = |index: usize| Rect::new((index % COLUMNS) as f64 * 8.0, 40.0 + (index / COLUMNS) as f64 * 8.0, 6.0, 6.0);
+    for index in 0..COLUMNS * 20 {
+        let Rect { x, y, .. } = tile(index);
+        let border = TestBorder::filled(x, y, 6.0, 6.0);
+        border.set_background(Some(Brushes::yellow()));
+        s.canvas.add(&border);
+    }
+    let clock = TestBorder::filled(0.0, 0.0, 200.0, 34.0);
+    let cursor = TestBorder::filled(0.0, 40.0, 6.0, 6.0);
+    s.canvas.add(&clock);
+    s.canvas.add(&cursor);
+    s.run_jobs();
+
+    for frame in 1..30 {
+        log.clear();
+        clock.set_background(Some(if frame % 2 == 0 { Brushes::green() } else { Brushes::blue() }));
+        cursor.set_bounds(tile(frame * 37 % (COLUMNS * 20)));
+        s.run_jobs();
+        // The tile under it and those around it, whose edges its soft edge may reach, where it was and where it is.
+        let tiles = log.count("DrawRectangle Yellow");
+        assert!((2..=18).contains(&tiles), "{tiles} tiles in frame {frame}: {:?}", log.entries());
+    }
+}
+
 #[test]
 fn opacity_and_clip_are_pushed_around_the_content() {
     let s = CompositorCanvas::new();

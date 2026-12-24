@@ -48,6 +48,16 @@ struct LastWalks {
     in_places: bool,
     /// What a rectangle makes of the drawings it cuts, counted in drawings.
     cuts: f64,
+    /// The drawings on a pixel of all there is.
+    of_all: OfAll,
+}
+
+/// The drawings on a pixel in the last frame that drew at least half as many as any before it.
+#[derive(Clone, Copy, Debug, Default)]
+struct OfAll {
+    on_a_pixel: f64,
+    /// The most pixels a frame drew.
+    most: f64,
 }
 
 impl LastWalks {
@@ -75,14 +85,30 @@ impl LastWalks {
     /// Another rectangle is worth what it costs where drawing what it leaves out costs more. A
     /// rectangle is counted in drawings: two for its clip and its clear, what it cuts, and as many
     /// as a layer costs for each one it opens. So is a pixel: there are as many drawings on it as on
-    /// those of the last frame, and filling 16,384 of them is reckoned as one more, which counts
-    /// where next to nothing is drawn. These weights are estimates.
+    /// those of the last frame, or of the target as a whole where that is more, and filling 16,384
+    /// of them is reckoned as one more, which counts where next to nothing is drawn. These weights
+    /// are estimates.
+    ///
+    /// What is between two changes is not what changed: a clock is one drawing on many pixels, and
+    /// the wall below it is full of them. Of the two numbers the higher one counts, as a mistake
+    /// costs little that way: a rectangle too many, and not all that is between two of them.
     fn limits(self) -> (usize, f64) {
         const FILLED: f64 = 128.0 * 128.0;
         let layers = f64::from(self.drawn.layers) / f64::from(self.rects.max(1));
         let rect = 2.0 + self.cuts + 20.0 * layers;
-        let pixel = f64::from(self.drawn.drawings.max(1)) / self.pixels.max(1.0) + 1.0 / FILLED;
+        let pixel = self.on_a_pixel().max(self.of_all.on_a_pixel) + 1.0 / FILLED;
         (((512.0 / (1.0 + layers)) as usize).max(16), (rect / pixel).max(64.0))
+    }
+
+    fn on_a_pixel(&self) -> f64 {
+        f64::from(self.drawn.drawings.max(1)) / self.pixels.max(1.0)
+    }
+
+    /// What is known of all there is after this frame, by it or by what was known `before`, on a
+    /// target of `size` pixels.
+    fn of_all_after(&self, before: OfAll, size: f64) -> OfAll {
+        let most = before.most.min(size).max(self.pixels);
+        OfAll { on_a_pixel: if self.pixels >= most / 2.0 { self.on_a_pixel() } else { before.on_a_pixel }, most }
     }
 
     /// What a rectangle makes of the drawings it cuts, by this frame and by `before`, what was known
@@ -682,8 +708,10 @@ impl ServerCompositionTarget {
         add(PerfCounter::RenderWalks, u64::from(walks.walks));
         add(PerfCounter::RenderWalkPixels, walks.pixels as u64);
         let walks = LastWalks { drawn: compositor.pools().take_drawn(), ..walks };
-        let cuts = walks.cuts_after(self.last_walks.get().cuts, self.walks_once.get());
-        self.last_walks.set(LastWalks { cuts, ..walks });
+        let (before, size) = (self.last_walks.get(), self.pixel_size());
+        let cuts = walks.cuts_after(before.cuts, self.walks_once.get());
+        let of_all = walks.of_all_after(before.of_all, f64::from(size.width) * f64::from(size.height));
+        self.last_walks.set(LastWalks { cuts, of_all, ..walks });
     }
 
     /// The end of a frame: nothing is dirty any more.
@@ -1694,7 +1722,7 @@ mod output_transform_tests {
 
 #[cfg(test)]
 mod walk_cost_tests {
-    use super::{Drawn, LastWalks};
+    use super::{Drawn, LastWalks, OfAll};
 
     fn next(frame: LastWalks, before: LastWalks) -> LastWalks {
         LastWalks { cuts: frame.cuts_after(before.cuts, true), ..frame }
@@ -1731,6 +1759,24 @@ mod walk_cost_tests {
         // It is tried again some time later, as the scene may be another one by then.
         let later = (0..200).fold(after_whole, |before, _| next(whole, before));
         assert!(later.limits().1 < 0.2 * clean, "{later:?}");
+    }
+
+    /// What changes is not what is between the changes: next to a clock, one drawing on many pixels, the pixels of a full window are not cheap.
+    #[test]
+    fn what_is_between_two_changes_is_known_of_the_last_whole_frame() {
+        let frame = |drawings: u32, pixels: f64, before: OfAll| {
+            let frame = LastWalks { walks: 1, rects: 1, pixels, drawn: Drawn { drawings, ..Drawn::default() }, ..LastWalks::default() };
+            LastWalks { of_all: frame.of_all_after(before, 1_000_000.0), ..frame }
+        };
+        let whole = frame(4_000, 200_000.0, OfAll::default());
+        let clock = frame(2, 20_000.0, whole.of_all);
+        assert_eq!(0.02, clock.of_all.on_a_pixel);
+        // Two drawings are worth a hundred pixels, and not the twelve thousand they would be by the clock.
+        assert!((90.0..100.0).contains(&clock.limits().1), "{clock:?}");
+        // Where more changed than there is on average, that counts; and another whole frame says it anew.
+        let dense = frame(1_000, 10_000.0, clock.of_all);
+        assert!(dense.limits().1 < 64.5, "{dense:?}");
+        assert_eq!(0.0001, frame(10, 100_000.0, dense.of_all).of_all.on_a_pixel);
     }
 
     /// Where next to nothing is drawn, the pixels that are filled count: small changes in two corners are not the window between them.
