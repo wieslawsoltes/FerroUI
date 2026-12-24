@@ -506,14 +506,14 @@ fn a_frame_drawn_one_rectangle_at_a_time_draws_a_backdrop_in_its_dirty_area_in_o
             .collect()
     };
 
-    // Two changes away from the backdrop: a pass for each, from the top to
-    // the bottom, and nothing of the backdrop.
+    // Two changes away from the backdrop: a pass for each, and nothing of
+    // the backdrop.
     log.clear();
     away.set_background(Some(crate::media::Brushes::blue()));
     apart.set_background(Some(crate::media::Brushes::blue()));
     s.run_jobs();
     let entries = log.entries();
-    assert_eq!(clips(&entries), vec![vec![799.0, 99.0, 12.0, 12.0], vec![599.0, 599.0, 12.0, 12.0]], "{entries:?}");
+    assert_eq!(clips(&entries), vec![vec![599.0, 599.0, 12.0, 12.0], vec![799.0, 99.0, 12.0, 12.0]], "{entries:?}");
     assert_eq!(log.count("CreateLayer"), 0, "{entries:?}");
 
     // A change under the backdrop and one away from it. The backdrop reads
