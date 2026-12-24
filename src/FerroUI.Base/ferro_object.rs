@@ -349,6 +349,7 @@ static FERRO_OBJECT_IDENTITY: TypeIdentity = TypeIdentity::new("FerroObject");
 
 static FERRO_OBJECT_TYPE: TypeInfo = TypeInfo::new("FerroObject", None)
     .with_identity(&FERRO_OBJECT_IDENTITY)
+    .with_kind(<FerroObject as ObjectType>::KIND)
     // The handlers of the root class do nothing of their own with a change.
     .with_change_handler_layer(crate::type_system::ChangeHandlerLayer::Absent)
     .with_module_path(module_path!())
@@ -385,6 +386,7 @@ unsafe impl ObjectType for FerroObject {
     const CLASS_VTABLE: FerroObjectVTable = <FerroObject as Subclassable<FerroObject>>::VTABLE;
 
     const IDENTITY: &'static TypeIdentity = &FERRO_OBJECT_IDENTITY;
+    const KIND: u16 = crate::type_kinds::FERRO_OBJECT;
 
     #[inline]
     fn vtable() -> &'static FerroObjectVTable {
@@ -743,7 +745,7 @@ impl FerroObject {
     /// Whether the object is of class `T` or a class derived from it.
     #[inline]
     pub fn is<T: ObjectType>(&self) -> bool {
-        self.get_type().derives_from(T::IDENTITY)
+        self.get_type().is::<T>()
     }
 
     /// Returns the object viewed as class `T` if it is one.

@@ -32,6 +32,11 @@ pub struct Panel {
 
 ferroui_base::ferro_cells!(Panel { is_items_host });
 
+impl Panel {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::PANEL;
+}
+
 ferro_class! {
     Panel: Control, virtuals PanelImpl: ControlImpl {
         /// Called when the `children` collection changes.

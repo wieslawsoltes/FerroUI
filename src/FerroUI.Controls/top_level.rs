@@ -155,6 +155,11 @@ pub struct TopLevel {
 
 ferroui_base::ferro_cells!(TopLevel { client_size });
 
+impl TopLevel {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::TOP_LEVEL;
+}
+
 ferro_class! {
     TopLevel: ContentControl, virtuals TopLevelImpl: ContentControlImpl {
         /// Handles a closed notification from the platform implementation.

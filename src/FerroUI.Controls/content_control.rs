@@ -29,6 +29,11 @@ pub struct ContentControl {
 
 ferroui_base::ferro_cells!(ContentControl { presenter });
 
+impl ContentControl {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::CONTENT_CONTROL;
+}
+
 ferro_class! {
     ContentControl: TemplatedControl, virtuals ContentControlImpl: TemplatedControlImpl {
         /// Called when a content presenter whose templated parent is this

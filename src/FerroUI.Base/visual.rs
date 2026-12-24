@@ -265,6 +265,11 @@ mod composition_facades_tests;
 
 pub use composition_facades::{ScalarTransition, Vector3Transition, Vector3TransitionComponents};
 
+impl Visual {
+    #[doc(hidden)]
+    pub const __KIND: u16 = crate::type_kinds::VISUAL;
+}
+
 ferro_class! {
     Visual: StyledElement, virtuals VisualImpl: StyledElementImpl {
         /// Renders the visual to a drawing context.

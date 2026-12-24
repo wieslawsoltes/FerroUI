@@ -27,6 +27,11 @@ pub struct TemplatedControl {
     applied_template: OptionCell<Rc<dyn IControlTemplate>>,
 }
 
+impl TemplatedControl {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::TEMPLATED_CONTROL;
+}
+
 ferro_class! {
     TemplatedControl: Control, virtuals TemplatedControlImpl: ControlImpl {
         /// Called when the control's template is applied.

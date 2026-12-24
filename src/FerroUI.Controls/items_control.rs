@@ -106,6 +106,11 @@ struct ItemsControlExtras {
     container_clearing: HandlerList<dyn Fn(&ContainerClearingEventArgs)>,
 }
 
+impl ItemsControl {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::ITEMS_CONTROL;
+}
+
 ferro_class! {
     ItemsControl: TemplatedControl, virtuals ItemsControlImpl: TemplatedControlImpl {
         /// Creates or a container that can be used to display an item.

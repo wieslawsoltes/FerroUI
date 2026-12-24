@@ -121,6 +121,11 @@ enum Asked {
     Arrange,
 }
 
+impl Layoutable {
+    #[doc(hidden)]
+    pub const __KIND: u16 = crate::type_kinds::LAYOUTABLE;
+}
+
 ferro_class! {
     Layoutable: Visual, virtuals LayoutableImpl: VisualImpl {
         /// Creates the visual children of the control, if necessary.

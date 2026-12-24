@@ -86,6 +86,26 @@ impl fmt::Debug for TypeIdentity {
     }
 }
 
+/// The classes most type checks ask for, a bit each. A type carries the bits of all of them it derives from, so that such a check reads
+/// one number instead of going from base to base. A class takes one with `const __KIND` beside its `ferro_class!`, and no class but the one
+/// a bit is named after may take it.
+#[doc(hidden)]
+pub mod type_kinds {
+    pub const FERRO_OBJECT: u16 = 1 << 0;
+    pub const STYLED_ELEMENT: u16 = 1 << 1;
+    pub const VISUAL: u16 = 1 << 2;
+    pub const LAYOUTABLE: u16 = 1 << 3;
+    pub const INTERACTIVE: u16 = 1 << 4;
+    pub const INPUT_ELEMENT: u16 = 1 << 5;
+    pub const CONTROL: u16 = 1 << 6;
+    pub const TEMPLATED_CONTROL: u16 = 1 << 7;
+    pub const CONTENT_CONTROL: u16 = 1 << 8;
+    pub const PANEL: u16 = 1 << 9;
+    pub const CONTENT_PRESENTER: u16 = 1 << 10;
+    pub const ITEMS_CONTROL: u16 = 1 << 11;
+    pub const TOP_LEVEL: u16 = 1 << 12;
+}
+
 /// Describes a class (or a non-instantiable type that owns attached
 /// properties): its name, where it is declared, its base class, how to
 /// initialise it and how to create an instance of it.
@@ -122,6 +142,8 @@ pub struct TypeInfo {
     /// What the change handlers of the class itself do with an inherited value
     /// ([`ChangeHandlerLayer`]).
     change_handlers: ChangeHandlerLayer,
+    /// The classes of [`type_kinds`] that this type is or derives from.
+    kinds: u16,
 }
 
 /// What the change handlers of one class (`on_property_changed` and
@@ -300,7 +322,28 @@ impl TypeInfo {
             #[cfg(not(ferroui_no_reflection))]
             markup: None,
             change_handlers: ChangeHandlerLayer::Unknown,
+            kinds: match base {
+                Some(base) => base.kinds,
+                None => 0,
+            },
         }
+    }
+
+    /// Gives the class its bit of [`type_kinds`], 0 for one that has none.
+    #[doc(hidden)]
+    pub const fn with_kind(mut self, kind: u16) -> Self {
+        self.kinds |= kind;
+        self
+    }
+
+    /// Whether this type is the class `T` or derives from it.
+    #[inline]
+    pub(crate) fn is<T: ObjectType>(&self) -> bool {
+        if T::KIND != 0 {
+            debug_assert_eq!(self.kinds & T::KIND != 0, self.derives_from(T::IDENTITY), "the kinds of a type are those of its bases");
+            return self.kinds & T::KIND != 0;
+        }
+        self.derives_from(T::IDENTITY)
     }
 
     /// States the identity of the class ([`TypeIdentity`]): its own static,
@@ -317,11 +360,6 @@ impl TypeInfo {
         self.identity
     }
 
-    /// Whether this type is the class with the identity `identity` or derives
-    /// from it: the type check of `is::<T>()` with `T::IDENTITY`, which, unlike
-    /// [`is_assignable_from`](Self::is_assignable_from) with `T::TYPE`, does not
-    /// keep the initialisation, the constructor and the markup metadata of `T`
-    /// in the executable (#612).
     /// Whether this type or a type it derives from is named `name`: the type check of a
     /// selector that knows a class by its name alone.
     pub fn is_or_derives_from_named(&self, name: &str) -> bool {
@@ -335,6 +373,11 @@ impl TypeInfo {
         false
     }
 
+    /// Whether this type is the class with the identity `identity` or derives
+    /// from it: the type check of `is::<T>()` with `T::IDENTITY`, which, unlike
+    /// [`is_assignable_from`](Self::is_assignable_from) with `T::TYPE`, does not
+    /// keep the initialisation, the constructor and the markup metadata of `T`
+    /// in the executable (#612).
     #[inline]
     pub fn derives_from(&self, identity: &'static TypeIdentity) -> bool {
         let mut current = Some(self);
@@ -1131,6 +1174,9 @@ pub trait ClassDefaults {
     const __FIRST_USE_PROPERTIES: Option<fn()> = None;
 
     #[doc(hidden)]
+    const __KIND: u16 = 0;
+
+    #[doc(hidden)]
     #[inline]
     fn __register_interfaces() {}
 
@@ -1236,6 +1282,10 @@ pub unsafe trait ObjectType: StaticType + Upcast<FerroObject> + Sized {
     /// initialisation, the constructor and the markup metadata of the class in
     /// the executable (#612).
     const IDENTITY: &'static TypeIdentity;
+
+    /// The bit of the class in [`type_kinds`], 0 for a class without one.
+    #[doc(hidden)]
+    const KIND: u16 = 0;
 
     /// The virtual table used by instances whose most-derived class is `Self`.
     fn vtable() -> &'static Self::VTable;
@@ -1496,7 +1546,7 @@ impl<T: ObjectType> Ref<T> {
     #[inline]
     pub fn is<U: ObjectType>(&self) -> bool {
         let object: &FerroObject = (**self).upcast();
-        object.get_type().derives_from(U::IDENTITY)
+        object.get_type().is::<U>()
     }
 
     /// Creates a weak reference to the object.
@@ -1958,6 +2008,7 @@ macro_rules! ferro_class {
                     Some(<$base as $crate::StaticType>::TYPE),
                 )
                 .with_identity(<$name>::__IDENTITY)
+                .with_kind(<$name as $crate::ObjectType>::KIND)
                 .with_module_path(::std::module_path!())
                 .with_class_init(<$name as $crate::ObjectType>::register_class)
                 .with_table_size(::std::mem::size_of::<<$name as $crate::ObjectType>::VTable>())
@@ -2029,6 +2080,11 @@ macro_rules! ferro_class {
 
             const CLASS_VTABLE: Self::VTable = <$name as $crate::Subclassable<$name>>::VTABLE;
             const IDENTITY: &'static $crate::TypeIdentity = <$name>::__IDENTITY;
+            const KIND: u16 = {
+                #[allow(unused_imports)]
+                use $crate::ClassDefaults as _;
+                <$name>::__KIND
+            };
 
             #[inline]
             fn vtable() -> &'static Self::VTable {
@@ -2076,6 +2132,11 @@ macro_rules! ferro_class {
 
                 const CLASS_VTABLE: Self::VTable = <$name as $crate::Subclassable<$name>>::VTABLE;
                 const IDENTITY: &'static $crate::TypeIdentity = <$name>::__IDENTITY;
+                const KIND: u16 = {
+                    #[allow(unused_imports)]
+                    use $crate::ClassDefaults as _;
+                    <$name>::__KIND
+                };
 
                 #[inline]
                 fn vtable() -> &'static Self::VTable {

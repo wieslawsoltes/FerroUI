@@ -633,9 +633,10 @@ impl ValueStore {
     }
 
     /// Gives an element that has no rules those of a set: what a styling pass does that brings nothing but them, without the pass and without the questions
-    /// that a plain set answers for all its elements. Whether that was so, and nothing is done where it was not: where the element has frames, or keeps
-    /// something of rules it had, or is on its way from one state to another.
-    pub(crate) fn begin_with(&self, owner: &StyledElement, set: &Rc<StyleSet>, is_applied: impl FnOnce()) -> bool {
+    /// that the set answers for all its elements. `activated`: the activators of its open rules, which are taken. Whether that was so, and nothing is done
+    /// where it was not: where the element has frames, or keeps something of rules it had, or is on its way from one state to another, and for a set that
+    /// asks for more than the classes of the element and what its activators say.
+    pub(crate) fn begin_with(&self, owner: &StyledElement, set: &Rc<StyleSet>, activated: &mut Vec<Activated>, is_applied: impl FnOnce()) -> bool {
         let keeps = || self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some());
         let is_busy = self.styling_count() > 0 || self.flag(FLAG_STYLE_NEXT | FLAG_STYLE_GOING | FLAG_REEVALUATION_PENDING);
         if is_busy || self.has_style() || self.has_frames() || keeps() {
@@ -644,19 +645,26 @@ impl ValueStore {
         #[cfg(feature = "language-binding")]
         let set = &engine::found::for_element(set.clone(), false);
         let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes));
-        let Some(own) = own.filter(|_| set.is_plain) else { return false };
+        let Some(own) = own.filter(|_| set.is_plain || set.goes_by_own) else { return false };
         let asked = set.asked();
         if asked != 0 {
             owner.classes().set_styled(owner, asked);
         } else if let Some(classes) = owner.classes_if_created() {
             classes.set_styled(owner, asked);
         }
-        let state = set.plain_state(own, owner);
-        debug_assert!(state == engine::state(set, owner, None, SmallVec::new()), "the state its classes lead to");
+        is_applied();
+        let state = if set.open.is_empty() {
+            let state = set.plain_state(own, owner);
+            debug_assert!(state == engine::state(set, owner, None, SmallVec::new()), "the state its classes lead to");
+            state
+        } else {
+            let runs = self.runs_of(owner, set, &mut Runs::default(), 0, 0, std::mem::take(activated), &mut Vec::new());
+            *self.rare().style_extra.borrow_mut() = Some(StyleExtra { set: set.layout_rc(), entries: Vec::new(), runs: Some(Box::new(runs)) });
+            engine::state(set, owner, None, self.open_rules(set))
+        };
         crate::perf_count!(StylingPassesCompleted);
         #[cfg(any(test, feature = "testing"))]
         BEGINNINGS.with(|beginnings| beginnings.set(beginnings.get() + 1));
-        is_applied();
         self.go(owner, Some(state), false);
         true
     }
@@ -1401,6 +1409,29 @@ impl ValueStore {
             waiting.extend(unasked.iter().enumerate().map(|(index, (place, _))| (*place, edge.changes.len() + index)));
         }
         let mut next = 0;
+        // Most of what an element begins with: values nobody else has one for, one after the other, in the order of the edge. The first that is not told so
+        // is the next one below, where its setter is not asked again.
+        let mut was_asked = false;
+        #[cfg(feature = "language-binding")]
+        let is_told_whole = quiet.is_none();
+        #[cfg(not(feature = "language-binding"))]
+        let is_told_whole = true;
+        if let Some(state) = state.as_ref().filter(|_| is_told_whole && waiting.is_empty() && places.is_empty()) {
+            while let Some(change) = edge.changes.get(next).filter(|change| change.is_kept && change.old.is_none()) {
+                self.tells_up_to(&going, next + 1);
+                going.at.set(change.place);
+                if !self.tell_first(owner, &going, state, change, change.place) {
+                    was_asked = true;
+                    break;
+                }
+                next += 1;
+                if self.was_diverted(owner, &going, change.property, change.place) {
+                    #[cfg(feature = "language-binding")]
+                    self.look_at_found(owner, &going, &edge, next, is_found);
+                    return;
+                }
+            }
+        }
         let property_at = |index: usize| edge.changes.get(index).map_or_else(|| unasked[index - edge.changes.len()].1, |change| change.property);
         loop {
             // Of a property that nobody asked for before, a frame gives the value where the change of a rule is told that it hides: the frame comes first.
@@ -1455,7 +1486,7 @@ impl ValueStore {
                 }
                 continue;
             };
-            if !state.as_ref().is_some_and(|state| self.tell_first(owner, &going, state, change, place)) {
+            if std::mem::take(&mut was_asked) || !state.as_ref().is_some_and(|state| self.tell_first(owner, &going, state, change, place)) {
                 match self.next_place(owner, change, place) {
                     NextPlace::Later(later) => {
                         if self.get_rare_effective_value(change.property).is_none() {
@@ -1474,12 +1505,8 @@ impl ValueStore {
                 }
             }
             if self.was_diverted(owner, &going, change.property, place) {
-                // Each value that follows a resource is told by itself, whatever a handler of another one does.
                 #[cfg(feature = "language-binding")]
-                if is_found {
-                    let met = going.met.borrow().clone();
-                    self.look_at_each(owner, edge.changes[next..].iter().map(|change| change.property), met.as_ref());
-                }
+                self.look_at_found(owner, &going, &edge, next, is_found);
                 return;
             }
             // A handler may have begun to hear another one, or given it a value of the element itself.
@@ -1944,28 +1971,37 @@ impl ValueStore {
         if !change.is_kept || change.old.is_some() || change.place != at || place == u32::MAX {
             return false;
         }
-        // Asking the setter, and telling the changes before, runs code that may have changed the element.
-        let has_none = || {
-            let is_bare = !self.has_frames() && self.inline_len() == 0 && !self.has_template_part();
-            is_bare && self.get_rare_effective_value(change.property).is_none() && self.style_now().is_some_and(|now| std::ptr::eq(now, &**state))
-        };
-        if !has_none() {
+        let is_in = || self.style_now().is_some_and(|now| std::ptr::eq(now, &**state));
+        let is_bare = !self.has_frames() && self.inline_len() == 0 && !self.has_template_part();
+        if !is_bare || !is_in() || self.with_rare_effective_value(change.property, |_| ()).is_some() {
             return false;
         }
+        // Asking the setter runs code that may change the element: its frames, its values and its state are what they were where these are.
+        let known = || (self.packed.get(), self.value_generation.get());
+        let before = known();
         let rule = state.set().rules.len() as u32 - 1 - from_strongest;
         let Some(entry) = self.framed_rule_entry(owner, state, rule, place).filter(|(entry, _)| entry.has_value()) else { return false };
         going.tells.set(change.property.id());
         let priority = state.set().rules[rule as usize].priority;
-        if has_ended(&entry.1) || !has_none() {
+        if has_ended(&entry.1) || known() != before || !is_in() {
             self.tell(owner, change, Some(Given { entry, priority, state: &**state }));
             return true;
         }
         let _guard = self.evaluate();
-        self.add_effective_value_and_raise(owner, change.property, &entry.0, priority);
-        if let Some(value) = self.get_rare_effective_value(change.property).filter(|_| going.met.borrow().is_none()) {
-            self.end_evaluation(owner, change.property, &value);
+        let value = self.add_effective_value_and_raise(owner, change.property, &entry.0, priority);
+        if going.met.borrow().is_none() {
+            self.end_evaluation_of(owner, change.property, &value);
         }
         true
+    }
+
+    /// Each value that follows a resource is told by itself, whatever a handler of another one does: the changes from `next` on, where the way was left.
+    #[cfg(feature = "language-binding")]
+    fn look_at_found(&self, owner: &FerroObject, going: &Going, edge: &Edge, next: usize, is_found: bool) {
+        if is_found {
+            let met = going.met.borrow().clone();
+            self.look_at_each(owner, edge.changes[next..].iter().map(|change| change.property), met.as_ref());
+        }
     }
 
     /// Makes the presence bits those of the state the element came to by `edge`, which is told already.
@@ -2082,7 +2118,7 @@ impl ValueStore {
         }
         match known {
             Some(known) => known.set_and_raise(owner, &entry, priority),
-            None => self.add_effective_value_and_raise(owner, property, &entry, priority),
+            None => drop(self.add_effective_value_and_raise(owner, property, &entry, priority)),
         }
         // A handler that had the rest told by looks has the values ended by them.
         let is_diverted = self.going().is_some_and(|going| going.met.borrow().is_some());
@@ -2748,7 +2784,7 @@ impl ValueStore {
                 }
                 match effective {
                     Some(effective) => effective.set_and_raise(owner, &entry, priority),
-                    None => self.add_effective_value_and_raise(owner, property, &entry, priority),
+                    None => drop(self.add_effective_value_and_raise(owner, property, &entry, priority)),
                 }
                 if generation != self.change_of_frames() {
                     return self.reevaluate_all_with_style(owner, changed_value_entry);

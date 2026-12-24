@@ -2692,10 +2692,11 @@ impl ValueStore {
         property: &'static FerroProperty,
         entry: &Rc<dyn IValueEntry>,
         priority: BindingPriority,
-    ) {
+    ) -> EffectiveValueRef {
         debug_assert!(priority < BindingPriority::Inherited);
         let effective = self.create_and_add_effective_value(owner, property);
         effective.set_and_raise(owner, entry, priority);
+        effective
     }
 
     fn remove_effective_value(&self, owner: &FerroObject, property: &FerroProperty) -> bool {
@@ -3119,7 +3120,17 @@ impl ValueStore {
     /// Whether `value` is the effective value that the store has for the property now.
     #[inline]
     fn is_held(&self, property: &FerroProperty, value: &EffectiveValueRef) -> bool {
-        self.get_rare_effective_value(property).is_some_and(|held| std::ptr::addr_eq(Rc::as_ptr(&held), Rc::as_ptr(value)))
+        self.with_rare_effective_value(property, |held| std::ptr::addr_eq(Rc::as_ptr(held), Rc::as_ptr(value))).unwrap_or(false)
+    }
+
+    /// What `read` says of the effective value of a property, where it has one: without a count more. `read` runs nothing that could change the values.
+    #[inline]
+    fn with_rare_effective_value<R>(&self, property: &FerroProperty, read: impl FnOnce(&EffectiveValueRef) -> R) -> Option<R> {
+        if !self.has_rare_values() {
+            return None;
+        }
+        let values = self.rare.get()?.effective_values.borrow();
+        Self::find(&values, property.id()).map(|index| read(&values[index].1))
     }
 
     #[inline]

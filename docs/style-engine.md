@@ -203,9 +203,12 @@ themes and the styles above it. `RuleList::give` says at once what the list mean
 rule is for its kind, none of the open ones could match below the elements that are above it, or a set.
 Where it has no rules yet, the set, its state and what the state gives come in one step
 (`apply_known_styles`, `ValueStore::begin_with`), without a styling pass and with the state from its own
-classes. That is the answer of the pass where the set is *plain*: no rule is open, asks for a class of
-the templated parent or has animations, and an element makes no entry for itself. An element with styles
-of its own, with frames, or with rules already takes the pass.
+classes and from what the activators of its open rules say. That is the answer of the pass where no rule
+asks for a class of the templated parent or has animations. An element with styles of its own, with
+frames, or with rules already takes the pass.
+
+An element that is attached alone, as most children are, looks for the hosts with styles above it only
+where the number of the scope does not answer for them.
 
 What stands for the styles above an element differs between the two builds. A build for another language
 has the numbers of the lists in the record of what is above the element. A program in Rust has the number
@@ -221,8 +224,23 @@ template, a reference to a resource) is asked at that place, because asking it b
 gave there is what is told (`Given`), without a second search for the same setter, as long as nothing
 gave the element another state or a frame meanwhile.
 
+Most of those setters give a new element its first value: nobody else has one for the property. Then the
+setter is asked and its value told in one step (`tell_first`). The place of the entry follows from the
+rule and the place of the setter in it, so no entry is searched for either (`StyleSet::own_entry`).
+
 A source may give a value and end while it is asked. The value is told, and then the weaker one after it,
 as where the frame of the style loses its only entry. The entry is not found again when the rule turns.
+
+**A way that is known.** Which state an element comes to when its classes change, or when an activator of
+one of its rules says something else, depends on its state, on the classes the rules ask for and on what
+the activators say. A state remembers the ways elements took from it, up to 16, each with its edge
+(`StyleState::turn`, `remember_turn`; the law is `StyleWays.lean`). The next element looks up neither the
+state nor the edge. A rule that asks for the templated parent or has animations keeps the way of a look,
+and so does an element with frames or with a value that decides how far a look goes.
+
+**The presence bits only grow where they can.** An element that comes to a state with all the properties
+of the one before adds the bits of the new state to its own. They are made anew only where a property
+loses its value.
 
 **Changes nobody hears.** A change that is told goes to every class of the element and to every handler
 of the property, and most of them look at the property only to find that it does not concern them. With

@@ -46,6 +46,11 @@ pub struct ContentPresenter {
     border_renderer: LazyBorderRenderHelper,
 }
 
+impl ContentPresenter {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::CONTENT_PRESENTER;
+}
+
 ferro_class!(ContentPresenter: Control);
 ferroui_base::ferro_class_info!(ContentPresenter { new: ContentPresenter::new });
 ferro_impl_classes!(ContentPresenter: InteractiveImpl, InputElementImpl, ControlImpl);

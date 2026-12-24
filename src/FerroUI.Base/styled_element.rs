@@ -129,6 +129,11 @@ struct RareState {
     answers: shared_lookups::AnswersOfHost,
 }
 
+impl StyledElement {
+    #[doc(hidden)]
+    pub const __KIND: u16 = crate::type_kinds::STYLED_ELEMENT;
+}
+
 ferro_class! {
     StyledElement: Animatable, virtuals StyledElementImpl: FerroObjectImpl {
         /// Signals the beginning of a batch of initialization: styling is
@@ -1653,7 +1658,7 @@ impl StyledElement {
             };
             scope.and_then(|scope| engine::known(self, theme.as_ref(), parent_theme.as_ref(), scope, hosts))
         };
-        let (set, activated) = match list.and_then(|list| list.give(self)) {
+        let (set, mut activated) = match list.and_then(|list| list.give(self)) {
             None => return false,
             Some(engine::Given::Rules(set, activated)) => (set, activated),
             Some(nothing) => {
@@ -1671,7 +1676,7 @@ impl StyledElement {
             }
         };
         let values = self.values();
-        if !activated.is_empty() || !values.begin_with(self, &set, || self.set_applied()) {
+        if !values.begin_with(self, &set, &mut activated, || self.set_applied()) {
             values.begin_styling();
             let _end_styling = EndStyling(self);
             values.set_style_set(engine::union(values.style_set(), Some(set)), activated);

@@ -173,6 +173,11 @@ struct RareState {
 pub(crate) type ContextMenuHandlers =
     (RoutedEventHandlerToken, RoutedEventHandlerToken, Rc<dyn IDisposable>, Rc<dyn IDisposable>);
 
+impl Control {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::CONTROL;
+}
+
 ferro_class! {
     Control: InputElement, virtuals ControlImpl: InputElementImpl {
         /// Gets the element that receives the focus adorner.

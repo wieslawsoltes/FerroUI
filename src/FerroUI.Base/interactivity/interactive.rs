@@ -48,6 +48,11 @@ pub struct Interactive {
     event_handlers: OnceCell<Box<RefCell<Vec<EventSubscriptions>>>>,
 }
 
+impl Interactive {
+    #[doc(hidden)]
+    pub const __KIND: u16 = crate::type_kinds::INTERACTIVE;
+}
+
 ferro_class! {
     Interactive: Layoutable, virtuals InteractiveImpl: LayoutableImpl {
         /// The interactive parent of the object for bubbling and tunneling

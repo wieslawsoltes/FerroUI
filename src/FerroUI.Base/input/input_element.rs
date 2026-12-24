@@ -47,6 +47,11 @@ pub struct InputElement {
     pub(super) effect_input: OptionCell<Box<super::input_element_effects::EffectInputAttachment>>,
 }
 
+impl InputElement {
+    #[doc(hidden)]
+    pub const __KIND: u16 = crate::type_kinds::INPUT_ELEMENT;
+}
+
 ferro_class! {
     InputElement: Interactive, virtuals InputElementImpl: InteractiveImpl {
         /// Whether the control is enabled, as far as the control itself is

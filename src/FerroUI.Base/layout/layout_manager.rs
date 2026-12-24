@@ -389,7 +389,7 @@ impl LayoutManager {
         // first. This has been shown by benchmarks to be the fastest and most memory-efficient algorithm.
         let mut way_up = std::mem::take(&mut *self.way_up.borrow_mut());
         let mut known = 0;
-        // The highest element that is not laid out, and the lowest above the first one with more than one child.
+        // The highest element that is not laid out, and the lowest above the first one with more than one child, which nobody asks for at the last one.
         let (mut highest, mut shared) = (0, None);
         let mut at = control.clone();
         let is_shown = loop {
@@ -400,7 +400,7 @@ impl LayoutManager {
             if !at.has_flags(flags) {
                 highest = place;
             }
-            if place > 0 && shared.is_none() && at.visual_children_count() > 1 {
+            if !is_last && place > 0 && shared.is_none() && at.visual_children_count() > 1 {
                 shared = Some(place);
             }
             #[cfg(test)]
