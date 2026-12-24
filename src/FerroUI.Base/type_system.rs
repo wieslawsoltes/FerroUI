@@ -2078,7 +2078,13 @@ macro_rules! ferro_class {
             type Parent = $base;
             type VTable = <$base as $crate::ObjectType>::VTable;
 
-            const CLASS_VTABLE: Self::VTable = <$name as $crate::Subclassable<$name>>::VTABLE;
+            const CLASS_VTABLE: Self::VTable = {
+                // First the table of the parent, and with it those above: the slots below take their
+                // functions from it, and the compiler has it by then. Asked for from within the slots,
+                // each class would add the whole chain above it to the depth of the compiler's queries.
+                let _ = <$base as $crate::ObjectType>::CLASS_VTABLE;
+                <$name as $crate::Subclassable<$name>>::VTABLE
+            };
             const IDENTITY: &'static $crate::TypeIdentity = <$name>::__IDENTITY;
             const KIND: u16 = {
                 #[allow(unused_imports)]
@@ -2130,7 +2136,13 @@ macro_rules! ferro_class {
                 type Parent = $base;
                 type VTable = [<$name VTable>];
 
-                const CLASS_VTABLE: Self::VTable = <$name as $crate::Subclassable<$name>>::VTABLE;
+                const CLASS_VTABLE: Self::VTable = {
+                    // First the table of the parent, and with it those above: the slots below take their
+                    // functions from it, and the compiler has it by then. Asked for from within the slots,
+                    // each class would add the whole chain above it to the depth of the compiler's queries.
+                    let _ = <$base as $crate::ObjectType>::CLASS_VTABLE;
+                    <$name as $crate::Subclassable<$name>>::VTABLE
+                };
                 const IDENTITY: &'static $crate::TypeIdentity = <$name>::__IDENTITY;
                 const KIND: u16 = {
                     #[allow(unused_imports)]
