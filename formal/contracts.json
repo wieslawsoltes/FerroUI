@@ -64711,7 +64711,7 @@
       "id": "src.ferro_ui_skia_core.glyph_ink_scaled",
       "file": "src/Skia/FerroUI.Skia.Core/glyph_ink.rs",
       "law": "FerroLean.Src.Skia.FerroUISkiaCore.HeldDrawing.scaled_ink_encloses_the_scaled_outline",
-      "pattern": "let\\ scale\\ =\\ font\\.size\\(\\)\\ /\\ MEASURED_SIZE;"
+      "pattern": "Self::of_boxes\\(boxes,\\ positions,\\ font\\.size\\(\\)\\ /\\ MEASURED_SIZE\\)"
     },
     {
       "id": "src.ferro_ui_base.item_scopes_ended_clips",
