@@ -35,6 +35,10 @@ internal sealed partial class NeededSource
         public bool IsShared;
         /// <summary>Whether the generator writes a record as a class or a structure with the members of one.</summary>
         public bool IsPlain;
+        /// <summary>Whether the source has the type for itself, so that the generator writes none of what it is.</summary>
+        public bool IsNamed;
+        /// <summary>Whether the generator only adds members to the type: what it is its source says.</summary>
+        public bool IsPart => IsHidden || IsNamed || IsWhole && !IsGiven && !IsCompleted || Outer is { IsPart: true };
         /// <summary>Whether the generator completes the type: all around it is its source's too.</summary>
         public bool IsCompleted => IsWhole && !IsEntire && (Outer is null || Outer.IsCompleted);
         public string Name => Parts[0].Identifier.Text;
@@ -57,8 +61,8 @@ internal sealed partial class NeededSource
     private readonly HashSet<SyntaxNode> _taken = [];
     /// <summary>The fields of values that the generator writes.</summary>
     private readonly HashSet<SyntaxNode> _written = [];
-    /// <summary>Members of the given types that the generator writes too, with what it writes: they are left to it.</summary>
-    private readonly Dictionary<MemberDeclarationSyntax, string> _left = [];
+    /// <summary>Members of the sources that the generator writes too: they are left to it.</summary>
+    private readonly HashSet<MemberDeclarationSyntax> _left = [];
     private readonly HashSet<SyntaxNode> _asked = [];
     /// <summary>The members the generator was told of: when it misses one of them still, it does not know it by its declaration.</summary>
     private readonly HashSet<SyntaxNode> _given = [];
@@ -118,6 +122,7 @@ internal sealed partial class NeededSource
             if (!type.Parts.Any(part => given.Contains(part.SyntaxTree))) continue;
             // A type both lists have is all in the sources.
             type.IsGiven = !known.Contains(type.Key);
+            type.IsNamed = kernel.LinkedTypes.Contains(type.Key);
             if (type.Outer is null) MarkWhole(type, "originals.json");
         }
         Close();
@@ -221,7 +226,7 @@ internal sealed partial class NeededSource
 
     private void Take(Declared type, MemberDeclarationSyntax member)
     {
-        if (type.IsEntire || _written.Contains(member) || !_taken.Add(member)) return;
+        if (type.IsEntire || _written.Contains(member) || _left.Contains(member) || !_taken.Add(member)) return;
         IsChanged = true;
         _open.Enqueue((type, member));
     }
@@ -262,7 +267,7 @@ internal sealed partial class NeededSource
         if (type.IsEntire) return;
         foreach (var member in type.Members)
         {
-            if (_taken.Contains(member) || _left.ContainsKey(member) || !IsWanted(type, member, emitter)) continue;
+            if (_taken.Contains(member) || _left.Contains(member) || !IsWanted(type, member, emitter)) continue;
             if (member is TypeDeclarationSyntax inner) MarkWhole(type.Nested.First(one => one.Parts.Contains(inner)), "in a type that is its source's");
             else Take(type, member);
         }
@@ -338,15 +343,12 @@ internal sealed partial class NeededSource
         var parts = new HashSet<string>(StringComparer.Ordinal);
         foreach (var type in _types.GetValueOrDefault(project, []).Values)
         {
+            foreach (var member in type.Members.Where(_left.Contains)) kernel.Leave(member, type.Key);
             if (type is { IsWhole: false, IsHidden: true }) continue;
             if (!type.IsWhole && IsWritten(type) && (kernel.DeclaredTypes.Contains(type.Key) ? "a part is written by hand" : isWhole(type.Key)) is { } why) { MarkWhole(type, why); Close(); }
             if (type.IsWhole)
             {
-                if (type.IsGiven || type.IsCompleted)
-                {
-                    foreach (var member in type.Members.Where(_left.ContainsKey)) kernel.LeftMembers.UnionWith(RuntimeKernelIndex.Keys(member, type.Key));
-                    continue;
-                }
+                if (type.IsGiven || type.IsCompleted) continue;
                 if (type.Parts.Any(RuntimeKernelIndex.HasInterface)) kernel.AddInterface(type.Key);
                 foreach (var part in type.Parts.Cast<MemberDeclarationSyntax>().Concat(type.IsEntire ? type.Parts.SelectMany(static part => part.DescendantNodes()).OfType<MemberDeclarationSyntax>() : type.Members.Where(_taken.Contains)).Where(static node => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax))
                     if (KeyIn(type, part) is { } key) { kernel.DeclaredTypes.Add(key); kernel.LinkedTypes.Add(key); }
@@ -434,43 +436,46 @@ internal sealed partial class NeededSource
         Close();
     }
 
-    /// <summary>Leaves to the generator the members of the types it completes that it writes as they are (<see cref="ShimEmitter.WrittenToo"/>). Without a member another one
-    /// may be a guess: what is not written as before is taken again.</summary>
+    /// <summary>Leaves to the generator the members that it writes as they are (<see cref="ShimEmitter.WrittenToo"/>). Without a member another one
+    /// may be a guess: what is not written any more is taken again.</summary>
     public void Leave(string project, ShimEmitter emitter, System.Reflection.Assembly assembly)
     {
         if (!_types.TryGetValue(project, out var types)) return;
         var untouched = _sources[project].Where(static source => source.Untouched != null).ToDictionary(static source => source.Unit.SyntaxTree, static source => source.Untouched!);
-        var known = (from type in types.Values where type.IsCompleted || type is { IsGiven: true, IsEntire: false } from member in type.Members where _left.ContainsKey(member) || _taken.Contains(member) && _asked.Add(member)
-                     where RuntimeKernelIndex.Keys(member, type.Key).Any() select (Key: RuntimeKernelIndex.Keys(member, type.Key).First(), Type: type, Member: member)).DistinctBy(static one => one.Key).ToDictionary(static one => one.Key, StringComparer.Ordinal);
+        foreach (var type in types.Values) type.IsNamed |= emitter.IsAbsent(assembly, type.Key);
+        // A type that two sources have has some members twice.
+        var known = (from type in types.Values where !type.IsEntire && (!type.IsPart || type.IsWhole && type.Parts.All(static part => part.ParameterList is null && part.Kind() is SyntaxKind.ClassDeclaration or SyntaxKind.StructDeclaration)) from member in type.Members where _left.Contains(member) || _taken.Contains(member) && _asked.Add(member)
+                     where RuntimeKernelIndex.Keys(member, type.Key).Any() group (Type: type, Member: member) by RuntimeKernelIndex.Keys(member, type.Key).First()).ToDictionary(static one => one.Key, static one => one.ToArray(), StringComparer.Ordinal);
         var written = emitter.WrittenToo(known.Keys.ToHashSet(StringComparer.Ordinal), assembly);
-        foreach (var (key, (_, type, member)) in known)
+        foreach (var (key, same) in known)
         {
             var text = written.GetValueOrDefault(key);
-            if (_left.TryGetValue(member, out var before))
+            bool isLeft = text != null && same.All(one => IsLeft(one.Member, text) && (_left.Contains(one.Member) || untouched.GetValueOrDefault(one.Member.SyntaxTree)?.Contains(one.Member.NormalizeWhitespace().ToFullString()) != false));
+            foreach (var (type, member) in same)
             {
-                if (text == before) continue;
-                _left.Remove(member);
-                Take(type, member);
-            }
-            else if (text != null && IsLeft(member, type, text) && untouched.GetValueOrDefault(member.SyntaxTree)?.Contains(member.NormalizeWhitespace().ToFullString()) != false)
-            {
-                _left[member] = text;
-                _taken.Remove(member);
-                IsChanged = true;
+                if (!isLeft && _left.Remove(member)) Take(type, member);
+                else if (isLeft && _left.Add(member))
+                {
+                    _taken.Remove(member);
+                    _given.Remove(member);
+                    IsChanged = true;
+                }
             }
         }
         Close();
     }
 
-    /// <summary>Whether the generator may write a member that says nothing more than the API: one with a value of its own, or with an instruction for the compiler, is taken.</summary>
-    private static bool IsLeft(MemberDeclarationSyntax member, Declared of, string written)
-        => InheritedBy(member.Modifiers.Select(static word => word.Text)).SequenceEqual(InheritedBy(written.Split('(', '{')[0].Split(' '))) && !member.AttributeLists.SelectMany(static list => list.Attributes).Any(static one => one.Name.ToString() is "MethodImpl") && member switch
+    /// <summary>Whether the generator may write a member that it writes as it is: one with a value of its own, or with an instruction for the compiler, is taken.</summary>
+    private static bool IsLeft(MemberDeclarationSyntax member, string written)
+        => InheritedBy(member.Modifiers.Select(static word => word.Text)).SequenceEqual(InheritedBy(written.Split('(', '{')[0].Split(' '))) && !member.Modifiers.Any(SyntaxKind.VolatileKeyword)
+            && !member.DescendantNodes().OfType<AttributeSyntax>().Any(static one => one.Name.ToString() is "MethodImpl") && member switch
         {
             PropertyDeclarationSyntax { Initializer: null, AccessorList: var accessors } p => p.ExpressionBody != null || accessors!.Accessors.Any(static one => one.Body != null || one.ExpressionBody != null) == !written.Contains("get;", StringComparison.Ordinal),
             PropertyDeclarationSyntax => false,
-            // The values the fields begin with are said there.
-            ConstructorDeclarationSyntax { Initializer.ThisOrBaseKeyword.RawKind: (int)SyntaxKind.ThisKeyword } => true,
-            ConstructorDeclarationSyntax => !of.Parts.Any(OriginalSource.BeginsWithValues),
+            // A constant is what the API says of it; any other value a field begins with is said in the source.
+            FieldDeclarationSyntax { Declaration.Variables: [var one] } => one.Initializer is null ? !written.Contains('=') : Has(member, SyntaxKind.ConstKeyword),
+            EventFieldDeclarationSyntax { Declaration.Variables: [{ Initializer: null }] } => !written.Contains('{'),
+            BaseFieldDeclarationSyntax => false,
             _ => true,
         };
 
@@ -601,9 +606,10 @@ internal sealed partial class NeededSource
         var members = type.Members.Select(Kept).OfType<MemberDeclarationSyntax>().ToArray();
         if (_typeOf[type] is { IsWhole: true } whole)
         {
-            if (members.Length == 0 && whole.IsCompleted && whole.Members.Any(_left.ContainsKey)) return null;
-            var kept = members.Length == type.Members.Count ? type : type.WithMembers(SyntaxFactory.List(members));
-            return whole.IsCompleted ? InParts(kept) : kept;
+            bool isShared = whole.Members.Any(_left.Contains);
+            if (members.Length == 0 && whole is { IsCompleted: true, IsPart: false } && isShared) return null;
+            var kept = members.SequenceEqual(type.Members) ? type : type.WithMembers(SyntaxFactory.List(members));
+            return whole.IsCompleted || isShared ? InParts(kept) : kept;
         }
         if (members.Length == 0) return null;
         // What a type is, and what it is derived from, the generator writes.

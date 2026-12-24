@@ -7,8 +7,6 @@ using System.Text;
 namespace Avalonia.Data.Core.ExpressionNodes.Reflection;
 internal sealed partial class ReflectionTypeCastNode
 {
-    private readonly Type _targetType;
-    public ReflectionTypeCastNode(Type targetType) => _targetType = targetType;
     public override void BuildString(StringBuilder builder)
     {
         builder.Append('(');

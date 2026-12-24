@@ -7,7 +7,6 @@ using static Avalonia.Reactive.AnonymousObserverNonGenericHelper;
 namespace Avalonia.Reactive;
 public partial class AnonymousObserver<T>
 {
-    private readonly Action<T> _onNext;
     private readonly Action<Exception>? _onError;
     private readonly Action? _onCompleted;
 }

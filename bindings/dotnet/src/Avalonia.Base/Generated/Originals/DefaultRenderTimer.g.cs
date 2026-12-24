@@ -9,7 +9,6 @@ namespace Avalonia.Rendering
     public partial class DefaultRenderTimer
     {
         private volatile Action<TimeSpan>? _tick;
-        private IDisposable? _subscription;
         public Action<TimeSpan>? Tick
         {
             get => _tick;

@@ -8,13 +8,6 @@ namespace Avalonia
 {
     public abstract partial class AvaloniaPropertyMetadata
     {
-        private BindingMode _defaultBindingMode;
-        public AvaloniaPropertyMetadata(BindingMode defaultBindingMode = BindingMode.Default, bool? enableDataValidation = null)
-        {
-            _defaultBindingMode = defaultBindingMode;
-            EnableDataValidation = enableDataValidation;
-        }
-
         public BindingMode DefaultBindingMode
         {
             get
@@ -22,9 +15,6 @@ namespace Avalonia
                 return _defaultBindingMode == BindingMode.Default ? BindingMode.OneWay : _defaultBindingMode;
             }
         }
-
-        public bool? EnableDataValidation { get; private set; }
-        public bool IsReadOnly { get; private set; }
 
         public virtual void Merge(AvaloniaPropertyMetadata baseMetadata, AvaloniaProperty property)
         {

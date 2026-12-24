@@ -8,6 +8,12 @@ namespace Avalonia.Data.Converters
 {
     public partial class StringFormatValueConverter
     {
+        public StringFormatValueConverter(string format, IValueConverter? inner)
+        {
+            Format = format ?? throw new ArgumentNullException(nameof(format));
+            Inner = inner;
+        }
+
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             value = Inner?.Convert(value, targetType, parameter, culture) ?? value;

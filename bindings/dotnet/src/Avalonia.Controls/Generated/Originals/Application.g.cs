@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Templates;
 using Avalonia.Platform;
@@ -13,21 +12,12 @@ namespace Avalonia
 {
     public partial class Application : IGlobalStyles
     {
-        private DataTemplates? _dataTemplates;
-        private Styles? _styles;
-        private IResourceDictionary? _resources;
-        private Action<IReadOnlyList<IStyle>>? _stylesAdded;
-        private Action<IReadOnlyList<IStyle>>? _stylesRemoved;
         public ThemeVariant? RequestedThemeVariant { get => GetValue(RequestedThemeVariantProperty); set => SetValue(RequestedThemeVariantProperty, value); }
-        public static Application? Current { get => AvaloniaLocator.Current.GetService<Application>(); }
         public DataTemplates DataTemplates => _dataTemplates ??= NativeContent.Tie(this, new DataTemplates());
 
         bool IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
 
-        IStyleHost? IStyleHost.StylingParent => null;
-
         bool IStyleHost.IsStylesInitialized => _styles != null;
-        public IPlatformSettings? PlatformSettings => this.TryGetFeature<IPlatformSettings>();
 
         event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesAdded { add => _stylesAdded += value; remove => _stylesAdded -= value; }
 

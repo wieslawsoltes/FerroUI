@@ -82,12 +82,6 @@ public partial class CompiledBinding
         return true;
     }
 
-    private BindingExpressionBase CreateTypedExpression(TypedPropertyElement element, AvaloniaObject target, AvaloniaProperty? targetProperty, object? anchor)
-    {
-        var(mode, _) = ResolveDefaultsFromMetadata(target, targetProperty);
-        return element.CreateExpression(target, targetProperty, anchor, mode, Priority);
-    }
-
     private BindingExpression CreateUntypedExpression(AvaloniaObject target, AvaloniaProperty? targetProperty, object? anchor)
     {
         var enableDataValidation = targetProperty?.GetMetadata(target).EnableDataValidation ?? false;

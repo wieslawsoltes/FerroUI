@@ -9,15 +9,6 @@ namespace Avalonia
 {
     public partial class StyledElement : IStyleHost, ISetInheritanceParent
     {
-        private Classes? _classes;
-        public Type StyleKey => StyleKeyOverride;
-        protected virtual Type StyleKeyOverride => GetType();
-
         bool IStyleHost.IsStylesInitialized => _extra?.Styles != null;
-
-        void ISetInheritanceParent.SetParent(AvaloniaObject? parent)
-        {
-            InheritanceParent = parent;
-        }
     }
 }

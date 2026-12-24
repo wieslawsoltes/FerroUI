@@ -10,7 +10,6 @@ using Avalonia.Data;
 using Avalonia.Data.Core;
 using Avalonia.Diagnostics;
 using Avalonia.Logging;
-using Avalonia.PropertyStore;
 using Avalonia.Threading;
 using Avalonia.Utilities;
 
@@ -18,7 +17,6 @@ namespace Avalonia
 {
     public partial class AvaloniaObject : IAvaloniaObjectDebug, INotifyPropertyChanged
     {
-        private EventHandler<AvaloniaPropertyChangedEventArgs>? _propertyChanged;
         public event EventHandler<AvaloniaPropertyChangedEventArgs>? PropertyChanged
         {
             add
@@ -75,9 +73,6 @@ namespace Avalonia
             }
         }
 
-        internal string DebugDisplay => GetDebugDisplay(true);
-
-        public bool CheckAccess() => Dispatcher.CheckAccess();
         public void VerifyAccess()
         {
             if (!FerroNative.IsUiThread)
@@ -123,7 +118,6 @@ namespace Avalonia
             p.InvokeSetter(this, p.GetUnsetValue(this));
         }
 
-        public sealed override bool Equals(object? obj) => base.Equals(obj);
         public object? GetValue(AvaloniaProperty property)
         {
             ThrowHelper.ThrowIfNull(property, nameof(property));
@@ -203,7 +197,6 @@ namespace Avalonia
             SetDirectValueUnchecked(property, value);
         }
 
-        public void SetCurrentValue(AvaloniaProperty property, object? value) => property.RouteSetCurrentValue(this, value);
         public void SetCurrentValue<T>(StyledProperty<T> property, T value)
         {
             ThrowHelper.ThrowIfNull(property, nameof(property));
@@ -219,12 +212,6 @@ namespace Avalonia
             }
         }
 
-        public BindingExpressionBase Bind(AvaloniaProperty property, BindingBase binding)
-        {
-            return Bind(property, binding, null);
-        }
-
-        public IDisposable Bind(AvaloniaProperty property, IObservable<object?> source, BindingPriority priority = BindingPriority.LocalValue) => property.RouteBind(this, source, priority);
         public IDisposable Bind<T>(StyledProperty<T> property, IObservable<object?> source, BindingPriority priority = BindingPriority.LocalValue)
         {
             ThrowHelper.ThrowIfNull(property, nameof(property));
@@ -279,7 +266,6 @@ namespace Avalonia
             return _values.AddBinding(property, source);
         }
 
-        public void CoerceValue(AvaloniaProperty property) => _values.CoerceValue(property);
         Delegate[]? IAvaloniaObjectDebug.GetPropertyChangedSubscribers()
         {
             return _propertyChanged?.GetInvocationList();
@@ -295,11 +281,6 @@ namespace Avalonia
             return _values.GetDiagnostic(property);
         }
 
-        internal ValueStore GetValueStore() => _values;
-        protected virtual void UpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
-        {
-        }
-
         protected virtual void OnPropertyChangedCore(AvaloniaPropertyChangedEventArgs change)
         {
             if (change.IsEffectiveValueChange)
@@ -307,10 +288,6 @@ namespace Avalonia
                 OnOwnPropertyChanged(change);
                 OnPropertyChanged(change);
             }
-        }
-
-        protected virtual void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
         }
 
         protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
@@ -411,13 +388,6 @@ namespace Avalonia
         private void LogSet(AvaloniaProperty property, object? value, BindingPriority priority)
         {
             Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(this, "Set {Property} to {$Value} with priority {Priority}", property, value, priority);
-        }
-
-        internal string GetDebugDisplay(bool includeContent)
-        {
-            var builder = new StringBuilder();
-            BuildDebugDisplay(builder, includeContent);
-            return builder.ToString();
         }
 
         internal virtual void BuildDebugDisplay(StringBuilder builder, bool includeContent)

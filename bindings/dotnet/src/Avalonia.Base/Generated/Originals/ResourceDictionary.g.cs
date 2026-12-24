@@ -11,31 +11,13 @@ namespace Avalonia.Controls
 {
     public partial class ResourceDictionary : IThemeVariantProvider
     {
-        public ResourceDictionary()
-        {
-        }
-
-        public ResourceDictionary(IResourceHost owner) : base(owner)
-        {
-        }
-
         public ICollection<object?> Values => (ICollection<object?>? )_inner?.Values ?? Array.Empty<object?>();
 
         ThemeVariant? IThemeVariantProvider.Key { get; set; }
 
-        bool ICollection<KeyValuePair<object, object?>>.IsReadOnly => false;
-
-        public void AddDeferred(object key, Func<IServiceProvider?, object?> factory) => Add(key, new DeferredItem(factory));
-        public void AddDeferred(object key, IDeferredContent deferredContent) => Add(key, deferredContent);
-        public void AddNotSharedDeferred(object key, IDeferredContent deferredContent) => Add(key, new NotSharedDeferredItem(deferredContent));
         public IEnumerator<KeyValuePair<object, object?>> GetEnumerator()
         {
             return _inner?.GetEnumerator() ?? Enumerable.Empty<KeyValuePair<object, object?>>().GetEnumerator();
-        }
-
-        void ICollection<KeyValuePair<object, object?>>.Add(KeyValuePair<object, object?> item)
-        {
-            Add(item.Key, item.Value);
         }
 
         void ICollection<KeyValuePair<object, object?>>.CopyTo(KeyValuePair<object, object?>[] array, int arrayIndex)
@@ -43,15 +25,11 @@ namespace Avalonia.Controls
             (_inner as ICollection<KeyValuePair<object, object?>>)?.CopyTo(array, arrayIndex);
         }
 
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-        private sealed class DeferredItem : IDeferredContent
+        private sealed partial class DeferredItem : IDeferredContent
         {
-            private readonly Func<IServiceProvider?, object?> _factory;
-            public DeferredItem(Func<IServiceProvider?, object?> factory) => _factory = factory;
-            public object? Build(IServiceProvider? serviceProvider) => _factory(serviceProvider);
         }
 
-        private sealed class NotSharedDeferredItem(IDeferredContent deferredContent) : IDeferredContent
+        private sealed partial class NotSharedDeferredItem(IDeferredContent deferredContent) : IDeferredContent
         {
             private readonly IDeferredContent _deferredContent = deferredContent;
             public object? Build(IServiceProvider? serviceProvider) => _deferredContent.Build(serviceProvider);

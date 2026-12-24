@@ -9,8 +9,6 @@ namespace Avalonia.Controls
 {
     public partial class NameScope : INameScope
     {
-        public bool IsCompleted { get; private set; }
-
         internal readonly Dictionary<string, object> _inner = new Dictionary<string, object>();
         private readonly Dictionary<string, SynchronousCompletionAsyncResultSource<object?>> _pendingSearches = new Dictionary<string, SynchronousCompletionAsyncResultSource<object?>>();
         public static INameScope? GetNameScope(StyledElement styled)

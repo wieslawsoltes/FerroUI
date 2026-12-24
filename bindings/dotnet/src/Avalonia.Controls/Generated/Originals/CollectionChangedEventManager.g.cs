@@ -16,10 +16,6 @@ namespace Avalonia.Controls.Utils
         public static CollectionChangedEventManager Instance { get; } = new CollectionChangedEventManager();
 
         private ConditionalWeakTable<INotifyCollectionChanged, Entry> _entries = new ConditionalWeakTable<INotifyCollectionChanged, Entry>();
-        private CollectionChangedEventManager()
-        {
-        }
-
         public void AddListener(INotifyCollectionChanged collection, ICollectionChangedListener listener)
         {
             collection = collection ?? throw new ArgumentNullException(nameof(collection));
@@ -69,23 +65,8 @@ namespace Avalonia.Controls.Utils
             throw new InvalidOperationException("Collection listener not registered for this collection/listener combination.");
         }
 
-        private class Entry : IWeakEventSubscriber<NotifyCollectionChangedEventArgs>, IDisposable
+        private partial class Entry : IWeakEventSubscriber<NotifyCollectionChangedEventArgs>, IDisposable
         {
-            private INotifyCollectionChanged _collection;
-            public Entry(INotifyCollectionChanged collection)
-            {
-                _collection = collection;
-                Listeners = new List<WeakReference<ICollectionChangedListener>>();
-                WeakEvents.CollectionChanged.Subscribe(_collection, this);
-            }
-
-            public List<WeakReference<ICollectionChangedListener>> Listeners { get; }
-
-            public void Dispose()
-            {
-                WeakEvents.CollectionChanged.Unsubscribe(_collection, this);
-            }
-
             void IWeakEventSubscriber<NotifyCollectionChangedEventArgs>.OnEvent(object? notifyCollectionChanged, WeakEvent ev, NotifyCollectionChangedEventArgs e)
             {
                 static void Notify(INotifyCollectionChanged incc, NotifyCollectionChangedEventArgs args, WeakReference<ICollectionChangedListener>[] listeners)

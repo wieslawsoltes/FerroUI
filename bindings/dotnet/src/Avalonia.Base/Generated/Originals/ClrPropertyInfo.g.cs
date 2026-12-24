@@ -8,8 +8,6 @@ namespace Avalonia.Data.Core
 {
     public partial class ClrPropertyInfo
     {
-        private readonly Func<object, object?>? _getter;
-        private readonly Action<object, object?>? _setter;
         public object? Get(object target)
         {
             if (_getter == null)

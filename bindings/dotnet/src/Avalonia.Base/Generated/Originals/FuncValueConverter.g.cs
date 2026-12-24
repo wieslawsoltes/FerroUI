@@ -9,8 +9,6 @@ namespace Avalonia.Data.Converters
 {
     public partial class FuncValueConverter<TIn, TOut>
     {
-        private readonly Func<TIn?, TOut> _convert;
-        private readonly Func<TOut?, TIn>? _convertBack;
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             if (TypeUtilities.CanCast<TIn>(value))
@@ -43,8 +41,6 @@ namespace Avalonia.Data.Converters
 
     public partial class FuncValueConverter<TIn, TParam, TOut>
     {
-        private readonly Func<TIn?, TParam?, TOut> _convert;
-        private readonly Func<TOut?, TParam?, TIn>? _convertBack;
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             if (TypeUtilities.CanCast<TIn>(value) && TypeUtilities.CanCast<TParam>(parameter))

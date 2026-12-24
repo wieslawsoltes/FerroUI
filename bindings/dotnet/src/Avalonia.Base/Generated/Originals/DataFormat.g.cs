@@ -24,10 +24,6 @@ public abstract partial class DataFormat
             _ => throw new InvalidOperationException($"Cannot get system name for {Kind} format {Identifier}")};
     }
 
-    private static DataFormat<T> CreateUniversalFormat<T>(string identifier)
-        where T : class => new(DataFormatKind.Universal, identifier);
-    public static DataFormat<byte[]> CreateBytesApplicationFormat(string identifier) => CreateApplicationFormat<byte[]>(identifier);
-    public static DataFormat<string> CreateStringApplicationFormat(string identifier) => CreateApplicationFormat<string>(identifier);
     public static DataFormat<T> CreateInProcessFormat<T>(string identifier)
         where T : class
     {
@@ -43,8 +39,6 @@ public abstract partial class DataFormat
         return new(DataFormatKind.Application, identifier);
     }
 
-    public static DataFormat<byte[]> CreateBytesPlatformFormat(string identifier) => CreatePlatformFormat<byte[]>(identifier);
-    public static DataFormat<string> CreateStringPlatformFormat(string identifier) => CreatePlatformFormat<string>(identifier);
     private static DataFormat<T> CreatePlatformFormat<T>(string identifier)
         where T : class
     {

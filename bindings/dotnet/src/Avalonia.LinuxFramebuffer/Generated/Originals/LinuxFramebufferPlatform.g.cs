@@ -15,8 +15,6 @@ namespace Avalonia.LinuxFramebuffer
     partial class LinuxFramebufferLifetime : IScreenInfoProvider
     {
         internal readonly CancellationTokenSource _cts = new CancellationTokenSource();
-        public CancellationToken Token => _cts.Token;
-
         Size IScreenInfoProvider.ScaledSize => TopLevel!.ClientSize;
     }
 }

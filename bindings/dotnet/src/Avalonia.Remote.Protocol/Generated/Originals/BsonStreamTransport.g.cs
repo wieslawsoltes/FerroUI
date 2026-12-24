@@ -11,28 +11,9 @@ namespace Avalonia.Remote.Protocol
 {
     partial class BsonStreamTransportConnection : IAvaloniaRemoteTransportConnection
     {
-        private readonly IMessageTypeResolver _resolver;
-        private readonly Stream _inputStream;
-        private readonly Stream _outputStream;
-        private readonly Action _disposeCallback;
-        private readonly CancellationToken _cancel;
-        private readonly CancellationTokenSource _cancelSource;
         private readonly MemoryStream _outputBlock = new MemoryStream();
         private readonly object _lock = new object ();
-        private bool _writeOperationPending;
-        private bool _readingAlreadyStarted;
-        private bool _writerIsBroken;
         private static readonly byte[] ZeroLength = new byte[4];
-        public BsonStreamTransportConnection(IMessageTypeResolver resolver, Stream inputStream, Stream outputStream, Action disposeCallback)
-        {
-            _resolver = resolver;
-            _inputStream = inputStream;
-            _outputStream = outputStream;
-            _disposeCallback = disposeCallback;
-            _cancelSource = new CancellationTokenSource();
-            _cancel = _cancelSource.Token;
-        }
-
         public void Dispose()
         {
             _cancelSource.Cancel();
@@ -140,8 +121,5 @@ namespace Avalonia.Remote.Protocol
                 return;
             OnException?.Invoke(this, e);
         }
-
-        public event Action<IAvaloniaRemoteTransportConnection, object> OnMessage;
-        public event Action<IAvaloniaRemoteTransportConnection, Exception> OnException;
     }
 }

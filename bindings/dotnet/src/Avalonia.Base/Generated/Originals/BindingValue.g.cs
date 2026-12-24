@@ -12,23 +12,6 @@ namespace Avalonia.Data
     public readonly partial record struct BindingValue<T>
     {
         private readonly T _value;
-        public BindingValue(T value)
-        {
-            ValidateValue(value);
-            _value = value;
-            Type = BindingValueType.Value;
-            Error = null;
-        }
-
-        private BindingValue(BindingValueType type, T? value, Exception? error)
-        {
-            _value = value!;
-            Type = type;
-            Error = error;
-        }
-
-        public bool HasError => Type.HasAllFlags(BindingValueType.HasError);
-        public bool HasValue => Type.HasAllFlags(BindingValueType.HasValue);
         public T Value => HasValue ? _value! : throw new InvalidOperationException("BindingValue has no value.");
 
         public Optional<T> ToOptional() => HasValue ? new Optional<T>(_value) : default;
@@ -128,10 +111,34 @@ namespace Avalonia.Data
             return optional.HasValue ? optional.Value : Unset;
         }
 
+        public static BindingValue<T> BindingError(Exception e)
+        {
+            e = e ?? throw new ArgumentNullException(nameof(e));
+            return new BindingValue<T>(BindingValueType.BindingError, default, e);
+        }
+
+        public static BindingValue<T> BindingError(Exception e, T fallbackValue)
+        {
+            e = e ?? throw new ArgumentNullException(nameof(e));
+            return new BindingValue<T>(BindingValueType.BindingErrorWithFallback, fallbackValue, e);
+        }
+
         public static BindingValue<T> BindingError(Exception e, Optional<T> fallbackValue)
         {
             e = e ?? throw new ArgumentNullException(nameof(e));
             return new BindingValue<T>(fallbackValue.HasValue ? BindingValueType.BindingErrorWithFallback : BindingValueType.BindingError, fallbackValue.HasValue ? fallbackValue.Value : default, e);
+        }
+
+        public static BindingValue<T> DataValidationError(Exception e)
+        {
+            e = e ?? throw new ArgumentNullException(nameof(e));
+            return new BindingValue<T>(BindingValueType.DataValidationError, default, e);
+        }
+
+        public static BindingValue<T> DataValidationError(Exception e, T fallbackValue)
+        {
+            e = e ?? throw new ArgumentNullException(nameof(e));
+            return new BindingValue<T>(BindingValueType.DataValidationErrorWithFallback, fallbackValue, e);
         }
 
         public static BindingValue<T> DataValidationError(Exception e, Optional<T> fallbackValue)

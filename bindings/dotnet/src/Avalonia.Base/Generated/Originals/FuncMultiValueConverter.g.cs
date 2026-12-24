@@ -10,11 +10,6 @@ namespace Avalonia.Data.Converters
 {
     public partial class FuncMultiValueConverter<TIn, TOut>
     {
-        private readonly Func<IReadOnlyList<TIn?>, TOut> _convert;
-        public FuncMultiValueConverter(Func<IEnumerable<TIn?>, TOut> convert) : this(new Func<IReadOnlyList<TIn?>, TOut>(convert))
-        {
-        }
-
         public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
         {
             static IEnumerable<TIn?> OfTypeWithDefaultSupport(IList<object?> list)

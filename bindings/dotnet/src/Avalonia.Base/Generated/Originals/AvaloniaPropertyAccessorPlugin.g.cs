@@ -42,15 +42,8 @@ namespace Avalonia.Data.Core.Plugins
             }
         }
 
-        private static AvaloniaProperty? LookupProperty(AvaloniaObject o, string propertyName)
+        private partial class Accessor : PropertyAccessorBase, IWeakEventSubscriber<AvaloniaPropertyChangedEventArgs>
         {
-            return AvaloniaPropertyRegistry.Instance.FindRegistered(o, propertyName);
-        }
-
-        private class Accessor : PropertyAccessorBase, IWeakEventSubscriber<AvaloniaPropertyChangedEventArgs>
-        {
-            private readonly WeakReference<AvaloniaObject> _reference;
-            private readonly AvaloniaProperty _property;
             public Accessor(WeakReference<AvaloniaObject> reference, AvaloniaProperty property)
             {
                 _reference = reference ?? throw new ArgumentNullException(nameof(reference));
@@ -86,12 +79,6 @@ namespace Avalonia.Data.Core.Plugins
                 {
                     SendCurrentValue();
                 }
-            }
-
-            protected override void SubscribeCore()
-            {
-                SubscribeToChanges();
-                SendCurrentValue();
             }
 
             protected override void UnsubscribeCore()

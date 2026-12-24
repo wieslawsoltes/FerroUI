@@ -10,15 +10,6 @@ using Avalonia.Reactive;
 namespace Avalonia.Data.Core.ExpressionNodes;
 internal sealed partial class NamedElementNode
 {
-    private readonly WeakReference<INameScope?> _nameScope;
-    private readonly string _name;
-    private IDisposable? _subscription;
-    public NamedElementNode(INameScope? nameScope, string name)
-    {
-        _nameScope = new(nameScope);
-        _name = name;
-    }
-
     public override void BuildString(StringBuilder builder)
     {
         builder.Append('#');

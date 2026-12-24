@@ -16,7 +16,6 @@ namespace Avalonia.Input
             SwipeDirection = Math.Abs(delta.X) >= Math.Abs(delta.Y) ? (delta.X <= 0 ? SwipeDirection.Right : SwipeDirection.Left) : (delta.Y <= 0 ? SwipeDirection.Down : SwipeDirection.Up);
         }
 
-        private static int s_nextId;
         internal static int GetNextFreeId() => Interlocked.Increment(ref s_nextId);
     }
 }

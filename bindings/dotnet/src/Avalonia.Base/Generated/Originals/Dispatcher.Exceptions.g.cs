@@ -7,23 +7,6 @@ namespace Avalonia.Threading;
 public partial class Dispatcher
 {
     internal static readonly object ExceptionDataKey = new();
-    private DispatcherUnhandledExceptionFilterEventHandler? _unhandledExceptionFilter;
-    private DispatcherUnhandledExceptionEventArgs _unhandledExceptionEventArgs;
-    private DispatcherUnhandledExceptionFilterEventArgs _exceptionFilterEventArgs;
-    public event DispatcherUnhandledExceptionEventHandler? UnhandledException;
-    public event DispatcherUnhandledExceptionFilterEventHandler? UnhandledExceptionFilter
-    {
-        add
-        {
-            _unhandledExceptionFilter += value;
-        }
-
-        remove
-        {
-            _unhandledExceptionFilter -= value;
-        }
-    }
-
     internal bool ExceptionFilter(Exception e)
     {
         if (!e.Data.Contains(ExceptionDataKey))

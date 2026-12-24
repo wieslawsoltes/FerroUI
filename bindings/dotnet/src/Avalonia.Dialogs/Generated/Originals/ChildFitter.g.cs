@@ -7,11 +7,6 @@ namespace Avalonia.Dialogs.Internal
 {
     public partial class ChildFitter : Decorator
     {
-        protected override Size MeasureOverride(Size availableSize)
-        {
-            return new Size(0, 0);
-        }
-
         protected override Size ArrangeOverride(Size finalSize)
         {
             Child?.Measure(finalSize);

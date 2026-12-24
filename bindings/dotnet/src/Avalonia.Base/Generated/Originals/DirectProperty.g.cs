@@ -38,11 +38,6 @@ namespace Avalonia
             }
         }
 
-        object? IDirectPropertyAccessor.GetValue(AvaloniaObject instance)
-        {
-            return Getter((TOwner)instance);
-        }
-
         void IDirectPropertyAccessor.SetValue(AvaloniaObject instance, object? value)
         {
             if (Setter == null)

@@ -10,11 +10,9 @@ namespace Avalonia.Visuals.Platform
 {
     public partial class PathGeometryContext : IGeometryContext
     {
-        private PathFigure? _currentFigure;
-        private PathGeometry? _pathGeometry;
-        public void Dispose()
+        public PathGeometryContext(PathGeometry pathGeometry)
         {
-            _pathGeometry = null;
+            _pathGeometry = pathGeometry ?? throw new ArgumentNullException(nameof(pathGeometry));
         }
 
         public void BeginFigure(Point startPoint, bool isFilled)

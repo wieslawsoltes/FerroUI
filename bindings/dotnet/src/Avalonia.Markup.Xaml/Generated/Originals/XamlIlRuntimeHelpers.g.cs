@@ -19,10 +19,6 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
 {
     public static partial class XamlIlRuntimeHelpers
     {
-        [ThreadStatic]
-        private static List<IResourceNode>? s_resourceNodeBuffer;
-        [ThreadStatic]
-        private static LastParentStack? s_lastParentStack;
         public static unsafe IPropertyInfo GetPropertyInfoFromPointers<THelper, TValue>(ref IPropertyInfo? field, string name, IntPtr getter, IntPtr setter)
             where THelper : class => field ??= new FunctionPointerPropertyInfo(name, (delegate* managed<object, object? > )getter.ToPointer(), (delegate* managed<object, object? , void> )setter.ToPointer(), typeof(TValue), typeof(THelper));
         public static unsafe IPropertyInfo<TSource, TValue> GetTypedPropertyInfoFromPointers<THelper, TSource, TValue>(ref IPropertyInfo<TSource, TValue>? field, string name, IntPtr getter, IntPtr setter)
@@ -119,18 +115,8 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             }
         }
 
-        private abstract class DeferredContent<T> : IDeferredContent
+        private abstract partial class DeferredContent<T> : IDeferredContent
         {
-            private readonly INameScope? _parentNameScope;
-            private readonly object _rootObject;
-            private readonly IResourceNode[] _parentResourceNodes;
-            protected DeferredContent(IResourceNode[] parentResourceNodes, object rootObject, INameScope? parentNameScope)
-            {
-                _parentNameScope = parentNameScope;
-                _parentResourceNodes = parentResourceNodes;
-                _rootObject = rootObject;
-            }
-
             public object Build(IServiceProvider? serviceProvider)
             {
                 INameScope scope = _parentNameScope is null ? new NameScope() : new ChildNameScope(_parentNameScope);
@@ -138,44 +124,20 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
                 scope.Complete();
                 return new TemplateResult<T>((T)obj, scope);
             }
-
-            protected abstract object InvokeBuilder(IServiceProvider serviceProvider);
         }
 
-        private sealed unsafe class PointerDeferredContent<T> : DeferredContent<T>
+        private sealed unsafe partial class PointerDeferredContent<T> : DeferredContent<T>
         {
-            private readonly delegate*<IServiceProvider, object> _builder;
             public PointerDeferredContent(IResourceNode[] parentResourceNodes, object rootObject, INameScope? parentNameScope, delegate*<IServiceProvider, object> builder) : base(parentResourceNodes, rootObject, parentNameScope) => _builder = builder;
             protected override object InvokeBuilder(IServiceProvider serviceProvider) => _builder(serviceProvider);
         }
 
-        private sealed class DelegateDeferredContent<T> : DeferredContent<T>
+        private sealed partial class DelegateDeferredContent<T> : DeferredContent<T>
         {
-            private readonly Func<IServiceProvider, object> _builder;
-            public DelegateDeferredContent(IResourceNode[] parentResourceNodes, object rootObject, INameScope? parentNameScope, Func<IServiceProvider, object> builder) : base(parentResourceNodes, rootObject, parentNameScope) => _builder = builder;
-            protected override object InvokeBuilder(IServiceProvider serviceProvider) => _builder(serviceProvider);
         }
 
-        private sealed class DeferredParentServiceProvider : IAvaloniaXamlIlEagerParentStackProvider, IServiceProvider, IRootObjectProvider, IAvaloniaXamlIlControlTemplateProvider
+        private sealed partial class DeferredParentServiceProvider : IAvaloniaXamlIlEagerParentStackProvider, IServiceProvider, IRootObjectProvider, IAvaloniaXamlIlControlTemplateProvider
         {
-            private readonly IServiceProvider? _parentProvider;
-            private readonly IResourceNode[] _parentResourceNodes;
-            private readonly INameScope _nameScope;
-            private IRuntimePlatform? _runtimePlatform;
-            private Optional<IAvaloniaXamlIlEagerParentStackProvider?> _parentStackProvider;
-            public DeferredParentServiceProvider(IServiceProvider? parentProvider, IResourceNode[] parentResourceNodes, object rootObject, INameScope nameScope)
-            {
-                _parentProvider = parentProvider;
-                _parentResourceNodes = parentResourceNodes;
-                _nameScope = nameScope;
-                RootObject = rootObject;
-            }
-
-            public object RootObject { get; }
-            public object IntermediateRootObject => RootObject;
-            public IEnumerable<object> Parents => _parentResourceNodes.AsEnumerable().Reverse();
-            public IReadOnlyList<object> DirectParentsStack => _parentResourceNodes;
-
             public IAvaloniaXamlIlEagerParentStackProvider? ParentProvider
             {
                 get
@@ -224,16 +186,8 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
                 throw new ArgumentException("Don't know what to do with " + value.GetType());
         }
 
-        public static IServiceProvider CreateInnerServiceProviderV1(IServiceProvider compiled) => new InnerServiceProvider(compiled);
-        private sealed class InnerServiceProvider : IServiceProvider
+        private sealed partial class InnerServiceProvider : IServiceProvider
         {
-            private readonly IServiceProvider _compiledProvider;
-            private XamlTypeResolver? _resolver;
-            public InnerServiceProvider(IServiceProvider compiledProvider)
-            {
-                _compiledProvider = compiledProvider;
-            }
-
             public object? GetService(Type serviceType)
             {
                 if (serviceType == typeof(IXamlTypeResolver))
@@ -242,14 +196,8 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             }
         }
 
-        private sealed class XamlTypeResolver : IXamlTypeResolver
+        private sealed partial class XamlTypeResolver : IXamlTypeResolver
         {
-            private readonly IAvaloniaXamlIlXmlNamespaceInfoProvider _nsInfo;
-            public XamlTypeResolver(IAvaloniaXamlIlXmlNamespaceInfoProvider nsInfo)
-            {
-                _nsInfo = nsInfo;
-            }
-
             [RequiresUnreferencedCode(TrimmingMessages.XamlTypeResolvedRequiresUnreferenceCodeMessage)]
             public Type Resolve(string qualifiedTypeName)
             {
@@ -274,29 +222,8 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             }
         }
 
-        public static IServiceProvider CreateRootServiceProviderV2()
+        private sealed partial class RootServiceProvider : IServiceProvider
         {
-            return new RootServiceProvider(new NameScope(), null);
-        }
-
-        public static IServiceProvider CreateRootServiceProviderV3(IServiceProvider? parentServiceProvider)
-        {
-            return new RootServiceProvider(new NameScope(), parentServiceProvider);
-        }
-
-        private sealed class RootServiceProvider : IServiceProvider
-        {
-            private readonly INameScope _nameScope;
-            private readonly IServiceProvider? _parentServiceProvider;
-            private readonly IRuntimePlatform? _runtimePlatform;
-            private IAvaloniaXamlIlParentStackProvider? _parentStackProvider;
-            public RootServiceProvider(INameScope nameScope, IServiceProvider? parentServiceProvider)
-            {
-                _nameScope = nameScope;
-                _parentServiceProvider = parentServiceProvider;
-                _runtimePlatform = AvaloniaLocator.Current.GetService<IRuntimePlatform>();
-            }
-
             public object? GetService(Type serviceType)
             {
                 if (serviceType == typeof(INameScope))
@@ -310,10 +237,8 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
 
             private IAvaloniaXamlIlParentStackProvider CreateParentStackProvider() => _parentServiceProvider?.GetService<IAvaloniaXamlIlParentStackProvider>() ?? GetParentStackProviderForApplication(Application.Current);
             private static IAvaloniaXamlIlEagerParentStackProvider GetParentStackProviderForApplication(Application? application) => application is null ? EmptyAvaloniaXamlIlParentStackProvider.Instance : ApplicationAvaloniaXamlIlParentStackProvider.GetForApplication(application);
-            private sealed class ApplicationAvaloniaXamlIlParentStackProvider : IAvaloniaXamlIlEagerParentStackProvider, IReadOnlyList<object>
+            private sealed partial class ApplicationAvaloniaXamlIlParentStackProvider : IAvaloniaXamlIlEagerParentStackProvider, IReadOnlyList<object>
             {
-                private static ApplicationAvaloniaXamlIlParentStackProvider? s_lastProvider;
-                private static Application? s_lastApplication;
                 public static ApplicationAvaloniaXamlIlParentStackProvider GetForApplication(Application application)
                 {
                     if (application != s_lastApplication)
@@ -325,18 +250,11 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
                     return s_lastProvider!;
                 }
 
-                private readonly Application _application;
-                private IEnumerable<object>? _parents;
-                public ApplicationAvaloniaXamlIlParentStackProvider(Application application) => _application = application;
                 public IEnumerable<object> Parents => _parents ??= new object[]
                 {
                     _application
                 };
-                public IReadOnlyList<object> DirectParentsStack => this;
-                public int Count => 1;
 
-                public IEnumerator<object> GetEnumerator() => Parents.GetEnumerator();
-                IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
                 public object this[int index]
                 {
                     get
@@ -351,20 +269,11 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
                 [MethodImpl(MethodImplOptions.NoInlining)]
                 [SuppressMessage("ReSharper", "NotResolvedInText")]
                 private static void ThrowArgumentOutOfRangeException() => throw new ArgumentOutOfRangeException("index");
-                public IAvaloniaXamlIlEagerParentStackProvider? ParentProvider => null;
             }
 
-            private sealed class EmptyAvaloniaXamlIlParentStackProvider : IAvaloniaXamlIlEagerParentStackProvider
+            private sealed partial class EmptyAvaloniaXamlIlParentStackProvider : IAvaloniaXamlIlEagerParentStackProvider
             {
                 public static EmptyAvaloniaXamlIlParentStackProvider Instance { get; } = new();
-
-                private EmptyAvaloniaXamlIlParentStackProvider()
-                {
-                }
-
-                public IEnumerable<object> Parents => Array.Empty<object>();
-                public IReadOnlyList<object> DirectParentsStack => Array.Empty<object>();
-                public IAvaloniaXamlIlEagerParentStackProvider? ParentProvider => null;
             }
         }
     }

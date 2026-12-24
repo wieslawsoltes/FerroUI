@@ -11,7 +11,6 @@ namespace Avalonia.Rendering
     {
         private volatile Action<TimeSpan>? _tick;
         private volatile bool _stopped = true;
-        private bool _threadStarted;
         private readonly AutoResetEvent _wakeEvent = new(false);
         private readonly Stopwatch _st = Stopwatch.StartNew();
         private volatile int _desiredFps;

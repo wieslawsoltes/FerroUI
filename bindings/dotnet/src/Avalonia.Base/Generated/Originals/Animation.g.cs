@@ -23,12 +23,6 @@ namespace Avalonia.Animation
         }
 
         IDisposable IAnimation.Apply(Animatable control, IClock? clock, IObservable<bool> match, Action? onComplete, bool isManuallyStarted) => Apply(control, clock, match, onComplete, isManuallyStarted);
-        public Task RunAsync(Animatable control, CancellationToken cancellationToken = default) => RunAsync(control, null, cancellationToken);
-        internal Task RunAsync(Animatable control, IClock? clock)
-        {
-            return RunAsync(control, clock, default);
-        }
-
         Task IAnimation.RunAsync(Animatable control, IClock? clock, CancellationToken cancellationToken) => RunAsync(control, clock, cancellationToken);
         internal Task RunAsync(Animatable control, IClock? clock, CancellationToken cancellationToken)
         {

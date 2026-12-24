@@ -20,13 +20,6 @@ public sealed partial record ThemeVariant
         }
     }
 
-    private ThemeVariant(object key)
-    {
-        Key = key;
-    }
-
-    public ThemeVariant? InheritVariant { get; }
-
     public override string ToString()
     {
         return Key.ToString() ?? $"ThemeVariant {{ Key = {Key} }}";

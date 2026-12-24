@@ -12,18 +12,11 @@ namespace Avalonia.OpenGL.Egl
 {
     public partial class EglDisplay : IDisposable
     {
-        private readonly EglInterface _egl;
-        private IntPtr _display;
-        private readonly EglDisplayOptions _options;
         private readonly global::FerroUI.Avalonia.Interop.EglConfigured _config;
         internal readonly global::FerroUI.Avalonia.Interop.FerroOwned State;
         static EglDisplay() => Features.ExternalObjectsOpenGlExtensionFeature.Start();
-        private bool _isLost;
         private readonly object _lock = new();
-        public bool SupportsSharing { get; }
-        public IntPtr Handle => _display;
         public IntPtr Config => _config.Config;
-        internal bool SingleContext => !_options.SupportsMultipleContexts;
 
         private readonly List<EglContext> _contexts = new();
         public EglDisplay(EglDisplayCreationOptions options) : this(Created(options), options)
@@ -54,7 +47,6 @@ namespace Avalonia.OpenGL.Egl
             State = new(configured.State);
         }
 
-        public EglInterface EglInterface => _egl;
         internal int Api => _config.Api;
 
         public unsafe EglContext CreateContext(EglContextOptions? options)

@@ -50,16 +50,10 @@ namespace Avalonia.Utilities
         }
 
         private static readonly Dictionary<Type, Dictionary<string, EventInfo>> s_accessors = new();
-        private class Subscription<T, TSubscriber>
+        private partial class Subscription<T, TSubscriber>
             where T : EventArgs where TSubscriber : class
         {
-            private readonly EventInfo _info;
-            private readonly SubscriptionDic<T, TSubscriber> _sdic;
-            private readonly object _target;
-            private readonly string _eventName;
-            private readonly Delegate _delegate;
             private Descriptor[] _data = new Descriptor[2];
-            private int _count;
             private delegate void CallerDelegate(TSubscriber s, object? sender, T args);
             private struct Descriptor
             {

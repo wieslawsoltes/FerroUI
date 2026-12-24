@@ -8,7 +8,6 @@ namespace Avalonia.Animation.Easings
 {
     public abstract partial class Easing : IEasing
     {
-        private const string Namespace = "Avalonia.Animation.Easings";
         public static Easing Parse(string e)
         {
             if (e.Contains(','))

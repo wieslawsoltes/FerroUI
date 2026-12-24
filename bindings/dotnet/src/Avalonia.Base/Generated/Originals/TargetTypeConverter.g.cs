@@ -13,8 +13,6 @@ using System.ComponentModel;
 namespace Avalonia.Data.Core;
 internal abstract partial class TargetTypeConverter
 {
-    private static TargetTypeConverter? s_default;
-    private static TargetTypeConverter? s_reflection;
     public static TargetTypeConverter GetDefaultConverter() => s_default ??= new DefaultConverter();
     [RequiresUnreferencedCode(TrimmingMessages.TypeConversionRequiresUnreferencedCodeMessage)]
     public static TargetTypeConverter GetReflectionConverter() => s_reflection ??= new ReflectionConverter();

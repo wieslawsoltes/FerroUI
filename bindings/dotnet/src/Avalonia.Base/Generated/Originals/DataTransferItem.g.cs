@@ -10,9 +10,6 @@ using Avalonia.Utilities;
 namespace Avalonia.Input;
 public sealed partial class DataTransferItem
 {
-    private Dictionary<DataFormat, DataAccessor>? _accessorByFormat;
-    private KeyValuePair<DataFormat, DataAccessor>? _singleItem;
-    private DataFormat[]? _formats;
     public IReadOnlyList<DataFormat> Formats
     {
         get

@@ -10,6 +10,12 @@ namespace Avalonia.Data.Converters
 {
     public partial class StringFormatMultiValueConverter
     {
+        public StringFormatMultiValueConverter(string format, IMultiValueConverter? inner)
+        {
+            Format = format ?? throw new ArgumentNullException(nameof(format));
+            Inner = inner;
+        }
+
         public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
         {
             return Inner == null ? string.Format(culture, Format, values.ToArray()) : string.Format(culture, Format, Inner.Convert(values, targetType, parameter, culture));

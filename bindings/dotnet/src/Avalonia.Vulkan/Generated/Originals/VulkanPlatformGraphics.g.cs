@@ -8,18 +8,12 @@ using Avalonia.Platform;
 namespace Avalonia.Vulkan;
 public partial class VulkanPlatformGraphics : IPlatformGraphics
 {
-    private readonly IVulkanDeviceFactory _factory;
-    private IVulkanPlatformGraphicsContext? _currentSharedContext;
-    private readonly VulkanPlatformSpecificOptions _platformOptions;
-    public IPlatformGraphicsContext CreateContext() => new VulkanContext(_factory.CreateDevice(_platformOptions), _platformOptions.PlatformFeatures);
     public IPlatformGraphicsContext GetSharedContext()
     {
         if (_currentSharedContext?.IsLost == true)
             _currentSharedContext = null;
         return _currentSharedContext = new VulkanContext(_factory.GetSharedDevice(_platformOptions), _platformOptions.PlatformFeatures);
     }
-
-    public bool UsesSharedContext => _factory.UsesShadedDevice;
 
     public partial interface IVulkanDeviceFactory
     {
@@ -31,16 +25,6 @@ public partial class VulkanPlatformGraphics : IPlatformGraphics
 
     partial class CustomSharedDeviceFactory : IVulkanDeviceFactory
     {
-        private readonly IVulkanDevice _device;
-        public CustomSharedDeviceFactory(IVulkanDevice device)
-        {
-            _device = device;
-        }
-
-        public bool UsesShadedDevice => true;
-
-        public IVulkanDevice GetSharedDevice(VulkanPlatformSpecificOptions platformOptions) => _device;
-        public IVulkanDevice CreateDevice(VulkanPlatformSpecificOptions platformOptions) => throw new NotSupportedException();
     }
 
     public static VulkanPlatformGraphics? TryCreate(VulkanOptions options, VulkanPlatformSpecificOptions platformOptions)

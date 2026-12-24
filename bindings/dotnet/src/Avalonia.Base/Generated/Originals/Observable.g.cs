@@ -66,17 +66,7 @@ internal static partial class Observable
         });
     }
 
-    private sealed class CreateWithDisposableObservable<TSource> : IObservable<TSource>
+    private sealed partial class CreateWithDisposableObservable<TSource> : IObservable<TSource>
     {
-        private readonly Func<IObserver<TSource>, IDisposable> _subscribe;
-        public CreateWithDisposableObservable(Func<IObserver<TSource>, IDisposable> subscribe)
-        {
-            _subscribe = subscribe;
-        }
-
-        public IDisposable Subscribe(IObserver<TSource> observer)
-        {
-            return _subscribe(observer);
-        }
     }
 }

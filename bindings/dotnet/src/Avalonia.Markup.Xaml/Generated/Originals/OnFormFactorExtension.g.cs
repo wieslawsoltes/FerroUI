@@ -2,16 +2,11 @@
 #nullable enable
 #pragma warning disable
 using System;
-using Avalonia.Metadata;
 using Avalonia.Platform;
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions;
 public sealed partial class OnFormFactorExtension
 {
-    public OnFormFactorExtension()
-    {
-    }
-
     public static bool ShouldProvideOption(IServiceProvider serviceProvider, FormFactorType option)
     {
         return serviceProvider.GetService<IRuntimePlatform>()?.GetRuntimeInfo().FormFactor == option;
@@ -20,19 +15,8 @@ public sealed partial class OnFormFactorExtension
 
 public sealed partial class OnFormFactorExtension<TReturn>
 {
-    public OnFormFactorExtension()
-    {
-    }
-
     public static bool ShouldProvideOption(IServiceProvider serviceProvider, FormFactorType option)
     {
         return serviceProvider.GetService<IRuntimePlatform>()?.GetRuntimeInfo().FormFactor == option;
-    }
-}
-
-public abstract partial class OnFormFactorExtensionBase<TReturn, TOn> : IAddChild<TOn> where TOn : On<TReturn>
-{
-    void IAddChild<TOn>.AddChild(TOn child)
-    {
     }
 }

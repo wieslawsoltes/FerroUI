@@ -9,7 +9,6 @@ namespace Avalonia.Controls
 {
     public partial class Screens
     {
-        private EventHandler? _changedHandlers;
         public Screen? Primary => All.FirstOrDefault(x => x.IsPrimary);
 
         public event EventHandler? Changed

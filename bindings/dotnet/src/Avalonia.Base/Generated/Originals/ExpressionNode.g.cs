@@ -11,11 +11,7 @@ using System.Text;
 namespace Avalonia.Data.Core.ExpressionNodes;
 internal abstract partial class ExpressionNode
 {
-    private WeakReference<object?>? _source;
     private object? _value = AvaloniaProperty.UnsetValue;
-    public int Index { get; private set; }
-    public BindingExpression? Owner { get; private set; }
-
     public object? Source
     {
         get
@@ -25,8 +21,6 @@ internal abstract partial class ExpressionNode
             return null;
         }
     }
-
-    public object? Value => _value;
 
     public virtual void BuildString(StringBuilder builder, IReadOnlyList<ExpressionNode> nodes)
     {

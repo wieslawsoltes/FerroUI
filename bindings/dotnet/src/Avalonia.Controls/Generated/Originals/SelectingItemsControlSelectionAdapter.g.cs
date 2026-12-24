@@ -13,9 +13,6 @@ namespace Avalonia.Controls.Utils
 {
     public partial class SelectingItemsControlSelectionAdapter
     {
-        private SelectingItemsControl? _selector;
-        private bool IgnoringSelectionChanged { get; set; }
-
         public SelectingItemsControl? SelectorControl
         {
             get => _selector;
@@ -36,9 +33,6 @@ namespace Avalonia.Controls.Utils
             }
         }
 
-        public event EventHandler<SelectionChangedEventArgs>? SelectionChanged;
-        public event EventHandler<RoutedEventArgs>? Commit;
-        public event EventHandler<RoutedEventArgs>? Cancel;
         public object? SelectedItem
         {
             get => SelectorControl?.SelectedItem;
@@ -154,20 +148,10 @@ namespace Avalonia.Controls.Utils
             }
         }
 
-        protected virtual void OnCommit()
-        {
-            OnCommit(this, new RoutedEventArgs());
-        }
-
         private void OnCommit(object? sender, RoutedEventArgs e)
         {
             Commit?.Invoke(sender, e);
             AfterAdapterAction();
-        }
-
-        protected virtual void OnCancel()
-        {
-            OnCancel(this, new RoutedEventArgs());
         }
 
         private void OnCancel(object? sender, RoutedEventArgs e)

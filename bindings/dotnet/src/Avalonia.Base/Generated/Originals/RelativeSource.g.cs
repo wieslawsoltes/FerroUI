@@ -8,16 +8,6 @@ namespace Avalonia.Data
     public partial class RelativeSource
     {
         private int _ancestorLevel = 1;
-        public RelativeSource()
-        {
-            Mode = RelativeSourceMode.FindAncestor;
-        }
-
-        public RelativeSource(RelativeSourceMode mode)
-        {
-            Mode = mode;
-        }
-
         public int AncestorLevel
         {
             get

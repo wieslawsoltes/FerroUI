@@ -14,12 +14,9 @@ namespace Avalonia
     public abstract partial class AvaloniaProperty : IEquatable<AvaloniaProperty>, IPropertyInfo
     {
         public static readonly object UnsetValue = new UnsetValueType();
-        private static int s_nextId;
         private AvaloniaPropertyMetadata? _known;
         private AvaloniaPropertyMetadata _defaultMetadata { get => _known ?? MakeMetadata(); init => _known = value; }
 
-        private Type? _singleHostType;
-        private AvaloniaPropertyMetadata? _singleMetadata;
         private Dictionary<Type, AvaloniaPropertyMetadata> _metadata
         {
             get
@@ -74,7 +71,6 @@ namespace Avalonia
         public string Name { get; private set; }
         public Type PropertyType { get => field ??= ValueType; private set; }
         public Type OwnerType { get; private set; }
-        internal Action<AvaloniaObject, bool>? Notifying { get; }
         internal int Id { get; private set; }
 
         public static bool operator ==(AvaloniaProperty? a, AvaloniaProperty? b)
@@ -268,12 +264,5 @@ namespace Avalonia
 
             return _defaultMetadata;
         }
-
-        bool IPropertyInfo.CanGet => true;
-
-        bool IPropertyInfo.CanSet => !IsReadOnly;
-
-        object? IPropertyInfo.Get(object target) => ((AvaloniaObject)target).GetValue(this);
-        void IPropertyInfo.Set(object target, object? value) => ((AvaloniaObject)target).SetValue(this, value);
     }
 }

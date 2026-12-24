@@ -3,24 +3,13 @@
 #pragma warning disable
 using System;
 using System.Runtime.CompilerServices;
-using Avalonia.Data;
 
 namespace Avalonia
 {
     public partial class StyledPropertyMetadata<TValue>
     {
-        private Optional<TValue> _defaultValue;
-        public StyledPropertyMetadata(Optional<TValue> defaultValue = default, BindingMode defaultBindingMode = BindingMode.Default, Func<AvaloniaObject, TValue, TValue>? coerce = null, bool enableDataValidation = false) : base(defaultBindingMode, enableDataValidation)
-        {
-            _defaultValue = defaultValue;
-            CoerceValue = coerce;
-        }
-
         public TValue DefaultValue {[MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => _defaultValue.GetValueOrDefault()!; }
-        public Func<AvaloniaObject, TValue, TValue>? CoerceValue { get; private set; }
-
-        object? IStyledPropertyMetadata.DefaultValue => DefaultValue;
 
         public override void Merge(AvaloniaPropertyMetadata baseMetadata, AvaloniaProperty property)
         {

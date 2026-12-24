@@ -2,20 +2,12 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Globalization;
 using System.Threading;
 
 namespace Avalonia.Threading;
 internal sealed partial class CulturePreservingExecutionContext
 {
-    private readonly ExecutionContext _context;
-    private CultureAndContext? _cultureAndContext;
     private static readonly ContextCallback s_callbackWrapperDelegate = CallbackWrapper;
-    private CulturePreservingExecutionContext(ExecutionContext context)
-    {
-        _context = context;
-    }
-
     public static CulturePreservingExecutionContext? Capture()
     {
         if (ExecutionContext.IsFlowSuppressed())
@@ -49,22 +41,8 @@ internal sealed partial class CulturePreservingExecutionContext
         cultureAndContext.ReadCultureInfosFromCurrentThread();
     }
 
-    private sealed class CultureAndContext
+    private sealed partial class CultureAndContext
     {
-        private CultureInfo _culture;
-        private CultureInfo _uiCulture;
-        public ContextCallback Callback { get; }
-        public object? State { get; }
-
-        private CultureAndContext(ContextCallback callback, object? state)
-        {
-            Callback = callback;
-            State = state;
-            _culture = Thread.CurrentThread.CurrentCulture;
-            _uiCulture = Thread.CurrentThread.CurrentUICulture;
-        }
-
-        public static CultureAndContext Initialize(ContextCallback callback, object? state) => new(callback, state);
         public void ReadCultureInfosFromCurrentThread()
         {
             _culture = Thread.CurrentThread.CurrentCulture;

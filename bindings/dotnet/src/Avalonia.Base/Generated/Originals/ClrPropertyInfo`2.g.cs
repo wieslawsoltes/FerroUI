@@ -7,8 +7,6 @@ namespace Avalonia.Data.Core;
 public partial class ClrPropertyInfo<TSource, TValue>
     where TSource : class
 {
-    private readonly Func<TSource, TValue>? _getter;
-    private readonly Action<TSource, TValue>? _setter;
     public bool CanSet => _setter != null;
     public bool CanGet => _getter != null;
 
@@ -25,7 +23,4 @@ public partial class ClrPropertyInfo<TSource, TValue>
             throw new NotSupportedException("Property " + Name + " doesn't have a setter");
         _setter(target, value);
     }
-
-    object? IPropertyInfo.Get(object target) => Get((TSource)target);
-    void IPropertyInfo.Set(object target, object? value) => Set((TSource)target, (TValue)value!);
 }

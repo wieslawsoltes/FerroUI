@@ -6,19 +6,8 @@ using System;
 namespace Avalonia.Utilities;
 public sealed partial class WeakEventSubscriber<TEventArgs> : IWeakEventSubscriber<TEventArgs>
 {
-    public event Action<object?, WeakEvent, TEventArgs>? Event;
     void IWeakEventSubscriber<TEventArgs>.OnEvent(object? sender, WeakEvent ev, TEventArgs e)
     {
         Event?.Invoke(sender, ev, e);
-    }
-}
-
-public sealed partial class TargetWeakEventSubscriber<TTarget, TEventArgs> : IWeakEventSubscriber<TEventArgs>
-{
-    private readonly TTarget _target;
-    private readonly Action<TTarget, object?, WeakEvent, TEventArgs> _dispatchFunc;
-    void IWeakEventSubscriber<TEventArgs>.OnEvent(object? sender, WeakEvent ev, TEventArgs e)
-    {
-        _dispatchFunc(_target, sender, ev, e);
     }
 }

@@ -8,12 +8,6 @@ using System.Text;
 namespace Avalonia.Data.Core.ExpressionNodes;
 internal sealed partial class ArrayIndexerNode
 {
-    private readonly int[] _indexes;
-    public ArrayIndexerNode(int[] indexes)
-    {
-        _indexes = indexes;
-    }
-
     public Type? ValueType => Source?.GetType().GetElementType();
 
     public override void BuildString(StringBuilder builder)

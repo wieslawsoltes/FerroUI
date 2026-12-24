@@ -7,10 +7,6 @@ namespace Avalonia.OpenGL.Egl
 {
     public sealed partial class EglImage
     {
-        private readonly EglDisplay _display;
-        private IntPtr _handle;
-        public IntPtr Handle => _handle;
-
         public EglImage(EglDisplay display, IntPtr handle)
         {
             _display = display ?? throw new ArgumentNullException(nameof(display));

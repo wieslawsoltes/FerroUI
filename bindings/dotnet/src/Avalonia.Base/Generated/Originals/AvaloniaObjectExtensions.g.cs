@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using Avalonia.Data;
-using Avalonia.Data.Core;
 using Avalonia.Reactive;
 
 namespace Avalonia
@@ -13,6 +12,46 @@ namespace Avalonia
         public static BindingBase ToBinding<T>(this IObservable<T> source)
         {
             return new BindingAdaptor(typeof(T).IsValueType ? source.Select(x => (object? )x) : (IObservable<object?>)source);
+        }
+
+        public static IObservable<object?> GetObservable(this AvaloniaObject o, AvaloniaProperty property)
+        {
+            return new AvaloniaPropertyObservable<object?, object?>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)));
+        }
+
+        public static IObservable<T> GetObservable<T>(this AvaloniaObject o, AvaloniaProperty<T> property)
+        {
+            return new AvaloniaPropertyObservable<T, T>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)));
+        }
+
+        public static IObservable<TResult> GetObservable<TSource, TResult>(this AvaloniaObject o, AvaloniaProperty<TSource> property, Func<TSource, TResult> converter)
+        {
+            return new AvaloniaPropertyObservable<TSource, TResult>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)), converter ?? throw new ArgumentNullException(nameof(converter)));
+        }
+
+        public static IObservable<TResult> GetObservable<TResult>(this AvaloniaObject o, AvaloniaProperty property, Func<object?, TResult> converter)
+        {
+            return new AvaloniaPropertyObservable<object?, TResult>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)), converter ?? throw new ArgumentNullException(nameof(converter)));
+        }
+
+        public static IObservable<BindingValue<object?>> GetBindingObservable(this AvaloniaObject o, AvaloniaProperty property)
+        {
+            return new AvaloniaPropertyBindingObservable<object?, object?>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)));
+        }
+
+        public static IObservable<BindingValue<TResult>> GetBindingObservable<TResult>(this AvaloniaObject o, AvaloniaProperty property, Func<object?, TResult> converter)
+        {
+            return new AvaloniaPropertyBindingObservable<object?, TResult>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)), converter ?? throw new ArgumentNullException(nameof(converter)));
+        }
+
+        public static IObservable<BindingValue<T>> GetBindingObservable<T>(this AvaloniaObject o, AvaloniaProperty<T> property)
+        {
+            return new AvaloniaPropertyBindingObservable<T, T>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)));
+        }
+
+        public static IObservable<BindingValue<TResult>> GetBindingObservable<TSource, TResult>(this AvaloniaObject o, AvaloniaProperty<TSource> property, Func<TSource, TResult> converter)
+        {
+            return new AvaloniaPropertyBindingObservable<TSource, TResult>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)), converter ?? throw new ArgumentNullException(nameof(converter)));
         }
 
         public static IDisposable Bind<T>(this AvaloniaObject target, AvaloniaProperty<T> property, IObservable<BindingValue<T>> source, BindingPriority priority = BindingPriority.LocalValue)
@@ -49,6 +88,13 @@ namespace Avalonia
                 _ => throw new NotSupportedException("Unsupported AvaloniaProperty type.")};
         }
 
+        public static object? GetBaseValue(this AvaloniaObject target, AvaloniaProperty property)
+        {
+            target = target ?? throw new ArgumentNullException(nameof(target));
+            property = property ?? throw new ArgumentNullException(nameof(property));
+            return property.RouteGetBaseValue(target);
+        }
+
         public static Optional<T> GetBaseValue<T>(this AvaloniaObject target, AvaloniaProperty<T> property)
         {
             target = target ?? throw new ArgumentNullException(nameof(target));
@@ -62,34 +108,10 @@ namespace Avalonia
 
         private partial class BindingAdaptor : BindingBase
         {
-            private readonly IObservable<object?> _source;
-            public BindingAdaptor(IObservable<object?> source)
-            {
-                this._source = source;
-            }
-
-            internal override BindingExpressionBase CreateInstance(AvaloniaObject target, AvaloniaProperty? property, object? anchor)
-            {
-                return new UntypedObservableBindingExpression(_source, BindingPriority.LocalValue);
-            }
         }
 
         private partial class ClassHandlerObserver<TTarget, TValue> : IObserver<AvaloniaPropertyChangedEventArgs<TValue>>
         {
-            private readonly Action<TTarget, AvaloniaPropertyChangedEventArgs<TValue>> _action;
-            public ClassHandlerObserver(Action<TTarget, AvaloniaPropertyChangedEventArgs<TValue>> action)
-            {
-                _action = action;
-            }
-
-            public void OnCompleted()
-            {
-            }
-
-            public void OnError(Exception error)
-            {
-            }
-
             public void OnNext(AvaloniaPropertyChangedEventArgs<TValue> value)
             {
                 if (value.Sender is TTarget target)
@@ -101,20 +123,6 @@ namespace Avalonia
 
         private partial class ClassHandlerObserver<TTarget> : IObserver<AvaloniaPropertyChangedEventArgs>
         {
-            private readonly Action<TTarget, AvaloniaPropertyChangedEventArgs> _action;
-            public ClassHandlerObserver(Action<TTarget, AvaloniaPropertyChangedEventArgs> action)
-            {
-                _action = action;
-            }
-
-            public void OnCompleted()
-            {
-            }
-
-            public void OnError(Exception error)
-            {
-            }
-
             public void OnNext(AvaloniaPropertyChangedEventArgs value)
             {
                 if (value.Sender is TTarget target)

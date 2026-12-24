@@ -8,15 +8,6 @@ namespace Avalonia.Platform;
 public partial class ScopedResource<T>
 {
     private int _disposed = 0;
-    private T _value;
-    private Action? _dispose;
-    private ScopedResource(T value, Action dispose)
-    {
-        _value = value;
-        _dispose = dispose;
-    }
-
-    public static IScopedResource<T> Create(T value, Action dispose) => new ScopedResource<T>(value, dispose);
     public void Dispose()
     {
         if (Interlocked.CompareExchange(ref _disposed, 1, 0) == 0)

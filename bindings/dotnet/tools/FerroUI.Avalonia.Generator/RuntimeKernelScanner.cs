@@ -18,6 +18,8 @@ internal sealed class RuntimeKernelIndex
     public HashSet<string> DeclaredTypes { get; } = new(StringComparer.Ordinal);
     /// <summary>The types that are whole, in linked upstream files or as they are not partial: nothing is generated for them.</summary>
     public HashSet<string> LinkedTypes { get; } = new(StringComparer.Ordinal);
+    /// <summary>Those of them whose members are all in <see cref="ExplicitMembers"/>: written here, they need not have those of the official type.</summary>
+    public HashSet<string> ListedTypes { get; } = new(StringComparer.Ordinal);
     public HashSet<string> ExplicitMembers { get; } = new(StringComparer.Ordinal);
     public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
     /// <summary>The types declared as records: the compiler compares them and says what they are.</summary>
@@ -26,6 +28,9 @@ internal sealed class RuntimeKernelIndex
     public HashSet<string> Attributes { get; } = new(StringComparer.Ordinal);
     /// <summary>The members of originals that are left to the generator, as it writes them too.</summary>
     public HashSet<string> LeftMembers { get; } = new(StringComparer.Ordinal);
+    /// <summary>Those of them that are written because a source has them, whoever sees them, and their types.</summary>
+    public HashSet<string> Declarations { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> DeclaredHere { get; } = new(StringComparer.Ordinal);
 
     /// <summary>The extension methods, by the type that has them.</summary>
     public HashSet<(string Type, string Name)> Extensions { get; } = [];
@@ -33,7 +38,7 @@ internal sealed class RuntimeKernelIndex
     public RuntimeKernelIndex Copy()
     {
         var copy = new RuntimeKernelIndex();
-        foreach (var (from, to) in new[] { (DeclaredTypes, copy.DeclaredTypes), (LinkedTypes, copy.LinkedTypes), (ExplicitMembers, copy.ExplicitMembers), (TypesWithCtorParamCounts, copy.TypesWithCtorParamCounts), (Records, copy.Records), (Attributes, copy.Attributes), (LeftMembers, copy.LeftMembers) }) to.UnionWith(from);
+        foreach (var (from, to) in new[] { (DeclaredTypes, copy.DeclaredTypes), (LinkedTypes, copy.LinkedTypes), (ListedTypes, copy.ListedTypes), (ExplicitMembers, copy.ExplicitMembers), (TypesWithCtorParamCounts, copy.TypesWithCtorParamCounts), (Records, copy.Records), (Attributes, copy.Attributes), (LeftMembers, copy.LeftMembers), (Declarations, copy.Declarations), (DeclaredHere, copy.DeclaredHere) }) to.UnionWith(from);
         return copy;
     }
 
@@ -78,6 +83,14 @@ internal sealed class RuntimeKernelIndex
         }
     }
 
+    /// <summary>Leaves a member of a source to the generator.</summary>
+    internal void Leave(MemberDeclarationSyntax member, string type)
+    {
+        LeftMembers.UnionWith(Keys(member, type));
+        Declarations.UnionWith(Keys(member, type));
+        DeclaredHere.Add(type);
+    }
+
     /// <summary>Whether the source generator of the functions of a library writes the interface of a class.</summary>
     internal static bool HasInterface(TypeDeclarationSyntax tds)
         => tds.Members.SelectMany(static member => member.AttributeLists).SelectMany(static list => list.Attributes).Any(static one => one.ArgumentList?.Arguments.Any(static a => a.NameEquals?.Name.Identifier.Text == "GenerateInterface") == true);
@@ -107,7 +120,11 @@ internal sealed class RuntimeKernelIndex
             if (tds is RecordDeclarationSyntax) idx.ExplicitMembers.UnionWith([.. first.Select(p => $"{full}::P:{p.Identifier.Text}"), $"{full}::M:Deconstruct`0({types})", $"{full}::M_ANY:Deconstruct`0({first.Count})"]);
         }
         if (tds is RecordDeclarationSyntax) idx.Records.Add(full);
-        if (!tds.Modifiers.Any(SyntaxKind.PartialKeyword)) idx.LinkedTypes.Add(full);
+        if (!tds.Modifiers.Any(SyntaxKind.PartialKeyword))
+        {
+            idx.LinkedTypes.Add(full);
+            idx.ListedTypes.Add(full);
+        }
         if (HasInterface(tds)) idx.AddInterface(full);
 
         foreach (var member in tds.Members)

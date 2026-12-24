@@ -9,7 +9,6 @@ namespace Avalonia.Platform.Surfaces
     public partial class FuncFramebufferRenderTarget : IFramebufferRenderTarget
     {
         public delegate ILockedFramebuffer LockFramebufferDelegate(IRenderTarget.RenderTargetSceneInfo sceneInfo, out FramebufferLockProperties properties);
-        private readonly LockFramebufferDelegate _lockFramebuffer;
         public FuncFramebufferRenderTarget(Func<ILockedFramebuffer> lockFramebuffer) : this((_, out properties) =>
         {
             properties = default;
@@ -17,13 +16,5 @@ namespace Avalonia.Platform.Surfaces
         })
         {
         }
-
-        public FuncFramebufferRenderTarget(LockFramebufferDelegate lockFramebuffer, bool retainsFrameContents = false)
-        {
-            _lockFramebuffer = lockFramebuffer;
-            RetainsFrameContents = retainsFrameContents;
-        }
-
-        public ILockedFramebuffer Lock(IRenderTarget.RenderTargetSceneInfo sceneInfo, out FramebufferLockProperties properties) => _lockFramebuffer(sceneInfo, out properties);
     }
 }

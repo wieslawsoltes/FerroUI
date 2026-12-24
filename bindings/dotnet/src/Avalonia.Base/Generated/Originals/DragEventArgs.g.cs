@@ -2,14 +2,11 @@
 #nullable enable
 #pragma warning disable
 using System;
-using Avalonia.Interactivity;
 
 namespace Avalonia.Input
 {
     public partial class DragEventArgs
     {
-        private readonly Interactive _target;
-        private readonly Point _targetLocation;
         public Point GetPosition(Visual relativeTo)
         {
             if (relativeTo == null)

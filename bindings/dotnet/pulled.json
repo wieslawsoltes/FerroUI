@@ -1,6 +1,27 @@
 {
-  "lines": 21453,
+  "lines": 19493,
   "unexplained": 0,
+  "official": {
+    "Avalonia.Base": 1180,
+    "Avalonia.Browser": 2,
+    "Avalonia.Controls": 584,
+    "Avalonia.Controls.ColorPicker": 11,
+    "Avalonia.DesignerSupport": 6,
+    "Avalonia.Dialogs": 7,
+    "Avalonia.Fonts.Inter": 1,
+    "Avalonia.Headless": 11,
+    "Avalonia.LinuxFramebuffer": 10,
+    "Avalonia.Markup": 1,
+    "Avalonia.Markup.Xaml": 142,
+    "Avalonia.MicroCom": 3,
+    "Avalonia.Native": 1,
+    "Avalonia.OpenGL": 52,
+    "Avalonia.Remote.Protocol": 39,
+    "Avalonia.Skia": 11,
+    "Avalonia.Vulkan": 18,
+    "Avalonia.Wayland": 14,
+    "Avalonia.Win32": 1
+  },
   "kept": {
     "Avalonia.Controls/taken/FuncDataTemplate": "The two templates an application finds in static fields: functions of .NET that make a text for any object, whose `ToString` says it.",
     "Avalonia.Controls/Page/DefaultPageDataTemplate.cs": "The default value of a property of .NET: a template whose three methods the code of an application calls. FerroUI has its own for what it shows.",
@@ -37,7 +58,6 @@
     "Avalonia.Base/taken/FontFeatureCollection": "A list of .NET that applications derive from; FerroUI reads each feature of its text.",
     "Avalonia.Fonts.Inter/AppBuilderExtension.cs": "Gives the builder of an application one function of .NET, called once when it starts, that adds a collection of fonts to its font manager; the fonts are loaded in FerroUI.",
     "Avalonia.Controls/SystemFontAppBuilderExtension.cs": "Gives the builder of an application one function of .NET, called once when it starts, that adds a collection of fonts to its font manager; the fonts are loaded in FerroUI.",
-    "Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs": "A class applications derive from, whose key is their Uri object; the fonts are loaded by its base class in FerroUI.",
     "Avalonia.Base/Media/TextFormatting/Unicode/CodepointEnumerator.cs": "A ref struct over the characters of a .NET string; a call for each character would be slower than reading them in place.",
     "Avalonia.Base/taken/Easing": "The converter to a type and the instances by their names are reflection over the easings of the application.",
     "Avalonia.Base/taken/DashStyle": "The four shared styles are objects of .NET that every pen with them refers to.",
@@ -108,8 +128,6 @@
     "Avalonia.Base/taken/SwipeGestureEventArgs": "Applications make it; its direction is a comparison of the two numbers at hand, for which the C ABI would have to make an event of FerroUI first.",
     "Avalonia.Base/taken/RawPointerEventArgs": "Applications make it and set it; the position is that of the point it holds, and a rectangle nobody set is the point.",
     "Avalonia.Base/taken/KeyBinding": "Answers a key: it asks and runs a command of the application.",
-    "Avalonia.Base/taken/GestureRecognizer*": "The hooks a recognizer of an application overrides, and the enumerator an interface without a type parameter asks for.",
-    "Avalonia.Base/taken/FocusManager": "Asks whether an object of the application has an interface of .NET.",
     "Avalonia.Base/taken/Cursor": "One cursor for all, made when somebody asks for it first.",
     "Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs": "A converter applications derive from and put into markup; it calls ToString of the gesture, which runs in FerroUI.",
     "Avalonia.Base/taken/BindingExpression": "Walks the objects of the application from node to node and gives the value to the property of .NET; measured in place at 129 ns for a text and 45 ns for a number, a call of FerroUI for each node would be added to that.",
@@ -221,7 +239,6 @@
     "Avalonia.Base/EnumExtensions.cs": "Tests of bits for the enumerations of the linked files, which the compiler writes in place for each type: a call would cost more than the test. It goes with its users.",
     "Avalonia.Base/taken/IValueEntry*": "What a linked binding is to the store that takes its values: internal interfaces, one of them generic over the values. They go with the bindings.",
     "Avalonia.Base/taken/StyledElement": "Members an application overrides or implements, as StyleKeyOverride, and the fields the linked classes read.",
-    "Avalonia.Base/taken/Visual": "Render, which applications override and FerroUI calls.",
     "Avalonia.Base/taken/Interactive": "The delegates of an application on its elements. A handle by which FerroUI kept one would keep its target alive, which mostly refers to the element: neither would ever go. FerroUI has the route, and asks here at the elements that hear the event.",
     "Avalonia.Base/taken/RoutedEvent": "The class handlers of an application: delegates by the .NET types of the element and of the arguments, in the two observables the class shows in public. FerroUI has the route of the event.",
     "Avalonia.Base/taken/AvaloniaLocator": "The services of an application by their .NET types, made by functions the application gives.",
@@ -230,10 +247,6 @@
     "Avalonia.Base/taken/ExpressionNodeFactory": "It makes the nodes of a path that name members of the objects of an application.",
     "Avalonia.Base/taken/StreamNode": "A node that hears a stream or a task of the application through the plugin that knows it.",
     "Avalonia.Base/taken/AnonymousObserver*": "Keeps and calls the functions an application gives to an observable of .NET.",
-    "Avalonia.Base/taken/PropertyInfoAccessorPlugin": "The accessor of a compiled binding: it calls the getter and the setter the compiled code of applications has.",
-    "Avalonia.Base/taken/PropertyError": "The accessor of a member that is not there: it gives the exception of .NET that says so.",
-    "Avalonia.Base/taken/Text*Trimming": "Applications derive from the class of a trimming and override its members; FerroUI asks one of theirs, and has its own for these.",
-    "Avalonia.Base/taken/FuncTransformNode": "A node that calls a function the compiled code of applications has.",
     "Avalonia.Base/taken/MathUtilities": "Comparisons of two numbers with a tolerance, made in place: a call of FerroUI would take longer than one.",
     "Avalonia.Base/taken/StandardRuntimePlatformServices": "Registers a service of an application by its .NET type, with the assembly its assets are in.",
     "Avalonia.Controls/taken/PlatformManager": "Asks the windowing platform an application or a test has registered by its .NET type, which makes its windows.",
@@ -242,7 +255,9 @@
     "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatform": "The method that starts an application with the lifetime of FerroUI: the main loop of .NET, the token that ends it, and an input of the application, which has its events for objects of .NET.",
     "Avalonia.Browser/taken/BrowserAppBuilder": "Starts an application of .NET with its lifetime, as a task of .NET; the view and what it is shown with are FerroUI's.",
     "Avalonia.Browser/taken/JSObjectControlHandle": "An object of the page is a value of the runtime of .NET, which lets go of it.",
-    "Browser/Avalonia.Browser/BrowserSingleViewLifetime.cs": "The lifetime an application of .NET sees in a page: it hands on the view the application gave, which is one of .NET."
+    "Browser/Avalonia.Browser/BrowserSingleViewLifetime.cs": "The lifetime an application of .NET sees in a page: it hands on the view the application gave, which is one of .NET.",
+    "Avalonia.Base/taken/Visual": "The empty `Render` that applications override and call, with its check of the argument, and a question of a field.",
+    "Avalonia.Base/taken/FocusManager": "A question of the type of an object of .NET, which an application's own class can implement."
   },
   "more": [
     {
@@ -256,6 +271,10 @@
     {
       "lines": 61,
       "because": "The masked text box has the conventions of every culture, and the template of pages is compiled as it is"
+    },
+    {
+      "lines": 300,
+      "because": "Members with a check of an argument are read from the original again, not written by the generator: the generator decides nothing. The lines it writes from the code of the official assemblies are counted apart since."
     }
   ]
 }

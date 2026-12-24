@@ -11,7 +11,6 @@ namespace Avalonia
 {
     public partial class StyledProperty<TValue> : AvaloniaProperty<TValue>, IStyledPropertyAccessor
     {
-        private Optional<TValue> _singleDefaultValue;
         internal StyledProperty(string name, Type ownerType, Type hostType, StyledPropertyMetadata<TValue> metadata, bool inherits = false, Func<TValue, bool>? validate = null, Action<AvaloniaObject, bool>? notifying = null) : base(name, ownerType, hostType, metadata, notifying)
         {
             Inherits = inherits;

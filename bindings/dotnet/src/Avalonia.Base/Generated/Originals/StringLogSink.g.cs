@@ -9,10 +9,7 @@ namespace Avalonia.Logging
 {
     internal partial class StringLogSink : ILogSink
     {
-        private readonly Action<string> _logger;
         internal readonly LogEventLevel _level;
-        private readonly IList<string>? _areas;
-        private readonly Func<string, LogEventLevel>? _areaVerbosity;
         public StringLogSink(Action<string> logger, LogEventLevel minimumLevel, IList<string>? areas = null)
         {
             _logger = logger;
