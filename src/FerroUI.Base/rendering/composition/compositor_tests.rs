@@ -129,6 +129,7 @@ struct TestSource {
     root: Ref<Visual>,
     renderer: RefCell<Option<Rc<CompositingRenderer>>>,
     client_size: Cell<Size>,
+    scaling: Cell<f64>,
 }
 
 impl IPresentationSource for TestSource {
@@ -136,7 +137,7 @@ impl IPresentationSource for TestSource {
         Some(self.root.clone())
     }
     fn render_scaling(&self) -> f64 {
-        1.0
+        self.scaling.get()
     }
     fn renderer(&self) -> Rc<dyn IRenderer> {
         self.renderer.borrow().clone().expect("the renderer is created with the source")
@@ -250,6 +251,7 @@ impl CompositorCanvas {
             root: root.clone().upcast(),
             renderer: RefCell::new(None),
             client_size: Cell::new(size),
+            scaling: Cell::new(1.0),
         });
         let as_source: Rc<dyn IPresentationSource> = source.clone();
         let weak: Weak<dyn IPresentationSource> = Rc::downgrade(&as_source);
@@ -1400,6 +1402,53 @@ fn bitmap_cache_renders_the_subtree_once_and_redraws_from_the_layer() {
     s.run_jobs();
     assert!(composition_visual.cache_mode().is_none());
     assert!(s.server_visual(&control).cache().is_none());
+}
+
+/// What a layer holds is of one scale and one origin. A frame that brings another pair and as many pixels draws all of it again, and
+/// not only what changed besides.
+#[test]
+fn a_bitmap_cache_is_rendered_again_for_another_scale_or_origin_of_the_same_pixels() {
+    use crate::media::{BitmapCache, CacheMode};
+
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let control = TestBorder::new();
+    control.set_bounds(Rect::new(100.0, 100.0, 80.0, 40.0));
+    control.set_cache_mode(BitmapCache::new().upcast::<CacheMode>());
+    // The corners give the content its bounds: 40 x 20 at first.
+    let corner = |x: f64, y: f64| {
+        let corner = TestBorder::filled(x, y, 1.0, 1.0);
+        corner.set_background(Some(Brushes::blue()));
+        control.add(&corner);
+        corner
+    };
+    let (first, last) = (corner(0.0, 0.0), corner(39.0, 19.0));
+    control.add(&TestBorder::filled(6.0, 2.0, 8.0, 6.0));
+    s.canvas.add(&control);
+    s.run_jobs();
+    let drawn = |what: &str| {
+        log.clear();
+        s.run_jobs();
+        let bitmap = log.entries().iter().any(|entry| entry.starts_with("DrawBitmap 1 0, 0, 40, 20"));
+        assert!(bitmap, "{what}: the layer has as many pixels as before: {:?}", log.entries());
+        log.count("DrawRectangle Red")
+    };
+
+    // The same bounds: only the corner is drawn again.
+    last.set_background(Some(Brushes::green()));
+    assert_eq!(0, drawn("a change"));
+
+    // Half the size at twice the scale.
+    last.set_bounds(Rect::new(19.0, 9.0, 1.0, 1.0));
+    s.source.scaling.set(2.0);
+    assert_eq!(1, drawn("another scale"));
+
+    // Another origin.
+    first.set_bounds(Rect::new(5.0, 0.0, 1.0, 1.0));
+    last.set_bounds(Rect::new(24.0, 9.0, 1.0, 1.0));
+    assert_eq!(1, drawn("another origin"));
+    last.set_background(Some(Brushes::blue()));
+    assert_eq!(0, drawn("a change after it"));
 }
 
 #[test]

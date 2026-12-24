@@ -165,7 +165,14 @@ impl ServerCompositionVisualCache {
         let Some(sub_tree_bounds) = target_visual.sub_tree_bounds() else { return (0, 0) };
         let Some(compositor) = target_visual.compositor() else { return (0, 0) };
 
+        // What the layer has is of the scale and the origin it was drawn with, and the layer has the scale as its own. Another pair
+        // may need as many pixels as the last one did.
+        let (scale, origin) = ((self.scale_x.get(), self.scale_y.get()), self.draw_at_offset.get());
         self.update_realization_dimensions();
+        let is_of_the_scale = scale == (self.scale_x.get(), self.scale_y.get());
+        if origin != self.draw_at_offset.get() {
+            self.needs_full_re_render.set(true);
+        }
 
         let render_context = compositor.render_interface().value();
 
@@ -175,7 +182,8 @@ impl ServerCompositionVisualCache {
             match layer.as_ref() {
                 None => true,
                 Some(layer) => {
-                    self.layer_has_text_antialiasing.get() != self.enable_clear_type()
+                    !is_of_the_scale
+                        || self.layer_has_text_antialiasing.get() != self.enable_clear_type()
                         || layer.pixel_size() != self.desired_layer_size.get()
                         || !self
                             .layer_created_with_context
