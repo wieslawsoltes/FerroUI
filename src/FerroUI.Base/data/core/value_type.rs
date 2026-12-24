@@ -87,6 +87,7 @@ impl ValueType {
     ///
     /// The path of `Rc` is asked of the compiler: the module of the standard library that a type
     /// is declared in is not promised, and Rust 1.101 moved this one.
+    #[doc(hidden)]
     pub fn rc_argument(&self) -> Option<&'static str> {
         self.name().strip_prefix(rc_path())?.strip_prefix('<')?.strip_suffix('>')
     }

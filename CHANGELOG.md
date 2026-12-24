@@ -62,7 +62,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
-- **Rust 1.101.** A class several levels below `Window` in a crate of its own no longer needs `#![recursion_limit]`: the constant table of a class asks for the table of its parent first, so the depth of the compiler's queries grows with the levels and not with each level times the levels above it (three levels below `Window`: below 32 instead of above 96, of 128). An `Rc` is known by the path the compiler has for it instead of `alloc::rc::Rc`, which 1.101 moved: `ValueType::rc_argument` (`ferroui-base`, new), used by the markup compiler, the inspector and the designer.
+- **Rust 1.101.** A class several levels below `Window` in a crate of its own no longer needs `#![recursion_limit]`: the constant table of a class asks for the table of its parent first, so the depth of the compiler's queries grows with the levels and not with each level times the levels above it (three levels below `Window`: below 32 instead of above 96, of 128). An `Rc` is known by the path the compiler has for it instead of `alloc::rc::Rc`, which 1.101 moved (the markup compiler, the inspector and the designer).
 - `samples/LinuxDesktop/tests/smoke.sh` closes the shell only when its window is the active one, and says so when a window does not close instead of waiting for the limit of the run.
 - Local time is that of the system on every platform (`ferroui_base::utilities::time_zone_info`): it was UTC wherever nobody installed a provider, and no platform crate did. A browser keeps UTC without a provider.
 - A brush of `OpacityMaskBrush` that changes later (its color, its stops, an animation of either) is drawn again.
