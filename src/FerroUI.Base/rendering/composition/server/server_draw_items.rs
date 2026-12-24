@@ -898,7 +898,7 @@ impl ServerDrawItems {
 
     /// Draws the items of `range` onto `canvas`, whose transform is `transform`, that of the
     /// holder: the ones that meet `clip` and the dirty region, once in each of the `places` they touch where there are any. Returns whether the transform of
-    /// the canvas is another one now and how many items were replayed. `near` is a rectangle of the holder with no item outside of it that meets
+    /// the canvas is another one now, how many items were replayed, and what the places cut of them (`InPlaces::draw`). `near` is a rectangle of the holder with no item outside of it that meets
     /// `clip`, where there is one.
     pub(super) fn render(
         &self,
@@ -927,7 +927,7 @@ impl ServerDrawItems {
         let mut moved = false;
         // The items whose clips are pushed now, from the outermost.
         let mut open: SmallVec<[u32; 8]> = SmallVec::new();
-        let (mut drawn, mut repeated) = (0u32, 0u32);
+        let (mut drawn, mut cuts) = (0u32, 0u32);
         let mut next = range.start.min(range.end);
         // The items before this one are of a block that meets both.
         let mut met = next;
@@ -1001,8 +1001,7 @@ impl ServerDrawItems {
                 match places {
                     // Drawn in several of them, it is drawn that often.
                     Some(places) => {
-                        let times = places.draw(canvas, bounds.transform_to_aabb(transform), draw);
-                        repeated = repeated.saturating_add(times.saturating_sub(1));
+                        cuts = cuts.saturating_add(places.draw(canvas, bounds.transform_to_aabb(transform), draw));
                     }
                     None => draw(canvas),
                 }
@@ -1017,7 +1016,7 @@ impl ServerDrawItems {
         for _ in open {
             canvas.pop_clip();
         }
-        (moved, drawn, repeated)
+        (moved, drawn, cuts)
     }
 
     /// Pops the clips of `open` that do not cut what is in the clip of the item `scope`, and

@@ -26,8 +26,8 @@ pub(super) struct RenderContext<'a> {
     /// The rectangles the walk draws into, each drawing under a clip of its own; none for a walk that draws
     /// all that is in its clip (desktop-performance.md, section 9.150).
     places: Option<InPlaces<'a>>,
-    /// How often a drawing was drawn again for another one of them.
-    repeated: u32,
+    /// What they made of the drawings they cut (`InPlaces::draw`).
+    cuts: u32,
     /// Individual finalized dirty rectangles in world space (empty when using single clip).
     dirty_world_rects: SmallVec<[LtrbRect; 16]>,
     /// Cached walk-space dirty rects & origin for `(cached_walk_transform, cached_walk_clip)`
@@ -147,7 +147,7 @@ impl<'a> RenderContext<'a> {
             canvas,
             dirty_rects,
             places,
-            repeated: 0,
+            cuts: 0,
             dirty_world_rects,
             cached_walk_valid: false,
             cached_walk_straight: false,
@@ -308,11 +308,11 @@ impl<'a> RenderContext<'a> {
         let dirty_rects = self.dirty_rects.as_deref();
         let places = self.places;
         let batch_acc = if lit.is_none() { self.batch_accumulator.as_mut() } else { None };
-        let (moved, drawn, repeated) = render_scope::with_painting_visual(holder, || {
+        let (moved, drawn, cuts) = render_scope::with_painting_visual(holder, || {
             items.render(range, canvas, transform, (clip, near), dirty_rects, places, batch_acc)
         });
         self.draws_replayed = self.draws_replayed.saturating_add(drawn);
-        self.repeated = self.repeated.saturating_add(repeated);
+        self.cuts = self.cuts.saturating_add(cuts);
         if moved {
             crate::perf_count!(RenderVisualTransformsSet);
             self.canvas.set_transform(transform);
@@ -377,14 +377,14 @@ impl<'a> RenderContext<'a> {
         let transform = self.walk_context.transform;
         let world = bounds.transform_to_aabb(transform).intersect_or_empty(clip);
         let canvas = &mut *self.canvas;
-        let times = render_scope::with_painting_visual(visual, || {
+        let cuts = render_scope::with_painting_visual(visual, || {
             places.draw(canvas, world, |canvas| {
                 canvas.set_transform(transform);
                 visual.render_core(&mut ServerVisualRenderContext::new(canvas), clip);
             })
         });
         self.canvas.set_transform(transform);
-        self.repeated += times.saturating_sub(1);
+        self.cuts = self.cuts.saturating_add(cuts);
     }
 
     fn dispose(mut self) {
@@ -937,7 +937,7 @@ impl ServerCompositionVisual {
             walk(&mut render_context, self, pools);
             let result = (render_context.visited_visuals, render_context.rendered_visuals);
             pools.note_drawn(render_context.draws_replayed, 0);
-            pools.note_repeated(render_context.repeated);
+            pools.note_cuts(render_context.cuts);
             {
                 use crate::diagnostics::perf_counters::{add, PerfCounter};
                 add(PerfCounter::RenderVisualsVisited, result.0.max(0) as u64);

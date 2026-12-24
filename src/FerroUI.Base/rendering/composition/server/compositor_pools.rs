@@ -37,14 +37,15 @@ impl<T> StackPool<T> {
 }
 
 /// What renders drew.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Drawn {
     /// The drawing items, and the visuals with a content of their own.
     pub(super) drawings: u32,
     /// The layers, in layers of an opacity.
     pub(super) layers: u32,
-    /// Those of the drawings that were drawn before, in another rectangle of the same walk.
-    pub(super) repeated: u32,
+    /// What the rectangles of a walk made of drawings they cut: each time one was drawn again, and
+    /// each clip it needed.
+    pub(super) cuts: u32,
 }
 
 /// The object pools of a server compositor.
@@ -72,9 +73,9 @@ impl CompositorPools {
         });
     }
 
-    pub(super) fn note_repeated(&self, repeated: u32) {
+    pub(super) fn note_cuts(&self, cuts: u32) {
         let drawn = self.drawn.get();
-        self.drawn.set(Drawn { repeated: drawn.repeated.saturating_add(repeated), ..drawn });
+        self.drawn.set(Drawn { cuts: drawn.cuts.saturating_add(cuts), ..drawn });
     }
 
     /// What was noted since the last time.
