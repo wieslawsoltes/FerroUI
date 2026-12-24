@@ -158,6 +158,30 @@ fn a_theme_that_comes_while_a_subtree_is_attached() {
     }
 }
 
+/// Elements that come back into a tree have their theme applied still, and nothing else for their kind: the next one like them, which is new, is given the
+/// theme of the kind. That is the one they have, or another one where theirs is a value of their own.
+#[test]
+fn a_new_element_after_those_that_come_back_with_their_theme_has_the_theme_of_the_kind() {
+    for of_their_own in [false, true] {
+        let seen = at_both(|| {
+            let (root, (panel, items)) = (root(), panel(3));
+            root.resources().add(Class1::TYPE, Some(boxed(theme(5.0))));
+            if of_their_own {
+                let own = theme(8.0);
+                items.iter().for_each(|item| item.set_theme(own.clone()));
+            }
+            set_child(&root, &panel);
+            remove_child(&root, &panel);
+            let new = Class1::new();
+            set_child(&panel, &new);
+            set_child(&root, &panel);
+            widths(&[items[0].clone(), items[2].clone(), new])
+        });
+        let theirs = if of_their_own { 8.0 } else { 5.0 };
+        assert_eq!(seen, at_once(&[theirs, theirs, 5.0]), "of their own: {of_their_own}");
+    }
+}
+
 /// The theme of a kind is looked up for no variant, so in the dictionaries for the variants it is that of the default one, whatever variant an element
 /// or one above it asks for. This is why the walk may keep it for all elements below the last one with resources.
 #[test]
