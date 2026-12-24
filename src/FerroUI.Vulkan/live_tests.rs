@@ -32,6 +32,8 @@ use std::time::Duration;
 /// Serializes live Vulkan tests against software implementations (such as
 /// Mesa lavapipe on Linux CI) whose loader/ICD initialisation and LLVM JIT
 /// state are not safe under concurrent instance/device bring-up and teardown.
+/// Every test of the crate that creates an instance or a device holds it, in
+/// whichever file it is, until all it created is released.
 static LIVE_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 /// Keeps one process-wide handle to the system Vulkan loader so tests never
@@ -39,7 +41,7 @@ static LIVE_TEST_LOCK: Mutex<()> = Mutex::new(());
 /// instances or driver worker threads remain active.
 static VULKAN_ENTRY: OnceLock<Result<Arc<ash::Entry>, String>> = OnceLock::new();
 
-fn lock_live_tests() -> MutexGuard<'static, ()> {
+pub(crate) fn lock_live_tests() -> MutexGuard<'static, ()> {
     LIVE_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
@@ -55,7 +57,7 @@ fn skip(test: &str, reason: &str) {
 }
 
 /// The lookup of the loader of the system, when there is one.
-fn loader() -> Result<VkGetInstanceProcAddressDelegate, String> {
+pub(crate) fn loader() -> Result<VkGetInstanceProcAddressDelegate, String> {
     let entry = VULKAN_ENTRY
         .get_or_init(|| {
             // SAFETY: the library that is opened is the Vulkan loader, whose
