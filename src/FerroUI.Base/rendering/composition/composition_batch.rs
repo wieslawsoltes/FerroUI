@@ -33,7 +33,6 @@ use crate::threading::{Dispatcher, DispatcherPriority};
 use crate::utilities::HandlerList;
 use bitflags::bitflags;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -76,7 +75,7 @@ crate::ferro_thread_local! {
     /// The handlers of the batches of this thread that are ended and not
     /// completed yet, by batch id: where a completion posted from another
     /// thread finds them.
-    static PENDING_COMPLETIONS: RefCell<HashMap<u64, Rc<CompletedHandlers>>> = RefCell::new(HashMap::new());
+    static PENDING_COMPLETIONS: RefCell<rustc_hash::FxHashMap<u64, Rc<CompletedHandlers>>> = RefCell::default();
 }
 
 /// Raises `Completed` of the batch `id`: runs on the thread of the batch,

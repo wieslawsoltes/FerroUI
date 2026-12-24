@@ -18,7 +18,6 @@ use crate::{Matrix, Point, Rect, Ref, Size, Visual, WeakRef};
 use std::any::{Any, TypeId};
 use ferroui_system::cell::RefCell;
 use std::cell::Cell;
-use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -27,7 +26,7 @@ static NEXT_RENDERER_KEY: AtomicU64 = AtomicU64::new(1);
 crate::ferro_thread_local! {
     /// The renderers of this thread by key: lets the `Send` continuation of
     /// a batch find its renderer once it is back on the thread.
-    static RENDERERS: RefCell<HashMap<u64, Weak<CompositingRenderer>>> = RefCell::new(HashMap::new());
+    static RENDERERS: RefCell<rustc_hash::FxHashMap<u64, Weak<CompositingRenderer>>> = RefCell::default();
 }
 
 /// The epochs of the sets of the renderers: each is used by one renderer, from one clearing of

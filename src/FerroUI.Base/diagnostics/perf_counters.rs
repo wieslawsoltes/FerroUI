@@ -87,7 +87,7 @@ perf_counters! {
     /// `ValueStore::on_inheritance_ancestor_changed`: visits that update the
     /// nearest inherited-value holder, including stops at local holders.
     InheritanceAncestorWalkVisits => "objects visited by inheritance ancestor maintenance",
-    /// `ValueStore::on_ancestor_inherited_value_changed`: visits for a change
+    /// `InheritedChange::reaches`: visits for a change
     /// to an existing inherited effective value, including local overrides.
     InheritedEffectiveValueWalkVisits => "objects visited by inherited effective value changes",
 

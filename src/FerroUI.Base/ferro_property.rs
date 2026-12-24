@@ -864,8 +864,9 @@ impl Hearing {
     #[cold]
     #[inline(never)]
     fn ask(&self, questions: u16, object: &FerroObject, property: &'static FerroProperty) -> bool {
-        let questions = self.asked.borrow()[usize::from(questions)];
-        questions.iter().flatten().any(|question| question(object, property))
+        let [first, second, third] = self.asked.borrow()[usize::from(questions)];
+        let says = |question: Option<Question>| question.is_some_and(|question| question(object, property));
+        says(first) || says(second) || says(third)
     }
 
     #[inline(never)]
@@ -941,7 +942,7 @@ impl PropertyChangedObservable {
     /// reach there but the listeners of the object: a handler of the property for the class of
     /// the object, or a change handler of the class that reacts to the property. `true` where
     /// that is not known.
-    #[inline]
+    #[inline(always)]
     pub(crate) fn hears_inherited(&self, object: &FerroObject, property: &'static FerroProperty) -> bool {
         let Some(hearing) = &self.hearing else {
             return true;

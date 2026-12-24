@@ -34,7 +34,7 @@ static NEXT_TRIM_CALLBACK_KEY: AtomicU64 = AtomicU64::new(1);
 crate::ferro_thread_local! {
     /// The compositors of this thread by key: lets `Send` callbacks that
     /// come back to the thread find their compositor.
-    static COMPOSITORS: RefCell<HashMap<u64, Weak<Compositor>>> = RefCell::new(HashMap::new());
+    static COMPOSITORS: RefCell<rustc_hash::FxHashMap<u64, Weak<Compositor>>> = RefCell::default();
     /// Application and subsystem memory-trim listeners (web resource caches, web fonts,
     /// virtual image pipelines) invoked alongside compositor GPU trims on the UI thread.
     static MEMORY_TRIM_CALLBACKS: RefCell<HashMap<u64, Rc<dyn Fn(crate::platform::MemoryTrimLevel)>>> =

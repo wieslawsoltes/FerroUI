@@ -2235,7 +2235,9 @@ validated. The grid now arranges, and reports its hold, by the measure that ran
 The same change set makes three representations cheaper without changing what they do. The sets
 of addresses of the compositor (the objects to serialize, the visuals of the renderer, the
 resources of a recording) hash with `rustc_hash` instead of SipHash; an address needs no defence
-against chosen keys. `RenderDataResources::intern` searches the table of a recording while it has
+against chosen keys. (So do the jobs and results a dispatcher keeps by their number and the
+drawings a frame has changed: each job and each changed drawing paid for two such hashes.)
+`RenderDataResources::intern` searches the table of a recording while it has
 at most eight resources and builds its map only beyond that: a recording of a control has a brush,
 a pen and a glyph run, and paid for a map. `Visual::synchronize_composition_properties` reads the
 styled values it follows (opacity, clip to bounds, and whether a clip, an opacity mask, a cache
@@ -8475,7 +8477,7 @@ elements do nothing with it: a border has no use for a font.
 
 **Counted** (the start of the wall of tiles of the gate, 58,696 tiles of a border, a panel and
 two texts; a temporary count in the two walks, `ValueStore::inherited_value_changed` for an
-object that gets a parent and `on_ancestor_inherited_value_changed` for a value that changes
+object that gets a parent and `InheritedChange::reaches` for a value that changes
 above):
 
 | | Notifications |
@@ -8544,8 +8546,9 @@ its own two (#1736), so which classes share a place no longer depends on where t
 their type information. The two walks raise the change where the answer is yes or the object has
 a listener, and go on to the children in every case: a value below an object that does not
 hear it is passed on as before, and reads of the value never depended on the notification. What
-most objects answer, that they have no value of their own and no listener, is asked in the walk
-itself, without a call.
+most objects answer, that they have no value of their own, no listener and no transition, is
+asked in the walk itself, without a call, and a step of the walk takes the object and one
+reference to all that is the same for each of them.
 
 **A question has to cost less than the change it saves.** The handlers of the six base classes
 already leave after a test of a bit (section 9.59), so raising a change nothing reacts to is a

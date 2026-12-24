@@ -51,6 +51,13 @@ impl TransitionData {
     fn any_property(&self, mut is_one: impl FnMut(&FerroProperty) -> bool) -> bool {
         self.known.borrow().iter().any(|known| is_one(known.transition.property()))
     }
+
+    /// Whether one of the transitions of the object is for `property`. Out of line: most objects have no transition, and the question to those is
+    /// asked for every change.
+    #[inline(never)]
+    fn has_property(&self, property: &FerroProperty) -> bool {
+        self.any_property(|known| known == property)
+    }
 }
 
 struct TransitionState {
@@ -236,7 +243,7 @@ impl Animatable {
     /// of a theme has one, for its transform.
     #[inline]
     pub(crate) fn starts_transition(&self, property: &FerroProperty) -> bool {
-        self.transitions_enabled.get() && self.transition_data().is_some_and(|data| data.any_property(|known| known == property))
+        self.transitions_enabled.get() && self.transition_data().is_some_and(|data| data.has_property(property))
     }
 
     /// The properties whose changes may start a transition (`language_binding`).

@@ -1828,7 +1828,7 @@ impl FerroObject {
     /// is heard here: by a listener of the object, by a handler of the property for its class
     /// or by a change handler of its class. Where it is not, the change is not raised on the
     /// object (FerroUI deviation, desktop-performance.md section 9.101).
-    #[inline]
+    #[inline(always)]
     pub(crate) fn hears_inherited(&self, property: &'static FerroProperty) -> bool {
         property.changed().hears_inherited(self, property) || self.property_changed.hears_property(property.id())
     }

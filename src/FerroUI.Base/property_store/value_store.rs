@@ -336,6 +336,35 @@ fn slot_is_borrowed() -> ! {
     panic!("cannot mutate a property while it is borrowed via with_value")
 }
 
+/// A change of a value that others inherit, on its way down. What is the same for each object it reaches is here, so that a step of the walk
+/// takes the object and this one reference.
+struct InheritedChange<'a> {
+    property: &'static FerroProperty,
+    notifying: Option<&'static dyn Fn(&FerroObject, bool)>,
+    old_value: &'a dyn Any,
+    new_value: &'a dyn Any,
+}
+
+impl InheritedChange<'_> {
+    /// The change of an ancestor reaches an object, and those below it unless the object has a value of its own.
+    fn reaches(&self, owner: &FerroObject) {
+        crate::perf_count!(InheritedEffectiveValueWalkVisits);
+        if owner.values().is_set(self.property) {
+            return;
+        }
+        if let Some(notifying) = self.notifying {
+            notifying(owner, true);
+        }
+        if self.notifying.is_some() || owner.hears_inherited(self.property) {
+            owner.raise_inherited_property_changed(self.property, self.old_value, self.new_value, BindingPriority::Inherited);
+        }
+        owner.for_each_inheritance_child(|child| self.reaches(child));
+        if let Some(notifying) = self.notifying {
+            notifying(owner, false);
+        }
+    }
+}
+
 impl ValueStore {
     pub fn new() -> Self {
         Self {
@@ -2329,9 +2358,8 @@ impl ValueStore {
         debug_assert!(property.inherits());
         #[cfg(feature = "language-binding")]
         let _below = crate::language_binding::Below::of(owner);
-        owner.for_each_inheritance_child(|child| {
-            child.values().on_ancestor_inherited_value_changed(child, property, old_value, new_value);
-        });
+        let change = InheritedChange { property, notifying: property.notifying(), old_value, new_value };
+        owner.for_each_inheritance_child(|child| change.reaches(child));
     }
 
     pub fn on_local_value_binding_completed(
@@ -2347,32 +2375,6 @@ impl ValueStore {
         let ended = self.local_bindings_opt().and_then(|local| local.take(property.id(), is_it));
         if ended.is_some() {
             self.clear_value(owner, property);
-        }
-    }
-
-    fn on_ancestor_inherited_value_changed(
-        &self,
-        owner: &FerroObject,
-        property: &'static FerroProperty,
-        old_value: &dyn Any,
-        new_value: &dyn Any,
-    ) {
-        crate::perf_count!(InheritedEffectiveValueWalkVisits);
-        if self.is_set(property) {
-            return;
-        }
-        let notifying = property.notifying();
-        if let Some(notifying) = notifying {
-            notifying(owner, true);
-        }
-        if notifying.is_some() || owner.hears_inherited(property) {
-            owner.raise_inherited_property_changed(property, old_value, new_value, BindingPriority::Inherited);
-        }
-        owner.for_each_inheritance_child(|child| {
-            child.values().on_ancestor_inherited_value_changed(child, property, old_value, new_value);
-        });
-        if let Some(notifying) = notifying {
-            notifying(owner, false);
         }
     }
 

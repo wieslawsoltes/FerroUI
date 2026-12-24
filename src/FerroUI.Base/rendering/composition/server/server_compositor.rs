@@ -16,7 +16,7 @@ use crate::utilities::ReleaseAtRest;
 use crate::{Matrix, PixelSize, Size, Vector};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -235,7 +235,7 @@ pub struct ServerCompositor {
     /// [`notify_batches_rendered`](Self::notify_batches_rendered).
     held_rendered: RefCell<Vec<Arc<CompositionBatch>>>,
     render_resources_invalidation_queue: RefCell<VecDeque<Rc<dyn IServerRenderResource>>>,
-    render_resources_invalidation_set: RefCell<HashSet<*const ()>>,
+    render_resources_invalidation_set: RefCell<rustc_hash::FxHashSet<*const ()>>,
     // TODO: parallel processing maybe
     visual_own_properties_recompute_pass: RefCell<VecDeque<Rc<ServerCompositionVisual>>>,
     /// What the next readback pass writes, a visual at most once.
@@ -320,7 +320,7 @@ impl ServerCompositor {
             to_notify_rendered: RefCell::new(Vec::new()),
             held_rendered: RefCell::new(Vec::new()),
             render_resources_invalidation_queue: RefCell::new(VecDeque::new()),
-            render_resources_invalidation_set: RefCell::new(HashSet::new()),
+            render_resources_invalidation_set: RefCell::default(),
             visual_own_properties_recompute_pass: RefCell::new(VecDeque::new()),
             visual_readback_update_pass_queue: RefCell::new(Vec::new()),
             rest_pending: Cell::new(false),
