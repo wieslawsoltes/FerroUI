@@ -738,7 +738,10 @@ What it measures:
   at least one command buffer of the process, by the clock of Metal), and the command buffers and
   render passes it was given (`device_commits`, `device_passes`), which are counts. On Vulkan and Dawn
   the wait of the render thread stands for the time (`device_wait_ms_per_frame`). The render thread
-  is timed without that wait.
+  is timed without that wait. Of the two threads the line also has the cycles (`ui_cycles`,
+  `render_cycles`): the same instructions take more of them when they wait longer for the memory, and
+  the same number at any pace of the processor. On these surfaces they are judged in the place of the
+  milliseconds of the two threads.
 
   A loss of the device, of the wall time or of the frames that come late is in no count of
   instructions, and it fails the gate all the same. Such a number is held against how far main lies
@@ -778,7 +781,19 @@ What it measures:
   elements; `startup/controls`: 1,600 templated controls of the Fluent theme, 24,017 visuals) are
   shown once and measured to their first frame: the build, the show, the time from the show to
   the first frame (`first_frame_ms`) and their sum, and the resident memory each of them added
-  (`build_mb`, `show_mb`, `first_frame_mb`, `startup_mb`). `sizes_of_an_element` prints the
+  (`build_mb`, `show_mb`, `first_frame_mb`, `startup_mb`). They are first starts. On Metal the
+  framework keeps the pipelines of a process for its next start, in a folder among the caches of the
+  user or in the one `FERROUI_SHADER_CACHE_DIR` names; every process of the benchmarks has an empty
+  one of its own, so that no count depends on what ran before it and nothing is left among those
+  caches. What a user has from the second start on are `starts_again_of_tiles` and
+  `starts_again_of_controls`: the same scene started five times in one folder. The line is that of the
+  second start (`startup/controls, second start`), with the bytes in the folder after it
+  (`kept_bytes`), and has the instructions and the bytes of the fifth as well (`fifth_...`). The gate
+  holds the second against that of the base, and the fifth against the second of the same side: it
+  finds what the second found, so more instructions or more bytes are a loss that comes with every
+  start (`REGRESSED (more with every start)`), also when the base has it. The system keeps shaders
+  of its own, for all programs, which no process can leave out: a first start here is one with an
+  empty folder, not one after an installation. `sizes_of_an_element` prints the
   sizes of the objects an element is made of (the element class by class, its composition visual
   and the visual of the render thread); the gate compares each. With the `counters` feature
   (`--features counters`) a start also prints the allocations of each phase and the blocks it
@@ -835,7 +850,7 @@ What it measures:
   | `ui_instructions`, `render_instructions` | One operation on each thread, with every frame that follows from it: the mean. `ui_middle`, `render_middle` are the medians, `ui_most`, `render_most` the one that took the most, which shows what is done once in a while |
   | `start_ui_instructions`, `start_render_instructions` | Building the content, showing it and its first frames |
   | `woken`, `ticks` | The frames in which something woke the UI thread, and how often the render thread was asked for a frame. Both are zero in a window in which nothing happens, and any rise fails |
-  | `held_bytes`, `growth_bytes`, `left_bytes` | What the shown content holds, by how much an operation makes it grow, and what is left when the content is gone, to the byte |
+  | `held_bytes`, `growth_bytes`, `left_bytes` | What the shown content holds, by how much an operation makes it grow, and what is left when the content is gone, to the byte. `grown_bytes` is the growth of all measured operations; with `GATE_TIMES=1000` and `10000` it says whether that levels off |
 
   Each operation also says what its cost follows (`follows`). The gate holds its largest size against
   its smallest: a `change` may take no more than a quarter more in the larger content, and what is
