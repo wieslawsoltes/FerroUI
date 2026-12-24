@@ -283,6 +283,22 @@ impl SurfaceRenderTarget {
         self.gr_context.is_some()
     }
 
+    /// The surface as an image for a blit onto `context`. Where that draws on a surface of the same context as this one is of,
+    /// nothing is copied for it. A picture that is recorded is drawn later, and gets a snapshot.
+    fn image_for_blit(&self, context: &DrawingContextImpl) -> Image {
+        let own = self.gr_context.as_ref();
+        match context.gr_context() {
+            Some(gr_context)
+                if context.surface().is_some() && own.is_some_and(|own| std::ptr::addr_eq(Rc::as_ptr(own), Rc::as_ptr(gr_context))) =>
+            {
+                gr_context.image_of_surface(&mut self.surface.surface())
+            }
+            // The snapshot of an in-memory layer is a raster image, which the canvas of a GPU
+            // context may draw in another form only.
+            gr_context => drawable_image(gr_context.map(|gr_context| &**gr_context), self.snapshot_image(), false),
+        }
+    }
+
     fn create_raster_snapshot(&self) -> Option<Image> {
         let gr_context = self.gr_context.as_ref()?;
         gr_context.snapshot_to_raster(&mut self.surface.surface())
@@ -371,16 +387,11 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
             .as_any_mut()
             .downcast_mut::<DrawingContextImpl>()
             .unwrap_or_else(|| panic!("The layer can only be blitted onto a drawing context of the Skia backend"));
-        let gr_context = context.gr_context().cloned();
-        let canvas = context.canvas();
-
         if self.surface.can_blit() {
-            self.surface.blit(canvas);
+            self.surface.blit(context.canvas());
         } else {
-            // Drawing a surface draws its snapshot. The snapshot of an
-            // in-memory layer is a raster image, which the canvas of a GPU
-            // context may draw in another form only.
-            let image = drawable_image(gr_context.as_deref(), self.snapshot_image(), false);
+            let image = self.image_for_blit(context);
+            let canvas = context.canvas();
             let old_matrix = canvas.local_to_device();
             canvas.reset_matrix();
             canvas.draw_image_with_sampling_options(image, (0.0, 0.0), SamplingOptions::default(), None);
@@ -398,16 +409,15 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
         let Some(context) = context.as_any_mut().downcast_mut::<DrawingContextImpl>() else {
             return false;
         };
-        let gr_context = context.gr_context().cloned();
-        let canvas = context.canvas();
         let size = self.pixel_size();
-        if !covers(canvas, (size.width, size.height)) {
+        if !covers(context.canvas(), (size.width, size.height)) {
             return false;
         }
         if self.surface.can_blit() {
-            return self.surface.blit_replacing(canvas);
+            return self.surface.blit_replacing(context.canvas());
         }
-        let image = drawable_image(gr_context.as_deref(), self.snapshot_image(), false);
+        let image = self.image_for_blit(context);
+        let canvas = context.canvas();
         let mut paint = Paint::default();
         paint.set_blend_mode(skia_safe::BlendMode::Src);
         let old_matrix = canvas.local_to_device();

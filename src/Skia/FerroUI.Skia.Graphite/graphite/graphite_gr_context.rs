@@ -1456,6 +1456,11 @@ impl ISkiaGrContext for GraphiteGrContext {
         })
     }
 
+    fn image_of_surface(&self, surface: &mut Surface) -> Image {
+        // A snapshot is a copy of the whole texture, in every frame.
+        graphite::surfaces::as_image(surface).unwrap_or_else(|| surface.image_snapshot())
+    }
+
     fn max_render_target_size(&self) -> Option<i32> {
         // Graphite does not report its texture size limit.
         None

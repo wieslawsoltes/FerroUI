@@ -1390,6 +1390,61 @@ fn a_target_the_layer_replaces_is_not_read() {
     layers.dispose();
 }
 
+/// An ordinary layer that is drawn in every frame goes onto the window as the texture it is: the frame is one pass onto the layer and one onto the
+/// window, in either form of the blit, and the layer is not copied for it. What is drawn on the layer afterwards is not in the window.
+#[test]
+fn an_ordinary_layer_is_drawn_onto_the_window_without_a_copy_of_it() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::Adaptive);
+    let layer = &layers.ordinary;
+    let target = window(&layers, WIDTH, HEIGHT);
+    let submit = || {
+        layers.gr_context.flush();
+        assert!(layers.gr_context.shared_context().expect("the context is alive").lock().submit_and_wait());
+    };
+    let fill = |color: u32| {
+        let mut context = layer.create_drawing_context();
+        context.clear(Color::from_uint32(color));
+        context.dispose();
+    };
+    for replacing in [false, true] {
+        let frame = |color: u32| {
+            fill(color);
+            let mut context = target.create_drawing_context();
+            if replacing {
+                assert!(layer.blit_replacing(&mut *context), "the layer covers the target");
+            } else {
+                layer.blit(&mut *context);
+            }
+            context.dispose();
+        };
+        (0..4).for_each(|_| {
+            frame(0xff2060c0);
+            submit();
+        });
+        let work = count(&device, || {
+            frame(0xff2060c0);
+            submit();
+        });
+        assert_eq!(0, work.copies, "the layer is copied, replacing: {replacing}: {work:?}");
+        assert_eq!(2, work.passes.len(), "replacing: {replacing}: {work:?}");
+        assert!(work.textures.is_empty(), "replacing: {replacing}: {work:?}");
+        fill(0xffc02010);
+        submit();
+        assert_eq!((0x20, 0x60, 0xc0, 0xff), window_pixel(&target, 100, 100), "replacing: {replacing}");
+        // The layer is drawn on again before the GPU has the frame.
+        frame(0xffc02010);
+        fill(0xff108030);
+        submit();
+        assert_eq!((0xc0, 0x20, 0x10, 0xff), window_pixel(&target, 100, 100), "replacing: {replacing}");
+    }
+    target.dispose();
+    layers.dispose();
+}
+
 /// A frame of a window as the compositor draws it: the layer the target's context makes, the rows that
 /// change on it, the layer onto the target. Drawn directly it is two passes, one onto the layer, which
 /// reads what the layer holds, and one onto the window, which reads nothing of it; one command buffer;

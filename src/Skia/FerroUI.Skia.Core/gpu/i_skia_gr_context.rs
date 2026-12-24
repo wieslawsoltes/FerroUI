@@ -74,6 +74,15 @@ pub trait ISkiaGrContext {
         image.clone()
     }
 
+    /// The pixels of a surface of this context for a canvas of the same context that draws them at once: the image may
+    /// show what is drawn on the surface afterwards. By default a snapshot, which a context that copies the pixels
+    /// only when the surface is drawn on again gives without a copy (Ganesh). A context whose snapshots are copies
+    /// gives the texture of the surface itself (Graphite).
+    #[doc(hidden)]
+    fn image_of_surface(&self, surface: &mut Surface) -> Image {
+        surface.image_snapshot()
+    }
+
     /// Resolves a GPU-cached texture for `(cache_id, token)` without invoking `materialize` on a
     /// cache hit. Returns `(image, freshly_uploaded_to_gpu)` so callers can safely release CPU
     /// pixel buffers only after an actual GPU upload and never on software Raster contexts.

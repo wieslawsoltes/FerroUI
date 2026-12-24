@@ -48,6 +48,8 @@ pub(super) struct Pass {
 #[derive(Debug, Default)]
 pub(super) struct Work {
     pub passes: Vec<Pass>,
+    /// The times the device was asked to copy: between textures, or from a buffer onto a texture.
+    pub copies: usize,
     /// The command buffers committed.
     pub commits: usize,
     /// The textures made, in pixels.
@@ -64,12 +66,14 @@ pub(super) struct Work {
 struct Watched {
     queue: usize,
     passes: Vec<Pass>,
+    copies: usize,
     /// The command buffers committed, each with a reference of its own.
     committed: Vec<usize>,
 }
 
 /// The original implementations.
 static ENCODER: AtomicUsize = AtomicUsize::new(0);
+static COPIER: AtomicUsize = AtomicUsize::new(0);
 static COMMIT: AtomicUsize = AtomicUsize::new(0);
 static TEXTURE: AtomicUsize = AtomicUsize::new(0);
 static BUFFER: AtomicUsize = AtomicUsize::new(0);
@@ -128,6 +132,16 @@ unsafe extern "C" fn encoder(this: Id, selector: Sel, descriptor: Id) -> Id {
         }
         let original: unsafe extern "C" fn(Id, Sel, Id) -> Id = std::mem::transmute(ENCODER.load(Ordering::Acquire));
         original(this, selector, descriptor)
+    }
+}
+
+/// `-[MTLCommandBuffer blitCommandEncoder]`.
+unsafe extern "C" fn copier(this: Id, selector: Sel) -> Id {
+    note(this, |watched| watched.copies += 1);
+    // SAFETY: the original takes what this was called with.
+    unsafe {
+        let original: unsafe extern "C" fn(Id, Sel) -> Id = std::mem::transmute(COPIER.load(Ordering::Acquire));
+        original(this, selector)
     }
 }
 
@@ -192,6 +206,7 @@ fn replace_methods(device: &TestMetalDevice) {
             };
             let command_buffer = send(device.queue, sel(b"commandBuffer\0"));
             replace(command_buffer, b"renderCommandEncoderWithDescriptor:\0", encoder as *const c_void, &ENCODER);
+            replace(command_buffer, b"blitCommandEncoder\0", copier as *const c_void, &COPIER);
             replace(command_buffer, b"commit\0", commit as *const c_void, &COMMIT);
             replace(device.device, b"newTextureWithDescriptor:\0", texture as *const c_void, &TEXTURE);
             replace(device.device, b"newBufferWithLength:options:\0", buffer as *const c_void, &BUFFER);
@@ -233,6 +248,7 @@ pub(super) fn count(device: &TestMetalDevice, work: impl FnOnce()) -> Work {
     };
     Work {
         passes: watched.passes,
+        copies: watched.copies,
         commits: watched.committed.len(),
         textures,
         buffers,
