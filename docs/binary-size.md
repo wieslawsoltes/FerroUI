@@ -446,6 +446,80 @@ What keeps code in this library, and what decides it:
 - **Unwinding.** The packages ship `dist`, which ends the program at a panic (docs/dotnet-build-configuration.md, section 2.2). The tables of
   unwinding were 12.1 MB of the baseline, and the landing pads are code beside them.
 
+**What it is made of on 24 December.** `standard-macos` with `dist`, now optimized across crates: 33,676,344 bytes. The library of the day before, the first
+that was, had 33,278,312. `scripts/capi/library_parts.py` answers each question of this part from the library and its link map; the numbers are
+of this library.
+
+| Kind | Bytes | What it is |
+| --- | ---: | --- |
+| Code (`__text`) | 27,763,096 | |
+| Constants with addresses in them (`__DATA_CONST,__const`) | 2,869,344 | 184,488 pointers: class tables, tables of types and members, what the closures and handles call |
+| Constants without | 1,687,512 | Tables of Unicode, the font of a dialog (170,012), shaders, numbers |
+| Texts (`__cstring`) | 208,126 | |
+| Unwinding | 376,676 | `__unwind_info` 264,968, `__gcc_except_tab` 55,888 (12 kB of it Rust), `__eh_frame` 55,820. No option of rustc changes it (section 4.7) |
+| Data that changes | 245,760 | |
+| The end of the file (`__LINKEDIT`) | 507,904 | Signature 258,120, starts of functions 148,408, places of pointers 20,888, exports 9,912, names 32,832 (section 4.44) |
+
+| Part | Bytes | Code | Constants |
+| --- | ---: | ---: | ---: |
+| `ferroui_base` | 7,826,648 | 7,323,292 | 483,892 |
+| The standard library, made for the types of the others (`core`, `alloc`, `std`, `hashbrown`) | 5,450,658 | 5,429,532 | 18,397 |
+| `ferroui_controls` | 4,176,056 | 3,644,840 | 475,632 |
+| Constants without a name of their own, of all crates | 2,972,875 | 1,732 | 2,960,935 |
+| Skia | 2,930,336 | 2,836,728 | 86,822 |
+| Other native code: codecs of images, ICU of Skia, Objective-C; the table of unwinding is counted here | 2,259,421 | 1,469,800 | 370,708 |
+| Exported functions (`ferro_*`), 2,564 | 1,580,440 | 1,580,440 | 0 |
+| XAML at run time (`ferroui_markup_xaml_loader`, `xamlx`, `roxmltree`) | 1,307,728 | 1,307,552 | 0 |
+| The binding | 865,716 | 830,060 | 29,448 |
+| The Fluent and the Simple theme | 712,804 | 683,420 | 29,200 |
+| HarfBuzz | 584,907 | 527,920 | 55,103 |
+| `ferroui_markup_xaml` | 334,552 | 313,288 | 20,280 |
+| The colour picker | 279,428 | 256,188 | 19,528 |
+| Texts | 245,930 | 0 | 245,930 |
+| All other crates | 1,611,296 | 1,586,896 | 21,072 |
+
+**Functions made again for each type** have 12,369,340 bytes, 45 % of the code. The largest families:
+
+| Function | Bytes | Copies | Each |
+| --- | ---: | ---: | ---: |
+| Closures without a name (`call_once`) | 2,126,456 | 11,398 | 186 |
+| What is done when a value is dropped (`drop_in_place`, `Rc::drop_slow`) | 908,064 | 5,036 | 180 |
+| `register_class::init`, the first use of a class | 365,496 | 562 | 650 |
+| Closures behind a handle (`vtable.shim`, `Call1::run`, `Call2::run`) | 623,108 | 2,644 | 235 |
+| Growth of hash tables (`reserve_rehash`) | 260,316 | 204 | 1,276 |
+| The steps of the XAML compiler (`transform`) | 244,384 | 63 | 3,879 |
+| `nullable_operation` | 152,008 | 442 | 343 |
+| `ValueStore::set_local_stored_value` | 107,276 | 83 | 1,292 |
+| Sorting (`quicksort`) | 100,184 | 37 | 2,707 |
+
+8,084 functions with 759,364 bytes have the code of another function, instruction by instruction, and refer to the same things. That is what a
+linker could save that folds equal functions; the one of Apple does not.
+
+**What a part brings with it.** The bytes that go when the names of a row are cut from the graph of the library, and all that only they reach:
+
+| Without | Bytes | What it is |
+| --- | ---: | --- |
+| The tables of members by name | 2,275,935 | Properties, events and methods of the classes, for documents, for `ferro_get_*` and `ferro_set_*`, for the themes |
+| The codecs of images (JPEG, PNG, WebP) | 894,928 | `Bitmap` |
+| The Fluent theme; the Simple theme | 805,289; 534,215 | |
+| The compiler of shaders (SkSL) | 793,930 | The renderer; an application's own shaders |
+| HarfBuzz | 714,389 | Text |
+| The colour picker | 527,739 | |
+| The functions for the package that lends out Skia's canvas | 429,923 | 340 functions, with the writer of PDF, which nothing else has |
+| The remote protocol and the support for designers | 341,923 | |
+| The dialogs | 297,497 | 170,012 of it a font |
+| Addresses as domain names (`idna`, `icu`, `url`) | 243,389 | `url`, for the addresses of documents and assets |
+| `ferro_markup_load` | 199,837 | Documents of FerroUI's own (`own-markup`) |
+| The writer of PDF | 192,764 | A part of the row of Skia's canvas |
+| The text of a panic with its calls | 156,664 | Built into the standard library |
+
+**The functions the C# calls** are all of the exported ones: 440 by name, and through the tables 1,704 of the binding, 65 of the C ABI and
+340 of Skia. Of the 1,792 in the first two, twelve have no caller in the C# (5,720 bytes). So the list `FERROUI_CAPI_FUNCTIONS` holds nothing idle.
+
+**Between the two libraries** lie 782 commits and 398,032 bytes. `ferroui_base` has 184,784 of them and `ferroui_controls` 87,824. By subject:
+the store of values 77,160 (`get_given_value` and `inherited_or_default` are new, with 129 copies each), the composition 79,072 and the formatting of
+text 35,652.
+
 **What markup keeps, and what of it an application with compiled XAML reaches.** The build compiles the XAML of a .NET application to code
 that makes objects of .NET. That code calls `ferro_avalonia_document` (1 kB), `ferro_avalonia_path` (8 kB),
 `ferro_avalonia_selector_property` (3 kB) and the functions every property and object has, and no loader. The numbers are from the shipped
@@ -2701,6 +2775,16 @@ The proposal, in the order of what it gives: the themes Material, WinUI and macO
 what only these three share, 0.48 MB of names more), because an application has one theme; then Vello beside Skia (3.05 MB), because an application on a desktop draws with one of them; then the fonts,
 which are data. The rest is smaller than what a second file costs in the packages. A file of this kind is linked against the library of the same build and
 refuses any other (the fingerprint above). **Not built.**
+
+### 4.44 What the library of FerroUI.DotNet had for nobody
+
+Section 3.8 says what the library is made of. These parts of it had no reader, or stood in it many times.
+
+**The end of the file** (macOS). The linker writes a table with the start of every function, 148,408 bytes, for debuggers and for tools that
+write out the calls of a program that ended; `-no_function_starts` leaves it out (`scripts/dotnet_linker.py`). The names of a crash come from the symbols
+that are kept beside the package (docs/dotnet-build-configuration.md, section 2.4), which have the table. The signature has one number of 32 bytes for each page of
+the file. The linker takes pages of 4 kB, a processor of Apple has pages of 16 kB, and the packages sign with those now
+(`scripts/native_build.py`): 177,656 bytes less of 258,120. The library is loaded and verified as before, and whoever ships an application can still sign it anew.
 
 ## 5. What an executable is made of
 
