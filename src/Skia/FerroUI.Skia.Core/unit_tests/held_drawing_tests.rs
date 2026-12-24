@@ -503,10 +503,36 @@ fn the_masks_of_a_run_stay_within_its_ink() {
     assert_none_outside(&outside);
 }
 
+/// Whether the masks of `glyphs` are in a box at 200 percent, as the scaler of the system tells it: whole pixels around each glyph, which Skia moves
+/// to a quarter of a pixel along the baseline.
+fn are_masks_within(area: Rect, font: &sk::Font, glyphs: &[GlyphInfo]) -> bool {
+    let ids: Vec<u16> = glyphs.iter().map(|glyph| glyph.glyph_index).collect();
+    let mut masks = vec![sk::Rect::default(); ids.len()];
+    font.with_size(2.0 * font.size()).expect("a size").get_bounds(&ids, &mut masks, None);
+    let baseline = f64::from((-2.0 * font.metrics().1.ascent + 0.5).floor());
+    let mut position = 0.0;
+    glyphs.iter().zip(masks).all(|(glyph, mask)| {
+        let x = ((2.0 * position + 0.125) * 4.0_f64).floor() / 4.0;
+        position += glyph.glyph_advance;
+        x + f64::from(mask.left) >= 0.0
+            && x + f64::from(mask.right) <= 2.0 * area.width
+            && baseline + f64::from(mask.top) >= 0.0
+            && baseline + f64::from(mask.bottom) <= 2.0 * area.height
+    })
+}
+
+/// The numbers of a list of tiles.
+struct Numbered {
+    all: usize,
+    /// How many are in their boxes, as the scaler of the system tells it.
+    in_box: usize,
+    /// Those that do not wait for the others.
+    alone: Vec<String>,
+}
+
 /// Draws a list of tiles of `width` by `height` points on a display at 200 percent. Each clips to its rounded shape,
-/// and its two numbers of 2 to 9 pixels to the em to the boxes the layout gives them, which fit them. Returns how
-/// many numbers there are.
-fn draw_tiles(context: &mut DrawingContextImpl, [width, height]: [f64; 2]) -> usize {
+/// and its two numbers of 2 to 9 pixels to the em to the boxes the layout gives them, which fit them.
+fn draw_tiles(context: &mut DrawingContextImpl, [width, height]: [f64; 2]) -> Numbered {
     let columns = (f64::from(WIDTH) / 2.0 / (width + 1.0)) as usize;
     let rows = (f64::from(HEIGHT) / 2.0 / (height + 1.0)) as usize;
     let typeface = from_file(ROBOTO);
@@ -517,6 +543,7 @@ fn draw_tiles(context: &mut DrawingContextImpl, [width, height]: [f64; 2]) -> us
     // The hinting of the scalers of other systems moves the edges of a glyph, and needs more room.
     let hinting =
         if cfg!(target_vendor = "apple") { TextHintingMode::Unspecified } else { TextHintingMode::None };
+    let mut numbers = Numbered { all: 2 * columns * rows, in_box: 0, alone: Vec::new() };
     context.push_text_options(TextOptions { text_hinting_mode: hinting, ..Default::default() });
     for index in 0..columns * rows {
         let place = [(index % columns) as f64 * (width + 1.0), (index / columns) as f64 * (height + 1.0)];
@@ -541,8 +568,14 @@ fn draw_tiles(context: &mut DrawingContextImpl, [width, height]: [f64; 2]) -> us
             context.set_transform(at(padding, top));
             let area = Rect::new(0.0, 0.0, to_pixels(width), to_pixels(line));
             context.push_clip(area);
+            let in_box = are_masks_within(area, &font, &glyphs);
+            numbers.in_box += usize::from(in_box);
+            let waiting = context.context_canvas_for_tests().waiting_texts();
             let run = GlyphRunImpl::from_font(&font, size, &glyphs, Point::new(0.0, f64::from(-metrics.ascent)));
             context.draw_glyph_run(Some(&ink), &run);
+            if context.context_canvas_for_tests().waiting_texts() <= waiting {
+                numbers.alone.push(format!("{text} of {size}, in its box: {in_box}"));
+            }
             context.pop_clip();
             top += area.height;
         }
@@ -550,13 +583,16 @@ fn draw_tiles(context: &mut DrawingContextImpl, [width, height]: [f64; 2]) -> us
         context.pop_clip();
     }
     context.pop_text_options();
-    2 * columns * rows
+    numbers
 }
 
 /// None of the clips of small numbers in boxes that fit them changes a pixel, so the numbers wait for each other and
 /// are drawn together, in a frame that is recorded in bands and in one that is drawn directly. They only do while the
 /// room that is taken around the ink of a text is not more than its masks need: with a pixel too much no text of an
 /// application is inside its box, and each is drawn alone with a clip.
+///
+/// The scaler of Windows is asked for the masks, without hinting as well (`tells_of_masks`), and tells whole pixels. A number whose last glyph is
+/// moved by a quarter of a pixel may then reach over its box; all that are in their boxes by what the scaler tells are to be drawn together.
 #[test]
 fn the_numbers_of_a_list_of_tiles_are_drawn_together() {
     for tile in [[7.5, 7.5], [5.0, 4.0], [20.5, 14.5]] {
@@ -571,8 +607,10 @@ fn the_numbers_of_a_list_of_tiles_are_drawn_together() {
         let texts = draw_tiles(&mut context, tile);
         drawn.push((texts, context.context_canvas_for_tests().waiting_texts()));
         context.dispose();
-        for (texts, joined) in drawn {
-            assert!(joined * 10 >= texts * 9, "{joined} of {texts} texts of tiles of {tile:?} are drawn together");
+        for (Numbered { all, in_box, alone }, joined) in drawn {
+            let texts = if cfg!(windows) { in_box } else { all };
+            assert!(texts * 2 > all, "{texts} of {all} texts of tiles of {tile:?} are in their boxes");
+            assert!(joined * 10 >= texts * 9, "{joined} of {texts} texts of tiles of {tile:?} are drawn together, not {alone:?}");
         }
     }
 }

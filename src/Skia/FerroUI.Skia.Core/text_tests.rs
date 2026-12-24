@@ -386,6 +386,12 @@ impl TextTarget {
         }
         (Rect::new(left as f64, top as f64, (right - left + 1) as f64, (bottom - top + 1) as f64), count)
     }
+
+    /// How many pixels black covers, with the parts of pixels it covers.
+    fn covered(&self) -> f64 {
+        let light = |(r, g, b): &(u8, u8, u8)| f64::from(*r) + f64::from(*g) + f64::from(*b);
+        self.pixels().iter().flatten().map(|pixel| 1.0 - light(pixel) / (3.0 * 255.0)).sum()
+    }
 }
 
 fn is_dark((r, g, b): (u8, u8, u8)) -> bool {
@@ -474,8 +480,11 @@ fn glyph_run_geometry_outlines_the_glyphs() {
     assert!(filled_count > 400 && drawn_count > 400);
     assert!((filled_ink.x - drawn_ink.x).abs() <= 1.0 && (filled_ink.y - drawn_ink.y).abs() <= 1.0);
     assert!((filled_ink.width - drawn_ink.width).abs() <= 2.0 && (filled_ink.height - drawn_ink.height).abs() <= 2.0);
-    let ratio = filled_count as f64 / drawn_count as f64;
-    assert!((0.85..1.15).contains(&ratio), "similar coverage: {filled_count} vs {drawn_count}");
+    // By the parts of the pixels: a scaler places an edge a fraction of a pixel aside or softens it, and the pixels it covers by more
+    // than a half are then more or fewer by a whole column of a stem.
+    let (filled_area, drawn_area) = (filled.covered(), drawn.covered());
+    let ratio = filled_area / drawn_area;
+    assert!((0.85..1.15).contains(&ratio), "similar coverage: {filled_area} vs {drawn_area}");
 
     scope.dispose();
 }
