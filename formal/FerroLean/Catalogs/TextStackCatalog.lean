@@ -124,7 +124,7 @@ private def textChunk0 : List FerroTextUnit := [
   ⟨"src/Browser/FerroUI.Browser/text_input", .platformIme, 6, "FerroLean.Src.FerroUIWayland.Root.scalar_utf8_utf16_bounds"⟩,
   ⟨"src/FerroUI.Base/input/text_input", .coreFormatting, 15, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
   ⟨"src/FerroUI.Base/media/fonts", .coreFormatting, 83, "FerroLean.Src.FerroUIBase.MediaPart03.pick_nearest_optimal"⟩,
-  ⟨"src/FerroUI.Base/media/text_formatting", .coreFormatting, 74, "FerroLean.Src.FerroUIBase.MediaPart02.with_bidi_level_preserves_order"⟩,
+  ⟨"src/FerroUI.Base/media/text_formatting", .coreFormatting, 76, "FerroLean.Src.FerroUIBase.MediaPart02.with_bidi_level_preserves_order"⟩,
   ⟨"src/FerroUI.Base/media/text_formatting/unicode", .coreFormatting, 53, "FerroLean.Src.FerroUIBase.MediaPart03.bidi_x9_removes_boundary_neutral"⟩,
   ⟨"src/FerroUI.Base/media/text_types", .coreFormatting, 69, "FerroLean.Src.FerroUIBase.MediaPart03.character_hit_boundary_equiv"⟩,
   ⟨"src/FerroUI.Controls/documents", .controlsDocuments, 45, "FerroLean.Src.FerroUIControls.Documents.doc_total_length_append_para"⟩,
@@ -159,7 +159,7 @@ private def textChunk2 : List FerroTextUnit := [
   ⟨"src/FerroUI.TextMate", .textMate, 26, "FerroLean.Src.FerroUIWayland.Root.scalar_utf8_utf16_bounds"⟩,
   ⟨"src/FerroUI.Wayland/text_input", .platformIme, 5, "FerroLean.Src.FerroUIWayland.Root.scalar_utf8_utf16_bounds"⟩,
   ⟨"src/FerroUI.X11/xim", .platformIme, 4, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
-  ⟨"src/HarfBuzz/FerroUI.HarfBuzz", .backendHarfBuzz, 10, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
+  ⟨"src/HarfBuzz/FerroUI.HarfBuzz", .backendHarfBuzz, 11, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
   ⟨"src/Headless/FerroUI.Headless/text_stubs", .backendHeadless, 2, "FerroLean.Src.FerroUIBase.MediaPart02.zero_glyph_split_conserves_len"⟩,
   ⟨"src/Pretext/FerroUI.Pretext", .pretext, 20, "FerroLean.Src.Pretext.FerroUIPretext.Root.pretext_slice_preserves_first_x_offset"⟩
 ]
