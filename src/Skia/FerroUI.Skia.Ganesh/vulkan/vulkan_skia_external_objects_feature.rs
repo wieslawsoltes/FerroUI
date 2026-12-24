@@ -122,6 +122,11 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
         &self,
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
+        #[cfg(target_os = "linux")]
+        return snapshot_sync(self.dma_buf.is_some(), image_handle_type, |kind| {
+            self.feature.get_synchronization_capabilities(kind)
+        });
+        #[cfg(not(target_os = "linux"))]
         self.feature.get_synchronization_capabilities(image_handle_type)
     }
 
@@ -157,6 +162,23 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
     fn supported_semaphore_types(&self) -> Vec<String> {
         self.feature.supported_semaphore_types()
     }
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn snapshot_sync(
+    has_dma_buf: bool,
+    kind: &str,
+    native: impl FnOnce(&str) -> CompositionGpuImportedImageSynchronizationCapabilities,
+) -> CompositionGpuImportedImageSynchronizationCapabilities {
+    use ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
+
+    // Ganesh adds DMA-BUF to the native handle list. DmaBufImage only supports
+    // acquire_shared_bitmap with producer readiness checked by the compositor.
+    // None of its snapshot methods is available, including automatic sync.
+    if has_dma_buf && kind == Handles::DMA_BUF_FILE_DESCRIPTOR {
+        return CompositionGpuImportedImageSynchronizationCapabilities::empty();
+    }
+    native(kind)
 }
 
 struct Semaphore {

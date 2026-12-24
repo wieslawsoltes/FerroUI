@@ -73,3 +73,22 @@ fn the_values_of_vulkan_map_to_the_names_of_skia() {
     assert!(matches!(sk_image_tiling(1), Some(sk::ImageTiling::LINEAR)));
     assert!(sk_image_tiling(77).is_none());
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn dma_buf_frames_do_not_advertise_snapshot_synchronization() {
+    use super::vulkan_skia_external_objects_feature::snapshot_sync;
+    use ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
+    use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities as Sync;
+
+    let dma = Handles::DMA_BUF_FILE_DESCRIPTOR;
+    let opaque = Handles::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR;
+    let native = |kind: &str| {
+        assert_eq!(kind, opaque);
+        Sync::SEMAPHORES
+    };
+    assert_eq!(snapshot_sync(true, dma, native), Sync::empty());
+    assert_eq!(snapshot_sync(true, opaque, native), Sync::SEMAPHORES);
+    assert_eq!(snapshot_sync(false, opaque, native), Sync::SEMAPHORES);
+    assert_eq!(snapshot_sync(false, dma, |_| Sync::AUTOMATIC), Sync::AUTOMATIC);
+}
