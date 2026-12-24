@@ -2465,9 +2465,15 @@ impl Visual {
         if !self.composition_children_listed() {
             return;
         }
+        let shown = self.own_composition_visual();
+        // A long panel whose children showed nothing until now has no list yet: it gets one for the note, since all of its children would be
+        // looked at for the first that shows something.
+        let list = shown.as_ref().and_then(|shown| match self.visual_children_count() > LISTED_CHILDREN && shown.holds_drawing_items() {
+            true => Some(shown.draw_items_or_empty()),
+            false => shown.draw_items(),
+        });
         // A child that is listed by itself costs about what two in the whole list do: the ones around it are looked at for its place.
-        let list = self.own_composition_visual();
-        match list.as_ref().and_then(|shown| shown.draw_items()) {
+        match list {
             Some(list) if (list.noted_children() + 1) * 2 <= self.visual_children_count() => list.note_child(child, near),
             _ => self.forget_composition_children(),
         }
