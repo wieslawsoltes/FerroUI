@@ -74,7 +74,7 @@ pub extern "C" fn ferro_avalonia_release_later(handle: FerroHandle, peer: isize)
     let one = [Released { handle, peer, ..Released::NONE }];
     if ferro_is_ui_thread() {
         settle();
-        give_back(&one);
+        give_back(&one, &[]);
     } else {
         put_down(&one);
     }
@@ -141,8 +141,10 @@ fn settle() {
 #[cold]
 fn take_back(most: usize) {
     let mut left = most;
+    let mut is_fetched = false;
     while left > 0 {
         if is_waiting() {
+            is_fetched = false;
             settle();
             let new = {
                 let mut released = RELEASED.lock().unwrap_or_else(PoisonError::into_inner);
@@ -155,24 +157,30 @@ fn take_back(most: usize) {
             });
             HAS_REST.with(|has| has.set(true));
         }
-        let (some, count) = REST.with(|rest| {
+        let (mut some, mut next) = ([Released::NONE; RELEASED_AT_ONCE], [Released::NONE; RELEASED_AT_ONCE]);
+        let (count, after) = REST.with(|rest| {
             let mut rest = rest.borrow_mut();
-            let mut some = [Released::NONE; RELEASED_AT_ONCE];
             let from = rest.len() - rest.len().min(left).min(some.len());
             let count = rest.len() - from;
             some[..count].copy_from_slice(&rest[from..]);
             rest.truncate(from);
+            let after = from.min(left - count).min(next.len());
+            next[..after].copy_from_slice(&rest[from - after..]);
             if from == 0 {
                 *rest = Vec::new();
                 HAS_REST.with(|has| has.set(false));
             }
-            (some, count)
+            (count, after)
         });
         if count == 0 {
             break;
         }
+        if !is_fetched {
+            fetch(&some[..count]);
+        }
         left -= count;
-        give_back(&some[..count]);
+        give_back(&some[..count], &next[..after]);
+        is_fetched = true;
     }
     if HAS_REST.with(Cell::get) && !GOES_ON.with(|goes_on| goes_on.replace(true)) {
         let go_on = || {
@@ -183,9 +191,25 @@ fn take_back(most: usize) {
     }
 }
 
-/// Releases a few handles, and keeps the weak handles for the next objects of .NET.
-fn give_back(some: &[Released]) {
-    release_some(some);
+/// The handles of objects among some, no more than [`RELEASED_AT_ONCE`], and how many they are.
+fn objects(some: &[Released]) -> ([FerroHandle; RELEASED_AT_ONCE], usize) {
+    let (mut objects, mut count) = ([0; RELEASED_AT_ONCE], 0);
+    for one in some.iter().filter(|one| !is_opaque(one.handle)) {
+        objects[count] = one.handle;
+        count += 1;
+    }
+    (objects, count)
+}
+
+/// Has the memory of some objects fetched, before the first of them are released: that of all others comes while those before them go.
+fn fetch(some: &[Released]) {
+    let (own, count) = objects(some);
+    ferroui_capi::fetch_all(&own[..count]);
+}
+
+/// Releases a few handles, and keeps the weak handles for the next objects of .NET. `next` are those that go after them.
+fn give_back(some: &[Released], next: &[Released]) {
+    release_some(some, next);
     if crate::managed_object::is_waiting() {
         if let Some(calls) = callbacks() {
             // SAFETY: .NET gave the function; it is of no object.
@@ -196,34 +220,32 @@ fn give_back(some: &[Released]) {
 }
 
 /// Releases a few handles, no more than [`RELEASED_AT_ONCE`]: the objects .NET had for them are forgotten, then the handles go, and what nobody else
-/// holds is dropped. How many were valid.
-fn release_some(some: &[Released]) -> usize {
-    let mut own = [0; RELEASED_AT_ONCE];
-    let (mut count, mut released) = (0, 0);
-    for one in some {
-        if is_opaque(one.handle) {
-            released += usize::from(ferroui_capi_base::ferro_opaque_release(one.handle) == FERRO_OK);
-        } else {
-            own[count] = one.handle;
-            count += 1;
-        }
-    }
-    let own = &own[..count];
-    ferroui_capi::fetch_all(own);
+/// holds is dropped, while the memory of the `next` ones is fetched. How many were valid.
+fn release_some(some: &[Released], next: &[Released]) -> usize {
+    let ((own, count), (after, coming)) = (objects(some), objects(next));
+    let others = some.iter().filter(|one| is_opaque(one.handle) && ferroui_capi_base::ferro_opaque_release(one.handle) == FERRO_OK).count();
     call(|| forget(some.iter().filter(|one| !is_opaque(one.handle)).map(|one| (one.handle, one.peer))));
-    released + ferroui_capi::release_all(own)
+    others + ferroui_capi::release_all(&own[..count], &after[..coming])
 }
 
 /// Releases handles with the weak handles of the objects of .NET they belonged to, as far as there are any: how many were valid. UI thread only.
 pub(crate) fn release(handles: &[FerroHandle], peers: &[*mut c_void]) -> usize {
-    let mut released = 0;
-    for (at, handles) in handles.chunks(RELEASED_AT_ONCE).enumerate() {
+    let some_from = |from: usize| {
         let mut some = [Released::NONE; RELEASED_AT_ONCE];
-        for (place, one) in some.iter_mut().enumerate().take(handles.len()) {
-            let peer = peers.get(at * RELEASED_AT_ONCE + place).map_or(0, |peer| *peer as isize);
-            *one = Released { handle: handles[place], peer, ..Released::NONE };
+        let count = handles.len().saturating_sub(from).min(some.len());
+        for (one, place) in some[..count].iter_mut().zip(from..) {
+            *one = Released { handle: handles[place], peer: peers.get(place).map_or(0, |peer| *peer as isize), ..Released::NONE };
         }
-        released += release_some(&some[..handles.len()]);
+        (some, count)
+    };
+    let (mut released, mut from) = (0, 0);
+    let (mut some, mut count) = some_from(from);
+    fetch(&some[..count]);
+    while count > 0 {
+        from += count;
+        let (next, after) = some_from(from);
+        released += release_some(&some[..count], &next[..after]);
+        (some, count) = (next, after);
     }
     released
 }
@@ -315,7 +337,7 @@ pub(crate) mod tests {
             forget(gone.iter().map(|one| (one.handle, one.peer)));
             // SAFETY: as above.
             assert!(made.iter().enumerate().all(|(place, one)| record_of(unsafe { &*one.object }).is_some() == (place == 0)));
-            assert_eq!(gone.chunks(RELEASED_AT_ONCE).map(release_some).sum::<usize>(), made.len());
+            assert_eq!(gone.chunks(RELEASED_AT_ONCE).map(|some| release_some(some, &[])).sum::<usize>(), made.len());
             assert_eq!(crate::records::alive(), alive);
             weak.iter().skip(made.len()).for_each(|_| assert!(!ferro_avalonia_unused_weak().is_null()));
         }

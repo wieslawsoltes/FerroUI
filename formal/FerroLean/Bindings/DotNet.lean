@@ -18,6 +18,7 @@ import FerroLean.Bindings.DotNet.DialogEnds
 import FerroLean.Bindings.DotNet.DirectWrite
 import FerroLean.Bindings.DotNet.ElementsThatLeft
 import FerroLean.Bindings.DotNet.EndedTexts
+import FerroLean.Bindings.DotNet.FetchedAhead
 import FerroLean.Bindings.DotNet.FinalizerOwner
 import FerroLean.Bindings.DotNet.FirstElements
 import FerroLean.Bindings.DotNet.Followed

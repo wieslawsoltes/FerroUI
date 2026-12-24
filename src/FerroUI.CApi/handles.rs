@@ -256,7 +256,7 @@ fn fetch(object: &Ref<FerroObject>) {
 #[doc(hidden)]
 pub const RELEASED_AT_ONCE: usize = 32;
 
-/// Has the memory of the objects of some handles fetched, which are looked at next. UI thread only.
+/// Has the memory of the objects of some handles fetched, which are looked at soon. UI thread only.
 #[doc(hidden)]
 pub fn fetch_all(handles: &[FerroHandle]) {
     let _ = TABLE.with(|table| {
@@ -266,11 +266,15 @@ pub fn fetch_all(handles: &[FerroHandle]) {
 }
 
 /// Counts one reference less to each of the handles, with one look at the thread and at the table for each few: how many were valid, for a Rust
-/// host of the ABI. The objects are dropped in this order. UI thread only.
+/// host of the ABI. The objects are dropped in this order. `next` are handles that go after these: the memory of one of them is fetched with each
+/// object that is dropped, so that it is there when they go. Fetched all together, nobody could do anything else until most of it was there.
+/// UI thread only.
 #[doc(hidden)]
-pub fn release_all(handles: &[FerroHandle]) -> usize {
+pub fn release_all(handles: &[FerroHandle], next: &[FerroHandle]) -> usize {
     let mut released = 0;
-    for some in handles.chunks(RELEASED_AT_ONCE) {
+    for (at, some) in handles.chunks(RELEASED_AT_ONCE).enumerate() {
+        let rest = &handles[handles.len().min((at + 1) * RELEASED_AT_ONCE)..];
+        let mut next = if rest.is_empty() { next.chunks(1) } else { rest.chunks(1) };
         // Dropped after the table is released, as in `release`.
         let mut freed = [const { None }; RELEASED_AT_ONCE];
         let _ = TABLE.with(|table| {
@@ -281,9 +285,12 @@ pub fn release_all(handles: &[FerroHandle]) -> usize {
                 }
             }
         });
-        for object in freed.into_iter().flatten() {
+        for object in freed {
+            next.next().into_iter().for_each(fetch_all);
             // A panic of one keeps none of the others.
-            crate::error::call(|| drop(object));
+            if object.is_some() {
+                crate::error::call(|| drop(object));
+            }
         }
     }
     released

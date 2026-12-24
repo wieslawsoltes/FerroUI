@@ -61465,8 +61465,20 @@
     {
       "id": "dotnet.release.in_one_pass",
       "file": "bindings/dotnet/native/src/managed_released.rs",
-      "pattern": "std::mem::take\\(&mut \\*released\\)[\\s\\S]*?give_back\\(&some\\[\\.\\.count\\]\\)",
+      "pattern": "std::mem::take\\(&mut \\*released\\)[\\s\\S]*?give_back\\(&some\\[\\.\\.count\\], &next\\[\\.\\.after\\]\\)",
       "law": "FerroLean.Bindings.DotNet.OperationLaws.collector_work_for_elements"
+    },
+    {
+      "id": "dotnet.release.memory_of_the_next_ones",
+      "file": "bindings/dotnet/native/src/managed_released.rs",
+      "pattern": "let after = from\\.min\\(left - count\\)\\.min\\(next\\.len\\(\\)\\);\\s*next\\[\\.\\.after\\]\\.copy_from_slice\\(&rest\\[from - after\\.\\.\\]\\);",
+      "law": "FerroLean.Bindings.DotNet.FetchedAhead.what_is_fetched_goes_next"
+    },
+    {
+      "id": "dotnet.release.each_once",
+      "file": "bindings/dotnet/native/src/managed_released.rs",
+      "pattern": "some\\[\\.\\.count\\]\\.copy_from_slice\\(&rest\\[from\\.\\.\\]\\);\\s*rest\\.truncate\\(from\\);",
+      "law": "FerroLean.Bindings.DotNet.FetchedAhead.a_group_and_the_rest_are_all"
     },
     {
       "id": "dotnet.object_values.text_has_its_time",
