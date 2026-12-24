@@ -7,8 +7,6 @@ using Avalonia.Reactive;
 namespace Avalonia.Data.Core;
 internal partial class UntypedObservableBindingExpression : UntypedBindingExpressionBase, IObserver<object?>
 {
-    private readonly IObservable<object?> _observable;
-    private IDisposable? _subscription;
     protected override void StartCore()
     {
         _subscription = _observable.Follow(this);
@@ -18,14 +16,6 @@ internal partial class UntypedObservableBindingExpression : UntypedBindingExpres
     {
         _subscription?.Dispose();
         _subscription = null;
-    }
-
-    void IObserver<object?>.OnCompleted()
-    {
-    }
-
-    void IObserver<object?>.OnError(Exception error)
-    {
     }
 
     void IObserver<object?>.OnNext(object? value)

@@ -17,7 +17,6 @@ namespace Avalonia.Data
         public override int GetHashCode() => HasValue ? _value?.GetHashCode() ?? 0 : 0;
         public Optional<object?> ToObject() => HasValue ? new Optional<object?>(_value) : default;
         public override string ToString() => HasValue ? _value?.ToString() ?? "(null)" : "(empty)";
-        public T? GetValueOrDefault() => _value;
         public T? GetValueOrDefault(T defaultValue) => HasValue ? _value : defaultValue;
         public TResult? GetValueOrDefault<TResult>()
         {

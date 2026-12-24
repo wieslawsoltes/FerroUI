@@ -12,8 +12,6 @@ namespace Avalonia.Input
 {
     public partial class FocusChangingEventArgs
     {
-        public bool Canceled { get; private set; }
-
         public bool TrySetNewFocusedElement(IInputElement? inputElement)
         {
             if (CanCancelOrRedirectFocus)

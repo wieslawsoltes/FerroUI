@@ -7,7 +7,11 @@ using System.Text;
 namespace Avalonia.Data.Core.ExpressionNodes;
 internal sealed partial class FuncTransformNode : ExpressionNode
 {
-    private readonly Func<object?, object?> _transform;
+    public FuncTransformNode(Func<object?, object?> transform)
+    {
+        _transform = transform;
+    }
+
     protected override void OnSourceChanged(object? source, Exception? dataValidationError)
     {
         SetValue(_transform(source));

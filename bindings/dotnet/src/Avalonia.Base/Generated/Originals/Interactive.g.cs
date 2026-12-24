@@ -10,7 +10,6 @@ namespace Avalonia.Interactivity
 {
     public partial class Interactive : Layoutable
     {
-        private Dictionary<RoutedEvent, List<EventSubscription>>? _eventHandlers;
         public void AddHandler(RoutedEvent routedEvent, Delegate handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
         {
             routedEvent = routedEvent ?? throw new ArgumentNullException(nameof(routedEvent));
@@ -90,16 +89,8 @@ namespace Avalonia.Interactivity
                 routedEvent.HearOn(this, true);
         }
 
-        private readonly struct EventSubscription
+        private readonly partial struct EventSubscription
         {
-            public EventSubscription(Delegate handler, RoutingStrategies routes, bool handledEventsToo, Action<Delegate, object, RoutedEventArgs>? invokeAdapter = null)
-            {
-                Handler = handler;
-                Routes = routes;
-                HandledEventsToo = handledEventsToo;
-                InvokeAdapter = invokeAdapter;
-            }
-
             public Action<Delegate, object, RoutedEventArgs>? InvokeAdapter { get; }
             public Delegate Handler { get; }
             public RoutingStrategies Routes { get; }

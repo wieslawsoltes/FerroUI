@@ -7,14 +7,6 @@ using System.Diagnostics;
 namespace Avalonia.Threading;
 public sealed partial class DispatcherUnhandledExceptionFilterEventArgs
 {
-    private Exception? _exception;
-    private bool _requestCatch;
-    internal DispatcherUnhandledExceptionFilterEventArgs(Dispatcher dispatcher) : base(dispatcher)
-    {
-    }
-
-    public Exception Exception => _exception!;
-
     public bool RequestCatch
     {
         get
@@ -29,12 +21,5 @@ public sealed partial class DispatcherUnhandledExceptionFilterEventArgs
                 _requestCatch = value;
             }
         }
-    }
-
-    internal void Initialize(Exception exception, bool requestCatch)
-    {
-        Debug.Assert(exception != null);
-        _exception = exception;
-        _requestCatch = requestCatch;
     }
 }

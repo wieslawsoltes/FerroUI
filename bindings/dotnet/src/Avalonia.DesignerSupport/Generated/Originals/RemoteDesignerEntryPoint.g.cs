@@ -32,7 +32,6 @@ namespace Avalonia.DesignerSupport.Remote
             return new Exception("APPEXIT");
         }
 
-        static void Log(string message) => Console.WriteLine(message);
         public static void Main(string[] cmdline)
         {
             s_previewer = new(FerroUI.Avalonia.Interop.FerroImports.Previewer(string.Join("\0", cmdline) + (cmdline.Length > 0 ? "\0" : "")));
@@ -50,7 +49,6 @@ namespace Avalonia.DesignerSupport.Remote
             Dispatcher.UIThread.MainLoop(CancellationToken.None);
         }
 
-        private static Window s_currentWindow;
         private static void OnTransportMessage(string xaml, string assemblyPath, string xamlFileProjectPath)
         {
             if (s_currentWindow is not null)

@@ -7,7 +7,6 @@ namespace Avalonia.Data.Core.Plugins
 {
     internal partial class PropertyError : IPropertyAccessor
     {
-        private readonly BindingNotification _error;
         public object? Value => _error;
 
         public void Subscribe(Action<object> listener)

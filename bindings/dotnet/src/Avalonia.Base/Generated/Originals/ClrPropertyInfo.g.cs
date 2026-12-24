@@ -8,8 +8,6 @@ namespace Avalonia.Data.Core
 {
     public partial class ClrPropertyInfo
     {
-        private readonly Func<object, object?>? _getter;
-        private readonly Action<object, object?>? _setter;
         public object? Get(object target)
         {
             if (_getter == null)
@@ -23,9 +21,6 @@ namespace Avalonia.Data.Core
                 throw new NotSupportedException("Property " + Name + " doesn't have a setter");
             _setter(target, value);
         }
-
-        public bool CanSet => _setter != null;
-        public bool CanGet => _getter != null;
     }
 
     public partial class ReflectionClrPropertyInfo

@@ -20,11 +20,6 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class SelectingItemsControl
     {
-        private ISelectionModel? _selection;
-        private int _oldSelectedIndex;
-        private object? []? _selectedItemsBeforeReset;
-        private BindingEvaluator<object?>? _selectedValueBindingEvaluator;
-        private bool _isSelectionChangeActive;
         public int SelectedIndex
         {
             get
@@ -148,19 +143,6 @@ namespace Avalonia.Controls.Primitives
             }
         }
 
-        public override void BeginInit()
-        {
-            base.BeginInit();
-            BeginUpdating();
-        }
-
-        public override void EndInit()
-        {
-            base.EndInit();
-            EndUpdating();
-        }
-
-        public new static SelectingItemsControl? ItemsControlFromItemContainer(Control container) => ItemsControl.ItemsControlFromItemContainer(container) as SelectingItemsControl;
         private void OnItemsViewPreCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (e.Action == NotifyCollectionChangedAction.Reset && _selectedItemsSnapshot.Count > 0)
@@ -170,18 +152,6 @@ namespace Avalonia.Controls.Primitives
         }
 
         private ISelectionModel? TryGetExistingSelection() => _updateState?.Selection.HasValue == true ? _updateState.Selection.Value : _selection;
-        protected override void OnDataContextBeginUpdate()
-        {
-            base.OnDataContextBeginUpdate();
-            BeginUpdating();
-        }
-
-        protected override void OnDataContextEndUpdate()
-        {
-            base.OnDataContextEndUpdate();
-            EndUpdating();
-        }
-
         protected override void OnInitialized()
         {
             base.OnInitialized();
@@ -500,14 +470,8 @@ namespace Avalonia.Controls.Primitives
             return _selectedValueBindingEvaluator;
         }
 
-        private class UpdateState
+        private partial class UpdateState
         {
-            public int UpdateCount { get; set; }
-            public Optional<ISelectionModel> Selection { get; set; }
-            public Optional<IList?> SelectedItems { get; set; }
-            public Optional<int> SelectedIndex { get; set; }
-            public Optional<object?> SelectedItem { get; set; }
-            public Optional<object?> SelectedValue { get; set; }
         }
     }
 }

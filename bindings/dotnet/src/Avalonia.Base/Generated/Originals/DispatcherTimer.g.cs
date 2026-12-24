@@ -34,21 +34,6 @@ public partial class DispatcherTimer
         _interval = interval;
     }
 
-    public DispatcherTimer(TimeSpan interval, DispatcherPriority priority, Dispatcher dispatcher, EventHandler callback) : this(interval, priority, dispatcher)
-    {
-        ArgumentNullException.ThrowIfNull(callback);
-        Tick += callback;
-        Start();
-    }
-
-    public Dispatcher Dispatcher
-    {
-        get
-        {
-            return _dispatcher;
-        }
-    }
-
     public bool IsEnabled
     {
         get
@@ -171,7 +156,6 @@ public partial class DispatcherTimer
         return Disposable.Create(() => timer.Stop());
     }
 
-    public event EventHandler? Tick;
     private void FireTick()
     {
         _operation = null;
@@ -187,9 +171,4 @@ public partial class DispatcherTimer
     }
 
     private readonly object _instanceLock = new object ();
-    private readonly Dispatcher _dispatcher;
-    private readonly DispatcherPriority _priority;
-    private TimeSpan _interval;
-    private DispatcherOperation? _operation;
-    private bool _isEnabled;
 }

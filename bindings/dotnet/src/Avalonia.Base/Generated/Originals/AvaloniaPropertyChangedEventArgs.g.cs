@@ -8,23 +8,7 @@ namespace Avalonia
 {
     public abstract partial class AvaloniaPropertyChangedEventArgs : EventArgs
     {
-        public AvaloniaPropertyChangedEventArgs(AvaloniaObject sender, BindingPriority priority)
-        {
-            Sender = sender;
-            Priority = priority;
-            IsEffectiveValueChange = true;
-        }
-
-        internal AvaloniaPropertyChangedEventArgs(AvaloniaObject sender, BindingPriority priority, bool isEffectiveValueChange)
-        {
-            Sender = sender;
-            Priority = priority;
-            IsEffectiveValueChange = isEffectiveValueChange;
-        }
-
-        public AvaloniaObject Sender { get; private set; }
         public BindingPriority Priority { get; internal set; }
-        internal bool IsEffectiveValueChange { get; private set; }
 
         private protected byte _unmade;
         private protected virtual void Make(int side)

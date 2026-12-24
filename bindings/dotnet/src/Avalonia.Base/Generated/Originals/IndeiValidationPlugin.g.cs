@@ -18,21 +18,8 @@ namespace Avalonia.Data.Core.Plugins
             return target is INotifyDataErrorInfo;
         }
 
-        public IPropertyAccessor Start(WeakReference<object?> reference, string name, IPropertyAccessor accessor)
+        private partial class Validator : DataValidationBase, IWeakEventSubscriber<DataErrorsChangedEventArgs>
         {
-            return new Validator(reference, name, accessor);
-        }
-
-        private class Validator : DataValidationBase, IWeakEventSubscriber<DataErrorsChangedEventArgs>
-        {
-            private readonly WeakReference<object?> _reference;
-            private readonly string _name;
-            public Validator(WeakReference<object?> reference, string name, IPropertyAccessor inner) : base(inner)
-            {
-                _reference = reference;
-                _name = name;
-            }
-
             void IWeakEventSubscriber<DataErrorsChangedEventArgs>.OnEvent(object? notifyDataErrorInfo, WeakEvent ev, DataErrorsChangedEventArgs e)
             {
                 if (e.PropertyName == _name || string.IsNullOrEmpty(e.PropertyName))
@@ -61,11 +48,6 @@ namespace Avalonia.Data.Core.Plugins
                 }
 
                 base.UnsubscribeCore();
-            }
-
-            protected override void InnerValueChanged(object? value)
-            {
-                PublishValue(CreateBindingNotification(value));
             }
 
             private BindingNotification CreateBindingNotification(object? value)

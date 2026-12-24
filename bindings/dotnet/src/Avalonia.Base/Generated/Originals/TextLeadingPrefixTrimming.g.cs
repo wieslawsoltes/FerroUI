@@ -7,8 +7,12 @@ namespace Avalonia.Media
 {
     public sealed partial class TextLeadingPrefixTrimming : TextTrimming
     {
-        private readonly string _ellipsis;
-        private readonly int _prefixLength;
+        public TextLeadingPrefixTrimming(string ellipsis, int prefixLength)
+        {
+            _prefixLength = prefixLength;
+            _ellipsis = ellipsis;
+        }
+
         public override TextCollapsingProperties CreateCollapsingProperties(TextCollapsingCreateInfo createInfo)
         {
             return new TextLeadingPrefixCharacterEllipsis(_ellipsis, _prefixLength, createInfo.Width, createInfo.TextRunProperties, createInfo.FlowDirection);

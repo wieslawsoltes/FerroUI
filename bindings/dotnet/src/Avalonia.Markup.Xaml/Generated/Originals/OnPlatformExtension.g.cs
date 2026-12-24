@@ -5,26 +5,8 @@ using System;
 using Avalonia.Metadata;
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions;
-public sealed partial class OnPlatformExtension
-{
-    public OnPlatformExtension()
-    {
-    }
-}
-
-public sealed partial class OnPlatformExtension<TReturn>
-{
-    public OnPlatformExtension()
-    {
-    }
-}
-
 public abstract partial class OnPlatformExtensionBase<TReturn, TOn> : IAddChild<TOn> where TOn : On<TReturn>
 {
-    void IAddChild<TOn>.AddChild(TOn child)
-    {
-    }
-
     private protected static bool ShouldProvideOptionInternal(string option)
     {
         return option switch

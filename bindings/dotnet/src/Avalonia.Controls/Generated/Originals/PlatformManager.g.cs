@@ -18,10 +18,6 @@ namespace Avalonia.Controls.Platform
             return Disposable.Create(() => s_designerMode = false);
         }
 
-        public static void SetDesignerScalingFactor(double factor)
-        {
-        }
-
         public static ITrayIconImpl? CreateTrayIcon() => s_designerMode ? null : AvaloniaLocator.Current.GetService<IWindowingPlatform>()?.CreateTrayIcon();
         public static IWindowImpl CreateWindow()
         {

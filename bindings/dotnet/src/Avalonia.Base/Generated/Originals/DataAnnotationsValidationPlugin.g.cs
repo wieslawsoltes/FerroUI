@@ -18,15 +18,9 @@ namespace Avalonia.Data.Core.Plugins
             return target?.GetType().GetRuntimeProperty(memberName)?.GetCustomAttributes<ValidationAttribute>().Any() ?? false;
         }
 
-        public IPropertyAccessor Start(WeakReference<object?> reference, string name, IPropertyAccessor inner)
-        {
-            return new Accessor(reference, name, inner);
-        }
-
         [RequiresUnreferencedCode(TrimmingMessages.DataValidationPluginRequiresUnreferencedCodeMessage)]
-        private sealed class Accessor : DataValidationBase
+        private sealed partial class Accessor : DataValidationBase
         {
-            private readonly ValidationContext? _context;
             public Accessor(WeakReference<object?> reference, string name, IPropertyAccessor inner) : base(inner)
             {
                 if (reference.TryGetTarget(out var target))

@@ -8,15 +8,9 @@ namespace Avalonia.Input
     public partial class ContextRequestedEventArgs : RoutedEventArgs
     {
         internal readonly PointerEventArgs? _pointerEventArgs;
-        private HoldingRoutedEventArgs? _holdRoutedEventArgs;
         public ContextRequestedEventArgs(ContextRequestedEventArgs contextRequestedEventArgs) : this()
         {
             _pointerEventArgs = contextRequestedEventArgs._pointerEventArgs;
-        }
-
-        internal ContextRequestedEventArgs(HoldingRoutedEventArgs holdRoutedEventArgs) : this(holdRoutedEventArgs.PointerEventArgs)
-        {
-            _holdRoutedEventArgs = holdRoutedEventArgs;
         }
 
         public bool TryGetPosition(InputElement? relativeTo, out Point point)

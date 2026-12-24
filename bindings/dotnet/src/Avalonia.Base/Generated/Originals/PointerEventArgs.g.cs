@@ -13,9 +13,6 @@ namespace Avalonia.Input
     public partial class PointerEventArgs : RoutedEventArgs, IKeyModifiersEventArgs
     {
         internal readonly IPresentationSource? _eventPresentationSource;
-        private readonly Point _presentationSourcePosition;
-        private readonly PointerPointProperties _properties;
-        private readonly Lazy<IReadOnlyList<RawPointerPoint>?>? _previousPoints;
         public PointerEventArgs(RoutedEvent? routedEvent, object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers) : base(routedEvent)
         {
             Source = source;
@@ -26,16 +23,6 @@ namespace Avalonia.Input
             Timestamp = timestamp;
             KeyModifiers = modifiers;
         }
-
-        [PrivateApi]
-        public PointerEventArgs(RoutedEvent? routedEvent, object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, Lazy<IReadOnlyList<RawPointerPoint>?>? previousPoints, object? platformInputEventCookie = null) : this(routedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers)
-        {
-            _previousPoints = previousPoints;
-            PlatformInputEventCookie = platformInputEventCookie;
-        }
-
-        public IPointer Pointer { get; }
-        public ulong Timestamp { get; }
 
         internal bool IsGestureRecognitionSkipped
         {
@@ -50,8 +37,6 @@ namespace Avalonia.Input
                     pointer.IsGestureRecognitionSkipped = true;
             }
         }
-
-        public KeyModifiers KeyModifiers { get; }
 
         private Point GetPosition(Point pt, Visual? relativeTo)
         {
@@ -74,7 +59,6 @@ namespace Avalonia.Input
             return relativeTo.PresentationSource.RootVisual.TranslatePoint(pt, relativeTo) ?? default;
         }
 
-        public Point GetPosition(Visual? relativeTo) => GetPosition(_presentationSourcePosition, relativeTo);
         public IReadOnlyList<PointerPoint> GetIntermediatePoints(Visual? relativeTo)
         {
             if (Sequence > 0)
@@ -100,7 +84,5 @@ namespace Avalonia.Input
             points[points.Length - 1] = GetCurrentPoint(relativeTo);
             return points;
         }
-
-        public PointerPointProperties Properties => _properties;
     }
 }

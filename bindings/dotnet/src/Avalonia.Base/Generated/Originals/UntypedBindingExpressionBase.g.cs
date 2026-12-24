@@ -17,14 +17,7 @@ namespace Avalonia.Data.Core;
 public abstract partial class UntypedBindingExpressionBase : BindingExpressionBase, IDisposable, IDescription
 {
     protected static readonly object UnchangedValue = new();
-    private object? _defaultValue;
-    private BindingError? _error;
     private object? _frame;
-    private bool _isDefaultValueInitialized;
-    private bool _isPublishingValue;
-    private bool _isRunning;
-    private bool _produceValue;
-    private IBindingExpressionSink? _sink;
     private WeakObject? _target;
     private object? _value = AvaloniaProperty.UnsetValue;
     public UntypedBindingExpressionBase(BindingPriority defaultPriority, AvaloniaProperty? targetProperty = null, bool isDataValidationEnabled = false) : base(defaultPriority)
@@ -35,9 +28,6 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
     }
 
     public BindingErrorType ErrorType => _error?.ErrorType ?? BindingErrorType.None;
-    public bool IsRunning => _isRunning;
-    public Type TargetType { get; private set; }
-    private protected bool IsPublishingValue => _isPublishingValue;
 
     public override void Dispose()
     {

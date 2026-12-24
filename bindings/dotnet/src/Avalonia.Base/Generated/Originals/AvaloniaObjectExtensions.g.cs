@@ -62,34 +62,10 @@ namespace Avalonia
 
         private partial class BindingAdaptor : BindingBase
         {
-            private readonly IObservable<object?> _source;
-            public BindingAdaptor(IObservable<object?> source)
-            {
-                this._source = source;
-            }
-
-            internal override BindingExpressionBase CreateInstance(AvaloniaObject target, AvaloniaProperty? property, object? anchor)
-            {
-                return new UntypedObservableBindingExpression(_source, BindingPriority.LocalValue);
-            }
         }
 
         private partial class ClassHandlerObserver<TTarget, TValue> : IObserver<AvaloniaPropertyChangedEventArgs<TValue>>
         {
-            private readonly Action<TTarget, AvaloniaPropertyChangedEventArgs<TValue>> _action;
-            public ClassHandlerObserver(Action<TTarget, AvaloniaPropertyChangedEventArgs<TValue>> action)
-            {
-                _action = action;
-            }
-
-            public void OnCompleted()
-            {
-            }
-
-            public void OnError(Exception error)
-            {
-            }
-
             public void OnNext(AvaloniaPropertyChangedEventArgs<TValue> value)
             {
                 if (value.Sender is TTarget target)
@@ -101,20 +77,6 @@ namespace Avalonia
 
         private partial class ClassHandlerObserver<TTarget> : IObserver<AvaloniaPropertyChangedEventArgs>
         {
-            private readonly Action<TTarget, AvaloniaPropertyChangedEventArgs> _action;
-            public ClassHandlerObserver(Action<TTarget, AvaloniaPropertyChangedEventArgs> action)
-            {
-                _action = action;
-            }
-
-            public void OnCompleted()
-            {
-            }
-
-            public void OnError(Exception error)
-            {
-            }
-
             public void OnNext(AvaloniaPropertyChangedEventArgs value)
             {
                 if (value.Sender is TTarget target)

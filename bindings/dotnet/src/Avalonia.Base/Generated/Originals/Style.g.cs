@@ -9,15 +9,6 @@ namespace Avalonia.Styling
 {
     public partial class Style
     {
-        public Style()
-        {
-        }
-
-        public Style(Func<Selector?, Selector> selector)
-        {
-            Selector = selector(null);
-        }
-
         public override string ToString() => Selector?.ToString(this) ?? "Style";
     }
 }

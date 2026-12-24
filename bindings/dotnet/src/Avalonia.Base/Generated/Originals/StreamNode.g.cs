@@ -9,17 +9,6 @@ using Avalonia.Reactive;
 namespace Avalonia.Data.Core.ExpressionNodes;
 internal sealed partial class StreamNode : ExpressionNode, IObserver<object?>
 {
-    private IStreamPlugin _plugin;
-    private IDisposable? _subscription;
-    void IObserver<object?>.OnCompleted()
-    {
-    }
-
-    void IObserver<object?>.OnError(Exception error)
-    {
-    }
-
-    void IObserver<object?>.OnNext(object? value) => SetValue(value);
     protected override void OnSourceChanged(object? source, Exception? dataValidationError)
     {
         if (!ValidateNonNullSource(source))

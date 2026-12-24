@@ -13,11 +13,6 @@ namespace Avalonia.Styling
 {
     public partial class Setter
     {
-        private object? _value;
-        public Setter()
-        {
-        }
-
         public AvaloniaProperty? Property
         {
             get;

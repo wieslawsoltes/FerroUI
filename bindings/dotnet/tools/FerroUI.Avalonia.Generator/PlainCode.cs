@@ -13,7 +13,8 @@ namespace FerroUI.Avalonia.Generator;
 
 /// <summary>Members of the official assemblies that only say something of the public API in other words: a constant, a call of
 /// another member, a cast, that they are not for use. Their code is a line without a branch over members that applications could call too, so it is a fact
-/// of the API as the default of a property is. Anything else has no answer here.</summary>
+/// of the API as the default of a property is. A member that uses what only its class sees is one where it is a declaration: it keeps a value, gives one or
+/// passes a call on. Anything else has no answer here.</summary>
 internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps, Func<MethodBase, bool> isWritten, Func<Type, bool> isPresent, Func<MemberInfo, bool> isThere, Func<FieldInfo, bool> isNamed, Action<MethodBase> names)
 {
     private readonly Dictionary<string, (PEReader Image, MetadataReader Reader)> _images = new(StringComparer.Ordinal);
@@ -67,13 +68,28 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     {
         try
         {
-            var steps = Read(method, out var result);
+            // One that answers an interface is seen through that.
+            _isInside = method is { IsPrivate: true, IsVirtual: false };
+            _checks.Clear();
+            var steps = _steps = Read(method, out var result);
+            if (_isInside && steps.Count(step => !IsSaid(method, step)) + (result is null or { IsThis: true } ? 0 : 1) > 1) return null;
             if (method is MethodInfo { ReturnType.FullName: not "System.Void" } returning)
                 return steps.Count == 0 ? $"=> {As(result!, returning.ReturnType)};" : $"{{ {string.Concat(steps.Select(static s => s + "; "))}return {As(result!, returning.ReturnType)}; }}";
             return result != null ? $"=> {result.Text};" : "{ " + string.Concat(steps.Select(static s => s + "; ")) + "}";
         }
         catch (Exception e) when (e is NotPlain or BadImageFormatException or NotSupportedException or FileNotFoundException or TypeLoadException or IndexOutOfRangeException or InvalidOperationException) { return null; }
     }
+
+    /// <summary>Whether only its class sees the method that is read, or a field it uses, but for a constructor that gives one its value.</summary>
+    private bool _isInside;
+
+    /// <summary>The steps that look at the arguments before anything is done: with a method of the class that gives nothing back.</summary>
+    private readonly HashSet<string> _checks = new(StringComparer.Ordinal);
+
+    /// <summary>Whether a step is part of a declaration: an argument that is refused or looked at, one that is kept, and in a constructor any value that is kept.</summary>
+    private bool IsSaid(MethodBase method, string step)
+        => step == "this.VerifyAccess()" || step.StartsWith("global::System.ArgumentNullException.ThrowIfNull(", StringComparison.Ordinal) || step.StartsWith("global::System.ArgumentException.ThrowIfNullOrEmpty(", StringComparison.Ordinal) || _checks.Contains(step)
+            || step.StartsWith("this.", StringComparison.Ordinal) && step.Split(" = ") is [_, var kept] && (method is ConstructorInfo || method.GetParameters().Any(one => escape(one.Name!) == kept));
 
     /// <summary>The exception a method makes itself, when it makes one kind only and leaves the argument that is nothing aside.</summary>
     public string? Exception(MethodBase method)
@@ -107,12 +123,18 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     }
 
     private string? _chained;
+    /// <summary>How many steps a constructor has before the other one it begins with: the values its class begins with.</summary>
+    private int _begins;
+    private List<string> _steps = [];
 
     /// <summary>The call of the other constructor a constructor begins with, and its body. What it sets are properties.</summary>
-    public (string Chained, string Body)? Constructor(ConstructorInfo c)
+    /// <param name="isSaid">Whether a field or a property the class has a value for from the beginning says that value where it is, so that it is no step here.</param>
+    public (string Chained, string Body)? Constructor(ConstructorInfo c, Func<string, bool>? isSaid = null)
     {
         var body = Body(c);
-        return body == null ? null : (_chained ?? "", body);
+        return body == null ? null : (_chained ?? "", isSaid is null || _begins == 0 ? body : "{ " + string.Concat(_steps.Where((step, i) => i >= _begins || !IsBegun(step)).Select(static s => s + "; ")) + "}");
+
+        bool IsBegun(string step) => step.StartsWith("this.", StringComparison.Ordinal) && step.IndexOf(" = ", StringComparison.Ordinal) is > 0 and var end && isSaid(step[5..end].TrimStart('@'));
     }
 
     /// <summary>What a method does, and what it returns.</summary>
@@ -126,7 +148,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     /// <summary>What a method does with these of its locals as variables, or null when another one has to be, which is among them then.</summary>
     private List<string>? Read(MethodBase method, HashSet<int> variables, out Value? result)
     {
-        _chained = null;
+        (_chained, _begins) = (null, 0);
         if (method.IsAbstract || method.IsStatic && method.DeclaringType is { IsValueType: true, IsGenericType: false } && method.Name is not ("op_Implicit" or "op_Explicit")) throw new NotPlain();
         var (image, reader) = Open(method.DeclaringType!.Assembly);
         var definition = reader.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(method.MetadataToken));
@@ -215,6 +237,26 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                     Settle();
                     steps.Add($"global::System.ArgumentNullException.ThrowIfNull({again.Text})");
                     break;
+                // Where a value of the object lies: a member is called on it.
+                case 0x7C:
+                    var (within, lies) = FieldOf(method, reader, code.ReadInt32());
+                    if (!stack.Pop().IsThis || within != method.DeclaringType || !isThere(lies) || lies.Name.StartsWith('<')) throw new NotPlain();
+                    _isInside = true;
+                    stack.Push(new($"this.{escape(lies.Name)}", lies.FieldType) { IsPlace = true });
+                    break;
+                // if (given == null) throw new ArgumentNullException("given");
+                case 0x2D:
+                    if (stack.Pop() is not { IsFixed: true, IsReference: false, IsThis: false } tested || stack.Count > 0 || Refusal(tested) is not { IsRefused: true } no || !no.Text.EndsWith($"({literal(tested.Text, typeof(string))})", StringComparison.Ordinal)) throw new NotPlain();
+                    steps.Add($"global::System.ArgumentNullException.ThrowIfNull({tested.Text})");
+                    break;
+                // A method that is given on: `new EventHandler(this.OnChanged)`.
+                case 0xFE06:
+                    var handler = Method(method, reader, code.ReadInt32());
+                    if (handler.IsGenericMethod || handler.Name.AsSpan().IndexOfAny('<', '.') >= 0 || !(IsKnown(handler) || isThere(handler)) || !Follows(0x73) || Method(method, reader, code.ReadInt32()) is not ConstructorInfo { DeclaringType: { } calls } || !Usable(calls)) throw new NotPlain();
+                    var heard = stack.Pop();
+                    _isInside |= !handler.IsPublic;
+                    stack.Push(new($"new {format(calls)}({(handler.IsStatic ? format(handler.DeclaringType!) : Atom(heard))}.{escape(handler.Name)})", calls));
+                    break;
                 case 0x7E: stack.Push(Static(method, reader, code.ReadInt32())); break;
                 case 0x7D: Store(method, reader, code.ReadInt32(), stack, steps, Settle); break;
                 case 0x7B: stack.Push(Load(method, reader, code.ReadInt32(), stack.Pop())); break;
@@ -230,6 +272,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                     stack.Push(new($"{Atom(left)} {"+-*/"[op - 0x58]} {Atom(right)}", left.Type ?? right.Type, IsAtom: false));
                     break;
                 // A truth that is compared with the other one.
+                case 0xFE01 when stack.Peek() is { Text: "null", Constant: null }: IsNull("is null"); break;
+                case 0xFE03 when stack.Peek() is { Text: "null", Constant: null }: IsNull("is not null"); break;
                 case 0xFE01:
                     if (stack.Pop().Constant is not 0 || stack.Pop() is not { Type.FullName: "System.Boolean" } truth) throw new NotPlain();
                     stack.Push(new($"!{Atom(truth)}", truth.Type, IsAtom: false));
@@ -266,6 +310,13 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             }
         }
         throw new NotPlain();
+
+        // A value that is compared with nothing.
+        void IsNull(string says)
+        {
+            stack.Pop();
+            stack.Push(new($"{Atom(stack.Pop())} {says}", Names.Loaded!.CoreAssembly!.GetType("System.Boolean"), IsAtom: false));
+        }
 
         // Something is done: what waits on the stack was made before it, so that it is a variable from here on. What a constructor gives the other one it begins with is written in its place (`Inline`).
         void Settle()
@@ -306,9 +357,14 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         // brtrue L; pop; ldstr text; newobj an exception that says it; throw; L: which refuses nothing.
         Value? Refused(Value given)
         {
-            if (!given.IsAtom || given.IsReference || given.Items != null || !Follows(0x2D)) return null;
+            return given.IsAtom && !given.IsReference && given.Items == null && Follows(0x2D) ? Refusal(given, 0x26) : null;
+        }
+
+        // The rest of it, after the branch.
+        Value Refusal(Value given, params ReadOnlySpan<byte> first)
+        {
             int over = code.ReadSByte(), from = code.Offset;
-            if (!Follows(0x26, 0x72)) throw new NotPlain();
+            if (!Follows([.. first, 0x72])) throw new NotPlain();
             var name = reader.GetUserString((UserStringHandle)MetadataTokens.Handle(code.ReadInt32()));
             if (!Follows(0x73) || Method(method, reader, code.ReadInt32()) is not ConstructorInfo { DeclaringType: { IsPublic: true } refusal } made || made.GetParameters() is not [{ ParameterType.FullName: "System.String" }] || !Follows(0x7A) || code.Offset != from + over) throw new NotPlain();
             return new($"{given.Text} ?? throw new {format(refusal)}({literal(name, typeof(string))})", given.Type, IsAtom: false) { IsRefused = refusal.FullName == "System.ArgumentNullException" };
@@ -409,6 +465,14 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     private void Call(MethodBase from, MethodBase called, bool direct, Stack<Value> stack, List<string> steps, Action settle)
     {
         var owner = Same(called.DeclaringType!, from.DeclaringType!) ? from.DeclaringType! : called.DeclaringType!;
+        // The checks of arguments .NET had not yet when they were written: their names are those of .NET here too.
+        if (called.IsStatic && owner.FullName == "Avalonia.Utilities.ThrowHelper" && called.GetParameters().Length == 2 && called.Name is "ThrowIfNull" or "ThrowIfNullOrEmpty")
+        {
+            var refused = Arguments(called, stack).Split(", ");
+            settle();
+            steps.Add($"global::System.{(called.Name == "ThrowIfNull" ? "ArgumentNullException" : "ArgumentException")}.{called.Name}({(refused.Length == 2 && refused[1] == $"\"{refused[0]}\"" ? refused[0] : string.Join(", ", refused))})");
+            return;
+        }
         if (!Usable(owner) || called.IsGenericMethod && !called.GetGenericArguments().All(Usable)) throw new NotPlain();
         if (called.IsStatic && Operators.TryGetValue(called.Name, out var sign) && called.GetParameters() is { Length: 2 } sides)
         {
@@ -421,8 +485,9 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         {
             // What the constructor of the base class takes is written by the one who writes the constructor.
             if (from is not ConstructorInfo || !stack.Pop().IsThis || owner != from.DeclaringType!.BaseType && owner != from.DeclaringType || _chained != null) throw new NotPlain();
-            if (!(IsKnown(called) || called.IsFamily || called.IsFamilyOrAssembly)) throw new NotPlain();
+            if (!(IsKnown(called) || called.IsFamily || called.IsFamilyOrAssembly || !called.IsPrivate && called.GetParameters().Length == 0 && owner.Assembly == from.DeclaringType!.Assembly)) throw new NotPlain();
             given = Inline(steps, given);
+            _begins = steps.Count;
             _chained = owner.FullName == "System.Object" ? "" : $" : {(owner == from.DeclaringType ? "this" : "base")}({given})";
             return;
         }
@@ -435,7 +500,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             var self = stack.Pop();
             if (owner.IsValueType && !self.IsPlace) throw new NotPlain();
             // A member called directly is the one of the base class, which the class may have hidden.
-            target = self.IsThis ? direct && owner != from.DeclaringType ? "base" : "this" : Atom(self);
+            target = !(self.IsThis && direct) && IsHidden(self.IsThis ? from.DeclaringType : self.Type, called, owner) ? $"(({format(owner)}){Atom(self)})" : self.IsThis ? direct && owner != from.DeclaringType ? "base" : "this" : Atom(self);
         }
         string text;
         if (called.IsSpecialName)
@@ -443,15 +508,28 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             if (called.Name.StartsWith("op_Implicit", StringComparison.Ordinal)) { stack.Push(new($"({format(((MethodInfo)called).ReturnType)})({given})", ((MethodInfo)called).ReturnType, IsAtom: false)); return; }
             if (called.Name.StartsWith("get_", StringComparison.Ordinal) && called.GetParameters().Length == 0) text = $"{target}.{escape(called.Name[4..])}";
             else if (called.Name.StartsWith("set_", StringComparison.Ordinal) && called.GetParameters().Length == 1) text = $"{target}.{escape(called.Name[4..])} = {given}";
+            else if (called.Name.StartsWith("add_", StringComparison.Ordinal)) text = $"{target}.{escape(called.Name[4..])} += {given}";
+            else if (called.Name.StartsWith("remove_", StringComparison.Ordinal)) text = $"{target}.{escape(called.Name[7..])} -= {given}";
             else throw new NotPlain();
         }
         else text = $"{target}.{escape(called.Name)}{(called.IsGenericMethod ? $"<{string.Join(", ", called.GetGenericArguments().Select(format))}>" : "")}({given})";
         if (called is MethodInfo { ReturnType.FullName: "System.Void" })
         {
             settle();
+            if (called is { IsStatic: true, IsPrivate: true } && owner == from.DeclaringType && given.Split(", ").All(one => from.GetParameters().Any(own => escape(own.Name!) == one)) && steps.All(step => IsSaid(from, step))) _checks.Add(text);
             steps.Add(text);
         }
         else stack.Push(new(text, ((MethodInfo)called).ReturnType));
+    }
+
+    /// <summary>Whether a value has to be seen as another type for a member of that one: an interface may be answered where nobody sees it, and a class may have hidden what is above it.</summary>
+    private static bool IsHidden(Type? seen, MethodBase called, Type owner)
+    {
+        if (seen is null || seen.IsGenericParameter || Same(seen, owner)) return false;
+        if (owner.IsInterface) return !seen.IsInterface;
+        for (var type = seen; type != null && !Same(type, owner); type = type.BaseType)
+            if (type.GetMethods(Declared).Any(other => other.Name == called.Name && (other.Attributes & MethodAttributes.VtableLayoutMask) == MethodAttributes.NewSlot | !other.IsVirtual)) return true;
+        return false;
     }
 
     /// <summary>The property a field holds the value of, when it is one that only holds it.</summary>
@@ -507,10 +585,19 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     {
         var (value, self) = (stack.Pop(), stack.Pop());
         var (owner, field) = FieldOf(from, reader, token);
-        if (!self.IsThis || from is not ConstructorInfo || owner != from.DeclaringType) throw new NotPlain();
-        var (name, type) = isThere(field) ? (field.Name, field.FieldType) : Held(owner, field.Name, token) is { GetMethod: { } get } held && isWritten(get) ? (held.Name, held.PropertyType) : throw new NotPlain();
+        if (!self.IsThis || owner != from.DeclaringType || from is not ConstructorInfo && (!isThere(field) || field.Name.StartsWith('<'))) throw new NotPlain();
+        _isInside |= from is not ConstructorInfo;
+        var (name, type) = isThere(field) && !field.Name.StartsWith('<') ? (field.Name, field.FieldType) : Held(owner, field.Name, token) is { GetMethod: { } get } held && isWritten(get) ? (held.Name, held.PropertyType) : throw new NotPlain();
         settle();
-        steps.Add($"this.{escape(name)} = {As(value, type)}");
+        var target = $"this.{escape(name)}";
+        // Handlers that are added or removed: `_changed += value`.
+        foreach (var (does, sign) in new[] { ("Combine", "+="), ("Remove", "-=") })
+            if (value.Text.StartsWith($"({format(type)})global::System.Delegate.{does}({target}, ", StringComparison.Ordinal) && value.Text.EndsWith(')'))
+            {
+                steps.Add($"{target} {sign} {value.Text[(value.Text.IndexOf(target, StringComparison.Ordinal) + target.Length + 2)..^1]}");
+                return;
+            }
+        steps.Add($"{target} = {As(value, type)}");
     }
 
     private Value Load(MethodBase from, MetadataReader reader, int token, Value self)
@@ -520,8 +607,11 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         if (!self.IsThis && field is { IsPublic: true, IsStatic: false } && IsSeen(owner) && Usable(owner)) return new($"{Atom(self)}.{escape(field.Name)}", field.FieldType);
         if (!self.IsThis || owner != from.DeclaringType) throw new NotPlain();
         if (isNamed(field)) return new($"this.{escape(field.Name)}", field.FieldType);
-        if (Held(owner, field.Name, token) is not { } held || from.Name == "get_" + held.Name || held.GetMethod?.IsPublic != true || held.PropertyType != field.FieldType) throw new NotPlain();
-        return new($"this.{escape(held.Name)}", held.PropertyType);
+        if (Held(owner, field.Name, token) is { } held && from.Name != "get_" + held.Name && held.GetMethod?.IsPublic == true && held.PropertyType == field.FieldType) return new($"this.{escape(held.Name)}", held.PropertyType);
+        // One that only the class sees, which somebody has declared.
+        if (!isThere(field) || field.Name.StartsWith('<')) throw new NotPlain();
+        _isInside = true;
+        return new($"this.{escape(field.Name)}", field.FieldType);
     }
 
     private Value Static(MethodBase from, MetadataReader reader, int token)

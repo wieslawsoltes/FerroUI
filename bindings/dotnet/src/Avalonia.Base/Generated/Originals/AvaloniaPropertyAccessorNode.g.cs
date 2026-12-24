@@ -9,13 +9,6 @@ using Avalonia.Utilities;
 namespace Avalonia.Data.Core.ExpressionNodes;
 internal sealed partial class AvaloniaPropertyAccessorNode : ExpressionNode, ISettableNode, IWeakEventSubscriber<AvaloniaPropertyChangedEventArgs>
 {
-    private readonly bool _acceptsNull;
-    public AvaloniaPropertyAccessorNode(AvaloniaProperty property, bool acceptsNull)
-    {
-        Property = property;
-        _acceptsNull = acceptsNull;
-    }
-
     override public void BuildString(StringBuilder builder)
     {
         if (builder.Length > 0 && builder[builder.Length - 1] != '!')

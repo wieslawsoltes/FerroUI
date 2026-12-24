@@ -12,11 +12,8 @@ using Avalonia.Utilities;
 namespace Avalonia.Threading;
 public partial class Dispatcher
 {
-    [ThreadStatic]
-    private static DispatcherReferenceStorage? s_currentThreadDispatcher;
     private static readonly object s_globalLock = new();
     private static readonly ConditionalWeakTable<Thread, DispatcherReferenceStorage> s_dispatchers = new();
-    private static Dispatcher? s_uiThread;
     partial class DispatcherReferenceStorage
     {
         public WeakReference<Dispatcher> Reference = new(null !);

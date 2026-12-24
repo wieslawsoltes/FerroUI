@@ -9,14 +9,7 @@ using Avalonia.Utilities;
 namespace Avalonia.Threading;
 public partial class Dispatcher
 {
-    internal bool ExitAllFramesRequested { get; private set; }
-    internal bool HasShutdownStarted { get; private set; }
-
-    private bool _hasShutdownFinished;
-    private bool _startingShutdown;
     private readonly Stack<DispatcherFrame> _frames = new();
-    public event EventHandler? ShutdownStarted;
-    public event EventHandler? ShutdownFinished;
     public void PushFrame(DispatcherFrame frame)
     {
         VerifyAccess();
@@ -64,8 +57,6 @@ public partial class Dispatcher
             f.MaybeExitOnDispatcherRequest();
     }
 
-    public void BeginInvokeShutdown(DispatcherPriority priority) => Post(StartShutdownImpl, priority);
-    public void InvokeShutdown() => Invoke(StartShutdownImpl, DispatcherPriority.Send);
     private void StartShutdownImpl()
     {
         if (!_startingShutdown)

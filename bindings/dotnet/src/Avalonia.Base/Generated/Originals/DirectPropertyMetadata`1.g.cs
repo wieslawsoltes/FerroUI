@@ -7,15 +7,6 @@ namespace Avalonia
 {
     public partial class DirectPropertyMetadata<TValue>
     {
-        public DirectPropertyMetadata(TValue unsetValue = default !, BindingMode defaultBindingMode = BindingMode.Default, bool? enableDataValidation = null) : base(defaultBindingMode, enableDataValidation)
-        {
-            UnsetValue = unsetValue;
-        }
-
-        public TValue UnsetValue { get; private set; }
-
-        object? IDirectPropertyMetadata.UnsetValue => UnsetValue;
-
         public override void Merge(AvaloniaPropertyMetadata baseMetadata, AvaloniaProperty property)
         {
             base.Merge(baseMetadata, property);

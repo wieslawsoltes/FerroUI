@@ -11,20 +11,8 @@ namespace Avalonia.Remote.Protocol
 {
     public abstract partial class TcpTransportBase
     {
-        private readonly IMessageTypeResolver _resolver;
-        public TcpTransportBase(IMessageTypeResolver resolver)
+        partial class DisposableServer : IDisposable
         {
-            _resolver = resolver;
-        }
-
-        class DisposableServer : IDisposable
-        {
-            private readonly TcpListener _l;
-            public DisposableServer(TcpListener l)
-            {
-                _l = l;
-            }
-
             public void Dispose()
             {
                 try

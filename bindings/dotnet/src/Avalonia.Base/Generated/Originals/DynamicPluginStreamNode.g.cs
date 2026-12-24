@@ -10,7 +10,6 @@ using Avalonia.Reactive;
 namespace Avalonia.Data.Core.ExpressionNodes.Reflection;
 internal sealed partial class DynamicPluginStreamNode
 {
-    private IDisposable? _subscription;
     protected override void OnSourceChanged(object? source, Exception? dataValidationError)
     {
         if (!ValidateNonNullSource(source))

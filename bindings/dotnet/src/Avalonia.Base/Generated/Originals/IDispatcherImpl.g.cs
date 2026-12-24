@@ -10,8 +10,6 @@ using Avalonia.Platform;
 namespace Avalonia.Threading;
 internal partial class LegacyDispatcherImpl
 {
-    private readonly IPlatformThreadingInterface _platformThreading;
-    private IDisposable? _timer;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     public LegacyDispatcherImpl(IPlatformThreadingInterface platformThreading)
     {
@@ -21,13 +19,6 @@ internal partial class LegacyDispatcherImpl
             Signaled?.Invoke();
         };
     }
-
-    public bool CurrentThreadIsLoopThread => _platformThreading.CurrentThreadIsLoopThread;
-
-    public void Signal() => _platformThreading.Signal(DispatcherPriority.Send);
-    public event Action? Signaled;
-    public event Action? Timer;
-    public long Now => _clock.ElapsedMilliseconds;
 
     public void UpdateTimer(long? dueTimeInMs)
     {

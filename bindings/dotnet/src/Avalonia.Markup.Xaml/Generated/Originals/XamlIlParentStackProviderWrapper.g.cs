@@ -7,9 +7,5 @@ using System.Linq;
 namespace Avalonia.Markup.Xaml.XamlIl.Runtime;
 internal sealed partial class XamlIlParentStackProviderWrapper
 {
-    private readonly IAvaloniaXamlIlParentStackProvider _provider;
-    private IReadOnlyList<object>? _directParentsStack;
-    public XamlIlParentStackProviderWrapper(IAvaloniaXamlIlParentStackProvider provider) => _provider = provider;
-    public IEnumerable<object> Parents => _provider.Parents;
     public IReadOnlyList<object> DirectParentsStack => _directParentsStack ??= _provider.Parents.Reverse().ToArray();
 }

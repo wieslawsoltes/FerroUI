@@ -12,12 +12,5 @@ public abstract partial class InterpolatingAnimator<T> : ICustomAnimator
     IAnimator ICustomAnimator.CreateWrapper() => new AnimatorWrapper(this);
     internal partial class AnimatorWrapper : Animator<T>
     {
-        private readonly InterpolatingAnimator<T> _parent;
-        public AnimatorWrapper(InterpolatingAnimator<T> parent)
-        {
-            _parent = parent;
-        }
-
-        public override T Interpolate(double progress, T oldValue, T newValue) => _parent.Interpolate(progress, oldValue, newValue);
     }
 }

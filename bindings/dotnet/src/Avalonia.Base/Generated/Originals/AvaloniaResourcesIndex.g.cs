@@ -11,8 +11,6 @@ namespace Avalonia.Utilities
 {
     public static partial class AvaloniaResourcesIndexReaderWriter
     {
-        private const int XmlLegacyVersion = 1;
-        private const int BinaryCurrentVersion = 2;
         public static List<AvaloniaResourcesIndexEntry> ReadIndex(Stream stream)
         {
             using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
@@ -24,7 +22,6 @@ namespace Avalonia.Utilities
                 _ => throw new Exception($"Unknown resources index format version {version}")};
         }
 
-        private static List<AvaloniaResourcesIndexEntry> ReadXmlIndex() => throw new NotSupportedException("Found legacy resources index format: please recompile your XAML files");
         private static List<AvaloniaResourcesIndexEntry> ReadBinaryIndex(BinaryReader reader)
         {
             var entryCount = reader.ReadInt32();

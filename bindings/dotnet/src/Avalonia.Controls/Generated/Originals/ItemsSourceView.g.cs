@@ -11,18 +11,13 @@ using Avalonia.Controls.Utils;
 
 namespace Avalonia.Controls
 {
-    public partial class ItemsSourceView
+    public partial class ItemsSourceView : IReadOnlyList<object?>, IList, INotifyCollectionChanged, ICollectionChangedListener
     {
         public static ItemsSourceView Empty { get; } = new ItemsSourceView(Array.Empty<object?>());
 
-        private IList _source;
-        private NotifyCollectionChangedEventHandler? _collectionChanged;
-        private NotifyCollectionChangedEventHandler? _preCollectionChanged;
-        private NotifyCollectionChangedEventHandler? _postCollectionChanged;
-        private bool _listening;
-        private int _collectionChangingCount;
-        private protected ItemsSourceView(IEnumerable source) => SetSource(source);
-        public IList Source => _source;
+        [SuppressMessage("Performance", "CA1825:Avoid zero-length array allocations", Justification = "This is a sentinel value and must be unique.")]
+        [SuppressMessage("ReSharper", "UseCollectionExpression", Justification = "This is a sentinel value and must be unique.")]
+        internal static object? [] UninitializedSource { get; } = new object? [0];
 
         internal IList? TryGetInitializedSource() => _source == UninitializedSource ? null : _source;
         public object? this[int index] => GetAt(index);
@@ -105,7 +100,6 @@ namespace Avalonia.Controls
             };
         }
 
-        IEnumerator IEnumerable.GetEnumerator() => Source.GetEnumerator();
         void ICollectionChangedListener.PreChanged(INotifyCollectionChanged sender, NotifyCollectionChangedEventArgs e)
         {
             ++_collectionChangingCount;
@@ -129,11 +123,6 @@ namespace Avalonia.Controls
             }
         }
 
-        int IList.Add(object? value) => ThrowReadOnly();
-        void IList.Clear() => ThrowReadOnly();
-        void IList.Insert(int index, object? value) => ThrowReadOnly();
-        void IList.Remove(object? value) => ThrowReadOnly();
-        void IList.RemoveAt(int index) => ThrowReadOnly();
         private protected void RaiseCollectionChanged(NotifyCollectionChangedEventArgs e)
         {
             ++_collectionChangingCount;
@@ -185,9 +174,6 @@ namespace Avalonia.Controls
                 _listening = false;
             }
         }
-
-        [DoesNotReturn]
-        private static int ThrowReadOnly() => throw new NotSupportedException("Collection is read-only.");
     }
 
     public sealed partial class ItemsSourceView<T>

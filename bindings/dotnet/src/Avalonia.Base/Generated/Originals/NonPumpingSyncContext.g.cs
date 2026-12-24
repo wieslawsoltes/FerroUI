@@ -10,16 +10,6 @@ namespace Avalonia.Threading
 {
     internal partial class NonPumpingSyncContext
     {
-        private readonly NonPumpingLockHelper.IHelperImpl _impl;
-        private readonly SynchronizationContext? _inner;
-        public NonPumpingSyncContext(NonPumpingLockHelper.IHelperImpl impl, SynchronizationContext? inner)
-        {
-            _impl = impl;
-            _inner = inner;
-            SetWaitNotificationRequired();
-            SetSynchronizationContext(this);
-        }
-
         public override void Post(SendOrPostCallback d, object? state)
         {
             if (_inner is null)
@@ -44,8 +34,6 @@ namespace Avalonia.Threading
             }
         }
 
-        public override int Wait(IntPtr[] waitHandles, bool waitAll, int millisecondsTimeout) => _impl.Wait(waitHandles, waitAll, millisecondsTimeout);
-        public void Dispose() => SetSynchronizationContext(_inner);
         internal static IDisposable? Use(NonPumpingLockHelper.IHelperImpl impl)
         {
             var current = Current;

@@ -17,16 +17,6 @@ using Avalonia.Utilities;
 namespace Avalonia.Data.Core.ExpressionNodes.Reflection;
 internal sealed partial class ReflectionIndexerNode
 {
-    private const BindingFlags InstanceFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly;
-    private MethodInfo? _getter;
-    private MethodInfo? _setter;
-    private object? []? _indexes;
-    public ReflectionIndexerNode(IList arguments)
-    {
-        Arguments = arguments;
-    }
-
-    public IList Arguments { get; }
     public Type? ValueType => _getter?.ReturnType;
 
     public override void BuildString(StringBuilder builder)

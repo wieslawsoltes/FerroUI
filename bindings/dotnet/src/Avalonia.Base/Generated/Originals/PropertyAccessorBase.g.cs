@@ -5,9 +5,8 @@ using System;
 
 namespace Avalonia.Data.Core.Plugins
 {
-    internal abstract partial class PropertyAccessorBase
+    internal abstract partial class PropertyAccessorBase : IPropertyAccessor
     {
-        private Action<object?>? _listener;
         public void Dispose()
         {
             if (_listener != null)

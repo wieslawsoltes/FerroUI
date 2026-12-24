@@ -56,32 +56,6 @@ public partial class Dispatcher
         return (TResult)InvokeImpl(operation, cancellationToken, timeout)!;
     }
 
-    public DispatcherOperation InvokeAsync(Action callback, DispatcherPriority priority, CancellationToken cancellationToken)
-    {
-        if (callback == null)
-        {
-            throw new ArgumentNullException(nameof(callback));
-        }
-
-        DispatcherPriority.Validate(priority, "priority");
-        DispatcherOperation operation = new DispatcherOperation(this, priority, callback, false);
-        InvokeAsyncImpl(operation, cancellationToken);
-        return operation;
-    }
-
-    public DispatcherOperation<TResult> InvokeAsync<TResult>(Func<TResult> callback, DispatcherPriority priority, CancellationToken cancellationToken)
-    {
-        if (callback == null)
-        {
-            throw new ArgumentNullException(nameof(callback));
-        }
-
-        DispatcherPriority.Validate(priority, "priority");
-        DispatcherOperation<TResult> operation = new DispatcherOperation<TResult>(this, priority, callback);
-        InvokeAsyncImpl(operation, cancellationToken);
-        return operation;
-    }
-
     internal void InvokeAsyncImpl(DispatcherOperation operation, CancellationToken cancellationToken)
     {
         bool succeeded = false;
@@ -159,28 +133,10 @@ public partial class Dispatcher
         return result;
     }
 
-    public Task InvokeAsync(Func<Task> callback, DispatcherPriority priority)
-    {
-        _ = callback ?? throw new ArgumentNullException(nameof(callback));
-        return InvokeAsync<Task>(callback, priority).GetTask().Unwrap();
-    }
-
     public Task<TResult> InvokeAsync<TResult>(Func<Task<TResult>> action, DispatcherPriority priority)
     {
         _ = action ?? throw new ArgumentNullException(nameof(action));
         return InvokeAsync<Task<TResult>>(action, priority).GetTask().Unwrap();
-    }
-
-    public void Post(Action action, DispatcherPriority priority = default)
-    {
-        _ = action ?? throw new ArgumentNullException(nameof(action));
-        InvokeAsyncImpl(new DispatcherOperation(this, priority, action, true), CancellationToken.None);
-    }
-
-    public void Post(SendOrPostCallback action, object? arg, DispatcherPriority priority = default)
-    {
-        _ = action ?? throw new ArgumentNullException(nameof(action));
-        InvokeAsyncImpl(new SendOrPostCallbackDispatcherOperation(this, priority, action, arg, true), CancellationToken.None);
     }
 
     internal void Send(SendOrPostCallback action, object? arg = null, DispatcherPriority? priority = null)

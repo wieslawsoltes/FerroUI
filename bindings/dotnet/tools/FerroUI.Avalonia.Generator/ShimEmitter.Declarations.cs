@@ -159,10 +159,12 @@ internal sealed partial class ShimEmitter
     {
         var owner = member.DeclaringType!.IsConstructedGenericType ? member.DeclaringType.GetGenericTypeDefinition() : member.DeclaringType;
         var key = GetTypeKey(owner);
-        if (_kernel.LinkedTypes.Contains(key)) return true;
+        if (_kernel.LinkedTypes.Contains(key))
+            return member is not MethodInfo { IsSpecialName: false } called || !_kernel.ListedTypes.Contains(key) || _kernel.ExplicitMembers.Contains($"{key}::M_ANY:{called.Name}`{(called.IsGenericMethod ? called.GetGenericArguments().Length : 0)}({called.GetParameters().Length})");
         bool isDeclared = _kernel.DeclaredTypes.Contains(key) || Parts.Contains(key);
         bool Has(string name) => _kernel.ExplicitMembers.Contains(name) || _kernel.LeftMembers.Contains(name);
-        if (member is FieldInfo field) return isDeclared && Has($"{key}::F:{member.Name}") || IsNamed(field);
+        // What was a field may be a property here.
+        if (member is FieldInfo field) return isDeclared && (Has($"{key}::F:{member.Name}") || Has($"{key}::P:{member.Name}")) || IsNamed(field);
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         var m = owner.GetMethods(All).Cast<MethodBase>().Concat(owner.GetConstructors(All)).First(one => one.MetadataToken == member.MetadataToken);
         if (!isDeclared) return IsWrittenHere(owner, m);
@@ -250,47 +252,132 @@ internal sealed partial class ShimEmitter
     /// <summary>Whether all of an internal type is known: it is not written at all otherwise, nor what is within it.</summary>
     private bool IsWhole(Type t) => (!IsInternal(t) || Certainly(new StringBuilder(), true, () => EmitType(new StringBuilder(), t, ""))) && (t.DeclaringType is null || IsWhole(t.DeclaringType));
 
-    /// <summary>The members among <paramref name="known"/> that this writes as they are, with what it writes: they say something of the API in other words (<see cref="PlainCode"/>),
-    /// are for derived classes to write, or only hold a value. Nobody has to write or to take them.</summary>
+    /// <summary>The member of a source that is written to see whether it is the same.</summary>
+    private string? _looked;
+
+    /// <summary>Whether a source has a member that this writes for it: what it is, not what the API says of it, decides then.</summary>
+    private bool IsLeft(MemberInfo member)
+    {
+        if (_looked is null && _kernel.DeclaredHere.Count == 0 || member.DeclaringType is not { IsConstructedGenericType: false } owner) return false;
+        var type = GetTypeKey(owner);
+        if (_looked?.StartsWith(type + "::", StringComparison.Ordinal) != true && !_kernel.DeclaredHere.Contains(type)) return false;
+        return KeyOf(type, member) is { } key && IsLeft(key);
+    }
+
+    private bool IsLeft(string key) => key == _looked || _kernel.Declarations.Contains(key);
+
+    /// <summary>For a constructor of a source: whether the source has a field or a property with the value it begins with.</summary>
+    private Func<string, bool>? IsSaid(ConstructorInfo c)
+    {
+        if (!IsLeft(c)) return null;
+        var (type, isPart) = (GetTypeKey(c.DeclaringType!), IsPart(c.DeclaringType!));
+        return name => isPart ? !_kernel.Declarations.Contains($"{type}::P:{name}") && !_kernel.Declarations.Contains($"{type}::F:{name}") : _kernel.ExplicitMembers.Contains($"{type}::P:{name}") || _kernel.ExplicitMembers.Contains($"{type}::F:{name}");
+    }
+
+    /// <summary>The name of a member in the kernel (<see cref="RuntimeKernelIndex.Keys"/>), of an accessor that of its property.</summary>
+    private string? KeyOf(string type, MemberInfo member) => member switch
+    {
+        FieldInfo => $"{type}::F:{member.Name}",
+        PropertyInfo => $"{type}::P:{member.Name}",
+        EventInfo => $"{type}::E:{member.Name}",
+        ConstructorInfo made => ConstructorKey(made.DeclaringType!, made),
+        MethodInfo { IsSpecialName: true } accessor when NameOf(accessor) is var name && name != accessor.Name => $"{type}::{(accessor.Name[0] is 'g' or 's' ? "P" : "E")}:{name}",
+        MethodInfo { IsSpecialName: false } m when !m.Name.Contains('.') => $"{type}::M:{m.Name}`{(m.IsGenericMethod ? m.GetGenericArguments().Length : 0)}({string.Join(",", m.GetParameters().Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))))})",
+        _ => null,
+    };
+
+    /// <summary>Whether only a part of a type is written here: the source has the type, which nobody else sees, which is whole there or of which not all is known.</summary>
+    private bool IsPart(Type t) => IsPrivate(t) || _kernel.LinkedTypes.Contains(GetTypeKey(t)) || IsAbsent(t);
+
+    private bool IsAbsent(Type t) => _absent.Contains(t) || t.DeclaringType != null && IsAbsent(t.DeclaringType);
+
+    /// <summary>Whether a source alone says what a type is, as not all of it is known.</summary>
+    public bool IsAbsent(Assembly assembly, string type) => assembly.GetType(type) is { } known && IsAbsent(known);
+
+    /// <summary>The members of a type by their names in the kernel, with the code each has and how it is written.</summary>
+    private IEnumerable<(string Key, MethodBase?[] Code, Action<StringBuilder, string> Write)> MembersOf(Type type)
+    {
+        const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var (key, isStruct) = (GetTypeKey(type), type is { IsValueType: true, IsEnum: false });
+        // The fields of a structure lie in the order of one source.
+        foreach (var f in type.GetFields(All).Where(f => (!isStruct || f.IsStatic) && !IsBound(type) && !IsCompilerGenerated(f)))
+            yield return ($"{key}::F:{f.Name}", [], (sb, indent) => EmitField(sb, type, f, indent, false));
+        foreach (var c in type.GetConstructors(All).Where(static c => !c.IsStatic)) yield return (ConstructorKey(type, c), [c], (sb, indent) => EmitConstructor(sb, type, c, indent, isStruct, false));
+        foreach (var p in type.GetProperties(All).Where(p => p.GetIndexParameters().Length == 0 && !p.Name.Contains('.') && !(isStruct && IsPart(type) && type.GetField($"<{p.Name}>k__BackingField", All) != null)))
+            yield return ($"{key}::P:{p.Name}", type.GetField($"<{p.Name}>k__BackingField", All) != null ? [] : [p.GetMethod, p.SetMethod], (sb, indent) =>
+            {
+                var (gets, sets) = (p.GetMethod is { } g && IsMemberVisible(g), p.SetMethod is { } s && IsMemberVisible(s));
+                if (gets || sets) EmitProperty(sb, type, p, p.GetMethod, p.SetMethod, gets, sets, indent, type.IsInterface, isStruct, false, false, []);
+            });
+        foreach (var e in type.GetEvents(All).Where(static e => !e.Name.Contains('.')))
+            yield return ($"{key}::E:{e.Name}", IsCompilerGenerated(e.AddMethod!) ? [] : [e.AddMethod, e.RemoveMethod], (sb, indent) => EmitEvent(sb, type, e, e.AddMethod!, indent, type.IsInterface, isStruct, false, false, []));
+        foreach (var m in type.GetMethods(All).Where(m => !m.Name.Contains('.') && !m.Name.StartsWith('<')))
+        {
+            var types = string.Join(",", m.GetParameters().Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))));
+            if (m.Name is "op_Implicit" or "op_Explicit") yield return ($"{key}::CONV:{m.Name}:{RuntimeKernelIndex.NormalizeType(FormatType(m.ReturnType))}({types})", [m], (sb, indent) => EmitConversionOperator(sb, type, m, indent));
+            else if (m.IsSpecialName && Operators.TryGetValue(m.Name, out var sign)) yield return ($"{key}::OP:{sign}({types})", [m], (sb, indent) => EmitOperator(sb, type, m, sign, indent));
+            else if (!m.IsSpecialName) yield return (KeyOf(key, m)!, [m], (sb, indent) => EmitMethod(sb, type, m, indent, type.IsInterface, isStruct, false, []));
+        }
+        // What only an interface asks for.
+        if (type.IsInterface) yield break;
+        foreach (var iface in type.GetInterfaces().Where(iface => IsPart(type) || GetDirectInterfaces(type).Contains(iface) && IsSaidOf(type, iface)))
+        {
+            var name = RuntimeKernelIndex.NormalizeType(FormatType(iface));
+            MethodInfo? Own(MethodInfo? asked) => asked is null ? null : Only(type, asked);
+            foreach (var p in iface.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(p => p.GetIndexParameters().Length == 0))
+                if ((Own(p.GetMethod), Own(p.SetMethod)) is var (get, set) && (get ?? set) != null)
+                    yield return ($"{key}::EXPLICIT:P:{name}.{p.Name}", [get, set], (sb, indent) => EmitMissingInterfaceImplementations(sb, type, indent, (iface, p.GetMethod ?? p.SetMethod)));
+            foreach (var asked in iface.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(static m => !m.IsSpecialName).GroupBy(static m => (m.Name, m.GetParameters().Length)).Where(static same => same.Count() == 1).Select(static same => same.First()))
+                if (Own(asked) is { } own)
+                    yield return ($"{key}::EXPLICIT:M:{name}.{asked.Name}`{(asked.IsGenericMethod ? asked.GetGenericArguments().Length : 0)}({asked.GetParameters().Length})", [own], (sb, indent) => EmitMissingInterfaceImplementations(sb, type, indent, (iface, asked)));
+        }
+    }
+
+    /// <summary>Writes the members of a type that its source leaves to this, where the rest of it is the source's.</summary>
+    private void EmitPart(StringBuilder sb, Type t, string indent)
+    {
+        if (!_kernel.DeclaredHere.Any(known => known.StartsWith(GetTypeKey(t), StringComparison.Ordinal))) return;
+        var own = t.GetGenericArguments()[(t.DeclaringType?.GetGenericArguments().Length ?? 0)..];
+        int at = sb.Length;
+        sb.AppendLine($"{indent}{(NeedsUnsafe(t) ? "unsafe " : "")}partial {(t.IsValueType ? "struct" : "class")} {Esc(StripArity(t.Name))}{(own.Length == 0 ? "" : $"<{string.Join(", ", own.Select(static one => one.Name))}>")}").AppendLine($"{indent}{{");
+        int begins = sb.Length;
+        foreach (var nested in t.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic).Where(static nt => !IsCompilerGenerated(nt) && !nt.IsEnum && !nt.IsInterface)) EmitPart(sb, nested, indent + "    ");
+        foreach (var (key, _, write) in MembersOf(t)) if (_kernel.Declarations.Contains(key)) write(sb, indent + "    ");
+        if (sb.Length == begins) sb.Length = at;
+        else sb.AppendLine($"{indent}}}");
+    }
+
+    /// <summary>The members among <paramref name="known"/> that this writes as they are, with what it writes: they say something of the API in other words, keep a value, give it or pass a call on
+    /// (<see cref="PlainCode"/>), or are for derived classes to write. Nobody has to write or to take them.</summary>
     /// <param name="known">Their names in the kernel (<see cref="RuntimeKernelIndex.Keys"/>).</param>
     public Dictionary<string, string> WrittenToo(IReadOnlySet<string> known, Assembly assembly)
     {
-        const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         FindPresent(assembly.GetTypes());
         int unsure = Unsure.Count;
         var written = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var type in known.Select(static key => key[..key.IndexOf("::", StringComparison.Ordinal)]).Distinct().Select(name => assembly.GetType(name)).OfType<Type>().Where(t => IsWritten(t) && !_kernel.LinkedTypes.Contains(GetTypeKey(t)) && IsWhole(t)))
+        foreach (var type in known.Select(static key => key[..key.IndexOf("::", StringComparison.Ordinal)]).Distinct().Select(name => assembly.GetType(name)).OfType<Type>().Where(t => IsPart(t) ? !t.IsInterface && !t.IsEnum && IsAround(t) : IsWritten(t) && IsWhole(t)))
         {
-            var (key, sb, isStruct) = (GetTypeKey(type), new StringBuilder(), type is { IsValueType: true, IsEnum: false });
-            void Add(string name, MethodBase?[] members, Action write)
+            var sb = new StringBuilder();
+            foreach (var (name, code, write) in MembersOf(type).Where(one => known.Contains(one.Key)).ToArray())
             {
-                if (!known.Contains(name)) return;
                 bool isTaken = _kernel.ExplicitMembers.Remove(name);
                 sb.Clear();
-                bool isKnown = Certainly(sb, true, write);
+                _looked = name;
+                bool isKnown = Certainly(sb, true, () => write(sb, ""));
                 if (isTaken) _kernel.ExplicitMembers.Add(name);
                 var text = sb.ToString().Trim();
-                if (isKnown && members.OfType<MethodBase>().All(m => m.IsAbstract || (m is ConstructorInfo made ? _plain.Constructor(made) is { } plain ? $"{plain.Chained} {plain.Body}" : null : _plain.Body(m)) is { } body && text.Contains(body, StringComparison.Ordinal))) written.Add(name, text);
-            }
-            foreach (var c in type.GetConstructors(All).Where(c => !c.IsStatic && IsMemberVisible(c))) Add(ConstructorKey(type, c), [c], () => EmitConstructor(sb, type, c, "", isStruct, false));
-            foreach (var p in type.GetProperties(All).Where(p => p.GetIndexParameters().Length == 0 && (p.GetMethod ?? p.SetMethod) is { } one && IsMemberVisible(one)))
-            {
-                bool isHeld = type.GetField($"<{p.Name}>k__BackingField", All) != null;
-                Add($"{key}::P:{p.Name}", isHeld ? [] : [p.GetMethod, p.SetMethod], () => EmitProperty(sb, type, p, p.GetMethod, p.SetMethod, p.GetMethod is { } g && IsMemberVisible(g), p.SetMethod is { } s && IsMemberVisible(s), "", type.IsInterface, isStruct, false, false, []));
-                if (isHeld && written.TryGetValue($"{key}::P:{p.Name}", out var held) && (held.Contains("=>", StringComparison.Ordinal) || held.Contains("} =", StringComparison.Ordinal))) written.Remove($"{key}::P:{p.Name}");
-            }
-            foreach (var m in type.GetMethods(All).Where(IsMemberVisible))
-            {
-                var types = string.Join(",", m.GetParameters().Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))));
-                if (m.Name is "op_Implicit" or "op_Explicit") Add($"{key}::CONV:{m.Name}:{RuntimeKernelIndex.NormalizeType(FormatType(m.ReturnType))}({types})", [m], () => EmitConversionOperator(sb, type, m, ""));
-                else if (m.IsSpecialName && Operators.TryGetValue(m.Name, out var sign)) Add($"{key}::OP:{sign}({types})", [m], () => EmitOperator(sb, type, m, sign, ""));
-                else if (!m.IsSpecialName) Add($"{key}::M:{m.Name}`{(m.IsGenericMethod ? m.GetGenericArguments().Length : 0)}({types})", [m], () => EmitMethod(sb, type, m, "", type.IsInterface, isStruct, false, []));
+                if (isKnown && text.Length > 0 && code.OfType<MethodBase>().All(m => m.IsAbstract || (m is ConstructorInfo made ? _plain.Constructor(made, IsSaid(made)) is { } plain ? $"{plain.Chained} {plain.Body}" : null : _plain.Body(m)) is { } body && text.Contains(body, StringComparison.Ordinal))
+                    && !(code.Length == 0 && name.Contains("::P:", StringComparison.Ordinal) && (text.Contains("=>", StringComparison.Ordinal) || text.Contains("} =", StringComparison.Ordinal)))) written[name] = text;
+                _looked = null;
             }
         }
         // They are there, whether this knows them or not.
         Unsure.RemoveRange(unsure, Unsure.Count - unsure);
         return written;
     }
+
+    /// <summary>Whether the types around one are there, so that a part of it is.</summary>
+    private bool IsAround(Type t) => t.DeclaringType is null ? IsWritten(t) || _absent.Contains(t) : IsAround(t.DeclaringType);
 
     // ---- Nullable annotations ----------------------------------------------------------------------------------------------
 
@@ -385,9 +472,10 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>What a type does for a member of an interface that is no member of its own.</summary>
-    private string? OnlyFor(Type owner, MethodInfo asked)
-    {
-        var name = $"{(asked.DeclaringType!.FullName ?? asked.DeclaringType.Name).Replace('+', '.')}.{asked.Name}";
-        return owner.GetMethods(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).FirstOrDefault(m => m.Name == name && m.GetParameters().Length == asked.GetParameters().Length) is { } own ? _plain.Body(own) : null;
-    }
+    private string? OnlyFor(Type owner, MethodInfo asked) => Only(owner, asked) is { } own ? _plain.Body(own) : null;
+
+    /// <summary>The member that answers one of an interface and nobody else sees: its name begins with that of the interface.</summary>
+    private MethodInfo? Only(Type owner, MethodInfo asked)
+        => owner.GetMethods(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).FirstOrDefault(m => m.IsPrivate && m.Name.EndsWith("." + asked.Name, StringComparison.Ordinal) && m.GetParameters().Length == asked.GetParameters().Length
+            && RuntimeKernelIndex.NormalizeType(m.Name[..^(asked.Name.Length + 1)]) == RuntimeKernelIndex.NormalizeType(FormatType(asked.DeclaringType!)));
 }

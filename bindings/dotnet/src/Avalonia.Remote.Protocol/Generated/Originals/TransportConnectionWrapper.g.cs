@@ -9,13 +9,8 @@ namespace Avalonia.Remote.Protocol
 {
     public partial class TransportConnectionWrapper
     {
-        private readonly IAvaloniaRemoteTransportConnection _conn;
-        private EventStash<object> _onMessage;
-        private EventStash<Exception> _onException;
         private Queue<SendOperation> _sendQueue = new Queue<SendOperation>();
         private object _lock = new object ();
-        private TaskCompletionSource<int> _signal;
-        private bool _workerIsAlive;
         public TransportConnectionWrapper(IAvaloniaRemoteTransportConnection conn)
         {
             _conn = conn;
@@ -25,13 +20,10 @@ namespace Avalonia.Remote.Protocol
             conn.OnMessage += _onMessage.Fire;
         }
 
-        class SendOperation
+        partial class SendOperation
         {
-            public object Message { get; set; }
-            public TaskCompletionSource<int> Tcs { get; set; }
         }
 
-        public void Dispose() => _conn.Dispose();
         async void Worker()
         {
             while (true)
@@ -86,11 +78,5 @@ namespace Avalonia.Remote.Protocol
 
             return tcs.Task;
         }
-
-        public event Action<IAvaloniaRemoteTransportConnection, object> OnMessage { add => _onMessage.Add(value); remove => _onMessage.Remove(value); }
-
-        public event Action<IAvaloniaRemoteTransportConnection, Exception> OnException { add => _onException.Add(value); remove => _onException.Remove(value); }
-
-        public void Start() => _conn.Start();
     }
 }

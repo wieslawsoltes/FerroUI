@@ -10,11 +10,6 @@ namespace Avalonia.Styling
 {
     public partial class ControlTheme
     {
-        public ControlTheme()
-        {
-        }
-
-        public ControlTheme(Type targetType) => TargetType = targetType;
         public override string ToString() => TargetType?.Name ?? "ControlTheme";
     }
 }

@@ -11,7 +11,6 @@ namespace Avalonia.Data
     {
         public static readonly BindingNotification Null = new BindingNotification(null);
         public static readonly BindingNotification UnsetValue = new BindingNotification(AvaloniaProperty.UnsetValue);
-        private object? _value;
         public BindingNotification(Exception error, BindingErrorType errorType)
         {
             if (errorType == BindingErrorType.None)
@@ -24,7 +23,6 @@ namespace Avalonia.Data
             _value = AvaloniaProperty.UnsetValue;
         }
 
-        public object? Value => _value;
         public bool HasValue => _value != AvaloniaProperty.UnsetValue;
 
         public static bool operator ==(BindingNotification? a, BindingNotification? b)
@@ -74,16 +72,6 @@ namespace Avalonia.Data
             {
                 ErrorType = BindingErrorType.Error;
             }
-        }
-
-        public void ClearValue()
-        {
-            _value = AvaloniaProperty.UnsetValue;
-        }
-
-        public void SetValue(object? value)
-        {
-            _value = value;
         }
 
         public override string ToString()

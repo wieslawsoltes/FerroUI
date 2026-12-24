@@ -8,9 +8,4 @@ internal abstract partial class SourceNode
     {
         return source != AvaloniaProperty.UnsetValue ? source : target;
     }
-
-    public virtual bool ShouldLogErrors(object target)
-    {
-        return Value is not null;
-    }
 }

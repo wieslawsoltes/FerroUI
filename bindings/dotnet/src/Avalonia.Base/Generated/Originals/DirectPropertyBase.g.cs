@@ -11,18 +11,6 @@ namespace Avalonia
 {
     public abstract partial class DirectPropertyBase<TValue> : AvaloniaProperty<TValue>
     {
-        private protected DirectPropertyBase(string name, Type ownerType, AvaloniaPropertyMetadata metadata) : base(name, ownerType, ownerType, metadata)
-        {
-            IsDirect = true;
-            Owner = ownerType;
-        }
-
-        private protected DirectPropertyBase(DirectPropertyBase<TValue> source, Type ownerType, AvaloniaPropertyMetadata metadata) : base(source, ownerType, metadata)
-        {
-            IsDirect = true;
-            Owner = ownerType;
-        }
-
         public Type Owner
         {
             get => OwnerType;

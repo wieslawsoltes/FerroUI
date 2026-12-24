@@ -12,19 +12,10 @@ namespace Avalonia.Controls
     public partial class ItemCollection
     {
         private Mode _mode;
-        internal ItemCollection() : base(UninitializedSource)
-        {
-        }
-
         public new object? this[int index] { get => base[index]; set => WritableSource[index] = value; }
 
         public bool IsReadOnly => _mode == Mode.ItemsSource;
 
-        internal event EventHandler? SourceChanged;
-        public int Add(object? value) => WritableSource.Add(value);
-        public void Clear() => WritableSource.Clear();
-        public void Insert(int index, object? value) => WritableSource.Insert(index, value);
-        public void RemoveAt(int index) => WritableSource.RemoveAt(index);
         public bool Remove(object? value)
         {
             var c = Count;
@@ -73,12 +64,6 @@ namespace Avalonia.Controls
             {
                 ResetBehavior = ResetBehavior.Remove
             };
-        }
-
-        [DoesNotReturn]
-        private static void ThrowIsItemsSource()
-        {
-            throw new InvalidOperationException("Operation is not valid while ItemsSource is in use." + "Access and modify elements with ItemsControl.ItemsSource instead.");
         }
 
         private enum Mode

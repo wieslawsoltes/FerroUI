@@ -9,9 +9,7 @@ using Avalonia.Threading;
 namespace Avalonia.Utilities;
 public sealed partial class WeakEvent<TSender, TEventArgs> : WeakEvent where TSender : class
 {
-    private readonly Func<TSender, EventHandler<TEventArgs>, Action> _subscribe;
     private readonly ConditionalWeakTable<TSender, Subscription> _subscriptions = new();
-    private readonly ConditionalWeakTable<TSender, Subscription>.CreateValueCallback _createSubscription;
     internal WeakEvent(Action<TSender, EventHandler<TEventArgs>> subscribe, Action<TSender, EventHandler<TEventArgs>> unsubscribe)
     {
         _subscribe = (t, s) =>
@@ -19,12 +17,6 @@ public sealed partial class WeakEvent<TSender, TEventArgs> : WeakEvent where TSe
             subscribe(t, s);
             return () => unsubscribe(t, s);
         };
-        _createSubscription = CreateSubscription;
-    }
-
-    internal WeakEvent(Func<TSender, EventHandler<TEventArgs>, Action> subscribe)
-    {
-        _subscribe = subscribe;
         _createSubscription = CreateSubscription;
     }
 
@@ -45,8 +37,6 @@ public sealed partial class WeakEvent<TSender, TEventArgs> : WeakEvent where TSe
         if (_subscriptions.TryGetValue(target, out var subscription))
             subscription.Remove(subscriber);
     }
-
-    private Subscription CreateSubscription(TSender key) => new(this, key);
 }
 
 public partial class WeakEvent

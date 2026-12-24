@@ -16,11 +16,8 @@ using Avalonia.Utilities;
 namespace Avalonia.Data.Core.Parsers;
 internal partial class BindingExpressionVisitor<TIn>(LambdaExpression expression) : ExpressionVisitor
 {
-    private const string IndexerGetterName = "get_Item";
-    private const string MultiDimensionalArrayGetterMethodName = "Get";
     private readonly LambdaExpression _rootExpression = expression;
     private readonly CompiledBindingPathBuilder _builder = new();
-    private Expression? _head;
     public static CompiledBindingPath BuildPath<TOut>(Expression<Func<TIn, TOut>> expression)
     {
         var visitor = new BindingExpressionVisitor<TIn>(expression);

@@ -18,14 +18,10 @@ namespace Avalonia.Dialogs
     [TemplatePart("PART_Files", typeof(ListBox), IsRequired = true)]
     public partial class ManagedFileChooser : TemplatedControl
     {
-        private Control? _quickLinksRoot;
-        private ListBox? _filesView;
         public ManagedFileChooser()
         {
             AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
         }
-
-        ManagedFileChooserViewModel? Model => DataContext as ManagedFileChooserViewModel;
 
         private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
         {

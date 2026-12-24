@@ -9,7 +9,6 @@ namespace Avalonia.Media.TextFormatting.Unicode
     {
         private readonly ReadOnlySpan<char> _text;
         private int _offset;
-        public CodepointEnumerator(ReadOnlySpan<char> text) => _text = text;
         public bool MoveNext(out Codepoint codepoint)
         {
             if ((uint)_offset >= (uint)_text.Length)

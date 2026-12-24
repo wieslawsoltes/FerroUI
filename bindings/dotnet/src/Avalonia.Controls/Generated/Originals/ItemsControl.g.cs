@@ -25,9 +25,6 @@ namespace Avalonia.Controls
     public partial class ItemsControl : IChildIndexProvider
     {
         private protected readonly ItemCollection _items = new();
-        private ItemContainerGenerator? _itemContainerGenerator;
-        private EventHandler<ChildIndexChangedEventArgs>? _childIndexChanged;
-        private IDataTemplate? _displayMemberItemTemplate;
         public ItemsControl()
         {
             _items.SourceChanged += (_, _) =>
@@ -39,10 +36,6 @@ namespace Avalonia.Controls
         }
 
         public ItemContainerGenerator ItemContainerGenerator => _itemContainerGenerator ??= new ItemContainerGenerator(this);
-
-        [Content]
-        public ItemCollection Items => _items;
-        public ItemsSourceView ItemsView => _items;
 
         event EventHandler<ChildIndexChangedEventArgs>? IChildIndexProvider.ChildIndexChanged
         {
@@ -69,7 +62,6 @@ namespace Avalonia.Controls
             return index >= 0 && index < _items.Count ? _items[index] : null;
         }
 
-        public void ScrollIntoView(object item) => ScrollIntoView(ItemsView.IndexOf(item));
         protected bool NeedsContainer<T>(object? item, out object? recycleKey)
             where T : Control
         {

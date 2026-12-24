@@ -12,29 +12,8 @@ namespace Avalonia.OpenGL
 {
     public unsafe partial class GlInterface
     {
-        private readonly Func<string, IntPtr> _getProcAddress;
-        public string? Version { get; }
-        public string? Vendor { get; }
-        public string? Renderer { get; }
-        public GlContextInfo ContextInfo { get; }
-
         public partial class GlContextInfo
         {
-            public GlVersion Version { get; }
-            public HashSet<string> Extensions { get; }
-
-            public GlContextInfo(GlVersion version, HashSet<string> extensions)
-            {
-                Version = version;
-                Extensions = extensions;
-            }
-
-            public static GlContextInfo Create(GlVersion version, Func<string, IntPtr> getProcAddress)
-            {
-                var basicInfoInterface = new GlBasicInfoInterface(getProcAddress);
-                var exts = basicInfoInterface.GetExtensions();
-                return new GlContextInfo(version, new HashSet<string>(exts));
-            }
         }
 
         private GlInterface(GlContextInfo info, Func<string, IntPtr> getProcAddress) : base(getProcAddress)
@@ -47,7 +26,6 @@ namespace Avalonia.OpenGL
             Initialize(getProcAddress, ContextInfo);
         }
 
-        public IntPtr GetProcAddress(string proc) => _getProcAddress(proc);
         public void ClearDepth(float value)
         {
             if (IsClearDepthDoubleAvailable)

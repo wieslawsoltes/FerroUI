@@ -22,11 +22,6 @@ namespace Avalonia.Controls
             ErrorConverterProperty.Changed.Subscribe(OnErrorConverterChanged);
         }
 
-        private static void OnErrorConverterChanged(AvaloniaPropertyChangedEventArgs e)
-        {
-            OnErrorsOrConverterChanged((Control)e.Sender);
-        }
-
         private void OnTemplatedParentChange(AvaloniaPropertyChangedEventArgs e)
         {
             if (Owner == null)
@@ -71,11 +66,6 @@ namespace Avalonia.Controls
             }
 
             control.SetValue(HasErrorsProperty, newErrors is { Length: > 0 });
-        }
-
-        public static void ClearErrors(Control control)
-        {
-            SetErrors(control, null);
         }
 
         private static IEnumerable<Exception>? UnpackException(Exception? exception)

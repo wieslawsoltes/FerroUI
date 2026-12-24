@@ -11,7 +11,6 @@ namespace Avalonia
 {
     internal static partial class ClassBindingManager
     {
-        private const string ClassPropertyPrefix = "__AvaloniaReserved::Classes::";
         private static readonly Dictionary<string, AvaloniaProperty> s_RegisteredProperties = new Dictionary<string, AvaloniaProperty>();
         [System.Diagnostics.CodeAnalysis.SuppressMessage("AvaloniaProperty", "AVP1001:The same AvaloniaProperty should not be registered twice", Justification = "Classes.attr binding feature is implemented using intermediate avalonia properties for each class")]
         private static AvaloniaProperty RegisterClassProxyProperty(string className)

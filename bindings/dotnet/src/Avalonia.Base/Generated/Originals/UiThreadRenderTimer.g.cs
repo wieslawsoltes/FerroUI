@@ -10,14 +10,8 @@ namespace Avalonia.Rendering;
 public partial class UiThreadRenderTimer
 {
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    public UiThreadRenderTimer(int framesPerSecond) : base(framesPerSecond)
+    partial class TimerInstance : IDisposable
     {
-    }
-
-    class TimerInstance : IDisposable
-    {
-        private UiThreadRenderTimer _parent;
-        private readonly Action<TimeSpan> _tick;
         private DispatcherTimer _timer = new DispatcherTimer(DispatcherPriority.Render);
         public TimerInstance(UiThreadRenderTimer parent, Action<TimeSpan> tick)
         {
@@ -48,13 +42,5 @@ public partial class UiThreadRenderTimer
         }
 
         private static readonly TimeSpan s_minInterval = TimeSpan.FromMilliseconds(1);
-        private TimeSpan Interval { get; }
-
-        public void Dispose() => _timer.Stop();
-    }
-
-    protected override IDisposable StartCore(Action<TimeSpan> tick)
-    {
-        return new TimerInstance(this, tick);
     }
 }

@@ -10,10 +10,6 @@ namespace Avalonia.Markup.Xaml.Styling
 {
     public partial class ResourceInclude : IResourceProvider, IThemeVariantProvider
     {
-        private readonly IServiceProvider? _serviceProvider;
-        private readonly Uri? _baseUri;
-        private IResourceDictionary? _loaded;
-        private bool _isLoading;
         public IResourceDictionary Loaded
         {
             get
@@ -32,10 +28,6 @@ namespace Avalonia.Markup.Xaml.Styling
 
         ThemeVariant? IThemeVariantProvider.Key { get; set; }
 
-        bool IResourceNode.HasResources => Loaded.HasResources;
-
-        public event EventHandler? OwnerChanged { add => Loaded.OwnerChanged += value; remove => Loaded.OwnerChanged -= value; }
-
         public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
         {
             if (!_isLoading)
@@ -46,8 +38,5 @@ namespace Avalonia.Markup.Xaml.Styling
             value = null;
             return false;
         }
-
-        void IResourceProvider.AddOwner(IResourceHost owner) => Loaded.AddOwner(owner);
-        void IResourceProvider.RemoveOwner(IResourceHost owner) => Loaded.RemoveOwner(owner);
     }
 }

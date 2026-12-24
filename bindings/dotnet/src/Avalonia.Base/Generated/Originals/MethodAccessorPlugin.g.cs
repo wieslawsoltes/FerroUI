@@ -8,21 +8,7 @@ using System.Reflection;
 namespace Avalonia.Data.Core.Plugins;
 internal partial class MethodAccessorPlugin
 {
-    private readonly MethodInfo _method;
-    private readonly Type _delegateType;
-    public MethodAccessorPlugin(MethodInfo method, Type delegateType)
-    {
-        _method = method;
-        _delegateType = delegateType;
-    }
-
-    public IPropertyAccessor Start(WeakReference<object?> reference, string propertyName)
-    {
-        Debug.Assert(_method.Name == propertyName);
-        return new Accessor(reference, _method, _delegateType);
-    }
-
-    private sealed class Accessor : PropertyAccessorBase
+    private sealed partial class Accessor : PropertyAccessorBase
     {
         public Accessor(WeakReference<object?> reference, MethodInfo method, Type delegateType)
         {
@@ -39,10 +25,6 @@ internal partial class MethodAccessorPlugin
             }
         }
 
-        public override Type? PropertyType { get; }
-        public override object? Value { get; }
-
-        public override bool SetValue(object? value, BindingPriority priority) => false;
         protected override void SubscribeCore()
         {
             try
@@ -52,10 +34,6 @@ internal partial class MethodAccessorPlugin
             catch
             {
             }
-        }
-
-        protected override void UnsubscribeCore()
-        {
         }
     }
 }

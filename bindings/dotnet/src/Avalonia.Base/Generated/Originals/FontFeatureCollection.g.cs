@@ -8,10 +8,6 @@ using Avalonia.Utilities;
 namespace Avalonia.Media;
 public partial class FontFeatureCollection : AvaloniaList<FontFeature>
 {
-    public FontFeatureCollection()
-    {
-    }
-
     public static unsafe FontFeatureCollection Parse(string s)
     {
         FerroSlice features;

@@ -15,9 +15,5 @@ namespace Avalonia.Data
             Property = property;
             Mode = mode;
         }
-
-        public AvaloniaProperty Property { get; }
-        private AvaloniaObject Source { get; }
-        private BindingMode Mode { get; }
     }
 }

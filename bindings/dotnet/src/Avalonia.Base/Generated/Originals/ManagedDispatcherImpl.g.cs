@@ -10,18 +10,12 @@ using Avalonia.Threading;
 namespace Avalonia.Controls.Platform;
 public partial class ManagedDispatcherImpl
 {
-    private readonly IManagedDispatcherInputProvider? _inputProvider;
-    private readonly IWakeupEvent _wakeup;
-    private bool _signaled;
     private readonly object _lock = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private TimeSpan? _nextTimer;
     private readonly Thread _loopThread = Thread.CurrentThread;
-    private bool _backgroundProcessingRequested;
-    private sealed class AutoResetWakeupEvent : IWakeupEvent
+    private sealed partial class AutoResetWakeupEvent : IWakeupEvent
     {
         private readonly AutoResetEvent _event = new(false);
-        public void Set() => _event.Set();
         public void Wait(TimeSpan? timeout)
         {
             if (timeout.HasValue)
@@ -31,18 +25,6 @@ public partial class ManagedDispatcherImpl
         }
     }
 
-    public ManagedDispatcherImpl(IManagedDispatcherInputProvider? inputProvider) : this(inputProvider, new AutoResetWakeupEvent())
-    {
-    }
-
-    public ManagedDispatcherImpl(IManagedDispatcherInputProvider? inputProvider, IWakeupEvent wakeupEvent)
-    {
-        _inputProvider = inputProvider;
-        _wakeup = wakeupEvent;
-    }
-
-    internal event Action? BeforeWait;
-    internal event Action? AfterWakeup;
     public bool CurrentThreadIsLoopThread => _loopThread == Thread.CurrentThread;
 
     public void Signal()
@@ -54,10 +36,6 @@ public partial class ManagedDispatcherImpl
         }
     }
 
-    public event Action? Signaled;
-    public event Action? Timer;
-    public long Now => _clock.ElapsedMilliseconds;
-
     public void UpdateTimer(long? dueTimeInMs)
     {
         lock (_lock)
@@ -68,9 +46,7 @@ public partial class ManagedDispatcherImpl
         }
     }
 
-    public bool CanQueryPendingInput => _inputProvider != null;
     public bool HasPendingInput => _inputProvider?.HasInput ?? false;
-    private Action? ReadyForBackgroundProcessing { get; set; }
 
     event Action? IDispatcherImplWithExplicitBackgroundProcessing.ReadyForBackgroundProcessing { add => ReadyForBackgroundProcessing += value; remove => ReadyForBackgroundProcessing -= value; }
 

@@ -70,6 +70,7 @@ namespace Avalonia.Skia
     }
     public static unsafe partial class SkiaPlatform
     {
+        public static global::Avalonia.Vector DefaultDpi { get => new global::Avalonia.Vector(96d, 96d); }
         public static void Initialize() { global::Avalonia.Skia.SkiaPlatform.Initialize(new global::Avalonia.SkiaOptions()); }
     }
     public static unsafe partial class SkiaSharpExtensions

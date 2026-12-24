@@ -10,14 +10,11 @@ using Avalonia.Platform;
 namespace Avalonia.Browser;
 public partial class JSObjectPlatformHandle : PlatformHandle
 {
-    internal const string ElementReferenceDescriptor = "JSObject";
     internal JSObjectPlatformHandle(JSObject reference) : base(reference.GetHashCode(), ElementReferenceDescriptor)
     {
         Object = reference;
         JSHost.GlobalThis.SetProperty("ferroui-object-" + Handle, reference);
     }
-
-    public JSObject Object { get; }
 }
 
 public partial class JSObjectControlHandle : JSObjectPlatformHandle, INativeControlHostDestroyableControlHandle

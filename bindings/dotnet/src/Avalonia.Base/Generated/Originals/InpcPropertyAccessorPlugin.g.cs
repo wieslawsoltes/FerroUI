@@ -32,7 +32,6 @@ namespace Avalonia.Data.Core.Plugins
             }
         }
 
-        private const BindingFlags PropertyBindingFlags = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
         private PropertyInfo? GetFirstPropertyWithName(object instance, string propertyName)
         {
             if (instance is IReflectableType reflectableType && instance is not Type)
@@ -67,10 +66,7 @@ namespace Avalonia.Data.Core.Plugins
         [RequiresUnreferencedCode(TrimmingMessages.PropertyAccessorsRequiresUnreferencedCodeMessage)]
         private partial class Accessor : PropertyAccessorBase, IWeakEventSubscriber<PropertyChangedEventArgs>
         {
-            private readonly WeakReference<object?> _reference;
-            private readonly PropertyInfo _property;
             private readonly MethodInvoker? _getter;
-            private bool _eventRaised;
             public Accessor(WeakReference<object?> reference, PropertyInfo property)
             {
                 _ = reference ?? throw new ArgumentNullException(nameof(reference));
@@ -79,8 +75,6 @@ namespace Avalonia.Data.Core.Plugins
                 _property = property;
                 _getter = SourceGetters.Of(property);
             }
-
-            public override Type? PropertyType => _property.PropertyType;
 
             public override object? Value
             {
@@ -117,12 +111,6 @@ namespace Avalonia.Data.Core.Plugins
                     _eventRaised = true;
                     SendCurrentValue();
                 }
-            }
-
-            protected override void SubscribeCore()
-            {
-                SubscribeToChanges();
-                SendCurrentValue();
             }
 
             protected override void UnsubscribeCore()

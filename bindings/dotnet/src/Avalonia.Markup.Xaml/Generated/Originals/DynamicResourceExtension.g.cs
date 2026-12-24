@@ -13,13 +13,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 {
     public sealed partial class DynamicResourceExtension : BindingBase
     {
-        private object? _anchor;
-        private BindingPriority _priority;
-        private ThemeVariant? _themeVariant;
-        public DynamicResourceExtension()
-        {
-        }
-
         public BindingBase ProvideValue(IServiceProvider serviceProvider)
         {
             if (serviceProvider.IsInControlTemplate())

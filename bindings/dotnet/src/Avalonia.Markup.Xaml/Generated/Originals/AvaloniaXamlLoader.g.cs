@@ -9,7 +9,7 @@ namespace Avalonia.Markup.Xaml
 {
     public static partial class AvaloniaXamlLoader
     {
-        internal interface IRuntimeXamlLoader
+        internal partial interface IRuntimeXamlLoader
         {
             object Load(RuntimeXamlLoaderDocument document, RuntimeXamlLoaderConfiguration configuration);
         }

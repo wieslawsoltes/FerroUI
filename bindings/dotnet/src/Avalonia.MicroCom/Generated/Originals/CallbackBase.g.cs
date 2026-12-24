@@ -10,9 +10,6 @@ namespace Avalonia.MicroCom
         private readonly object _lock = new object ();
         private bool _referencedFromManaged = true;
         private bool _referencedFromNative = false;
-        private bool _destroyed;
-        public bool IsDestroyed => _destroyed;
-
         public void Dispose()
         {
             lock (_lock)

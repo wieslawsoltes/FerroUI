@@ -11,10 +11,6 @@ namespace Avalonia.Markup.Xaml.Styling
 {
     public partial class StyleInclude : IStyle, IResourceProvider
     {
-        private readonly IServiceProvider? _serviceProvider;
-        private readonly Uri? _baseUri;
-        private IStyle[]? _loaded;
-        private bool _isLoading;
         public IResourceHost? Owner => (Loaded as IResourceProvider)?.Owner;
 
         public IStyle Loaded
@@ -36,8 +32,6 @@ namespace Avalonia.Markup.Xaml.Styling
                 return _loaded[0];
             }
         }
-
-        bool IResourceNode.HasResources => Loaded.HasResources;
 
         IReadOnlyList<IStyle> IStyle.Children => _loaded ?? Array.Empty<IStyle>();
 

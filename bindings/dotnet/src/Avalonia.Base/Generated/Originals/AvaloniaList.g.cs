@@ -12,33 +12,6 @@ namespace Avalonia.Collections
 {
     public partial class AvaloniaList<T>
     {
-        private List<T> _inner;
-        private NotifyCollectionChangedEventHandler? _collectionChanged;
-        public AvaloniaList()
-        {
-            _inner = new List<T>();
-        }
-
-        public AvaloniaList(int capacity)
-        {
-            _inner = new List<T>(capacity);
-        }
-
-        public AvaloniaList(IEnumerable<T> items)
-        {
-            _inner = new List<T>(items);
-        }
-
-        public AvaloniaList(params T[] items)
-        {
-            _inner = new List<T>(items);
-        }
-
-        public event NotifyCollectionChangedEventHandler? CollectionChanged { add => _collectionChanged += value; remove => _collectionChanged -= value; }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-        public int Count => _inner.Count;
-
         public Action<T>? Validate
         {
             get => Validator switch
@@ -65,15 +38,6 @@ namespace Avalonia.Collections
                 }
             }
         }
-
-        internal IAvaloniaListItemValidator<T>? Validator { get; set; }
-        private protected List<T> Inner { get => _inner; set => _inner = value; }
-
-        bool IList.IsReadOnly => false;
-
-        int ICollection.Count => _inner.Count;
-
-        bool ICollection<T>.IsReadOnly => false;
 
         public T this[int index]
         {
@@ -112,8 +76,6 @@ namespace Avalonia.Collections
             }
         }
 
-        public int Capacity { get => _inner.Capacity; set => _inner.Capacity = value; }
-
         public virtual void Add(T item)
         {
             Validator?.Validate(item);
@@ -123,7 +85,6 @@ namespace Avalonia.Collections
             NotifyAdd(item, index);
         }
 
-        public virtual void AddRange(IEnumerable<T> items) => InsertRange(_inner.Count, items);
         public virtual void Clear()
         {
             if (Count > 0)
@@ -142,41 +103,6 @@ namespace Avalonia.Collections
 
                 NotifyCountChanged();
             }
-        }
-
-        public bool Contains(T item)
-        {
-            return _inner.Contains(item);
-        }
-
-        public void CopyTo(T[] array, int arrayIndex)
-        {
-            _inner.CopyTo(array, arrayIndex);
-        }
-
-        IEnumerator<T> IEnumerable<T>.GetEnumerator()
-        {
-            return new Enumerator(_inner);
-        }
-
-        IEnumerator IEnumerable.GetEnumerator()
-        {
-            return new Enumerator(_inner);
-        }
-
-        public Enumerator GetEnumerator()
-        {
-            return new Enumerator(_inner);
-        }
-
-        public IEnumerable<T> GetRange(int index, int count)
-        {
-            return _inner.GetRange(index, count);
-        }
-
-        public int IndexOf(T item)
-        {
-            return _inner.IndexOf(item);
         }
 
         public virtual void Insert(int index, T item)
@@ -368,26 +294,6 @@ namespace Avalonia.Collections
             }
         }
 
-        bool IList.Contains(object? value)
-        {
-            return ((IList)_inner).Contains(value);
-        }
-
-        void IList.Clear()
-        {
-            Clear();
-        }
-
-        int IList.IndexOf(object? value)
-        {
-            return ((IList)_inner).IndexOf(value);
-        }
-
-        void IList.RemoveAt(int index)
-        {
-            RemoveAt(index);
-        }
-
         void ICollection.CopyTo(Array array, int index)
         {
             if (array == null)
@@ -501,37 +407,10 @@ namespace Avalonia.Collections
         public partial struct Enumerator
         {
             private List<T>.Enumerator _innerEnumerator;
-            public Enumerator(List<T> inner)
-            {
-                _innerEnumerator = inner.GetEnumerator();
-            }
-
-            public bool MoveNext()
-            {
-                return _innerEnumerator.MoveNext();
-            }
-
-            void IEnumerator.Reset()
-            {
-                ((IEnumerator)_innerEnumerator).Reset();
-            }
-
-            public T Current => _innerEnumerator.Current;
-
-            object? IEnumerator.Current => Current;
-
-            public void Dispose()
-            {
-                _innerEnumerator.Dispose();
-            }
         }
 
-        private sealed class ItemValidator : IAvaloniaListItemValidator<T>
+        private sealed partial class ItemValidator : IAvaloniaListItemValidator<T>
         {
-            public ItemValidator(Action<T> validate) => Validate = validate;
-            public Action<T> Validate { get; set; }
-
-            void IAvaloniaListItemValidator<T>.Validate(T item) => Validate(item);
         }
     }
 

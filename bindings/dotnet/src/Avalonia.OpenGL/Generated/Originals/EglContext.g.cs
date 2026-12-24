@@ -13,15 +13,6 @@ namespace Avalonia.OpenGL.Egl
 {
     public partial class EglContext : IGlContext
     {
-        private readonly EglDisplay _disp;
-        private readonly EglInterface _egl;
-        private readonly EglContext? _sharedWith;
-        private readonly int _api;
-        private bool _isLost;
-        private IntPtr _context;
-        private readonly Action? _disposeCallback;
-        private readonly Dictionary<Type, object> _features;
-        private readonly object _lock;
         internal EglContext(EglDisplay display, EglInterface egl, EglContext? sharedWith, IntPtr ctx, EglSurface? offscreenSurface, GlVersion version, int sampleCount, int stencilSize, Action? disposeCallback, Dictionary<Type, Func<EglContext, object>> features)
         {
             _disp = display;
@@ -45,13 +36,6 @@ namespace Avalonia.OpenGL.Egl
         }
 
         public IntPtr Context => _context == IntPtr.Zero ? throw new ObjectDisposedException(nameof(EglContext)) : _context;
-        public EglSurface? OffscreenSurface { get; }
-        public GlVersion Version { get; }
-        public GlInterface GlInterface { get; }
-        public int SampleCount { get; }
-        public int StencilSize { get; }
-        public EglDisplay Display => _disp;
-        public EglInterface EglInterface => _egl;
 
         private sealed unsafe partial class RestoreContext(EglContext context, global::FerroUI.Avalonia.Interop.EglCurrent before) : IDisposable
         {

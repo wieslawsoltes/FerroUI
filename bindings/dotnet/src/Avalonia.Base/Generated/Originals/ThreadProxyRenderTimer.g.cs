@@ -9,14 +9,9 @@ using Avalonia.Metadata;
 namespace Avalonia.Rendering;
 public sealed partial class ThreadProxyRenderTimer
 {
-    private readonly IRenderTimer _inner;
-    private readonly Stopwatch _stopwatch;
-    private readonly Thread _timerThread;
-    private readonly AutoResetEvent _autoResetEvent;
     private readonly object _lock = new();
     private volatile Action<TimeSpan>? _tick;
     private volatile bool _active;
-    private bool _registered;
     public ThreadProxyRenderTimer(IRenderTimer inner, int maxStackSize = 1 * 1024 * 1024)
     {
         _inner = inner;

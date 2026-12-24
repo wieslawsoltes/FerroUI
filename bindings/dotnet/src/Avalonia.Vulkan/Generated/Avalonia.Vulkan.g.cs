@@ -137,7 +137,20 @@ namespace Avalonia.Vulkan
     }
     public partial class VulkanPlatformGraphics : global::Avalonia.Platform.IPlatformGraphics
     {
+        partial class CustomSharedDeviceFactory
+        {
+            private readonly global::Avalonia.Vulkan.IVulkanDevice _device;
+            public CustomSharedDeviceFactory(global::Avalonia.Vulkan.IVulkanDevice device) { this._device = device; }
+            public bool UsesShadedDevice { get => true; }
+            public global::Avalonia.Vulkan.IVulkanDevice GetSharedDevice(global::Avalonia.Vulkan.VulkanPlatformSpecificOptions platformOptions) => this._device;
+            public global::Avalonia.Vulkan.IVulkanDevice CreateDevice(global::Avalonia.Vulkan.VulkanPlatformSpecificOptions platformOptions) => throw new global::System.NotSupportedException();
+        }
+        private global::Avalonia.Vulkan.IVulkanPlatformGraphicsContext? _currentSharedContext;
+        private readonly global::Avalonia.Vulkan.VulkanPlatformGraphics.IVulkanDeviceFactory _factory;
+        private readonly global::Avalonia.Vulkan.VulkanPlatformSpecificOptions _platformOptions;
         public VulkanPlatformGraphics(global::Avalonia.Vulkan.VulkanPlatformGraphics.IVulkanDeviceFactory factory, global::Avalonia.Vulkan.VulkanPlatformSpecificOptions platformOptions) { this._factory = factory; this._platformOptions = platformOptions; }
+        public bool UsesSharedContext { get => this._factory.UsesShadedDevice; }
+        public global::Avalonia.Platform.IPlatformGraphicsContext CreateContext() => new global::Avalonia.Vulkan.VulkanContext(this._factory.CreateDevice(this._platformOptions), this._platformOptions.PlatformFeatures);
     }
     public partial class VulkanPlatformSpecificOptions
     {

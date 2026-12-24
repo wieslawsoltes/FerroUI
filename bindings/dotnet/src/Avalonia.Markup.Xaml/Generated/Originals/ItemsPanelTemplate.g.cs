@@ -10,6 +10,5 @@ namespace Avalonia.Markup.Xaml.Templates
     public partial class ItemsPanelTemplate
     {
         public Panel? Build() => (Panel? )TemplateContent.Load(Content)?.Result;
-        object? ITemplate.Build() => Build();
     }
 }

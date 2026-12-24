@@ -54,6 +54,13 @@ namespace Avalonia.Headless
     }
     public sealed partial class HeadlessUnitTestSession : global::System.IDisposable, global::System.IAsyncDisposable
     {
+        internal const global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes DynamicallyAccessed = (global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)(25);
+        private readonly global::Avalonia.AppBuilder _appBuilder;
+        private readonly global::System.Threading.CancellationTokenSource _cancellationTokenSource;
+        private readonly global::System.Threading.Tasks.Task _dispatchTask;
+        private readonly bool _isolated;
+        private readonly global::System.Collections.Concurrent.BlockingCollection<global::System.ValueTuple<global::System.Action, global::System.Threading.ExecutionContext?>> _queue;
+        private global::System.Threading.SynchronizationContext? _sharedContext;
         public global::System.Threading.Tasks.Task<TResult> Dispatch<TResult>(global::System.Func<global::System.Threading.Tasks.Task<TResult>> action, global::System.Threading.CancellationToken cancellationToken) => this.DispatchCore<TResult>(action, true, cancellationToken);
         public static global::Avalonia.Headless.HeadlessUnitTestSession StartNew([global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembersAttribute((global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)25)] global::System.Type entryPointType) => global::Avalonia.Headless.HeadlessUnitTestSession.StartNew(entryPointType, (global::Avalonia.Headless.AvaloniaTestIsolationLevel)1);
     }

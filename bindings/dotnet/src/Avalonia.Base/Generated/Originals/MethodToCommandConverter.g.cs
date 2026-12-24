@@ -18,11 +18,6 @@ namespace Avalonia.Data.Converters
         readonly static Func<object?, bool> AlwaysEnabled = (_) => true;
         readonly static MethodInfo tryConvert = typeof(TypeUtilities).GetMethod(nameof(TypeUtilities.TryConvert), BindingFlags.Public | BindingFlags.Static)!;
         readonly static PropertyInfo currentCulture = typeof(CultureInfo).GetProperty(nameof(CultureInfo.CurrentCulture), BindingFlags.Public | BindingFlags.Static)!;
-        readonly Func<object?, bool> canExecute;
-        readonly Action<object?> execute;
-        readonly WeakPropertyChangedProxy? weakPropertyChanged;
-        readonly PropertyChangedEventHandler? propertyChangedEventHandler;
-        readonly string[]? dependencyProperties;
         public MethodToCommandConverter(Delegate action)
         {
             var target = action.Target;
@@ -63,9 +58,6 @@ namespace Avalonia.Data.Converters
             }
         }
 
-        public event EventHandler? CanExecuteChanged;
-        public bool CanExecute(object? parameter) => canExecute(parameter);
-        public void Execute(object? parameter) => execute(parameter);
         static Action<object?> CreateExecute(object? target, System.Reflection.MethodInfo method)
         {
             var parameter = Expression.Parameter(typeof(object), "parameter");
@@ -103,21 +95,10 @@ namespace Avalonia.Data.Converters
         }
 
         private static Expression? ConvertTarget(object? target, MethodInfo method) => target is null ? null : Expression.Convert(Expression.Constant(target), method.DeclaringType!);
-        internal class WeakPropertyChangedProxy
+        internal partial class WeakPropertyChangedProxy
         {
             readonly WeakReference<PropertyChangedEventHandler?> _listener = new WeakReference<PropertyChangedEventHandler?>(null);
-            readonly PropertyChangedEventHandler _handler;
             internal WeakReference<INotifyPropertyChanged?> Source { get; } = new WeakReference<INotifyPropertyChanged?>(null);
-
-            public WeakPropertyChangedProxy()
-            {
-                _handler = new PropertyChangedEventHandler(OnPropertyChanged);
-            }
-
-            public WeakPropertyChangedProxy(INotifyPropertyChanged source, PropertyChangedEventHandler listener) : this()
-            {
-                SubscribeTo(source, listener);
-            }
 
             public void SubscribeTo(INotifyPropertyChanged source, PropertyChangedEventHandler listener)
             {

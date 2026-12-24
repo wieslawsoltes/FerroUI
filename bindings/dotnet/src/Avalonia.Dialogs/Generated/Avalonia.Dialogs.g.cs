@@ -14,10 +14,14 @@ namespace Avalonia.Dialogs
     }
     public partial class ManagedFileChooser : global::Avalonia.Controls.Primitives.TemplatedControl
     {
+        private global::Avalonia.Controls.ListBox? _filesView;
+        private global::Avalonia.Controls.Control? _quickLinksRoot;
+        private global::Avalonia.Dialogs.Internal.ManagedFileChooserViewModel? Model { get => (base.DataContext as global::Avalonia.Dialogs.Internal.ManagedFileChooserViewModel); }
     }
     public partial class ManagedFileChooserOverwritePrompt : global::Avalonia.Controls.Primitives.TemplatedControl
     {
         public ManagedFileChooserOverwritePrompt() { }
+        internal event global::System.Action<bool>? Result;
     }
     [global::System.Runtime.Versioning.SupportedOSPlatformAttribute("windows")]
     [global::System.Runtime.Versioning.SupportedOSPlatformAttribute("macos")]
@@ -54,6 +58,7 @@ namespace Avalonia.Dialogs.Internal
     public partial class ChildFitter : global::Avalonia.Controls.Decorator
     {
         public ChildFitter() { }
+        protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) => new global::Avalonia.Size(0d, 0d);
     }
     public unsafe partial class FileSizeStringConverter : global::Avalonia.Data.Converters.IValueConverter
     {
@@ -195,6 +200,7 @@ namespace Avalonia.Dialogs.Internal
     public partial class ResourceSelectorConverter : global::Avalonia.Controls.ResourceDictionary, global::Avalonia.Data.Converters.IValueConverter
     {
         public ResourceSelectorConverter() { }
+        public object ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => throw new global::System.NotImplementedException();
     }
 }
 

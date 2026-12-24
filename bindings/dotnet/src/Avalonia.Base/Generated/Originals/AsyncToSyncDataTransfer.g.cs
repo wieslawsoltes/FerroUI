@@ -7,13 +7,7 @@ namespace Avalonia.Input;
 internal sealed partial class AsyncToSyncDataTransfer(IAsyncDataTransfer asyncDataTransfer) : IDataTransfer, IAsyncDataTransfer
 {
     private readonly IAsyncDataTransfer _asyncDataTransfer = asyncDataTransfer;
-    private AsyncToSyncDataTransferItem[]? _items;
-    public IReadOnlyList<DataFormat> Formats => _asyncDataTransfer.Formats;
     public IReadOnlyList<AsyncToSyncDataTransferItem> Items => _items ??= ProvideItems();
-
-    IReadOnlyList<IDataTransferItem> IDataTransfer.Items => Items;
-
-    IReadOnlyList<IAsyncDataTransferItem> IAsyncDataTransfer.Items => _asyncDataTransfer.Items;
 
     private AsyncToSyncDataTransferItem[] ProvideItems()
     {
@@ -28,6 +22,4 @@ internal sealed partial class AsyncToSyncDataTransfer(IAsyncDataTransfer asyncDa
 
         return syncItems;
     }
-
-    public void Dispose() => _asyncDataTransfer.Dispose();
 }
