@@ -1,4 +1,5 @@
 import FerroLean.Src.Skia.FerroUISkiaCore.Emscripten
+import FerroLean.Src.Skia.FerroUISkiaCore.GlyphCaches
 import FerroLean.Src.Skia.FerroUISkiaCore.Gpu
 import FerroLean.Src.Skia.FerroUISkiaCore.GpuFiles
 import FerroLean.Src.Skia.FerroUISkiaCore.HeldDrawing

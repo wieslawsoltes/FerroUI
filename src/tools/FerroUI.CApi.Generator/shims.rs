@@ -5186,8 +5186,9 @@ fn values_of_no_thread(workspace: &Workspace, items: &[Vec<(i64, ApiItem)>], typ
 
 /// Whether a type holds numbers, text, lists of them and other such types only.
 fn is_plain_data<'a>((krate, item): (usize, &'a Item), declared: &Declared<'a>, above: &mut Vec<&'a Item>) -> bool {
-    const PLAIN: [&str; 26] = [
-        "Arc", "Box", "Option", "String", "Vec", "Url", "Duration", "bool", "char", "str", "f32", "f64", "i8",
+    // `ValueRc` is `Arc` in every build that has the C ABI (the feature `values-on-any-thread` of `ferroui-base`).
+    const PLAIN: [&str; 27] = [
+        "Arc", "ValueRc", "Box", "Option", "String", "Vec", "Url", "Duration", "bool", "char", "str", "f32", "f64", "i8",
         "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "std", "url",
     ];
     fn is_plain<'a>(ty: &syn::Type, krate: usize, declared: &Declared<'a>, above: &mut Vec<&'a Item>) -> bool {

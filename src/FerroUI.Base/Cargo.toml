@@ -35,7 +35,11 @@ memory-diagnostics = []
 # What a binding of another language needs to write property values into the memory of the objects itself
 # (`language_binding`): what the changes of a property have an effect on. Off by default, so that an application
 # without such a binding keeps nothing for it; the library of that binding turns it on.
-language-binding = []
+language-binding = ["values-on-any-thread"]
+# Values that do not change and share a list with their copies (a font family, box shadows, the settings of a font) count their
+# holders atomically, so that each thread can have them (`utilities::ValueRc`). The C ABI turns it on, whose values belong to no
+# thread. Off by default: an application in Rust has them on the thread of its elements, where a plain count is enough.
+values-on-any-thread = []
 # Messages name a type as the original does (`System.String`, the full name of a class) and the names Rust has for the types of
 # values are not kept (`type_names`). Off by default: an application in Rust reads the names it wrote. The library of a binding
 # whose applications know the names of the original only turns it on.

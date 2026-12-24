@@ -410,6 +410,10 @@ impl Classes {
     fn notify_here_of(&self, name: &str, is_there: bool) {
         let (mask, epoch, is_twice) = self.0.mask.get();
         let asked = self.0.asked.get();
+        if asked == 0 && epoch == 0 {
+            // No style asks for a class and no bits were made: there are none to forget, and nothing is written.
+            return self.notify_listeners(&ClassChange::one(name, None));
+        }
         if asked == 0 || epoch != engine::names_epoch() || is_twice {
             return self.notify_changed_with(&ClassChange::one(name, None));
         }

@@ -64714,6 +64714,18 @@
       "pattern": "!self\\.is_empty\\(\\)\\ \\&\\&\\ pixels\\.is_none_or\\(\\|pixels\\|\\ self\\.covered\\.meets\\(pixels\\)\\)"
     },
     {
+      "id": "src.ferro_ui_skia_core.glyph_caches_by_thread",
+      "file": "src/Skia/FerroUI.Skia.Core/glyph_caches.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.GlyphCaches.caches_of_threads_draw_as_the_shared_one",
+      "pattern": "by_thread\\(\\)\\.store\\(true,\\ Ordering::Relaxed\\);"
+    },
+    {
+      "id": "src.ferro_ui_skia_core.glyph_caches_new",
+      "file": "src/Skia/FerroUI.Skia.Core/glyph_caches.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.GlyphCaches.asked_glyph_is_the_rasterized_one",
+      "pattern": "skia_safe::graphics::purge_font_cache\\(\\);\\s+by_thread"
+    },
+    {
       "id": "src.ferro_ui_skia_core.glyph_ink_scaled",
       "file": "src/Skia/FerroUI.Skia.Core/glyph_ink.rs",
       "law": "FerroLean.Src.Skia.FerroUISkiaCore.HeldDrawing.scaled_ink_encloses_the_scaled_outline",

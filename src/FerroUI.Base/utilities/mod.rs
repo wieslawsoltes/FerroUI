@@ -34,11 +34,11 @@ pub use ferroui_geometry::SpanStringTokenizer as StringTokenizer;
 pub use spring_solver::SpringSolver;
 pub use ferroui_geometry::{FormatError, SpanStringTokenizer};
 
-/// The owner of what an immutable value shares with its copies. A binding of another language has values that belong to no thread; a program in Rust keeps
-/// the elements they are given to on one, where a count that is not atomic is enough.
-#[cfg(feature = "language-binding")]
+/// The owner of what an immutable value shares with its copies. The C ABI has values that belong to no thread; a program in Rust keeps them on the
+/// thread of the elements they are given to, where a count that is not atomic is enough.
+#[cfg(feature = "values-on-any-thread")]
 pub(crate) type ValueRc<T> = std::sync::Arc<T>;
-#[cfg(not(feature = "language-binding"))]
+#[cfg(not(feature = "values-on-any-thread"))]
 pub(crate) type ValueRc<T> = std::rc::Rc<T>;
 
 mod uri;

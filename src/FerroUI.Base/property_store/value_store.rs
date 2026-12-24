@@ -725,7 +725,17 @@ impl ValueStore {
             // SAFETY: the slot was written exclusively for properties with storage type `S`.
             return unsafe { clone_soa_value::<S>(payload) };
         }
-        let own = if self.is_set(property) { self.try_get_stored_value(property) } else { None };
+        let id = property.id();
+        let own = if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
+            None
+        } else if let Some(value) = self.has_rare_values().then(|| self.try_read_rare_stored::<S>(id)).flatten() {
+            Some(value)
+        } else if property.inherits() {
+            // What a style gives an inheriting property is an effective value, read above.
+            None
+        } else {
+            self.style_stored::<S>(id)
+        };
         own.unwrap_or_else(|| fallback.clone())
     }
 
@@ -1711,8 +1721,8 @@ impl ValueStore {
         given.unwrap_or_else(|| property.get_default_value_for(owner))
     }
 
-    /// The value of a property as the store keeps it, `None` for the default one.
-    #[inline(never)]
+    /// The value of a property as the store keeps it, `None` for the default one. A part of its one caller.
+    #[inline(always)]
     fn try_get_stored_value<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
         let id = prop.id();
         if (self.bloom_mask.get() & bloom_bit(id)) != 0 {
