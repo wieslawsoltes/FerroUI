@@ -45,6 +45,7 @@ public partial class ManagedDispatcherImpl
         }
     }
 
+    public bool CanQueryPendingInput => _inputProvider != null;
     public bool HasPendingInput => _inputProvider?.HasInput ?? false;
 
     event Action? IDispatcherImplWithExplicitBackgroundProcessing.ReadyForBackgroundProcessing { add => ReadyForBackgroundProcessing += value; remove => ReadyForBackgroundProcessing -= value; }

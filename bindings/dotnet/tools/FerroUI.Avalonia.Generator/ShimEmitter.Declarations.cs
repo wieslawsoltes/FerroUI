@@ -348,7 +348,7 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>The members among <paramref name="known"/> that this writes as they are, with what it writes: they say something of the API in other words, keep a value, give it or pass a call on
-    /// (<see cref="PlainCode"/>), or are for derived classes to write. Nobody has to write or to take them.</summary>
+    /// without looking at it first (<see cref="PlainCode"/>), or are for derived classes to write. Nobody has to write or to take them.</summary>
     /// <param name="known">Their names in the kernel (<see cref="RuntimeKernelIndex.Keys"/>).</param>
     public Dictionary<string, string> WrittenToo(IReadOnlySet<string> known, Assembly assembly)
     {
@@ -365,8 +365,8 @@ internal sealed partial class ShimEmitter
                 _looked = name;
                 bool isKnown = Certainly(sb, true, () => write(sb, ""));
                 if (isTaken) _kernel.ExplicitMembers.Add(name);
-                var text = sb.ToString().Trim();
-                if (isKnown && text.Length > 0 && code.OfType<MethodBase>().All(m => m.IsAbstract || (m is ConstructorInfo made ? _plain.Constructor(made, IsSaid(made)) is { } plain ? $"{plain.Chained} {plain.Body}" : null : _plain.Body(m)) is { } body && text.Contains(body, StringComparison.Ordinal))
+                var text = sb.Replace(Mark, "").ToString().Trim();
+                if (isKnown && text.Length > 0 && code.OfType<MethodBase>().All(m => m.IsAbstract || (m is ConstructorInfo made ? _plain.Constructor(made, IsSaid(made)) is { } plain ? $"{plain.Chained} {plain.Body}" : null : _plain.Body(m)) is { } body && !_plain.Decides && text.Contains(body, StringComparison.Ordinal))
                     && !(code.Length == 0 && name.Contains("::P:", StringComparison.Ordinal) && (text.Contains("=>", StringComparison.Ordinal) || text.Contains("} =", StringComparison.Ordinal)))) written[name] = text;
                 _looked = null;
             }
@@ -466,13 +466,13 @@ internal sealed partial class ShimEmitter
     /// <summary>What an interface does itself for those that do not: said in other words of the API, or a guess.</summary>
     private string DefaultOf(Type owner, MethodInfo m)
     {
-        if (_plain.Body(m) is { } said) return said;
+        if (_plain.Body(m) is { } said) return Official(said);
         Guess(owner, Signature(m));
         return FormatDefaultBody(m);
     }
 
     /// <summary>What a type does for a member of an interface that is no member of its own.</summary>
-    private string? OnlyFor(Type owner, MethodInfo asked) => Only(owner, asked) is { } own ? _plain.Body(own) : null;
+    private string? OnlyFor(Type owner, MethodInfo asked) => Only(owner, asked) is { } own && _plain.Body(own) is { } body ? Official(body) : null;
 
     /// <summary>The member that answers one of an interface and nobody else sees: its name begins with that of the interface.</summary>
     private MethodInfo? Only(Type owner, MethodInfo asked)

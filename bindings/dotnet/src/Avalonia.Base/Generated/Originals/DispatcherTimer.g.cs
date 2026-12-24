@@ -34,6 +34,13 @@ public partial class DispatcherTimer
         _interval = interval;
     }
 
+    public DispatcherTimer(TimeSpan interval, DispatcherPriority priority, Dispatcher dispatcher, EventHandler callback) : this(interval, priority, dispatcher)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+        Tick += callback;
+        Start();
+    }
+
     public bool IsEnabled
     {
         get

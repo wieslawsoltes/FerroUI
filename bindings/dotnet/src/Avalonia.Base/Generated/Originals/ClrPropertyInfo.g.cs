@@ -21,6 +21,9 @@ namespace Avalonia.Data.Core
                 throw new NotSupportedException("Property " + Name + " doesn't have a setter");
             _setter(target, value);
         }
+
+        public bool CanSet => _setter != null;
+        public bool CanGet => _getter != null;
     }
 
     public partial class ReflectionClrPropertyInfo

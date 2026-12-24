@@ -8,6 +8,13 @@ namespace Avalonia.Controls
 {
     public static partial class ResourceNodeExtensions
     {
+        public static bool TryFindResource(this IResourceHost control, object key, out object? value)
+        {
+            control = control ?? throw new ArgumentNullException(nameof(control));
+            key = key ?? throw new ArgumentNullException(nameof(key));
+            return control.TryFindResource(key, null, out value);
+        }
+
         public static bool TryFindResource(this IResourceHost control, object key, ThemeVariant? theme, out object? value)
         {
             control = control ?? throw new ArgumentNullException(nameof(control));
@@ -25,6 +32,13 @@ namespace Avalonia.Controls
 
             value = null;
             return false;
+        }
+
+        public static bool TryGetResource(this IResourceHost control, object key, out object? value)
+        {
+            control = control ?? throw new ArgumentNullException(nameof(control));
+            key = key ?? throw new ArgumentNullException(nameof(key));
+            return control.TryGetResource(key, null, out value);
         }
     }
 }

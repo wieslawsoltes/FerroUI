@@ -79,6 +79,13 @@ namespace Avalonia
                 Dispatcher.VerifyAccess();
         }
 
+        public void ClearValue(AvaloniaProperty property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            _values.ClearValue(property);
+        }
+
         public void ClearValue<T>(AvaloniaProperty<T> property)
         {
             ThrowHelper.ThrowIfNull(property, nameof(property));
@@ -96,6 +103,21 @@ namespace Avalonia
             }
         }
 
+        public void ClearValue<T>(StyledProperty<T> property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            _values.ClearValue(property);
+        }
+
+        public void ClearValue<T>(DirectPropertyBase<T> property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            var p = AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(this, property);
+            p.InvokeSetter(this, p.GetUnsetValue(this));
+        }
+
         public object? GetValue(AvaloniaProperty property)
         {
             ThrowHelper.ThrowIfNull(property, nameof(property));
@@ -103,6 +125,48 @@ namespace Avalonia
                 return property.RouteGetValue(this);
             else
                 return _values.GetValue(property);
+        }
+
+        public T GetValue<T>(StyledProperty<T> property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            return _values.GetValue(property);
+        }
+
+        public T GetValue<T>(DirectPropertyBase<T> property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            var registered = AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(this, property);
+            return registered.InvokeGetter(this);
+        }
+
+        public Optional<T> GetBaseValue<T>(StyledProperty<T> property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            return _values.GetBaseValue(property);
+        }
+
+        public bool IsAnimating(AvaloniaProperty property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            return _values.IsAnimating(property);
+        }
+
+        public bool IsSet(AvaloniaProperty property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            return _values.IsSet(property);
+        }
+
+        public IDisposable? SetValue(AvaloniaProperty property, object? value, BindingPriority priority = BindingPriority.LocalValue)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            return property.RouteSetValue(this, value, priority);
         }
 
         public IDisposable? SetValue<T>(StyledProperty<T> property, T value, BindingPriority priority = BindingPriority.LocalValue)

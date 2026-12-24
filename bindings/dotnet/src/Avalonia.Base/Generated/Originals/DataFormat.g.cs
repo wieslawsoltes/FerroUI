@@ -24,12 +24,26 @@ public abstract partial class DataFormat
             _ => throw new InvalidOperationException($"Cannot get system name for {Kind} format {Identifier}")};
     }
 
+    public static DataFormat<T> CreateInProcessFormat<T>(string identifier)
+        where T : class
+    {
+        ThrowHelper.ThrowIfNullOrEmpty(identifier);
+        return new(DataFormatKind.InProcess, identifier);
+    }
+
     private static DataFormat<T> CreateApplicationFormat<T>(string identifier)
         where T : class
     {
         if (!IsValidApplicationFormatIdentifier(identifier))
             throw new ArgumentException("Invalid application identifier", nameof(identifier));
         return new(DataFormatKind.Application, identifier);
+    }
+
+    private static DataFormat<T> CreatePlatformFormat<T>(string identifier)
+        where T : class
+    {
+        ThrowHelper.ThrowIfNullOrEmpty(identifier);
+        return new(DataFormatKind.Platform, identifier);
     }
 
     [PrivateApi]

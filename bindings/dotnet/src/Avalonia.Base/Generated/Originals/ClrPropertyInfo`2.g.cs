@@ -7,6 +7,9 @@ namespace Avalonia.Data.Core;
 public partial class ClrPropertyInfo<TSource, TValue>
     where TSource : class
 {
+    public bool CanSet => _setter != null;
+    public bool CanGet => _getter != null;
+
     public TValue Get(TSource target)
     {
         if (_getter == null)

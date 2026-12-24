@@ -32,6 +32,8 @@ public partial class Dispatcher : IDispatcher
         _exceptionFilterEventArgs = new DispatcherUnhandledExceptionFilterEventArgs(this);
     }
 
+    public bool SupportsRunLoops => _controlledImpl != null;
+
     public bool CheckAccess() => Thread.CurrentThread == _thread;
     public void VerifyAccess()
     {

@@ -14,6 +14,46 @@ namespace Avalonia
             return new BindingAdaptor(typeof(T).IsValueType ? source.Select(x => (object? )x) : (IObservable<object?>)source);
         }
 
+        public static IObservable<object?> GetObservable(this AvaloniaObject o, AvaloniaProperty property)
+        {
+            return new AvaloniaPropertyObservable<object?, object?>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)));
+        }
+
+        public static IObservable<T> GetObservable<T>(this AvaloniaObject o, AvaloniaProperty<T> property)
+        {
+            return new AvaloniaPropertyObservable<T, T>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)));
+        }
+
+        public static IObservable<TResult> GetObservable<TSource, TResult>(this AvaloniaObject o, AvaloniaProperty<TSource> property, Func<TSource, TResult> converter)
+        {
+            return new AvaloniaPropertyObservable<TSource, TResult>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)), converter ?? throw new ArgumentNullException(nameof(converter)));
+        }
+
+        public static IObservable<TResult> GetObservable<TResult>(this AvaloniaObject o, AvaloniaProperty property, Func<object?, TResult> converter)
+        {
+            return new AvaloniaPropertyObservable<object?, TResult>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)), converter ?? throw new ArgumentNullException(nameof(converter)));
+        }
+
+        public static IObservable<BindingValue<object?>> GetBindingObservable(this AvaloniaObject o, AvaloniaProperty property)
+        {
+            return new AvaloniaPropertyBindingObservable<object?, object?>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)));
+        }
+
+        public static IObservable<BindingValue<TResult>> GetBindingObservable<TResult>(this AvaloniaObject o, AvaloniaProperty property, Func<object?, TResult> converter)
+        {
+            return new AvaloniaPropertyBindingObservable<object?, TResult>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)), converter ?? throw new ArgumentNullException(nameof(converter)));
+        }
+
+        public static IObservable<BindingValue<T>> GetBindingObservable<T>(this AvaloniaObject o, AvaloniaProperty<T> property)
+        {
+            return new AvaloniaPropertyBindingObservable<T, T>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)));
+        }
+
+        public static IObservable<BindingValue<TResult>> GetBindingObservable<TSource, TResult>(this AvaloniaObject o, AvaloniaProperty<TSource> property, Func<TSource, TResult> converter)
+        {
+            return new AvaloniaPropertyBindingObservable<TSource, TResult>(o ?? throw new ArgumentNullException(nameof(o)), property ?? throw new ArgumentNullException(nameof(property)), converter ?? throw new ArgumentNullException(nameof(converter)));
+        }
+
         public static IDisposable Bind<T>(this AvaloniaObject target, AvaloniaProperty<T> property, IObservable<BindingValue<T>> source, BindingPriority priority = BindingPriority.LocalValue)
         {
             target = target ?? throw new ArgumentNullException(nameof(target));
@@ -46,6 +86,13 @@ namespace Avalonia
                 StyledProperty<T> styled => target.GetValue(styled),
                 DirectPropertyBase<T> direct => target.GetValue(direct),
                 _ => throw new NotSupportedException("Unsupported AvaloniaProperty type.")};
+        }
+
+        public static object? GetBaseValue(this AvaloniaObject target, AvaloniaProperty property)
+        {
+            target = target ?? throw new ArgumentNullException(nameof(target));
+            property = property ?? throw new ArgumentNullException(nameof(property));
+            return property.RouteGetBaseValue(target);
         }
 
         public static Optional<T> GetBaseValue<T>(this AvaloniaObject target, AvaloniaProperty<T> property)

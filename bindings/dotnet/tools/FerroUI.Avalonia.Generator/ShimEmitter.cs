@@ -98,7 +98,7 @@ internal sealed partial class ShimEmitter
         // A bound one has a function for each member but those that call another one of the same name with more. Members of a known one may call others too.
         if (_plain.Body(m) is not { } body || !IsLeft(m) && (IsBound(owner) && !Binder!.IsKnown(owner) && !body.StartsWith($"=> this.{m.Name}(", StringComparison.Ordinal) || IsAvaloniaObject(owner) && !Makers.Contains(m.Name) && !Shows(owner, m) && !IsAsked(owner) && !IsSaid(owner, m))) return null;
         PlainMembers++;
-        return body;
+        return Official(body);
     }
 
     /// <summary>The members of elements that say which peer they have, and which containers.</summary>
@@ -109,6 +109,29 @@ internal sealed partial class ShimEmitter
         && owner.BaseType?.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(p => p.Name == m.Name[4..]) == true;
 
     public int PlainMembers { get; private set; }
+
+    /// <summary>Stands in a body that is read from the code of the official assembly until the lines with one are counted.</summary>
+    private const string Mark = "\u0001";
+    private static string Official(string body) => body.Insert(body[0] == '=' ? 2 : 1, Mark);
+
+    /// <summary>How many lines are written from the code of the official assembly, and not from the model of the C ABI or from what the API says:
+    /// the bodies that are read there (<see cref="PlainCode"/>), and the members without code that only their class sees. `scripts/dotnet_pulled.py` holds the number.</summary>
+    public int OfficialLines { get; private set; }
+
+    /// <summary>The members of a type without code that nobody else sees, which are written because a source has them.</summary>
+    private int Hidden(Type t)
+    {
+        const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        static bool Sees(MethodBase? m) => m is { IsPublic: true } or { IsFamily: true } or { IsFamilyOrAssembly: true };
+        bool IsSeen(string name) => !IsInternal(t) && !IsPrivate(t) && t.GetMember(name, All).Any(m => m switch
+        {
+            FieldInfo f => f.IsPublic || f.IsFamily || f.IsFamilyOrAssembly,
+            PropertyInfo p => Sees(p.GetMethod) || Sees(p.SetMethod),
+            EventInfo e => Sees(e.AddMethod),
+            _ => false,
+        });
+        return MembersOf(t).Count(one => one.Code.Length == 0 && _kernel.Declarations.Contains(one.Key) && !IsSeen(one.Key[(one.Key.LastIndexOf(':') + 1)..]));
+    }
 
     /// <summary>Members whose official code does more than the API says: what is written for them is a guess.</summary>
     public List<string> Guessed { get; } = [];
@@ -181,6 +204,9 @@ internal sealed partial class ShimEmitter
     public string EmitAssemblyTypes(Assembly asm)
     {
         var types = EmitTypes(asm);
+        OfficialLines = types.Split('\n').Count(static line => line.Contains(Mark, StringComparison.Ordinal)) + _types.Where(t => _kernel.DeclaredHere.Contains(GetTypeKey(t))).Sum(Hidden);
+        types = types.Replace(Mark, "");
+        if (OfficialLines > 0) types = types.Insert(types.IndexOf("// </auto-generated>", StringComparison.Ordinal), $"// Written from the code of the official assembly: {OfficialLines} lines.\n");
         return Binder is { Used.Count: > 0 } ? types.Replace("#pragma warning disable\n", $"#pragma warning disable\nusing FerroAbi = global::{AbiSpace(_asmName)}.FerroAbi;\n{(Binder.HasMaths ? $"using FerroMath = global::{AbiSpace(_asmName)}.FerroMath;\n" : "")}using FerroBound = global::FerroUI.Avalonia.Interop.FerroBound;\nusing GC = global::System.GC;\n") : types;
     }
 
@@ -684,7 +710,7 @@ internal sealed partial class ShimEmitter
             Certainly(sb, IsMissable(m) && !IsInternal(t), () => Own(sb, t, Signature(m), () => EmitMethod(sb, t, m, mIndent, isInterface, isStruct, isReadOnlyStruct, avaloniaPropFields)));
         }
 
-        foreach (var (property, of, body) in Answered(t)) sb.AppendLine($"{mIndent}{FormatType(property.PropertyType)} {FormatType(of.DeclaringType!)}.{Esc(of.Name)} {body}");
+        foreach (var (property, of, body) in Answered(t)) sb.AppendLine($"{mIndent}{FormatType(property.PropertyType)} {FormatType(of.DeclaringType!)}.{Esc(of.Name)} {Official(body)}");
 
         // 7. Explicit interface implementations for directly implemented interfaces (including on abstract classes)
         if (!isInterface && !isStatic)
@@ -913,7 +939,7 @@ internal sealed partial class ShimEmitter
         // One of a source is written as it is there.
         if (IsLeft(c) && _plain.Constructor(c, IsSaid(c)) is var (chained, body))
         {
-            sb.AppendLine($"{indent}{vis} {name}({pars}){chained} {body}");
+            sb.AppendLine($"{indent}{vis} {name}({pars}){chained} {Official(body)}");
             return;
         }
         if (Shaped(owner, c) is { } shaped)
@@ -972,7 +998,7 @@ internal sealed partial class ShimEmitter
         if (plain is null && !IsEmpty(owner, c) || IsAvaloniaObject(owner) && !IsAsked(owner) && !IsSaid(owner, c)) Guess(owner, Signature(c));
         else if (plain != null && (isStruct || SetsMore(owner, plain.Value.Body) || plain.Value.Chained.Length > 0 && !plain.Value.Chained.EndsWith("()", StringComparison.Ordinal) || c.GetParameters().Length > 0 || IsSaid(owner, c) && plain.Value.Body != "{ }" || (plain.Value.Body != "{ }" || plain.Value.Chained.EndsWith(')') && !plain.Value.Chained.EndsWith("()", StringComparison.Ordinal)) && !IsAvaloniaObject(owner)) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
         {
-            sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? plain.Value.Body : WithParts(owner, plain.Value.Body))}");
+            sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? Official(plain.Value.Body) : Official(WithParts(owner, plain.Value.Body)))}");
             return;
         }
         // What gives a value to a property that is taken from the original is taken with it.
@@ -1581,7 +1607,7 @@ internal sealed partial class ShimEmitter
 
         if (IsLeft(e) && !IsCompilerGenerated(adder) && _plain.Body(adder) is { } adds && _plain.Body(e.RemoveMethod!) is { } removes)
         {
-            sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)} {{ add {adds} remove {removes} }}");
+            sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)} {{ add {Official(adds)} remove {Official(removes)} }}");
             return;
         }
 
@@ -1840,7 +1866,7 @@ internal sealed partial class ShimEmitter
         var kw = m.Name == "op_Implicit" ? "implicit" : "explicit";
         var ret = WithNames(TypeOf(m.ReturnParameter), m.ReturnParameter.GetCustomAttributesData());
         var pars = FormatParameters(m.GetParameters());
-        sb.AppendLine($"{indent}public static {kw} operator {ret}({pars}) {Binder?.Conversion(owner, m) ?? Plain(owner, m) ?? _plain.Body(m) ?? Unknown(owner, m) ?? Missing(owner, $"{m.Name}({m.GetParameters()[0].ParameterType.Name}):{m.ReturnType.Name}", FormatDefaultBody(m))}");
+        sb.AppendLine($"{indent}public static {kw} operator {ret}({pars}) {Binder?.Conversion(owner, m) ?? Plain(owner, m) ?? (_plain.Body(m) is { } official ? Official(official) : null) ?? Unknown(owner, m) ?? Missing(owner, $"{m.Name}({m.GetParameters()[0].ParameterType.Name}):{m.ReturnType.Name}", FormatDefaultBody(m))}");
     }
 
     private void EmitMissingInterfaceImplementations(StringBuilder sb, Type t, string indent, (Type Interface, MethodInfo? Member)? only = null)

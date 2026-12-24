@@ -15,6 +15,10 @@ namespace Avalonia
         public ThemeVariant? RequestedThemeVariant { get => GetValue(RequestedThemeVariantProperty); set => SetValue(RequestedThemeVariantProperty, value); }
         public DataTemplates DataTemplates => _dataTemplates ??= NativeContent.Tie(this, new DataTemplates());
 
+        bool IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
+
+        bool IStyleHost.IsStylesInitialized => _styles != null;
+
         event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesAdded { add => _stylesAdded += value; remove => _stylesAdded -= value; }
 
         event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesRemoved { add => _stylesRemoved += value; remove => _stylesRemoved -= value; }

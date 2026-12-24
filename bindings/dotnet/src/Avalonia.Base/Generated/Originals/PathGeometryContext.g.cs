@@ -10,6 +10,11 @@ namespace Avalonia.Visuals.Platform
 {
     public partial class PathGeometryContext : IGeometryContext
     {
+        public PathGeometryContext(PathGeometry pathGeometry)
+        {
+            _pathGeometry = pathGeometry ?? throw new ArgumentNullException(nameof(pathGeometry));
+        }
+
         public void BeginFigure(Point startPoint, bool isFilled)
         {
             ThrowIfDisposed();
@@ -31,6 +36,12 @@ namespace Avalonia.Visuals.Platform
             }
 
             _currentFigure = null;
+        }
+
+        public void SetFillRule(FillRule fillRule)
+        {
+            ThrowIfDisposed();
+            _pathGeometry.FillRule = fillRule;
         }
 
         [MemberNotNull(nameof(_pathGeometry))]

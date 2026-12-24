@@ -30,6 +30,24 @@ namespace Avalonia.Interactivity
         public IObservable<(object, RoutedEventArgs)> Raised => Observable.Of<(object, RoutedEventArgs)>(one => Listen(2)._raised += one, one => _raised -= one);
         public IObservable<RoutedEventArgs> RouteFinished => Observable.Of<RoutedEventArgs>(one => Listen(4)._routeFinished += one, one => _routeFinished -= one);
 
+        public static RoutedEvent<TEventArgs> Register<TOwner, TEventArgs>(string name, RoutingStrategies routingStrategy)
+            where TEventArgs : RoutedEventArgs
+        {
+            name = name ?? throw new ArgumentNullException(nameof(name));
+            var routedEvent = new RoutedEvent<TEventArgs>(name, routingStrategy, typeof(TOwner));
+            RoutedEventRegistry.Instance.Register(typeof(TOwner), routedEvent);
+            return routedEvent;
+        }
+
+        public static RoutedEvent<TEventArgs> Register<TEventArgs>(string name, RoutingStrategies routingStrategy, Type ownerType)
+            where TEventArgs : RoutedEventArgs
+        {
+            name = name ?? throw new ArgumentNullException(nameof(name));
+            var routedEvent = new RoutedEvent<TEventArgs>(name, routingStrategy, ownerType);
+            RoutedEventRegistry.Instance.Register(ownerType, routedEvent);
+            return routedEvent;
+        }
+
         internal void InvokeRaised(object sender, RoutedEventArgs e)
         {
             _raised?.Invoke((sender, e));

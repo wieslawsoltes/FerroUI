@@ -44,6 +44,12 @@ namespace Avalonia.Data.Core.Plugins
 
         private partial class Accessor : PropertyAccessorBase, IWeakEventSubscriber<AvaloniaPropertyChangedEventArgs>
         {
+            public Accessor(WeakReference<AvaloniaObject> reference, AvaloniaProperty property)
+            {
+                _reference = reference ?? throw new ArgumentNullException(nameof(reference));
+                _property = property ?? throw new ArgumentNullException(nameof(property));
+            }
+
             public AvaloniaObject? Instance
             {
                 get

@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using Avalonia.Data;
 using Avalonia.Data.Core;
 using Avalonia.Utilities;
 
@@ -92,6 +93,61 @@ namespace Avalonia
         {
             _metadata.Remove(type);
             _metadataCache.Remove(type);
+        }
+
+        public static StyledProperty<TValue> Register<TOwner, TValue>(string name, TValue defaultValue = default !, bool inherits = false, BindingMode defaultBindingMode = BindingMode.OneWay, Func<TValue, bool>? validate = null, Func<AvaloniaObject, TValue, TValue>? coerce = null, bool enableDataValidation = false)
+            where TOwner : AvaloniaObject
+        {
+            _ = name ?? throw new ArgumentNullException(nameof(name));
+            var metadata = new StyledPropertyMetadata<TValue>(defaultValue, defaultBindingMode: defaultBindingMode, coerce: coerce, enableDataValidation: enableDataValidation);
+            var result = new StyledProperty<TValue>(name, typeof(TOwner), typeof(TOwner), metadata, inherits, validate);
+            AvaloniaPropertyRegistry.Instance.Register(typeof(TOwner), result);
+            return result;
+        }
+
+        internal static StyledProperty<TValue> Register<TOwner, TValue>(string name, TValue defaultValue, bool inherits, BindingMode defaultBindingMode, Func<TValue, bool>? validate, Func<AvaloniaObject, TValue, TValue>? coerce, bool enableDataValidation, Action<AvaloniaObject, bool>? notifying)
+            where TOwner : AvaloniaObject
+        {
+            _ = name ?? throw new ArgumentNullException(nameof(name));
+            var metadata = new StyledPropertyMetadata<TValue>(defaultValue, defaultBindingMode: defaultBindingMode, coerce: coerce, enableDataValidation: enableDataValidation);
+            var result = new StyledProperty<TValue>(name, typeof(TOwner), typeof(TOwner), metadata, inherits, validate, notifying);
+            AvaloniaPropertyRegistry.Instance.Register(typeof(TOwner), result);
+            return result;
+        }
+
+        public static AttachedProperty<TValue> RegisterAttached<TOwner, THost, TValue>(string name, TValue defaultValue = default !, bool inherits = false, BindingMode defaultBindingMode = BindingMode.OneWay, Func<TValue, bool>? validate = null, Func<AvaloniaObject, TValue, TValue>? coerce = null)
+            where THost : AvaloniaObject
+        {
+            _ = name ?? throw new ArgumentNullException(nameof(name));
+            var metadata = new StyledPropertyMetadata<TValue>(defaultValue, defaultBindingMode: defaultBindingMode, coerce: coerce);
+            var result = new AttachedProperty<TValue>(name, typeof(TOwner), typeof(THost), metadata, inherits, validate);
+            var registry = AvaloniaPropertyRegistry.Instance;
+            registry.Register(typeof(TOwner), result);
+            registry.RegisterAttached(typeof(THost), result);
+            return result;
+        }
+
+        public static AttachedProperty<TValue> RegisterAttached<THost, TValue>(string name, Type ownerType, TValue defaultValue = default !, bool inherits = false, BindingMode defaultBindingMode = BindingMode.OneWay, Func<TValue, bool>? validate = null, Func<AvaloniaObject, TValue, TValue>? coerce = null)
+            where THost : AvaloniaObject
+        {
+            _ = name ?? throw new ArgumentNullException(nameof(name));
+            var metadata = new StyledPropertyMetadata<TValue>(defaultValue, defaultBindingMode: defaultBindingMode, coerce: coerce);
+            var result = new AttachedProperty<TValue>(name, ownerType, typeof(THost), metadata, inherits, validate);
+            var registry = AvaloniaPropertyRegistry.Instance;
+            registry.Register(ownerType, result);
+            registry.RegisterAttached(typeof(THost), result);
+            return result;
+        }
+
+        public static DirectProperty<TOwner, TValue> RegisterDirect<TOwner, TValue>(string name, Func<TOwner, TValue> getter, Action<TOwner, TValue>? setter = null, TValue unsetValue = default !, BindingMode defaultBindingMode = BindingMode.OneWay, bool enableDataValidation = false)
+            where TOwner : AvaloniaObject
+        {
+            _ = name ?? throw new ArgumentNullException(nameof(name));
+            _ = getter ?? throw new ArgumentNullException(nameof(getter));
+            var metadata = new DirectPropertyMetadata<TValue>(unsetValue: unsetValue, defaultBindingMode: defaultBindingMode, enableDataValidation: enableDataValidation);
+            var result = new DirectProperty<TOwner, TValue>(name, getter, setter, metadata);
+            AvaloniaPropertyRegistry.Instance.Register(typeof(TOwner), result);
+            return result;
         }
 
         public override bool Equals(object? obj)

@@ -111,10 +111,34 @@ namespace Avalonia.Data
             return optional.HasValue ? optional.Value : Unset;
         }
 
+        public static BindingValue<T> BindingError(Exception e)
+        {
+            e = e ?? throw new ArgumentNullException(nameof(e));
+            return new BindingValue<T>(BindingValueType.BindingError, default, e);
+        }
+
+        public static BindingValue<T> BindingError(Exception e, T fallbackValue)
+        {
+            e = e ?? throw new ArgumentNullException(nameof(e));
+            return new BindingValue<T>(BindingValueType.BindingErrorWithFallback, fallbackValue, e);
+        }
+
         public static BindingValue<T> BindingError(Exception e, Optional<T> fallbackValue)
         {
             e = e ?? throw new ArgumentNullException(nameof(e));
             return new BindingValue<T>(fallbackValue.HasValue ? BindingValueType.BindingErrorWithFallback : BindingValueType.BindingError, fallbackValue.HasValue ? fallbackValue.Value : default, e);
+        }
+
+        public static BindingValue<T> DataValidationError(Exception e)
+        {
+            e = e ?? throw new ArgumentNullException(nameof(e));
+            return new BindingValue<T>(BindingValueType.DataValidationError, default, e);
+        }
+
+        public static BindingValue<T> DataValidationError(Exception e, T fallbackValue)
+        {
+            e = e ?? throw new ArgumentNullException(nameof(e));
+            return new BindingValue<T>(BindingValueType.DataValidationErrorWithFallback, fallbackValue, e);
         }
 
         public static BindingValue<T> DataValidationError(Exception e, Optional<T> fallbackValue)
