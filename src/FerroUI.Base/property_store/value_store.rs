@@ -2383,7 +2383,8 @@ impl ValueStore {
         frame: &Rc<dyn ValueFrame>,
         property: &'static FerroProperty,
     ) {
-        if frame.as_any().is::<style_part::EntryFrame>() {
+        if let Some(frame) = frame.as_any().downcast_ref::<style_part::EntryFrame>() {
+            frame.lost_one();
             // The entry of a rule: a look that asked it begins anew, as with the frame of a style.
             self.frames_did_change();
         } else if frame.base().entry_count() == 0 {

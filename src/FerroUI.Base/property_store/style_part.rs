@@ -106,6 +106,7 @@ struct OwnEntry {
 /// An entry of a rule at an element, with the frame it is in where its source has one: an entry whose source ended is not in it any more.
 type Framed = (Rc<dyn IValueEntry>, Option<Rc<EntryFrame>>);
 
+#[inline]
 fn has_ended(entry: &Rc<dyn IValueEntry>, frame: &Option<Rc<EntryFrame>>) -> bool {
     frame.as_ref().is_some_and(|frame| frame.has_lost(entry))
 }
@@ -135,19 +136,33 @@ impl OwnEntry {
 /// The frame of the entries of a rule that have a source. It is not among the frames of the element: its rule stands for it.
 pub(super) struct EntryFrame {
     base: ValueFrameBase,
-    /// So many entries were given to it.
-    given: Cell<usize>,
+    /// The bits of the properties whose entries were given to it ([`bloom_bit`]).
+    given: Cell<u64>,
+    /// The source of one of its entries ended.
+    has_lost_one: Cell<bool>,
 }
 
 impl EntryFrame {
     fn add(&self, entry: Rc<dyn IValueEntry>) {
-        self.given.set(self.given.get() + 1);
+        self.given.set(self.given.get() | bloom_bit(entry.property().id()));
         self.base.add(entry);
     }
 
+    /// Whether an entry for the property is in the frame.
+    #[inline]
+    fn has_one_for(&self, property: &FerroProperty) -> bool {
+        self.given.get() & bloom_bit(property.id()) != 0 && self.base.contains(property)
+    }
+
+    /// The source of an entry ended: the entry was taken from the frame.
+    pub(super) fn lost_one(&self) {
+        self.has_lost_one.set(true);
+    }
+
     /// Whether the source of an entry that was given to the frame ended.
+    #[inline]
     fn has_lost(&self, entry: &Rc<dyn IValueEntry>) -> bool {
-        self.base.entry_count() < self.given.get() && !self.base.has(entry)
+        self.has_lost_one.get() && !self.base.has(entry)
     }
 }
 
@@ -177,7 +192,7 @@ impl StyleExtra {
     /// The frame that the sources of `rule` have, where it can take one for `property`: an entry that was replaced may still be in it.
     fn frame_of(&self, rule: u32, property: &FerroProperty) -> Option<&Rc<EntryFrame>> {
         let mut of_rule = self.entries.iter().rev().filter(|own| own.frame.is_some() && self.set.own_entries[own.place as usize].0 == rule);
-        of_rule.next()?.frame.as_ref().filter(|frame| !frame.base.contains(property))
+        of_rule.next()?.frame.as_ref().filter(|frame| !frame.has_one_for(property))
     }
 
     /// Has the entries fit another set: those of rules that it has too get their places there, and the others end (`ended`, with the places they had), as
@@ -901,6 +916,7 @@ impl ValueStore {
     }
 
     /// The frame for a source of `rule` that gives `property`: the one the other sources of the rule have, or a new one.
+    #[inline]
     fn frame_of_rule(&self, owner: &FerroObject, state: &StateRef, rule: u32, property: &FerroProperty) -> Rc<EntryFrame> {
         let set = state.set();
         if let Some(rare) = self.rare.get() {
@@ -915,7 +931,7 @@ impl ValueStore {
             }
         }
         let of = &set.rules[rule as usize];
-        let frame = Rc::new(EntryFrame { base: ValueFrameBase::new(of.priority, of.type_), given: Cell::new(0) });
+        let frame = Rc::new(EntryFrame { base: ValueFrameBase::new(of.priority, of.type_), given: Cell::new(0), has_lost_one: Cell::new(false) });
         frame.base.set_owner(Some(owner.to_weak()));
         frame
     }

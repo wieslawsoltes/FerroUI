@@ -10654,7 +10654,8 @@ list of their depth without a search.
 ### 9.164 The sources of a rule have one frame at an element
 
 A setter whose value is an observable gives each element a subscription of its own, which tells its values to a frame. Each of them had a frame for itself. Those of one rule share it now
-(`ValueStore::frame_of_rule`), as an instance of a style has one frame for all its setters. The frame counts what was given to it, so whether a source has ended is one comparison while none of them has.
+(`ValueStore::frame_of_rule`), as an instance of a style has one frame for all its setters. The frame knows whether the source of one of its entries has ended, so nobody
+looks for an entry in it while none has.
 
 Test: `a_source_that_ends_leaves_the_others_of_its_rule`.
 
