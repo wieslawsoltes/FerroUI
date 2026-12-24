@@ -27,6 +27,7 @@ impl IPlatformRenderInterfaceContext for SurfacesContext {
     }
 
     fn create_offscreen_render_target(&self, size: PixelSize, _: Vector, _: bool) -> Rc<dyn IDrawingContextLayerImpl> {
+        self.0.push("Surface");
         Rc::new(MockDrawingContextLayerImpl::new(self.0.clone(), size))
     }
 
@@ -51,14 +52,7 @@ struct Glass {
 
 impl Glass {
     fn new() -> Self {
-        let s = CompositorCanvas::with_size_and_setup(Size::new(1000.0, 1000.0), |render_interface| {
-            render_interface.set_backend_context_factory(
-                |log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
-                    let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(SurfacesContext(log.clone()));
-                    context
-                },
-            );
-        });
+        let s = CompositorCanvas::with_size_and_setup(Size::new(1000.0, 1000.0), has_surfaces);
         let panel = layer(Rect::new(0.0, 0.0, 600.0, 100.0));
         let pane = layer(Rect::new(0.0, 0.0, 600.0, 100.0));
         pane.set_background(Some(Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(40, 0, 0, 0)))));
@@ -83,6 +77,13 @@ impl Glass {
     }
 }
 
+fn has_surfaces(render_interface: &MockPlatformRenderInterface) {
+    render_interface.set_backend_context_factory(|log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
+        let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(SurfacesContext(log.clone()));
+        context
+    });
+}
+
 /// A visual with a composition visual of its own.
 fn layer(bounds: Rect) -> Ref<TestBorder> {
     let visual = TestBorder::new();
@@ -102,6 +103,16 @@ fn add_tiles(to: &Ref<TestBorder>) {
     for i in 0..40 {
         to.add(&TestBorder::filled((i % 10) as f64 * 18.0, (i / 10) as f64 * 22.0, 16.0, 18.0));
     }
+}
+
+/// `count` tiles in rows of 40, on a card of the size `width`, `height`.
+fn card_of(count: usize, (width, height): (f64, f64)) -> Ref<TestBorder> {
+    let card = layer(Rect::new(0.0, 0.0, width, height));
+    let (across, down) = (width / 40.0, height / count.div_ceil(40) as f64);
+    for i in 0..count {
+        card.add(&TestBorder::filled((i % 40) as f64 * across, (i / 40) as f64 * down, across - 1.0, down - 1.0));
+    }
+    card
 }
 
 /// Section 9.155: the panel cannot be kept while a card of it is, and does not stand in the way of its other cards.
@@ -163,4 +174,65 @@ fn a_panel_is_kept_whole_when_nothing_in_it_is_kept_any_more() {
         glass.frame(600.0);
     }
     assert_eq!(0, glass.frame(600.0));
+}
+
+/// Section 9.r8-frame-1: how soon a visual has its surface follows from how much of it is drawn again, not from a number of frames.
+#[test]
+fn a_card_with_many_tiles_is_drawn_whole_three_times_at_most() {
+    let glass = Glass::new();
+    glass.panel.add(&card_of(400, (600.0, 80.0)));
+    glass.s.render_interface.log().clear();
+    let first = glass.tiles_drawn();
+    let drawn: usize = (0..20).map(|_| glass.frame(600.0)).sum();
+    assert_eq!((400, 800), (first, drawn), "drawn, drawn again, and drawn into its surface");
+}
+
+/// A surface that is dropped before it was drawn from was made for nothing. A visual to which that happens is not kept so soon again.
+#[test]
+fn a_card_that_changes_whenever_it_has_a_surface_is_kept_less_and_less_often() {
+    let glass = Glass::new();
+    let card = card_of(400, (600.0, 80.0));
+    let live = TestBorder::filled(0.0, 81.0, 5.0, 5.0);
+    card.add(&live);
+    glass.panel.add(&card);
+    glass.s.run_jobs();
+    let log = glass.s.render_interface.log().clone();
+    let mut surfaces = 0;
+    for frame in 0..90 {
+        if frame % 3 == 0 {
+            live.set_background(Some(if frame % 2 == 0 { Brushes::blue() } else { Brushes::green() }));
+        }
+        assert_eq!(400, glass.frame(600.0));
+        surfaces += log.count("Surface");
+    }
+    assert!(surfaces <= 1, "{surfaces} surfaces were made for nothing");
+    // Without the changes it has one, which is of use, and has the next one as soon as any other.
+    for _ in 0..20 {
+        glass.frame(600.0);
+    }
+    assert_eq!(0, glass.frame(600.0));
+    live.set_background(Some(Brushes::blue()));
+    for _ in 0..3 {
+        glass.frame(600.0);
+    }
+    assert_eq!(0, glass.frame(600.0));
+}
+
+/// Where there is no room for the surfaces of all, those that are drawn from in each frame stay.
+#[test]
+fn a_surface_that_is_in_use_does_not_go_for_another_one() {
+    let glass = Glass::new();
+    // The panel is too wide to be kept whole. Four of the cards fill the room there is for surfaces.
+    glass.panel.add(&TestBorder::filled(5000.0, 0.0, 10.0, 10.0));
+    for _ in 0..6 {
+        let card = card_of(40, (1000.0, 1000.0));
+        glass.panel.add(&card);
+    }
+    glass.s.run_jobs();
+    for _ in 0..2 * KEPT_SETTLED_FRAMES {
+        glass.frame(1000.0);
+    }
+    for _ in 0..5 {
+        assert_eq!(2 * 40, glass.frame(1000.0), "the two there is no room for");
+    }
 }
