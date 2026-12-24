@@ -161,6 +161,7 @@ enum GateSurface {
 
 impl GateSurface {
     /// Whether the environment asks for the Metal surface.
+    #[cfg(target_os = "macos")]
     fn metal() -> bool {
         counting::surface() == "metal"
     }

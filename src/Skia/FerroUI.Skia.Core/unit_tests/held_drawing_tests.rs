@@ -448,6 +448,37 @@ fn the_masks_of_glyphs_stay_within_their_ink() {
     assert_none_outside(&outside);
 }
 
+/// The programs of the fonts move the edges as they like, so the scaler is asked for the masks. It is asked for those
+/// of upright text that is as wide as it is high.
+#[cfg(not(target_vendor = "apple"))]
+#[test]
+fn the_masks_of_hinted_text_are_only_known_where_the_scaler_is_asked() {
+    let font = sk::Font::from_typeface(from_file(ROBOTO), 20.0);
+    let glyphs = glyphs_of(&font, "Hinted");
+    let run = GlyphRunImpl::from_font(&font, 20.0, &glyphs, Point::new(0.0, 0.0));
+    let pixels = |transform: Matrix, text_hinting_mode: TextHintingMode| {
+        let device = DeviceTransform::new(transform);
+        let options =
+            TextOptions { text_rendering_mode: TextRenderingMode::Antialias, text_hinting_mode, ..Default::default() };
+        text_pixels(&run, options, Point::new(0.0, 0.0), &device, device.scale_and_offset())
+    };
+    let turned = Matrix::new(0.0, 1.0, -1.0, 0.0, 50.0, 50.0);
+    for (transform, is_known) in [
+        (Matrix::create_translation(50.0, 50.0), true),
+        (Matrix::create_scale(1.5, 1.5), true),
+        (Matrix::create_scale(10.0, 10.0), true),
+        (Matrix::create_scale(1.5, 1.0), false),
+        (Matrix::create_scale(-1.0, 1.0), false),
+        (turned, false),
+        (Matrix::create_rotation(0.3), true),
+    ] {
+        let hinted = pixels(transform, TextHintingMode::Strong);
+        assert_eq!(is_known, hinted.is_some(), "{transform:?}");
+        #[cfg(not(windows))]
+        assert!(pixels(transform, TextHintingMode::None).is_some(), "{transform:?}");
+    }
+}
+
 /// Skia moves each glyph of a run along the baseline to a place of its own, and the pixels of the run hold them all.
 #[test]
 fn the_masks_of_a_run_stay_within_its_ink() {

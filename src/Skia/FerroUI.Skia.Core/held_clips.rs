@@ -80,6 +80,18 @@ impl DeviceRect {
         }
     }
 
+    /// The smallest area that holds both.
+    #[cfg(not(target_vendor = "apple"))]
+    #[inline]
+    pub(crate) fn union(&self, other: &Self) -> Self {
+        Self {
+            left: self.left.min(other.left),
+            top: self.top.min(other.top),
+            right: self.right.max(other.right),
+            bottom: self.bottom.max(other.bottom),
+        }
+    }
+
     /// The pixels and `margin` more on every side.
     #[inline]
     fn outset(&self, margin: i32) -> Self {
@@ -133,6 +145,12 @@ impl DeviceTransform {
         let scale = [self.exact.m11 as f32, self.exact.m22 as f32];
         (self.upright && scale[0] > 0.0 && scale[1] > 0.0)
             .then(|| (scale, [self.exact.m31 as f32, self.exact.m32 as f32]))
+    }
+
+    /// Whether the axes of a drawing are along those of the device, in either order and direction.
+    #[cfg(not(target_vendor = "apple"))]
+    pub(crate) fn is_along_axes(&self) -> bool {
+        self.upright || (self.exact.m11 == 0.0 && self.exact.m22 == 0.0)
     }
 
     /// The place on the device of a text of `size` whose origin is `origin`; `None` for one that Skia may draw from
