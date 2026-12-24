@@ -33,14 +33,14 @@ impl FerroObjectImpl for PopupAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for PopupAutomationPeer {
+ferroui_base::ferro_overrides! { impl ControlAutomationPeerImpl for PopupAutomationPeer {
     fn get_children_core(this: &Self) -> Option<Vec<Ref<AutomationPeer>>> {
         let host = this.popup();
         host.host().map(|popup_host| vec![this.get_or_create(&popup_host.as_control())])
     }
-}
+} }
 
-impl AutomationPeerImpl for PopupAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for PopupAutomationPeer {
     fn is_content_element_core(_this: &Self) -> bool {
         false
     }
@@ -48,7 +48,7 @@ impl AutomationPeerImpl for PopupAutomationPeer {
     fn is_control_element_core(_this: &Self) -> bool {
         false
     }
-}
+} }
 
 impl PopupAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
