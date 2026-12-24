@@ -87,6 +87,8 @@ const DRAW_ITEMS_DIRTY: u8 = 2;
 const KEPT_SURFACE_TRACKED: u8 = 4;
 /// Subtree content of a tracked visual changed since its kept surface was last valid (#821).
 const KEPT_SURFACE_DIRTY: u8 = 8;
+/// The visual is at another place than when it was last drawn, and that is all (section 9.152).
+const MOVED_ONLY: u8 = 16;
 
 const READBACK_DIRTY_MASK: F =
     COMBINED_TRANSFORM_FIELDS_MASK.union(F::ROOT).union(F::VISIBLE).union(F::VISIBLE_ANIMATED);
@@ -342,6 +344,18 @@ impl ServerCompositionVisual {
         self.invalidate_kept_surface();
         self.content_changed.set(true);
         self.enqueue_for_own_bounds_recompute();
+    }
+
+    /// Whether the visual moved since the last update pass, and the pass finds out whether its pixels can be moved.
+    #[inline]
+    pub(super) fn has_moved_only(&self) -> bool {
+        self.draw_item_flags.get() & MOVED_ONLY != 0
+    }
+
+    #[inline]
+    pub(super) fn set_has_moved_only(&self, value: bool) {
+        let flags = self.draw_item_flags.get();
+        self.draw_item_flags.set(if value { flags | MOVED_ONLY } else { flags & !MOVED_ONLY });
     }
 
     #[inline]

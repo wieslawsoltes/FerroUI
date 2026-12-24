@@ -28,6 +28,7 @@ use std::sync::Arc;
 
 mod clip_shapes_tests;
 mod left_out_tests;
+mod moved_pixels_tests;
 #[path = "full_frame_render_tests.rs"]
 mod full_frame_render_tests;
 

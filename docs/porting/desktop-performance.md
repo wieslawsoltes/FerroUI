@@ -10109,6 +10109,19 @@ This lowers the time of a frame, not its instructions: the shapes across the row
 `the_rows_a_late_frame_changes_are_drawn_by_more_than_one_band` counts what each band draws: 4,000 tiles in one band before, 2,000 and 2,200 in two after.
 `the_rows_of_late_frames_are_drawn_in_bands_of_their_own_and_show_the_same` compares the bytes on Metal.
 
+**The window is filled with the layer.** The layer was drawn onto the window as an image that replaces its pixels. Graphite begins a render pass without the
+pixels of its target only for a paint that floods it; an image is a rectangle to it, whatever it covers. A tile-based GPU therefore read the whole window
+into its tiles in every frame, 16.8 MB at 2,560 by 1,640 pixels, before each of these pixels was replaced. The layer is the shader of a paint that fills
+the canvas now (`PipelinedLayerSurface::blit_replacing`): the same step with the same shading. `a_target_the_layer_replaces_is_not_read` counts the passes on
+Metal and what each loads (`metal/tests/device_work.rs`), and `a_replaced_window_shows_the_layer_to_the_byte` compares the window with a clear and a blit.
+
+**An image that replaces another takes its texture and upload buffer.** When an uploaded image was freed, the next four flushes freed every resource that was
+not in use at that moment. A video, an animated bitmap or a list whose pictures scroll frees an image in every frame, so every frame made the texture, the
+upload buffer and all else again that the frame before had. While images are uploaded, what a freed image leaves stays for 250 ms now; when none was
+uploaded for four flushes everything is freed at once, as before. The budget of the caches holds all the time:
+`pictures_of_changing_size_stay_under_the_budget_of_the_caches` holds them against it with 200 pictures of changing size, and
+`an_image_that_replaces_another_takes_the_texture_and_the_buffer_it_had` counts what is made on Metal.
+
 ### 9.147 The numbers of the sections above
 
 All scenes, main at `23c0c29a3d` against `7ba18f0732`, the state with the sections 9.119 to 9.145. Both are counted by the same test programs, built with the
@@ -10329,3 +10342,74 @@ An unchanged paragraph is asked the same way, so the first line of a text that g
 `a_changed_word_formats_the_lines_around_it` counts: at most five lines formatted for a word anywhere in 2,000, with and without a height, and none when nothing changed.
 `edits_of_a_long_paragraph_have_the_lines_of_a_new_layout` compares 600 random edits with layouts made from nothing (both directions, both kinds of wrapping, indents, selections,
 paragraphs cut and joined, limits), and `a_paragraph_edited_often_holds_one_shaping` counts the glyph storages over 100 edits.
+
+### 9.152 What a scroll moves is moved, not drawn
+
+When the content of a list moves by whole pixels under a clip that stays, nearly every pixel of the next frame is in the kept layer of the window already, only at another
+place. The frame drew all of it again: the bounds of a visual whose transform changed are dirty, where it was and where it is. In the scene `rows` this was up to
+860 of the 897 million instructions of a frame.
+
+Now the layer copies these pixels to where they are now (`IDrawingContextLayerImpl::move_pixels`), and the frame draws the rest.
+
+**Which visuals.** The pass over the changed properties notes a visual of which only the translation is another one, when it is large enough (128 by 128 units) and nothing is made
+of its drawing as a whole: no effect, no opacity mask, no cache, no backdrop (`ServerCompositionVisual::transform_changed`). At most four in a frame, the largest. The
+update pass comes to it with the transform and the clip around it. There the move has to be a whole number of pixels of the target, whatever the scale is. The
+content of a `ScrollViewer` snaps to the pixels of the target, so it always is.
+
+**What is drawn** (`moves.rs`). The rectangle is the part of the clip in which the visual was or is, in whole pixels. The dirty area gets
+
+1. the strip that came into view, and the pixels an edge of the clip goes through,
+2. what changed below the visual: the update pass adds it at its new place, and where it was before as well, as the transform of the visual is the new one for both,
+3. what changed beside the visual, once more where the copy puts it,
+4. what is seen in the rectangle and does not move, behind the visual and over it: where it is, and where the copy puts it,
+5. what an application draws by itself in the visual, at its new place.
+
+For the fourth the drawings of the other visuals in the rectangle are looked at, once for each such frame and at most 512 of them. One color is the same after the move wherever it
+reaches over itself: a background behind the list, or the track of a scroll bar beside it, costs nothing, and the thumb of the scroll bar costs its two ends. Text,
+pictures, gradients, corners and shadows are drawn at both places.
+
+**What depends on the place in the window.** An application that draws by itself, with a custom drawing operation or the handler of a custom visual, is given the transform of the window and
+may draw another picture at each place. `Placed` finds these drawings in what moved, and with them what may show one: a visual or a composition brush that draws other visuals. Where an effect,
+a mask or a cache is made of such a drawing, all of that is drawn again. In a process in which no application has drawn so, nothing is looked for (`has_application_drawings`). All other drawings
+know the space of their visual only, and move by whole pixels with it:
+
+| What | Moved or drawn again | Decided by |
+| --- | --- | --- |
+| Custom drawing operations, custom visuals, visuals and brushes that show other visuals | drawn again | `Placed::find`, `RenderDataResources::has_application_drawing` |
+| Gradients | moved: their points are in the space of the shape, and no fill is dithered | `configure_gradient_brush` |
+| Image and tile brushes, absolute units as well | moved: the tile begins in the rectangle that is filled | `configure_tile_brush`, whose shader has the transform of the brush alone |
+| Drawing and visual brushes, and what an application draws in one | moved: the tile is a picture of its own, which has no place in the window | `configure_scene_brush_content` |
+| Noise of an acrylic material | moved: the texture repeats in the space of the visual. One that reads what is behind the visual is a backdrop | `create_acrylic_noise_shader` |
+| Dashes | moved: they are laid along the outline before the transform | `try_create_dash_effect` |
+| Shaders and filters of effects | moved: their area begins at the first whole pixel of the visual, which moves with it | `ShaderLayer::new` |
+| 3D scenes | moved: the scene is an image of the size of its bounds | `draw_scene_3d` |
+| Caches that snap to pixels | moved: what they round off is a part of a pixel, which a whole pixel leaves | `ServerCompositionVisualCache` |
+| Pixel snapping of a visual, at any scale | moved: it rounds the offset in the visual above it | `compute_own_transform_from_properties`; `Moves::begin` refuses a part of a pixel |
+| Glyphs at parts of a pixel, and baselines on a pixel | moved: Skia keeps four positions in a pixel and rounds a baseline to one, which are the same after whole pixels | `make_text_blob`; the bytes are compared at three scales |
+| Text for subpixels of the display | moved with what is behind it. Where that does not move and is not of one color, both are drawn again | `Look::around` |
+| Backdrops, lights | nothing is copied | `backdrop_regions`, `can_move_pixels` |
+
+**When nothing is copied.** The visual is drawn again as before when less than half of the rectangle stays in it, when more than three quarters would be drawn anyway, or when fewer than 32
+drawings are in what stays. So it is when something is there whose pixels depend on others: an effect, a mask, a clip with corners or a turned transform above the
+visual, a backdrop in the rectangle, lights, two moves that touch each other. So it is, too, when the layer has not the last frame as a whole (a new one, a frame that was not drawn yet),
+and on a target that shows only the dirty rectangles (`supports_partial_presentation`), which would have to show the whole rectangle.
+
+**The copy on the GPU** (`draw_moved_pixels`, `pipelined_layer.rs`). A texture is not read while it is drawn on, so the pixels go through a layer of the canvas
+(`save_layer`): Skia takes its texture out of the cache of scratch textures and gives it back. That is two render passes without a filter and without a
+blend, the same on Metal and Vulkan, and nothing goes through the memory of the CPU. In a frame that is drawn directly it is the first draw. A frame in the threads
+of the bands (section 9.33) comes after the frame before was shown, so its moves do as well: the recorder of the context draws them after that flush, and the
+threads insert their bands after them. The layers of the other backends (ProGPU, Vello, Ganesh, raster surfaces, Quartz) say that they move nothing, and their frames are as before.
+
+**The same picture.** `moved_pixels_in_any_history_show_what_a_drawing_of_all_shows` makes random histories in which visuals move, with others over them, behind them and in them that change,
+and compares the picture after each frame with one painted anew. The mock layer spoils what the copy leaves open, so a strip that is not drawn is seen. The Metal tests
+(`moved_pixels.rs`) compare bytes: those that were moved with those that were there, and a list that is scrolled with one that is drawn whole, at the scales 1, 1.25
+and 1.5. Where the edge of the strip cuts a corner, a pixel may have another shade, as in any frame that draws a part of the window (section 9.33).
+
+`a_scrolled_list_draws_what_came_into_view` counts the drawings of a frame of a list of 30 visible rows. The counter `render: pixels moved in the layer` tells what is copied in an
+application.
+
+`what_an_application_draws_by_its_place_is_right_in_moved_pixels` makes such histories with visuals whose color is their place in the window.
+
+**What is not measured.** The instructions and the time of the frames of `rows` and `cards` with the copy. What a frame saves on the render thread and in the bands is what it no longer draws. What
+it costs is the look at the other visuals, two passes, and for a frame in the threads one more recording.
+

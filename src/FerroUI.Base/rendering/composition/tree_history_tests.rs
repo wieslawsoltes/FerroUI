@@ -9,8 +9,9 @@
 
 use super::*;
 use crate::media::immutable::ImmutableSolidColorBrush;
-use crate::media::{Color, SolidColorBrush};
+use crate::media::{Color, ImmediateDrawingContext, SolidColorBrush};
 use crate::rendering::composition::CompositionOptions;
+use crate::rendering::scene_graph::ICustomDrawOperation;
 use std::fmt::Write as _;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::time::{Duration, Instant};
@@ -29,6 +30,41 @@ struct Tile {
     radius: Cell<f64>,
     /// Whether it has a composition visual whatever it sets.
     layer: Cell<bool>,
+    /// Whether it draws one rectangle by itself, whose color says where in the window it is.
+    placed: Cell<bool>,
+}
+
+/// What an application may draw by itself: another picture at each place of the window.
+struct DrawnByPlace(Rect);
+
+impl DrawnByPlace {
+    /// The number of the color it has at `x`, `y`.
+    fn number_at((x, y): (f64, f64)) -> u32 {
+        0x8000 | (x as i32 as u32 & 0x7F) << 7 | y as i32 as u32 & 0x7F
+    }
+}
+
+impl ICustomDrawOperation for DrawnByPlace {
+    fn bounds(&self) -> Rect {
+        self.0
+    }
+
+    fn hit_test(&self, point: Point) -> bool {
+        self.0.contains(point)
+    }
+
+    fn render(&self, context: &mut ImmediateDrawingContext<'_>) {
+        // The transform of the context itself counts from the drawing.
+        let transform = context.platform_impl().transform();
+        let color = color_of(Self::number_at((transform.m31, transform.m32)));
+        context.fill_rectangle(&ImmutableSolidColorBrush::new(color), self.0, 0.0);
+    }
+
+    fn equals(&self, _other: &dyn ICustomDrawOperation) -> bool {
+        false
+    }
+
+    fn dispose(&self) {}
 }
 
 ferro_class!(Tile: Visual);
@@ -37,6 +73,11 @@ ferro_impl_classes!(Tile: FerroObjectImpl, StyledElementImpl);
 impl VisualImpl for Tile {
     fn render(this: &Self, context: &mut DrawingContext) {
         let (over, size) = (f64::from(this.overdraw.get()), this.bounds().size());
+        if this.placed.get() && !this.colors.borrow().is_empty() {
+            let rect = Rect::new(-over, -over, size.width + 2.0 * over, size.height + 2.0 * over);
+            let operation: Arc<dyn ICustomDrawOperation> = Arc::new(DrawnByPlace(rect));
+            return context.custom(&operation);
+        }
         let live = this.live.borrow().clone();
         for (piece, color) in this.colors.borrow().iter().enumerate() {
             let brush: Rc<dyn IBrush> = match &live {
@@ -106,6 +147,8 @@ enum Change {
     Opacity(u32),
     /// The visual `.0` is drawn `.1`, `.2` from where it is: it has a composition visual of its own.
     Translate(u32, i32, i32),
+    /// The visual `.0` of those that have a composition visual whatever they set is `.1`, `.2` from where it was, as one that is scrolled.
+    Shift(u32, i32, i32),
     /// The visual `.0` clips with corners, or without.
     Round(u32),
     /// The visual `.0` is drawn again.
@@ -133,6 +176,10 @@ struct Kind {
     z_index: bool,
     /// Whether clips have corners. The picture knows none, and no hit test is compared then.
     round: bool,
+    /// Whether the layer moves the pixels of what only moved, and composition visuals often do.
+    moves: bool,
+    /// Whether some of the visuals draw by themselves, by their place in the window.
+    placed: bool,
 }
 
 struct Dice(u64);
@@ -175,6 +222,8 @@ struct Scene {
     out: Vec<Ref<Visual>>,
     colors: u32,
     picture: Vec<u32>,
+    /// How many times pixels were moved.
+    moved: usize,
 }
 
 fn rect_of(text: &str) -> Option<[f64; 4]> {
@@ -205,6 +254,8 @@ impl Scene {
         let s = CompositorCanvas::with_options(Size::new(f64::from(SIDE), f64::from(SIDE)), Some(options), |_| {});
         s.render_interface.log().clip_regions_per_draw(kind.apart);
         s.render_interface.log().draw_rects_freely(kind.free);
+        s.render_interface.log().move_layer_pixels(kind.moves);
+        super::super::server::move_all_visuals(kind.moves);
         // The frame of the empty canvas, which the picture begins with.
         s.render_interface.log().clear();
         let mut scene = Scene {
@@ -213,6 +264,7 @@ impl Scene {
             out: Vec::new(),
             colors: 1,
             picture: vec![0; (SIDE * SIDE) as usize],
+            moved: 0,
         };
         let mut random = Dice(seed | 1);
         for index in 0..kind.visuals {
@@ -223,6 +275,7 @@ impl Scene {
                 overdraw: Cell::new(0),
                 radius: Cell::new(0.0),
                 layer: Cell::new(kind.layers != 0 && random.below(kind.layers) == 0),
+                placed: Cell::new(kind.placed && random.below(5) == 0),
             });
             let is_top = index < 3;
             let (x, y) = if is_top { (random.place(), random.place()) } else { (random.small(), random.small()) };
@@ -404,6 +457,14 @@ impl Scene {
                     transform.then(|| Rc::new(crate::media::immutable::ImmutableTransform::new(by)) as Rc<dyn crate::media::ITransform>),
                 );
             }
+            Change::Shift(index, x, y) => {
+                let layers: Vec<_> = self.all.iter().filter(|tile| tile.layer.get()).cloned().collect();
+                if !layers.is_empty() {
+                    let tile = &layers[index as usize % layers.len()];
+                    let bounds = tile.bounds();
+                    tile.set_bounds(bounds.translate(Vector::new(f64::from(x), f64::from(y))));
+                }
+            }
             Change::Round(index) => {
                 let tile = self.at(index);
                 tile.radius.set(if tile.radius.get() == 0.0 { 3.0 } else { 0.0 });
@@ -441,7 +502,10 @@ impl Scene {
         let own = [x, y, x + bounds.width, y + bounds.height];
         let clip = if visual.clip_to_bounds() { meet(clip, own) } else { clip };
         if let Some(tile) = visual.downcast_ref::<Tile>() {
-            for (piece, color) in tile.colors.borrow().iter().enumerate() {
+            let placed = [DrawnByPlace::number_at((x, y))];
+            let colors = tile.colors.borrow();
+            let colors = if tile.placed.get() && !colors.is_empty() { &placed[..] } else { &colors[..] };
+            for (piece, color) in colors.iter().enumerate() {
                 fill(picture, meet(clip, Self::drawn_by(tile, own, piece)), *color);
             }
         }
@@ -494,7 +558,13 @@ impl Scene {
                     ]
                 };
                 let clip = clips.last().copied().ok_or("a clip is popped that was not pushed")?;
-                if let Some(matrix) = entry.strip_prefix("SetTransform ") {
+                if let Some(rest) = entry.strip_prefix("MovePixels ") {
+                    let (area, by) = rest.split_once(" by ").ok_or_else(|| format!("moved nowhere: {entry}"))?;
+                    let by = by.split_once(", ").ok_or_else(|| format!("moved nowhere: {entry}"))?;
+                    let by = (by.0.parse::<f64>().expect("a number"), by.1.parse::<f64>().expect("a number"));
+                    self.move_pixels(rect_of(area).ok_or_else(|| format!("no rectangle: {entry}"))?, by);
+                    self.moved += 1;
+                } else if let Some(matrix) = entry.strip_prefix("SetTransform ") {
                     let value = |name: &str| -> f64 {
                         let rest = &matrix[matrix.find(name).expect("a member") + name.len()..];
                         rest[..rest.find([' ', '}']).expect("its end")].parse().expect("a number")
@@ -521,6 +591,19 @@ impl Scene {
             }
         }
         Ok(entries)
+    }
+
+    /// Moves what is in `area` of the picture. What has nothing to be moved to it from inside of the area is spoiled: the frame has to draw it.
+    fn move_pixels(&mut self, area: [f64; 4], (x, y): (f64, f64)) {
+        let before = self.picture.clone();
+        fill(&mut self.picture, area, u32::MAX);
+        let kept = meet(area, [area[0] + x, area[1] + y, area[2] + x, area[3] + y]);
+        for row in kept[1] as i32..kept[3] as i32 {
+            for column in kept[0] as i32..kept[2] as i32 {
+                let from = (row - y as i32) * SIDE + column - x as i32;
+                self.picture[(row * SIDE + column) as usize] = before[from as usize];
+            }
+        }
     }
 
     fn name(&self, visual: &Visual) -> String {
@@ -613,15 +696,15 @@ impl Scene {
     }
 }
 
-/// What a history shows that is not right.
-fn run(kind: Kind, seed: u64, changes: &[Change]) -> Result<(), String> {
+/// What a history shows that is not right, or how many times pixels were moved in it.
+fn run(kind: Kind, seed: u64, changes: &[Change]) -> Result<usize, String> {
     let result = catch_unwind(AssertUnwindSafe(|| {
         let mut scene = Scene::new(kind, seed);
         scene.frame(kind).map_err(|error| format!("the first frame: {error}"))?;
         for change in changes {
             scene.change(*change, kind)?;
         }
-        scene.frame(kind)
+        scene.frame(kind).map(|()| scene.moved)
     }));
     result.unwrap_or_else(|panic| {
         let text = panic.downcast_ref::<String>().cloned().or_else(|| panic.downcast_ref::<&str>().map(|text| text.to_string()));
@@ -658,6 +741,7 @@ fn history(kind: Kind, random: &mut Dice, frames: usize) -> Vec<Change> {
                 24 if kind.layers != 0 => Change::Opacity(a),
                 26 if kind.layers != 0 => Change::Translate(a, random.below(9) as i32 - 4, random.below(3) as i32 * 7),
                 27 if kind.round => Change::Round(a),
+                30 | 31 if kind.moves => Change::Shift(a, random.below(5) as i32 - 2, random.below(13) as i32 - 6),
                 28 => Change::Recolor(a),
                 29 => Change::Commit,
                 25 => Change::HitBefore(random.below(100) as i32, random.below(100) as i32),
@@ -689,15 +773,18 @@ fn cut_down(kind: Kind, seed: u64, mut changes: Vec<Change>, error: &str, until:
     (changes, said)
 }
 
-/// Runs `histories` histories of `frames` frames, and says one of each sort of fault: those that need the same sorts of changes.
-fn assert_histories(kind: Kind, histories: u64, frames: usize) {
+/// Runs `histories` histories of `frames` frames, and says one of each sort of fault: those that need the same sorts of changes. How many times
+/// pixels were moved in them.
+fn assert_histories(kind: Kind, histories: u64, frames: usize) -> usize {
     let mut faults: Vec<(String, u32, String)> = Vec::new();
-    let mut failed = 0;
+    let (mut failed, mut moved) = (0, 0);
     let until = Instant::now() + Duration::from_secs(30);
     for number in 1..=histories {
         let seed = number.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
         let changes = history(kind, &mut Dice(seed ^ 0x55), frames);
-        if let Err(error) = run(kind, seed, &changes) {
+        let result = run(kind, seed, &changes);
+        moved += result.as_ref().map_or(0, |moved| *moved);
+        if let Err(error) = result {
             failed += 1;
             if Instant::now() < until {
                 let limit = until.min(Instant::now() + Duration::from_secs(10));
@@ -719,54 +806,84 @@ fn assert_histories(kind: Kind, histories: u64, frames: usize) {
         let _ = writeln!(text, "SORT {sort}: {count} histories, one of them\n  {fault}");
     }
     assert!(failed == 0, "FAULTS {kind:?}: {failed} of {histories} histories\n{text}");
+    moved
 }
 
 /// Drawings alone, few enough to be items of one composition visual.
 #[test]
 fn drawings_in_any_history_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 14, parents: 6, layers: 0, apart: false, free: false, z_index: false, round: false }, 150, 40);
+    assert_histories(Kind { visuals: 14, parents: 6, layers: 0, apart: false, free: false, z_index: false, round: false, moves: false, placed: false }, 150, 40);
 }
 
 /// More drawings than a block of the hit tests and a range of the render thread have, with Z indexes.
 #[test]
 fn many_drawings_in_any_history_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, free: false, z_index: true, round: false }, 25, 40);
+    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, free: false, z_index: true, round: false, moves: false, placed: false }, 25, 40);
 }
 
 /// A frame drawn in a rectangle for each place that changed: nothing of the others is drawn over itself, and nothing that changed is left out.
 #[test]
 fn drawings_in_any_history_are_shown_where_only_what_changed_is_drawn() {
-    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, free: true, z_index: true, round: false }, 25, 40);
+    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, free: true, z_index: true, round: false, moves: false, placed: false }, 25, 40);
 }
 
 /// The same with composition visuals between the drawings.
 #[test]
 fn composition_visuals_in_any_history_are_shown_where_only_what_changed_is_drawn() {
-    assert_histories(Kind { visuals: 60, parents: 15, layers: 7, apart: true, free: true, z_index: true, round: false }, 50, 40);
+    assert_histories(Kind { visuals: 60, parents: 15, layers: 7, apart: true, free: true, z_index: true, round: false, moves: false, placed: false }, 50, 40);
+}
+
+/// Composition visuals that move by whole pixels, with others over them, behind them, in them and beside them that change: the layer moves their
+/// pixels, and what the frame draws is all that the moved pixels do not show.
+#[test]
+fn moved_pixels_in_any_history_show_what_a_drawing_of_all_shows() {
+    for free in [true, false] {
+        let kind = Kind { visuals: 60, parents: 15, layers: 4, apart: true, free, z_index: true, round: false, moves: true, placed: false };
+        let moved = assert_histories(kind, 60, 40);
+        assert!(moved > 100, "pixels were moved {moved} times only");
+    }
+}
+
+/// The same with few visuals, that move often and seldom have another one in their place.
+#[test]
+fn moved_pixels_of_few_visuals_in_any_history_show_what_a_drawing_of_all_shows() {
+    let kind = Kind { visuals: 8, parents: 4, layers: 2, apart: true, free: true, z_index: false, round: false, moves: true, placed: false };
+    let moved = assert_histories(kind, 200, 40);
+    assert!(moved > 500, "pixels were moved {moved} times only");
+}
+
+/// An application that draws by itself is given its place in the window, and may draw something else at each: moved pixels do not show it.
+#[test]
+fn what_an_application_draws_by_its_place_is_right_in_moved_pixels() {
+    for (visuals, parents, layers) in [(60, 15, 4), (8, 4, 2)] {
+        let kind = Kind { visuals, parents, layers, apart: true, free: true, z_index: false, round: false, moves: true, placed: true };
+        let moved = assert_histories(kind, 100, 40);
+        assert!(moved > 50, "pixels were moved {moved} times only");
+    }
 }
 
 /// So many children that a visual with them has a composition visual for their number, and more in a clip than its item cuts.
 #[test]
 fn many_children_in_any_history_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 130, parents: 2, layers: 0, apart: false, free: false, z_index: false, round: false }, 25, 40);
+    assert_histories(Kind { visuals: 130, parents: 2, layers: 0, apart: false, free: false, z_index: false, round: false, moves: false, placed: false }, 25, 40);
 }
 
 /// Composition visuals between the drawings.
 #[test]
 fn composition_visuals_between_drawings_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 24, parents: 9, layers: 9, apart: true, free: false, z_index: true, round: false }, 100, 40);
+    assert_histories(Kind { visuals: 24, parents: 9, layers: 9, apart: true, free: false, z_index: true, round: false, moves: false, placed: false }, 100, 40);
 }
 
 /// Clips with corners, inside one another.
 #[test]
 fn clips_with_corners_in_any_history_cut_what_the_visuals_do() {
-    assert_histories(Kind { visuals: 18, parents: 9, layers: 0, apart: false, free: false, z_index: false, round: true }, 80, 40);
+    assert_histories(Kind { visuals: 18, parents: 9, layers: 0, apart: false, free: false, z_index: false, round: true, moves: false, placed: false }, 80, 40);
 }
 
 /// Drawings whose commands become longer than any block a recording is kept in (`MAX_SLICE_BYTES`), after some that are in one, and shorter again.
 #[test]
 fn drawings_that_grow_past_a_block_and_back_are_shown() {
-    let kind = Kind { visuals: 3, parents: 1, layers: 0, apart: false, free: false, z_index: false, round: false };
+    let kind = Kind { visuals: 3, parents: 1, layers: 0, apart: false, free: false, z_index: false, round: false, moves: false, placed: false };
     let changes: Vec<Change> = [1, 60, 1, 30, 45, 2, 80].into_iter().flat_map(|pieces| [0, 1, 2].map(|visual| Change::Fill(visual, pieces)).into_iter().chain([Change::Frame])).collect();
     if let Err(error) = run(kind, 1, &changes) {
         panic!("{error}");

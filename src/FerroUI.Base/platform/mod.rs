@@ -49,7 +49,7 @@ pub use i_bitmap_impl::{
 };
 pub use i_drawing_context_impl::{
     IDrawingContextImpl, IDrawingContextLayerImpl,
-    IDrawingContextLayerWithRenderContextAffinityImpl,
+    IDrawingContextLayerWithRenderContextAffinityImpl, MovedPixels,
 };
 pub use i_external_objects_render_interface_context_feature::{
     IExternalObjectsHandleWrapRenderInterfaceContextFeature,

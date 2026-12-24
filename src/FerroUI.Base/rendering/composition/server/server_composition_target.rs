@@ -3,7 +3,7 @@ use super::{
     IDirtyRectCollector, IDirtyRectTracker, IServerObject, MultiDirtyRectTracker, RegionDirtyRectTracker,
     ServerCompositionVisual, ServerCompositor, ServerObject, SingleDirtyRectTracker,
 };
-use super::server_composition_visual::KeptSurfacePool;
+use super::server_composition_visual::{KeptSurfacePool, Moves};
 use crate::media::Colors;
 use crate::platform::surfaces::IPlatformRenderSurface;
 use crate::platform::{
@@ -178,6 +178,9 @@ pub struct ServerCompositionTarget {
     backdrop_regions: RefCell<Vec<(Weak<ServerCompositionVisual>, LtrbRect)>>,
     /// Automatic kept GPU surfaces for settled visual subtrees (#821).
     kept_surfaces: KeptSurfacePool,
+    /// The visuals whose pixels the layer moves in place of having them drawn again (section 9.152
+    /// of desktop-performance.md).
+    moves: Moves,
 }
 
 /// Zero-allocation dirty rect collector used before the first frame is presented (#753).
@@ -316,6 +319,7 @@ impl ServerCompositionTarget {
                 has_presented_first_frame: Cell::new(false),
                 backdrop_regions: RefCell::new(Vec::new()),
                 kept_surfaces: KeptSurfacePool::new(),
+                moves: Moves::default(),
             }
         })
     }
@@ -479,10 +483,45 @@ impl ServerCompositionTarget {
                 Some(events) => Rc::new(DebugEventsDirtyRectCollectorProxy::new(tracker, events)),
                 None => tracker,
             };
-            root.update_root(collector, transform, root_bounds);
+            if self.moves.has_noted() {
+                root.update_root_with_moves(collector.clone(), transform, root_bounds, Some(&self.moves));
+                let regions = self.backdrop_regions.borrow();
+                self.moves.end_pass(&root, transform, &*collector, &|rect| {
+                    regions.iter().any(|(_, region)| region.intersects(rect))
+                });
+            } else {
+                root.update_root(collector, transform, root_bounds);
+            }
         }
         self.update_requested.set(false);
         self.overlays.mark_update_call_end(self);
+    }
+
+    /// The visuals that moved since the last frame.
+    pub(super) fn moves(&self) -> &Moves {
+        &self.moves
+    }
+
+    /// Whether the next frame may be drawn with pixels of the layer that the layer moves to another
+    /// place: it has all of the last frame, nothing changed in it since that is not drawn yet, and
+    /// only the layer has to be told what is moved.
+    pub(super) fn can_move_pixels(&self) -> bool {
+        self.has_presented_first_frame.get()
+            && !self.full_redraw_requested.get()
+            && self.dirty_rects.is_empty()
+            && !self.moves.has_ready()
+            && !self.dirty_rects.is_single_dirty_rect_tracker()
+            && self.layer_size.get() == self.pixel_size()
+            && self.layer.borrow().as_ref().is_some_and(|layer| layer.move_pixels(&[]) && !layer.is_corrupted())
+            && self.render_target.borrow().as_ref().is_some_and(|target| !target.supports_partial_presentation())
+            && !self.compositor().is_some_and(|compositor| compositor.has_registered_lights())
+    }
+
+    /// The whole target is drawn again.
+    fn draw_all(&self, render_bounds: LtrbRect) {
+        self.moves.forget();
+        self.dirty_rects.initialize(render_bounds);
+        self.dirty_rects.add_rect(render_bounds);
     }
 
     pub fn render(self: &Rc<Self>) {
@@ -549,12 +588,22 @@ impl ServerCompositionTarget {
             .then_some(layer)
     }
 
-    /// The beginning of a frame that draws the tree: the dirty rectangles
-    /// are final, with the backdrops they touch, and the frame is counted.
-    fn begin_scene(&self, render_bounds: LtrbRect, pixel_size: PixelSize) {
+    /// The beginning of a frame that draws the tree: the layer moves what
+    /// only moved, the dirty rectangles are final, with the backdrops they
+    /// touch, and the frame is counted.
+    fn begin_scene(&self, render_bounds: LtrbRect, pixel_size: PixelSize, layer: Option<&dyn IDrawingContextLayerImpl>) {
         use crate::diagnostics::perf_counters::{add, PerfCounter};
         self.kept_surfaces.begin_frame();
         super::take_backdrop_regions();
+        if self.moves.has_ready() {
+            let moves = self.moves.take_ready();
+            if layer.is_some_and(|layer| layer.move_pixels(&moves)) {
+                let pixels = moves.iter().map(|moved| moved.kept().map_or(0, |kept| kept.width() * kept.height()));
+                add(PerfCounter::RenderPixelsMoved, pixels.sum::<i32>() as u64);
+            } else {
+                moves.iter().for_each(|moved| self.dirty_rects.add_rect(moved.area.to_ltrb_rect_unscaled()));
+            }
+        }
         self.dirty_rects.finalize_frame(render_bounds);
         self.expand_dirty_rects_over_backdrops(render_bounds);
         let dirty = self.dirty_rects.combined_rect().intersect_or_empty(render_bounds);
@@ -621,6 +670,7 @@ impl ServerCompositionTarget {
         self.rendered_visuals.set(0);
         self.visited_visuals.set(0);
         self.redraw_requested.set(false);
+        self.moves.forget();
         self.dirty_rects.initialize(render_bounds);
     }
 
@@ -773,11 +823,10 @@ impl ServerCompositionTarget {
             let held_before = self.has_pending_frame();
             if self.full_redraw_requested.replace(false) {
                 full_redraw_consumed_ahead = true;
-                self.dirty_rects.initialize(render_bounds);
-                self.dirty_rects.add_rect(render_bounds);
+                self.draw_all(render_bounds);
             }
             if !self.dirty_rects.is_empty() {
-                self.begin_scene(render_bounds, pixel_size);
+                self.begin_scene(render_bounds, pixel_size, Some(&*layer));
                 let dirty = self.dirty_rects.combined_rect().intersect_or_empty(render_bounds);
                 let rows = (dirty.top.floor() as i32 - 1, dirty.bottom.ceil() as i32 + 1);
                 self.render_root_to_layer(&compositor, &*layer, &root, Some(rows));
@@ -864,8 +913,7 @@ impl ServerCompositionTarget {
             }
 
             if full_redraw {
-                self.dirty_rects.initialize(render_bounds);
-                self.dirty_rects.add_rect(render_bounds);
+                self.draw_all(render_bounds);
             }
 
             let layer = self.layer.borrow().clone();
@@ -877,7 +925,7 @@ impl ServerCompositionTarget {
             let needs_blit = layer.is_some() && !properties.previous_frame_is_retained;
             if draws || self.has_pending_frame() || needs_blit {
                 if draws {
-                    self.begin_scene(render_bounds, pixel_size);
+                    self.begin_scene(render_bounds, pixel_size, layer.as_deref());
                 }
                 let mut history_slot = self.partial_presentation_history.borrow_mut();
                 let history = partial_presentation.as_ref().map(|feature| {
