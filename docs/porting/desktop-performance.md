@@ -10132,6 +10132,12 @@ What a paragraph with a changed word costs is little for the word: the shaper ge
   scan before it had said that all of them have level 0. A paragraph with one level throughout is not walked now: each of its text runs is one range. That is asked of the
   levels themselves, so it holds whatever they came from: an embedding, an object that counts as a letter, or a paragraph from the right all of level 1. For the
   left-to-right text the scan finds (no character from the Hebrew block on), no list of levels is made either.
+- **Its script and its glyph.** The length of a run is found with two tables for ASCII, a character at a time. In a typeface with a glyph for each of the 95 printable
+  characters only the script can end a run at one of them, and they have two: letters are Latin, the others common. So a stretch of them is one step, read in chunks.
+- **What the edit left of it.** The break opportunities compared the two texts unit by unit, to find where the edit is, right after the shaping had compared them in blocks.
+  Both use the comparison in blocks now.
 
 `a_paragraph_of_one_level_has_the_runs_of_the_walk` compares both ways for 4,000 random paragraphs of both directions with digits, controls, embeddings and objects;
 `only_a_paragraph_with_a_change_of_level_is_walked` counts the characters: none for 2,000 words around an object, all of them when the last word changes the level.
+`a_stretch_of_ascii_characters_gives_the_runs_of_the_cluster_walk` compares the runs and their scripts for 3,000 random texts and counts the characters looked up one at a
+time, none in a long text; the edits of break tables are compared with a new table as before (`text_break_table_tests.rs`).
