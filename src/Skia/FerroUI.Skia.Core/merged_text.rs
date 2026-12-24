@@ -342,6 +342,7 @@ impl MergedText {
     pub(crate) fn draw(&mut self, canvas: &sk::Canvas, covered: bool) {
         use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
         add(PerfCounter::SkiaMergedTextsDrawn, self.blobs.len() as u64);
+        crate::glyph_caches::thread_draws_text();
         let mut paint = sk::Paint::default();
         let mut known = None;
         for mut blob in self.blobs.drain(..) {

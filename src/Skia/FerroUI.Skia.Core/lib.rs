@@ -20,6 +20,7 @@ mod framebuffer_render_target;
 mod geometry_group_impl;
 mod geometry_impl;
 mod glyph_bounds_cache;
+mod glyph_caches;
 mod glyph_ink;
 mod glyph_run_impl;
 mod held_clips;
@@ -126,6 +127,7 @@ pub use writeable_bitmap_impl::WriteableBitmapImpl;
 pub mod __internal {
     pub use crate::composition_effects::note_pixel_image;
     pub use crate::custom_shader_effects::failure_reports as custom_shader_failure_reports;
+    pub use crate::glyph_caches::{keep_glyphs_by_thread, thread_draws_text, trim_glyphs_of_thread};
     pub use crate::gpu::skia_gpu_render_target::prewarm_animation_pipelines;
     pub use crate::runtime_effects::compilation_count as runtime_effect_compilation_count;
     pub use crate::skia_options::SkiaOptions;

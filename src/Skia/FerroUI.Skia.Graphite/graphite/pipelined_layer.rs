@@ -449,6 +449,11 @@ const BALANCE_SLACK: f64 = 0.15;
 /// tells the time of a band, not where in the band it went, and what was learned from other bands grows old.
 const BALANCE_FORGET: f64 = 0.05;
 
+/// The share of the time between two frames that a frame waits for the threads of the one before, below which
+/// the bands stay where they are: nothing is gained when the slowest is done sooner, and a thread that gets
+/// other rows makes the glyphs in them anew.
+const BALANCE_WAIT: f64 = 0.05;
+
 /// By how much a move has to lower the time of the slowest band against the mean for the next look to follow
 /// at once.
 const BALANCE_GAIN: f64 = 0.03;
@@ -553,7 +558,8 @@ fn performance_cores_of_the_system() -> Option<usize> {
 /// again, so the rows close in on the cost wherever it lies, and the bands rest when what is kept agrees with
 /// what is measured. A cost that cannot be divided (a strip of the layer lower than a band may be) would move
 /// the bands for nothing: after a move that did not help, the looks that follow are skipped, twice as many
-/// each time.
+/// each time. And while the threads are done before the next frame needs them ([`BALANCE_WAIT`]) the bands stay
+/// where they are, however long one of them works.
 ///
 /// What is divided is a run of rows of the layer: all of them, or those a frame changes ([`LayerBands`]).
 struct BandBalance {
@@ -584,6 +590,8 @@ struct BandBalance {
     /// The time between the frames since the last look, in seconds, and how many frames told it.
     period: f64,
     periods: u32,
+    /// How long the frames since the last look waited for the threads, in seconds, where that is told.
+    waited: Option<f64>,
     /// The looks in a row at which the slowest band worked for most of the time between two frames.
     late: u32,
     /// The looks in a row at which one band fewer would have been enough.
@@ -622,6 +630,7 @@ impl BandBalance {
             most: bands,
             period: 0.0,
             periods: 0,
+            waited: None,
             late: 0,
             light: 0,
             grown: None,
@@ -663,6 +672,7 @@ impl BandBalance {
             self.frames = before.frames;
             self.period = before.period;
             self.periods = before.periods;
+            self.waited = before.waited;
             self.settle = before.settle;
             self.grown = before.grown;
         }
@@ -702,6 +712,13 @@ impl BandBalance {
         self.frame_after(busy, None)
     }
 
+    /// How long the frame after waited for the threads, before [`Self::frame_after`] is told their times.
+    fn frame_waited(&mut self, waited: Duration) {
+        if self.settle == 0 {
+            *self.waited.get_or_insert(0.0) += waited.as_secs_f64();
+        }
+    }
+
     /// How long the threads worked on the bands of a frame, by band, and the time since the frame before
     /// it when the two follow each other. Returns whether the bands are other ones for the next frame:
     /// moved, or one more or fewer.
@@ -727,6 +744,7 @@ impl BandBalance {
         let frames = f64::from(self.frames);
         let busy: Vec<f64> = self.busy.iter().map(|sum| sum / frames).collect();
         let period = (self.periods > 0).then(|| self.period / f64::from(self.periods));
+        let in_time = self.waited.take().is_some_and(|waited| waited < self.period * BALANCE_WAIT);
         self.busy.fill(0.0);
         self.frames = 0;
         self.period = 0.0;
@@ -734,7 +752,7 @@ impl BandBalance {
         if period.is_some_and(|period| self.recount(&busy, period)) {
             return true;
         }
-        busy.len() >= 2 && self.look(&busy)
+        busy.len() >= 2 && self.look(&busy, in_time)
     }
 
     /// Looks at the time a frame took in each band against the time between two frames, and takes a band
@@ -790,6 +808,7 @@ impl BandBalance {
         self.frames = 0;
         self.period = 0.0;
         self.periods = 0;
+        self.waited = None;
         self.settle = COUNT_SETTLE_FRAMES;
         self.before_move = None;
         self.hold = 0;
@@ -798,8 +817,9 @@ impl BandBalance {
         self.light = 0;
     }
 
-    /// Looks at the time a frame took in each band, and moves the bands when one of them is slow.
-    fn look(&mut self, busy: &[f64]) -> bool {
+    /// Looks at the time a frame took in each band, and moves the bands when one of them is slow and the frames
+    /// were not `in_time` without it.
+    fn look(&mut self, busy: &[f64], in_time: bool) -> bool {
         let mean = busy.iter().sum::<f64>() / busy.len() as f64;
         let slowest = busy.iter().copied().fold(0.0, f64::max);
         if mean <= 0.0 {
@@ -821,7 +841,7 @@ impl BandBalance {
         let light = mean * (busy.len() as f64) < MIN_BALANCED_COST.as_secs_f64();
         // Rows of a frame that lie in more bands of the layer than would fit them stay in those.
         let room = i64::from(self.height) >= i64::from(MIN_BAND_HEIGHT) * busy.len() as i64;
-        if light || !room || slowest <= mean * (1.0 + BALANCE_SLACK) {
+        if in_time || light || !room || slowest <= mean * (1.0 + BALANCE_SLACK) {
             return false;
         }
         let edges = self.balanced_edges();
@@ -977,6 +997,14 @@ impl LayerBands {
             }
         };
         self.rows.insert(balance)
+    }
+
+    /// How long the frame after waited for the threads ([`BandBalance::frame_waited`]).
+    fn frame_waited(&mut self, divided: Divided, waited: Duration) {
+        match divided {
+            Divided::Layer => self.layer.frame_waited(waited),
+            Divided::Rows => self.rows.iter_mut().for_each(|rows| rows.frame_waited(waited)),
+        }
     }
 
     /// How long the threads worked on the bands of a frame, by band, and the time since the frame before it
@@ -1211,6 +1239,7 @@ struct BandWorker {
 impl BandWorker {
     fn run(self) {
         let BandWorker { recorder, jobs, results, context, order, unsubmitted, insert_mode } = self;
+        ferroui_skia_core::__internal::thread_draws_text();
         let mut recorder = recorder.0;
         // Periodically purge aged scratch/atlas resources on each band worker so worker recorders
         // never grow unboundedly over long runs, while keeping the default 256 MiB working budget
@@ -1285,6 +1314,7 @@ impl BandWorker {
                 }
                 BandJob::TrimMemory { aggressive } => {
                     super::graphite_gr_context::perform_recorder_cleanup(&mut recorder, 0);
+                    ferroui_skia_core::__internal::trim_glyphs_of_thread();
                     if aggressive {
                         super::graphite_gr_context::free_recorder_gpu_resources(&mut recorder);
                     }
@@ -1502,6 +1532,8 @@ impl BandPool {
         #[cfg(not(any(target_os = "ios", target_os = "android")))]
         const BAND_RECORDER_BUDGET: usize = 16 * 1024 * 1024;
 
+        // They draw text at the same time as each other and the render thread, and ask for its glyphs each time.
+        ferroui_skia_core::__internal::keep_glyphs_by_thread();
         let (results_sender, results) = band_queue::channel();
         let insert_mode = self
             .insert_mode
@@ -1988,9 +2020,11 @@ impl PipelinedLayer {
         let Some(previous) = self.pending.borrow_mut().take() else {
             return;
         };
+        let begun = Instant::now();
         let collected = self
             .context
             .with_band_parts(|parts| collect_bands(parts, self.id, &previous));
+        let waited = begun.elapsed();
         // `None`: the context is gone, and the threads with it.
         let Some((missing, busy)) = collected else {
             return;
@@ -2004,10 +2038,12 @@ impl PipelinedLayer {
                 }
             }
             self.policy.borrow_mut().frame_needed_direct();
-        } else if feeds_balance(&previous)
-            && self.balance.borrow_mut().frame_after(previous.divided, busy.as_slice(), previous.period)
-        {
-            ferroui_base::perf_count!(SkiaBandsMoved);
+        } else if feeds_balance(&previous) {
+            let mut balance = self.balance.borrow_mut();
+            balance.frame_waited(previous.divided, waited);
+            if balance.frame_after(previous.divided, busy.as_slice(), previous.period) {
+                ferroui_base::perf_count!(SkiaBandsMoved);
+            }
         }
         // The vector of the bands goes back to the layer for the next frame.
         *self.clips_scratch.borrow_mut() = previous.clips;
@@ -2855,6 +2891,27 @@ mod tests {
             assert!(after <= 1.0 + BALANCE_SLACK, "{times} from {from}: {after} after {moves} moves");
             assert!(moves <= 12, "{times} from {from}: {moves} moves");
         }
+    }
+
+    /// Section 9.154: the cost of a scene of which each frame draws other small parts lies somewhere else at
+    /// every look. The threads are done long before the next frame, so other bands would be done no sooner for it.
+    #[test]
+    fn bands_that_are_in_time_stay_wherever_the_cost_is() {
+        let moves_when_a_frame_waits = |waits: Duration| {
+            let mut balance = BandBalance::new(1600, 3);
+            let mut moves = 0;
+            for look in 0..40 {
+                let cost = heavy_from(1600, [200, 900, 1300, 600][look % 4], [8.0, 0.1, 9.0, 5.0][look % 4]);
+                for _ in 0..BALANCE_FRAMES + BALANCE_SETTLE_FRAMES {
+                    let times = band_times(&balance, &cost);
+                    balance.frame_waited(waits);
+                    moves += u32::from(balance.frame_after(&times, Some(FRAME * 3)));
+                }
+            }
+            moves
+        };
+        assert_eq!(moves_when_a_frame_waits(Duration::from_millis(1)), 0);
+        assert!(moves_when_a_frame_waits(Duration::from_millis(5)) >= 5, "they are moved for frames that wait");
     }
 
     #[test]

@@ -505,6 +505,7 @@ impl GlyphRunImpl {
                 1,
             );
         }
+        crate::glyph_caches::thread_draws_text();
         if is_first || !was_here {
             let font = create_font(&self.font, text_options);
             canvas.draw_glyphs_at(&self.glyph_indices[..], &self.glyph_positions[..], origin, &font, paint);
