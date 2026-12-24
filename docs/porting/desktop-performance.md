@@ -10684,3 +10684,44 @@ same key object each time, so 64 answers are found by the address of the host an
 
 Reading a property that has a value in the object, or none at all, is a test of a bit and a load. The look for an inherited value was a part of the same function, which made it save registers for every
 read and kept it from being a part of the accessor. It is a function of its own now (`ValueStore::inherited_or_default`), called where an ancestor has a value.
+
+### 9.167 A value of a Rust program counts its holders without atomics
+
+A font family, box shadows and the settings of a font share a list with their copies. The list was held by an `Arc`, as a binding of another language takes such values to any thread, and an application in Rust
+paid the atomic count for each element that has a font. `utilities::ValueRc` is an `Rc`, and an `Arc` with the feature `values-on-any-thread`, which the crates of the C ABI and `language-binding` turn on. The
+generator of the C ABI knows the name, so these values stay among those that belong to no thread, and a build where the feature is missing does not compile. Making 1,000 font families from a source took 30%
+longer than on `main` with the `Arc`, and takes as long as there with the `Rc`.
+
+### 9.168 What sections 9.101 to 9.167 gave together
+
+Measured on 24 December 2026 against `main` at `23c0c29a3d`, profile `dist`, both sides in turns. A factor above 1 is better than `main`. The parts were not measured one by one at the end: a section says what it
+does and which test holds it, this table what all of them give.
+
+| Frames, Apple M1, Metal | main | This | Factor |
+|---|---:|---:|---|
+| `rows` | 99.6 ms | 4.85 ms | 20.5x |
+| `patchwork`, tier 17, with band threads | 15.4 ms | 4.00 ms | 3.86x |
+| `patchwork`, tier 17 | 35.4 ms | 9.45 ms | 3.75x |
+| `moves` | 26.4 ms | 8.35 ms | 3.16x |
+| `wall+clock` | 2.40 ms | 1.12 ms | 2.14x |
+| `cards` | 22.5 ms | 13.3 ms | 1.69x |
+| `list` | 3.54 ms | 2.28 ms | 1.55x |
+| `gauntlet`, tier 16, with band threads | 16.1 ms | 11.4 ms | 1.42x |
+| `gauntlet`, tier 16 | 35.3 ms | 26.6 ms | 1.33x |
+| `paragraph`, the least gain of 19 scenes | 3.34 ms | 3.05 ms | 1.10x |
+
+| Benchmarks of the framework, Apple M3 Pro | main | This | Factor |
+|---|---:|---:|---|
+| All 313, geometric mean (202 are more than 10% faster) | | | 1.52x |
+| Data grid, all 71, geometric mean | | | 1.25x |
+| 1,000 styles of one type in scope (`StylesInScope.rejected_by_type`) | 15.2 ms | 71 µs | 214x |
+| A resource changed, 4,000 tiles (`Scaling.resource_changed`) | 741 µs | 69.5 µs | 10.7x |
+| Styles added to the root, 1,000 controls (`StylesChanged.add_range_to_root`) | 2.50 ms | 0.35 ms | 7.2x |
+| Data grid, small vertical scrolls | 12.6 µs | 5.3 µs | 2.4x |
+| A hello world in Rust without Skia, stripped | 9,745,760 bytes | 9,276,672 bytes | 1.05x |
+
+What is worse than on `main`, line by line with its cause, is in [performance-review.md](../performance-review.md#where-this-branch-is-worse-than-main).
+
+Two things are easy to undo by accident. Link-time optimization over all crates decides what is inlined: the walk of the theme variant had 10% fewer instructions without it and 10% more with it, until its calls
+were cut. And a write that changes nothing is not free: a class that no selector names wrote an empty mask into its element, one more line of memory for each, which cost 7% of the time with the same number of
+instructions.
