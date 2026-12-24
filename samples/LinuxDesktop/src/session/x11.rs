@@ -66,6 +66,7 @@ pub struct Session {
     hidden: RefCell<Option<Rc<dyn Fn()>>>,
     desktop: Cell<XID>,
     showing: Cell<bool>,
+    pending_showing: Cell<Option<bool>>,
     screens_subscription: RefCell<Option<Subscription>>,
     screen_bounds: Cell<Option<(PixelRect, f64, i32)>>,
     panel_insets: Cell<(f64, f64)>,
@@ -97,6 +98,7 @@ impl Session {
             hidden: RefCell::default(),
             desktop: Cell::new(0),
             showing: Cell::new(false),
+            pending_showing: Cell::new(None),
             screens_subscription: RefCell::default(),
             screen_bounds: Cell::new(None),
             panel_insets: Cell::new((44.0, 0.0)),
@@ -317,7 +319,11 @@ impl Session {
         }
         if dirty.showing {
             let showing = self.number(root, a._NET_SHOWING_DESKTOP, a.CARDINAL) == Some(1);
-            if self.showing.replace(showing) != showing && self.desktop.get() != 0 {
+            if let Some(expected) = self.pending_showing.get() {
+                if showing == expected {
+                    self.pending_showing.set(None);
+                }
+            } else if self.showing.replace(showing) != showing && self.desktop.get() != 0 {
                 let callback = if showing { &self.revealed } else { &self.hidden };
                 if let Some(callback) = callback.borrow().clone() {
                     callback();
@@ -572,9 +578,17 @@ impl Session {
     }
 
     fn set_showing(&self, showing: bool) -> bool {
+        if self.desktop.get() == 0 {
+            return false;
+        }
         let info = self.platform.info();
-        self.desktop.get() != 0
-            && self.message(info.root_window(), info.atoms()._NET_SHOWING_DESKTOP, &[XID::from(showing)])
+        if !self.message(info.root_window(), info.atoms()._NET_SHOWING_DESKTOP, &[XID::from(showing)]) {
+            return false;
+        }
+        if self.showing.replace(showing) != showing {
+            self.pending_showing.set(Some(showing));
+        }
+        true
     }
 
     /// Change decorations only on the Openbox instance that the login supervisor started.
