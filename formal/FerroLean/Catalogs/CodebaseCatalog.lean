@@ -96,7 +96,7 @@ private def fcbChunk4 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.Markdown", .controlsAndThemes, 13, "FerroLean.Src.FerroUIControlsMarkdown.Root.controls_markdown_blocks_unsafe_schemes"⟩,
   ⟨"src/FerroUI.Controls.Motion", .controlsAndThemes, 10, "FerroLean.Src.FerroUIControlsMotion.Root.controls_motion_ticks_nonneg_and_monotone"⟩,
   ⟨"src/FerroUI.Controls.PasswordBox", .controlsAndThemes, 7, "FerroLean.Src.FerroUIControlsPasswordBox.Root.controls_password_box_hidden_never_exposes"⟩,
-  ⟨"src/FerroUI.Controls.Pdf", .controlsAndThemes, 16, "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"⟩,
+  ⟨"src/FerroUI.Controls.Pdf", .controlsAndThemes, 19, "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"⟩,
   ⟨"src/FerroUI.Controls.Repeater", .controlsAndThemes, 79, "FerroLean.Src.FerroUIControlsRepeater.RootPart01.controls_repeater_index_path_rejects_negative"⟩,
   ⟨"src/FerroUI.Controls.SplitMenu", .controlsAndThemes, 6, "FerroLean.Src.FerroUIControlsSplitMenu.Root.controls_splitmenu_narrow_never_hits_primary"⟩,
   ⟨"src/FerroUI.Controls.TeachingTip", .controlsAndThemes, 8, "FerroLean.Src.FerroUIControlsTeachingTip.Root.controls_teaching_tip_tail_opposite_involution"⟩,

@@ -26,7 +26,10 @@ use crate::page_cache::{
     ZOOM_REST,
 };
 use crate::scene::PageScene;
-use ferroui_base::input::{InputElementImpl, InputElementImplExt, PointerReleasedEventArgs};
+use crate::text::{PdfSearchMatch, PdfTextSelection};
+use ferroui_base::input::{
+    InputElementImpl, InputElementImplExt, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
+};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl};
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush, ImmutableTransform};
@@ -53,6 +56,12 @@ type PageBrushes = (Option<Rc<dyn IBrush>>, Option<Rc<dyn IBrush>>);
 /// What a click on a link of a page reports to the view.
 pub(crate) type LinkHandler = Rc<dyn Fn(&PdfLink)>;
 
+/// What a text selection change on a page reports to the view.
+pub(crate) type SelectionHandler = Rc<dyn Fn(Option<PdfTextSelection>)>;
+
+/// Minimum pointer movement in DIPs before a press becomes a text selection drag.
+const DRAG_THRESHOLD_DIPS: f64 = 4.0;
+
 /// Lays out and realizes the pages of a document. It is the `PART_PagesPresenter` of the
 /// `PdfView` template and is not used on its own.
 #[repr(C)]
@@ -70,6 +79,7 @@ pub struct PdfPagesPresenter {
     realized: RefCell<BTreeMap<usize, Ref<PdfPageVisual>>>,
     pool: RefCell<Vec<Ref<PdfPageVisual>>>,
     on_link: RefCell<Option<LinkHandler>>,
+    on_selection: RefCell<Option<SelectionHandler>>,
     viewport_subscription: RefCell<Option<Subscription>>,
     /// Whether heavy pages are drawn from GPU textures.
     cache_enabled: Cell<bool>,
@@ -79,6 +89,14 @@ pub struct PdfPagesPresenter {
     textures: RefCell<Option<PageTextureCache>>,
     /// The tile visuals of the pages drawn from textures.
     tiles: RefCell<BTreeMap<usize, PageTiles>>,
+    /// Active search matches and active match index for highlight overlays.
+    search_matches: RefCell<Vec<PdfSearchMatch>>,
+    active_match: Cell<Option<usize>>,
+    /// Active text selection for highlight overlays.
+    selection: Cell<Option<PdfTextSelection>>,
+    /// Highlight overlays placed over realized pages (`z_index = 2`) only while search matches or
+    /// a text selection exist on those pages.
+    overlays: RefCell<BTreeMap<usize, Ref<PdfPageOverlay>>>,
     /// The cache mode of the tile visuals: made with the first tile.
     bitmap_cache: RefCell<Option<Ref<BitmapCache>>>,
     /// A zoom gesture: the zoom changed less than `ZOOM_REST` ago, and the textures of the former
@@ -140,6 +158,12 @@ impl LayoutableImpl for PdfPagesPresenter {
                 visual.measure(tile.rect.size());
             }
         }
+        this.update_overlays();
+        for (index, overlay) in this.overlays.borrow().iter() {
+            if let Some(rect) = this.layout.borrow().get(*index) {
+                overlay.measure(rect.size());
+            }
+        }
         this.extent()
     }
 
@@ -167,6 +191,11 @@ impl LayoutableImpl for PdfPagesPresenter {
                 visual.set_zoom_scale(scale);
             }
         }
+        for (index, overlay) in this.overlays.borrow().iter() {
+            if let Some(rect) = layout.get(*index) {
+                overlay.arrange(*rect);
+            }
+        }
         final_size
     }
 }
@@ -187,11 +216,16 @@ impl PdfPagesPresenter {
             realized: RefCell::new(BTreeMap::new()),
             pool: RefCell::new(Vec::new()),
             on_link: RefCell::new(None),
+            on_selection: RefCell::new(None),
             viewport_subscription: RefCell::new(None),
             cache_enabled: Cell::new(true),
             cache_budget: Cell::new(DEFAULT_PAGE_CACHE_BUDGET),
             textures: RefCell::new(None),
             tiles: RefCell::new(BTreeMap::new()),
+            search_matches: RefCell::new(Vec::new()),
+            active_match: Cell::new(None),
+            selection: Cell::new(None),
+            overlays: RefCell::new(BTreeMap::new()),
             bitmap_cache: RefCell::new(None),
             zooming: Cell::new(false),
             zoom_rest: RefCell::new(None),
@@ -211,6 +245,10 @@ impl PdfPagesPresenter {
     pub(crate) fn set_document(&self, document: Option<Rc<PdfDocument>>) {
         *self.document.borrow_mut() = document;
         self.clear_textures();
+        self.search_matches.borrow_mut().clear();
+        self.active_match.set(None);
+        self.selection.set(None);
+        self.clear_overlays();
         let realized = std::mem::take(&mut *self.realized.borrow_mut());
         let children = self.children();
         for (_, visual) in realized {
@@ -296,6 +334,30 @@ impl PdfPagesPresenter {
 
     pub(crate) fn set_link_handler(&self, handler: Option<LinkHandler>) {
         *self.on_link.borrow_mut() = handler;
+    }
+
+    pub(crate) fn set_selection_handler(&self, handler: Option<SelectionHandler>) {
+        *self.on_selection.borrow_mut() = handler;
+    }
+
+    pub(crate) fn set_search_highlights(&self, matches: Vec<PdfSearchMatch>, active: Option<usize>) {
+        *self.search_matches.borrow_mut() = matches;
+        self.active_match.set(active);
+        self.update_overlays();
+        self.invalidate_arrange();
+    }
+
+    pub(crate) fn set_selection(&self, selection: Option<PdfTextSelection>) {
+        if self.selection.replace(selection) != selection {
+            self.update_overlays();
+            self.invalidate_arrange();
+        }
+    }
+
+    /// The number of active highlight overlay visuals (zero when no search or selection is shown).
+    #[cfg(test)]
+    pub(crate) fn overlay_count(&self) -> usize {
+        self.overlays.borrow().len()
     }
 
     /// The rectangle of a page in the presenter's coordinates, at the current zoom.
@@ -613,13 +675,112 @@ impl PdfPagesPresenter {
             handler(link);
         }
     }
+
+    fn selection_changed(&self, selection: Option<PdfTextSelection>) {
+        self.set_selection(selection);
+        let handler = self.on_selection.borrow().clone();
+        if let Some(handler) = handler {
+            handler(selection);
+        }
+    }
+
+    fn clear_overlays(&self) {
+        let overlays = std::mem::take(&mut *self.overlays.borrow_mut());
+        if !overlays.is_empty() {
+            let children = self.children();
+            for (_, overlay) in overlays {
+                children.remove(overlay.upcast::<Control>());
+            }
+        }
+    }
+
+    /// Synchronizes highlight overlays over realized pages. When neither search matches nor a
+    /// text selection are active, removes all overlays so normal scrolling/zooming incurs zero
+    /// overhead.
+    fn update_overlays(&self) {
+        let matches = self.search_matches.borrow();
+        let selection = self.selection.get().filter(|sel| !sel.is_empty());
+        if matches.is_empty() && selection.is_none() {
+            drop(matches);
+            self.clear_overlays();
+            return;
+        }
+        let Some(document) = self.document() else {
+            drop(matches);
+            self.clear_overlays();
+            return;
+        };
+        let active = self.active_match.get();
+        let realized_pages: Vec<usize> = self.realized.borrow().keys().copied().collect();
+        struct PageOverlaySpec {
+            page_size: Size,
+            normal_matches: Vec<Rect>,
+            active_matches: Vec<Rect>,
+            selection_rects: Vec<Rect>,
+        }
+        let mut desired: BTreeMap<usize, PageOverlaySpec> = BTreeMap::new();
+        for page_index in realized_pages {
+            let Some(page_size) = document.page_size(page_index) else { continue };
+            let mut normal_matches = Vec::new();
+            let mut active_matches = Vec::new();
+            for (idx, item) in matches.iter().enumerate() {
+                if item.page_index == page_index {
+                    if active == Some(idx) {
+                        active_matches.extend_from_slice(&item.bounds);
+                    } else {
+                        normal_matches.extend_from_slice(&item.bounds);
+                    }
+                }
+            }
+            let selection_rects = match selection {
+                Some(sel) if sel.page_index == page_index => {
+                    document.get_page(page_index).map(|p| p.text_rects(sel.start_char, sel.len())).unwrap_or_default()
+                }
+                _ => Vec::new(),
+            };
+            if !normal_matches.is_empty() || !active_matches.is_empty() || !selection_rects.is_empty() {
+                desired.insert(page_index, PageOverlaySpec { page_size, normal_matches, active_matches, selection_rects });
+            }
+        }
+        drop(matches);
+
+        let mut removed = Vec::new();
+        let mut added = Vec::new();
+        {
+            let mut overlays = self.overlays.borrow_mut();
+            overlays.retain(|index, overlay| {
+                let keep = desired.contains_key(index);
+                if !keep {
+                    removed.push(overlay.clone());
+                }
+                keep
+            });
+            for (index, spec) in desired {
+                let overlay = overlays.entry(index).or_insert_with(|| {
+                    let overlay = PdfPageOverlay::new();
+                    overlay.set_is_hit_test_visible(false);
+                    overlay.set_z_index(2);
+                    added.push(overlay.clone());
+                    overlay
+                });
+                overlay.set_highlights(spec.page_size, spec.normal_matches, spec.active_matches, spec.selection_rects);
+            }
+        }
+        let children = self.children();
+        for overlay in removed {
+            children.remove(overlay.upcast::<Control>());
+        }
+        for overlay in added {
+            children.add(overlay.upcast::<Control>());
+        }
+    }
 }
 
 /// The presenter that owns a page visual.
 type WeakPresenter = ferroui_base::WeakRef<PdfPagesPresenter>;
 
 /// One realized page: draws the paper and the page's scene (or the paper alone under the tiles
-/// of a page drawn from textures), and reports clicks on its links.
+/// of a page drawn from textures), and reports clicks on its links and drag text selections.
 #[repr(C)]
 pub struct PdfPageVisual {
     base: Control,
@@ -632,6 +793,9 @@ pub struct PdfPageVisual {
     textured: Cell<bool>,
     links: RefCell<Option<Vec<PdfLink>>>,
     owner: RefCell<Option<WeakPresenter>>,
+    drag_anchor_point: Cell<Option<Point>>,
+    drag_anchor_char: Cell<Option<usize>>,
+    dragging: Cell<bool>,
 }
 
 ferro_class!(PdfPageVisual: Control);
@@ -674,9 +838,58 @@ impl VisualImpl for PdfPageVisual {
 }
 
 impl InputElementImpl for PdfPageVisual {
+    fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        Self::parent_on_pointer_pressed(this, e);
+        if e.handled() || !e.get_current_point(Some(this)).properties.is_left_button_pressed {
+            return;
+        }
+        let position = e.get_position(Some(this));
+        this.drag_anchor_point.set(Some(position));
+        this.drag_anchor_char.set(this.char_index_at(position, 6.0));
+        this.dragging.set(false);
+    }
+
+    fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
+        Self::parent_on_pointer_moved(this, e);
+        let Some(anchor_pt) = this.drag_anchor_point.get() else { return };
+        if !e.get_current_point(Some(this)).properties.is_left_button_pressed {
+            this.drag_anchor_point.set(None);
+            this.drag_anchor_char.set(None);
+            this.dragging.set(false);
+            return;
+        }
+        let position = e.get_position(Some(this));
+        let dx = position.x - anchor_pt.x;
+        let dy = position.y - anchor_pt.y;
+        if !this.dragging.get() && (dx * dx + dy * dy).sqrt() >= DRAG_THRESHOLD_DIPS {
+            this.dragging.set(true);
+        }
+        if this.dragging.get() {
+            let anchor_char = this.drag_anchor_char.get().or_else(|| {
+                let found = this.char_index_at(anchor_pt, 10.0);
+                this.drag_anchor_char.set(found);
+                found
+            });
+            if let (Some(anchor), Some(focus), Some(owner)) =
+                (anchor_char, this.char_index_at(position, 10.0), this.owner())
+            {
+                let (lo, hi) = if anchor <= focus { (anchor, focus + 1) } else { (focus, anchor + 1) };
+                owner.selection_changed(Some(PdfTextSelection::normalized(this.index.get(), lo, hi)));
+                e.set_handled(true);
+            }
+        }
+    }
+
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
         Self::parent_on_pointer_released(this, e);
+        let was_dragging = this.dragging.replace(false);
+        this.drag_anchor_point.set(None);
+        this.drag_anchor_char.set(None);
         if e.handled() {
+            return;
+        }
+        if was_dragging {
+            e.set_handled(true);
             return;
         }
         let position = e.get_position(Some(this));
@@ -685,6 +898,8 @@ impl InputElementImpl for PdfPageVisual {
                 owner.link_clicked(&link);
                 e.set_handled(true);
             }
+        } else if let Some(owner) = this.owner() {
+            owner.selection_changed(None);
         }
     }
 }
@@ -701,6 +916,9 @@ impl PdfPageVisual {
             textured: Cell::new(false),
             links: RefCell::new(None),
             owner: RefCell::new(None),
+            drag_anchor_point: Cell::new(None),
+            drag_anchor_char: Cell::new(None),
+            dragging: Cell::new(false),
         }
     }
 
@@ -766,6 +984,104 @@ impl PdfPageVisual {
         }
         let point = Point::new(position.x * size.width / bounds.width, position.y * size.height / bounds.height);
         self.links.borrow().as_ref()?.iter().find(|link| link.bounds.contains(point)).cloned()
+    }
+
+    /// The text character index under a visual-space point, within `tolerance` PDF points.
+    fn char_index_at(&self, position: Point, tolerance: f64) -> Option<usize> {
+        let document = self.document.borrow().clone()?;
+        let size = document.page_size(self.index.get())?;
+        let bounds = self.bounds();
+        if size.width <= 0.0 || size.height <= 0.0 || bounds.width <= 0.0 || bounds.height <= 0.0 {
+            return None;
+        }
+        let point = Point::new(position.x * size.width / bounds.width, position.y * size.height / bounds.height);
+        document.get_page(self.index.get())?.char_index_at(point, tolerance)
+    }
+}
+
+/// Renders search match and text selection highlight rectangles above both vector pages and GPU
+/// cached tiles (`z_index = 2`).
+#[repr(C)]
+pub struct PdfPageOverlay {
+    base: Control,
+    page_size: Cell<Size>,
+    normal_matches: RefCell<Vec<Rect>>,
+    active_matches: RefCell<Vec<Rect>>,
+    selection_rects: RefCell<Vec<Rect>>,
+}
+
+ferro_class!(PdfPageOverlay: Control);
+ferroui_base::ferro_class_info!(PdfPageOverlay { new: PdfPageOverlay::new });
+ferro_impl_classes!(PdfPageOverlay: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, LayoutableImpl);
+ferro_impl_classes!(PdfPageOverlay: FerroObjectImpl);
+
+impl VisualImpl for PdfPageOverlay {
+    fn render(this: &Self, context: &mut DrawingContext) {
+        let page_size = this.page_size.get();
+        let bounds = Rect::from_size(this.bounds().size());
+        if page_size.width <= 0.0 || page_size.height <= 0.0 || bounds.width <= 0.0 || bounds.height <= 0.0 {
+            return;
+        }
+        let sx = bounds.width / page_size.width;
+        let sy = bounds.height / page_size.height;
+        let clip = context.push_clip(bounds);
+        let scale = context.push_transform(Matrix::new(sx, 0.0, 0.0, sy, 0.0, 0.0));
+        let shadows = BoxShadows::default();
+
+        let normal = this.normal_matches.borrow();
+        if !normal.is_empty() {
+            let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(110, 255, 224, 51)));
+            for rect in normal.iter() {
+                context.draw_rectangle(Some(&brush), None, *rect, 0.0, 0.0, &shadows);
+            }
+        }
+        let active = this.active_matches.borrow();
+        if !active.is_empty() {
+            let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(150, 255, 149, 0)));
+            for rect in active.iter() {
+                context.draw_rectangle(Some(&brush), None, *rect, 0.0, 0.0, &shadows);
+            }
+        }
+        let selection = this.selection_rects.borrow();
+        if !selection.is_empty() {
+            let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(96, 38, 132, 255)));
+            for rect in selection.iter() {
+                context.draw_rectangle(Some(&brush), None, *rect, 0.0, 0.0, &shadows);
+            }
+        }
+
+        context.pop(scale);
+        context.pop(clip);
+    }
+}
+
+impl PdfPageOverlay {
+    pub fn construct() -> Self {
+        Self {
+            base: Control::construct(),
+            page_size: Cell::new(Size::default()),
+            normal_matches: RefCell::new(Vec::new()),
+            active_matches: RefCell::new(Vec::new()),
+            selection_rects: RefCell::new(Vec::new()),
+        }
+    }
+
+    pub fn new() -> Ref<Self> {
+        instantiate(Self::construct())
+    }
+
+    fn set_highlights(
+        &self,
+        page_size: Size,
+        normal_matches: Vec<Rect>,
+        active_matches: Vec<Rect>,
+        selection_rects: Vec<Rect>,
+    ) {
+        self.page_size.set(page_size);
+        *self.normal_matches.borrow_mut() = normal_matches;
+        *self.active_matches.borrow_mut() = active_matches;
+        *self.selection_rects.borrow_mut() = selection_rects;
+        self.invalidate_visual();
     }
 }
 

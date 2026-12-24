@@ -393,7 +393,7 @@
     {
       "path": "src/FerroUI.Controls.Pdf",
       "domain": "controlsAndThemes",
-      "fileCount": 16,
+      "fileCount": 19,
       "primaryLaw": "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"
     },
     {

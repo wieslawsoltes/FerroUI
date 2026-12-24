@@ -6,7 +6,7 @@
 
 use crate::clock::Clock;
 use crate::scenes::Scene;
-use ferroui_base::{Ref, Upcast};
+use ferroui_base::Ref;
 use ferroui_controls::{Control, Grid};
 use ferroui_controls_pdf::{testing, PdfView, PdfViewFluentTheme};
 

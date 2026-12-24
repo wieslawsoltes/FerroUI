@@ -55,9 +55,17 @@ pub(crate) fn read_links(document: sys::FPDF_DOCUMENT, page: sys::FPDF_PAGE, pag
 
 fn link_target(document: sys::FPDF_DOCUMENT, link: sys::FPDF_LINK) -> PdfLinkTarget {
     // SAFETY: valid document and link; the returned handles are owned by the document.
+    unsafe { resolve_target(document, sys::FPDFLink_GetDest(document, link), sys::FPDFLink_GetAction(link)) }
+}
+
+/// Resolves a destination or action (shared by links and outline bookmarks).
+pub(crate) fn resolve_target(
+    document: sys::FPDF_DOCUMENT,
+    mut destination: sys::FPDF_DEST,
+    action: sys::FPDF_ACTION,
+) -> PdfLinkTarget {
+    // SAFETY: valid document; destination/action may be null and are checked before use.
     unsafe {
-        let mut destination = sys::FPDFLink_GetDest(document, link);
-        let action = sys::FPDFLink_GetAction(link);
         if destination.is_null() && !action.is_null() {
             match sys::FPDFAction_GetType(action) {
                 sys::PDFACTION_GOTO => destination = sys::FPDFAction_GetDest(document, action),
@@ -77,7 +85,7 @@ fn link_target(document: sys::FPDF_DOCUMENT, link: sys::FPDF_LINK) -> PdfLinkTar
         let located =
             sys::FPDFDest_GetLocationInPage(destination, &mut has_x, &mut has_y, &mut has_zoom, &mut x, &mut y, &mut zoom) != 0;
         // The point is in the PDF coordinates of the target page; it is converted with that page's
-        // transform (`PdfDocument::to_top_left`).
+        // transform (`page_transform`).
         let point = (located && (has_x != 0 || has_y != 0))
             .then(|| Point::new(x as f64, y as f64))
             .and_then(|point| document_point(document, index, point));

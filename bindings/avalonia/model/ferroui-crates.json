@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 187,
-  "total_public_types": 12704,
-  "total_public_functions": 70928,
+  "total_public_types": 12714,
+  "total_public_functions": 70985,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -1571,9 +1571,9 @@
         "wizard"
       ],
       "rs_files": 69,
-      "source_lines": 105031,
-      "public_type_count": 65,
-      "public_fn_count": 7447,
+      "source_lines": 105502,
+      "public_type_count": 67,
+      "public_fn_count": 7478,
       "sample_types": [
         "ColumnarTable",
         "FerroChartsNumericRange",
@@ -2829,25 +2829,33 @@
         "document-assets",
         "testing"
       ],
-      "rs_files": 16,
-      "source_lines": 4945,
-      "public_type_count": 12,
-      "public_fn_count": 78,
+      "rs_files": 19,
+      "source_lines": 6370,
+      "public_type_count": 19,
+      "public_fn_count": 104,
       "sample_types": [
+        "PdfBookmark",
         "PdfDocument",
         "PdfError",
         "PdfLink",
         "PdfLinkClickedEventArgs",
         "PdfLinkTarget",
+        "PdfMetadata",
         "PdfPage",
+        "PdfPageOverlay",
         "PdfPageTile",
         "PdfPageVisual",
         "PdfPagesPresenter",
+        "PdfSearchMatch",
+        "PdfSearchOptions",
+        "PdfTextSelection",
         "PdfView",
+        "PdfViewAutomationPeer",
         "PdfWriter",
         "TestPage"
       ],
       "sample_functions": [
+        "active_search_match_index",
         "add",
         "add_stream",
         "alpha_and_groups",
@@ -2855,23 +2863,22 @@
         "as_style",
         "axial_shadings",
         "blend_modes",
+        "bookmarks",
+        "char_index_at",
+        "clear_search",
+        "clear_selection",
         "clips",
         "construct",
+        "copy_selected_text",
         "corpus",
         "current_page_index",
         "document",
         "draw_page",
         "error",
+        "extract_text",
+        "extract_text_range",
         "finish",
-        "forms",
-        "get_page",
-        "handled",
-        "heavy_pages",
-        "images",
-        "index",
-        "is_page_cache_enabled",
-        "is_page_cache_enabled_property",
-        "link_clicked"
+        "fit_page"
       ]
     },
     {
@@ -7730,14 +7737,15 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 3,
-      "source_lines": 1479,
-      "public_type_count": 7,
+      "source_lines": 1523,
+      "public_type_count": 8,
       "public_fn_count": 0,
       "sample_types": [
         "FPDF_BOOL",
         "FPDF_BYTESTRING",
         "FPDF_DWORD",
         "FPDF_LIBRARY_CONFIG",
+        "FPDF_WIDESTRING",
         "FS_MATRIX",
         "FS_RECTF",
         "FS_SIZEF"
@@ -9565,7 +9573,7 @@
         "media3d"
       ],
       "rs_files": 22,
-      "source_lines": 11789,
+      "source_lines": 11792,
       "public_type_count": 44,
       "public_fn_count": 52,
       "sample_types": [
@@ -11828,5 +11836,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "3811a2f4244d3887"
+  "catalog_fingerprint": "b122c3652bd89591"
 }

@@ -1445,6 +1445,12 @@
       "law": "FerroLean.Src.FerroUIPdfiumSys.Root.pdfium_sys_fs_matrix_identity_preserves_point"
     },
     {
+      "id": "src.ferro_ui_pdfium_sys.pdfium_sys_search_flag_bits_disjoint",
+      "file": "src/FerroUI.Pdfium.Sys/lib.rs",
+      "pattern": "pub const FPDF_MATCHCASE: c_ulong = 0x0000_0001;",
+      "law": "FerroLean.Src.FerroUIPdfiumSys.Root.pdfium_sys_search_flag_bits_disjoint"
+    },
+    {
       "id": "src.ferro_ui_pro_gpu_rust.progpu_rust_bitmap_stride",
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/bitmap.rs",
       "pattern": "if stride < row_bytes \\|\\| \\(height > 0 && data\\.len\\(\\) < stride \\* \\(height - 1\\) \\+ row_bytes\\) \\{",
@@ -16346,6 +16352,12 @@
       "pattern": "pub\\(crate\\)\\ fn\\ register\\(\\)\\ \\{"
     },
     {
+      "id": "src.ferro_ui_controls_pdf.automation_peer_page_number_one_based_in_bounds",
+      "file": "src/FerroUI.Controls.Pdf/automation.rs",
+      "law": "FerroLean.Src.FerroUIControlsPdf.RootFiles.automation_peer_page_number_one_based_in_bounds",
+      "pattern": "let current = owner\\.current_page_index\\(\\)\\.map\\(\\|index\\| index \\+ 1\\)\\.unwrap_or\\(1\\);"
+    },
+    {
       "id": "src.ferro_ui_controls_pdf.build_buffer_capacity_and_subslice_safe",
       "file": "src/FerroUI.Controls.Pdf/build.rs",
       "law": "FerroLean.Src.FerroUIControlsPdf.RootFiles.build_buffer_capacity_and_subslice_safe",
@@ -16374,6 +16386,12 @@
       "file": "src/FerroUI.Controls.Pdf/links.rs",
       "law": "FerroLean.Src.FerroUIControlsPdf.RootFiles.links_rect_extents_nonneg",
       "pattern": "pub\\ enum\\ PdfLinkTarget\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_pdf.outline_bookmark_walk_bounded_and_terminates",
+      "file": "src/FerroUI.Controls.Pdf/outline.rs",
+      "law": "FerroLean.Src.FerroUIControlsPdf.RootFiles.outline_bookmark_walk_bounded_and_terminates",
+      "pattern": "if depth >= MAX_BOOKMARK_DEPTH \\|\\| \\*remaining == 0 \\{"
     },
     {
       "id": "src.ferro_ui_controls_pdf.page_cache_lifecycle_close_fail_closed",
@@ -16416,6 +16434,12 @@
       "file": "src/FerroUI.Controls.Pdf/testing.rs",
       "law": "FerroLean.Src.FerroUIControlsPdf.RootFiles.testing_buffer_capacity_and_subslice_safe",
       "pattern": "pub\\ fn\\ reserve\\(\\&mut\\ self\\)\\ \\->\\ u32\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_pdf.text_selection_normalized_ordered_and_flags_exact",
+      "file": "src/FerroUI.Controls.Pdf/text.rs",
+      "law": "FerroLean.Src.FerroUIControlsPdf.RootFiles.text_selection_normalized_ordered_and_flags_exact",
+      "pattern": "let \\(start_char, end_char\\) = if anchor <= focus \\{ \\(anchor, focus\\) \\} else \\{ \\(focus, anchor\\) \\};"
     },
     {
       "id": "src.ferro_ui_controls_pdf.themes_module_exports_contract",
@@ -63205,6 +63229,18 @@
       "file": "src/Skia/FerroUI.Skia/lib.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract",
       "pattern": "is_bitmap_cpu_readable"
+    },
+    {
+      "id": "capi_controls_extra.header_pdf_selection_struct",
+      "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_pdf.h",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_pdf_selection_struct_exact",
+      "pattern": "typedef struct FerroPdfPdfTextSelection"
+    },
+    {
+      "id": "capi_controls_extra.generated_pdf_selection_export",
+      "file": "src/FerroUI.CApi.Controls.Extra/generated/pdf.rs",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_pdf_selection_struct_exact",
+      "pattern": "pub unsafe extern \"C\" fn ferro_pdf_view_text_selection\\("
     }
   ]
 }

@@ -48,6 +48,12 @@ fn without_pdfium_the_functions_return_nothing() {
         assert!(FPDF_LoadMemDocument64(pdf.as_ptr().cast(), pdf.len(), ptr::null()).is_null());
         assert_eq!(0, FPDF_GetPageCount(ptr::null_mut()));
         assert_eq!(0, FPDFFerroUI_GetVersion());
+        assert!(FPDFBookmark_GetFirstChild(ptr::null_mut(), ptr::null_mut()).is_null());
+        assert_eq!(0, FPDF_GetMetaText(ptr::null_mut(), c"Title".as_ptr(), ptr::null_mut(), 0));
+        assert_eq!(0, FPDF_GetPageLabel(ptr::null_mut(), 0, ptr::null_mut(), 0));
+        assert!(FPDFText_LoadPage(ptr::null_mut()).is_null());
+        assert_eq!(0, FPDFText_CountChars(ptr::null_mut()));
+        assert!(FPDFText_FindStart(ptr::null_mut(), ptr::null(), 0, 0).is_null());
         FPDF_CloseDocument(ptr::null_mut());
     }
 }
@@ -76,6 +82,13 @@ fn a_path_is_read_back_with_its_colour_and_blend_mode() {
         assert!(FPDFFerroUI_PageObj_GetShading(object, FPDF_FERROUI_SHADING_FILL).is_null());
         // A rectangle: a move, three lines and a closing line.
         assert_eq!(5, FPDFPath_CountSegments(object));
+        // Text, outline and metadata APIs are linked and safe on an empty-text page.
+        let text_page = FPDFText_LoadPage(page);
+        assert!(!text_page.is_null());
+        assert_eq!(0, FPDFText_CountChars(text_page));
+        FPDFText_ClosePage(text_page);
+        assert!(FPDFBookmark_GetFirstChild(document, ptr::null_mut()).is_null());
+        assert_eq!(0, FPDF_GetMetaText(document, c"Title".as_ptr(), ptr::null_mut(), 0));
         FPDF_ClosePage(page);
         FPDF_CloseDocument(document);
     }
