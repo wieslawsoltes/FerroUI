@@ -2,8 +2,8 @@
 //!
 //! What such a setter gives is the same for all elements that find the same resource, and on a page nearly all do. An element therefore has the state of
 //! a set with the resources it found ([`Found`]): there the setter is a value like any other, which the states and the edges have, and a change of the
-//! resources or of the theme variant is an edge to the state of the set with the others. A resource is looked up when its rule is on for the first time,
-//! as an expression of the reference is made then, so a set has those of the rules that were.
+//! resources or of the theme variant is an edge to the state of the set with the others. A resource is looked up when its setter gives the property its
+//! value for the first time, as in the reference: one that a stronger rule covers is not, so nothing is made for it.
 //!
 //! Elements that look for resources at the same place ([`Place`]) for the same theme variant get the same state, without a look-up, until a
 //! resource changes. What each of them finds is what it would have found by itself.
@@ -101,7 +101,7 @@ pub(crate) struct History {
 
 /// What a set has beside its rules.
 pub(crate) enum Found {
-    /// The resources found so far, beside [`StyleSet::resources`]: none for a setter whose rule was not on yet. And the order in which they were told:
+    /// The resources found so far, beside [`StyleSet::resources`]: none for a setter that gave no value yet. And the order in which they were told:
     /// none where those that give a value now are all that ever did, in the order of a look.
     Shared(Rc<StyleSet>, Box<[Option<Rc<FoundEntry>>]>, Option<History>),
     /// Each element keeps what its setters find.
@@ -262,9 +262,9 @@ impl StyleSet {
         set
     }
 
-    /// Whether the resources of the rules that are on are not all found.
-    pub(super) fn misses(&self, on: &super::On) -> bool {
-        self.resources.iter().enumerate().any(|(at, resource)| is_on(on, resource.rule as usize) && self.found_at(at).is_none())
+    /// Whether the resource of a setter that gives its property the value is not found yet. One that a stronger rule covers is not looked for.
+    pub(super) fn misses(&self, follows: &On) -> bool {
+        (0..self.resources.len()).any(|at| is_on(follows, at) && self.found_at(at).is_none())
     }
 
     /// The sets with resources that are alive, with those made last first.
@@ -556,7 +556,7 @@ pub(super) fn complete(state: StateRef, owner: &FerroObject) -> StateRef {
     let set = state.set_rc();
     let wanted = set.resources.iter().enumerate().map(|(at, resource)| match set.found_at(at) {
         Some(known) => Wanted::Known(known.clone()),
-        None if is_on(&state.on, resource.rule as usize) => Wanted::Value(resource.look_up(element)),
+        None if is_on(&state.follows.0, at) => Wanted::Value(resource.look_up(element)),
         None => Wanted::Nothing,
     });
     let found = set.base().having(wanted.collect());

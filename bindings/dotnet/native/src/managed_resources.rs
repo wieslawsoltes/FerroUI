@@ -1526,6 +1526,8 @@ pub(crate) fn forget(address: usize) {
 }
 
 #[cfg(test)]
+// Those that show a window are called where the crate has one (`tests::on_the_ui_thread`).
+#[cfg_attr(not(all(feature = "headless", feature = "skia")), allow(dead_code))]
 pub(crate) mod tests {
     use super::*;
     use ferroui_controls::Border;

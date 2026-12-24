@@ -112,6 +112,34 @@ fn elements_with_the_same_resources_have_the_same_state() {
     drop(hearers);
 }
 
+/// The resource of a setter that a stronger rule covers is looked for when that rule goes, and not before: a theme has many that nobody ever sees.
+#[test]
+fn a_resource_nobody_sees_is_not_looked_for() {
+    let (root, covered, shown) = (TestRoot::new(), looks(), looks());
+    let resources = root.resources();
+    resources.add_value("covered", 40.0);
+    resources.add_value("shown", 50.0);
+    let style = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE));
+    follow(&style, Layoutable::min_width_property().as_property(), "covered", covered);
+    root.styles().add(&style);
+    let hot = on_class("hot");
+    follow(&hot, Layoutable::min_width_property().as_property(), "shown", shown);
+    root.styles().add(&hot);
+    let element = Class1::new();
+    element.classes().add("hot");
+    set_child(&root, &element);
+    element.apply_styling();
+    assert_eq!((element.min_width(), shown.replace(0), covered.get()), (50.0, 1, 0));
+    // Another value of it is not looked for either.
+    assert!(resources.remove(&"covered".into()));
+    resources.add_value("covered", 45.0);
+    assert_eq!((element.min_width(), covered.get()), (50.0, 0));
+    element.classes().remove("hot");
+    assert_eq!((element.min_width(), covered.replace(0)), (45.0, 1));
+    element.classes().add("hot");
+    assert_eq!((element.min_width(), covered.get()), (50.0, 0));
+}
+
 /// An element that is asked for its resources where its state was looked for has them. A state that a class turned to has some that were known before, for
 /// which nobody looked there.
 #[test]

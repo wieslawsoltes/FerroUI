@@ -834,4 +834,6 @@ fn attached_root_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
 
 #[cfg(test)]
 #[path = "managed_trees_tests.rs"]
+// Those that show a window are called where the crate has one (`tests::on_the_ui_thread`).
+#[cfg_attr(not(all(feature = "headless", feature = "skia")), allow(dead_code))]
 pub(crate) mod tests;

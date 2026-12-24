@@ -55239,19 +55239,25 @@
       "id": "src.ferro_ui_skia.moved_pixels_clip",
       "file": "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
       "law": "FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels.the_clip_is_what_is_kept",
-      "pattern": "canvas\\.clip_irect\\(IRect::new\\(kept\\.left,\\ kept\\.top,\\ kept\\.right,\\ kept\\.bottom\\),\\ ClipOp::Intersect\\);"
+      "pattern": "canvas\\.clip_irect\\(rect_of\\(kept\\), ClipOp::Intersect\\);"
     },
     {
       "id": "src.ferro_ui_skia.moved_pixels_copied_first",
       "file": "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
       "law": "FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels.a_kept_pixel_is_the_one_that_was_there",
-      "pattern": "let\\ to\\ =\\ \\(\\(moved\\.area\\.left\\ \\+\\ moved\\.by\\.0\\)\\ as\\ f32,\\ \\(moved\\.area\\.top\\ \\+\\ moved\\.by\\.1\\)\\ as\\ f32\\);"
+      "pattern": "copies\\.push\\(\\(copy, kept, \\(moved\\.area\\.left \\+ moved\\.by\\.0, moved\\.area\\.top \\+ moved\\.by\\.1\\)\\)\\);"
+    },
+    {
+      "id": "src.ferro_ui_skia.moved_rows_in_order",
+      "file": "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels.rows_in_order_are_one_copy",
+      "pattern": "let at = if by\\.1 > 0 \\{ count - 1 - at \\} else \\{ at \\};"
     },
     {
       "id": "src.ferro_ui_skia.moved_pixels_others_stay",
       "file": "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
       "law": "FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels.other_pixels_stay",
-      "pattern": "replace\\.set_blend_mode\\(skia_safe::BlendMode::Src\\);\\\n\\ \\ \\ \\ for\\ \\(copy,\\ kept,\\ moved\\)\\ in\\ \\&copies\\ \\{"
+      "pattern": "for \\(copy, kept, to\\) in &copies \\{\\s*draw_moved\\(surface\\.canvas\\(\\), copy, kept, \\*to\\);"
     },
     {
       "id": "src.ferro_ui_skia.surface_render_target_compare_on_gpu",
@@ -61533,6 +61539,18 @@
       "file": "src/FerroUI.Base/styling/engine/found.rs",
       "pattern": "asked\\.looked\\.is_for\\(element, theme\\.as_ref\\(\\), now\\)[\\s\\S]*?if is_kept && version\\(\\) == now",
       "law": "FerroLean.Src.FerroUIBase.FoundResources.what_is_shared_is_what_a_look_finds"
+    },
+    {
+      "id": "base.resources.who_gives_a_value_is_looked_for",
+      "file": "src/FerroUI.Base/styling/engine/found.rs",
+      "pattern": "None if is_on\\(&state\\.follows\\.0, at\\) => Wanted::Value\\(resource\\.look_up\\(element\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.FoundResources.who_is_covered_is_not_asked"
+    },
+    {
+      "id": "base.resources.a_state_misses_what_gives_a_value",
+      "file": "src/FerroUI.Base/styling/engine/found.rs",
+      "pattern": "is_on\\(follows, at\\) && self\\.found_at\\(at\\)\\.is_none\\(\\)",
+      "law": "FerroLean.Src.FerroUIBase.FoundResources.who_gives_a_value_has_one"
     },
     {
       "id": "base.resources.a_state_that_was_looked_for_stays",

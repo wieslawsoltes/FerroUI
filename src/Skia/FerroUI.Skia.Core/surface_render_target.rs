@@ -7,7 +7,7 @@ use crate::immutable_bitmap::ImmutableBitmap;
 use crate::text_rendering_settings::TextRenderingSettings;
 use ferroui_base::media::imaging::BitmapEncoderOptions;
 use ferroui_base::platform::{
-    IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, MovedPixels, PixelFormat, RenderTargetProperties,
+    IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, LtrbPixelRect, MovedPixels, PixelFormat, RenderTargetProperties,
 };
 use ferroui_base::{PixelSize, Vector};
 use skia_safe::canvas::SrcRectConstraint;
@@ -47,37 +47,67 @@ impl ISkiaSurface for SkiaSurfaceWrapper {
     }
 }
 
+/// So many rows of a surface in memory are copied at a time: the copy stays in the caches of the processor.
+const ROWS_IN_MEMORY: i32 = 32;
+
 /// Moves pixels of `surface` to another place in it (`ISkiaSurface::move_pixels`), where the surface is: Skia
 /// copies the rectangles, on the GPU for a surface of a GPU context, and draws the copies back without a filter
 /// and without blending. `false`, having moved nothing, when Skia cannot copy one of them.
 ///
-/// The copy is of the whole rectangle and not of the part that is kept, which has another size in every frame
-/// of a scroll that slows down: the textures of one size are the same one, taken out of the cache of the
-/// context and given back.
+/// On the GPU the copy is of the whole rectangle and not of the part that is kept, which has another size in every
+/// frame of a scroll that slows down: the textures of one size are the same one, taken out of the cache of the
+/// context and given back. In memory it is of a few rows at a time, those first whose place is not read any more.
 #[doc(hidden)]
 pub fn move_pixels_by_copy(surface: &mut Surface, moves: &[MovedPixels]) -> bool {
+    let (width, height) = (surface.width(), surface.height());
+    let is_inside = |area: &LtrbPixelRect| area.left >= 0 && area.top >= 0 && area.right <= width && area.bottom <= height;
+    // Skia trims what is asked for to the surface, and the copy would then begin at another pixel.
+    if !moves.iter().all(|moved| moved.kept().is_none() || is_inside(&moved.area)) {
+        return false;
+    }
+    if surface.peek_pixels().is_some() {
+        moves.iter().filter_map(|moved| Some((moved.kept()?, moved.by))).for_each(|(kept, by)| move_rows(surface, kept, by));
+        return true;
+    }
     let mut copies = Vec::with_capacity(moves.len());
     for moved in moves {
         let Some(kept) = moved.kept() else { continue };
-        let area = IRect::new(moved.area.left, moved.area.top, moved.area.right, moved.area.bottom);
-        // Skia trims what is asked for to the surface, and the copy would then begin at another pixel.
-        match surface.image_snapshot_with_bounds(area) {
-            Some(copy) if copy.dimensions() == (area.width(), area.height()).into() => copies.push((copy, kept, moved)),
-            _ => return false,
-        }
+        let Some(copy) = surface.image_snapshot_with_bounds(rect_of(&moved.area)) else { return false };
+        copies.push((copy, kept, (moved.area.left + moved.by.0, moved.area.top + moved.by.1)));
     }
-    let canvas = surface.canvas();
-    let mut replace = Paint::default();
-    replace.set_blend_mode(skia_safe::BlendMode::Src);
-    for (copy, kept, moved) in &copies {
-        let to = ((moved.area.left + moved.by.0) as f32, (moved.area.top + moved.by.1) as f32);
-        let saved = canvas.save();
-        canvas.reset_matrix();
-        canvas.clip_irect(IRect::new(kept.left, kept.top, kept.right, kept.bottom), ClipOp::Intersect);
-        canvas.draw_image_with_sampling_options(copy, to, SamplingOptions::default(), Some(&replace));
-        canvas.restore_to_count(saved);
+    for (copy, kept, to) in &copies {
+        draw_moved(surface.canvas(), copy, kept, *to);
     }
     true
+}
+
+/// Moves the pixels of a surface in memory that are at `kept` afterwards. The rows that move up go from the top to the bottom, and those that move down
+/// from the bottom to the top: none is written before it was read.
+fn move_rows(surface: &mut Surface, kept: LtrbPixelRect, by: (i32, i32)) {
+    let count = (kept.height() + ROWS_IN_MEMORY - 1) / ROWS_IN_MEMORY;
+    for at in 0..count {
+        let at = if by.1 > 0 { count - 1 - at } else { at };
+        let top = kept.top + at * ROWS_IN_MEMORY;
+        let rows = LtrbPixelRect::new(kept.left, top, kept.right, kept.bottom.min(top + ROWS_IN_MEMORY));
+        let from = LtrbPixelRect::new(rows.left - by.0, rows.top - by.1, rows.right - by.0, rows.bottom - by.1);
+        let copy = surface.image_snapshot_with_bounds(rect_of(&from)).expect("the rows are in the surface");
+        draw_moved(surface.canvas(), &copy, &rows, (rows.left, rows.top));
+    }
+}
+
+/// Draws a copy at `to`, where it is in `kept`: its pixels as they are.
+fn draw_moved(canvas: &Canvas, copy: &Image, kept: &LtrbPixelRect, to: (i32, i32)) {
+    let mut replace = Paint::default();
+    replace.set_blend_mode(skia_safe::BlendMode::Src);
+    let saved = canvas.save();
+    canvas.reset_matrix();
+    canvas.clip_irect(rect_of(kept), ClipOp::Intersect);
+    canvas.draw_image_with_sampling_options(copy, (to.0 as f32, to.1 as f32), SamplingOptions::default(), Some(&replace));
+    canvas.restore_to_count(saved);
+}
+
+fn rect_of(rect: &LtrbPixelRect) -> IRect {
+    IRect::new(rect.left, rect.top, rect.right, rect.bottom)
 }
 
 /// Whether a layer of `size` pixels covers all of `canvas`: the canvas is no larger, has no

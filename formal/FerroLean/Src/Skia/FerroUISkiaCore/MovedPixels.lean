@@ -2,14 +2,17 @@
   # FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels
 
   The pixels a layer of Skia moves by a copy (`move_pixels_by_copy`,
-  `src/Skia/FerroUI.Skia.Core/surface_render_target.rs`): all rectangles are copied before the first copy is
-  drawn, and each copy is drawn at its new place inside of the part that is kept.
+  `src/Skia/FerroUI.Skia.Core/surface_render_target.rs`): on the GPU all rectangles are copied before the first
+  copy is drawn, and each copy is drawn at its new place inside of the part that is kept. In memory a rectangle is
+  copied a few rows at a time (`move_rows`).
 
   1. `the_clip_is_what_is_kept`: the clip of a copy (`MovedPixels::kept`) has the pixels of the rectangle whose
      place before was in it, too, and no others: the copy has every pixel that is drawn of it.
   2. `a_kept_pixel_is_the_one_that_was_there`: rectangles that do not overlap do not see each other's copies, in
      any order.
   3. `other_pixels_stay`: what is in no kept part is not drawn on.
+  4. `rows_in_order_are_one_copy`: rows that are copied one part after the other, those that move up from the top
+     and those that move down from the bottom, are what one copy of all of them is.
 -/
 
 namespace FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels
@@ -95,5 +98,35 @@ theorem a_kept_pixel_is_the_one_that_was_there {Color : Type} (old : Pixel → C
       rw [Move.draw, kept]
       rfl
     · exact ih (first.draw old now) restApart inRest
+
+/-- One part of the rows copied, of the layer as the parts before left it. -/
+def copyPart {Color : Type} (by_ : Pixel) (now : Pixel → Color) (part : Rect) (p : Pixel) : Color :=
+  if part.has p then now (p.1 - by_.1, p.2 - by_.2) else now p
+
+/-- A part of rows and a later one: further down where the rows move up or stay, further up where they move down. -/
+def isNext (by_ : Pixel) (first next : Rect) : Prop :=
+  if by_.2 ≤ 0 then first.bottom ≤ next.top else next.bottom ≤ first.top
+
+/-- A later part does not draw on what an earlier one drew, and reads nothing of it. -/
+theorem a_later_part_is_apart (by_ : Pixel) (first next : Rect) (later : isNext by_ first next) (p : Pixel) (inNext : next.has p = true) :
+    first.has p = false ∧ first.has (p.1 - by_.1, p.2 - by_.2) = false := by
+  unfold Rect.has at *
+  have rows := of_decide_eq_true inNext
+  constructor <;> (apply decide_eq_false; intro inFirst; unfold isNext at later; split at later <;> first | omega | (dsimp only at inFirst; omega))
+
+/-- The parts, one after the other in this order, are one copy of all of them. -/
+theorem rows_in_order_are_one_copy {Color : Type} (by_ : Pixel) (parts : List Rect) (now : Pixel → Color) (inOrder : parts.Pairwise (isNext by_))
+    (p : Pixel) : parts.foldl (copyPart by_) now p = if parts.any (·.has p) then now (p.1 - by_.1, p.2 - by_.2) else now p := by
+  induction parts generalizing now with
+  | nil => rfl
+  | cons first rest ih =>
+    obtain ⟨later, restInOrder⟩ := List.pairwise_cons.mp inOrder
+    rw [List.foldl_cons, ih _ restInOrder, List.any_cons]
+    cases inRest : rest.any (·.has p) with
+    | true =>
+      obtain ⟨next, isIn, has⟩ := List.any_eq_true.mp inRest
+      have apart := a_later_part_is_apart by_ first next (later next isIn) p has
+      simp [copyPart, apart.1, apart.2]
+    | false => simp [copyPart]
 
 end FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels

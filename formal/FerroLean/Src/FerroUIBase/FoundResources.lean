@@ -144,4 +144,23 @@ theorem told_as_entries_were_made (ways : List (List Nat × List Nat)) :
     | cons way rest ih => intro k; rw [List.foldl_cons, List.foldl_cons, ih, told_of_reached]
   exact all ways ⟨[], none⟩
 
+/-- What a set has after a look for a state: the setters that give a value (`follows`) and have none yet are asked (`StyleSet::misses`, `complete`). -/
+def completed (follows : Nat → Bool) (find : Nat → Nat) (known : Nat → Option Nat) (at_ : Nat) : Option Nat :=
+  if follows at_ = true ∧ known at_ = none then some (find at_) else known at_
+
+/-- Every setter that gives a value has one then. -/
+theorem who_gives_a_value_has_one (follows : Nat → Bool) (find : Nat → Nat) (known : Nat → Option Nat) (a : Nat) (gives : follows a = true) :
+    completed follows find known a ≠ none := by
+  unfold completed
+  by_cases c : known a = none
+  · rw [ite_eq_left ⟨gives, c⟩]; exact Option.some_ne_none _
+  · rw [ite_eq_right (fun h => c h.2)]; exact c
+
+/-- A setter that a stronger rule covers is not asked: what the set knows of it does not depend on what a look would find. -/
+theorem who_is_covered_is_not_asked (follows : Nat → Bool) (find other : Nat → Nat) (known : Nat → Option Nat) (a : Nat) (covered : follows a = false) :
+    completed follows find known a = completed follows other known a := by
+  have no : ¬(follows a = true ∧ known a = none) := fun h => by rw [covered] at h; exact Bool.noConfusion h.1
+  unfold completed
+  rw [ite_eq_right no, ite_eq_right no]
+
 end FerroLean.Src.FerroUIBase.FoundResources

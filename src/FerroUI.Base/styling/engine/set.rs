@@ -560,7 +560,9 @@ impl StyleSet {
         }
         let serial = SERIAL.with(|serial| serial.replace(serial.get() + 1));
         #[cfg(feature = "language-binding")]
-        let (misses_some, follows) = (self.misses(&on), self.follows(&on));
+        let follows = self.follows(&on);
+        #[cfg(feature = "language-binding")]
+        let misses_some = self.misses(&follows.0);
         all.push(Box::new(StyleState {
             set: Rc::as_ptr(self),
             serial,

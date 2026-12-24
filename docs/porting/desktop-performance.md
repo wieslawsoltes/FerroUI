@@ -10453,7 +10453,8 @@ threads insert their bands after them.
 The other layers of Skia have no such threads: those of Ganesh (OpenGL, OpenGL ES, WebGL, Vulkan and Metal), of Graphite on Dawn, and surfaces in memory. They move pixels with a copy that Skia makes of the
 rectangle and draws back (`move_pixels_by_copy`), on the GPU where the layer is there. All rectangles of a frame are copied before the first copy is drawn, so the order of them
 changes nothing (`a_kept_pixel_is_the_one_that_was_there`). The copy is of the whole rectangle, whose size stays while a list scrolls, and not of the part that is kept, whose size changes: so the cache of the GPU
-gives the same texture again in each frame. The layers of ProGPU, Vello and Quartz say that they move nothing, and their frames are as before.
+gives the same texture again in each frame. A surface in memory copies 32 rows at a time, those that move up from the top and those that move down from the bottom (`rows_in_order_are_one_copy`):
+a copy of the whole rectangle was another 16 MB in the scene `list`. The layers of ProGPU, Vello and Quartz say that they move nothing, and their frames are as before.
 
 **The same picture.** `moved_pixels_in_any_history_show_what_a_drawing_of_all_shows` makes random histories in which visuals move, with others over them, behind them and in them that change,
 and compares the picture after each frame with one painted anew. The mock layer spoils what the copy leaves open, so a strip that is not drawn is seen. The Metal tests

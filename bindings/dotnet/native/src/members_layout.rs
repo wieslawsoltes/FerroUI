@@ -228,6 +228,8 @@ pub(crate) fn forget(root: usize) {
 }
 
 #[cfg(test)]
+// Those that show a window are called where the crate has one (`tests::on_the_ui_thread`).
+#[cfg_attr(not(all(feature = "headless", feature = "skia")), allow(dead_code))]
 pub(crate) mod tests {
     use super::*;
 

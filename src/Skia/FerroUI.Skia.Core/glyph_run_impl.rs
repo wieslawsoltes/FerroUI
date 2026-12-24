@@ -666,7 +666,7 @@ pub(crate) mod blob_draws {
     /// The blob, the scale and the rotation, and the fraction of a pixel of its origin.
     type Entry = (u32, [f32; 6]);
 
-    std::thread_local! {
+    ferroui_base::ferro_thread_local! {
         static DRAWN: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) };
     }
 
