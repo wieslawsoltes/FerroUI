@@ -1362,6 +1362,7 @@ mod tests {
 
     #[test]
     fn offscreen_vulkan_live_swapchain_resize_and_dispose() {
+        let _guard = crate::live_tests::lock_live_tests();
         let graphics = match OffscreenVulkanGraphics::try_new_with_reason() {
             Ok(graphics) => graphics,
             Err(reason) => {
