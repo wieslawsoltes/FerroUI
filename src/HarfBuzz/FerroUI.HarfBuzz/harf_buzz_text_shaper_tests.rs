@@ -153,3 +153,28 @@ fn a_plain_text_shaped_into_a_list_has_the_glyphs_of_its_buffer() {
     }
     assert!(ligatures > 0, "no text of the test has a ligature");
 }
+
+/// Not an upstream test: a text is as wide as its parts, wherever it is split, to the last bit
+/// (docs/porting/desktop-performance.md, section 9.151).
+#[test]
+fn a_text_is_as_wide_as_its_parts() {
+    let (shaper, _app) = start();
+    let typeface = create_text_shaper_options().glyph_typeface().clone();
+    // The first two are shaped from the table of the ASCII characters, the last by HarfBuzz.
+    for text in ["The quick brown fox jumps over the lazy dog", "AVATAR To. Ty, 0123456789", "\u{5d0}\u{5d1}\u{5d2} \u{e4}\u{f6}\u{fc}\tV"] {
+        for (size, spacing) in [(11.0, 0.0), (12.0, 0.0), (13.37, 0.1), (17.0 / 3.0, 1.0 / 3.0)] {
+            let options = TextShaperOptions::with_all(typeface.clone(), size, 0, None, 0.0, spacing, None);
+            let result = shaper.shape_text(&utf16(text), &options);
+            let advances: Vec<f64> = result.glyph_infos().iter().map(|glyph| glyph.glyph_advance).collect();
+            let width: f64 = advances.iter().sum();
+            assert_eq!(width, advances.iter().rev().sum::<f64>(), "{text:?} from its end, at {size}");
+            for (start, end) in (0..advances.len()).flat_map(|end| (0..=end).map(move |start| (start, end))) {
+                let parts = [&advances[..start], &advances[start..end], &advances[end..]];
+                assert_eq!(width, parts.iter().map(|part| part.iter().sum::<f64>()).sum(), "{text:?} at {start} and {end}, at {size}");
+                let before: f64 = advances[..start].iter().sum();
+                let to_end: f64 = advances[..end].iter().sum();
+                assert_eq!(to_end - before, advances[start..end].iter().sum::<f64>());
+            }
+        }
+    }
+}

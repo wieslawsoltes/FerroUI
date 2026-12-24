@@ -65006,6 +65006,42 @@
       "file": "src/FerroUI.Controls/selection/selected_places.rs",
       "law": "FerroLean.Src.FerroUIControls.SelectedPlacesRemoved.what_is_removed_is_told_by_its_places",
       "pattern": "removed\\(place\\.\\.place\\ \\+\\ left_out\\.count\\(\\)\\ as\\ usize\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.changed_places_few",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.the_union_keeps_every_pixel",
+      "pattern": "\\*near\\ =\\ near\\.union\\(place\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.changed_places_join_few",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.joined_places_cover_what_they_covered",
+      "pattern": "places\\[one\\]\\ =\\ places\\[one\\]\\.union\\(places\\.remove\\(other\\)\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.changed_places_collect",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.places_that_cover_the_change_give_the_new_picture",
+      "pattern": "Some\\(last\\)\\ if\\ last\\.between\\(place\\)\\ <=\\ SLIVER\\ =>\\ \\*last\\ =\\ last\\.union\\(place\\),"
+    },
+    {
+      "id": "src.ferro_ui_base.changed_places_order",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.the_order_of_the_places_changes_nothing",
+      "pattern": "places\\[ordered\\.\\.=at\\]\\.rotate_right\\(1\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.kept_lines_before",
+      "file": "src/FerroUI.Base/media/text_formatting/kept_lines.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptLines.lines_before_a_change_are_the_lines_again",
+      "pattern": "lines\\.partition_point\\(is_before\\)\\.saturating_sub\\(1\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.kept_lines_after",
+      "file": "src/FerroUI.Base/media/text_formatting/kept_lines.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptLines.lines_after_a_change_are_the_lines_again",
+      "pattern": "\\(first\\(line\\)\\ ==\\ start\\ \\&\\&\\ indent_of\\(line\\)\\ ==\\ Some\\(indent\\)\\)\\.then_some\\(line\\)"
     }
   ]
 }
