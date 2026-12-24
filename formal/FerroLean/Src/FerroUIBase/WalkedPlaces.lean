@@ -74,7 +74,7 @@ theorem no_two_pieces_have_a_pixel_in_common (rect other : Place)
     simp only [Place.meets, Place.has] at *
     split <;> split <;> split <;> split <;>
       simp only [List.nil_append, List.append_nil, List.cons_append, List.pairwise_cons, List.mem_cons, List.not_mem_nil,
-        List.Pairwise.nil, or_false, forall_eq_or_imp, forall_eq, false_implies, implies_true, and_true, true_and] <;>
+        List.Pairwise.nil, or_false, forall_eq_or_imp, forall_eq, false_implies, implies_true, and_true] <;>
       (try refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩) <;> (try refine ⟨⟨?_, ?_⟩, ?_⟩) <;> intros <;> omega
   · simp [meet]
 

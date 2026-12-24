@@ -10249,8 +10249,31 @@ item draws is drawn once in each rectangle it touches, under a clip that is the 
   surface, one below a perspective, an adorner, and one whose content does not say what it draws (`IServerVisualContent::own_drawing`).
 - With lights in the scene, or a layer around the frame, there is a walk for each rectangle, as before. The bands of a frame that is recorded on several threads have one walk each.
 
-**What is not measured.** The numbers of the frame before are counts of the two scenes on Metal. Those of this section are not. They are calculated from the places
-of the elements, with the rules of both trackers:
+**Measured on Metal**, in million instructions of all threads for a picture that is drawn, 240 frames of each scene, with main as it was before the new style engine:
+
+| Scene | main | This | Factor |
+| --- | ---: | ---: | ---: |
+| `moves` | 250.0 | 62.7 | 3.99x |
+| `patchwork`, tier 17 | 327.4 | 93.0 | 3.52x |
+| `patchwork`, tier 17, without bands | 310.5 | 111.5 | 2.78x |
+| `cards` | 253.6 | 103.4 | 2.45x |
+| `rows` | 970.8 | 399.7 | 2.43x |
+| `wall` | 5.6 | 2.6 | 2.14x |
+| `items` | 65.2 | 42.4 | 1.54x |
+| `transforms` | 35.6 | 24.0 | 1.48x |
+| `paragraph` | 14.5 | 10.1 | 1.44x |
+| `lines` | 34.8 | 25.6 | 1.36x |
+| `gauntlet`, tier 16, without bands | 282.5 | 223.4 | 1.26x |
+| `text` | 58.2 | 46.3 | 1.26x |
+| `gauntlet`, tier 16 | 283.4 | 249.9 | 1.13x |
+| `theme_switch` | 18.7 | 17.3 | 1.08x |
+| `list` | 2.26 | 2.29 | 0.99x |
+
+The factors are of everything that differs from main, not of this section alone. What this section is about shows in `moves`, which took 162.3 with a walk for each rectangle and
+62.7 with one walk for all: it is drawn without bands now, since little of the window is. `items` went from 51.9 to 42.4. The two runs of `list` differ by as much as the
+two sides do. Other work ran on the machine during the count, which adds to all numbers.
+
+The places of the elements say what can be left out. They are calculated, with the rules of both trackers:
 
 | Scene | Before, counted | Before, calculated | With this area, calculated |
 | --- | ---: | ---: | ---: |
@@ -10259,9 +10282,7 @@ of the elements, with the rules of both trackers:
 | `items`, elements drawn of 6,000 | 5,792 | 5,934 | 329, in 281 rectangles |
 | `items`, pixels of the rectangles | 1,506,168 | 1,510,580 | 76,436 |
 
-Neither the counts of the scenes nor the instructions or the time of
-their frames were taken with this area, nor was a scene with thousands of composition visuals, where a walk costs most. What tells them are the counters
-`render: walks of the scene` and `render: pixels of the rectangles drawn`, and the drawings of the items.
+**What is not measured** is a scene with thousands of composition visuals, where a walk costs most, and the time of a frame on the GPU.
 
 An application that sets `CompositionOptions::max_dirty_rects` or `dirty_rect_merge_eagerness` has the tracker of before with its numbers.
 
