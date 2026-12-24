@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using Avalonia.Logging;
-using Avalonia.Platform;
 
 namespace Avalonia.OpenGL.Egl
 {

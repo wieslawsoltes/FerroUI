@@ -4,7 +4,6 @@
 using System;
 using Avalonia.Data.Core;
 using Avalonia.PropertyStore;
-using Avalonia.Styling;
 
 namespace Avalonia.Data;
 public abstract partial class BindingExpressionBase : IValueEntry

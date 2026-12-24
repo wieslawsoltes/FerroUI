@@ -4,10 +4,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
-using Avalonia.Controls.Platform;
 using Avalonia.Metadata;
-using Avalonia.Platform;
-using Avalonia.Utilities;
 
 namespace Avalonia.Threading;
 public partial class Dispatcher

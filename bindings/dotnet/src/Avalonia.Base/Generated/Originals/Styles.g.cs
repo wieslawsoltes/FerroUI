@@ -2,12 +2,9 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Collections.Specialized;
 using Avalonia.Collections;
 using Avalonia.Controls;
-using Avalonia.PropertyStore;
 
 namespace Avalonia.Styling
 {

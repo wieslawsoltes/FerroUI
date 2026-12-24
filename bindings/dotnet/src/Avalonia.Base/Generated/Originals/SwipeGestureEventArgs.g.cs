@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using System.Threading;
-using Avalonia.Interactivity;
 
 namespace Avalonia.Input
 {

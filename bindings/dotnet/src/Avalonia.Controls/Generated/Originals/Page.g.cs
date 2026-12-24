@@ -3,10 +3,6 @@
 #pragma warning disable
 using System;
 using System.Threading.Tasks;
-using Avalonia.Automation;
-using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Templates;
-using Avalonia.Interactivity;
 
 namespace Avalonia.Controls
 {

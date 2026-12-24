@@ -2,9 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Reflection;
 
 namespace Avalonia.Platform;
 public static partial class AssetLoader

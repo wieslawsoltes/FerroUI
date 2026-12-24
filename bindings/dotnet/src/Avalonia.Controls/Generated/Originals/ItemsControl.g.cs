@@ -2,23 +2,9 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using Avalonia.Automation.Peers;
 using Avalonia.Controls.Generators;
-using Avalonia.Controls.Metadata;
-using Avalonia.Controls.Presenters;
-using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
-using Avalonia.Data;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Layout;
 using Avalonia.LogicalTree;
-using Avalonia.Metadata;
-using Avalonia.Styling;
 
 namespace Avalonia.Controls
 {

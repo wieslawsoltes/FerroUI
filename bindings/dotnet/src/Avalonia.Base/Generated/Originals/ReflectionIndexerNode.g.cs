@@ -11,7 +11,6 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using Avalonia.Input;
 using Avalonia.Utilities;
 
 namespace Avalonia.Data.Core.ExpressionNodes.Reflection;

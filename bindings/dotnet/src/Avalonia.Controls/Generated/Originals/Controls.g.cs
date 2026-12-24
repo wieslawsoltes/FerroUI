@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
 using Avalonia.Collections;
 
 namespace Avalonia.Controls

@@ -2,9 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Threading;
 
 namespace Avalonia.Threading;
 public partial class Dispatcher

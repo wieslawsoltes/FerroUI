@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using Avalonia.Layout;
-using Avalonia.VisualTree;
 
 namespace Avalonia.Interactivity
 {

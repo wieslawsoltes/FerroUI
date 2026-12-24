@@ -2,33 +2,12 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
 using Avalonia.Reactive;
-using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Platform;
-using Avalonia.Controls.Primitives;
-using Avalonia.Data;
-using Avalonia.Input;
-using Avalonia.Input.Raw;
-using Avalonia.Input.TextInput;
-using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.Logging;
-using Avalonia.LogicalTree;
-using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
-using Avalonia.Rendering;
-using Avalonia.Styling;
-using Avalonia.Utilities;
 using Avalonia.Input.Platform;
-using System.Linq;
 using System.Threading.Tasks;
-using Avalonia.Diagnostics;
-using Avalonia.Rendering.Composition;
-using Avalonia.Threading;
 
 namespace Avalonia.Controls
 {

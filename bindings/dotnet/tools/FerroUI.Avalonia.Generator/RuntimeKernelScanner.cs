@@ -32,6 +32,9 @@ internal sealed class RuntimeKernelIndex
     public HashSet<string> Declarations { get; } = new(StringComparer.Ordinal);
     public HashSet<string> DeclaredHere { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The extension methods, by the type that has them.</summary>
+    public HashSet<(string Type, string Name)> Extensions { get; } = [];
+
     public RuntimeKernelIndex Copy()
     {
         var copy = new RuntimeKernelIndex();
@@ -142,6 +145,7 @@ internal sealed class RuntimeKernelIndex
                     idx.TypesWithCtorParamCounts.Add($"{full}::{ctor.ParameterList.Parameters.Count}");
                     goto default;
                 default:
+                    if (member is MethodDeclarationSyntax { ParameterList.Parameters: [{ Modifiers: var of }, ..], Identifier.Text: var method } && of.Any(SyntaxKind.ThisKeyword)) idx.Extensions.Add((full, method));
                     foreach (var key in Keys(member, full)) idx.ExplicitMembers.Add(key);
                     break;
             }

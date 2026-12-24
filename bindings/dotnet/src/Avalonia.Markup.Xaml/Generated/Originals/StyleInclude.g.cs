@@ -5,7 +5,6 @@ using Avalonia.Styling;
 using System;
 using Avalonia.Controls;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Avalonia.Markup.Xaml.Styling
 {

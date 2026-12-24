@@ -3,8 +3,6 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
-using Avalonia.LogicalTree;
 using Avalonia.Utilities;
 
 namespace Avalonia.Controls

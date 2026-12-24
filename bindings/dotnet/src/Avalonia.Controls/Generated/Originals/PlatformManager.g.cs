@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using Avalonia.Reactive;
-using Avalonia.Metadata;
 using Avalonia.Platform;
 
 namespace Avalonia.Controls.Platform

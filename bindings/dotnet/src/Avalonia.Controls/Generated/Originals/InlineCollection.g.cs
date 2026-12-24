@@ -2,11 +2,7 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
 using Avalonia.Collections;
-using Avalonia.LogicalTree;
-using Avalonia.Metadata;
-using Avalonia.Utilities;
 
 namespace Avalonia.Controls.Documents
 {

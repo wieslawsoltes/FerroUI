@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using System.Reflection;
-using System.Runtime.ExceptionServices;
 using System.Xml;
 
 namespace Avalonia.Remote.Protocol.Designer

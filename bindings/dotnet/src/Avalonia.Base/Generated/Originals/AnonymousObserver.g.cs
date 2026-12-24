@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Threading.Tasks;
 using static Avalonia.Reactive.AnonymousObserverNonGenericHelper;
 
 namespace Avalonia.Reactive;

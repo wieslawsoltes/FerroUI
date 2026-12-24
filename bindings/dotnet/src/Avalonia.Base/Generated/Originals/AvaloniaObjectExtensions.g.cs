@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using Avalonia.Data;
-using Avalonia.Data.Core;
 using Avalonia.Reactive;
 
 namespace Avalonia

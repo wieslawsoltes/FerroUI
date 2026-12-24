@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 
 namespace Avalonia.Dialogs;

@@ -2,22 +2,8 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Text;
-using Avalonia.Animation;
-using Avalonia.Collections;
 using Avalonia.Controls;
-using Avalonia.Data;
-using Avalonia.Diagnostics;
-using Avalonia.Logging;
-using Avalonia.LogicalTree;
-using Avalonia.PropertyStore;
 using Avalonia.Styling;
-using Avalonia.Utilities;
 
 namespace Avalonia
 {

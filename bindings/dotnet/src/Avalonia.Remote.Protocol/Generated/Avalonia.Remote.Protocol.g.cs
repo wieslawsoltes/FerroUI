@@ -696,6 +696,27 @@ namespace Metsys.Bson
     {
          global::System.Collections.Generic.IDictionary<string, object> Expando { get; }
     }
+    internal enum Types : int
+    {
+        Double = unchecked((int)1),
+        String = unchecked((int)2),
+        Object = unchecked((int)3),
+        Array = unchecked((int)4),
+        Binary = unchecked((int)5),
+        Undefined = unchecked((int)6),
+        ObjectId = unchecked((int)7),
+        Boolean = unchecked((int)8),
+        DateTime = unchecked((int)9),
+        Null = unchecked((int)10),
+        Regex = unchecked((int)11),
+        Reference = unchecked((int)12),
+        Code = unchecked((int)13),
+        Symbol = unchecked((int)14),
+        ScopedCode = unchecked((int)15),
+        Int32 = unchecked((int)16),
+        Timestamp = unchecked((int)17),
+        Int64 = unchecked((int)18),
+    }
 }
 
 namespace Metsys.Bson.Configuration

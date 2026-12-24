@@ -8,7 +8,6 @@ using System.Reflection;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
 using Avalonia.Media;
-using Avalonia.Metadata;
 using Avalonia.Data.Core.Plugins;
 
 namespace Avalonia

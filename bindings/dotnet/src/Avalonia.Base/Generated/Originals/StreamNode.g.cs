@@ -2,8 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Text;
-using Avalonia.Data.Core.Plugins;
 using Avalonia.Reactive;
 
 namespace Avalonia.Data.Core.ExpressionNodes;

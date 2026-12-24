@@ -3,11 +3,8 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using System.Collections.Specialized;
-using Avalonia.Animation;
 using Avalonia.Collections;
 using Avalonia.Media.Immutable;
-using Avalonia.Reactive;
 
 namespace Avalonia.Media
 {

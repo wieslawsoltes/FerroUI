@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Styling;
 

@@ -3,9 +3,7 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
-using Avalonia.Metadata;
 using Avalonia.Rendering;
 
 namespace Avalonia.Input

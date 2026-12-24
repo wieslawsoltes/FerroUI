@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices.JavaScript;
 using Avalonia.Controls.Platform;
 using Avalonia.Platform;

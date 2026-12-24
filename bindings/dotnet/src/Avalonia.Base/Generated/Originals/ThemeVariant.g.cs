@@ -2,9 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.ComponentModel;
-using Avalonia.Logging;
-using Avalonia.Platform;
 
 namespace Avalonia.Styling;
 public sealed partial record ThemeVariant

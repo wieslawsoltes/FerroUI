@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using System.Diagnostics;
-using Avalonia.Metadata;
 using Avalonia.Threading;
 
 namespace Avalonia.Rendering;

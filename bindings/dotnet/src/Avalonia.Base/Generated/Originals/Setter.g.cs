@@ -2,12 +2,8 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Diagnostics.CodeAnalysis;
-using Avalonia.Animation;
 using Avalonia.Data;
-using Avalonia.Data.Core;
 using Avalonia.Metadata;
-using Avalonia.PropertyStore;
 
 namespace Avalonia.Styling
 {

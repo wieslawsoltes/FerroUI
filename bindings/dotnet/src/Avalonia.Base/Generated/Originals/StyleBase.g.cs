@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Metadata;
-using Avalonia.PropertyStore;
 
 namespace Avalonia.Styling
 {

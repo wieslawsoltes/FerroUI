@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using Avalonia.Data;
 using Avalonia.Reactive;
 
 namespace Avalonia

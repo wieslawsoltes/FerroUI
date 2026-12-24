@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Avalonia.Data.Core.Plugins

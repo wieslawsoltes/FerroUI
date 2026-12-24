@@ -75,6 +75,9 @@ internal sealed partial class NeededSource
     /// <summary>What the sources that are compiled name: grows with what is taken.</summary>
     public HashSet<string> Words { get; }
 
+    /// <summary>What the namespaces have, for those a source still uses with what is taken of it.</summary>
+    public NamespaceNames? Namespaces { get; set; }
+
     /// <summary>Whether something was taken since this was set to false.</summary>
     public bool IsChanged { get; set; }
 
@@ -566,7 +569,16 @@ internal sealed partial class NeededSource
         if (members.Length == 0) return null;
         var unit = source.Unit.WithMembers(SyntaxFactory.List(members));
         var words = members.SelectMany(WordsOf).ToHashSet(StringComparer.Ordinal);
-        unit = unit.WithUsings(SyntaxFactory.List(unit.Usings.Where(use => use.Alias is null || words.Contains(use.Alias.Name.Identifier.Text))));
+        var called = members.SelectMany(static member => member.DescendantNodes()).OfType<InvocationExpressionSyntax>().Select(static call => call.Expression switch
+        {
+            MemberAccessExpressionSyntax of => of.Name.Identifier.Text,
+            MemberBindingExpressionSyntax of => of.Name.Identifier.Text,
+            _ => "",
+        }).ToHashSet(StringComparer.Ordinal);
+        // A query names none of the methods it calls.
+        if (members.Any(static member => member.DescendantNodes().Any(static node => node is QueryExpressionSyntax))) called.Add("Select");
+        unit = unit.WithUsings(SyntaxFactory.List(unit.Usings.Where(use => use.Alias is { } alias ? words.Contains(alias.Name.Identifier.Text)
+            : use.StaticKeyword.IsKind(SyntaxKind.StaticKeyword) || Namespaces?.IsUsed(use.Name!.ToString(), words, called) != false)));
         return ((CompilationUnitSyntax)new Bare().Visit(unit)).NormalizeWhitespace(eol: "\n").ToFullString();
     }
 

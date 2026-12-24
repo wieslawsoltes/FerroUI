@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using System.Runtime.CompilerServices;
-using Avalonia.Data;
 
 namespace Avalonia
 {

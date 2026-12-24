@@ -39,6 +39,19 @@ internal static unsafe partial class Program
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static int MakeCurrent(nint display, nint draw, nint read, nint context) => draw == read ? 1 : 0;
 
+    /// <summary>The source a shader was given, what a shader or a program says when it is not made, null for one that is, and the room there was for that.</summary>
+    private static string? s_source, s_log;
+    private static int s_room;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static void ShaderSource(int shader, int count, nint* texts, int* lengths) => s_source = $"{shader}, {count}: {Marshal.PtrToStringUTF8(*texts, *lengths)}";
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static void GetMadeValue(int made, int name, int* value) => *value = name == 0x8B84 ? System.Text.Encoding.UTF8.GetByteCount(s_log!) : s_log is null ? 1 : 0;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static void GetMadeLog(int made, int room, int* length, byte* log) { s_room = room; *length = System.Text.Encoding.UTF8.GetBytes(s_log, new Span<byte>(log, room)); }
+
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static void Unused() { }
 
@@ -49,6 +62,9 @@ internal static unsafe partial class Program
         "glDeleteTextures" => (nint)(delegate* unmanaged[Stdcall]<int, int*, void>)&DeleteTextures,
         "glGetUniformLocation" => (nint)(delegate* unmanaged[Stdcall]<int, nint, int>)&UniformLocation,
         "glGetIntegerv" => (nint)(delegate* unmanaged[Stdcall]<int, int*, void>)&GetIntegerv,
+        "glShaderSource" => (nint)(delegate* unmanaged[Stdcall]<int, int, nint*, int*, void>)&ShaderSource,
+        "glGetShaderiv" or "glGetProgramiv" => (nint)(delegate* unmanaged[Stdcall]<int, int, int*, void>)&GetMadeValue,
+        "glGetShaderInfoLog" or "glGetProgramInfoLog" => (nint)(delegate* unmanaged[Stdcall]<int, int, int*, byte*, void>)&GetMadeLog,
         "eglMakeCurrent" => (nint)(delegate* unmanaged[Stdcall]<nint, nint, nint, nint, int>)&MakeCurrent,
         "glClearDepth" or "eglSetDamageRegionKHR" => 0,
         _ => (nint)(delegate* unmanaged[Stdcall]<void>)&Unused,
@@ -205,6 +221,12 @@ internal static unsafe partial class Program
         gl.DeleteTexture(gl.GenTexture());
         Assert(answer == 42 && gl.GetUniformLocationString(1, "größe") == 3, $"What a function gives comes back: {answer}");
         Assert(string.Join("; ", s_gl) == "gen 1; delete 1: 7; uniform größe", $"One is said as many of one, a text with its end: {string.Join("; ", s_gl)}");
+        s_log = null;
+        Assert(gl.CompileShaderAndGetError(3, "größe") is null && s_source == "3, 1: größe" && gl.LinkProgramAndGetError(9) is null, $"A shader is compiled with its source, and what is made says nothing: {s_source}");
+        s_log = "0:1: größe";
+        Assert(gl.CompileShaderAndGetError(3, "") == s_log && s_source == "3, 1: " && gl.LinkProgramAndGetError(9) == s_log, "What is not made says why");
+        s_log = "";
+        Assert(gl.CompileShaderAndGetError(3, "x") == "" && s_room == 4096 && gl.LinkProgramAndGetError(9) == "" && s_room == 0, $"A log without a length is an empty text, not none: {s_room}");
         Assert(gl.GetProcAddress("glClearDepth") == 0 && Throws<EntryPointNotFoundException>(() => old.BlitFramebuffer(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)), "One that is not there throws");
         Assert(Throws<EntryPointNotFoundException>(() => _ = new GlInterface(new GlVersion(GlProfileType.OpenGL, 3, 0), static name => name == "glFlush" ? 0 : GlFunction(name))), "A context without a needed function has no interface");
         var egl = new EglInterface(GlFunction);

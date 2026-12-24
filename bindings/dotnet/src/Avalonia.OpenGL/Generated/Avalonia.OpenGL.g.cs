@@ -374,6 +374,7 @@ namespace Avalonia.OpenGL
         public string? Vendor { get; }
         public string? Version { get; }
         public void BindAttribLocationString(int program, int index, string name) { fixed (byte* text = global::System.Text.Encoding.UTF8.GetBytes(name + '\0')) BindAttribLocation(program, index, (nint)text); }
+        public string? CompileShaderAndGetError(int shader, string source) => global::FerroUI.Avalonia.Interop.FerroImports.GlMake<byte>((nint)_addr_ShaderSource, (nint)_addr_CompileShader, (nint)_addr_GetShaderiv, (nint)_addr_GetShaderInfoLog, shader, source) is { Length: > 0 } log ? global::System.Text.Encoding.UTF8.GetString(log, 0, log.Length - 1) : null;
         public void DeleteBuffer(int buffer) => DeleteBuffers(1, &buffer);
         public void DeleteFramebuffer(int fb) => DeleteFramebuffers(1, &fb);
         public void DeleteRenderbuffer(int renderbuffer) => DeleteRenderbuffers(1, &renderbuffer);
@@ -387,6 +388,7 @@ namespace Avalonia.OpenGL
         public int GetAttribLocationString(int program, string name) { fixed (byte* text = global::System.Text.Encoding.UTF8.GetBytes(name + '\0')) return GetAttribLocation(program, (nint)text); }
         public nint GetProcAddress(string proc) => this._getProcAddress.Invoke(proc);
         public int GetUniformLocationString(int program, string name) { fixed (byte* text = global::System.Text.Encoding.UTF8.GetBytes(name + '\0')) return GetUniformLocation(program, (nint)text); }
+        public string? LinkProgramAndGetError(int program) => global::FerroUI.Avalonia.Interop.FerroImports.GlMake<byte>(0, (nint)_addr_LinkProgram, (nint)_addr_GetProgramiv, (nint)_addr_GetProgramInfoLog, program, null) is { Length: > 0 } log ? global::System.Text.Encoding.UTF8.GetString(log, 0, log.Length - 1) : null;
     }
     public enum GlProfileType : int
     {

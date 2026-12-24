@@ -4,9 +4,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalonia.Logging;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 
 namespace Avalonia.Input;
 public static partial class AsyncDataTransferExtensions
