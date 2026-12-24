@@ -9,9 +9,6 @@ using System.Threading.Tasks;
 namespace Avalonia.Threading;
 public partial class DispatcherOperation
 {
-    protected readonly bool ThrowOnUiThread;
-    public Dispatcher Dispatcher { get; }
-
     public DispatcherPriority Priority
     {
         get => _priority;
@@ -22,12 +19,6 @@ public partial class DispatcherOperation
         }
     }
 
-    protected internal object? Callback;
-    protected object? TaskSource;
-    private EventHandler? _aborted;
-    private EventHandler? _completed;
-    private DispatcherPriority _priority;
-    private readonly CulturePreservingExecutionContext? _executionContext;
     private protected DispatcherOperation(Dispatcher dispatcher, DispatcherPriority priority, bool throwOnUiThread, bool captureExecutionContext = true)
     {
         ThrowOnUiThread = throwOnUiThread;
@@ -168,10 +159,6 @@ public partial class DispatcherOperation
             _operation.Aborted -= OnCompletedOrAborted;
             _operation.Completed -= OnCompletedOrAborted;
         }
-
-        private void OnCompletedOrAborted(object? sender, EventArgs e) => Exit();
-        private readonly DispatcherOperation _operation;
-        private readonly Timer? _waitTimer;
     }
 
     internal void CallAbortCallbacks()
@@ -317,7 +304,6 @@ public partial class DispatcherOperation<T> : DispatcherOperation
 
 internal sealed partial class SendOrPostCallbackDispatcherOperation : DispatcherOperation
 {
-    private readonly object? _arg;
     internal SendOrPostCallbackDispatcherOperation(Dispatcher dispatcher, DispatcherPriority priority, SendOrPostCallback callback, object? arg, bool throwOnUiThread) : base(dispatcher, priority, throwOnUiThread)
     {
         Callback = callback;

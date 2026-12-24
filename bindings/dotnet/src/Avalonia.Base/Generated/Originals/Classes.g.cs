@@ -9,10 +9,6 @@ namespace Avalonia.Controls
 {
     public partial class Classes : AvaloniaList<string>, IPseudoClasses
     {
-        public Classes()
-        {
-        }
-
         public override void Add(string name)
         {
             ThrowIfPseudoclass(name, "added");

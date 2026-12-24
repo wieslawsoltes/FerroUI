@@ -26,10 +26,6 @@ namespace Avalonia.Interactivity
             RoutingStrategies = routingStrategies;
         }
 
-        public Type EventArgsType { get; }
-        public string Name { get; }
-        public Type OwnerType { get; }
-        public RoutingStrategies RoutingStrategies { get; }
         public bool HasRaisedSubscriptions => _raised != null;
         public IObservable<(object, RoutedEventArgs)> Raised => Observable.Of<(object, RoutedEventArgs)>(one => Listen(2)._raised += one, one => _raised -= one);
         public IObservable<RoutedEventArgs> RouteFinished => Observable.Of<RoutedEventArgs>(one => Listen(4)._routeFinished += one, one => _routeFinished -= one);

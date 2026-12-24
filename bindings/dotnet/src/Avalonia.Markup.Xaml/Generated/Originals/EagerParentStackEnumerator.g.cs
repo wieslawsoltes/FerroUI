@@ -10,7 +10,6 @@ internal partial struct EagerParentStackEnumerator
     private IAvaloniaXamlIlEagerParentStackProvider? _provider;
     private IReadOnlyList<object>? _currentParentsStack;
     private int _currentIndex;
-    public EagerParentStackEnumerator(IAvaloniaXamlIlEagerParentStackProvider? provider) => _provider = provider;
     public object? TryGetNext()
     {
         while (_provider is not null)

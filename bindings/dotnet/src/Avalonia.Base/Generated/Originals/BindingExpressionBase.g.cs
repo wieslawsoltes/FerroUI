@@ -8,11 +8,6 @@ using Avalonia.PropertyStore;
 namespace Avalonia.Data;
 public abstract partial class BindingExpressionBase : IValueEntry
 {
-    private protected BindingExpressionBase(BindingPriority defaultPriority)
-    {
-        Priority = DefaultPriority = defaultPriority;
-    }
-
     AvaloniaProperty IValueEntry.Property => TargetProperty ?? throw new InvalidOperationException("The binding expression is not attached.");
 
     bool IValueEntry.HasValue() => HasValue();

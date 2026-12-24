@@ -31,7 +31,5 @@ namespace Avalonia.Data.Core.Plugins
                 s_propertyAccessors.Insert(1, new ReflectionMethodAccessorPlugin());
             }
         }
-
-        public static IList<IDataValidationPlugin> DataValidators => s_dataValidators;
     }
 }

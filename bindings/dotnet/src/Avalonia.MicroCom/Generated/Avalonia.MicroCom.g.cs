@@ -8,6 +8,8 @@ namespace Avalonia.MicroCom
 {
     public abstract partial class CallbackBase : global::MicroCom.Runtime.IUnknown, global::System.IDisposable, global::MicroCom.Runtime.IMicroComShadowContainer
     {
+        private bool _destroyed;
+        public bool IsDestroyed { get => this._destroyed; }
         public global::MicroCom.Runtime.MicroComShadow? Shadow { get; set; }
         protected virtual void Destroyed() { }
     }

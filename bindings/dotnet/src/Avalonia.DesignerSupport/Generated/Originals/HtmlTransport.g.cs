@@ -10,10 +10,7 @@ namespace Avalonia.DesignerSupport.Remote.HtmlTransport
 {
     public partial class HtmlWebSocketTransport
     {
-        private readonly IAvaloniaRemoteTransportConnection _signalTransport;
         private object _lock = new object ();
-        private Action<IAvaloniaRemoteTransportConnection, object> _onMessage;
-        private Action<IAvaloniaRemoteTransportConnection, Exception> _onException;
         public HtmlWebSocketTransport(IAvaloniaRemoteTransportConnection signalTransport, Uri listenUri)
         {
             if (listenUri.Scheme != "http")

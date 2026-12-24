@@ -10,7 +10,7 @@ namespace Avalonia.Controls
 {
     public partial class TextBlock
     {
-        protected readonly record struct SimpleTextSource : ITextSource
+        protected readonly partial record struct SimpleTextSource : ITextSource
         {
             private readonly string _text;
             private readonly TextRunProperties _defaultProperties;
@@ -37,16 +37,10 @@ namespace Avalonia.Controls
             }
         }
 
-        protected readonly struct InlinesTextSource : ITextSource
+        protected readonly partial struct InlinesTextSource : ITextSource
         {
             private readonly IReadOnlyList<TextRun> _textRuns;
             private readonly IReadOnlyList<ValueSpan<TextRunProperties>>? _textModifier;
-            public InlinesTextSource(IReadOnlyList<TextRun> textRuns, IReadOnlyList<ValueSpan<TextRunProperties>>? textModifier = null)
-            {
-                _textRuns = textRuns;
-                _textModifier = textModifier;
-            }
-
             public IReadOnlyList<TextRun> TextRuns => _textRuns;
 
             public TextRun? GetTextRun(int textSourceIndex)

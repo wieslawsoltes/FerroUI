@@ -13,10 +13,12 @@ namespace Avalonia.Markup.Xaml
     }
     internal partial struct EagerParentStackEnumerator
     {
+        public EagerParentStackEnumerator(global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider? provider) { this._currentParentsStack = null; this._currentIndex = 0; this._provider = provider; }
     }
     internal static unsafe partial class Extensions
     {
         public static T? GetService<T>(this global::System.IServiceProvider sp) => (T)sp.GetService(typeof(T));
+        public static bool IsInControlTemplate(this global::System.IServiceProvider sp) => global::Avalonia.Markup.Xaml.Extensions.GetService<global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlControlTemplateProvider>(sp) is not null;
     }
     public partial interface IProvideValueTarget
     {
@@ -160,6 +162,10 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     }
     public sealed partial class DynamicResourceExtension : global::Avalonia.Data.BindingBase
     {
+        private object? _anchor;
+        private global::Avalonia.Data.BindingPriority _priority;
+        private global::Avalonia.Styling.ThemeVariant? _themeVariant;
+        public DynamicResourceExtension() : base() { }
         public DynamicResourceExtension(object resourceKey) : base() { this.ResourceKey = resourceKey; }
         [global::Avalonia.Metadata.ConstructorArgumentAttribute("resourceKey")]
         public object? ResourceKey { get; set; }
@@ -170,6 +176,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     }
     public sealed partial class OnFormFactorExtension : global::Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtensionBase<object, global::Avalonia.Markup.Xaml.MarkupExtensions.On>
     {
+        public OnFormFactorExtension() : base() { }
         public OnFormFactorExtension(object defaultValue) : base() { base.Default = defaultValue; }
     }
     public abstract partial class OnFormFactorExtensionBase<TReturn, TOn> : global::Avalonia.Metadata.IAddChild<TOn> where TOn : global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>
@@ -184,13 +191,16 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         [global::Avalonia.Metadata.MarkupExtensionOptionAttribute((global::Avalonia.Platform.FormFactorType)3)]
         public TReturn? TV { get; set; }
         public object ProvideValue() => this;
+        void global::Avalonia.Metadata.IAddChild<TOn>.AddChild(TOn child) { }
     }
     public sealed partial class OnFormFactorExtension<TReturn> : global::Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtensionBase<TReturn, global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>>
     {
+        public OnFormFactorExtension() : base() { }
         public OnFormFactorExtension(TReturn defaultValue) : base() { base.Default = defaultValue; }
     }
     public sealed partial class OnPlatformExtension : global::Avalonia.Markup.Xaml.MarkupExtensions.OnPlatformExtensionBase<object, global::Avalonia.Markup.Xaml.MarkupExtensions.On>
     {
+        public OnPlatformExtension() : base() { }
         public OnPlatformExtension(object defaultValue) : base() { base.Default = defaultValue; }
         public static bool ShouldProvideOption(string option) => global::Avalonia.Markup.Xaml.MarkupExtensions.OnPlatformExtensionBase<object, global::Avalonia.Markup.Xaml.MarkupExtensions.On>.ShouldProvideOptionInternal(option);
     }
@@ -212,9 +222,11 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         [global::Avalonia.Metadata.MarkupExtensionOptionAttribute("OSX")]
         public TReturn? macOS { get; set; }
         public object ProvideValue() => this;
+        void global::Avalonia.Metadata.IAddChild<TOn>.AddChild(TOn child) { }
     }
     public sealed partial class OnPlatformExtension<TReturn> : global::Avalonia.Markup.Xaml.MarkupExtensions.OnPlatformExtensionBase<TReturn, global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>>
     {
+        public OnPlatformExtension() : base() { }
         public OnPlatformExtension(TReturn defaultValue) : base() { base.Default = defaultValue; }
         public static bool ShouldProvideOption(string option) => global::Avalonia.Markup.Xaml.MarkupExtensions.OnPlatformExtensionBase<TReturn, global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>>.ShouldProvideOptionInternal(option);
     }
@@ -276,17 +288,30 @@ namespace Avalonia.Markup.Xaml.Styling
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("StyleInclude and ResourceInclude use AvaloniaXamlLoader.Load which dynamically loads referenced assembly with Avalonia resources. Note, StyleInclude and ResourceInclude defined in XAML are resolved compile time and are safe with trimming and AOT.")]
     public partial class ResourceInclude : global::Avalonia.Controls.IResourceProvider, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IThemeVariantProvider
     {
+        private readonly global::System.Uri? _baseUri;
+        private bool _isLoading;
+        private global::Avalonia.Controls.IResourceDictionary? _loaded;
+        private readonly global::System.IServiceProvider? _serviceProvider;
         public ResourceInclude(global::System.Uri? baseUri) { this._baseUri = baseUri; }
         public ResourceInclude(global::System.IServiceProvider serviceProvider) { this._serviceProvider = serviceProvider; this._baseUri = global::Avalonia.Markup.Xaml.Extensions.GetContextBaseUri(serviceProvider); }
         public global::Avalonia.Controls.IResourceHost? Owner { get => this.Loaded.Owner; }
         public global::System.Uri? Source { get; set; }
+        public event global::System.EventHandler? OwnerChanged { add { this.Loaded.OwnerChanged += value; } remove { this.Loaded.OwnerChanged -= value; } }
+        void global::Avalonia.Controls.IResourceProvider.AddOwner(global::Avalonia.Controls.IResourceHost owner) { this.Loaded.AddOwner(owner); }
+        void global::Avalonia.Controls.IResourceProvider.RemoveOwner(global::Avalonia.Controls.IResourceHost owner) { this.Loaded.RemoveOwner(owner); }
+        bool global::Avalonia.Controls.IResourceNode.HasResources { get => this.Loaded.HasResources; }
     }
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("StyleInclude and ResourceInclude use AvaloniaXamlLoader.Load which dynamically loads referenced assembly with Avalonia resources. Note, StyleInclude and ResourceInclude defined in XAML are resolved compile time and are safe with trimming and AOT.")]
     public partial class StyleInclude : global::Avalonia.Styling.IStyle, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IResourceProvider
     {
+        private readonly global::System.Uri? _baseUri;
+        private bool _isLoading;
+        private global::Avalonia.Styling.IStyle[]? _loaded;
+        private readonly global::System.IServiceProvider? _serviceProvider;
         public StyleInclude(global::System.Uri? baseUri) { this._baseUri = baseUri; }
         public StyleInclude(global::System.IServiceProvider serviceProvider) { this._serviceProvider = serviceProvider; this._baseUri = global::Avalonia.Markup.Xaml.Extensions.GetContextBaseUri(serviceProvider); }
         public global::System.Uri? Source { get; set; }
+        bool global::Avalonia.Controls.IResourceNode.HasResources { get => this.Loaded.HasResources; }
     }
 }
 
@@ -322,6 +347,7 @@ namespace Avalonia.Markup.Xaml.Templates
         [global::Avalonia.Metadata.ContentAttribute()]
         [global::Avalonia.Metadata.TemplateContentAttribute()]
         public object? Content { get; set; }
+        object? global::Avalonia.Styling.ITemplate.Build() => this.Build();
     }
     public partial class Template : global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Control>, global::Avalonia.Styling.ITemplate
     {
@@ -329,6 +355,7 @@ namespace Avalonia.Markup.Xaml.Templates
         [global::Avalonia.Metadata.ContentAttribute()]
         [global::Avalonia.Metadata.TemplateContentAttribute()]
         public object? Content { get; set; }
+        object? global::Avalonia.Styling.ITemplate.Build() => this.Build();
     }
     public static unsafe partial class TemplateContent
     {
@@ -366,13 +393,23 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     }
     internal sealed unsafe partial class FunctionPointerPropertyInfo : global::Avalonia.Data.Core.IPropertyInfo
     {
+        private readonly delegate* managed<object, object?> _getter;
+        private readonly global::System.Type _helperType;
+        private readonly delegate* managed<object, object, void> _setter;
+        public FunctionPointerPropertyInfo(string name, delegate* managed<object, object?> getter, delegate* managed<object, object, void> setter, global::System.Type propertyType, global::System.Type helperType) { this.Name = name; this._getter = getter; this._setter = setter; this._helperType = helperType; this.PropertyType = propertyType; }
         public string Name { get; }
         public global::System.Type PropertyType { get; }
     }
     internal sealed unsafe partial class FunctionPointerPropertyInfo<TSource, TValue> : global::Avalonia.Data.Core.IPropertyInfo<TSource, TValue>, global::Avalonia.Data.Core.IPropertyInfo where TSource : class
     {
+        private readonly delegate* managed<TSource, TValue> _getter;
+        private readonly global::System.Type _helperType;
+        private readonly delegate* managed<TSource, TValue, void> _setter;
+        public FunctionPointerPropertyInfo(string name, delegate* managed<TSource, TValue> getter, delegate* managed<TSource, TValue, void> setter, global::System.Type helperType) { this.Name = name; this._getter = getter; this._setter = setter; this._helperType = helperType; }
         public string Name { get; }
         public global::System.Type PropertyType { get => typeof(TValue); }
+        object? global::Avalonia.Data.Core.IPropertyInfo.Get(object target) => this.Get((TSource)target);
+        void global::Avalonia.Data.Core.IPropertyInfo.Set(object target, object? value) { this.Set((TSource)target, (TValue)value); }
     }
     public partial interface IAvaloniaXamlIlControlTemplateProvider
     {
@@ -392,10 +429,91 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     }
     internal sealed partial class XamlIlParentStackProviderWrapper : global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider, global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider
     {
+        private global::System.Collections.Generic.IReadOnlyList<object>? _directParentsStack;
+        private readonly global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider _provider;
+        public XamlIlParentStackProviderWrapper(global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider provider) { this._provider = provider; }
         public global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider? ParentProvider { get => null; }
+        public global::System.Collections.Generic.IEnumerable<object> Parents { get => this._provider.Parents; }
     }
     public static unsafe partial class XamlIlRuntimeHelpers
     {
+        partial class DeferredContent<T>
+        {
+            private readonly global::Avalonia.Controls.INameScope? _parentNameScope;
+            private readonly object _rootObject;
+            private readonly global::Avalonia.Controls.IResourceNode[] _parentResourceNodes;
+            protected DeferredContent(global::Avalonia.Controls.IResourceNode[] parentResourceNodes, object rootObject, global::Avalonia.Controls.INameScope? parentNameScope) { this._parentNameScope = parentNameScope; this._parentResourceNodes = parentResourceNodes; this._rootObject = rootObject; }
+            protected abstract object InvokeBuilder(global::System.IServiceProvider serviceProvider);
+        }
+        partial class DeferredParentServiceProvider
+        {
+            private readonly global::System.IServiceProvider? _parentProvider;
+            private readonly global::Avalonia.Controls.IResourceNode[] _parentResourceNodes;
+            private readonly global::Avalonia.Controls.INameScope _nameScope;
+            private global::Avalonia.Platform.IRuntimePlatform? _runtimePlatform;
+            private global::Avalonia.Data.Optional<global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider?> _parentStackProvider;
+            public DeferredParentServiceProvider(global::System.IServiceProvider? parentProvider, global::Avalonia.Controls.IResourceNode[] parentResourceNodes, object rootObject, global::Avalonia.Controls.INameScope nameScope) { this._parentProvider = parentProvider; this._parentResourceNodes = parentResourceNodes; this._nameScope = nameScope; this.RootObject = rootObject; }
+            public object RootObject { get; }
+            public object IntermediateRootObject { get => this.RootObject; }
+            public global::System.Collections.Generic.IEnumerable<object> Parents { get => global::System.Linq.Enumerable.Reverse<global::Avalonia.Controls.IResourceNode>(global::System.Linq.Enumerable.AsEnumerable<global::Avalonia.Controls.IResourceNode>(this._parentResourceNodes)); }
+            public global::System.Collections.Generic.IReadOnlyList<object> DirectParentsStack { get => this._parentResourceNodes; }
+        }
+        partial class DelegateDeferredContent<T>
+        {
+            private readonly global::System.Func<global::System.IServiceProvider, object> _builder;
+            public DelegateDeferredContent(global::Avalonia.Controls.IResourceNode[] parentResourceNodes, object rootObject, global::Avalonia.Controls.INameScope? parentNameScope, global::System.Func<global::System.IServiceProvider, object> builder) : base(parentResourceNodes, rootObject, parentNameScope) { this._builder = builder; }
+            protected override object InvokeBuilder(global::System.IServiceProvider serviceProvider) => this._builder.Invoke(serviceProvider);
+        }
+        partial class InnerServiceProvider
+        {
+            private readonly global::System.IServiceProvider _compiledProvider;
+            private global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.XamlTypeResolver? _resolver;
+            public InnerServiceProvider(global::System.IServiceProvider compiledProvider) { this._compiledProvider = compiledProvider; }
+        }
+        unsafe partial class PointerDeferredContent<T>
+        {
+            private readonly delegate* managed<global::System.IServiceProvider, object> _builder;
+        }
+        partial class RootServiceProvider
+        {
+            partial class ApplicationAvaloniaXamlIlParentStackProvider
+            {
+                private static global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.RootServiceProvider.ApplicationAvaloniaXamlIlParentStackProvider? s_lastProvider;
+                private static global::Avalonia.Application? s_lastApplication;
+                private readonly global::Avalonia.Application _application;
+                private global::System.Collections.Generic.IEnumerable<object>? _parents;
+                public ApplicationAvaloniaXamlIlParentStackProvider(global::Avalonia.Application application) { this._application = application; }
+                public global::System.Collections.Generic.IReadOnlyList<object> DirectParentsStack { get => this; }
+                public int Count { get => 1; }
+                public global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider? ParentProvider { get => null; }
+                public global::System.Collections.Generic.IEnumerator<object> GetEnumerator() => this.Parents.GetEnumerator();
+                global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() => this.GetEnumerator();
+            }
+            partial class EmptyAvaloniaXamlIlParentStackProvider
+            {
+                private EmptyAvaloniaXamlIlParentStackProvider() { }
+                public global::System.Collections.Generic.IEnumerable<object> Parents { get => global::System.Array.Empty<object>(); }
+                public global::System.Collections.Generic.IReadOnlyList<object> DirectParentsStack { get => global::System.Array.Empty<object>(); }
+                public global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider? ParentProvider { get => null; }
+            }
+            private readonly global::Avalonia.Controls.INameScope _nameScope;
+            private readonly global::System.IServiceProvider? _parentServiceProvider;
+            private readonly global::Avalonia.Platform.IRuntimePlatform? _runtimePlatform;
+            private global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider? _parentStackProvider;
+            public RootServiceProvider(global::Avalonia.Controls.INameScope nameScope, global::System.IServiceProvider? parentServiceProvider) { this._nameScope = nameScope; this._parentServiceProvider = parentServiceProvider; this._runtimePlatform = global::Avalonia.LocatorExtensions.GetService<global::Avalonia.Platform.IRuntimePlatform>(global::Avalonia.AvaloniaLocator.Current); }
+        }
+        partial class XamlTypeResolver
+        {
+            private readonly global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlXmlNamespaceInfoProvider _nsInfo;
+            public XamlTypeResolver(global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlXmlNamespaceInfoProvider nsInfo) { this._nsInfo = nsInfo; }
+        }
+        [global::System.ThreadStaticAttribute()]
+        private static global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.LastParentStack? s_lastParentStack;
+        [global::System.ThreadStaticAttribute()]
+        private static global::System.Collections.Generic.List<global::Avalonia.Controls.IResourceNode>? s_resourceNodeBuffer;
+        public static global::System.IServiceProvider CreateInnerServiceProviderV1(global::System.IServiceProvider compiled) => new global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.InnerServiceProvider(compiled);
+        public static global::System.IServiceProvider CreateRootServiceProviderV2() => new global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.RootServiceProvider(new global::Avalonia.Controls.NameScope(), null);
+        public static global::System.IServiceProvider CreateRootServiceProviderV3(global::System.IServiceProvider? parentServiceProvider) => new global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.RootServiceProvider(new global::Avalonia.Controls.NameScope(), parentServiceProvider);
         public static global::System.Func<global::System.IServiceProvider, object> DeferredTransformationFactoryV1(global::System.Func<global::System.IServiceProvider, object> builder, global::System.IServiceProvider provider) => global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.DeferredTransformationFactoryV2<global::Avalonia.Controls.Control>(builder, provider);
     }
 }

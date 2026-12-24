@@ -12,23 +12,6 @@ namespace Avalonia.Data
     public readonly partial record struct BindingValue<T>
     {
         private readonly T _value;
-        public BindingValue(T value)
-        {
-            ValidateValue(value);
-            _value = value;
-            Type = BindingValueType.Value;
-            Error = null;
-        }
-
-        private BindingValue(BindingValueType type, T? value, Exception? error)
-        {
-            _value = value!;
-            Type = type;
-            Error = error;
-        }
-
-        public bool HasError => Type.HasAllFlags(BindingValueType.HasError);
-        public bool HasValue => Type.HasAllFlags(BindingValueType.HasValue);
         public T Value => HasValue ? _value! : throw new InvalidOperationException("BindingValue has no value.");
 
         public Optional<T> ToOptional() => HasValue ? new Optional<T>(_value) : default;

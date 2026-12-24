@@ -6,7 +6,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Avalonia.Data.Core;
 
@@ -14,17 +13,6 @@ namespace Avalonia.Collections
 {
     public partial class AvaloniaDictionary<TKey, TValue>
     {
-        private Dictionary<TKey, TValue> _inner;
-        public AvaloniaDictionary()
-        {
-            _inner = new Dictionary<TKey, TValue>();
-        }
-
-        public AvaloniaDictionary(int capacity)
-        {
-            _inner = new Dictionary<TKey, TValue>(capacity);
-        }
-
         public AvaloniaDictionary(IDictionary<TKey, TValue> dictionary, IEqualityComparer<TKey>? comparer = null)
         {
             if (dictionary != null)
@@ -36,26 +24,6 @@ namespace Avalonia.Collections
                 throw new ArgumentNullException(nameof(dictionary));
             }
         }
-
-        public event NotifyCollectionChangedEventHandler? CollectionChanged;
-        public event PropertyChangedEventHandler? PropertyChanged;
-        public int Count => _inner.Count;
-        public ICollection<TKey> Keys => _inner.Keys;
-        public ICollection<TValue> Values => _inner.Values;
-
-        bool IDictionary.IsFixedSize => ((IDictionary)_inner).IsFixedSize;
-
-        ICollection IDictionary.Keys => ((IDictionary)_inner).Keys;
-
-        ICollection IDictionary.Values => ((IDictionary)_inner).Values;
-
-        bool ICollection.IsSynchronized => ((IDictionary)_inner).IsSynchronized;
-
-        object ICollection.SyncRoot => ((IDictionary)_inner).SyncRoot;
-
-        IEnumerable<TKey> IReadOnlyDictionary<TKey, TValue>.Keys => _inner.Keys;
-
-        IEnumerable<TValue> IReadOnlyDictionary<TKey, TValue>.Values => _inner.Values;
 
         public TValue this[TKey key]
         {
@@ -105,13 +73,6 @@ namespace Avalonia.Collections
             }
         }
 
-        public bool ContainsKey(TKey key) => _inner.ContainsKey(key);
-        public void CopyTo(KeyValuePair<TKey, TValue>[] array, int arrayIndex)
-        {
-            ((IDictionary<TKey, TValue>)_inner).CopyTo(array, arrayIndex);
-        }
-
-        public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator() => _inner.GetEnumerator();
         public bool Remove(TKey key)
         {
             if (_inner.Remove(key, out var value))
@@ -132,26 +93,6 @@ namespace Avalonia.Collections
             }
         }
 
-        public bool TryGetValue(TKey key, [MaybeNullWhen(false)] out TValue value) => _inner.TryGetValue(key, out value);
-        IEnumerator IEnumerable.GetEnumerator() => _inner.GetEnumerator();
-        void ICollection.CopyTo(Array array, int index) => ((ICollection)_inner).CopyTo(array, index);
-        void ICollection<KeyValuePair<TKey, TValue>>.Add(KeyValuePair<TKey, TValue> item)
-        {
-            Add(item.Key, item.Value);
-        }
-
-        bool ICollection<KeyValuePair<TKey, TValue>>.Contains(KeyValuePair<TKey, TValue> item)
-        {
-            return _inner.Contains(item);
-        }
-
-        bool ICollection<KeyValuePair<TKey, TValue>>.Remove(KeyValuePair<TKey, TValue> item)
-        {
-            return Remove(item.Key);
-        }
-
-        bool IDictionary.Contains(object key) => ((IDictionary)_inner).Contains(key);
-        IDictionaryEnumerator IDictionary.GetEnumerator() => ((IDictionary)_inner).GetEnumerator();
         private void NotifyAdd(TKey key, TValue value)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));

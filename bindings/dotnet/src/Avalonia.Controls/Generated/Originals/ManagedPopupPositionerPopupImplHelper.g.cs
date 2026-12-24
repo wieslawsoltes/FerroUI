@@ -10,14 +10,6 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
 {
     public partial class ManagedPopupPositionerPopupImplHelper
     {
-        private readonly ITopLevelImpl _parent;
-        private readonly MoveResizeDelegate _moveResize;
-        public ManagedPopupPositionerPopupImplHelper(ITopLevelImpl parent, MoveResizeDelegate moveResize)
-        {
-            _parent = parent;
-            _moveResize = moveResize;
-        }
-
         public IReadOnlyList<ManagedPopupPositionerScreenInfo> Screens
         {
             get
@@ -45,7 +37,5 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
         {
             _moveResize(new PixelPoint((int)devicePoint.X, (int)devicePoint.Y), virtualSize, _parent.RenderScaling);
         }
-
-        public virtual double Scaling => _parent.DesktopScaling;
     }
 }

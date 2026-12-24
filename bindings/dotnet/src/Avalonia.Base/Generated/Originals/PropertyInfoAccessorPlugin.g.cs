@@ -7,8 +7,12 @@ using System.Diagnostics;
 namespace Avalonia.Data.Core.Plugins;
 internal partial class PropertyInfoAccessorPlugin : IPropertyAccessorPlugin
 {
-    private readonly IPropertyInfo _propertyInfo;
-    private readonly Func<WeakReference<object?>, IPropertyInfo, IPropertyAccessor> _accessorFactory;
+    public PropertyInfoAccessorPlugin(IPropertyInfo propertyInfo, Func<WeakReference<object?>, IPropertyInfo, IPropertyAccessor> accessorFactory)
+    {
+        _propertyInfo = propertyInfo;
+        _accessorFactory = accessorFactory;
+    }
+
     public IPropertyAccessor Start(WeakReference<object?> reference, string propertyName)
     {
         Debug.Assert(_propertyInfo.Name == propertyName);

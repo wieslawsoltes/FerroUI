@@ -11,19 +11,13 @@ namespace Avalonia.Threading
     public partial class AvaloniaSynchronizationContext
     {
         private readonly NonPumpingLockHelper.IHelperImpl? _nonPumpingHelper = AvaloniaLocator.Current.GetService<NonPumpingLockHelper.IHelperImpl>();
-        private readonly Dispatcher _dispatcher;
         private readonly object _taskSchedulerLock = new();
-        private TaskScheduler? _taskScheduler;
         internal AvaloniaSynchronizationContext(Dispatcher dispatcher, DispatcherPriority priority, bool isStaThread)
         {
             _dispatcher = dispatcher;
             Priority = priority;
             if (_nonPumpingHelper != null && isStaThread)
                 SetWaitNotificationRequired();
-        }
-
-        public AvaloniaSynchronizationContext(Dispatcher dispatcher, DispatcherPriority priority) : this(dispatcher, priority, dispatcher.IsSta)
-        {
         }
 
         public static void InstallIfNeeded()

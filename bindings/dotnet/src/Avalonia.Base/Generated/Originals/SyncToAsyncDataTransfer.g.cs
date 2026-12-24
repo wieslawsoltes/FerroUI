@@ -6,13 +6,10 @@ using System.Collections.Generic;
 namespace Avalonia.Input;
 internal sealed partial class SyncToAsyncDataTransfer(IDataTransfer dataTransfer) : IDataTransfer, IAsyncDataTransfer
 {
-    private SyncToAsyncDataTransferItem[]? _items;
     public IReadOnlyList<DataFormat> Formats => dataTransfer.Formats;
     public IReadOnlyList<SyncToAsyncDataTransferItem> Items => _items ??= ProvideItems();
 
     IReadOnlyList<IDataTransferItem> IDataTransfer.Items => dataTransfer.Items;
-
-    IReadOnlyList<IAsyncDataTransferItem> IAsyncDataTransfer.Items => Items;
 
     private SyncToAsyncDataTransferItem[] ProvideItems()
     {

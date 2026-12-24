@@ -12,7 +12,6 @@ namespace Avalonia.Styling
     public abstract partial class StyleBase : IStyle, IAddChild
     {
         private AvaloniaList<IStyle>? _children;
-        private IResourceDictionary? _resources;
         private AvaloniaList<SetterBase>? _setters;
         private AvaloniaList<IAnimation>? _animations;
         public IList<IStyle> Children => _children ??= NativeResources.ListOf<IStyle>(this);
@@ -21,8 +20,6 @@ namespace Avalonia.Styling
 
         IReadOnlyList<IStyle> IStyle.Children => (IReadOnlyList<IStyle>? )_children ?? Array.Empty<IStyle>();
 
-        public void Add(SetterBase setter) => Setters.Add(setter);
-        public void Add(IStyle style) => Children.Add(style);
         void IAddChild.AddChild(object child)
         {
             switch (child)

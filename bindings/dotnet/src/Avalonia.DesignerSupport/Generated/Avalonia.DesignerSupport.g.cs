@@ -22,7 +22,9 @@ namespace Avalonia.DesignerSupport.Remote
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Remote designer relies on reflection")]
     public partial class RemoteDesignerEntryPoint
     {
+        private static global::Avalonia.Controls.Window s_currentWindow;
         public RemoteDesignerEntryPoint() { }
+        private static void Log(string message) { global::System.Console.WriteLine(message); }
     }
 }
 
@@ -30,6 +32,9 @@ namespace Avalonia.DesignerSupport.Remote.HtmlTransport
 {
     public partial class HtmlWebSocketTransport : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
     {
+        private global::System.Action<global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.Exception> _onException;
+        private global::System.Action<global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, object> _onMessage;
+        private readonly global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection _signalTransport;
     }
     public unsafe partial class SimpleWebSocket : global::System.IDisposable, global::FerroUI.Avalonia.Interop.IFerroOwned
     {

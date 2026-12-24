@@ -38,7 +38,6 @@ namespace Avalonia.Markup.Xaml
             }
         }
 
-        public static bool IsInControlTemplate(this IServiceProvider sp) => sp.GetService<IAvaloniaXamlIlControlTemplateProvider>() != null;
         [RequiresUnreferencedCode(TrimmingMessages.XamlTypeResolvedRequiresUnreferenceCodeMessage)]
         public static Type ResolveType(this IServiceProvider ctx, string? namespacePrefix, string type)
         {

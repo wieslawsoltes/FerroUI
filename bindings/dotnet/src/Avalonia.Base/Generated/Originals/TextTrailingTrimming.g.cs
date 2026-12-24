@@ -7,14 +7,6 @@ namespace Avalonia.Media
 {
     public sealed partial class TextTrailingTrimming
     {
-        private readonly string _ellipsis;
-        private readonly bool _isWordBased;
-        public TextTrailingTrimming(string ellipsis, bool isWordBased)
-        {
-            _isWordBased = isWordBased;
-            _ellipsis = ellipsis;
-        }
-
         public override TextCollapsingProperties CreateCollapsingProperties(TextCollapsingCreateInfo createInfo)
         {
             if (_isWordBased)

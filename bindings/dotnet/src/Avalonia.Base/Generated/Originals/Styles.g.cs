@@ -2,9 +2,7 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Collections.Specialized;
 using Avalonia.Collections;
 using Avalonia.Controls;
 
@@ -13,47 +11,15 @@ namespace Avalonia.Styling
     public partial class Styles : IStyle, IAvaloniaListItemValidator<IStyle>
     {
         private readonly AvaloniaList<IStyle> _styles = new();
-        private IResourceDictionary? _resources;
-        public Styles()
-        {
-            _styles.ResetBehavior = ResetBehavior.Remove;
-            _styles.CollectionChanged += OnCollectionChanged;
-            _styles.Validator = this;
-        }
-
         public Styles(IResourceHost owner) : this()
         {
             if (owner is not null)
                 NativeResources.SetOwner(this, owner, isAdded: true);
         }
 
-        public event NotifyCollectionChangedEventHandler? CollectionChanged;
-        public int Count => _styles.Count;
-
-        bool ICollection<IStyle>.IsReadOnly => false;
-
         IStyle IReadOnlyList<IStyle>.this[int index] => _styles[index];
-        IReadOnlyList<IStyle> IStyle.Children => this;
-
         public IStyle this[int index] { get => _styles[index]; set => _styles[index] = value; }
 
-        public void AddRange(IEnumerable<IStyle> items) => _styles.AddRange(items);
-        public void InsertRange(int index, IEnumerable<IStyle> items) => _styles.InsertRange(index, items);
-        public void Move(int oldIndex, int newIndex) => _styles.Move(oldIndex, newIndex);
-        public void MoveRange(int oldIndex, int count, int newIndex) => _styles.MoveRange(oldIndex, count, newIndex);
-        public void RemoveAll(IEnumerable<IStyle> items) => _styles.RemoveAll(items);
-        public void RemoveRange(int index, int count) => _styles.RemoveRange(index, count);
-        public int IndexOf(IStyle item) => _styles.IndexOf(item);
-        public void Insert(int index, IStyle item) => _styles.Insert(index, item);
-        public void RemoveAt(int index) => _styles.RemoveAt(index);
-        public void Add(IStyle item) => _styles.Add(item);
-        public void Clear() => _styles.Clear();
-        public bool Contains(IStyle item) => _styles.Contains(item);
-        public void CopyTo(IStyle[] array, int arrayIndex) => _styles.CopyTo(array, arrayIndex);
-        public bool Remove(IStyle item) => _styles.Remove(item);
-        public AvaloniaList<IStyle>.Enumerator GetEnumerator() => _styles.GetEnumerator();
-        IEnumerator<IStyle> IEnumerable<IStyle>.GetEnumerator() => _styles.GetEnumerator();
-        IEnumerator IEnumerable.GetEnumerator() => _styles.GetEnumerator();
         void IAvaloniaListItemValidator<IStyle>.Validate(IStyle item)
         {
             if (item is ControlTheme theme)

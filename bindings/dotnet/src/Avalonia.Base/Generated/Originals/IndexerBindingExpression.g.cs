@@ -6,11 +6,6 @@ using System;
 namespace Avalonia.Data.Core;
 internal partial class IndexerBindingExpression : UntypedBindingExpressionBase
 {
-    private readonly AvaloniaObject _source;
-    private readonly AvaloniaProperty _sourceProperty;
-    private readonly AvaloniaObject _target;
-    private readonly AvaloniaProperty? _targetProperty;
-    private readonly BindingMode _mode;
     public override string Description => $"IndexerBinding {_sourceProperty})";
 
     internal override bool WriteValueToSource(object? value)

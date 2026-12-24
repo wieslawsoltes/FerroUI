@@ -7,14 +7,7 @@ namespace Avalonia.Controls
 {
     internal partial class ChildNameScope : INameScope
     {
-        private readonly INameScope _parentScope;
         internal readonly NameScope _inner = new NameScope();
-        public ChildNameScope(INameScope parentScope)
-        {
-            _parentScope = parentScope;
-        }
-
-        public void Register(string name, object element) => _inner.Register(name, element);
         public SynchronousCompletionAsyncResult<object?> FindAsync(string name)
         {
             var found = Find(name);
@@ -64,7 +57,6 @@ namespace Avalonia.Controls
             return null;
         }
 
-        public void Complete() => _inner.Complete();
         public bool IsCompleted => _inner.IsCompleted && _parentScope.IsCompleted;
     }
 }

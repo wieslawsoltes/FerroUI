@@ -7,7 +7,6 @@ namespace Avalonia.Input.Raw
 {
     public partial class RawPointerEventArgs
     {
-        private RawPointerPoint _point;
         public RawPointerPoint Point { get => _point; set => _point = value; }
         public Point Position { get => _point.Position; set => _point.Position = value; }
     }

@@ -8,8 +8,6 @@ namespace Avalonia.Platform
 {
     public partial class DefaultPlatformSettings
     {
-        public virtual event EventHandler<PlatformColorValues>? ColorValuesChanged;
-        public virtual event EventHandler? PreferredApplicationLanguageChanged;
         protected void OnColorValuesChanged(PlatformColorValues colorValues)
         {
             Dispatcher.UIThread.Send(_ => ColorValuesChanged?.Invoke(this, colorValues));

@@ -7,7 +7,7 @@ using System.Threading;
 namespace Avalonia.Reactive;
 internal static partial class Disposable
 {
-    internal sealed class AnonymousDisposable : IDisposable
+    internal sealed partial class AnonymousDisposable : IDisposable
     {
         private volatile Action? _dispose;
         public AnonymousDisposable(Action dispose)
@@ -23,9 +23,8 @@ internal static partial class Disposable
         }
     }
 
-    internal sealed class AnonymousDisposable<TState> : IDisposable
+    internal sealed partial class AnonymousDisposable<TState> : IDisposable
     {
-        private TState _state;
         private volatile Action<TState>? _dispose;
         public AnonymousDisposable(TState state, Action<TState> dispose)
         {
@@ -45,24 +44,4 @@ internal static partial class Disposable
     public static IDisposable Empty { get; } = new AnonymousDisposable(static () =>
     {
     });
-
-    public static IDisposable Create(Action dispose)
-    {
-        if (dispose == null)
-        {
-            throw new ArgumentNullException(nameof(dispose));
-        }
-
-        return new AnonymousDisposable(dispose);
-    }
-
-    public static IDisposable Create<TState>(TState state, Action<TState> dispose)
-    {
-        if (dispose == null)
-        {
-            throw new ArgumentNullException(nameof(dispose));
-        }
-
-        return new AnonymousDisposable<TState>(state, dispose);
-    }
 }

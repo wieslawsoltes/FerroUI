@@ -7,14 +7,6 @@ namespace Avalonia.OpenGL.Egl
 {
     public partial class EglSurface
     {
-        private readonly EglDisplay _display;
-        private readonly EglInterface _egl;
-        public EglSurface(EglDisplay display, IntPtr surface) : base(surface, true)
-        {
-            _display = display;
-            _egl = display.EglInterface;
-        }
-
         protected override bool ReleaseHandle()
         {
             using (_display.Lock())

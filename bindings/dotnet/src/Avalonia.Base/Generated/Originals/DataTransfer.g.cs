@@ -10,7 +10,6 @@ namespace Avalonia.Input;
 public sealed partial class DataTransfer
 {
     private readonly List<DataTransferItem> _items = [];
-    private DataFormat[]? _formats;
     public IReadOnlyList<DataFormat> Formats
     {
         get
@@ -19,8 +18,6 @@ public sealed partial class DataTransfer
             DataFormat[] GetFormatsCore() => Items.SelectMany(item => item.Formats).Distinct().ToArray();
         }
     }
-
-    public IReadOnlyList<DataTransferItem> Items => _items;
 
     public void Add(DataTransferItem item)
     {

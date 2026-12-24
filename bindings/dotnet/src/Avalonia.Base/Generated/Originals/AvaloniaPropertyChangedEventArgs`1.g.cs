@@ -7,13 +7,6 @@ namespace Avalonia
 {
     public partial class AvaloniaPropertyChangedEventArgs<T> : AvaloniaPropertyChangedEventArgs
     {
-        internal AvaloniaPropertyChangedEventArgs(AvaloniaObject sender, AvaloniaProperty<T> property, Optional<T> oldValue, BindingValue<T> newValue, BindingPriority priority, bool isEffectiveValueChange) : base(sender, priority, isEffectiveValueChange)
-        {
-            Property = property;
-            OldValue = oldValue;
-            NewValue = newValue;
-        }
-
         public new Optional<T> OldValue
         {
             get

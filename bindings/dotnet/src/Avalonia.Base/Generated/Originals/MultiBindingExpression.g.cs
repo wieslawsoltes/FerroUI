@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Data.Converters;
@@ -13,15 +12,6 @@ namespace Avalonia.Data.Core;
 internal partial class MultiBindingExpression
 {
     private static readonly object s_uninitialized = new object ();
-    private readonly BindingBase[] _bindings;
-    private readonly IMultiValueConverter? _converter;
-    private readonly CultureInfo? _converterCulture;
-    private readonly object? _converterParameter;
-    private readonly UntypedBindingExpressionBase? [] _expressions;
-    private readonly object? _fallbackValue;
-    private readonly object? _targetNullValue;
-    private readonly object? [] _values;
-    private readonly ReadOnlyCollection<object?> _valuesView;
     public MultiBindingExpression(BindingPriority priority, IList<BindingBase> bindings, IMultiValueConverter? converter, CultureInfo? converterCulture, object? converterParameter, object? fallbackValue, object? targetNullValue) : base(priority)
     {
         _bindings = [..bindings];
@@ -35,12 +25,6 @@ internal partial class MultiBindingExpression
         _valuesView = new(_values);
         Array.Fill(_values, s_uninitialized);
     }
-
-    internal IMultiValueConverter? Converter => _converter;
-    internal CultureInfo? ConverterCulture => _converterCulture;
-    internal object? ConverterParameter => _converterParameter;
-    internal object? FallbackValue => _fallbackValue;
-    internal object? TargetNullValue => _targetNullValue;
 
     protected override void StartCore()
     {

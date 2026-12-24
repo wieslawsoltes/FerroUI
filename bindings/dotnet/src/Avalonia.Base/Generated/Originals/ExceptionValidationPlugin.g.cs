@@ -8,17 +8,8 @@ namespace Avalonia.Data.Core.Plugins
 {
     internal partial class ExceptionValidationPlugin
     {
-        public IPropertyAccessor Start(WeakReference<object?> reference, string name, IPropertyAccessor inner)
+        private sealed partial class Validator : DataValidationBase
         {
-            return new Validator(reference, name, inner);
-        }
-
-        private sealed class Validator : DataValidationBase
-        {
-            public Validator(WeakReference<object?> reference, string name, IPropertyAccessor inner) : base(inner)
-            {
-            }
-
             public override bool SetValue(object? value, BindingPriority priority)
             {
                 try

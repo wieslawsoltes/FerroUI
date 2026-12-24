@@ -19,7 +19,6 @@ namespace Avalonia.Utilities
             _isValid = true;
         }
 
-        static void ThrowNotInitialized() => throw new InvalidOperationException("This SynchronousCompletionAsyncResult was not initialized");
         public bool IsCompleted
         {
             get
@@ -52,11 +51,8 @@ namespace Avalonia.Utilities
 
     public partial class SynchronousCompletionAsyncResultSource<T>
     {
-        private T? _result;
-        internal bool IsCompleted { get; private set; }
         internal T Result => IsCompleted ? _result! : throw new InvalidOperationException("Asynchronous operation is not yet completed");
 
-        private List<Action>? _continuations;
         internal void OnCompleted(Action continuation)
         {
             if (_continuations == null)

@@ -53,6 +53,8 @@ namespace Avalonia.Browser
     }
     public partial class JSObjectPlatformHandle : global::Avalonia.Platform.PlatformHandle
     {
+        internal const string ElementReferenceDescriptor = "JSObject";
+        public global::System.Runtime.InteropServices.JavaScript.JSObject Object { get; }
     }
 }
 

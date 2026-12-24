@@ -17,13 +17,7 @@ namespace Avalonia.Controls
 {
     public partial class AutoCompleteBox
     {
-        private const string ElementSelectionAdapter = "PART_SelectionAdapter";
-        private const string ElementSelector = "PART_SelectingItemsControl";
-        private ISelectionAdapter? _adapter;
-        private BindingEvaluator<string?>? _valueMemberBindingEvaluator;
-        private CancellationTokenSource? _populationCancellationTokenSource;
         private bool _itemTemplateIsFromValueMemberBinding = true;
-        private bool _settingItemTemplateFromValueMemberBinding;
         private void OnItemTemplatePropertyChanged(AvaloniaPropertyChangedEventArgs e)
         {
             if (!_settingItemTemplateFromValueMemberBinding)
@@ -91,13 +85,6 @@ namespace Avalonia.Controls
             }
 
             return adapter;
-        }
-
-        [Obsolete($"Use {nameof(IsKeyboardFocusWithin)} instead.")]
-        protected bool HasFocus() => IsKeyboardFocusWithin;
-        protected virtual void OnSelectionChanged(SelectionChangedEventArgs e)
-        {
-            RaiseEvent(e);
         }
 
         private bool TryPopulateAsync(string? searchText)

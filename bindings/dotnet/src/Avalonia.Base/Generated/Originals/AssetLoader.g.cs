@@ -2,22 +2,10 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Reflection;
 
 namespace Avalonia.Platform;
 public static partial class AssetLoader
 {
-    private static IAssetLoader GetAssetLoader() => AvaloniaLocator.Current.GetRequiredService<IAssetLoader>();
-    public static void SetDefaultAssembly(Assembly assembly) => GetAssetLoader().SetDefaultAssembly(assembly);
-    public static bool Exists(Uri uri, Uri? baseUri = null) => GetAssetLoader().Exists(uri, baseUri);
-    public static Stream Open(Uri uri, Uri? baseUri = null) => GetAssetLoader().Open(uri, baseUri);
-    public static (Stream stream, Assembly assembly) OpenAndGetAssembly(Uri uri, Uri? baseUri = null) => GetAssetLoader().OpenAndGetAssembly(uri, baseUri);
-    public static Assembly? GetAssembly(Uri uri, Uri? baseUri = null) => GetAssetLoader().GetAssembly(uri, baseUri);
-    public static IEnumerable<Uri> GetAssets(Uri uri, Uri? baseUri) => GetAssetLoader().GetAssets(uri, baseUri);
-    public static void InvalidateAssemblyCache(string name) => GetAssetLoader().InvalidateAssemblyCache(name);
-    public static void InvalidateAssemblyCache() => GetAssetLoader().InvalidateAssemblyCache();
     internal static void RegisterResUriParsers()
     {
         if (!UriParser.IsKnownScheme("avares"))

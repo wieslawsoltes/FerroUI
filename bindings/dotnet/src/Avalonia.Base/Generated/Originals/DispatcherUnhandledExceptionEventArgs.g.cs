@@ -2,20 +2,10 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Diagnostics;
 
 namespace Avalonia.Threading;
 public sealed partial class DispatcherUnhandledExceptionEventArgs
 {
-    private Exception _exception;
-    private bool _handled;
-    internal DispatcherUnhandledExceptionEventArgs(Dispatcher dispatcher) : base(dispatcher)
-    {
-        _exception = null !;
-    }
-
-    public Exception Exception => _exception;
-
     public bool Handled
     {
         get
@@ -30,12 +20,5 @@ public sealed partial class DispatcherUnhandledExceptionEventArgs
                 _handled = value;
             }
         }
-    }
-
-    internal void Initialize(Exception exception, bool handled)
-    {
-        Debug.Assert(exception != null);
-        _exception = exception;
-        _handled = handled;
     }
 }

@@ -8,20 +8,6 @@ namespace Avalonia
 {
     public partial class DirectProperty<TOwner, TValue> : DirectPropertyBase<TValue>, IDirectPropertyAccessor where TOwner : AvaloniaObject
     {
-        internal DirectProperty(string name, Func<TOwner, TValue> getter, Action<TOwner, TValue>? setter, DirectPropertyMetadata<TValue> metadata) : base(name, typeof(TOwner), metadata)
-        {
-            Getter = getter ?? throw new ArgumentNullException(nameof(getter));
-            Setter = setter;
-            IsReadOnly = setter is null;
-        }
-
-        private DirectProperty(DirectPropertyBase<TValue> source, Func<TOwner, TValue> getter, Action<TOwner, TValue>? setter, DirectPropertyMetadata<TValue> metadata) : base(source, typeof(TOwner), metadata)
-        {
-            Getter = getter ?? throw new ArgumentNullException(nameof(getter));
-            Setter = setter;
-            IsReadOnly = setter is null;
-        }
-
         public Func<TOwner, TValue> Getter { get => System.Runtime.CompilerServices.Unsafe.As<Func<TOwner, TValue>>(_first!); private init => _first = value; }
         public Action<TOwner, TValue>? Setter { get => System.Runtime.CompilerServices.Unsafe.As<Action<TOwner, TValue>?>(_second); private init => _second = value; }
 
@@ -36,11 +22,6 @@ namespace Avalonia
             {
                 Setter((TOwner)instance, value.Value);
             }
-        }
-
-        object? IDirectPropertyAccessor.GetValue(AvaloniaObject instance)
-        {
-            return Getter((TOwner)instance);
         }
 
         void IDirectPropertyAccessor.SetValue(AvaloniaObject instance, object? value)

@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Data.Core;
@@ -14,7 +13,6 @@ namespace Avalonia.Data
 {
     public partial class CompiledBindingPath
     {
-        private readonly ICompiledBindingPathElement[] _elements;
         internal void BuildExpression(List<ExpressionNode> result, out bool isRooted)
         {
             var negated = 0;
@@ -78,24 +76,12 @@ namespace Avalonia.Data
                 result.Add(new LogicalNotNode());
         }
 
-        internal IReadOnlyList<ICompiledBindingPathElement> Elements => _elements;
-
         public override string ToString() => string.Concat((IEnumerable<ICompiledBindingPathElement>)_elements);
     }
 
     public partial class CompiledBindingPathBuilder
     {
         private readonly List<ICompiledBindingPathElement> _elements = new();
-        public CompiledBindingPathBuilder()
-        {
-        }
-
-        public CompiledBindingPathBuilder Not()
-        {
-            _elements.Add(new NotExpressionPathElement());
-            return this;
-        }
-
         public CompiledBindingPathBuilder Property(IPropertyInfo info, Func<WeakReference<object?>, IPropertyInfo, IPropertyAccessor> accessorFactory, bool acceptsNull)
         {
             _elements.Add(new PropertyElement(info, accessorFactory, _elements.Count == 0, acceptsNull));
@@ -109,71 +95,9 @@ namespace Avalonia.Data
             return this;
         }
 
-        public CompiledBindingPathBuilder Method(RuntimeMethodHandle handle, RuntimeTypeHandle delegateType, bool acceptsNull)
-        {
-            _elements.Add(new MethodAsDelegateElement(handle, delegateType, acceptsNull));
-            return this;
-        }
-
         public CompiledBindingPathBuilder Command(string methodName, Action<object, object?> executeHelper, Func<object, object?, bool>? canExecuteHelper, string[]? dependsOnProperties)
         {
             _elements.Add(new MethodAsCommandElement(methodName, executeHelper, canExecuteHelper, dependsOnProperties ?? Array.Empty<string>()));
-            return this;
-        }
-
-        public CompiledBindingPathBuilder StreamTask<T>()
-        {
-            _elements.Add(new TaskStreamPathElement<T>());
-            return this;
-        }
-
-        [RequiresUnreferencedCode(TrimmingMessages.StreamPluginRequiresUnreferencedCodeMessage)]
-        public CompiledBindingPathBuilder StreamTask()
-        {
-            _elements.Add(new TaskStreamPathElement());
-            return this;
-        }
-
-        public CompiledBindingPathBuilder StreamObservable<T>()
-        {
-            _elements.Add(new ObservableStreamPathElement<T>());
-            return this;
-        }
-
-        [RequiresUnreferencedCode(TrimmingMessages.StreamPluginRequiresUnreferencedCodeMessage)]
-        public CompiledBindingPathBuilder StreamObservable()
-        {
-            _elements.Add(new ObservableStreamPathElement());
-            return this;
-        }
-
-        public CompiledBindingPathBuilder Self()
-        {
-            _elements.Add(new SelfPathElement());
-            return this;
-        }
-
-        public CompiledBindingPathBuilder Ancestor(Type ancestorType, int level)
-        {
-            _elements.Add(new AncestorPathElement(ancestorType, level));
-            return this;
-        }
-
-        public CompiledBindingPathBuilder VisualAncestor(Type ancestorType, int level)
-        {
-            _elements.Add(new VisualAncestorPathElement(ancestorType, level));
-            return this;
-        }
-
-        public CompiledBindingPathBuilder ElementName(INameScope nameScope, string name)
-        {
-            _elements.Add(new ElementNameElement(nameScope, name));
-            return this;
-        }
-
-        public CompiledBindingPathBuilder ArrayElement(int[] indices, Type elementType)
-        {
-            _elements.Add(new ArrayElementPathElement(indices, elementType));
             return this;
         }
 
@@ -182,20 +106,6 @@ namespace Avalonia.Data
             _elements.Add(new TypeCastPathElement<T>());
             return this;
         }
-
-        public CompiledBindingPathBuilder TypeCast(Type targetType)
-        {
-            _elements.Add(new TypeCastPathElement(targetType));
-            return this;
-        }
-
-        public CompiledBindingPathBuilder TemplatedParent()
-        {
-            _elements.Add(new TemplatedParentPathElement());
-            return this;
-        }
-
-        public CompiledBindingPath Build() => new CompiledBindingPath(_elements.ToArray());
     }
 
     internal partial class NotExpressionPathElement : ICompiledBindingPathElement
@@ -205,15 +115,6 @@ namespace Avalonia.Data
 
     internal partial class PropertyElement : ICompiledBindingPathElement
     {
-        private readonly bool _isFirstElement;
-        public PropertyElement(IPropertyInfo property, Func<WeakReference<object?>, IPropertyInfo, IPropertyAccessor> accessorFactory, bool isFirstElement, bool acceptsNull)
-        {
-            Property = property;
-            AccessorFactory = accessorFactory;
-            _isFirstElement = isFirstElement;
-            AcceptsNull = acceptsNull;
-        }
-
         public override string ToString() => _isFirstElement ? Property.Name : $".{Property.Name}";
     }
 
@@ -224,21 +125,6 @@ namespace Avalonia.Data
             Method = MethodBase.GetMethodFromHandle(method) as MethodInfo ?? throw new ArgumentException("Invalid method handle", nameof(method));
             DelegateType = Type.GetTypeFromHandle(delegateType) ?? throw new ArgumentException("Unexpected null returned from Type.GetTypeFromHandle in MethodAsDelegateElement");
             AcceptsNull = acceptsNull;
-        }
-
-        public MethodInfo Method { get; }
-        public Type DelegateType { get; }
-        public bool AcceptsNull { get; }
-    }
-
-    internal partial class MethodAsCommandElement : ICompiledBindingPathElement
-    {
-        public MethodAsCommandElement(string methodName, Action<object, object?> executeHelper, Func<object, object?, bool>? canExecuteHelper, string[] dependsOnElements)
-        {
-            MethodName = methodName;
-            ExecuteMethod = executeHelper;
-            CanExecuteMethod = canExecuteHelper;
-            DependsOnProperties = new HashSet<string>(dependsOnElements);
         }
     }
 
@@ -301,8 +187,5 @@ namespace Avalonia.Data
                 return null;
             };
         }
-
-        public Type Type { get; }
-        public Func<object?, object?> Cast { get; }
     }
 }

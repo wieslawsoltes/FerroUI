@@ -7,10 +7,6 @@ namespace Avalonia.Styling
 {
     public partial class ContainerQuery
     {
-        public ContainerQuery()
-        {
-        }
-
         public ContainerQuery(Func<StyleQuery?, StyleQuery> query, string? containerName = null)
         {
             Query = query(null);

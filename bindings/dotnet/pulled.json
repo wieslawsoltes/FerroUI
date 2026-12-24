@@ -1,5 +1,5 @@
 {
-  "lines": 21453,
+  "lines": 19193,
   "unexplained": 0,
   "kept": {
     "Avalonia.Controls/taken/FuncDataTemplate": "The two templates an application finds in static fields: functions of .NET that make a text for any object, whose `ToString` says it.",
@@ -37,7 +37,6 @@
     "Avalonia.Base/taken/FontFeatureCollection": "A list of .NET that applications derive from; FerroUI reads each feature of its text.",
     "Avalonia.Fonts.Inter/AppBuilderExtension.cs": "Gives the builder of an application one function of .NET, called once when it starts, that adds a collection of fonts to its font manager; the fonts are loaded in FerroUI.",
     "Avalonia.Controls/SystemFontAppBuilderExtension.cs": "Gives the builder of an application one function of .NET, called once when it starts, that adds a collection of fonts to its font manager; the fonts are loaded in FerroUI.",
-    "Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs": "A class applications derive from, whose key is their Uri object; the fonts are loaded by its base class in FerroUI.",
     "Avalonia.Base/Media/TextFormatting/Unicode/CodepointEnumerator.cs": "A ref struct over the characters of a .NET string; a call for each character would be slower than reading them in place.",
     "Avalonia.Base/taken/Easing": "The converter to a type and the instances by their names are reflection over the easings of the application.",
     "Avalonia.Base/taken/DashStyle": "The four shared styles are objects of .NET that every pen with them refers to.",
@@ -108,8 +107,6 @@
     "Avalonia.Base/taken/SwipeGestureEventArgs": "Applications make it; its direction is a comparison of the two numbers at hand, for which the C ABI would have to make an event of FerroUI first.",
     "Avalonia.Base/taken/RawPointerEventArgs": "Applications make it and set it; the position is that of the point it holds, and a rectangle nobody set is the point.",
     "Avalonia.Base/taken/KeyBinding": "Answers a key: it asks and runs a command of the application.",
-    "Avalonia.Base/taken/GestureRecognizer*": "The hooks a recognizer of an application overrides, and the enumerator an interface without a type parameter asks for.",
-    "Avalonia.Base/taken/FocusManager": "Asks whether an object of the application has an interface of .NET.",
     "Avalonia.Base/taken/Cursor": "One cursor for all, made when somebody asks for it first.",
     "Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs": "A converter applications derive from and put into markup; it calls ToString of the gesture, which runs in FerroUI.",
     "Avalonia.Base/taken/BindingExpression": "Walks the objects of the application from node to node and gives the value to the property of .NET; measured in place at 129 ns for a text and 45 ns for a number, a call of FerroUI for each node would be added to that.",
@@ -221,7 +218,6 @@
     "Avalonia.Base/EnumExtensions.cs": "Tests of bits for the enumerations of the linked files, which the compiler writes in place for each type: a call would cost more than the test. It goes with its users.",
     "Avalonia.Base/taken/IValueEntry*": "What a linked binding is to the store that takes its values: internal interfaces, one of them generic over the values. They go with the bindings.",
     "Avalonia.Base/taken/StyledElement": "Members an application overrides or implements, as StyleKeyOverride, and the fields the linked classes read.",
-    "Avalonia.Base/taken/Visual": "Render, which applications override and FerroUI calls.",
     "Avalonia.Base/taken/Interactive": "The delegates of an application on its elements. A handle by which FerroUI kept one would keep its target alive, which mostly refers to the element: neither would ever go. FerroUI has the route, and asks here at the elements that hear the event.",
     "Avalonia.Base/taken/RoutedEvent": "The class handlers of an application: delegates by the .NET types of the element and of the arguments, in the two observables the class shows in public. FerroUI has the route of the event.",
     "Avalonia.Base/taken/AvaloniaLocator": "The services of an application by their .NET types, made by functions the application gives.",

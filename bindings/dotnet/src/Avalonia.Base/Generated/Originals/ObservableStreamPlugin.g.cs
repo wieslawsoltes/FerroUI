@@ -11,8 +11,6 @@ namespace Avalonia.Data.Core.Plugins
 {
     internal partial class ObservableStreamPlugin
     {
-        private static MethodInfo? s_observableGeneric;
-        private static MethodInfo? s_observableSelect;
         public virtual bool Match(WeakReference<object?> reference)
         {
             reference.TryGetTarget(out var target);

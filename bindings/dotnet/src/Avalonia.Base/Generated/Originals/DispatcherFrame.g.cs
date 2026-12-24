@@ -7,18 +7,7 @@ using System.Threading;
 namespace Avalonia.Threading;
 public partial class DispatcherFrame
 {
-    private readonly bool _exitWhenRequested;
-    private bool _continue;
-    private bool _isRunning;
-    private CancellationTokenSource? _cancellationTokenSource;
     public Dispatcher Dispatcher { get; }
-
-    internal DispatcherFrame(Dispatcher dispatcher, bool exitWhenRequested)
-    {
-        Dispatcher = dispatcher;
-        _exitWhenRequested = exitWhenRequested;
-        _continue = true;
-    }
 
     public bool Continue
     {

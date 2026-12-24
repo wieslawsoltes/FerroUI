@@ -17,13 +17,6 @@ namespace Avalonia.Headless;
 public sealed partial class HeadlessUnitTestSession : IDisposable, IAsyncDisposable
 {
     private static readonly Dictionary<Assembly, HeadlessUnitTestSession> s_session = new();
-    private readonly AppBuilder _appBuilder;
-    private readonly CancellationTokenSource _cancellationTokenSource;
-    private readonly BlockingCollection<(Action, ExecutionContext? )> _queue;
-    private readonly Task _dispatchTask;
-    private readonly bool _isolated;
-    private SynchronizationContext? _sharedContext;
-    internal const DynamicallyAccessedMemberTypes DynamicallyAccessed = DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods | DynamicallyAccessedMemberTypes.PublicParameterlessConstructor;
     private HeadlessUnitTestSession(AppBuilder appBuilder, CancellationTokenSource cancellationTokenSource, BlockingCollection<(Action, ExecutionContext? )> queue, Task dispatchTask, bool isolated)
     {
         _appBuilder = appBuilder;

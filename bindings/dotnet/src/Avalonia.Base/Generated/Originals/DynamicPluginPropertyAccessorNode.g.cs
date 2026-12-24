@@ -9,19 +9,6 @@ using Avalonia.Data.Core.Plugins;
 namespace Avalonia.Data.Core.ExpressionNodes.Reflection;
 internal sealed partial class DynamicPluginPropertyAccessorNode
 {
-    private readonly bool _acceptsNull;
-    private readonly Action<object?> _onValueChanged;
-    private IPropertyAccessor? _accessor;
-    private bool _enableDataValidation;
-    public DynamicPluginPropertyAccessorNode(string propertyName, bool acceptsNull)
-    {
-        _acceptsNull = acceptsNull;
-        _onValueChanged = OnValueChanged;
-        PropertyName = propertyName;
-    }
-
-    public IPropertyAccessor? Accessor => _accessor;
-    public string PropertyName { get; }
     public Type? ValueType => _accessor?.PropertyType;
 
     override public void BuildString(StringBuilder builder)
@@ -31,7 +18,6 @@ internal sealed partial class DynamicPluginPropertyAccessorNode
         builder.Append(PropertyName);
     }
 
-    public void EnableDataValidation() => _enableDataValidation = true;
     public bool WriteValueToSource(object? value, IReadOnlyList<ExpressionNode> nodes)
     {
         return _accessor?.SetValue(value, BindingPriority.LocalValue) ?? false;
@@ -73,11 +59,6 @@ internal sealed partial class DynamicPluginPropertyAccessorNode
     {
         _accessor?.Dispose();
         _accessor = null;
-    }
-
-    private void OnValueChanged(object? newValue)
-    {
-        SetValue(newValue);
     }
 
     private IPropertyAccessorPlugin? GetPlugin(object? source)

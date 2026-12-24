@@ -8,16 +8,6 @@ namespace Avalonia.Remote.Protocol
 {
     partial class EventStash<T>
     {
-        private readonly IAvaloniaRemoteTransportConnection _transport;
-        private readonly Action<Exception> _exceptionHandler;
-        private List<T> _stash;
-        private Action<IAvaloniaRemoteTransportConnection, T> _delegate;
-        public EventStash(IAvaloniaRemoteTransportConnection transport, Action<Exception> exceptionHandler = null)
-        {
-            _transport = transport;
-            _exceptionHandler = exceptionHandler;
-        }
-
         public void Add(Action<IAvaloniaRemoteTransportConnection, T> handler)
         {
             List<T> stash;

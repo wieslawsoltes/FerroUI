@@ -441,14 +441,5 @@ internal partial class BindingExpression : UntypedBindingExpressionBase, IDescri
 
     private partial class UncommonFields
     {
-        public TimeSpan _delay;
-        public DispatcherTimer? _delayTimer;
-        public IValueConverter? _converter;
-        public object? _converterParameter;
-        public CultureInfo? _converterCulture;
-        public object? _fallbackValue;
-        public string? _stringFormat;
-        public object? _targetNullValue;
-        public UpdateSourceTrigger _updateSourceTrigger;
     }
 }

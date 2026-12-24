@@ -23,10 +23,6 @@ namespace Avalonia.Platform
     public abstract partial class ScreensBase<TKey, TScreen>(IEqualityComparer<TKey>? screenKeyComparer) : IScreenImpl where TKey : notnull where TScreen : PlatformScreen
     {
         private readonly Dictionary<TKey, TScreen> _allScreensByKey = screenKeyComparer is not null ? new Dictionary<TKey, TScreen>(screenKeyComparer) : new Dictionary<TKey, TScreen>();
-        private IReadOnlyList<TScreen>? _allScreens;
-        private int? _screenCount;
-        private bool? _screenDetailsRequestGranted;
-        private DispatcherOperation? _onChangeOperation;
         public int ScreenCount => _screenCount ??= GetScreenCount();
 
         public IReadOnlyList<Screen> AllScreens

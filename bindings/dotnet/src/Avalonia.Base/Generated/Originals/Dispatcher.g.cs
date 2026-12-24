@@ -6,16 +6,12 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Avalonia.Metadata;
 
 namespace Avalonia.Threading;
 public partial class Dispatcher : IDispatcher
 {
-    private IDispatcherImpl _impl;
-    private bool _initialized;
     internal object InstanceLock { get; } = new();
 
-    private readonly Thread _thread;
     private readonly AvaloniaSynchronizationContext? [] _priorityContexts = new AvaloniaSynchronizationContext? [DispatcherPriority.MaxValue - DispatcherPriority.MinValue + 1];
     internal Dispatcher(IDispatcherImpl? impl)
     {
@@ -36,9 +32,6 @@ public partial class Dispatcher : IDispatcher
         _exceptionFilterEventArgs = new DispatcherUnhandledExceptionFilterEventArgs(this);
     }
 
-    public bool SupportsRunLoops => _controlledImpl != null;
-    internal bool IsSta { get; }
-
     public bool CheckAccess() => Thread.CurrentThread == _thread;
     public void VerifyAccess()
     {
@@ -50,8 +43,6 @@ public partial class Dispatcher : IDispatcher
             ThrowVerifyAccess();
         }
     }
-
-    public Thread Thread => _thread;
 
     internal AvaloniaSynchronizationContext GetContextWithPriority(DispatcherPriority priority)
     {
@@ -65,6 +56,4 @@ public partial class Dispatcher : IDispatcher
         AvaloniaSynchronizationContext avaloniaContext => avaloniaContext.ToTaskScheduler(),
         _ => ToTaskScheduler(DispatcherPriority.Default),
     };
-    [PrivateApi]
-    public IDispatcherImpl PlatformImpl => _impl;
 }

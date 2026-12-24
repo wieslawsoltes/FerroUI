@@ -14,19 +14,6 @@ namespace Avalonia
 {
     public sealed partial class AppBuilder
     {
-        private Action? _optionsInitializers;
-        private Func<Application>? _appFactory;
-        private IApplicationLifetime? _lifetime;
-        public Action? RuntimePlatformServicesInitializer { get; private set; }
-        public string? RuntimePlatformServicesName { get; private set; }
-        public Application? Instance { get; private set; }
-        public Type? ApplicationType { get; private set; }
-        public Action? WindowingSubsystemInitializer { get; private set; }
-        public string? WindowingSubsystemName { get; private set; }
-        public Action? RenderingSubsystemInitializer { get; private set; }
-        public string? RenderingSubsystemName { get; private set; }
-        public Action? TextShapingSubsystemInitializer { get; private set; }
-        public string? TextShapingSubsystemName { get; private set; }
         public Action<AppBuilder> AfterSetupCallback { get; private set; } = builder =>
         {
         };
@@ -73,8 +60,6 @@ namespace Avalonia
 
             throw new InvalidOperationException($"Unable to create AppBuilder from type \"{entryPointType.FullName}\". " + $"Input type either needs to have BuildAvaloniaApp -> AppBuilder method or inherit Application type.");
         }
-
-        private AppBuilder Self => this;
 
         public delegate void AppMainDelegate(Application app, string[] args);
         public AppBuilder SetupWithLifetime(IApplicationLifetime lifetime)

@@ -8,7 +8,6 @@ namespace Avalonia
 {
     public partial class AvaloniaLocator : IAvaloniaDependencyResolver
     {
-        private readonly IAvaloniaDependencyResolver? _parentScope;
         public static IAvaloniaDependencyResolver Current { get; set; }
         public static AvaloniaLocator CurrentMutable { get; set; }
 
@@ -16,15 +15,6 @@ namespace Avalonia
         static AvaloniaLocator()
         {
             Current = CurrentMutable = new AvaloniaLocator();
-        }
-
-        public AvaloniaLocator()
-        {
-        }
-
-        public AvaloniaLocator(IAvaloniaDependencyResolver parentScope)
-        {
-            _parentScope = parentScope;
         }
 
         public object? GetService(Type t)
@@ -42,7 +32,6 @@ namespace Avalonia
 
         public partial class RegistrationHelper<TService>
         {
-            private readonly AvaloniaLocator _locator;
             public RegistrationHelper(AvaloniaLocator locator)
             {
                 _locator = locator;
