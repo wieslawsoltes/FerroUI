@@ -76,6 +76,9 @@ struct GlyphStorage {
     /// Whether a glyph has a negative advance, once that is known
     /// ([`has_negative_advance`](Self::has_negative_advance)).
     negative_advance: Cell<Option<bool>>,
+    /// Whether the buffers split from it are measured in the whole of it
+    /// ([`measure_as_one`](ShapedBuffer::measure_as_one)).
+    is_measured_as_one: Cell<bool>,
     /// For the glyphs of an edited text, the glyphs they were taken from. Boxed: only the long
     /// texts that are edited have one.
     edit: Option<Box<GlyphEdit>>,
@@ -93,6 +96,7 @@ impl GlyphStorage {
             generation: Cell::new(0),
             number,
             negative_advance: Cell::new(negative_advance),
+            is_measured_as_one: Cell::new(false),
             edit: edit.map(Box::new),
             #[cfg(test)]
             _counted: CountedStorage::new(),
@@ -754,9 +758,10 @@ impl ShapedBuffer {
     /// The advance of the glyphs of this buffer, added up from its first character: the width of a
     /// line is the same wherever the line is in its paragraph, and no more than its own glyphs are
     /// read for it. ([`total_glyph_advance`](Self::total_glyph_advance) is the difference of two
-    /// sums over the text the buffer was split from.)
+    /// sums over the text the buffer was split from, which [`measure_as_one`](Self::measure_as_one)
+    /// asks for.)
     pub(crate) fn advance(&self) -> f64 {
-        if self.glyphs.has_negative_advance() {
+        if self.glyphs.is_measured_as_one.get() || self.glyphs.has_negative_advance() {
             return self.total_glyph_advance();
         }
         let glyph_infos = self.glyph_infos();
@@ -768,6 +773,14 @@ impl ShapedBuffer {
         } else {
             glyph_infos.iter().rfold(0.0, add)
         }
+    }
+
+    /// The buffers that are split from this shaping are parts of one text: each is as wide as the
+    /// difference of the sums of the text at its two ends, and the text is where it is in one
+    /// piece.
+    pub(crate) fn measure_as_one(&self) {
+        self.ensure_cluster_cache();
+        self.glyphs.is_measured_as_one.set(true);
     }
 
     /// The advance of the clusters that are whole in the first `length` characters, read from their
@@ -1079,6 +1092,7 @@ impl ShapedBuffer {
                 generation: Cell::new(0),
                 number: None,
                 negative_advance: Cell::new(None),
+                is_measured_as_one: Cell::new(false),
                 edit: None,
                 #[cfg(test)]
                 _counted: CountedStorage::new(),

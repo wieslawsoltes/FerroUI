@@ -10271,9 +10271,9 @@ as far as it reaches, and from the width; so the lines an edit does not reach ar
 - **A layout that ends before its text**, at a height or a number of lines, kept no lines, since it never saw the end of the paragraph. It keeps those it made now, with the one that
   did not fit any more, and the next layout goes on where they end.
 
-- **Widths that add up.** The width of a line was the difference of two sums over its paragraph, and so its last bit depended on the text before it. It is the sum of its own glyphs
-  now, and the shaper gives each advance as a multiple of 2 to the power of -32 of a pixel. Sums of those are exact up to two million pixels: a text is as wide as its parts, wherever
-  it is split and in whichever order they are added (`a_text_is_as_wide_as_its_parts`). An advance differs from the one of the original by less than a billionth of a pixel.
+- **The sums a width comes from.** The width of a line was the difference of two sums over its paragraph, and so its last bit depended on the text before it, and both sums on all of
+  the paragraph. It is the sum of its own glyphs now. Only a text of fewer than 256 characters in several styles is still measured as one text that its styles cut
+  (`ShapedBuffer::measure_as_one`): the places in it are those of the text in one style.
 
 An unchanged paragraph is asked the same way, so the first line of a text that gets a paragraph before it loses its indent; it was kept with it.
 

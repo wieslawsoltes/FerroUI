@@ -14,7 +14,7 @@ use crate::media::text_formatting::testing::{
 };
 use crate::media::text_formatting::unicode::{Codepoint, GraphemeEnumerator};
 use crate::media::text_formatting::{
-    DrawableTextRun, GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, InterWordJustification, ShapedTextRun,
+    DrawableTextRun, GenericTextParagraphProperties, GenericTextRunProperties, GlyphInfo, ITextSource, InterWordJustification, ShapedTextRun,
     TextCharacters, TextFormatter, TextFormatterImpl, TextLayout, TextLayoutOptions, TextLine,
     TextParagraphProperties, TextRun, TextRunCache, TextRunProperties,
 };
@@ -197,6 +197,43 @@ fn should_break_lines() {
 
         assert_eq!(layout.text_lines().len(), number_of_lines);
     }
+}
+
+/// The runs the styles make of a short text are where they are in the text in one style: each is as wide as the
+/// difference of the sums of the advances at its ends, not as its own advances are.
+#[test]
+fn the_styles_of_a_short_text_do_not_move_it() {
+    let _scope = TextTestScope::new();
+    let size = 12.1;
+    let text = "a word ".repeat(20);
+    let properties: Rc<dyn TextRunProperties> = Rc::new(GenericTextRunProperties::with_all(
+        Typeface::default_typeface(),
+        size,
+        None,
+        Some(red()),
+        None,
+        BaselineAlignment::Baseline,
+        None,
+        None,
+    ));
+    let spans = (0..utf16_len(&text)).step_by(6).map(|at| ValueSpan::new(at, 3, properties.clone()));
+    let layout = layout(
+        &text,
+        TextLayoutOptions { font_size: size, text_style_overrides: Some(spans.collect()), ..options() },
+    );
+
+    let runs = layout.text_lines()[0].text_runs();
+    let (mut before, mut of_their_own, mut count) = (0.0, 0, 0);
+    for run in runs.iter().filter_map(|run| run.downcast_ref::<ShapedTextRun>()) {
+        let glyphs = run.shaped_buffer().glyph_infos();
+        let add = |width: f64, glyph: &GlyphInfo| width + glyph.glyph_advance;
+        let after = glyphs.iter().fold(before, add);
+        assert_eq!(run.size().width, after - before);
+        of_their_own += usize::from(glyphs.iter().fold(0.0, add) != after - before);
+        (before, count) = (after, count + 1);
+    }
+    assert_eq!(count, 47);
+    assert!(of_their_own > 10, "{of_their_own} runs have another sum of their own");
 }
 
 #[test]
