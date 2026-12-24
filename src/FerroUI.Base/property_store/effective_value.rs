@@ -448,6 +448,13 @@ impl dyn EffectiveValueDyn {
         }
     }
 
+    /// Whether the end of an evaluation has nothing to do for the value: it has an entry that gives it, its base value as well, and no coercion that waits.
+    #[inline]
+    pub(crate) fn is_settled(&self) -> bool {
+        let state = self.state();
+        !state.explicit_coercion && state.priority.get() != BindingPriority::Unset && state.base_priority.get() != BindingPriority::Unset
+    }
+
     /// The value came without a look, from a source whose style may be off.
     pub(crate) fn came_without_a_look(&self) {
         self.state().took_current_value.set(true);

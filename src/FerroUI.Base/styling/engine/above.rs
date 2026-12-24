@@ -183,6 +183,8 @@ struct Listening {
     /// shorter, so that stopping does not look for it.
     below: RefCell<Vec<Weak<AboveActivator>>>,
     empty: Cell<usize>,
+    /// How often the classes changed: what a test said of them holds as long as this stays.
+    changes: Cell<u32>,
 }
 
 impl Listening {
@@ -241,10 +243,25 @@ impl IClassesChangedListener for Listening {
         // An activator whose test does not ask for the class that changed keeps its answer.
         let asks = |activator: &Rc<AboveActivator>| change.name().is_none_or(|name| activator.test.names_class(name));
         let below: SmallVec<[Rc<AboveActivator>; 8]> = self.below.borrow().iter().filter_map(Weak::upgrade).filter(asks).collect();
+        self.changes.set(self.changes.get().wrapping_add(1));
+        // Most of those below ask the same test of this one element: it is made once, and again where somebody who was told changed the classes.
+        let mut known: Option<(*const AboveTest, u32, bool)> = None;
         for activator in below {
-            if activator.base.is_subscribed() {
-                activator.reevaluate_is_active();
+            if !activator.base.is_subscribed() {
+                continue;
             }
+            if activator.providers.len() != 1 {
+                activator.reevaluate_is_active();
+                continue;
+            }
+            let (test, changes) = (Rc::as_ptr(&activator.test), self.changes.get());
+            let value = match known {
+                Some((of, at, value)) if of == test && at == changes => value,
+                _ => activator.evaluate_is_active(),
+            };
+            known = Some((test, changes, value));
+            debug_assert_eq!(value, activator.evaluate_is_active(), "the classes are what they were");
+            activator.is_active_now(value);
         }
     }
 }
@@ -271,6 +288,7 @@ fn listen(element: &StyledElement, activator: Weak<AboveActivator>) -> (Rc<Liste
                 token: Cell::new(None),
                 below: RefCell::new(Vec::new()),
                 empty: Cell::new(0),
+                changes: Cell::new(0),
             });
             all.insert(at, listening.clone());
             listening

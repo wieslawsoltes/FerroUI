@@ -1409,20 +1409,30 @@ impl ValueStore {
             waiting.extend(unasked.iter().enumerate().map(|(index, (place, _))| (*place, edge.changes.len() + index)));
         }
         let mut next = 0;
-        // Most of what an element begins with: values nobody else has one for, one after the other, in the order of the edge. The first that is not told so
-        // is the next one below, where its setter is not asked again.
+        // Most changes come one after the other in the order of the edge: the values an element begins with, which nobody else has one for, and those of
+        // properties that need nothing of the element's own. The first that is another one is the next one below, where its setter is not asked again.
         let mut was_asked = false;
         #[cfg(feature = "language-binding")]
         let is_told_whole = quiet.is_none();
         #[cfg(not(feature = "language-binding"))]
         let is_told_whole = true;
         if let Some(state) = state.as_ref().filter(|_| is_told_whole && waiting.is_empty() && places.is_empty()) {
-            while let Some(change) = edge.changes.get(next).filter(|change| change.is_kept && change.old.is_none()) {
+            while let Some(change) = edge.changes.get(next) {
+                let is_first = change.is_kept && change.old.is_none();
+                // As `next_place` says.
+                if !is_first && (change.is_kept || matches!(change.place, Place::Front | Place::Of(_, u32::MAX))) {
+                    break;
+                }
                 self.tells_up_to(&going, next + 1);
                 going.at.set(change.place);
-                if !self.tell_first(owner, &going, state, change, change.place) {
-                    was_asked = true;
-                    break;
+                if is_first {
+                    if !self.tell_first(owner, &going, state, change, change.place) {
+                        was_asked = true;
+                        break;
+                    }
+                } else {
+                    going.tells.set(change.property.id());
+                    self.tell(owner, change, None);
                 }
                 next += 1;
                 if self.was_diverted(owner, &going, change.property, change.place) {
@@ -1980,7 +1990,10 @@ impl ValueStore {
         let known = || (self.packed.get(), self.value_generation.get());
         let before = known();
         let rule = state.set().rules.len() as u32 - 1 - from_strongest;
-        let Some(entry) = self.framed_rule_entry(owner, state, rule, place).filter(|(entry, _)| entry.has_value()) else { return false };
+        let Some(entry) = self.framed_rule_entry(owner, state, rule, place) else { return false };
+        if !entry.0.has_value() {
+            return false;
+        }
         going.tells.set(change.property.id());
         let priority = state.set().rules[rule as usize].priority;
         if has_ended(&entry.1) || known() != before || !is_in() {
@@ -1989,7 +2002,7 @@ impl ValueStore {
         }
         let _guard = self.evaluate();
         let value = self.add_effective_value_and_raise(owner, change.property, &entry.0, priority);
-        if going.met.borrow().is_none() {
+        if !value.is_settled() && going.met.borrow().is_none() {
             self.end_evaluation_of(owner, change.property, &value);
         }
         true

@@ -21,6 +21,14 @@ impl StyleActivatorBase {
     pub fn is_subscribed(&self) -> bool {
         self.sink.is_some()
     }
+
+    /// The first value it had is the last known one.
+    #[inline]
+    fn record(&self, value: bool) {
+        if self.value.get().is_none() {
+            self.value.set(Some(value));
+        }
+    }
 }
 
 /// Base class for implementations of [`IStyleActivator`].
@@ -51,10 +59,7 @@ pub(crate) trait StyleActivator: 'static {
     /// if there is none yet.
     fn evaluate_and_record(&self) -> bool {
         let value = self.evaluate_is_active();
-        let base = self.base();
-        if base.value.get().is_none() {
-            base.value.set(Some(value));
-        }
+        self.base().record(value);
         value
     }
 
@@ -62,8 +67,15 @@ pub(crate) trait StyleActivator: 'static {
     /// re-evaluated and the subscriber notified of any change. Returns the
     /// evaluated active state.
     fn reevaluate_is_active(&self) -> bool {
-        let value = self.evaluate_and_record();
+        let value = self.evaluate_is_active();
+        self.is_active_now(value);
+        value
+    }
+
+    /// [`reevaluate_is_active`](Self::reevaluate_is_active) for whoever knows what an evaluation gives now.
+    fn is_active_now(&self, value: bool) {
         let base = self.base();
+        base.record(value);
         // Deviation (DEVIATIONS.md, Styling): also when a look saw another value since.
         if Some(value) != base.value.get() || base.seen.get().is_some_and(|seen| seen != value) {
             base.value.set(Some(value));
@@ -73,7 +85,6 @@ pub(crate) trait StyleActivator: 'static {
                 sink.on_next(value);
             }
         }
-        value
     }
 }
 
@@ -91,10 +102,7 @@ impl<T: StyleActivator> IStyleActivator for T {
         let value = match self.look_at_sources() {
             // `evaluate_and_record` with the value of the sources just looked at.
             Some(value) => {
-                let base = self.base();
-                if base.value.get().is_none() {
-                    base.value.set(Some(value));
-                }
+                self.base().record(value);
                 value
             }
             None => self.evaluate_and_record(),
