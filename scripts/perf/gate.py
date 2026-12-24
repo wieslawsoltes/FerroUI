@@ -1317,8 +1317,12 @@ def empty_shader_folder(env: dict[str, str]) -> Iterator[dict[str, str]]:
     if SHADER_FOLDER in env:
         yield env
         return
-    with tempfile.TemporaryDirectory(prefix="ferroui-gate-shaders-", ignore_cleanup_errors=True) as folder:
+    # Not `TemporaryDirectory`: the Python of the system on a Mac has no `ignore_cleanup_errors`.
+    folder = tempfile.mkdtemp(prefix="ferroui-gate-shaders-")
+    try:
         yield {**env, SHADER_FOLDER: folder}
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def run_cargo_once(side: Side, args: list[str], env: dict[str, str], log: Path, echo: bool, stall: float | None) -> str:
