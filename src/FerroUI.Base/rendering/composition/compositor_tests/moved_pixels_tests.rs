@@ -185,7 +185,7 @@ fn a_row_that_changes_in_a_scrolled_list_is_drawn_and_the_others_are_not() {
 }
 
 /// Where in the window the drawing was made each time, as an application is told it.
-type Places = Arc<Mutex<Vec<(f64, f64)>>>;
+pub(super) type Places = Arc<Mutex<Vec<(f64, f64)>>>;
 
 fn note_place(places: &Places, context: &mut ImmediateDrawingContext<'_>) {
     // The transform of the context itself counts from the drawing.
@@ -221,7 +221,7 @@ impl ICustomDrawOperation for OwnOperation {
 
 /// A visual with such a drawing.
 #[repr(C)]
-struct OwnDrawing {
+pub(super) struct OwnDrawing {
     base: Visual,
     places: Places,
 }
@@ -237,14 +237,14 @@ impl VisualImpl for OwnDrawing {
     }
 }
 
-fn own_drawing(bounds: Rect) -> (Ref<OwnDrawing>, Places) {
+pub(super) fn own_drawing(bounds: Rect) -> (Ref<OwnDrawing>, Places) {
     let places = Places::default();
     let drawing = instantiate(OwnDrawing { base: Visual::construct(), places: places.clone() });
     drawing.set_bounds(bounds);
     (drawing, places)
 }
 
-fn taken(places: &Places) -> Vec<(f64, f64)> {
+pub(super) fn taken(places: &Places) -> Vec<(f64, f64)> {
     std::mem::take(&mut *places.lock().expect("nothing panics with it"))
 }
 

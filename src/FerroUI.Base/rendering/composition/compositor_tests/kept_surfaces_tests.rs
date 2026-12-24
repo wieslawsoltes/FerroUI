@@ -1,6 +1,7 @@
 //! Which unchanged content the compositor keeps in a surface of its own (docs/porting/desktop-performance.md,
 //! sections 8.6 and 9.155).
 
+use super::moved_pixels_tests::{own_drawing, taken};
 use super::*;
 use crate::media::{immutable::ImmutableSolidColorBrush, Color};
 use crate::platform::surfaces::IPlatformRenderSurface;
@@ -174,6 +175,29 @@ fn a_panel_is_kept_whole_when_nothing_in_it_is_kept_any_more() {
         glass.frame(600.0);
     }
     assert_eq!(0, glass.frame(600.0));
+}
+
+/// What an application draws by itself may be another picture in each frame and at each place, and nobody says so: it is drawn in each frame, at the place in the
+/// window where it is, and what is beside it is kept.
+#[test]
+fn what_an_application_draws_by_itself_is_not_kept() {
+    let glass = Glass::new();
+    let (first, second) = (card(0.0), card(300.0));
+    let (drawing, places) = own_drawing(Rect::new(20.0, 30.0, 30.0, 8.0));
+    first.add(&drawing);
+    glass.panel.add(&first);
+    glass.panel.add(&second);
+    glass.s.run_jobs();
+    for _ in 0..4 * KEPT_SETTLED_FRAMES {
+        glass.frame(600.0);
+    }
+    for x in [0.0, 0.0, 3.0, 5.0, 5.0] {
+        first.set_bounds(Rect::new(x, 0.0, 200.0, 100.0));
+        taken(&places);
+        assert_eq!(40, glass.frame(600.0), "the second card is kept, and the first one is not");
+        let places = taken(&places);
+        assert!(!places.is_empty() && places.iter().all(|at| *at == (20.0 + x, 30.0)), "drawn at {places:?} with the card at {x}");
+    }
 }
 
 /// Section 9.r8-frame-1: how soon a visual has its surface follows from how much of it is drawn again, not from a number of frames.

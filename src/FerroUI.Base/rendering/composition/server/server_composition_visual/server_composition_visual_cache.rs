@@ -1,9 +1,10 @@
 use super::ServerCompositionVisual;
 use crate::media::{Colors, RenderOptions, TextOptions};
 use crate::platform::{IDrawingContextImpl, IDrawingContextLayerImpl, IPlatformRenderInterfaceContext, LtrbRect};
+use crate::rendering::composition::drawing::has_application_drawings;
 use crate::rendering::composition::server::{
-    IDirtyRectCollector, IDirtyRectTracker, ServerCompositionBitmapCache, ServerCompositionDrawListVisual,
-    SingleDirtyRectTracker,
+    IDirtyRectCollector, IDirtyRectTracker, ServerCompositionBitmapCache, ServerCompositionContainerVisual,
+    ServerCompositionDrawListVisual, ServerCompositionSolidColorVisual, SingleDirtyRectTracker,
 };
 use crate::{Matrix, PixelSize, Rect, Vector};
 use std::cell::{Cell, RefCell};
@@ -443,24 +444,34 @@ impl KeptSurfaceEntry {
 }
 
 /// How many drawings `visual` and what is below it make, counted up to `most`. `None` where a surface of its own cannot show them:
-/// something is drawn from a cache already, or has to be drawn anew in each frame.
+/// something is drawn from a cache already, has to be drawn anew in each frame, or is drawn by an application, which may draw
+/// another picture in each frame and at each place, and nobody says so.
 fn drawings_below(visual: &ServerCompositionVisual, most: u32) -> Option<u32> {
     /// Whether all of it can be kept, as far as it was looked at.
-    fn count(visual: &ServerCompositionVisual, left: &mut u32) -> bool {
+    fn count(visual: &ServerCompositionVisual, applications: bool, left: &mut u32) -> bool {
         if visual.backdrop_effect().is_some() || visual.adorned_visual().is_some() || visual.content.has_update_pass_content_bounds() {
             return false;
         }
+        let content = visual.content.as_any();
         *left = left.saturating_sub(u32::from(visual.own_content_bounds.get().is_some()));
-        if let Some(list) = visual.content.as_any().downcast_ref::<ServerCompositionDrawListVisual>() {
+        if let Some(list) = content.downcast_ref::<ServerCompositionDrawListVisual>() {
+            if applications && list.has_application_drawing() {
+                return false;
+            }
             *left = left.saturating_sub(list.draw_items().map_or(0, |items| items.count() as u32));
+        } else if applications
+            && !content.is::<ServerCompositionContainerVisual>()
+            && !content.is::<ServerCompositionSolidColorVisual>()
+        {
+            return false;
         }
         let Some(children) = visual.children() else { return true };
         let children = children.list();
         let mut drawn = children.iter().filter(|child| child.visible() && child.transformed_sub_tree_bounds.get().is_some());
-        drawn.all(|child| *left == 0 || child.cache().is_none() && count(child, left))
+        drawn.all(|child| *left == 0 || child.cache().is_none() && count(child, applications, left))
     }
     let mut left = most;
-    count(visual, &mut left).then_some(most - left)
+    count(visual, has_application_drawings(), &mut left).then_some(most - left)
 }
 
 /// A visual that cannot be kept whole ([`KeptSurfacePool::divide`]).
@@ -599,9 +610,9 @@ impl KeptSurfacePool {
         });
     }
 
-    /// `visual` cannot be kept whole: something below it is drawn from a kept surface of its own, or has to be drawn anew
-    /// in each frame. Only the topmost unchanged visual is considered for a surface, and this one would stand in the way
-    /// of all others below it. So it is passed over, until nothing of this kind was drawn below it for
+    /// `visual` cannot be kept whole: something below it is drawn from a kept surface of its own, has to be drawn anew
+    /// in each frame, or is drawn by an application itself. Only the topmost unchanged visual is considered for a surface, and
+    /// this one would stand in the way of all others below it. So it is passed over, until nothing of this kind was drawn below it for
     /// [`KEPT_IDLE_EVICT_FRAMES`] frames.
     #[inline(never)]
     pub(crate) fn divide(&self, visual: &Rc<ServerCompositionVisual>) {

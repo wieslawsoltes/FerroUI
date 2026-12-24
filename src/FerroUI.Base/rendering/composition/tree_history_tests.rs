@@ -1037,6 +1037,18 @@ fn visuals_kept_in_surfaces_in_any_history_show_what_a_drawing_of_all_shows() {
     }
 }
 
+/// The same with visuals that an application draws by their place in the window: no surface has them.
+#[test]
+fn what_an_application_draws_beside_visuals_kept_in_surfaces_shows_its_place_in_any_history() {
+    for (visuals, parents, layers) in [(60, 15, 4), (24, 9, 2)] {
+        for moves in [false, true] {
+            let kind = Kind { visuals, parents, layers, apart: true, free: true, z_index: true, round: false, moves, placed: true, kept: true };
+            let kept = assert_histories(kind, 60, 40);
+            assert!(kept > 100, "{kind:?}: visuals were drawn from surfaces {kept} times only");
+        }
+    }
+}
+
 /// So many children that a visual with them has a composition visual for their number, and more in a clip than its item cuts.
 #[test]
 fn many_children_in_any_history_are_shown_and_hit_as_the_visuals_are() {
