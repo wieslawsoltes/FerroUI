@@ -165,9 +165,9 @@ changes behavior upstream defines.
      makes its lines, so they are the lines of a new `TextLayout` at that width (a sweep test
      compares them in the three wrapping modes).
 
-   Left, until a measurement asks for it: lines as ranges without line objects. Wrapping already
-   searches the prefix sums of the advances and reads the break table, so what a new width still
-   costs is the split runs and the line objects. The controls keep their own run cache and width
+   Left, until a measurement asks for it: lines as ranges without line objects. Wrapping reads
+   the glyphs of each line and the break table, so what a new width still costs is the split runs
+   and the line objects. The controls keep their own run cache and width
    hold and do not use `PreparedParagraph`; moving them to it changes no result by itself.
 4. **Cache fixes.** `SelectableTextBlock` passes no run cache (it shapes on every layout);
    `TextBlock` drops its shaped runs on a foreground or decoration change, which do not change
@@ -248,8 +248,8 @@ changes behavior upstream defines.
      levels with those of the algorithm for random texts and checks the class of every
      character below U+0590. No character of it is asked for a change of level either
      (desktop-performance.md, section 9.148).
-   - **Platform glyph runs of the lines.** The lines are made again (wrapping a shaped run is a
-     search of its advance sums), and what a line costs is the glyph run of the renderer made
+   - **Platform glyph runs of the lines.** The lines are made again (a line reads its own
+     glyphs up to the one that does not fit: desktop-performance.md, section 9.149), and what a line costs is the glyph run of the renderer made
      for each of its runs: positions, bounds, and on the render thread a text blob the GPU text
      cache has not seen. The glyph storage a shaping fills has a number, and a shaped buffer
      made by an edit knows which glyphs of the storage before it its kept glyphs are. The run
@@ -277,7 +277,9 @@ changes behavior upstream defines.
    - **Lines.** The lines of a kept paragraph are kept with it when the next layout has the same
      width and the same properties of a paragraph and neither trims nor justifies, and none of
      them has tab stops: a line that only moves in the text has another first index and nothing
-     else. A layout that is let go leaves its lines to the cache then.
+     else. A layout that is let go leaves its lines to the cache then. Of an edited paragraph the
+     lines before and after the change stay too, over the new glyphs (desktop-performance.md,
+     section 9.151).
    The run cache of a text block and of a text box keeps the shaped runs of its previous text for
    this, and the comparison of the two texts (a common prefix and suffix, compared as memory) is
    the edit. A text of less than 256 units is laid out again whole.

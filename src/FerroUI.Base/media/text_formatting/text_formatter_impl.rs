@@ -33,6 +33,8 @@ crate::ferro_thread_local! {
     pub(crate) static ONE_LEVEL: std::cell::Cell<bool> = std::cell::Cell::new(true);
     /// How many characters were asked whether the level changes behind them.
     pub(crate) static LEVELS_WALKED: std::cell::Cell<usize> = std::cell::Cell::new(0);
+    /// How many lines were formatted.
+    pub(crate) static LINES_FORMATTED: std::cell::Cell<usize> = std::cell::Cell::new(0);
 }
 
 /// The text formatter.
@@ -755,30 +757,22 @@ impl TextFormatterImpl {
 
         for (run_index, current_run) in text_runs.iter().enumerate() {
             if let Some(shaped_text_characters) = current_run.downcast_ref::<ShapedTextRun>() {
-                // cluster-width prefix sum lets us answer "how much fits"
-                // in O(log clusters) instead of walking every glyph. The total
-                // advance and the per-cluster start char are cached on the
-                // ShapedBuffer (which lives in the run cache), so the first
-                // layout pays the O(glyphs) cost and every subsequent layout
-                // is constant-time.
                 let buffer = shaped_text_characters.shaped_buffer();
 
                 if buffer.length() == 0 {
                     continue;
                 }
 
-                let remaining = paragraph_width - current_width;
-                let buffer_width = buffer.total_glyph_advance();
-
-                if !MathUtilities::greater_than(buffer_width, remaining) {
+                let mut run_length = match buffer.fit(paragraph_width - current_width) {
                     // Whole buffer fits: consume it and continue to the next run.
-                    current_width += buffer_width;
-                    measured_length += current_run.length();
-                    continue;
-                }
-
-                // Some part of the buffer overflows: find the cluster boundary.
-                let mut run_length = buffer.find_leading_char_count_within_width(remaining);
+                    Ok(buffer_width) => {
+                        current_width += buffer_width;
+                        measured_length += current_run.length();
+                        continue;
+                    }
+                    // Some part of the buffer overflows, from this cluster boundary on.
+                    Err(fitting_length) => fitting_length,
+                };
 
                 // "Include at least one cluster" rule preserves the existing
                 // contract that the caller always advances by at least one
@@ -1388,6 +1382,8 @@ impl TextFormatter for TextFormatterImpl {
         text_run_cache: Option<&TextRunCache>,
     ) -> Option<Rc<dyn TextLine>> {
         crate::perf_count!(TextLinesFormatted);
+        #[cfg(test)]
+        LINES_FORMATTED.with(|count| count.set(count.get() + 1));
         let object_pool = FormattingObjectPool::instance();
         let font_manager = FontManager::current();
         let line_indent = Self::get_line_indent(&**paragraph_properties, previous_line_break);
