@@ -14,7 +14,7 @@
 #   --logs DIR        where the logs go (default: <build directory>/emu-catalog)
 #   --apk FILE        the package to run (default: the package apk.sh builds)
 #   --build           build the package first (scripts/android/apk.sh catalog)
-#   --backend NAME    skia (default, EGL), skia-vulkan, skia-software, progpu, progpu-rust
+#   --backend NAME    skia (default, EGL), skia-vulkan, skia-software, vello, progpu, progpu-rust
 #   --profile NAME    debug (default) or release
 #   --gpu MODE        the GPU mode of the emulator: swiftshader_indirect (default for skia) or host
 #   --pages "A;B"     the headers of the pages to show
@@ -56,8 +56,8 @@ while [ $# -gt 0 ]; do
 done
 
 case "$backend" in
-    skia|skia-vulkan|skia-software|progpu|progpu-rust) ;;
-    *) echo "unknown backend: $backend (skia, skia-vulkan, skia-software, progpu, progpu-rust)" >&2; exit 2 ;;
+    skia|skia-vulkan|skia-software|vello|progpu|progpu-rust) ;;
+    *) echo "unknown backend: $backend (skia, skia-vulkan, skia-software, vello, progpu, progpu-rust)" >&2; exit 2 ;;
 esac
 case "$profile" in
     debug|release) ;;
@@ -65,7 +65,7 @@ case "$profile" in
 esac
 if [ -z "$gpu" ]; then
     case "$backend" in
-        skia-vulkan|progpu|progpu-rust) gpu="host" ;;
+        skia-vulkan|vello|progpu|progpu-rust) gpu="host" ;;
         *) gpu="swiftshader_indirect" ;;
     esac
 fi
@@ -92,6 +92,7 @@ case "$backend" in
     skia) ;;
     skia-vulkan) apk_args+=(--features vulkan); rendering_prop="vulkan"; renderer_prop="skia" ;;
     skia-software) rendering_prop="software"; renderer_prop="skia" ;;
+    vello) apk_args+=(--no-default-features --features vello); rendering_prop="egl"; renderer_prop="vello" ;;
     progpu) apk_args+=(--no-default-features --features progpu); rendering_prop="vulkan"; renderer_prop="progpu" ;;
     progpu-rust) apk_args+=(--no-default-features --features progpu-rust); rendering_prop="vulkan"; renderer_prop="progpu-rust" ;;
 esac

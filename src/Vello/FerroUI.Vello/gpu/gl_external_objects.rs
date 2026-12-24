@@ -50,7 +50,7 @@ pub struct VelloGlExternalObjectsFeature {
     /// recreated, is refused.
     context_id: Option<u64>,
     generation: u64,
-    /// Optional platform GL external objects feature (EGL DMA-BUF on Linux, ANGLE D3D11 on Windows).
+    /// Optional platform GL external objects feature (EGL DMA-BUF on Linux, EGL AHB on Android, ANGLE D3D11 on Windows).
     gl_external: Option<Rc<dyn IGlContextExternalObjectsFeature>>,
 }
 
@@ -72,6 +72,7 @@ impl VelloGlExternalObjectsFeature {
         let allowed = matches!(
             handle_type,
             KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
+                | KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
                 | KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE
                 | KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE
         );
@@ -279,6 +280,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for VelloGlExternalObjectsFea
         }
         for candidate in [
             KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR,
+            KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER,
             KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE,
             KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE,
         ] {

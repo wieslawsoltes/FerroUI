@@ -33,6 +33,8 @@ mod i_vulkan_device;
 mod i_vulkan_platform_surface;
 mod i_vulkan_render_target;
 mod interop;
+#[cfg(target_os = "android")]
+pub mod android_hardware_buffer;
 #[cfg(target_os = "linux")]
 pub mod dma_buf;
 #[cfg(feature = "offscreen")]

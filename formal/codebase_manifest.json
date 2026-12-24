@@ -1004,7 +1004,7 @@
     {
       "path": "src/FerroUI.Vulkan",
       "domain": "graphicsAndGpu",
-      "fileCount": 39,
+      "fileCount": 40,
       "primaryLaw": "FerroLean.Src.FerroUIVulkan.Root.vulkan_frame_ring_bounded_and_involution"
     },
     {
@@ -1166,7 +1166,7 @@
     {
       "path": "src/Skia/FerroUI.Skia.Ganesh",
       "domain": "graphicsAndGpu",
-      "fileCount": 24,
+      "fileCount": 25,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"
     },
     {

@@ -88,14 +88,13 @@ impl GraphiteVulkanSkiaGpu {
             }));
         }
         let features: &dyn IOptionalFeatureProvider = &*vulkan;
-        let external_objects = features.try_get::<dyn IVulkanContextExternalObjectsFeature>().map(|feature| {
-            Rc::new(GraphiteVulkanExternalObjectsFeature::new_with_closed(
-                gr_context.clone(),
-                vulkan.clone(),
-                feature,
-                completions.closed_flag(),
-            ))
-        });
+        let external_objects = GraphiteVulkanExternalObjectsFeature::try_new_with_closed(
+            gr_context.clone(),
+            vulkan.clone(),
+            features.try_get::<dyn IVulkanContextExternalObjectsFeature>(),
+            completions.closed_flag(),
+        )
+        .map(Rc::new);
         Some(Rc::new(Self { vulkan, gr_context, external_objects, completions }))
     }
 
@@ -154,6 +153,7 @@ impl IPlatformGraphicsContext for GraphiteVulkanSkiaGpu {
     fn dispose(&self) {
         let lost = self.vulkan.is_lost() || self.gr_context.is_lost();
         // The disposal waits for the GPU and destroys API objects, both of which need the device lock.
+        let lost = self.is_lost();
         let current = self.vulkan.ensure_current();
         self.gr_context.dispose();
         self.completions.release_all(lost);

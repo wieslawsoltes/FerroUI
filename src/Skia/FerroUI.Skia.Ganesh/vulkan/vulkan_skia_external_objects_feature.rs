@@ -34,10 +34,13 @@ use std::sync::Arc;
 pub struct VulkanSkiaExternalObjectsFeature {
     gr_context: Rc<GaneshGrContext>,
     context: Rc<dyn IVulkanPlatformGraphicsContext>,
-    feature: Rc<dyn IVulkanContextExternalObjectsFeature>,
+    feature: Option<Rc<dyn IVulkanContextExternalObjectsFeature>>,
     /// The import of the DMA-BUF frames of producers, when it is turned on (#575, `dma_buf_frames.rs`).
     #[cfg(target_os = "linux")]
     dma_buf: Option<Rc<ferroui_vulkan::dma_buf::VulkanDmaBufImporter>>,
+    /// Zero-copy `AHardwareBuffer` frame import on Android (#1754, `ahb_frames.rs`).
+    #[cfg(target_os = "android")]
+    ahb: Option<Rc<ferroui_vulkan::android_hardware_buffer::VulkanAhbImporter>>,
     /// A frame made for another device of the process is refused.
     generation: u64,
     /// Shared device-teardown flag so leased images dropped after teardown skip `vkDestroyImage`.
@@ -55,26 +58,48 @@ impl VulkanSkiaExternalObjectsFeature {
         context: Rc<dyn IVulkanPlatformGraphicsContext>,
         feature: Rc<dyn IVulkanContextExternalObjectsFeature>,
     ) -> Self {
-        Self::new_with_closed(gr_context, context, feature, Arc::new(AtomicBool::new(false)))
+        Self::try_new_with_closed(gr_context, context, Some(feature), Arc::new(AtomicBool::new(false)))
+            .expect("feature is Some")
     }
 
-    pub(crate) fn new_with_closed(
+    pub(crate) fn try_new_with_closed(
         gr_context: Rc<GaneshGrContext>,
         context: Rc<dyn IVulkanPlatformGraphicsContext>,
-        feature: Rc<dyn IVulkanContextExternalObjectsFeature>,
+        feature: Option<Rc<dyn IVulkanContextExternalObjectsFeature>>,
         closed: Arc<AtomicBool>,
-    ) -> Self {
+    ) -> Option<Self> {
         #[cfg(target_os = "linux")]
         let dma_buf = ferroui_vulkan::dma_buf::VulkanDmaBufImporter::new(context.clone()).map(Rc::new);
-        Self {
+        #[cfg(target_os = "android")]
+        let ahb = ferroui_vulkan::android_hardware_buffer::VulkanAhbImporter::new(context.clone()).map(Rc::new);
+        let has_any = feature.is_some() || {
+            #[cfg(target_os = "linux")]
+            {
+                dma_buf.is_some()
+            }
+            #[cfg(target_os = "android")]
+            {
+                ahb.is_some()
+            }
+            #[cfg(not(any(target_os = "linux", target_os = "android")))]
+            {
+                false
+            }
+        };
+        if !has_any {
+            return None;
+        }
+        Some(Self {
             gr_context,
             context,
             feature,
             #[cfg(target_os = "linux")]
             dma_buf,
+            #[cfg(target_os = "android")]
+            ahb,
             generation: NEXT_GENERATION.fetch_add(1, Ordering::Relaxed),
             closed,
-        }
+        })
     }
 
     /// Releases what the import of frames holds on the device: `lost` when the device is lost.
@@ -88,7 +113,15 @@ impl VulkanSkiaExternalObjectsFeature {
                 importer.release_all();
             }
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(target_os = "android")]
+        if let Some(importer) = &self.ahb {
+            if lost {
+                importer.abandon();
+            } else {
+                importer.release_all();
+            }
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "android")))]
         let _ = lost;
     }
 }
@@ -125,22 +158,49 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
             return Rc::new(LeasedWin32NtImage {
                 gr_context: self.gr_context.clone(),
                 generation: self.generation,
-                device_luid: self.feature.device_luid(),
-                device_uuid: self.feature.device_uuid(),
+                device_luid: self.device_luid(),
+                device_uuid: self.device_uuid(),
                 leased,
                 properties,
             });
         }
+        #[cfg(target_os = "android")]
+        if handle.handle_descriptor()
+            == Some(ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER)
+        {
+            if let Some(importer) = &self.ahb {
+                let source = handle
+                    .as_any()
+                    .downcast_ref::<ferroui_base::platform::LeasedPlatformHandle>()
+                    .map(|leased| leased.frame().clone());
+                return Rc::new(super::ahb_frames::AhbImage::new(
+                    self.gr_context.clone(),
+                    importer.clone(),
+                    self.generation,
+                    handle.handle() as *const std::ffi::c_void,
+                    source,
+                    properties,
+                ));
+            }
+        }
+        let feature = self
+            .feature
+            .as_ref()
+            .unwrap_or_else(|| panic!("Importing this platform handle is not supported."));
         Rc::new(Image {
             gr_context: self.gr_context.clone(),
             context: self.context.clone(),
-            inner: RefCell::new(Some(self.feature.import_image(handle, properties.clone()))),
+            inner: RefCell::new(Some(feature.import_image(handle, properties.clone()))),
             properties,
         })
     }
 
     fn import_semaphore(&self, handle: Rc<dyn IPlatformHandle>) -> Rc<dyn IPlatformRenderInterfaceImportedSemaphore> {
-        Rc::new(Semaphore { inner: RefCell::new(Some(self.feature.import_semaphore(handle))) })
+        let feature = self
+            .feature
+            .as_ref()
+            .unwrap_or_else(|| panic!("Importing semaphores is not supported."));
+        Rc::new(Semaphore { inner: RefCell::new(Some(feature.import_semaphore(handle))) })
     }
 
     /// # Panics
@@ -161,26 +221,50 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
         let has_dma_buf = self.dma_buf.is_some();
         #[cfg(not(target_os = "linux"))]
         let has_dma_buf = false;
-        sync_capabilities_for(has_dma_buf, image_handle_type, |kind| {
-            self.feature.get_synchronization_capabilities(kind)
+        #[cfg(target_os = "android")]
+        let has_ahb = self.ahb.is_some();
+        #[cfg(not(target_os = "android"))]
+        let has_ahb = false;
+        sync_capabilities_for(has_dma_buf, has_ahb, image_handle_type, |kind| {
+            self.feature
+                .as_ref()
+                .map_or_else(CompositionGpuImportedImageSynchronizationCapabilities::empty, |f| {
+                    f.get_synchronization_capabilities(kind)
+                })
         })
     }
 
     fn device_uuid(&self) -> Option<Vec<u8>> {
-        self.feature.device_uuid()
+        if let Some(uuid) = self.feature.as_ref().and_then(|f| f.device_uuid()) {
+            return Some(uuid);
+        }
+        #[cfg(target_os = "android")]
+        if let Some(importer) = &self.ahb {
+            return Some(importer.device_uuid().to_vec());
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(importer) = &self.dma_buf {
+            return Some(importer.device_uuid().to_vec());
+        }
+        None
     }
 
     fn device_luid(&self) -> Option<Vec<u8>> {
-        self.feature.device_luid()
+        self.feature.as_ref().and_then(|f| f.device_luid())
     }
 
     fn supported_image_handle_types(&self) -> Vec<String> {
         #[allow(unused_mut)]
-        let mut types = self.feature.supported_image_handle_types();
+        let mut types = self.feature.as_ref().map_or_else(Vec::new, |f| f.supported_image_handle_types());
         #[cfg(target_os = "linux")]
         if self.dma_buf.is_some() {
             use ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
             types.push(Handles::DMA_BUF_FILE_DESCRIPTOR.into());
+        }
+        #[cfg(target_os = "android")]
+        if self.ahb.is_some() {
+            use ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
+            types.push(Handles::ANDROID_HARDWARE_BUFFER.into());
         }
         types
     }
@@ -195,7 +279,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
     }
 
     fn supported_semaphore_types(&self) -> Vec<String> {
-        self.feature.supported_semaphore_types()
+        self.feature.as_ref().map_or_else(Vec::new, |f| f.supported_semaphore_types())
     }
 }
 
@@ -434,6 +518,7 @@ impl IPlatformRenderInterfaceImportedImage for LeasedWin32NtImage {
 
 fn sync_capabilities_for(
     has_dma_buf: bool,
+    has_ahb: bool,
     image_handle_type: &str,
     inner: impl FnOnce(&str) -> CompositionGpuImportedImageSynchronizationCapabilities,
 ) -> CompositionGpuImportedImageSynchronizationCapabilities {
@@ -442,6 +527,12 @@ fn sync_capabilities_for(
             == ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
     {
         return CompositionGpuImportedImageSynchronizationCapabilities::empty();
+    }
+    if has_ahb
+        && image_handle_type
+            == ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
+    {
+        return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
     }
     inner(image_handle_type)
 }
@@ -453,12 +544,17 @@ mod tests {
 
     #[test]
     fn dma_buf_sync_capabilities_do_not_panic_when_advertised() {
-        let caps = sync_capabilities_for(true, Handles::DMA_BUF_FILE_DESCRIPTOR, |_| {
+        let caps = sync_capabilities_for(true, false, Handles::DMA_BUF_FILE_DESCRIPTOR, |_| {
             panic!("inner VulkanExternalObjectsFeature does not know DMA_BUF_FILE_DESCRIPTOR")
         });
         assert_eq!(caps, CompositionGpuImportedImageSynchronizationCapabilities::empty());
 
-        let opaque = sync_capabilities_for(true, Handles::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR, |_| {
+        let ahb = sync_capabilities_for(false, true, Handles::ANDROID_HARDWARE_BUFFER, |_| {
+            panic!("inner VulkanExternalObjectsFeature does not know ANDROID_HARDWARE_BUFFER")
+        });
+        assert_eq!(ahb, CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC);
+
+        let opaque = sync_capabilities_for(true, true, Handles::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR, |_| {
             CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES
         });
         assert_eq!(opaque, CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES);

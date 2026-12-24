@@ -2,6 +2,7 @@
 #![cfg(target_os = "android")]
 #![forbid(unsafe_code)]
 use ferroui_android::interop::java::*;
+use ferroui_android::HardwareBuffer;
 use ferroui_base::{
     reactive::Subscription,
     threading::{DispatcherPriority, DispatcherTimer},
@@ -522,5 +523,247 @@ impl AndroidFrameStream {
             return Ok(ready);
         }
         self.take_pending_frame()
+    }
+}
+
+/// Owned NDK `AHardwareBuffer` paired with its Java `HardwareBufferFrames.AcquiredFrame` slot.
+///
+/// Dropping releases the NDK reference first and then closes the Java `HardwareBuffer` + `Image`
+/// so the `ImageReader` slot returns to its `BufferQueue` only after GPU reads retire.
+pub struct AndroidHardwareBufferFrame {
+    buffer: Option<HardwareBuffer>,
+    acquired: JavaObject,
+    handle: isize,
+}
+
+impl AndroidHardwareBufferFrame {
+    /// Raw `AHardwareBuffer*` pointer as `isize` for `LeasedPlatformHandle`.
+    pub fn handle(&self) -> isize {
+        self.handle
+    }
+}
+
+impl Drop for AndroidHardwareBufferFrame {
+    fn drop(&mut self) {
+        self.buffer.take();
+        call_void(&self.acquired, "close", "()V", &[]);
+    }
+}
+
+struct AhbSourceOwner {
+    java: JavaObject,
+}
+
+impl Drop for AhbSourceOwner {
+    fn drop(&mut self) {
+        call_void(&self.java, "close", "()V", &[]);
+    }
+}
+
+/// Zero-copy Android `ImageReader` + `HardwareBuffer` frame source (API 29+, #1754).
+#[derive(Clone)]
+pub struct AndroidHardwareBufferSource(Arc<AhbSourceOwner>);
+
+impl AndroidHardwareBufferSource {
+    const CLASS: &'static str = "org/ferroui/media/HardwareBufferFrames";
+
+    /// Whether the device API level (29+) and NDK `AHardwareBuffer` functions are available.
+    pub fn is_supported() -> bool {
+        HardwareBuffer::is_supported()
+            && JavaClass::try_find(Self::CLASS)
+                .is_some_and(|class| call_static_boolean(&class, "isSupported", "()Z", &[]))
+    }
+
+    /// Count of live `HardwareBufferFrames` sources (for leak verification).
+    pub fn live_sources() -> u32 {
+        JavaClass::try_find(Self::CLASS)
+            .map(|class| call_static_int(&class, "liveSources", "()I", &[]).max(0) as u32)
+            .unwrap_or(0)
+    }
+
+    /// Count of currently leased `AcquiredFrame` slots (for leak verification).
+    pub fn live_frames() -> u32 {
+        JavaClass::try_find(Self::CLASS)
+            .map(|class| call_static_int(&class, "liveFrames", "()I", &[]).max(0) as u32)
+            .unwrap_or(0)
+    }
+
+    /// Creates a new `HardwareBufferFrames` source at `width x height` pixels.
+    pub fn create(width: u32, height: u32) -> Result<Self, MediaError> {
+        if !Self::is_supported() {
+            return Err(MediaError::new(
+                MediaErrorKind::Unsupported,
+                "HardwareBuffer ImageReader requires Android API 29+ and NDK AHardwareBuffer",
+            ));
+        }
+        let class = JavaClass::find(Self::CLASS);
+        let java = new_object(
+            &class,
+            "(II)V",
+            &[JavaValue::Int(width.max(1) as i32), JavaValue::Int(height.max(1) as i32)],
+        )
+        .to_global();
+        Ok(Self(Arc::new(AhbSourceOwner { java })))
+    }
+
+    /// Current producer `android.view.Surface`.
+    pub fn surface(&self) -> Result<JavaObject, MediaError> {
+        call_object(&self.0.java, "surface", "()Landroid/view/Surface;", &[])
+            .map(|v| v.to_global())
+            .ok_or_else(|| native_error("HardwareBuffer surface source was closed"))
+    }
+
+    /// Resizes the backing `ImageReader`. Returns `Ok(Some(new_surface))` if the dimensions changed
+    /// (the caller must rebind the producer to the new surface), or `Ok(None)` if unchanged.
+    pub fn set_size(&self, width: u32, height: u32) -> Result<Option<JavaObject>, MediaError> {
+        Ok(call_object(
+            &self.0.java,
+            "setSize",
+            "(II)Landroid/view/Surface;",
+            &[JavaValue::Int(width.max(1) as i32), JavaValue::Int(height.max(1) as i32)],
+        )
+        .map(|v| v.to_global()))
+    }
+
+    /// Whether a newly rendered image is waiting in the active `ImageReader`.
+    pub fn pending(&self) -> bool {
+        call_boolean(&self.0.java, "pending", "()Z", &[])
+    }
+
+    /// Closes this source and retires its `ImageReader` once in-flight frames drop.
+    pub fn close(&self) {
+        call_void(&self.0.java, "close", "()V", &[]);
+    }
+
+    /// Acquires the newest available GPU `HardwareBuffer` as a leased [`FrameLease`], carrying its
+    /// exact acquired dimensions (`top_left_origin: true`, `FrameFormat::Rgba8`).
+    pub fn acquire_latest(
+        &self,
+        budget: &FrameBudget,
+        source_id: u64,
+        generation: u64,
+        device: Option<DeviceIdentity>,
+        device_generation: u64,
+    ) -> Result<Option<FrameLease>, MediaError> {
+        let Some(acquired_local) = call_object(
+            &self.0.java,
+            "acquireLatest",
+            "()Lorg/ferroui/media/HardwareBufferFrames$AcquiredFrame;",
+            &[],
+        ) else {
+            return Ok(None);
+        };
+        let acquired = acquired_local.to_global();
+        let hb_java = match call_object(&acquired, "hardwareBuffer", "()Landroid/hardware/HardwareBuffer;", &[]) {
+            Some(v) => v.to_global(),
+            None => {
+                call_void(&acquired, "close", "()V", &[]);
+                return Err(native_error("Acquired Image had no HardwareBuffer"));
+            }
+        };
+        let Some(buffer) = HardwareBuffer::from_java(&hb_java) else {
+            call_void(&acquired, "close", "()V", &[]);
+            return Err(native_error("AHardwareBuffer_fromHardwareBuffer returned null"));
+        };
+        let handle = buffer.handle();
+        let desc = buffer.describe();
+        let width = call_int(&acquired, "width", "()I", &[]).max(0) as u32;
+        let height = call_int(&acquired, "height", "()I", &[]).max(0) as u32;
+        let width = if width > 0 { width } else { desc.width };
+        let height = if height > 0 { height } else { desc.height };
+        if width == 0 || height == 0 {
+            drop(buffer);
+            call_void(&acquired, "close", "()V", &[]);
+            return Err(native_error("Acquired HardwareBuffer has zero dimensions"));
+        }
+        let sequence = call_long(&acquired, "sequence", "()J", &[]).max(0) as u64;
+        let timestamp = call_long(&acquired, "timestamp", "()J", &[]).max(0) as u64;
+        let stride_px = desc.stride.max(width);
+        let stride = u64::from(stride_px) * 4;
+        let bytes = stride * u64::from(height);
+        let metadata = FrameMetadata {
+            identity: FrameIdentity { source: source_id, generation, sequence },
+            width,
+            height,
+            visible: FrameRegion { x: 0, y: 0, width, height },
+            format: FrameFormat::Rgba8,
+            color: FrameColor::Srgb,
+            alpha: FrameAlpha::Premultiplied,
+            rotation: FrameRotation::None,
+            mirrored: false,
+            top_left_origin: true,
+            timestamp: Duration::from_nanos(timestamp),
+            device,
+            device_generation,
+            planes: vec![FramePlane { offset: 0, stride, length: bytes }],
+            retained_bytes: bytes,
+        };
+        let owner = AndroidHardwareBufferFrame { buffer: Some(buffer), acquired, handle };
+        budget
+            .lease(metadata, owner)
+            .map(Some)
+            .map_err(|e| native_error(e.to_string()))
+    }
+}
+
+/// Zero-copy [`ferroui_media_controls::TextureFrameImporter`] for `ANDROID_HARDWARE_BUFFER` frames.
+#[cfg(feature = "controls")]
+pub struct AndroidHardwareBufferImporter;
+
+#[cfg(feature = "controls")]
+impl ferroui_media_controls::TextureFrameImporter for AndroidHardwareBufferImporter {
+    fn import(
+        &self,
+        interop: &dyn ferroui_base::rendering::composition::ICompositionGpuInterop,
+        frame: &FrameLease,
+    ) -> Result<ferroui_media_controls::ImportedTextureFrame, MediaError> {
+        use ferroui_base::platform::{
+            KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle,
+            PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
+        };
+        let handle_type = KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER;
+        if !interop.supported_image_handle_types().iter().any(|t| t == handle_type) {
+            return Err(MediaError::new(
+                MediaErrorKind::Unsupported,
+                "Renderer does not support AndroidHardwareBuffer import",
+            ));
+        }
+        let Some(ahb) = frame.resource::<AndroidHardwareBufferFrame>() else {
+            return Err(MediaError::new(
+                MediaErrorKind::Unsupported,
+                "Frame does not carry an AndroidHardwareBufferFrame",
+            ));
+        };
+        let m = frame.metadata();
+        if m.device_generation != interop.shared_context_generation() {
+            return Err(MediaError::new(
+                MediaErrorKind::Unsupported,
+                "Frame generation does not match renderer context generation",
+            ));
+        }
+        let format = match m.format {
+            FrameFormat::Rgba8 => PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm,
+            FrameFormat::Bgra8 => PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm,
+            _ => {
+                return Err(MediaError::new(
+                    MediaErrorKind::Unsupported,
+                    "Unsupported AndroidHardwareBuffer pixel format",
+                ));
+            }
+        };
+        let image = interop.import_image(
+            Rc::new(LeasedPlatformHandle::new(ahb.handle(), Some(handle_type), frame.clone())),
+            PlatformGraphicsExternalImageProperties {
+                width: m.width as i32,
+                height: m.height as i32,
+                format,
+                top_left_origin: m.top_left_origin,
+                memory_size: m.retained_bytes,
+                ..Default::default()
+            },
+        );
+        let producer_ready = GpuCompletion::new();
+        producer_ready.complete();
+        Ok(ferroui_media_controls::ImportedTextureFrame { image, producer_ready })
     }
 }

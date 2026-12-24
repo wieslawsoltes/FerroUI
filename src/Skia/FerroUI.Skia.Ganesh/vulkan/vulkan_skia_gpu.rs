@@ -68,14 +68,13 @@ impl VulkanSkiaGpu {
         }
 
         let features: &dyn IOptionalFeatureProvider = &*vulkan;
-        let external_objects = features.try_get::<dyn IVulkanContextExternalObjectsFeature>().map(|external_objects| {
-            Rc::new(VulkanSkiaExternalObjectsFeature::new_with_closed(
-                gr_context.clone(),
-                vulkan.clone(),
-                external_objects,
-                completions.closed_flag(),
-            ))
-        });
+        let external_objects = VulkanSkiaExternalObjectsFeature::try_new_with_closed(
+            gr_context.clone(),
+            vulkan.clone(),
+            features.try_get::<dyn IVulkanContextExternalObjectsFeature>(),
+            completions.closed_flag(),
+        )
+        .map(Rc::new);
 
         Rc::new(Self { external_objects, vulkan, gr_context, completions })
     }

@@ -3,6 +3,7 @@
 //! airspace mode (#1750), with a flyout to draw over the page.
 
 use crate::markup::{content_page_class, xaml_class};
+use ferroui_base::logging::{LogEventLevel, Logger};
 use ferroui_base::{ferro_class_info, instantiate, Ref};
 use ferroui_controls::{Button, ContentPage, Grid, TextBlock};
 use ferroui_controls_webview::{
@@ -20,6 +21,35 @@ const DOCUMENT: &str = "<!doctype html><html><head><title>FerroUI web view</titl
 document.getElementById('send').onclick=function(){chrome.webview.postMessage('Hello from the page');};\
 chrome.webview.addEventListener('message',function(e){document.getElementById('reply').textContent=e.data;});\
 </script></body></html>";
+
+ferroui_base::ferro_thread_local! {
+    static SMOKE_AIRSPACE: Cell<Option<WebViewAirspaceMode>> = const { Cell::new(None) };
+    static SMOKE_LOG: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Configures the initial airspace mode and metric logging for smoke runs (used by Android where
+/// options arrive as Activity intent extras rather than process environment variables).
+pub fn set_webview_smoke_config(airspace: Option<&str>, log: bool) {
+    let parsed = airspace.and_then(parse_airspace_mode);
+    SMOKE_AIRSPACE.with(|slot| slot.set(parsed));
+    SMOKE_LOG.with(|slot| slot.set(log));
+}
+
+fn parse_airspace_mode(mode: &str) -> Option<WebViewAirspaceMode> {
+    match mode.trim().to_ascii_lowercase().as_str() {
+        "gpu" | "gpusurface" | "gpu_surface" => Some(WebViewAirspaceMode::GpuSurface),
+        "offscreen" => Some(WebViewAirspaceMode::Offscreen),
+        "embedded" => Some(WebViewAirspaceMode::Embedded),
+        _ => None,
+    }
+}
+
+fn log_smoke_line(line: &str) {
+    println!("{line}");
+    if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "WebView") {
+        logger.log(None, line);
+    }
+}
 
 #[repr(C)]
 pub struct WebViewPage {
@@ -42,15 +72,14 @@ impl WebViewPage {
 
         let status = this.get_control::<TextBlock>("Status");
         let view = this.get_control::<WebView2>("View");
-        if let Ok(mode) = std::env::var("FERROUI_CATALOG_WEBVIEW_AIRSPACE") {
-            match mode.trim().to_ascii_lowercase().as_str() {
-                "gpu" | "gpusurface" | "gpu_surface" => view.set_airspace_mode(WebViewAirspaceMode::GpuSurface),
-                "offscreen" => view.set_airspace_mode(WebViewAirspaceMode::Offscreen),
-                "embedded" => view.set_airspace_mode(WebViewAirspaceMode::Embedded),
-                _ => {}
-            }
+        let initial_mode = SMOKE_AIRSPACE
+            .with(Cell::get)
+            .or_else(|| std::env::var("FERROUI_CATALOG_WEBVIEW_AIRSPACE").ok().as_deref().and_then(parse_airspace_mode));
+        if let Some(mode) = initial_mode {
+            view.set_airspace_mode(mode);
         }
-        let log_webview = std::env::var("FERROUI_CATALOG_WEBVIEW_LOG").is_ok_and(|v| v == "1");
+        let log_webview = SMOKE_LOG.with(Cell::get)
+            || std::env::var("FERROUI_CATALOG_WEBVIEW_LOG").is_ok_and(|v| v == "1");
         let started_at = Instant::now();
 
         let weak_status = status.downgrade();
@@ -67,13 +96,13 @@ impl WebViewPage {
                     Some(error) => format!("The web engine is not available: {error}"),
                 };
                 if log_webview {
-                    println!(
+                    log_smoke_line(&format!(
                         "WEBVIEW_INIT asked={:?} effective={:?} error={:?} elapsed_ms={:.2}",
                         view.airspace_mode(),
                         view.effective_airspace_mode(),
                         args.exception,
                         started_at.elapsed().as_secs_f64() * 1000.0
-                    );
+                    ));
                 }
                 status.set_text(Some(text.as_str()));
                 if args.exception.is_none() {
@@ -160,7 +189,7 @@ impl WebViewPage {
             if let (Some(status), Some(view)) = (weak_status.upgrade(), weak_view.upgrade()) {
                 let fps = last_fps.get();
                 if log_webview && (n <= 10 || n % 30 == 0) {
-                    println!(
+                    log_smoke_line(&format!(
                         "WEBVIEW_FRAME effective={:?} {}x{} frame={} seq={} delta_ms={:.2} fps={:.1} elapsed_ms={:.2}",
                         view.effective_airspace_mode(),
                         meta.width,
@@ -170,7 +199,7 @@ impl WebViewPage {
                         delta_ms,
                         fps,
                         started_at.elapsed().as_secs_f64() * 1000.0
-                    );
+                    ));
                 }
                 let fps_text = if fps > 0.0 { format!("{fps:.1} fps") } else { "warming".to_owned() };
                 status.set_text(Some(
