@@ -33,6 +33,8 @@ crate::ferro_thread_local! {
     pub(crate) static ONE_LEVEL: std::cell::Cell<bool> = std::cell::Cell::new(true);
     /// How many characters were asked whether the level changes behind them.
     pub(crate) static LEVELS_WALKED: std::cell::Cell<usize> = std::cell::Cell::new(0);
+    /// How many lines were formatted.
+    pub(crate) static LINES_FORMATTED: std::cell::Cell<usize> = std::cell::Cell::new(0);
 }
 
 /// The text formatter.
@@ -1380,6 +1382,8 @@ impl TextFormatter for TextFormatterImpl {
         text_run_cache: Option<&TextRunCache>,
     ) -> Option<Rc<dyn TextLine>> {
         crate::perf_count!(TextLinesFormatted);
+        #[cfg(test)]
+        LINES_FORMATTED.with(|count| count.set(count.get() + 1));
         let object_pool = FormattingObjectPool::instance();
         let font_manager = FontManager::current();
         let line_indent = Self::get_line_indent(&**paragraph_properties, previous_line_break);

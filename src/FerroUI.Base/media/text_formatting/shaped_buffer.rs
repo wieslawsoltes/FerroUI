@@ -79,6 +79,8 @@ struct GlyphStorage {
     /// For the glyphs of an edited text, the glyphs they were taken from. Boxed: only the long
     /// texts that are edited have one.
     edit: Option<Box<GlyphEdit>>,
+    #[cfg(test)]
+    counted: CountedStorage,
 }
 
 impl GlyphStorage {
@@ -92,6 +94,8 @@ impl GlyphStorage {
             number,
             negative_advance: Cell::new(negative_advance),
             edit: edit.map(Box::new),
+            #[cfg(test)]
+            counted: CountedStorage::new(),
         })
     }
 
@@ -139,7 +143,7 @@ impl BreakTable {
     /// How far a rule of UAX #14 looks ahead of the place it decides, in code units, with room to
     /// spare: the old breaks kept before a change end this far ahead of it, and the old breaks
     /// taken again start this far past it.
-    const LOOK: usize = 4;
+    pub(crate) const LOOK: usize = 4;
 
     /// Whether `text` has at `at` a break opportunity no rule looks across: a space between two
     /// ASCII letters or digits. The rules that look back past the unit before a place look for
@@ -278,6 +282,27 @@ crate::ferro_thread_local! {
     pub(crate) static BREAK_TABLES: Cell<bool> = Cell::new(true);
     /// How many glyphs were read for the width of a text.
     pub(crate) static GLYPHS_MEASURED: Cell<usize> = Cell::new(0);
+    /// How many glyph storages there are.
+    pub(crate) static GLYPH_STORAGES: Cell<usize> = Cell::new(0);
+}
+
+/// A glyph storage that is there ([`GLYPH_STORAGES`]).
+#[cfg(test)]
+struct CountedStorage;
+
+#[cfg(test)]
+impl CountedStorage {
+    fn new() -> Self {
+        GLYPH_STORAGES.with(|count| count.set(count.get() + 1));
+        Self
+    }
+}
+
+#[cfg(test)]
+impl Drop for CountedStorage {
+    fn drop(&mut self) {
+        let _ = GLYPH_STORAGES.try_with(|count| count.set(count.get() - 1));
+    }
 }
 
 impl ShapedBuffer {
@@ -440,6 +465,127 @@ impl ShapedBuffer {
             return None;
         };
         Some(GlyphRange { start: edit.old.start + old_start, length, ..edit.old })
+    }
+
+    /// Whether a glyph has a negative advance: the text gets narrower with a character.
+    pub(crate) fn has_negative_advance(&self) -> bool {
+        self.glyphs.has_negative_advance()
+    }
+
+    /// The edit that gave this buffer, a whole shaping, its glyphs, when it was one of `old`.
+    fn edit_of(&self, old: &ShapedBuffer) -> Option<&GlyphEdit> {
+        let edit = self.glyphs.edit.as_deref()?;
+        let is_whole = self.glyphs.generation.get() == 0 && self.length == self.glyphs.glyphs.borrow().len();
+        // An edit shapes left to right (`shaping_edit`).
+        (is_whole && self.is_left_to_right() && old.glyph_range() == Some(edit.old)).then_some(edit)
+    }
+
+    /// The glyphs in the order of the text: the one at `index`.
+    fn glyph_in_order<'a>(&self, glyph_infos: &'a [GlyphInfo], index: usize) -> &'a GlyphInfo {
+        let index = if self.is_left_to_right() { index } else { glyph_infos.len() - 1 - index };
+        &glyph_infos[index]
+    }
+
+    /// How many characters this buffer and `old`, of the same level, have in common from their
+    /// starts, with the same glyphs for them: whole clusters.
+    pub(crate) fn same_start(&self, old: &ShapedBuffer) -> usize {
+        let (glyphs, old_glyphs) = (self.glyph_infos(), old.glyph_infos());
+        if glyphs.is_empty() || old_glyphs.is_empty() {
+            return 0;
+        }
+        let place = |index: usize| {
+            let first = self.glyph_in_order(&glyphs, 0).glyph_cluster;
+            (self.glyph_in_order(&glyphs, index).glyph_cluster - first) as usize
+        };
+        if let Some(edit) = self.edit_of(old) {
+            return if edit.kept == glyphs.len() { self.text.len() } else { place(edit.kept) };
+        }
+        let old_first = old.glyph_in_order(&old_glyphs, 0).glyph_cluster;
+        let same = (0..glyphs.len().min(old_glyphs.len()))
+            .take_while(|&index| {
+                let old_glyph = old.glyph_in_order(&old_glyphs, index);
+                self.glyph_in_order(&glyphs, index).has_look_of(old_glyph)
+                    && place(index) as i32 == old_glyph.glyph_cluster - old_first
+            })
+            .count();
+        let (same_text, _) = common_ends(old.text.span(), self.text.span());
+        if same == glyphs.len() && same == old_glyphs.len() && same_text == self.text.len().max(old.text.len()) {
+            return same_text;
+        }
+        // Where the last cluster that starts alike in both ends is not known.
+        (0..same).rev().map(place).find(|&place| place <= same_text).unwrap_or(0)
+    }
+
+    /// How many characters this buffer and `old`, of the same level, have in common up to their
+    /// ends, with the same glyphs for them and the same break opportunities between them: the
+    /// opportunities are the same from the first place on that no rule looks across
+    /// ([`BreakTable::settles`]). All of them when the buffers are the same.
+    pub(crate) fn same_end(&self, old: &ShapedBuffer) -> usize {
+        let (glyphs, old_glyphs) = (self.glyph_infos(), old.glyph_infos());
+        if glyphs.is_empty() || old_glyphs.is_empty() {
+            return 0;
+        }
+        let (count, old_count) = (glyphs.len(), old_glyphs.len());
+        let (length, old_length) = (self.text.len(), old.text.len());
+        let place = |index: usize| {
+            let first = self.glyph_in_order(&glyphs, 0).glyph_cluster;
+            (self.glyph_in_order(&glyphs, index).glyph_cluster - first) as usize
+        };
+        let from = if let Some(edit) = self.edit_of(old) {
+            if edit.tail == count { length } else { place(edit.tail) }
+        } else {
+            let old_first = old.glyph_in_order(&old_glyphs, 0).glyph_cluster;
+            let same = (1..=count.min(old_count))
+                .take_while(|&back| {
+                    let old_glyph = old.glyph_in_order(&old_glyphs, old_count - back);
+                    self.glyph_in_order(&glyphs, count - back).has_look_of(old_glyph)
+                        && length as i32 - place(count - back) as i32
+                            == old_length as i32 - (old_glyph.glyph_cluster - old_first)
+                })
+                .count();
+            let (same_start, same_end) = common_ends(old.text.span(), self.text.span());
+            if same == count && same == old_count && same_start == length && same_start == old_length {
+                return length;
+            }
+            // The first of the clusters can have other glyphs before its last one.
+            let first = if same == 0 { length } else { place(count - same) };
+            (count - same..count).map(place).find(|&at| at > first && at + same_end >= length).unwrap_or(length)
+        };
+        let text = self.text.span();
+        (from + BreakTable::LOOK..length).find(|&at| BreakTable::settles(text, at)).map_or(0, |at| length - at)
+    }
+
+    /// The buffer of `length` characters from `start` on, over the same glyphs. `None` when no
+    /// cluster starts, or none ends, there.
+    pub(crate) fn part(self: &Rc<Self>, start: i32, length: i32) -> Option<Rc<ShapedBuffer>> {
+        let (start, length) = (usize::try_from(start).ok()?, usize::try_from(length).ok()?);
+        let (end, text_length) = (start + length, self.text.len());
+        if length == text_length && start == 0 {
+            return Some(self.clone());
+        }
+        let glyph_infos = self.glyph_infos();
+        if end > text_length || glyph_infos.is_empty() {
+            return None;
+        }
+        let first_cluster = self.glyph_in_order(&glyph_infos, 0).glyph_cluster;
+        // How many glyphs, in the order of the text, are before the cluster that starts at `at`.
+        let glyphs_before = |at: usize| {
+            if at == text_length {
+                return Some(glyph_infos.len());
+            }
+            let cluster = first_cluster + at as i32;
+            let count = if self.is_left_to_right() {
+                glyph_infos.partition_point(|glyph| glyph.glyph_cluster < cluster)
+            } else {
+                glyph_infos.len() - glyph_infos.partition_point(|glyph| glyph.glyph_cluster >= cluster)
+            };
+            (count < glyph_infos.len() && self.glyph_in_order(&glyph_infos, count).glyph_cluster == cluster)
+                .then_some(count)
+        };
+        let (from, to) = (glyphs_before(start)?, glyphs_before(end)?);
+        let first_glyph = if self.is_left_to_right() { from } else { glyph_infos.len() - to };
+        let glyphs = (self.start + first_glyph, to - from);
+        Some(Self::from_source(self, self.text.slice(start, length), glyphs, self.bidi_level, false, 0, 0))
     }
 
     /// Takes the break table `source` has by now: the run cache keeps a buffer of its own over
@@ -934,6 +1080,8 @@ impl ShapedBuffer {
                 number: None,
                 negative_advance: Cell::new(None),
                 edit: None,
+                #[cfg(test)]
+                counted: CountedStorage::new(),
             }),
             start: 0,
             length: self.length,

@@ -363,6 +363,30 @@ impl GlyphRun {
         true
     }
 
+    /// Takes over from `old`, a run of the glyphs of `buffer`, which are the glyphs of this run at
+    /// other clusters (the caller's word), its metrics and the platform implementation it made.
+    /// Nothing when `old` was changed since it was made.
+    pub(crate) fn take_over(&self, old: &GlyphRun, buffer: &Rc<ShapedBuffer>) {
+        let is_of_buffer = matches!(&*old.glyph_infos.borrow(), GlyphInfoList::ShapedBuffer(own) if Rc::ptr_eq(own, buffer))
+            && old.characters.borrow().shares_range_with(buffer.text())
+            && old.baseline_origin.get().is_none()
+            && old.font_rendering_em_size() == buffer.font_rendering_em_size()
+            && old.bidi_level() == i32::from(buffer.bidi_level());
+        if !is_of_buffer {
+            return;
+        }
+        let first_cluster = |run: &GlyphRun| run.glyph_infos.borrow().borrow().first().map(|glyph| glyph.glyph_cluster);
+        if let (Some(cluster), Some(old_cluster)) = (first_cluster(self), first_cluster(old)) {
+            let mut metrics = old.metrics();
+            metrics.first_cluster += cluster - old_cluster;
+            metrics.last_cluster += cluster - old_cluster;
+            self.glyph_run_metrics.set(Some(metrics));
+        }
+        if let Some(platform_impl) = old.created_platform_impl() {
+            self.adopt_platform_impl(&platform_impl);
+        }
+    }
+
     /// Obtains geometry for the glyph run.
     pub fn build_geometry(&self) -> crate::Ref<crate::media::Geometry> {
         let geometry_impl = render_interface().build_glyph_run_geometry(self);

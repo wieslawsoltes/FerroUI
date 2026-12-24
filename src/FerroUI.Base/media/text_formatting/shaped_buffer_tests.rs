@@ -483,3 +483,42 @@ fn the_lines_of_a_text_read_their_own_glyphs() {
     assert!(layout.width_hold().is_some());
     assert_eq!(GLYPHS_MEASURED.with(|count| count.get()) - before, "word".len() * (layout.text_lines().len() - 1));
 }
+
+/// A part of a buffer is what splitting it twice gives, and there is none that cuts a cluster.
+#[test]
+fn a_part_of_a_buffer_is_what_two_splits_give() {
+    let _scope = TextTestScope::new();
+    let typeface = shape_ascii(ASCII_TEXT).glyph_typeface().clone();
+    // Clusters of one to three characters, of one or two glyphs.
+    let clusters = [(0, 1), (1, 1), (2, 2), (5, 1), (6, 2), (8, 1), (9, 1)];
+    let length = 11;
+    for bidi_level in [0, 1, 2, 3] {
+        let mut glyphs: Vec<GlyphInfo> = clusters
+            .iter()
+            .flat_map(|&(cluster, count)| (0..count).map(move |glyph| (cluster, glyph)))
+            .map(|(cluster, glyph)| GlyphInfo::new(10 * cluster as u16 + glyph, cluster + 100, 3.0))
+            .collect();
+        if bidi_level & 1 != 0 {
+            glyphs.reverse();
+        }
+        let text = ReadOnlyMemory::from_vec((0..length as u16).collect());
+        let buffer = ShapedBuffer::from_glyphs(text, glyphs, typeface.clone(), 12.0, bidi_level);
+        let starts_cluster = |at: i32| at == length || clusters.iter().any(|&(cluster, _)| cluster == at);
+        for start in 0..length {
+            for end in start + 1..=length {
+                let part = buffer.part(start, end - start);
+                if !starts_cluster(start) || !starts_cluster(end) {
+                    assert!(part.is_none(), "{start}..{end}");
+                    continue;
+                }
+                let rest = if start == 0 { buffer.clone() } else { buffer.split(start).second.unwrap() };
+                let expected = rest.split(end - start).first.unwrap();
+                let part = part.unwrap();
+                assert_eq!(part.text().span(), expected.text().span(), "{start}..{end}");
+                assert_eq!(*part.glyph_infos(), *expected.glyph_infos(), "{start}..{end}");
+                assert_eq!(part.bidi_level(), bidi_level);
+            }
+        }
+        assert!(buffer.part(3, length).is_none());
+    }
+}
