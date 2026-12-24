@@ -50,11 +50,11 @@ ferro_properties! {
     }
 }
 
-impl StyledElementImpl for CommitTextBox {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for CommitTextBox {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         TextBox::TYPE
     }
-}
+} }
 
 impl FerroObjectImpl for CommitTextBox {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

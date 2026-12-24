@@ -37,13 +37,17 @@ ferro_class!(VisualLayerManager: Decorator);
 ferroui_base::ferro_class_info!(VisualLayerManager { new: VisualLayerManager::new });
 ferro_impl_classes!(VisualLayerManager: FerroObjectImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
-impl StyledElementImpl for VisualLayerManager {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for VisualLayerManager {
     fn notify_child_resources_changed(this: &Self, e: ResourcesChangedEventArgs) {
         for layer in this.layers_snapshot() {
             layer.notify_resources_changed(e, true);
         }
 
         Self::parent_notify_child_resources_changed(this, e);
+    }
+
+    fn tells_only_children_of_resources(this: &Self) -> bool {
+        Self::parent_tells_only_children_of_resources(this)
     }
 
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
@@ -63,7 +67,7 @@ impl StyledElementImpl for VisualLayerManager {
             layer.notify_detached_from_logical_tree(e);
         }
     }
-}
+} }
 
 impl LayoutableImpl for VisualLayerManager {
     fn measure_override(this: &Self, available_size: Size) -> Size {

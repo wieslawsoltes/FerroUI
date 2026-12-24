@@ -2031,6 +2031,65 @@ fn a_source_that_ends_while_it_is_asked_gives_what_an_instance_gives() {
     assert_eq!(run(true), reference);
 }
 
+/// The sources of a rule tell their values by themselves: where one of them ends, the others go on, whichever it is and whenever it does. An instance of the
+/// style gives the same, but for a source that had ended before the element asked for it: there the instance does not ask the next one.
+#[test]
+fn a_source_that_ends_leaves_the_others_of_its_rule() {
+    let properties = || [Class1::double_property(), Layoutable::width_property(), Layoutable::height_property()];
+    // What the properties are after each of three sources gave a value, and which of the sources are listened to then.
+    type Seen = ([[f64; 3]; 3], [bool; 3]);
+    let run = |shares: bool, ends: usize, when: usize| -> (Vec<Seen>, Vec<Seen>) {
+        use_new_engine(shares);
+        let sources: [LightweightSubject<BoxedValue>; 3] = std::array::from_fn(|_| LightweightSubject::new());
+        let root = TestRoot::new();
+        root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), properties().map(|property| Setter::new(property, 0.5))));
+        let setters: [_; 3] = std::array::from_fn(|at| Setter::new_binding(properties()[at].as_property(), Rc::new(sources[at].clone())));
+        root.styles().add(Style::with_setters(Selectors::of_type::<Class1>().class("on"), setters));
+        let element = Class1::new();
+        set_child(&root, &element);
+        let next = Cell::new(0.0);
+        let step = |at: usize| {
+            if at == when {
+                sources[ends].on_completed();
+            }
+            let values = sources.each_ref().map(|source| {
+                next.set(next.get() + 1.0);
+                source.on_next(boxed(next.get()));
+                // No width is not a number, which equals nothing.
+                properties().map(|property| Some(element.get_value(property)).filter(|value| !value.is_nan()).unwrap_or(-1.0))
+            });
+            (values, sources.each_ref().map(LightweightSubject::has_observers))
+        };
+        let mut seen = vec![step(0)];
+        for turn in 0..2 {
+            element.classes().add("on");
+            seen.extend([step(turn * 2 + 1), step(turn * 2 + 2)]);
+            element.classes().remove("on");
+            seen.push(step(9));
+        }
+        // The styles of an element that leaves the tree end, and those it gets when it comes back are made anew.
+        element.classes().add("on");
+        remove_child(&root, &element);
+        seen.push(step(9));
+        set_child(&root, &element);
+        (seen, vec![step(9)])
+    };
+    for (ends, when) in (0..3).flat_map(|ends| (0..4).map(move |when| (ends, when))) {
+        let (seen, last) = run(true, ends, when);
+        // One that ended before anybody asked for it.
+        let anew = if when == 0 { &seen[1..3] } else { &[] };
+        for (values, listened) in anew.iter().chain(&last) {
+            assert_eq!(*listened, std::array::from_fn(|at| at != ends), "{ends} {when}");
+            let of = |at: usize| if at == ends { 0.5 } else { values[at][at] };
+            assert_eq!(values[2], std::array::from_fn(of), "{ends} {when}");
+            assert!((0..3).filter(|at| *at != ends).all(|at| values[at][at] >= 1.0), "{ends} {when}");
+        }
+        if when > 0 {
+            assert_eq!(seen, run(false, ends, when).0, "{ends} {when}");
+        }
+    }
+}
+
 #[test]
 fn setters_are_made_when_the_style_first_matches() {
     let made = Rc::new(Cell::new(0));

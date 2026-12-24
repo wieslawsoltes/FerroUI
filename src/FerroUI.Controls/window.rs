@@ -104,11 +104,11 @@ impl InputElementImpl for Window {
     }
 }
 
-impl StyledElementImpl for Window {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for Window {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <Window as StaticType>::TYPE
     }
-}
+} }
 
 impl FerroObjectImpl for Window {
     fn constructed(this: &Self) {

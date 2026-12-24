@@ -219,7 +219,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Button {
     }
 } }
 
-impl StyledElementImpl for Button {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for Button {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         // Control attached again, set the hot key to create a hot key
         // manager for this control.
@@ -256,7 +256,7 @@ impl StyledElementImpl for Button {
 
         this.is_subscribed_to_command.set(false);
     }
-}
+} }
 
 impl VisualImpl for Button {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

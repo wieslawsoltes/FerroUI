@@ -74,7 +74,7 @@ impl ControlImpl for TreeViewItem {
 
 ferroui_base::ferro_impl_classes!(TreeViewItem: FerroObjectImpl);
 
-impl StyledElementImpl for TreeViewItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeViewItem {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -106,7 +106,7 @@ impl StyledElementImpl for TreeViewItem {
             }
         }
     }
-}
+} }
 
 impl InputElementImpl for TreeViewItem {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {

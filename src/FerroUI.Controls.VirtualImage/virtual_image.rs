@@ -110,14 +110,14 @@ impl FerroObjectImpl for VirtualImage {
     }
 }
 
-impl StyledElementImpl for VirtualImage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for VirtualImage {
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         if !this.disposed.get() {
             this.release_offscreen();
         }
         Self::parent_on_detached_from_logical_tree(this, e);
     }
-}
+} }
 
 impl VisualImpl for VirtualImage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

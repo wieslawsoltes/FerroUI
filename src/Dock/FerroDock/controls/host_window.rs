@@ -98,11 +98,11 @@ ferro_class_info!(HostWindow {
     }
 });
 ferro_impl_classes!(HostWindow:VisualImpl,LayoutableImpl,InteractiveImpl,TemplatedControlImpl,ContentControlImpl,WindowBaseImpl);
-impl StyledElementImpl for HostWindow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for HostWindow {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for HostWindow {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

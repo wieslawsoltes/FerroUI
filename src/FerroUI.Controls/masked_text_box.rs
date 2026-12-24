@@ -102,11 +102,11 @@ impl FerroObjectImpl for MaskedTextBox {
     }
 }
 
-impl StyledElementImpl for MaskedTextBox {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for MaskedTextBox {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <TextBox as StaticType>::TYPE
     }
-}
+} }
 
 impl InputElementImpl for MaskedTextBox {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {

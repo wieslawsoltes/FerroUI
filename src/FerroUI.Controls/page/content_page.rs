@@ -62,11 +62,11 @@ impl FerroObjectImpl for ContentPage {
     }
 }
 
-impl StyledElementImpl for ContentPage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ContentPage {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <ContentPage as StaticType>::TYPE
     }
-}
+} }
 
 impl TemplatedControlImpl for ContentPage {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {

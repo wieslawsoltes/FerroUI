@@ -83,11 +83,11 @@ impl ShapeImpl for SelectionIndicator {
     }
 }
 
-impl StyledElementImpl for SelectionIndicator {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for SelectionIndicator {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         Rectangle::TYPE
     }
-}
+} }
 
 impl FerroObjectImpl for SelectionIndicator {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

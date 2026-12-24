@@ -135,11 +135,11 @@ impl FerroObjectImpl for TabbedPage {
     }
 }
 
-impl StyledElementImpl for TabbedPage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TabbedPage {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <TabbedPage as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for TabbedPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

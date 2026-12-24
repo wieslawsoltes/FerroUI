@@ -153,12 +153,12 @@ impl FerroObjectImpl for Popup {
     }
 }
 
-impl StyledElementImpl for Popup {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for Popup {
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_logical_tree(this, e);
         this.close();
     }
-}
+} }
 
 impl VisualImpl for Popup {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

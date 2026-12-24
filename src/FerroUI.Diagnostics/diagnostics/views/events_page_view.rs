@@ -77,7 +77,7 @@ ferro_class_info!(EventsPageView {
     },
 });
 
-impl StyledElementImpl for EventsPageView {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for EventsPageView {
     fn on_data_context_changed(this: &Self) {
         Self::parent_on_data_context_changed(this);
 
@@ -121,7 +121,7 @@ impl StyledElementImpl for EventsPageView {
             ));
         }
     }
-}
+} }
 
 impl EventsPageView {
     /// The URI of the document of the class.

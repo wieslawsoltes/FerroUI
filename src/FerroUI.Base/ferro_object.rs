@@ -64,19 +64,6 @@ pub(crate) trait PropertyListener {
 }
 
 impl Hearer {
-    /// How often it hears a change of a property: once for each subscription to it.
-    #[inline]
-    fn times(&self, property_id: u32) -> usize {
-        #[cfg(test)]
-        LISTENERS_ASKED.with(|asked| asked.set(asked.get() + 1));
-        match self {
-            Self::One(id, _) => usize::from(*id == property_id || *id == WILDCARD_PROPERTY_ID),
-            Self::Templated(count, _, shape) => shape.times_followed(*count as usize, property_id),
-            Self::Rows(rows) => rows.upgrade().map_or(0, |rows| rows.sources().iter().filter(|source| **source == property_id).count()),
-            Self::Listener(id, _) => usize::from(*id == property_id),
-        }
-    }
-
     /// Whether it hears a change of a property.
     #[inline]
     fn hears(&self, property_id: u32) -> bool {
@@ -103,26 +90,33 @@ impl Hearer {
         }
     }
 
+    /// Tells it a change of a property where it hears it: once for each subscription to it.
+    #[inline]
     fn tell(&self, property_id: u32, e: &FerroPropertyChangedEventArgs<'_>) {
-        for _ in 0..self.times(property_id) {
-            match self {
-                Self::One(_, handler) => handler(e),
-                Self::Templated(_, object, _) => {
-                    if let Some(object) = object.upgrade() {
-                        object.values().templated_parent_tells(&object, e.property());
-                    }
-                }
-                Self::Rows(rows) => {
-                    if let Some(rows) = rows.upgrade() {
-                        rows.source_changed(e.property());
-                    }
-                }
-                Self::Listener(_, listener) => {
-                    if let Some(listener) = listener.upgrade() {
-                        listener.told(e);
-                    }
+        #[cfg(test)]
+        LISTENERS_ASKED.with(|asked| asked.set(asked.get() + 1));
+        match self {
+            Self::One(id, handler) if *id == property_id || *id == WILDCARD_PROPERTY_ID => handler(e),
+            Self::Listener(id, listener) if *id == property_id => {
+                if let Some(listener) = listener.upgrade() {
+                    listener.told(e);
                 }
             }
+            Self::Templated(count, object, shape) => {
+                for _ in 0..shape.times_followed(*count as usize, property_id) {
+                    // What one of them runs may be the end of it.
+                    let Some(object) = object.upgrade() else { return };
+                    object.values().templated_parent_tells(&object, e.property());
+                }
+            }
+            Self::Rows(rows) => {
+                let times = rows.upgrade().map_or(0, |rows| rows.sources().iter().filter(|source| **source == property_id).count());
+                for _ in 0..times {
+                    let Some(rows) = rows.upgrade() else { return };
+                    rows.source_changed(e.property());
+                }
+            }
+            Self::One(..) | Self::Listener(..) => {}
         }
     }
 }

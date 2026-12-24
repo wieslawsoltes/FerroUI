@@ -267,7 +267,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for SelectingItemsControl 
     }
 } }
 
-impl StyledElementImpl for SelectingItemsControl {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for SelectingItemsControl {
     fn begin_init(this: &Self) {
         Self::parent_begin_init(this);
         this.begin_updating();
@@ -296,7 +296,7 @@ impl StyledElementImpl for SelectingItemsControl {
         this.try_initialize_selection_source(selection.as_ref(), this.state.update_state.borrow().is_none());
         this.select_inline_items_marked_as_selected();
     }
-}
+} }
 
 impl VisualImpl for SelectingItemsControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

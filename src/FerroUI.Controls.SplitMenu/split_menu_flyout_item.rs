@@ -48,12 +48,12 @@ ferro_impl_classes!(
     MenuItemImpl
 );
 
-impl StyledElementImpl for SplitMenuFlyoutItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for SplitMenuFlyoutItem {
     // The themes of the menu item are the themes of the split item.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <MenuItem as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for SplitMenuFlyoutItem {
     fn render(this: &Self, context: &mut DrawingContext) {

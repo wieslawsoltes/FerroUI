@@ -198,7 +198,7 @@ impl Drop for PrintPageRoot {
     }
 }
 
-impl StyledElementImpl for PrintPageRoot {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for PrintPageRoot {
     fn is_logical_root(_this: &Self) -> bool {
         true
     }
@@ -212,7 +212,7 @@ impl StyledElementImpl for PrintPageRoot {
     fn is_theme_variant_root(_this: &Self) -> bool {
         true
     }
-}
+} }
 
 impl LayoutableImpl for PrintPageRoot {
     fn measure_override(this: &Self, _available_size: Size) -> Size {

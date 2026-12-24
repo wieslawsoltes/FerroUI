@@ -79,11 +79,11 @@ impl FerroObjectImpl for PageNavigationHost {
     }
 }
 
-impl StyledElementImpl for PageNavigationHost {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for PageNavigationHost {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <ContentControl as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for PageNavigationHost {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

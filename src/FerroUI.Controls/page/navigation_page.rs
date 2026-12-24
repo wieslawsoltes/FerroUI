@@ -200,11 +200,11 @@ impl FerroObjectImpl for NavigationPage {
     }
 }
 
-impl StyledElementImpl for NavigationPage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for NavigationPage {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <NavigationPage as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for NavigationPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

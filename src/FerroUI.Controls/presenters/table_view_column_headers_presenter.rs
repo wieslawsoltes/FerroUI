@@ -36,7 +36,7 @@ ferro_impl_classes!(
     PanelImpl
 );
 
-impl StyledElementImpl for TableViewColumnHeadersPresenter {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TableViewColumnHeadersPresenter {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -96,7 +96,7 @@ impl StyledElementImpl for TableViewColumnHeadersPresenter {
 
         Self::parent_on_detached_from_logical_tree(this, e);
     }
-}
+} }
 
 impl LayoutableImpl for TableViewColumnHeadersPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {

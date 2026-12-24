@@ -107,11 +107,11 @@ impl FerroObjectImpl for BrushEditor {
     }
 }
 
-impl StyledElementImpl for BrushEditor {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for BrushEditor {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         BrushEditor::TYPE
     }
-}
+} }
 
 impl TemplatedControlImpl for BrushEditor {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {

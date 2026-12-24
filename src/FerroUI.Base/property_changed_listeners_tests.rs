@@ -77,7 +77,7 @@ fn a_place_for_many_is_as_many_subscriptions() {
                         let property = properties[below(3)];
                         let source = (below(3) != 0).then(|| properties[below(3)]);
                         sources.extend(source.map(FerroProperty::id));
-                        let item = ShapeItem { id: property.id(), at: at as u32, property, source };
+                        let item = ShapeItem::new(property, at as u32, source);
                         shape = shape.after(at, item).0.unwrap_or(shape);
                     }
                     let followers = shape.followers(count);

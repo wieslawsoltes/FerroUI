@@ -47,8 +47,10 @@ impl dyn IResourceHost + '_ {
         let mut current = self.as_style_host().and_then(|h| h.styling_parent());
         while let Some(host) = current {
             crate::perf_count!(ResourceHostsProbed);
-            if let Some(value) = host.try_get_resource(key, theme) {
-                return Some(value);
+            if host.may_have_resources() {
+                if let Some(value) = host.try_get_resource(key, theme) {
+                    return Some(value);
+                }
             }
             current = host.styling_parent();
         }
@@ -82,6 +84,11 @@ impl dyn IResourceHost + '_ {
         let mut current = self.as_style_host().and_then(|h| h.styling_parent());
         while let Some(host) = current {
             crate::perf_count!(ResourceHostsProbed);
+            // Most elements on the way have neither a dictionary nor styles, and answer nothing of all that is asked here.
+            if !host.may_have_resources() {
+                current = host.styling_parent();
+                continue;
+            }
             if let Some((converted, inv)) =
                 target.and_then(|(target_type, convert)| host.try_get_cached_resource_for_target(key, theme, target_type, convert))
             {

@@ -136,7 +136,7 @@ impl FerroObjectImpl for SplitButton {
     }
 }
 
-impl StyledElementImpl for SplitButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for SplitButton {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -166,7 +166,7 @@ impl StyledElementImpl for SplitButton {
 
         this.is_attached_to_logical_tree.set(false);
     }
-}
+} }
 
 impl InputElementImpl for SplitButton {
     fn is_enabled_core(this: &Self) -> bool {

@@ -212,7 +212,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ItemsControl {
     }
 } }
 
-impl StyledElementImpl for ItemsControl {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ItemsControl {
     fn child_index_provider(this: &Self) -> Option<Rc<dyn IChildIndexProvider>> {
         let provider = this
             .child_index_provider
@@ -220,7 +220,7 @@ impl StyledElementImpl for ItemsControl {
             .clone();
         Some(provider)
     }
-}
+} }
 
 impl InputElementImpl for ItemsControl {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {

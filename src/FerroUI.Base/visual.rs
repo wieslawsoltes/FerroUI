@@ -561,7 +561,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
     }
 } }
 
-impl StyledElementImpl for Visual {
+crate::ferro_overrides! { impl StyledElementImpl for Visual {
     fn on_templated_parent_control_theme_changed(this: &Self) {
         Self::parent_on_templated_parent_control_theme_changed(this);
         let templated_parent = this.templated_parent();
@@ -573,7 +573,7 @@ impl StyledElementImpl for Visual {
             }
         }
     }
-}
+} }
 
 impl VisualImpl for Visual {
     fn render(_this: &Self, _context: &mut DrawingContext) {}
@@ -3912,7 +3912,6 @@ impl Visual {
             return;
         }
         self.visual_parent.set(value.map(Ref::downgrade));
-        #[cfg(feature = "language-binding")]
         if let Some(parent) = value.filter(|_| self.may_hear_resources()) {
             parent.hear_resources();
         }

@@ -42,7 +42,7 @@ impl Numbers {
 }
 
 fn item(index: usize, at: usize, source: Option<usize>) -> ShapeItem {
-    ShapeItem { id: property(index).id(), at: at as u32, property: property(index), source: source.map(property) }
+    ShapeItem::new(property(index), at as u32, source.map(property))
 }
 
 /// An element: the list it goes along and how much of it is its own, and what its own list would be.

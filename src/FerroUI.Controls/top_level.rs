@@ -204,7 +204,7 @@ impl FerroObjectImpl for TopLevel {
     }
 }
 
-impl StyledElementImpl for TopLevel {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TopLevel {
     fn is_logical_root(_this: &Self) -> bool {
         true
     }
@@ -219,7 +219,7 @@ impl StyledElementImpl for TopLevel {
         this.application_theme_host.borrow().is_none()
             || this.requested_theme_variant().is_some_and(|variant| variant != ThemeVariant::default())
     }
-}
+} }
 
 impl VisualImpl for TopLevel {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {

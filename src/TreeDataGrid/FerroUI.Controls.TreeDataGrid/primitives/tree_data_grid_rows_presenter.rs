@@ -120,7 +120,7 @@ impl FerroObjectImpl for TreeDataGridRowsPresenter {
     }
 }
 
-impl StyledElementImpl for TreeDataGridRowsPresenter {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridRowsPresenter {
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_logical_tree(this, e);
         this.presenter.on_detached_from_logical_tree(this);
@@ -133,7 +133,7 @@ impl StyledElementImpl for TreeDataGridRowsPresenter {
             .clone();
         Some(provider)
     }
-}
+} }
 
 impl VisualImpl for TreeDataGridRowsPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

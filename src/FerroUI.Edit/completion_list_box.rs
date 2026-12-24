@@ -19,11 +19,11 @@ ferroui_base::ferro_class_info!(CompletionListBox {
 });
 ferro_impl_classes!(CompletionListBox: VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl, TemplatedControlImpl, ItemsControlImpl, SelectingItemsControlImpl);
 impl FerroObjectImpl for CompletionListBox {}
-impl StyledElementImpl for CompletionListBox {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for CompletionListBox {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         ListBox::TYPE
     }
-}
+} }
 impl CompletionListBox {
     #[ferroui_base::constructor]
     pub fn construct() -> Self {

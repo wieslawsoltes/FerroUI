@@ -54,8 +54,12 @@ enum NodeState {
 }
 
 const NODE_ALIVE: u8 = 1 << 0;
+/// The subscribers hold entries of nodes that follow the node no more.
 const NODE_STALE: u8 = 1 << 1;
+/// Some of those nodes may be alive (they stopped reading the node): only a look at what
+/// each subscriber follows tells them from the others.
 const NODE_STALE_FOLLOWERS: u8 = 1 << 2;
+/// The effect waits in the scheduler.
 const NODE_QUEUED: u8 = 1 << 3;
 
 enum Kind {
@@ -83,7 +87,7 @@ struct Node {
     /// `Rc<RefCell<T>>` of a signal, `Rc<RefCell<Option<T>>>` of a memo.
     value: Option<Rc<dyn Any>>,
     /// The memos and effects that read the node. A long list also holds what left it since it
-    /// was last swept (`NODE_STALE`): see [`Runtime::leave`].
+    /// was last swept ([`NODE_STALE`]): see [`Runtime::leave`].
     subscribers: Vec<NodeId>,
     /// The signals and memos the node read when it last ran; while it runs, those it has read
     /// in this run.
@@ -131,45 +135,20 @@ impl Node {
     }
 }
 
-/// Contiguous O(1) FIFO queue for one topological depth level, reused across flushes.
+/// The effects of one depth that wait to run, in the order they were told; the room is kept for the next flush.
 #[derive(Default)]
 struct DepthBucket {
     items: Vec<NodeId>,
     head: usize,
 }
 
-impl DepthBucket {
-    #[inline]
-    fn push(&mut self, id: NodeId) {
-        self.items.push(id);
-    }
-
-    #[inline]
-    fn pop(&mut self) -> Option<NodeId> {
-        if self.head < self.items.len() {
-            let id = self.items[self.head];
-            self.head += 1;
-            if self.head == self.items.len() {
-                self.items.clear();
-                self.head = 0;
-            }
-            Some(id)
-        } else {
-            None
-        }
-    }
-
-    #[inline]
-    fn is_empty(&self) -> bool {
-        self.head >= self.items.len()
-    }
-}
-
-/// Depth-bucketed deduplicating effect scheduler draining strictly top-down by `topological_depth`.
+/// The effects that wait to run. Those that follow a signal itself run before those that follow a memo of it, and so on: an effect runs once
+/// for a change, with all it reads up to date.
 #[derive(Default)]
 struct ReactiveScheduler {
     dirty_effects_by_depth: Vec<DepthBucket>,
     pending: usize,
+    /// No effect of a smaller depth waits.
     min_dirty_depth: usize,
 }
 
@@ -180,7 +159,7 @@ impl ReactiveScheduler {
         if self.dirty_effects_by_depth.len() <= d {
             self.dirty_effects_by_depth.resize_with(d + 1, DepthBucket::default);
         }
-        self.dirty_effects_by_depth[d].push(id);
+        self.dirty_effects_by_depth[d].items.push(id);
         if self.pending == 0 || d < self.min_dirty_depth {
             self.min_dirty_depth = d;
         }
@@ -192,24 +171,20 @@ impl ReactiveScheduler {
         if self.pending == 0 {
             return None;
         }
-        let len = self.dirty_effects_by_depth.len();
-        let mut d = self.min_dirty_depth;
-        while d < len {
-            if let Some(id) = self.dirty_effects_by_depth[d].pop() {
-                self.pending -= 1;
-                if self.pending == 0 {
-                    self.min_dirty_depth = 0;
-                } else if self.dirty_effects_by_depth[d].is_empty() {
-                    self.min_dirty_depth = d + 1;
-                } else {
-                    self.min_dirty_depth = d;
+        // One waits, so the walk ends at it.
+        while let Some(bucket) = self.dirty_effects_by_depth.get_mut(self.min_dirty_depth) {
+            if let Some(id) = bucket.items.get(bucket.head).copied() {
+                bucket.head += 1;
+                if bucket.head == bucket.items.len() {
+                    bucket.items.clear();
+                    bucket.head = 0;
                 }
+                self.pending -= 1;
                 return Some(id);
             }
-            d += 1;
+            self.min_dirty_depth += 1;
         }
         self.pending = 0;
-        self.min_dirty_depth = 0;
         None
     }
 
@@ -317,6 +292,17 @@ impl Runtime {
     /// entry until it is swept.
     const SHORT_LIST: usize = 16;
 
+    /// `subscriber` follows `source` no more: it stopped reading it (`alive`), or it is being
+    /// disposed.
+    ///
+    /// A list of a few subscribers is searched and the entry taken out. A signal every element of
+    /// a screen reads has thousands, and a search for each one that leaves costs the size of the
+    /// screen for each element that goes: a screen that is disposed, or a list whose rows leave,
+    /// cost the square of its size. The entry of a long list stays where it is and the list is
+    /// marked: [`swept`](Self::sweep) before the source notifies, before a subscriber is added to
+    /// a full list, and before a subscriber that may have an entry in it follows it again. A
+    /// disposed node is told from the others by its generation, a node that stopped reading by
+    /// what it follows, so nothing is recorded for an entry.
     #[inline]
     fn leave(nodes: &mut [Node], source: NodeId, subscriber: NodeId, alive: bool) {
         let Some(node) = Self::node_mut(nodes, source) else { return };
@@ -330,6 +316,9 @@ impl Runtime {
         }
     }
 
+    /// Takes out of the subscribers of `source` the entries of what left it ([`leave`](Self::leave)),
+    /// and every entry of `adding`, a node that is about to be added: an entry it has is one it
+    /// left, whatever it follows by now.
     #[cold]
     #[inline(never)]
     fn sweep(nodes: &mut [Node], source: NodeId, adding: Option<NodeId>) {
@@ -351,9 +340,13 @@ impl Runtime {
         }
     }
 
+    /// Adds `subscriber`, which did not follow `source` until now, to the subscribers of
+    /// `source`.
     #[inline]
     fn subscribe(nodes: &mut [Node], source: NodeId, subscriber: NodeId) {
         let Some(node) = Self::node_mut(nodes, source) else { return };
+        // An entry of the subscriber itself may be among what left, and a full list is swept
+        // before it grows.
         if node.is_stale() && (node.has_stale_followers() || node.subscribers.len() == node.subscribers.capacity()) {
             Self::sweep(nodes, source, Some(subscriber));
             let Some(node) = Self::node_mut(nodes, source) else { return };
@@ -363,11 +356,13 @@ impl Runtime {
         node.subscribers.push(subscriber);
     }
 
+    /// [`subscribers_of`](Self::subscribers_of) as a call: a memo whose value is another one.
     #[inline(never)]
     fn subscribers_of_memo(nodes: &mut [Node], id: NodeId) -> Vec<NodeId> {
         Self::subscribers_of(nodes, id)
     }
 
+    /// The subscribers of `id` to notify: without what left it.
     #[inline]
     fn subscribers_of(nodes: &mut [Node], id: NodeId) -> Vec<NodeId> {
         let Some(node) = Self::node_mut(nodes, id) else { return Vec::new() };
@@ -389,13 +384,26 @@ impl Runtime {
     }
 
     fn value(&self, id: NodeId) -> Rc<dyn Any> {
-        let nodes = self.nodes.borrow();
+        Self::value_in(&self.nodes.borrow(), id)
+    }
+
+    #[inline]
+    fn value_in(nodes: &[Node], id: NodeId) -> Rc<dyn Any> {
         match nodes.get(id.index as usize) {
             Some(node) if node.is_alive() && node.generation == id.generation => {
                 node.value.clone().expect("the node holds a value")
             }
             _ => panic!("a signal or memo was used after its owner was disposed"),
         }
+    }
+
+    /// The value of `id`, and records that the running memo or effect reads it.
+    #[inline]
+    fn read(&self, id: NodeId) -> Rc<dyn Any> {
+        let Some(observer) = self.observer.get() else { return self.value(id) };
+        let mut nodes = self.nodes.borrow_mut();
+        Self::track(&mut nodes, id, observer);
+        Self::value_in(&nodes, id)
     }
 
     /// Propagates an increased `topological_depth` downward through existing subscribers.
@@ -420,14 +428,19 @@ impl Runtime {
         }
     }
 
-    fn track(&self, source: NodeId) {
-        let Some(observer) = self.observer.get() else { return };
-        let mut nodes = self.nodes.borrow_mut();
-        let Some(source_depth) = Self::node_mut(&mut nodes, source).map(|n| n.topological_depth) else {
+    /// Records that the running memo or effect, `observer`, read `source`.
+    ///
+    /// A node is among the subscribers of exactly what it has as a source (in `sources`, or in
+    /// what is left of `previous` while it runs), so whether it follows `source` already is a
+    /// question to its own few sources and never to the subscribers of `source`, which for a
+    /// signal every element of a screen reads are thousands. A run that reads what the run
+    /// before read, in the same order, touches no list of subscribers at all.
+    fn track(nodes: &mut [Node], source: NodeId, observer: NodeId) {
+        let Some(source_depth) = Self::node_mut(nodes, source).map(|n| n.topological_depth) else {
             return;
         };
         let min_observer_depth = source_depth.saturating_add(1);
-        let Some(node) = Self::node_mut(&mut nodes, observer) else { return };
+        let Some(node) = Self::node_mut(nodes, observer) else { return };
         if node.sources.contains(&source) {
             return;
         }
@@ -437,6 +450,8 @@ impl Runtime {
         } else {
             false
         };
+        // Read in the run before: the node follows it already. The next of them in the order of
+        // that run is the usual case; any other is moved there.
         let followed = match node.previous[node.kept..].iter().position(|previous| *previous == source) {
             Some(offset) => {
                 let kept = node.kept;
@@ -448,34 +463,39 @@ impl Runtime {
         };
         node.sources.push(source);
         if !followed {
-            Self::subscribe(&mut nodes, source, observer);
+            Self::subscribe(nodes, source, observer);
         }
         if depth_grew {
-            Self::propagate_depth(&mut nodes, observer);
+            Self::propagate_depth(nodes, observer);
         }
     }
 
-    fn begin_tracking(&self, id: NodeId) {
-        let mut nodes = self.nodes.borrow_mut();
-        let Some(node) = Self::node_mut(&mut nodes, id) else { return };
+    /// The beginning of a run of a node: what it read before becomes what it may read again.
+    #[inline]
+    fn begin_tracking(node: &mut Node) {
+        // What the run before left in `previous` is nothing, unless it did not end (a panic
+        // unwound through it): then it is what that run had not read again, which is followed
+        // still. The two lists change places, so a run fills the list of two runs ago and no
+        // run of an effect that reads what it read before asks for memory.
         let kept = std::mem::take(&mut node.kept);
-        let read = kept.min(node.previous.len());
-        node.previous.drain(..read);
         std::mem::swap(&mut node.previous, &mut node.sources);
-        let Node { previous, sources, .. } = node;
-        previous.append(sources);
+        if !node.sources.is_empty() {
+            let Node { previous, sources, .. } = node;
+            previous.extend(sources.drain(..).skip(kept));
+        }
     }
 
+    /// The end of a run of `id`: what the run did not read again is followed no more.
     fn end_tracking(&self, id: NodeId) {
         let mut nodes = self.nodes.borrow_mut();
         let Some(node) = Self::node_mut(&mut nodes, id) else { return };
         let kept = std::mem::take(&mut node.kept);
-        let mut unread = std::mem::take(&mut node.previous);
-        if kept == unread.len() {
-            unread.clear();
-            node.previous = unread;
+        if kept == node.previous.len() {
+            // Every source read again: the list is kept for the next run, emptied.
+            node.previous.clear();
             return;
         }
+        let mut unread = std::mem::take(&mut node.previous);
         for source in unread.drain(kept..) {
             Self::leave(&mut nodes, source, id, true);
         }
@@ -763,11 +783,19 @@ impl Runtime {
     /// Runs a memo or an effect: what it made and read before is let go, and
     /// it is the observer and the owner while it runs.
     fn run(&self, id: NodeId) -> bool {
-        self.dispose_owned(id);
-        self.begin_tracking(id);
         let kind = {
             let mut nodes = self.nodes.borrow_mut();
-            let Some(node) = Self::node_mut(&mut nodes, id) else { return false };
+            let Some(mut node) = Self::node_mut(&mut nodes, id) else { return false };
+            if !node.owned.is_empty() || !node.cleanups.is_empty() {
+                drop(nodes);
+                self.dispose_owned(id);
+                nodes = self.nodes.borrow_mut();
+                match Self::node_mut(&mut nodes, id) {
+                    Some(again) => node = again,
+                    None => return false,
+                }
+            }
+            Self::begin_tracking(node);
             node.state = NodeState::Clean;
             match &node.kind {
                 Kind::Memo(compute) => Some(Ok(compute.clone())),
@@ -794,6 +822,7 @@ impl Runtime {
         let mut nodes = self.nodes.borrow_mut();
         let sources = match Self::node_mut(&mut nodes, id) {
             Some(node) => {
+                // A node disposed while it runs also follows what it has not read again yet.
                 let kept = std::mem::take(&mut node.kept);
                 let mut sources = std::mem::take(&mut node.sources);
                 sources.extend(std::mem::take(&mut node.previous).into_iter().skip(kept));
@@ -839,6 +868,9 @@ impl Runtime {
         };
         {
             let mut nodes = self.nodes.borrow_mut();
+            // An owner that lives on forgets the node. An owner of many (a list of rows) keeps
+            // the entry, which is of no node once this one is disposed, until the list would
+            // grow (`own`): rows that leave one by one do not each cost the number of rows.
             if let Some(owner) = owner.and_then(|owner| Self::node_mut(&mut nodes, owner)) {
                 if owner.owned.len() <= Self::SHORT_LIST {
                     owner.owned.retain(|owned| *owned != id);
@@ -847,6 +879,7 @@ impl Runtime {
             for subscriber in subscribers {
                 if let Some(subscriber) = Self::node_mut(&mut nodes, subscriber) {
                     subscriber.sources.retain(|source| *source != id);
+                    // A subscriber that is running may have the node among what it read before.
                     if let Some(index) = subscriber.previous.iter().position(|source| *source == id) {
                         subscriber.previous.remove(index);
                         if index < subscriber.kept {
@@ -856,6 +889,7 @@ impl Runtime {
                 }
             }
         }
+        // The value is dropped outside the borrow: dropping it may run code.
         drop(value);
         self.free.borrow_mut().push(id.index);
     }
@@ -964,16 +998,20 @@ pub fn signal<T: 'static>(value: T) -> Signal<T> {
 
 impl<T: 'static> Signal<T> {
     fn cell(&self) -> Rc<RefCell<T>> {
-        with_runtime(|runtime| runtime.value(self.id))
-            .downcast::<RefCell<T>>()
-            .unwrap_or_else(|_| panic!("a signal holds a value of its type"))
+        Self::cell_of(with_runtime(|runtime| runtime.value(self.id)))
+    }
+
+    #[inline]
+    fn cell_of(value: Rc<dyn Any>) -> Rc<RefCell<T>> {
+        value.downcast::<RefCell<T>>().unwrap_or_else(|_| panic!("a signal holds a value of its type"))
     }
 
     /// Calls `f` with the value, and records the read when a memo or an
     /// effect is running.
     pub fn with<R>(&self, f: impl FnOnce(&T) -> R) -> R {
-        with_runtime(|runtime| runtime.track(self.id));
-        self.with_untracked(f)
+        let cell = Self::cell_of(with_runtime(|runtime| runtime.read(self.id)));
+        let value = cell.borrow();
+        f(&value)
     }
 
     /// Calls `f` with the value without recording the read.
@@ -1119,11 +1157,10 @@ impl<T: 'static> Memo<T> {
     /// Calls `f` with the value, computing it first when it is dirty; the read
     /// is recorded.
     pub fn with<R>(&self, f: impl FnOnce(&T) -> R) -> R {
-        with_runtime(|runtime| {
+        let cell = with_runtime(|runtime| {
             runtime.update_if_necessary(self.id);
-            runtime.track(self.id);
-        });
-        let cell = with_runtime(|runtime| runtime.value(self.id))
+            runtime.read(self.id)
+        })
             .downcast::<RefCell<Option<T>>>()
             .unwrap_or_else(|_| panic!("a memo holds a value of its type"));
         let value = cell.borrow();

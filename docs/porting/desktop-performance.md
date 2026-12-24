@@ -10612,3 +10612,61 @@ Test: `a_check_by_kind_gives_the_answers_of_the_type_check`.
 An element that is laid out first looks at all those above it, up to one that is known to be in order (`LayoutManager::lay_out`). It took a handle to each of them, two writes to its count, though most of
 them are laid out already and nothing is done with them. Nothing runs during that look, so the tree holds them. Now it takes handles only for those that are laid out with the element, and for
 those that stay known to the next one.
+
+### 9.160 A changed resource is told to those who hear it
+
+A resource that changes concerns all elements below the one that has it, and each of them was told, though most have nobody who hears it: no dynamic resource, no style with one and no handler. An element
+is marked now when somebody begins to hear at it or below it, and one without the mark is passed by with all that is below it (`StyledElement::hear_resources`). The library of the .NET packages did this
+already; a program in Rust alone does it now as well, with a byte that was empty in the element. The same holds for the notification an element gets when it comes into a tree or leaves it.
+
+A class can pass the change on itself, by overriding `notify_child_resources_changed`, and may tell somebody who is in no tree of the element. Such an element is told each time, as before, unless the class
+says that it tells only its children (`tells_only_children_of_resources`), as the templated control and the manager of the layers do. A build with debug assertions walks below each element that is passed by
+and asserts that nobody hears.
+
+Whether a class overrides the member is known from `ferro_impl_classes!` and `ferro_overrides!`. An `impl StyledElementImpl` without them says nothing of what it overrides, so its elements, and those of
+all classes made from it, are told each time. The classes of the framework use the macros for this trait. The table of a class then has the functions of its base class themselves for all it does not
+override, where it had one more function for each that called them.
+
+Law: `HearersBelow.whoever_hears_is_told`. Tests: `a_class_that_passes_changed_resources_on_is_told_though_nobody_below_it_hears`, `changed_resources_go_by_the_controls_where_nobody_hears`.
+
+### 9.161 The rows of the data grid get their numbers when one is looked for
+
+The rows of a hierarchical source have rising numbers, so that the place of a row is found by halving the list. Expanding a row gave each new one its number at once, a write to an object that is used for
+nothing else then. Now the rows that came last have none until the place of a row is asked for that is neither before them nor behind them, or others come (`HierarchicalRows::number_rows`). Only one run
+of rows is without numbers at a time.
+
+Law: `RowNumbers.a_number_says_on_which_side_its_row_is`. Test: `rows_get_their_numbers_when_one_of_them_is_looked_for`.
+
+### 9.162 Candidates for the anchor of a scroll share the way up
+
+A scroll viewer that keeps an anchor asks each candidate where it is in the content, after each scroll. The candidates of a list or a grid have one parent, and each of them multiplied the transforms of all
+that is between it and the content. Now the way from the parent is worked out once and used for all that follow with the same parent (`TransformsTo`), and a visual that is only moved adds to two numbers
+instead of a product of two matrices.
+
+Test: `transforms_to_one_visual_are_those_of_each`.
+
+### 9.163 A run of an effect begins with one look at its node
+
+A signal that is written runs the effects that read it. To begin, a run took the nodes of the runtime four times: to dispose of what the last run made, to turn the list of what was read, to clear the mark
+and to take the closure. The first three find nothing to do for most effects. It takes them once now, and a read records itself and gives the value in one look. The effects that wait are taken from the
+list of their depth without a search.
+
+### 9.164 The sources of a rule have one frame at an element
+
+A setter whose value is an observable gives each element a subscription of its own, which tells its values to a frame. Each of them had a frame for itself. Those of one rule share it now
+(`ValueStore::frame_of_rule`), as an instance of a style has one frame for all its setters. The frame counts what was given to it, so whether a source has ended is one comparison while none of them has.
+
+Test: `a_source_that_ends_leaves_the_others_of_its_rule`.
+
+### 9.165 A lookup of a resource passes by the elements without a dictionary
+
+A resource is looked for at the element and at each one above it. Every one of them was asked four times: for a value converted before, for the value, for whether a dictionary of a theme variant has the
+key, and for the next element. Most have neither a dictionary nor styles, and are asked for the next element only.
+
+An element that is told of changed resources asked for each of its resource setters twice whether it gives the property its value, to look up those that give nothing first. It asks once, and only for the
+setters that were not looked up since the change was made.
+
+### 9.166 The accessor of a property holds the read
+
+Reading a property that has a value in the object, or none at all, is a test of a bit and a load. The look for an inherited value was a part of the same function, which made it save registers for every
+read and kept it from being a part of the accessor. It is a function of its own now (`ValueStore::inherited_or_default`), called where an ancestor has a value.

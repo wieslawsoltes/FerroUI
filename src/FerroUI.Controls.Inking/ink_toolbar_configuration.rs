@@ -54,11 +54,11 @@ impl ControlImpl for InkToolbarStrokeWidthSlider {
     }
 }
 
-impl StyledElementImpl for InkToolbarStrokeWidthSlider {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarStrokeWidthSlider {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, Slider::TYPE)
     }
-}
+} }
 impl FerroObjectImpl for InkToolbarStrokeWidthSlider {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -641,11 +641,11 @@ impl ControlImpl for InkToolbarFlyoutItem {
     }
 }
 
-impl StyledElementImpl for InkToolbarFlyoutItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarFlyoutItem {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, ToggleButton::TYPE)
     }
-}
+} }
 impl FerroObjectImpl for InkToolbarFlyoutItem {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

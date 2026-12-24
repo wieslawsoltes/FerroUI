@@ -23,11 +23,11 @@ ferro_class_info!(DockDragPreviewWindow {
     new: DockDragPreviewWindow::new
 });
 ferro_impl_classes!(DockDragPreviewWindow:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,ContentControlImpl,TopLevelImpl,WindowBaseImpl,WindowImpl);
-impl StyledElementImpl for DockDragPreviewWindow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for DockDragPreviewWindow {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         <Self as ferroui_base::StaticType>::TYPE
     }
-}
+} }
 impl ControlImpl for DockDragPreviewWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DragPreviewWindowAutomationPeer::new(this).upcast()

@@ -84,12 +84,12 @@ impl FerroObjectImpl for PopupRoot {
     }
 }
 
-impl StyledElementImpl for PopupRoot {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for PopupRoot {
     /// The styling parent of the popup root: its logical parent.
     fn styling_parent(this: &Self) -> Option<StyleHostRef> {
         this.parent().map(StyleHostRef::Element)
     }
-}
+} }
 
 impl InteractiveImpl for PopupRoot {
     /// The parent control in the event route.

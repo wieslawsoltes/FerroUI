@@ -128,7 +128,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
     }
 } }
 
-impl StyledElementImpl for ContentPresenter {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ContentPresenter {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
         if !Self::is_reattaching_recycled_container() {
@@ -137,7 +137,7 @@ impl StyledElementImpl for ContentPresenter {
         this.created_child.set(false);
         this.invalidate_measure();
     }
-}
+} }
 
 impl LayoutableImpl for ContentPresenter {
     fn apply_template(this: &Self) {

@@ -88,7 +88,7 @@ ferroui_base::ferro_properties! { impl TreeDataGridTemplateCell {
     );
 } }
 
-impl StyledElementImpl for TreeDataGridTemplateCell {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridTemplateCell {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -119,7 +119,7 @@ impl StyledElementImpl for TreeDataGridTemplateCell {
             None => this.clear_content_if_detached(),
         }
     }
-}
+} }
 
 impl VisualImpl for TreeDataGridTemplateCell {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

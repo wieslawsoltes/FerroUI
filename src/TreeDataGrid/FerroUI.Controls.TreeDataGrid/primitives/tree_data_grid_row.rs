@@ -103,7 +103,7 @@ impl FerroObjectImpl for TreeDataGridRow {
     }
 }
 
-impl StyledElementImpl for TreeDataGridRow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridRow {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         *this.tree_data_grid.borrow_mut() =
             this.find_logical_ancestor_of_type::<TreeDataGrid>(false).map(|tree_data_grid| tree_data_grid.downgrade());
@@ -117,7 +117,7 @@ impl StyledElementImpl for TreeDataGridRow {
         }
         Self::parent_on_detached_from_logical_tree(this, e);
     }
-}
+} }
 
 impl VisualImpl for TreeDataGridRow {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

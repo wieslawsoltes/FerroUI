@@ -190,7 +190,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for MenuItem {
     }
 } }
 
-impl StyledElementImpl for MenuItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for MenuItem {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         // Control attached again, set Hotkey to create a hotkey manager for
         // this control
@@ -243,7 +243,7 @@ impl StyledElementImpl for MenuItem {
 
         this.state.is_subscribed_to_command.set(false);
     }
-}
+} }
 
 impl VisualImpl for MenuItem {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

@@ -94,11 +94,11 @@ impl FerroObjectImpl for CarouselPage {
     }
 }
 
-impl StyledElementImpl for CarouselPage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for CarouselPage {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <CarouselPage as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for CarouselPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

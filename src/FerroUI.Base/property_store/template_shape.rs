@@ -12,6 +12,9 @@ use crate::{FerroObject, FerroProperty};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+/// The number of no property.
+const NOTHING: u32 = u32::MAX;
+
 /// One property of a template.
 #[derive(Clone, Copy)]
 pub(crate) struct ShapeItem {
@@ -21,17 +24,24 @@ pub(crate) struct ShapeItem {
     pub property: &'static FerroProperty,
     /// The property of the templated parent it follows.
     pub source: Option<&'static FerroProperty>,
+    /// The number of `source`, compared for each change of the templated parent: [`NOTHING`] where the property follows none.
+    source_id: u32,
 }
 
 impl ShapeItem {
+    pub fn new(property: &'static FerroProperty, at: u32, source: Option<&'static FerroProperty>) -> Self {
+        Self { id: property.id(), at, property, source, source_id: source.map_or(NOTHING, FerroProperty::id) }
+    }
+
+    #[inline]
     fn follows(&self, source: u32) -> bool {
-        self.source.is_some_and(|of| of.id() == source)
+        self.source_id == source
     }
 }
 
 impl PartialEq for ShapeItem {
     fn eq(&self, other: &Self) -> bool {
-        self.id == other.id && self.at == other.at && self.source.map(FerroProperty::id) == other.source.map(FerroProperty::id)
+        self.id == other.id && self.at == other.at && self.source_id == other.source_id
     }
 }
 

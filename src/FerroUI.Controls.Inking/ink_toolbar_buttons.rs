@@ -84,11 +84,11 @@ impl ControlImpl for InkToolbarToolButton {
     }
 }
 
-impl StyledElementImpl for InkToolbarToolButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarToolButton {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, RadioButton::TYPE)
     }
-}
+} }
 ferro_properties! { impl InkToolbarToolButton {
     pub fn is_extension_glyph_shown_property() -> StyledProperty<bool> { FerroProperty::register::<InkToolbarToolButton,_>("IsExtensionGlyphShown", true) }
 } }
@@ -735,11 +735,11 @@ pub struct InkToolbarToggleButton {
 ferro_class!(InkToolbarToggleButton:CheckBox);
 ferro_class_info!(InkToolbarToggleButton{new:InkToolbarToggleButton::new,markup:{properties:[ToggleKind:InkToolbarToggle{get:InkToolbarToggleButton::toggle_kind}],}});
 ferro_impl_classes!(InkToolbarToggleButton:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl,ButtonImpl,ToggleButtonImpl);
-impl StyledElementImpl for InkToolbarToggleButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarToggleButton {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, CheckBox::TYPE)
     }
-}
+} }
 impl InkToolbarToggleButton {
     #[ferroui_base::constructor]
     pub fn construct() -> Self {
@@ -821,11 +821,11 @@ impl ControlImpl for InkToolbarMenuButton {
     }
 }
 
-impl StyledElementImpl for InkToolbarMenuButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarMenuButton {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, ToggleButton::TYPE)
     }
-}
+} }
 ferro_properties! {impl InkToolbarMenuButton{pub fn is_extension_glyph_shown_property()->StyledProperty<bool>{FerroProperty::register::<InkToolbarMenuButton,_>("IsExtensionGlyphShown",true)}}}
 impl InkToolbarMenuButton {
     #[ferroui_base::constructor]

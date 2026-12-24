@@ -187,11 +187,11 @@ impl FerroObjectImpl for DrawerPage {
     }
 }
 
-impl StyledElementImpl for DrawerPage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for DrawerPage {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <DrawerPage as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for DrawerPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

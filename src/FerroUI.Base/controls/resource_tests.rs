@@ -4,6 +4,7 @@
 //! Ported from the resource tests of the reference implementation.
 
 use super::*;
+use crate::layout::{Layoutable, LayoutableImpl};
 use crate::reactive::{Disposable, IDisposable, ObservableExt};
 use crate::styling::test_support::*;
 use crate::styling::{Style, Styles, ThemeVariant};
@@ -579,6 +580,48 @@ fn adding_resource_should_raise_resources_changed_on_logical_children() {
 
     assert!(raised_on_target.get());
     assert!(raised_on_child.get());
+}
+
+#[repr(C)]
+struct PassesOn {
+    base: Layoutable,
+    told: Cell<u32>,
+    other: Ref<Class1>,
+}
+
+ferro_class!(PassesOn: Layoutable);
+ferro_impl_classes!(PassesOn: FerroObjectImpl, VisualImpl, LayoutableImpl);
+
+impl StyledElementImpl for PassesOn {
+    fn notify_child_resources_changed(this: &Self, e: ResourcesChangedEventArgs) {
+        this.told.set(this.told.get() + 1);
+        this.other.notify_resources_changed(e, true);
+        Self::parent_notify_child_resources_changed(this, e);
+    }
+}
+
+/// Elements nobody hears at or below are passed by. A class that passes the change on itself may tell somebody who is in no tree of the element, so
+/// it is told each time, wherever it is.
+#[test]
+fn a_class_that_passes_changed_resources_on_is_told_though_nobody_below_it_hears() {
+    let target = Class3::new();
+    let between = Class3::new();
+    let other = Class1::new();
+    let raised = Rc::new(Cell::new(0));
+    let r = raised.clone();
+    other.resources_changed(move |_| r.set(r.get() + 1)).detach();
+    let passes_on = instantiate(PassesOn { base: Layoutable::construct(), told: Cell::new(0), other });
+    assert!(!passes_on.tells_only_children_of_resources() && between.tells_only_children_of_resources());
+
+    set_child(&between, &passes_on);
+    target.resources().add_value("foo", "before".to_string());
+    assert_eq!((0, 0), (passes_on.told.get(), raised.get()));
+
+    set_child(&target, &between);
+    target.resources().add_value("bar", "after".to_string());
+    assert_eq!((1, 1), (passes_on.told.get(), raised.get()));
+    passes_on.resources().add_value("own", "own".to_string());
+    assert_eq!((2, 2), (passes_on.told.get(), raised.get()));
 }
 
 #[test]

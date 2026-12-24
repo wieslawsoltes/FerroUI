@@ -51,12 +51,12 @@ ferro_impl_classes!(
     TextBoxImpl
 );
 
-impl StyledElementImpl for PasswordBox {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for PasswordBox {
     // The themes of the text box are the themes of the password box.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <TextBox as StaticType>::TYPE
     }
-}
+} }
 
 impl FerroObjectImpl for PasswordBox {
     fn constructed(this: &Self) {

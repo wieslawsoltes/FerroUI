@@ -43,11 +43,11 @@ ferro_class_info!(ToolTabStripItem {
     new: ToolTabStripItem::new
 });
 ferro_impl_classes!(ToolTabStripItem:LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,ContentControlImpl);
-impl StyledElementImpl for ToolTabStripItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ToolTabStripItem {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for ToolTabStripItem {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

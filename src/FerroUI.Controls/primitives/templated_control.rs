@@ -49,7 +49,7 @@ ferro_impl_classes!(TemplatedControl: VisualImpl, InteractiveImpl, InputElementI
 
 ferroui_base::ferro_impl_classes!(TemplatedControl: FerroObjectImpl);
 
-impl StyledElementImpl for TemplatedControl {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TemplatedControl {
     fn notify_child_resources_changed(this: &Self, e: ResourcesChangedEventArgs) {
         if let Some(children) = this.visual_children_snapshot() {
             for child in children.iter() {
@@ -58,6 +58,10 @@ impl StyledElementImpl for TemplatedControl {
         }
 
         Self::parent_notify_child_resources_changed(this, e);
+    }
+
+    fn tells_only_children_of_resources(this: &Self) -> bool {
+        Self::parent_tells_only_children_of_resources(this)
     }
 
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
@@ -88,7 +92,7 @@ impl StyledElementImpl for TemplatedControl {
             }
         }
     }
-}
+} }
 
 impl LayoutableImpl for TemplatedControl {
     fn apply_template(this: &Self) {

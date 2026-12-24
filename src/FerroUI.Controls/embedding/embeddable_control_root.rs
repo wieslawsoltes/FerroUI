@@ -60,11 +60,11 @@ impl InputElementImpl for EmbeddableControlRoot {
     }
 }
 
-impl StyledElementImpl for EmbeddableControlRoot {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for EmbeddableControlRoot {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <EmbeddableControlRoot as StaticType>::TYPE
     }
-}
+} }
 
 impl LayoutableImpl for EmbeddableControlRoot {
     fn measure_override(this: &Self, mut available_size: Size) -> Size {

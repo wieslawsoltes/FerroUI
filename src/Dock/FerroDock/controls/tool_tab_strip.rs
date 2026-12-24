@@ -56,11 +56,11 @@ pub struct ToolTabStrip {
 ferro_class!(ToolTabStrip:TabStrip);
 ferro_class_info!(ToolTabStrip {new:ToolTabStrip::new,markup:{attributes:[PseudoClasses(":create")]}});
 ferro_impl_classes!(ToolTabStrip:LayoutableImpl,InteractiveImpl,InputElementImpl,SelectingItemsControlImpl);
-impl StyledElementImpl for ToolTabStrip {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ToolTabStrip {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for ToolTabStrip {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

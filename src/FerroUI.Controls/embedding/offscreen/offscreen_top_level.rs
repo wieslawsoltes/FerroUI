@@ -41,11 +41,11 @@ impl FerroObjectImpl for OffscreenTopLevel {
     }
 }
 
-impl StyledElementImpl for OffscreenTopLevel {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for OffscreenTopLevel {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <EmbeddableControlRoot as StaticType>::TYPE
     }
-}
+} }
 
 impl OffscreenTopLevel {
     /// Field initialisation of a top-level over an offscreen implementation.

@@ -391,7 +391,7 @@ impl ValueStore {
     fn add_template_item(&self, owner: &FerroObject, property: &'static FerroProperty, source: Option<&'static FerroProperty>) -> usize {
         debug_assert!(!property.inherits());
         let at = self.template_frame().map_or(0, |frame| frame.base().entry_count()) as u32;
-        let item = ShapeItem { id: property.id(), at, property, source };
+        let item = ShapeItem::new(property, at, source);
         let index = self.rare.change_template(|| PartBox::of(owner, item), |part| part.add(item));
         self.set_flag(FLAG_TEMPLATE_PART, true);
         index

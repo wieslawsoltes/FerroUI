@@ -1658,11 +1658,10 @@ impl ValueStore {
             }
             return self.get_given_value(owner, property);
         }
-        if property.inherits() {
-            self.inherited_or_default(owner, property)
-        } else {
-            property.get_default_value_for(owner)
+        if property.inherits() && property.as_property().holders() != 0 {
+            return self.inherited_or_default(owner, property);
         }
+        property.get_default_value_for(owner)
     }
 
     /// [`get_value`](Self::get_value) of a property without a slot, which something else may give a value.
@@ -1781,7 +1780,8 @@ impl ValueStore {
         }
     }
 
-    #[inline]
+    // Out of line: with it `get_value` saves registers in each read, and is too large to be inlined into the accessors.
+    #[inline(never)]
     fn inherited_or_default<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
         let prop = property.as_property();
         if prop.holders() == 0 {
@@ -2383,7 +2383,10 @@ impl ValueStore {
         frame: &Rc<dyn ValueFrame>,
         property: &'static FerroProperty,
     ) {
-        if frame.base().entry_count() == 0 {
+        if frame.as_any().is::<style_part::EntryFrame>() {
+            // The entry of a rule: a look that asked it begins anew, as with the frame of a style.
+            self.frames_did_change();
+        } else if frame.base().entry_count() == 0 {
             if let Some(rare) = self.rare.get() {
                 let mut frames = rare.frames.borrow_mut();
                 if let Some(index) = frames.iter().position(|f| frame_ptr_eq(f, frame)) {
@@ -2393,10 +2396,6 @@ impl ValueStore {
                     drop(frames);
                     self.set_flag(FLAG_HAS_FRAMES, !empty);
                     self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, higher);
-                    self.frames_did_change();
-                } else if frame.as_any().is::<style_part::EntryFrame>() {
-                    // The entry of a rule: a look that asked it begins anew, as with the frame of a style.
-                    drop(frames);
                     self.frames_did_change();
                 }
             }

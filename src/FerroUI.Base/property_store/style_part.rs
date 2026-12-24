@@ -90,8 +90,8 @@ impl IStyleActivatorSink for RuleTurned {
     }
 }
 
-/// An entry of one element for a setter. A source of values has a frame to tell its values to, and the frame loses the
-/// entry when the source ends.
+/// An entry of one element for a setter. A source of values has a frame to tell its values to, one for all of those of a
+/// rule, and the frame loses the entry when the source ends.
 struct OwnEntry {
     /// The place among the entries of its set that elements make for themselves (`StyleSet::own_entry`).
     place: u32,
@@ -103,16 +103,16 @@ struct OwnEntry {
     frame: Option<Rc<EntryFrame>>,
 }
 
-/// An entry of a rule at an element, with the frame it is in where it has one of its own: an entry whose source ended is not in it any more.
+/// An entry of a rule at an element, with the frame it is in where its source has one: an entry whose source ended is not in it any more.
 type Framed = (Rc<dyn IValueEntry>, Option<Rc<EntryFrame>>);
 
-fn has_ended(frame: &Option<Rc<EntryFrame>>) -> bool {
-    frame.as_ref().is_some_and(|frame| frame.base().entry_count() == 0)
+fn has_ended(entry: &Rc<dyn IValueEntry>, frame: &Option<Rc<EntryFrame>>) -> bool {
+    frame.as_ref().is_some_and(|frame| frame.has_lost(entry))
 }
 
 impl OwnEntry {
     fn get(&self) -> Option<Framed> {
-        (!has_ended(&self.frame)).then(|| (self.entry.clone(), self.frame.clone()))
+        (!has_ended(&self.entry, &self.frame)).then(|| (self.entry.clone(), self.frame.clone()))
     }
 
     /// The entry as what looks a resource up, where it is.
@@ -132,12 +132,28 @@ impl OwnEntry {
     }
 }
 
-/// The frame of one entry. It is not among the frames of the element: its rule stands for it.
-pub(super) struct EntryFrame(ValueFrameBase);
+/// The frame of the entries of a rule that have a source. It is not among the frames of the element: its rule stands for it.
+pub(super) struct EntryFrame {
+    base: ValueFrameBase,
+    /// So many entries were given to it.
+    given: Cell<usize>,
+}
+
+impl EntryFrame {
+    fn add(&self, entry: Rc<dyn IValueEntry>) {
+        self.given.set(self.given.get() + 1);
+        self.base.add(entry);
+    }
+
+    /// Whether the source of an entry that was given to the frame ended.
+    fn has_lost(&self, entry: &Rc<dyn IValueEntry>) -> bool {
+        self.base.entry_count() < self.given.get() && !self.base.has(entry)
+    }
+}
 
 impl ValueFrame for EntryFrame {
     fn base(&self) -> &ValueFrameBase {
-        &self.0
+        &self.base
     }
 
     fn get_is_active(&self) -> (bool, bool) {
@@ -156,6 +172,12 @@ impl StyleExtra {
 
     fn find(&self, place: usize) -> Option<&OwnEntry> {
         self.entries.iter().find(|own| own.place as usize == place)
+    }
+
+    /// The frame that the sources of `rule` have, where it can take one for `property`: an entry that was replaced may still be in it.
+    fn frame_of(&self, rule: u32, property: &FerroProperty) -> Option<&Rc<EntryFrame>> {
+        let mut of_rule = self.entries.iter().rev().filter(|own| own.frame.is_some() && self.set.own_entries[own.place as usize].0 == rule);
+        of_rule.next()?.frame.as_ref().filter(|frame| !frame.base.contains(property))
     }
 
     /// Has the entries fit another set: those of rules that it has too get their places there, and the others end (`ended`, with the places they had), as
@@ -840,12 +862,11 @@ impl ValueStore {
         let is_first = matches!(value, SetterValue::Binding(_) | SetterValue::Template(_));
         let made: Rc<dyn IValueEntry> = match value {
             SetterValue::Binding(source) => {
-                let of_entry = Rc::new(EntryFrame(ValueFrameBase::new(of.priority, of.type_)));
-                of_entry.base().set_owner(Some(owner.to_weak()));
-                let for_values: Weak<dyn ValueFrame> = Rc::downgrade(&of_entry) as Weak<dyn ValueFrame>;
+                let of_rule = self.frame_of_rule(owner, state, rule, entry.property);
+                let for_values: Weak<dyn ValueFrame> = Rc::downgrade(&of_rule) as Weak<dyn ValueFrame>;
                 let made = BoxedBindingEntry::new(owner, for_values, entry.property, source);
-                of_entry.base().add(made.clone());
-                frame = Some(of_entry);
+                of_rule.add(made.clone());
+                frame = Some(of_rule);
                 made
             }
             // A resource reference keeps running while the element keeps the entry: the next turn of the rule finds its
@@ -877,6 +898,26 @@ impl ValueStore {
             self.keep_entry(state, own);
         }
         Some((made, frame))
+    }
+
+    /// The frame for a source of `rule` that gives `property`: the one the other sources of the rule have, or a new one.
+    fn frame_of_rule(&self, owner: &FerroObject, state: &StateRef, rule: u32, property: &FerroProperty) -> Rc<EntryFrame> {
+        let set = state.set();
+        if let Some(rare) = self.rare.get() {
+            let extra = rare.style_extra.borrow();
+            let extra = extra.as_ref().filter(|extra| std::ptr::eq(&*extra.set, set.layout()));
+            if let Some(frame) = extra.and_then(|extra| extra.frame_of(rule, property)) {
+                // A frame of one entry holds it without a list.
+                if frame.base.entry_count() == 1 {
+                    frame.base.reserve(set.own_count(rule) - 1);
+                }
+                return frame.clone();
+            }
+        }
+        let of = &set.rules[rule as usize];
+        let frame = Rc::new(EntryFrame { base: ValueFrameBase::new(of.priority, of.type_), given: Cell::new(0) });
+        frame.base.set_owner(Some(owner.to_weak()));
+        frame
     }
 
     /// [`made_entry`](Self::made_entry), where the entries of the element may still have their places in another set.
@@ -1003,18 +1044,19 @@ impl ValueStore {
         let Some(rare) = self.rare.get() else { return };
         // In the order in which they were made, those that give nothing now before the others: they tell nothing, and a handler of another one may have
         // their rule come on, where they give what is found then.
-        let entries: SmallVec<[Rc<ResourceEntry>; 4]> = {
+        let (mut entries, mut giving) = (SmallVec::<[Rc<ResourceEntry>; 8]>::new(), SmallVec::<[Rc<ResourceEntry>; 8]>::new());
+        {
             let extra = rare.style_extra.borrow();
             let Some(extra) = extra.as_ref() else { return };
-            // Without other resources most stay as they are, and are not asked for what they give.
-            let looks = || extra.entries.iter().filter(|own| own.as_resource().is_some_and(|entry| resources.is_some() || !entry.stays_found()));
-            if looks().next().is_none() {
-                return;
+            // Most stay as they are, and are not asked for what they give: those looked up since the change was made, and without other resources
+            // those that are found for every theme variant.
+            let looks = |entry: &ResourceEntry| resources.map_or(!entry.stays_found(), |e| e.is_newer_than(entry.looked_up_at()));
+            for own in extra.entries.iter().filter(|own| own.as_resource().is_some_and(looks)) {
+                let of = if self.is_giving(&own.entry) { &mut giving } else { &mut entries };
+                of.extend(own.resource());
             }
-            let of = |gives: bool| looks().filter(move |own| self.is_giving(&own.entry) == gives).filter_map(OwnEntry::resource);
-            of(false).chain(of(true)).collect()
-        };
-        for entry in entries {
+        }
+        for entry in entries.into_iter().chain(giving) {
             if resources.is_none_or(|e| e.is_newer_than(entry.looked_up_at())) {
                 entry.look_up(element, resources.is_some());
             }
@@ -1971,7 +2013,7 @@ impl ValueStore {
             }
             if let Some(entry) = self.framed_rule_entry(owner, &state, rule, place).filter(|(entry, _)| entry.has_value()) {
                 // One whose source ended now gives its value this once, and is not found any more.
-                let is_first = change.place == at && !self.has_frames() || has_ended(&entry.1);
+                let is_first = change.place == at && !self.has_frames() || has_ended(&entry.0, &entry.1);
                 return NextPlace::Here(is_first.then(|| Given { entry, priority: state.set().rules[rule as usize].priority, state: &*state }));
             }
         }
@@ -2007,7 +2049,7 @@ impl ValueStore {
         }
         going.tells.set(change.property.id());
         let priority = state.set().rules[rule as usize].priority;
-        if has_ended(&entry.1) || known() != before || !is_in() {
+        if has_ended(&entry.0, &entry.1) || known() != before || !is_in() {
             self.tell(owner, change, Some(Given { entry, priority, state: &**state }));
             return true;
         }
@@ -2088,7 +2130,7 @@ impl ValueStore {
     /// the value, and weaker ones are not asked before their turn. Whether it was told.
     fn tell_kept(&self, owner: &FerroObject, change: &engine::Change, known: Option<&EffectiveValueRef>, given: Option<Given>) -> bool {
         // What the setter runs when it is asked may give the element another state, or a frame.
-        let is_given = |given: &Given| (!self.has_frames() || has_ended(&given.entry.1)) && self.style_now().is_some_and(|state| std::ptr::eq(state, given.state));
+        let is_given = |given: &Given| (!self.has_frames() || has_ended(&given.entry.0, &given.entry.1)) && self.style_now().is_some_and(|state| std::ptr::eq(state, given.state));
         if let Some(given) = given.filter(is_given) {
             return self.tell_given(owner, change.property, known, given.priority, || Some(given.entry));
         }
@@ -2147,7 +2189,7 @@ impl ValueStore {
         // A handler that had the rest told by looks has the values ended by them.
         let is_diverted = self.going().is_some_and(|going| going.met.borrow().is_some());
         let value = self.get_rare_effective_value(property);
-        if has_ended(&frame) {
+        if has_ended(&entry, &frame) {
             // The source gave a value and ended while it was asked: the frame that is gone has the look begin anew.
             self.reevaluate_effective_value(owner, property, value, None, false);
         } else if let Some(value) = value.filter(|_| !is_diverted) {

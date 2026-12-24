@@ -61489,7 +61489,7 @@
     {
       "id": "base.resources.hearers_mark_all_above",
       "file": "src/FerroUI.Base/styled_element.rs",
-      "pattern": "self\\.place\\.hear_resources\\(\\) \\{\\s*return;\\s*\\}\\s*if let Some\\(parent\\) = self\\.parent\\(\\) \\{\\s*parent\\.hear_resources\\(\\)",
+      "pattern": "if was_known \\{\\s*return;\\s*\\}\\s*if let Some\\(parent\\) = self\\.parent\\(\\) \\{\\s*parent\\.hear_resources\\(\\)",
       "law": "FerroLean.Src.FerroUIBase.HearersBelow.whoever_hears_is_told"
     },
     {
@@ -64747,7 +64747,7 @@
       "id": "src.ferro_ui_base.one_place_for_many",
       "file": "src/FerroUI.Base/ferro_object.rs",
       "law": "FerroLean.Src.FerroUIBase.FollowedRows.one_place_for_many",
-      "pattern": "for _ in 0\\.\\.self\\.times\\(property_id\\) \\{\\s*match self \\{"
+      "pattern": "let times = rows\\.upgrade\\(\\)\\.map_or\\(0, \\|rows\\| rows\\.sources\\(\\)\\.iter\\(\\)\\.filter\\(\\|source\\| \\*\\*source == property_id\\)\\.count\\(\\)\\);\\s*for _ in 0\\.\\.times \\{"
     },
     {
       "id": "src.ferro_ui_base.inherited_near_and_kept",
