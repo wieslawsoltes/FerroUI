@@ -830,22 +830,30 @@ pub fn register_idle_custom_effect_shader_prewarm<T: CustomEffect>() {
 }
 
 fn load_custom_effect_shader_with_mode<T: CustomEffect>(idle_only: bool) -> Loaded {
-    let type_id = TypeId::of::<T>();
+    load_shader(
+        TypeId::of::<T>(),
+        T::NAME,
+        || if T::graph().is_some() { None } else { T::shader().map(Arc::new) },
+        || ImmutableCustomEffect::new(T::default()),
+        idle_only,
+    )
+}
+
+/// The shader of the effect type `type_id`, one body for all of them: `read` gives it, and `value` an effect of the type for the prewarm.
+#[inline(never)]
+fn load_shader(type_id: TypeId, name: &str, read: fn() -> Loaded, value: fn() -> ImmutableCustomEffect, idle_only: bool) -> Loaded {
     {
         let shaders = SHADERS.read().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some((_, loaded)) = shaders.iter().find(|(id, _)| *id == type_id) {
             let loaded = loaded.clone();
             if loaded.is_some() && !idle_only {
-                crate::rendering::composition::effects::register_custom_effect_prewarm(
-                    &format!("custom-effect:{}", T::NAME),
-                    ImmutableCustomEffect::new(T::default()),
-                );
+                crate::rendering::composition::effects::register_custom_effect_prewarm(&format!("custom-effect:{name}"), value());
             }
             return loaded;
         }
     }
     // Read outside the lock: `graph` and `shader` are code of the effect.
-    let loaded = if T::graph().is_some() { None } else { T::shader().map(Arc::new) };
+    let loaded = read();
     {
         let mut shaders = SHADERS.write().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some((_, existing)) = shaders.iter().find(|(id, _)| *id == type_id) {
@@ -855,12 +863,11 @@ fn load_custom_effect_shader_with_mode<T: CustomEffect>(idle_only: bool) -> Load
         shaders.push((type_id, loaded.clone()));
     }
     if loaded.is_some() {
-        let name = format!("custom-effect:{}", T::NAME);
-        let effect = ImmutableCustomEffect::new(T::default());
+        let name = format!("custom-effect:{name}");
         if idle_only {
-            crate::rendering::composition::effects::register_idle_custom_effect_prewarm(&name, effect);
+            crate::rendering::composition::effects::register_idle_custom_effect_prewarm(&name, value());
         } else {
-            crate::rendering::composition::effects::register_custom_effect_prewarm(&name, effect);
+            crate::rendering::composition::effects::register_custom_effect_prewarm(&name, value());
         }
     }
     loaded
