@@ -18,6 +18,8 @@ mod held_drawing_tests;
 mod held_scenes;
 mod hit_testing;
 mod media;
+mod moved_pixels_tests;
+mod moved_scenes;
 mod paint_state_tests;
 mod path_geometry_tests;
 mod path_segments_tests;
@@ -29,8 +31,8 @@ mod two_level_cache_tests;
 
 pub(crate) use test_font_manager::TestFontManager;
 
-// What `held_scenes` draws text with (`super::GlyphRunImpl`).
-use crate::GlyphRunImpl;
+// What `held_scenes` draws text with (`super::GlyphRunImpl`), and what `moved_scenes` draws on.
+use crate::{GlyphRunImpl, ImmutableBitmap, SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 
 use ferroui_base::platform::{register_manifest_resources, IPlatformRenderInterface, ITextShaperImpl, StandardAssetLoader};
 use ferroui_base::rendering::testing::{DrawingLog, MockPlatformRenderInterface};

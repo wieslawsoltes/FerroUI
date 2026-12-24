@@ -7,12 +7,13 @@ use crate::immutable_bitmap::ImmutableBitmap;
 use crate::text_rendering_settings::TextRenderingSettings;
 use ferroui_base::media::imaging::BitmapEncoderOptions;
 use ferroui_base::platform::{
-    IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, PixelFormat, RenderTargetProperties,
+    IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, MovedPixels, PixelFormat, RenderTargetProperties,
 };
 use ferroui_base::{PixelSize, Vector};
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::{
-    images, surfaces, AlphaType, Canvas, Data, Image, ImageInfo, Paint, Rect, SamplingOptions, Surface, SurfaceProps,
+    images, surfaces, AlphaType, Canvas, ClipOp, Data, IRect, Image, ImageInfo, Paint, Rect, SamplingOptions, Surface,
+    SurfaceProps,
 };
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -37,9 +38,46 @@ impl ISkiaSurface for SkiaSurfaceWrapper {
         panic!("Blitting is not supported by this surface");
     }
 
+    fn move_pixels(&self, moves: &[MovedPixels]) -> bool {
+        moves.is_empty() || move_pixels_by_copy(&mut self.surface(), moves)
+    }
+
     fn dispose(&self) {
         self.surface.borrow_mut().take();
     }
+}
+
+/// Moves pixels of `surface` to another place in it (`ISkiaSurface::move_pixels`), where the surface is: Skia
+/// copies the rectangles, on the GPU for a surface of a GPU context, and draws the copies back without a filter
+/// and without blending. `false`, having moved nothing, when Skia cannot copy one of them.
+///
+/// The copy is of the whole rectangle and not of the part that is kept, which has another size in every frame
+/// of a scroll that slows down: the textures of one size are the same one, taken out of the cache of the
+/// context and given back.
+#[doc(hidden)]
+pub fn move_pixels_by_copy(surface: &mut Surface, moves: &[MovedPixels]) -> bool {
+    let mut copies = Vec::with_capacity(moves.len());
+    for moved in moves {
+        let Some(kept) = moved.kept() else { continue };
+        let area = IRect::new(moved.area.left, moved.area.top, moved.area.right, moved.area.bottom);
+        // Skia trims what is asked for to the surface, and the copy would then begin at another pixel.
+        match surface.image_snapshot_with_bounds(area) {
+            Some(copy) if copy.dimensions() == (area.width(), area.height()).into() => copies.push((copy, kept, moved)),
+            _ => return false,
+        }
+    }
+    let canvas = surface.canvas();
+    let mut replace = Paint::default();
+    replace.set_blend_mode(skia_safe::BlendMode::Src);
+    for (copy, kept, moved) in &copies {
+        let to = ((moved.area.left + moved.by.0) as f32, (moved.area.top + moved.by.1) as f32);
+        let saved = canvas.save();
+        canvas.reset_matrix();
+        canvas.clip_irect(IRect::new(kept.left, kept.top, kept.right, kept.bottom), ClipOp::Intersect);
+        canvas.draw_image_with_sampling_options(copy, to, SamplingOptions::default(), Some(&replace));
+        canvas.restore_to_count(saved);
+    }
+    true
 }
 
 /// Whether a layer of `size` pixels covers all of `canvas`: the canvas is no larger, has no
@@ -349,7 +387,7 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
         true
     }
 
-    fn move_pixels(&self, moves: &[ferroui_base::platform::MovedPixels]) -> bool {
+    fn move_pixels(&self, moves: &[MovedPixels]) -> bool {
         self.surface.move_pixels(moves)
     }
 

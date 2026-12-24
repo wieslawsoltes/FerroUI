@@ -8,3 +8,4 @@ import FerroLean.Src.Skia.FerroUISkiaCore.ImageMemory
 import FerroLean.Src.Skia.FerroUISkiaCore.Root
 import FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01
 import FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02
+import FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels

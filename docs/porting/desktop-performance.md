@@ -10258,7 +10258,7 @@ rectangle is worth. These weights are estimates; no scene was fitted to them.
 
 A frame that is one rectangle does not say what rectangles cut. What the frames before it said is kept then, and a 64th of it is forgotten with each frame, so that a scene that
 changes is tried again. Before it was kept, a frame drawn as one made rectangles look cheap, the next one was cut into them, and the one after that was one again: `text`, whose texts change in
-every tile, was drawn with 1,062 clips on the canvas for a picture, where 4 do.
+every tile, was drawn with 1,062 clips on the canvas for a picture, where 7 do.
 
 **One walk of the scene draws into all rectangles** on such a target (`Places`, `RenderContext::places`). With a walk for each, a frame of `items` went through the tree 281 times
 to draw 329 elements, and each time cost as much as 20 to 30 drawings. Now all rectangles are cleared first. Then the scene is walked once, in its order, and what a visual or an
@@ -10278,34 +10278,34 @@ item draws is drawn once in each rectangle it touches, under a clip that is the 
 
 | Scene | main | This | Factor |
 | --- | ---: | ---: | ---: |
-| `moves` | 250.0 | 62.7 | 3.99x |
-| `patchwork`, tier 17 | 327.4 | 93.0 | 3.52x |
-| `patchwork`, tier 17, without bands | 310.5 | 111.5 | 2.78x |
+| `rows` | 970.8 | 41.1 | 23.6x |
+| `patchwork`, tier 17 | 327.4 | 78.8 | 4.16x |
+| `moves` | 250.0 | 64.1 | 3.90x |
+| `patchwork`, tier 17, without bands | 310.5 | 114.9 | 2.70x |
 | `cards` | 253.6 | 103.4 | 2.45x |
-| `rows` | 970.8 | 399.7 | 2.43x |
+| `list` | 2.3 | 0.9 | 2.42x |
 | `wall` | 5.6 | 2.6 | 2.14x |
-| `items` | 65.2 | 42.4 | 1.54x |
-| `transforms` | 35.6 | 24.0 | 1.48x |
-| `paragraph` | 14.5 | 10.1 | 1.44x |
+| `text` | 58.2 | 32.8 | 1.78x |
+| `items` | 65.2 | 42.1 | 1.55x |
+| `transforms` | 35.6 | 23.6 | 1.51x |
+| `paragraph` | 14.5 | 10.1 | 1.43x |
 | `lines` | 34.8 | 25.6 | 1.36x |
-| `gauntlet`, tier 16, without bands | 282.5 | 223.4 | 1.26x |
-| `text` | 58.2 | 46.3 | 1.26x |
-| `gauntlet`, tier 16 | 283.4 | 249.9 | 1.13x |
-| `theme_switch` | 18.7 | 17.3 | 1.08x |
-| `list` | 2.26 | 2.29 | 0.99x |
+| `theme_switch` | 18.7 | 14.6 | 1.28x |
+| `gauntlet`, tier 16, without bands | 282.5 | 226.9 | 1.25x |
+| `gauntlet`, tier 16 | 283.4 | 248.1 | 1.14x |
 
-The factors are of everything that differs from main, not of this section alone. What this section is about shows in `moves`, which took 162.3 with a walk for each rectangle and
-62.7 with one walk for all: it is drawn without bands now, since little of the window is. `items` went from 51.9 to 42.4. The two runs of `list` differ by as much as the
-two sides do. Other work ran on the machine during the count, which adds to all numbers.
+The factors are of everything that differs from main, not of this section alone. `rows` and `list` scroll: there it is the copy of section 9.152. What this section is about shows in
+`moves`, which took 162.3 with a walk for each rectangle and 64.1 with one walk for all: it is drawn without bands now, since little of the window is. `items` went from 51.9 to 42.1.
+With the bands switched off, which only a test does, `list` takes 0.96 times what main takes with them: its pixels are not moved there, and a frame of it is small.
 
-The places of the elements say what can be left out. They are calculated, with the rules of both trackers:
+The pixels that are drawn for a picture, counted on Metal in the same scenes (the target has 4,198,400):
 
-| Scene | Before, counted | Before, calculated | With this area, calculated |
+| Scene | Before | This | Factor |
 | --- | ---: | ---: | ---: |
-| `moves`, tiles drawn of 4,000 | 3,876 | 3,886 | 1,229, in 39 rectangles |
-| `moves`, pixels of the rectangles | 464,150 | 464,200 | 83,611 |
-| `items`, elements drawn of 6,000 | 5,792 | 5,934 | 329, in 281 rectangles |
-| `items`, pixels of the rectangles | 1,506,168 | 1,510,580 | 76,436 |
+| `moves` | 464,150 | 83,523 | 5.56x |
+| `items` | 1,506,168 | 745,460 | 2.02x |
+
+In `text`, whose texts change in every tile, all of the target is drawn with either, and 7 clips are put on the canvas for a picture.
 
 **What is not measured** is a scene with thousands of composition visuals, where a walk costs most, and the time of a frame on the GPU.
 
@@ -10404,20 +10404,26 @@ and on a target that shows only the dirty rectangles (`supports_partial_presenta
 (`save_layer`): Skia takes its texture out of the cache of scratch textures and gives it back. That is two render passes without a filter and without a
 blend, the same on Metal and Vulkan, and nothing goes through the memory of the CPU. In a frame that is drawn directly it is the first draw. A frame in the threads
 of the bands (section 9.33) comes after the frame before was shown, so its moves do as well: the recorder of the context draws them after that flush, and the
-threads insert their bands after them. The layers of the other backends (ProGPU, Vello, Ganesh, raster surfaces, Quartz) say that they move nothing, and their frames are as before.
+threads insert their bands after them.
+
+The other layers of Skia have no such threads: those of Ganesh (OpenGL, OpenGL ES, WebGL, Vulkan and Metal), of Graphite on Dawn, and surfaces in memory. They move pixels with a copy that Skia makes of the
+rectangle and draws back (`move_pixels_by_copy`), on the GPU where the layer is there. All rectangles of a frame are copied before the first copy is drawn, so the order of them
+changes nothing (`a_kept_pixel_is_the_one_that_was_there`). The copy is of the whole rectangle, whose size stays while a list scrolls, and not of the part that is kept, whose size changes: so the cache of the GPU
+gives the same texture again in each frame. The layers of ProGPU, Vello and Quartz say that they move nothing, and their frames are as before.
 
 **The same picture.** `moved_pixels_in_any_history_show_what_a_drawing_of_all_shows` makes random histories in which visuals move, with others over them, behind them and in them that change,
 and compares the picture after each frame with one painted anew. The mock layer spoils what the copy leaves open, so a strip that is not drawn is seen. The Metal tests
 (`moved_pixels.rs`) compare bytes: those that were moved with those that were there, and a list that is scrolled with one that is drawn whole, at the scales 1, 1.25
-and 1.5. Where the edge of the strip cuts a corner, a pixel may have another shade, as in any frame that draws a part of the window (section 9.33).
+and 1.5. `check_moved_pixels` compares the bytes of a layer in memory and of one of Ganesh on Metal, in which every pixel has another color, after eight moves. Where the edge of the strip cuts a corner, a pixel may have another shade, as in any frame that draws a part of the window (section 9.33).
 
 `a_scrolled_list_draws_what_came_into_view` counts the drawings of a frame of a list of 30 visible rows. The counter `render: pixels moved in the layer` tells what is copied in an
 application.
 
 `what_an_application_draws_by_its_place_is_right_in_moved_pixels` makes such histories with visuals whose color is their place in the window.
 
-**What is not measured.** The instructions and the time of the frames of `rows` and `cards` with the copy. What a frame saves on the render thread and in the bands is what it no longer draws. What
-it costs is the look at the other visuals, two passes, and for a frame in the threads one more recording.
+**Measured on Metal**, in million instructions of all threads for a picture, 240 frames, with main as it was before the new style engine: `rows`, rows of 150 tiles that scroll by a row in each
+frame, 970.8 and now 41.1 (23.6x). `list`, 2.3 and now 0.9 (2.42x). `cards`, whose cards move by their render transforms, took 103.4 before the copy and takes 103.4 with it. The
+copy costs the look at the other visuals, two passes, and for a frame in the threads one more recording. What is not measured is the time of a frame on the GPU.
 
 ### 9.153 A shadow is blurred the same way wherever it is
 

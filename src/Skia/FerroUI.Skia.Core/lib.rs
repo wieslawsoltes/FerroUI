@@ -109,6 +109,8 @@ pub use skia_platform::SkiaPlatform;
 pub use skia_region_impl::SkiaRegionImpl;
 pub use skia_typeface::{typeface_simulator_of, SkiaTypeface};
 pub use stream_geometry_builder::StreamGeometryBuilder;
+#[doc(hidden)]
+pub use surface_render_target::move_pixels_by_copy;
 pub use surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 pub use text_rendering_override::{
     set_text_rendering_override, startup_text_rendering_override, text_rendering_override,

@@ -25131,7 +25131,7 @@
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_type_contract",
       "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/update.rs",
       "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_type_contract",
-      "pattern": "fn\\ new\\(pools:\\ \\&CompositorPools,\\ dirty_rects:\\ Rc<dyn\\ IDirtyRectCollector>,\\ transform:\\ Matrix,\\ clip:\\ LtrbRect\\)\\ \\->\\ Self\\ \\{"
+      "pattern": "fn\\ new\\(\\\n\\ \\ \\ \\ \\ \\ \\ \\ pools:\\ \\&CompositorPools,\\\n\\ \\ \\ \\ \\ \\ \\ \\ dirty_rects:\\ Rc<dyn\\ IDirtyRectCollector>,\\\n\\ \\ \\ \\ \\ \\ \\ \\ transform:\\ Matrix,"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_type_contract_2",
@@ -55236,6 +55236,24 @@
       "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.base_compare_frame_bounds_and_fast_path_sound"
     },
     {
+      "id": "src.ferro_ui_skia.moved_pixels_clip",
+      "file": "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels.the_clip_is_what_is_kept",
+      "pattern": "canvas\\.clip_irect\\(IRect::new\\(kept\\.left,\\ kept\\.top,\\ kept\\.right,\\ kept\\.bottom\\),\\ ClipOp::Intersect\\);"
+    },
+    {
+      "id": "src.ferro_ui_skia.moved_pixels_copied_first",
+      "file": "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels.a_kept_pixel_is_the_one_that_was_there",
+      "pattern": "let\\ to\\ =\\ \\(\\(moved\\.area\\.left\\ \\+\\ moved\\.by\\.0\\)\\ as\\ f32,\\ \\(moved\\.area\\.top\\ \\+\\ moved\\.by\\.1\\)\\ as\\ f32\\);"
+    },
+    {
+      "id": "src.ferro_ui_skia.moved_pixels_others_stay",
+      "file": "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.MovedPixels.other_pixels_stay",
+      "pattern": "replace\\.set_blend_mode\\(skia_safe::BlendMode::Src\\);\\\n\\ \\ \\ \\ for\\ \\(copy,\\ kept,\\ moved\\)\\ in\\ \\&copies\\ \\{"
+    },
+    {
       "id": "src.ferro_ui_skia.surface_render_target_compare_on_gpu",
       "file": "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
       "pattern": "fn compare_frame_matches_on_gpu_impl\\([\\s\\S]*?DIFF_TILE8_SKSL[\\s\\S]*?REDUCE_TILE8_SKSL",
@@ -55604,7 +55622,7 @@
       "id": "src.ferro_ui_base.visual_update_nan_dirty_region_fallback",
       "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/update.rs",
       "law": "FerroLean.Src.FerroUIBase.CompositorDamageAndCulling.ieee754_nan_counterexample_and_aabb_fallback",
-      "pattern": "!transformed_raw\\.is_well_ordered\\(\\)[\\s\\S]*?self\\.dirty_region\\.add_rect\\(transformed_raw\\);",
+      "pattern": "!transformed_raw\\.is_well_ordered\\(\\)[\\s\\S]*?self\\.add_rect\\(transformed_raw\\);[\\s\\S]*?return;",
       "dotall": true
     },
     {

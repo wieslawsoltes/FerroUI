@@ -184,6 +184,10 @@ impl ISkiaSurface for FboSkiaSurface {
         gl.bind_framebuffer(GL_READ_FRAMEBUFFER, old_read);
     }
 
+    fn move_pixels(&self, moves: &[ferroui_base::platform::MovedPixels]) -> bool {
+        moves.is_empty() || ferroui_skia_core::move_pixels_by_copy(&mut self.surface(), moves)
+    }
+
     fn dispose(&self) {
         if self.gl_context.is_lost() {
             if let Some(surface) = self.surface.borrow_mut().take() {
