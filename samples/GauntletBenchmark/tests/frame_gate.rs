@@ -390,8 +390,8 @@ struct RenderLoopState {
     stopped: bool,
     /// The time spent inside the ticks so far.
     tick_time: Duration,
-    /// The instructions of the render thread in its ticks.
-    tick_instructions: u64,
+    /// What the render thread did in its ticks.
+    ticks: threads::Own,
     /// At the pace of a display: the frames that missed a refresh, and the refreshes they missed.
     late_frames: u32,
     missed_refreshes: u64,
@@ -442,7 +442,7 @@ impl WokenRenderLoop {
             drop(state);
 
             let shown = presented();
-            let counted = threads::own_instructions();
+            let counted = threads::own();
             let start = Instant::now();
             let tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner()).clone();
             let mut wants_next_tick = false;
@@ -450,7 +450,7 @@ impl WokenRenderLoop {
                 wants_next_tick |= task.render();
             }
             let elapsed = start.elapsed();
-            let counted = threads::own_instructions() - counted;
+            let counted = threads::own().since(counted);
             let missed = display.as_mut().filter(|_| presented() != shown).map_or(0, |display| display.frame_is_ready());
 
             state = self.state();
@@ -459,7 +459,7 @@ impl WokenRenderLoop {
             state.ticking = false;
             state.wants_next_tick = wants_next_tick;
             state.tick_time += elapsed;
-            state.tick_instructions += counted;
+            state.ticks.add(counted);
             self.changed.notify_all();
         }
     }
@@ -468,8 +468,8 @@ impl WokenRenderLoop {
         self.state().tick_time
     }
 
-    fn tick_instructions(&self) -> u64 {
-        self.state().tick_instructions
+    fn ticks(&self) -> threads::Own {
+        self.state().ticks
     }
 
     /// The frames that missed a refresh so far, and the refreshes they missed.
@@ -580,8 +580,8 @@ struct Run {
     ui: Duration,
     render: Duration,
     /// The instructions the UI thread retired in the jobs of the frames, and the render thread in its ticks.
-    ui_instructions: u64,
-    render_instructions: u64,
+    jobs: threads::Own,
+    ticks: threads::Own,
     wall: Duration,
     /// Of `render`, the time the frames waited for the device (the Metal surface).
     device_wait: Duration,
@@ -703,6 +703,7 @@ impl Gate {
     /// Shows `screen`; with `pointer`, a mouse moves to that point of the window first, so that
     /// pointer-over and tooltips follow the scene as on a desktop with the pointer in the window.
     fn start(screen: impl FnOnce() -> Ref<Control>, pointer: Option<Point>) -> Gate {
+        counting::kept::own_folder();
         if std::env::var_os("PERF_FONTS").is_none() {
             std::env::set_var("PERF_FONTS", concat!(env!("CARGO_MANIFEST_DIR"), "/../../src/FerroUI.Themes.Material/Assets"));
         }
@@ -783,9 +784,9 @@ impl Gate {
         let target = first + frames;
         let rendered = self.surface.frames();
         let tick_time = self.render_loop.tick_time();
-        let tick_instructions = self.render_loop.tick_instructions();
+        let ticks = self.render_loop.ticks();
         let (late_frames, missed_refreshes) = self.render_loop.missed();
-        let mut ui_instructions = 0;
+        let mut jobs_did = threads::Own::default();
         let waited = self.surface.device_wait();
         let start = Instant::now();
         let mut ui = Duration::ZERO;
@@ -808,11 +809,11 @@ impl Gate {
             // A look at an empty queue is neither timed nor counted: a UI thread that is done sooner waits longer for the render thread and looks
             // more often, and would seem to cost more. A job that is posted after the look is run, and counted, in the next turn.
             if Dispatcher::ui_thread().has_jobs_with_priority(DispatcherPriority::SYSTEM_IDLE) {
-                let counted = threads::own_instructions();
+                let counted = threads::own();
                 let jobs = Instant::now();
                 Dispatcher::ui_thread().run_jobs(None);
                 let job_elapsed = jobs.elapsed();
-                ui_instructions += threads::own_instructions() - counted;
+                jobs_did.add(threads::own().since(counted));
                 ui += job_elapsed;
                 frame_ui += job_elapsed;
             }
@@ -849,8 +850,8 @@ impl Gate {
             rendered: self.surface.frames() - rendered,
             ui,
             render: self.render_loop.tick_time().saturating_sub(tick_time),
-            ui_instructions,
-            render_instructions: self.render_loop.tick_instructions().saturating_sub(tick_instructions),
+            jobs: jobs_did,
+            ticks: self.render_loop.ticks().since(ticks),
             wall: start.elapsed(),
             device_wait: self.surface.device_wait().saturating_sub(waited),
             late_frames: self.render_loop.missed().0 - late_frames,
@@ -875,16 +876,18 @@ impl Drop for Gate {
     }
 }
 
-/// The instructions of a frame on each of the two threads, as fields of the line of the gate: nothing where the system does not count them.
+/// The instructions and the cycles of a frame on each of the two threads, as fields of the line of the gate: nothing where the system does not count them.
 fn thread_fields(run: &Run) -> String {
-    if run.ui_instructions == 0 {
+    if run.jobs.instructions == 0 {
         return String::new();
     }
     let per_frame = |count: u64| count / u64::from(run.frames.max(1));
     format!(
-        ",\"ui_instructions_per_frame\":{},\"render_instructions_per_frame\":{}",
-        per_frame(run.ui_instructions),
-        per_frame(run.render_instructions)
+        ",\"ui_instructions_per_frame\":{},\"render_instructions_per_frame\":{},\"ui_cycles_per_frame\":{},\"render_cycles_per_frame\":{}",
+        per_frame(run.jobs.instructions),
+        per_frame(run.ticks.instructions),
+        per_frame(run.jobs.cycles),
+        per_frame(run.ticks.cycles)
     )
 }
 
@@ -895,6 +898,7 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
     let warmup = variable("GATE_WARMUP", 60);
     let gate = Gate::start(screen, pointer);
     gate.run(warmup);
+    counting::kept::wait_until_written();
     gate.move_pointer();
     gate.run(warmup.min(10));
     let counters = ferroui_base::diagnostics::perf_counters::snapshot();
@@ -930,7 +934,7 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
         device_wait += &format!(",\"late_frames\":{},\"missed_refreshes\":{}", run.late_frames, run.missed_refreshes);
     }
     let counted =
-        parts.as_ref().map(|parts| parts.fields(run.frames, run.ui_instructions, run.render_instructions)).unwrap_or_default();
+        parts.as_ref().map(|parts| parts.fields(run.frames, run.jobs.instructions, run.ticks.instructions)).unwrap_or_default();
     let (rss_end_mb, fp_end_mb) = memory_stats_mb();
     let rss_start_mb = run.rss_timeline_mb.first().copied().unwrap_or(rss_end_mb);
     let rss_peak_mb = run.rss_timeline_mb.iter().copied().fold(rss_end_mb, f64::max);
@@ -1033,6 +1037,8 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
     if cfg!(feature = "counters") {
         println!("{bench} counters:\n{}", counters.report_per(u64::from(run.frames), "frame"));
     }
+    drop(gate);
+    counting::kept::take_away();
 }
 
 /// Fast in-process memory stats in megabytes: `(rss_mb, phys_footprint_mb)`.

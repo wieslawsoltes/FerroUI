@@ -115,6 +115,14 @@ class DeviceTests(unittest.TestCase):
     def failed(self, base: list[str], candidate: list[str], most: int = 8) -> dict[str, str]:
         return {key: row.verdict for key, row in self.judged(base, candidate, most)[0].items() if row.regressed}
 
+    def test_the_cycles_of_a_thread_are_judged_and_its_time_follows_the_pace_of_the_processor(self) -> None:
+        cycles = {"ui_cycles_per_frame": 20 * M, "render_cycles_per_frame": 90 * M}
+        quick = [line(**cycles, ui_ms_per_frame=2.0 + move, render_ms_per_frame=9.0) for move in self.QUIET]
+        slow_processor = [line(**cycles, ui_ms_per_frame=2.0 + 4 * abs(move) * 10, render_ms_per_frame=9.0) for move in self.QUIET]
+        self.assertEqual({}, self.failed(quick, slow_processor))
+        waits_for_memory = [line(**{**cycles, "render_cycles_per_frame": 100 * M + int(move * M)}, ui_ms_per_frame=2.0) for move in self.QUIET]
+        self.assertEqual({"[metal] gauntlet/16 render_cycles": "REGRESSED (cycles)"}, self.failed(quick, waits_for_memory))
+
     def test_a_loss_of_the_device_alone_fails(self) -> None:
         base, slower = self.rounds(self.QUIET, device_ms_per_frame=4.0), self.rounds(self.QUIET, device_ms_per_frame=4.6)
         self.assertEqual({"[metal] gauntlet/16 device_ms_per_frame": "REGRESSED (device)"}, self.failed(base, slower))
@@ -210,6 +218,61 @@ class SurfacesTests(unittest.TestCase):
         self.assertNotEqual("2", gate.SURFACES["metal-bands"].env["PERF_BANDS"])
 
 
+class StartTests(unittest.TestCase):
+    """The second start in a folder is held against that of the base, the fifth against the second of its own side: a loss that comes with every start
+    has no end, and is one although the base has it."""
+
+    @staticmethod
+    def start(second: int, fifth: int, kept: int = 1_840_000, kept_by_the_fifth: int = 1_840_000) -> str:
+        counts = {"first_frame_instructions": second, "startup_instructions": second + 900 * M}
+        of_the_fifth = {"fifth_first_frame_instructions": fifth, "fifth_startup_instructions": fifth + 900 * M}
+        return "GATE " + json.dumps({"bench": "startup/controls, second start", "surface": "metal", "pipelining": "off", **counts, "kept_bytes": kept,
+                                     "fifth_kept_bytes": kept_by_the_fifth, **of_the_fifth})
+
+    def rows(self, base: list[str], candidate: list[str]) -> dict[str, gate.Row]:
+        sides = [gate.Side(name, Path("."), Path("."), name) for name in ("base", "candidate")]
+        for side, lines in zip(sides, (base, candidate)):
+            for output in lines:
+                gate.record(side, gate.parse_gate(output), gate.parse_gate_instructions(output))
+        measured = gate.Judge(*sides, 0.05, {}, False, lambda *_: None)
+        return {row.key: row for row in measured.rows()}
+
+    def test_starts_that_cost_more_each_time_fail_also_when_the_base_does_the_same(self) -> None:
+        growing = [self.start(787 * M + move, 1_207 * M + move, 3_680_000, 9_200_000) for move in (0, 2 * M, M)]
+        rows = self.rows(growing, growing)
+        for name in ("first_frame_instructions", "startup_instructions", "kept_bytes"):
+            row = rows[f"[metal] startup/controls, second start: fifth start over the second, {name}"]
+            self.assertEqual("REGRESSED (more with every start)", row.verdict)
+            self.assertEqual(f"[metal] startup/controls, second start {name}", row.of[1])
+        self.assertEqual("ok", rows["[metal] startup/controls, second start first_frame_instructions"].verdict)
+
+    def test_starts_that_cost_the_same_pass(self) -> None:
+        still = [self.start(600 * M + move, 600 * M - move) for move in (0, 2 * M, M)]
+        self.assertEqual([], [key for key, row in self.rows(still, still).items() if row.regressed])
+
+    def test_a_second_start_that_costs_more_than_that_of_the_base_fails(self) -> None:
+        rows = self.rows([self.start(600 * M, 600 * M)] * 3, [self.start(700 * M, 700 * M)] * 3)
+        self.assertTrue(rows["[metal] startup/controls, second start first_frame_instructions"].regressed)
+        self.assertFalse(rows["[metal] startup/controls, second start: fifth start over the second, first_frame_instructions"].regressed)
+
+    def test_only_a_device_has_something_to_keep(self) -> None:
+        self.assertEqual([("none", "text"), ("metal", "starts_again_of_tiles"), ("metal", "text")],
+                         gate.scene_runs(["starts_again_of_tiles", "text"], {"none": None, "metal": None}))
+
+    def test_every_run_has_an_empty_folder_for_its_pipelines(self) -> None:
+        folders = []
+        for _ in range(2):
+            with gate.empty_shader_folder({"HOME": "/nowhere"}) as env:
+                folder = Path(env[gate.SHADER_FOLDER])
+                self.assertEqual([], list(folder.iterdir()))
+                (folder / "kept").write_text("pipelines")
+                folders.append(folder)
+            self.assertFalse(folder.exists())
+        self.assertNotEqual(*folders)
+        with gate.empty_shader_folder({gate.SHADER_FOLDER: "/chosen"}) as env:
+            self.assertEqual("/chosen", env[gate.SHADER_FOLDER])
+
+
 class SameBenchmarksTests(unittest.TestCase):
     def test_the_scenes_of_the_candidate_are_copied_when_the_base_has_others(self) -> None:
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
@@ -243,6 +306,32 @@ class SameBenchmarksTests(unittest.TestCase):
                 gate.SCENE_SUITES[suite][:] = command
             for suite, parts in suites.items():
                 gate.SUITES[suite].update(parts)
+
+
+class TheOperations(unittest.TestCase):
+    def test_they_are_drawn_into_nothing_and_into_a_framebuffer(self) -> None:
+        record = gate.RECORD_SURFACES
+        self.assertEqual({"none": None, "raster": None}, gate.surfaces_of("operations", record))
+        self.assertEqual({"raster": None}, gate.surfaces_of("operations", {"raster": None}))
+        self.assertEqual({"none": None}, gate.surfaces_of("operations", {"metal": None}))
+        self.assertIs(record, gate.surfaces_of("frames", record))
+
+    def test_what_a_count_follows_is_told_for_each_surface(self) -> None:
+        def side(on_nothing: int) -> gate.Side:
+            lines = []
+            for surface, larger in (("none", on_nothing), ("raster", 9_100_000)):
+                for size, render in ((1000, 100_000 if surface == "none" else 9_000_000), (4000, larger)):
+                    record = {"bench": f"operations/a menu, open[{size}]", "operation": "a menu, open", "size": size, "follows": "change"}
+                    lines.append("GATE " + json.dumps({**record, "ui_instructions": 50_000, "render_instructions": render, "surface": surface}))
+            measured = gate.Side("candidate", Path("."), Path("."), "candidate")
+            gate.record(measured, gate.parse_gate("\n".join(lines)))
+            return measured
+
+        rows = {row.key: row for row in gate.follow_rows(side(101_000), side(300_000))}
+        loss = rows["[none] follows/a menu, open[1000..4000] render_instructions"]
+        self.assertEqual("REGRESSED (follows the size)", loss.verdict)
+        self.assertEqual(tuple(f"[none] operations/a menu, open[{size}] render_instructions" for size in (1000, 4000)), loss.of)
+        self.assertEqual("ok", rows["follows/a menu, open[1000..4000] render_instructions"].verdict)
 
 
 if __name__ == "__main__":

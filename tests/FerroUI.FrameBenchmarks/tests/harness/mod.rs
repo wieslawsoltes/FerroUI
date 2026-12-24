@@ -2,6 +2,7 @@
 //! UI thread is done with it, the services of the desktop program, and the counts of a thread and of
 //! the heap.
 
+use crate::counting::nothing::chosen;
 use ferroui_base::rendering::{IRenderLoop, IRenderLoopTask};
 use ferroui_controls::testing::TestServices;
 use std::ops::{AddAssign, Sub};
@@ -221,26 +222,26 @@ impl IRenderLoop for WokenRenderLoop {
 /// program (Skia and HarfBuzz) or, built with the feature `progpu` and run with
 /// `FERROUI_RENDERER=progpu`, those of the ProGPU backend, whose engine draws the frames on the GPU
 /// and reads them back into the framebuffer of the window. One build measures both
-/// (`scripts/perf/gate.py --backend`).
+/// (`scripts/perf/gate.py --backend`). With `GATE_SURFACE=none` its targets draw nothing.
 pub fn with_backend(services: TestServices) -> TestServices {
     #[cfg(feature = "progpu")]
     if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu") {
         return services
-            .with_render_interface(std::rc::Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new()))
+            .with_render_interface(chosen(std::rc::Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new())))
             .with_font_manager_impl(std::rc::Rc::new(ferroui_progpu::ProGpuFontManager::new()))
             .with_text_shaper_impl(std::rc::Rc::new(ferroui_progpu::ProGpuTextShaper::new()));
     }
     #[cfg(feature = "progpu-rust")]
     if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu-rust") {
         return services
-            .with_render_interface(std::rc::Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new()))
+            .with_render_interface(chosen(std::rc::Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new())))
             .with_font_manager_impl(std::rc::Rc::new(ferroui_progpu_rust::ProGpuFontManager::new()))
             .with_text_shaper_impl(std::rc::Rc::new(ferroui_progpu_rust::ProGpuTextShaper::new()));
     }
     #[cfg(feature = "skia")]
     {
         services
-            .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
+            .with_render_interface(chosen(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None))))
             .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
             .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
     }

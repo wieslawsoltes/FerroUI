@@ -68,7 +68,14 @@ What is measured (see docs/porting/desktop-performance.md, section 8.1):
   that were drawn (`pictures`), from its `GATE {...}` lines. Where a device draws, also the time it
   drew a frame (`device_ms_per_frame`, or the wait for it where it does not say), the command
   buffers and the render passes it was given, and at the pace of a display (`[metal, paced]`) the
-  frames that came late;
+  frames that came late. On these surfaces the cycles of the two threads (`ui_cycles`,
+  `render_cycles`) are judged in the place of their milliseconds, which follow the pace of the
+  processor as well;
+- the starts (`startup/...`), of a process that finds nothing another one kept: every run of the gate
+  has an empty folder for the pipelines the framework keeps, so nothing depends on what ran before and
+  nothing is left among the caches of the user. On Metal each is started five times in one folder as
+  well: the second start is held against that of the base, and the fifth against the second of the
+  same side, in its instructions and in what the folder has then (`fifth start over the second`);
 - the operations (`operations`, `tests/FerroUI.FrameBenchmarks/tests/operations.rs`): one change, one
   burst or one start in a tree of a size and of four times that size, the instructions of an
   operation on each of the two threads, what it left allocated, and its scaling pairs;
@@ -151,6 +158,7 @@ benchmark failed on the candidate), 2 when a build or a run failed.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
@@ -164,10 +172,11 @@ import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import threading
 import time
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 # --- what is run ----------------------------------------------------------------------------------
@@ -390,6 +399,8 @@ DEVICE_COUNT_FLOOR = 0.05
 SCATTER: dict[str, tuple[float, float]] = {
     "ui_ms_per_frame": (0.05, 0.05),
     "render_ms_per_frame": (0.05, 0.05),
+    "ui_cycles": (0.05, 50_000.0),
+    "render_cycles": (0.05, 50_000.0),
     "device_ms_per_frame": (0.05, 0.05),
     "device_wait_ms_per_frame": (0.10, 0.05),
     "wall_ms_per_frame": (0.05, 0.05),
@@ -414,6 +425,9 @@ POINTER_FLOOR = 5_000.0
 #   within 3 % on a busy one, but for single rounds: a part has to rise by more than its `scatter` as well.
 START_TOLERANCE = 0.03
 START_FLOOR = 50_000.0
+# - What a start leaves in the folder for the next one, in bytes: the same pipelines take the same room.
+KEPT_TOLERANCE = 0.03
+KEPT_FLOOR = 65_536.0
 # - The operations, which are counted one by one (`tests/operations.rs`): beside what one of them takes on each of the two threads, the one that
 #   took the most (what is done once in a while), the instructions of the start of the content, how often the UI thread was woken and the render
 #   thread was asked for a frame in all of them (both zero in a window in which nothing happens), the bytes the shown content holds, those by which
@@ -536,7 +550,7 @@ class Metric:
     floor: float
     # A count of work: the share it may rise by, whatever `--tolerance` is. `None` for what is measured.
     limit: float | None = None
-    # Of an operation: its name, its size and what its count follows (`change`, `size`).
+    # Of an operation: its name with the surface before it, its size and what its count follows (`change`, `size`).
     operation: tuple[str, int, str] | None = None
     # Whether it has to rise by more than the rounds of one side lie apart (`scatter`).
     beyond_scatter: bool = False
@@ -707,6 +721,7 @@ PICTURES_FLOOR_FRAMES = 1.5
 # the metric: per frame of the clock, whose number is the same on both sides. The parts of the whole of
 # a frame (`frame_instructions`): the UI thread, the render thread, the threads that draw the bands, and
 # every other thread of the process.
+CYCLES = {"ui_cycles": "ui_cycles_per_frame", "render_cycles": "render_cycles_per_frame"}
 THREAD_INSTRUCTIONS = {
     " ui_instructions": "ui_instructions_per_frame",
     " render_instructions": "render_instructions_per_frame",
@@ -761,7 +776,7 @@ def thread_instructions(record: dict) -> list[tuple[Metric, float]]:
     """The instructions of a frame: of the whole process first, since a loss is one whichever thread it moved to, and then of each part. Those of an
     operation are of the two threads, with every frame that followed from it."""
     if "operation" in record:
-        of = (record["operation"], int(record["size"]), record["follows"])
+        of = (record["bench"].rsplit("[", 1)[0], int(record["size"]), record["follows"])
         counts = [(name, float(record[name.strip()])) for name in (" ui_instructions", " render_instructions") if name.strip() in record]
         whole = [(" instructions", sum(count for _, count in counts))] if len(counts) == 2 else []
         return [(Metric(f"{record['bench']}{name}", "count", 1.0, THREAD_FLOOR, THREAD_TOLERANCE, of), count) for name, count in whole + counts]
@@ -788,7 +803,17 @@ def frame_times(record: dict) -> list[tuple[Metric, float]]:
         if name not in record or name == "device_wait_ms_per_frame" and "device_ms_per_frame" in record:
             continue
         value = float(record[name]) - (float(record["device_wait_ms_per_frame"]) if waits and name == "render_ms_per_frame" else 0.0)
-        found.append((time_metric(record, name, factor, floor), value * presented_frames(record)))
+        metric = time_metric(record, name, factor, floor)
+        if metric.known is not None and name.replace("_ms_", "_cycles_") in record:
+            # Its cycles are judged: the same work, and not how fast the processor ran then.
+            metric = replace(metric, floor=floor, known=None)
+        found.append((metric, value * presented_frames(record)))
+    if is_known_apart(record):
+        for name, field_name in CYCLES.items():
+            if isinstance(record.get(field_name), (int, float)):
+                known, least = SCATTER[name]
+                scale = 1.0 if name == "ui_cycles" else drawn_frames(record)
+                found.append((Metric(f"{record['bench']} {name}", "count", 1.0, least, known=known), float(record[field_name]) * scale))
     return found
 
 
@@ -854,7 +879,17 @@ def parse_gate(output: str) -> list[tuple[Metric, float]]:
             if isinstance(record.get(name), (int, float)):
                 metric = Metric(f"{bench} {name}", "count", 1.0, START_FLOOR, START_TOLERANCE, beyond_scatter=True)
                 found.append((metric, float(record[name])))
+        for name in (*(f"{FIFTH}{name}" for name in START_INSTRUCTIONS), KEPT_BYTES, FIFTH + KEPT_BYTES):
+            if isinstance(record.get(name), (int, float)):
+                unit, floor, limit = ("bytes", KEPT_FLOOR, KEPT_TOLERANCE) if name.endswith(KEPT_BYTES) else ("count", START_FLOOR, START_TOLERANCE)
+                found.append((Metric(f"{bench} {name}", unit, 1.0, floor, limit, beyond_scatter=unit == "count"), float(record[name])))
     return found
+
+
+# The fields of a start that found what the one before it kept (`measure_starts_again` of the frame benchmarks): those of the second as every start
+# has them, with what is in the folder after it, and those of the fifth with this before their names.
+FIFTH = "fifth_"
+KEPT_BYTES = "kept_bytes"
 
 
 # The instructions a `GATE {...}` line counts for a part of a start that is measured once: the build,
@@ -1169,6 +1204,14 @@ def measured_surfaces(choice: str | None, backends: set[str]) -> dict[str, tuple
     return RECORD_SURFACES if choice == "record" else {choice: None}
 
 
+def surfaces_of(suite: str, surfaces: dict[str, tuple[str, ...] | None]) -> dict[str, tuple[str, ...] | None]:
+    """Those of `surfaces` that `suite` is measured on. The operations have two, each with all of them: into nothing the render thread counts what the
+    framework does, into a framebuffer what the backend keeps for it is counted as well."""
+    if suite != "operations":
+        return surfaces
+    return {name: None for name in ("none", "raster") if name in surfaces} or {"none": None}
+
+
 def surface_args(surface: str, args: list[str]) -> list[str]:
     """`args` with the Cargo feature required by `surface`, for a command of the frame benchmarks
     or of the gauntlet's frame gate."""
@@ -1263,9 +1306,28 @@ class Stalled(Exception):
     """A measuring run printed nothing for `STALL_SECONDS`."""
 
 
+# The folder in which the framework keeps the pipelines of a process for its next start.
+SHADER_FOLDER = "FERROUI_SHADER_CACHE_DIR"
+
+
+@contextlib.contextmanager
+def empty_shader_folder(env: dict[str, str]) -> Iterator[dict[str, str]]:
+    """`env` with an empty folder for what the framework keeps of a run, which is gone after it: no run depends on what was run before it, and none
+    writes among the caches of the user. A folder that `env` names already stays."""
+    if SHADER_FOLDER in env:
+        yield env
+        return
+    with tempfile.TemporaryDirectory(prefix="ferroui-gate-shaders-", ignore_cleanup_errors=True) as folder:
+        yield {**env, SHADER_FOLDER: folder}
+
+
 def run_cargo_once(side: Side, args: list[str], env: dict[str, str], log: Path, echo: bool, stall: float | None) -> str:
+    with empty_shader_folder({**os.environ, **env, "CARGO_TARGET_DIR": str(side.target)}) as full_env:
+        return run_cargo_with(side, args, full_env, log, echo, stall)
+
+
+def run_cargo_with(side: Side, args: list[str], full_env: dict[str, str], log: Path, echo: bool, stall: float | None) -> str:
     command = [*cargo_command(), *args]
-    full_env = {**os.environ, **env, "CARGO_TARGET_DIR": str(side.target)}
     print(f"[{side.name}] {' '.join(shlex.quote(part) for part in command)}", flush=True)
     log.parent.mkdir(parents=True, exist_ok=True)
     with open(log, "w", encoding="utf-8") as out:
@@ -1458,13 +1520,20 @@ def filtered_scenes(tests: list[str], spec: str | None) -> list[str]:
     return kept
 
 
+# The tests that start a scene again and again in one folder (`measure_starts_again` of the frame benchmarks), and the surface whose device has
+# pipelines the framework keeps for the next start.
+STARTS_AGAIN = "starts_again_"
+KEEPS_PIPELINES = "metal"
+
+
 def scene_runs(tests: list[str], surfaces: dict[str, tuple[str, ...] | None]) -> list[tuple[str, str]]:
-    """The surface and the test of each run of a scene suite. The sizes of the objects are the same on every surface and are printed once."""
+    """The surface and the test of each run of a scene suite. The sizes of the objects are the same on every surface and are printed once, and only a
+    device has pipelines to keep for another start."""
     return [
         (surface, test)
         for index, (surface, scenes) in enumerate(surfaces.items())
         for test in tests
-        if (scenes is None or test in scenes) and (index == 0 or not test.startswith("sizes_"))
+        if (scenes is None or test in scenes) and (index == 0 or not test.startswith("sizes_")) and (surface == KEEPS_PIPELINES or not test.startswith(STARTS_AGAIN))
     ]
 
 
@@ -1769,7 +1838,8 @@ def run_window(side: Side, scene: str, seconds: float, log: Path, echo: bool) ->
     # A program before the fonts were part of it reads them from this folder.
     env.setdefault("PERF_FONTS", str(side.root / "src/FerroUI.Themes.Material/Assets"))
     print(f"[{side.name}] {binary.name} {scene} for {seconds:g} s", flush=True)
-    report = read_perf([str(binary)], env, side.root, seconds, log, echo)
+    with empty_shader_folder(env) as env:
+        report = read_perf([str(binary)], env, side.root, seconds, log, echo)
     return window_metrics(side, scene, report, seconds, log)
 
 
@@ -2293,6 +2363,24 @@ def pointer_rows(base: Side, candidate: Side) -> list[Row]:
     return rows
 
 
+def later_start_rows(candidate: Side) -> list[Row]:
+    """A row for each number of the candidate's fifth start in one folder, against its second (the first of the two columns): both find what the start
+    before them kept, so the fifth must not take more, and must not leave more. What the base does is no excuse: a loss that comes with every start
+    has no end."""
+    rows = []
+    for key, metric in candidate.metrics.items():
+        bench, _, name = key.rpartition(" ")
+        second = f"{bench} {name.removeprefix(FIFTH)}"
+        if not name.startswith(FIFTH) or not candidate.values.get(key) or not candidate.values.get(second):
+            continue
+        row = count_row(f"{bench}: fifth start over the second, {name.removeprefix(FIFTH)}", metric, metric.limit or 0.0, candidate.values[second], candidate.values[key])
+        row.of = (key, second)
+        if row.regressed:
+            row.verdict = "REGRESSED (more with every start)"
+        rows.append(row)
+    return rows
+
+
 def is_slower_in_every_round(base: list[float], candidate: list[float], floor: float) -> bool:
     """Whether every round of the candidate took more than `RELEASE_TIME_TOLERANCE` and more than `floor` longer than the one of the base beside it."""
     return all(c > b * (1 + RELEASE_TIME_TOLERANCE) and c - b > floor for b, c in zip(base, candidate))
@@ -2379,7 +2467,7 @@ def measured_row(key: str, metric: Metric, base: list[float], candidate: list[fl
     if is_open and is_decided:
         said = against_scatter(metric, base, candidate)
     b, c = (statistics.median(rounds) if rounds else math.nan for rounds in (base, candidate))
-    kind = "late frames" if metric.unit == "count" else "device" if "device" in key else "time"
+    kind = "cycles" if key.endswith(tuple(CYCLES)) else "late frames" if metric.unit == "count" else "device" if "device" in key else "time"
     failed = not is_decided or said in ("higher", "busy")
     verdict = NOT_MEASURED if not is_decided or said == "busy" else f"REGRESSED ({kind})" if failed else "ok" if said == "same" else "faster"
     change = f"{(c - b) / b * 100:+.1f} %" if b > 0 and c == c else ""
@@ -2542,8 +2630,8 @@ def follow_rows(base: Side, candidate: Side) -> list[Row]:
         for (name, thread, follows), sizes in sized.items():
             small, large = min(sizes), max(sizes)
             if small < large and sizes[small] > 0:
-                key = f"follows/{name}[{small}..{large}] {thread}"
-                of = tuple(f"operations/{name}[{size}] {thread}" for size in (small, large))
+                key = f"{name.replace('operations/', 'follows/', 1)}[{small}..{large}] {thread}"
+                of = tuple(f"{name}[{size}] {thread}" for size in (small, large))
                 found[key, follows] = (sizes[large] / sizes[small], sizes[large] - sizes[small], large / small, of)
         return found
 
@@ -2932,6 +3020,7 @@ class Judge:
         return [
             *compare(self.base, self.candidate, self.tolerance, self.first, self.kept, self.is_release),
             *pointer_rows(self.base, self.candidate),
+            *later_start_rows(self.candidate),
             *scaling_rows(self.base, self.candidate),
             *follow_rows(self.base, self.candidate),
             *overtime_rows(self.base, self.candidate, self.tolerance),
@@ -3385,7 +3474,7 @@ def gate(options: argparse.Namespace) -> int:
             if suite == "window":
                 print(f"run:   {FRAMES_BINARY} with FRAMES_SCENE={','.join(window_scenes)}, {options.window_seconds:g} s each")
             elif suite in SCENE_SUITES:
-                for name, scenes in ({"raster": None} if suite == "operations" else surfaces).items():
+                for name, scenes in surfaces_of(suite, surfaces).items():
                     with_surface = " ".join([variables, *(f"{key}={value}" for key, value in SURFACES[name].env.items() if key not in env[suite])]).strip()
                     which = "each test" if scenes is None else f"each of {', '.join(scenes)} it has"
                     print(f"run:   {name}, {which} in a process of its own: {with_surface + ' ' if with_surface else ''}{' '.join(cargo_command() + SCENE_SUITES[suite])} <test> --exact {' '.join(TEST_ARGS)}")
@@ -3430,7 +3519,7 @@ def gate(options: argparse.Namespace) -> int:
     for suite in SCENE_SUITES:
         for side in (base, candidate) if suite in suites else ():
             tests = filtered_scenes(frame_tests(side, env[suite], logs / f"list-{suite}-{side.name}.log", options.verbose, suite), filters.get(suite))
-            frames[suite, side.name] = scene_runs(tests, {"raster": None} if suite == "operations" else surfaces)
+            frames[suite, side.name] = scene_runs(tests, surfaces_of(suite, surfaces))
 
     # The classes of the benchmarks of each harness suite, a side: each runs in a process of its
     # own, when the harness of both sides can run one class (else both run all in one process,

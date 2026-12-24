@@ -16,6 +16,31 @@ struct ThreadCount {
     instructions: u64,
 }
 
+/// What the calling thread did up to now ([`own`]), or between two such readings.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Own {
+    /// The instructions it retired.
+    pub instructions: u64,
+    /// The cycles they took: more when the same instructions wait longer for the memory, and the
+    /// same at any pace of the processor, which a time is not.
+    pub cycles: u64,
+}
+
+impl Own {
+    /// What was added since `before`.
+    pub fn since(self, before: Own) -> Own {
+        Own {
+            instructions: self.instructions.saturating_sub(before.instructions),
+            cycles: self.cycles.saturating_sub(before.cycles),
+        }
+    }
+
+    pub fn add(&mut self, more: Own) {
+        self.instructions += more.instructions;
+        self.cycles += more.cycles;
+    }
+}
+
 /// The counts before the measured frames ([`begin`]).
 pub struct Before {
     render_thread: u64,
@@ -45,7 +70,7 @@ pub struct Parts {
 pub fn begin(render_thread: u64) -> Option<Before> {
     let threads = system::threads()?;
     // The own count and that of the process last: the reading of the threads is in neither.
-    let ui = system::own_instructions();
+    let ui = system::own().instructions;
     let process = process_instructions()?;
     Some(Before { render_thread, ui_thread: current(), threads, ui, process })
 }
@@ -55,11 +80,11 @@ pub fn current() -> u64 {
     system::current_thread()
 }
 
-/// The instructions the calling thread retired up to now, where the system counts them for a thread
-/// (macOS on Apple silicon), else zero. The UI thread of a still screen takes a few microseconds a
+/// What the calling thread did up to now, where the system counts it for a thread (macOS on Apple
+/// silicon), else zero. The UI thread of a still screen takes a few microseconds a
 /// frame beside the milliseconds of the render thread: only a count of its own shows what was added.
-pub fn own_instructions() -> u64 {
-    system::own_instructions()
+pub fn own() -> Own {
+    system::own()
 }
 
 /// The instructions of every thread of the process up to now, the ended ones included, where the
@@ -72,7 +97,7 @@ impl Before {
     /// Reads the counts again after the measured frames, on the UI thread.
     pub fn end(self) -> Option<Parts> {
         let process = process_instructions()?.saturating_sub(self.process);
-        let ui = system::own_instructions().saturating_sub(self.ui);
+        let ui = system::own().instructions.saturating_sub(self.ui);
         let mut parts = Parts { process, ui, render: 0, bands: 0, band_threads: 0, others: Vec::new() };
         for thread in system::threads()? {
             // A thread that is new began with nothing.
@@ -91,6 +116,10 @@ impl Before {
             }
         }
         parts.others.sort_by(|a, b| b.1.cmp(&a.1));
+        // The system adds what a thread did to the count of the process when the thread stops or its turn
+        // is over, so the process can have less than its threads together: it has at least as much.
+        let threads = parts.ui + parts.render + parts.bands + parts.others.iter().map(|(_, count)| count).sum::<u64>();
+        parts.process = parts.process.max(threads);
         Some(parts)
     }
 }
@@ -147,7 +176,7 @@ impl Parts {
 
 #[cfg(target_os = "macos")]
 mod system {
-    use super::ThreadCount;
+    use super::{Own, ThreadCount};
     use std::ffi::{c_int, c_void};
 
     /// `PROC_PIDLISTTHREADIDS`: the numbers of the threads of a process.
@@ -212,13 +241,13 @@ mod system {
         if status == 0 { id } else { 0 }
     }
 
-    pub fn own_instructions() -> u64 {
+    pub fn own() -> Own {
         /// Asks for the pair of the instructions and the cycles.
         const INSTRUCTIONS_AND_CYCLES: c_int = 1;
         let mut counts = [0_u64; 2];
         // SAFETY: the call writes the two 64-bit counts it is asked for, and the buffer has room for both.
         let status = unsafe { thread_selfcounts(INSTRUCTIONS_AND_CYCLES, counts.as_mut_ptr(), size_of_val(&counts)) };
-        if status == 0 { counts[0] } else { 0 }
+        if status == 0 { Own { instructions: counts[0], cycles: counts[1] } } else { Own::default() }
     }
 
     /// `proc_pid_rusage` with `RUSAGE_INFO_V4`, whose thirtieth 64-bit field after the identifier the
@@ -236,7 +265,7 @@ mod system {
 
 #[cfg(not(target_os = "macos"))]
 mod system {
-    use super::ThreadCount;
+    use super::{Own, ThreadCount};
 
     pub fn threads() -> Option<Vec<ThreadCount>> {
         None
@@ -246,8 +275,8 @@ mod system {
         0
     }
 
-    pub fn own_instructions() -> u64 {
-        0
+    pub fn own() -> Own {
+        Own::default()
     }
 
     pub fn process_instructions() -> Option<u64> {
