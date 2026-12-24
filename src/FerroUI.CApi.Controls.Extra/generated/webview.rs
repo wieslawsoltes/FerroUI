@@ -617,6 +617,19 @@ pub extern "C" fn ferro_i_web_view_frame_producer_configure_interop(this: FerroH
     })
 }
 
+/// Calls `ferroui_controls_webview::IWebViewFrameProducer::frame_presented` (generated; see `include/ferroui_webview.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_web_view_frame_producer_frame_presented(this: FerroHandle, sequence: u64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewFrameProducer, _>(this, |receiver| {
+            ::ferroui_controls_webview::IWebViewFrameProducer::frame_presented(receiver, sequence);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_webview::IWebViewFrameProducer::resize` (generated; see `include/ferroui_webview.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_web_view_frame_producer_resize(this: FerroHandle, viewport: crate::webview::FerroWebviewWebViewViewport) -> FerroStatus {

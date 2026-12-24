@@ -108,6 +108,10 @@ pub trait IWebViewFrameProducer {
     /// the renderer's expected device identity and context generation. Called once interop is
     /// available and after renderer context recovery.
     fn configure_interop(&self, _interop: &dyn ferroui_base::rendering::composition::ICompositionGpuInterop) {}
+    /// Called on the UI thread once the compositor has accepted and presented frame `sequence`.
+    /// Engines that pace rendering by compositor presentation (such as WPE WebKit on Linux) use
+    /// this signal to release the next frame without fixed-timer lag.
+    fn frame_presented(&self, _sequence: u64) {}
     /// The page has a new size (layout, DPI). The engine renders at that size from now on and
     /// publishes the frame when it is ready; until then the control shows the last frame at its
     /// own size, never stretched.

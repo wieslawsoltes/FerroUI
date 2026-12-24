@@ -492,8 +492,11 @@ impl WebView2 {
         let path = FramePath::new(self, producer.clone(), presenter.clone());
         path.text_client.set_producer(&producer);
         let weak = self.to_ref().downgrade();
-        *self.frame_presented.borrow_mut() = Some(presenter.frame_presented().subscribe(move |_| {
+        *self.frame_presented.borrow_mut() = Some(presenter.frame_presented().subscribe(move |meta| {
             if let Some(view) = weak.upgrade() {
+                if let Some(producer) = view.frame_producer() {
+                    producer.frame_presented(meta.identity.sequence);
+                }
                 view.invalidate_arrange();
             }
         }));

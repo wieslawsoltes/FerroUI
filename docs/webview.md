@@ -88,37 +88,61 @@ importer of its handle type (#1752 Windows, #1753 Linux, #1754 Android, #1755 ma
 ### 2.2 Linux: WPE WebKit (#1753)
 
 WebKitGTK renders through GTK and has no supported way to hand out its frames. WPE WebKit is the
-port of WebKit made for embedding without a toolkit, and its view backend of WPEBackend-fdo hands
-out every frame the web process rendered (`engines/linux_wpe.rs`, the `wpe` feature).
+port of WebKit made for embedding without a toolkit, and hands out every frame the web process
+rendered as a DMA-BUF (`engines/linux_wpe.rs`, the `wpe` feature). The engine supports both the
+built-in **WPE Platform 2.0 API** (WPE WebKit 2.50+, shipped directly inside `libWPEWebKit-2.0.so.1`
+with no external backend packages) and the legacy **`WPEBackend-fdo`** path (WPE WebKit 1.x and
+2.40–2.48).
 
 - **Libraries.** Opened at run time when a web view asks for `GpuSurface` or `Offscreen`:
-  `libWPEWebKit-2.0.so.1` (or the 1.1 and 1.0 API), `libwpe-1.0.so.1`,
-  `libWPEBackend-fdo-1.0.so.1` (1.6 or later), GLib, `libEGL.so.1` and `libX11.so.6`. WebKit is
-  opened with `RTLD_LOCAL | RTLD_DEEPBIND`, so it never meets the symbols of WebKitGTK, which the
-  `Embedded` engine opens. On Debian and Ubuntu the packages are `libwpewebkit-*` (one of the
-  three APIs), `libwpe-1.0-1` and `libwpebackend-fdo-1.0-1`. Without them the factory reports
-  `Embedded` only, and WebKitGTK embeds the page.
-- **Thread.** WPE runs on a thread of its own with a GLib main context. The backend is initialized
-  once there (`wpe_loader_init` with WPEBackend-fdo, `wpe_fdo_initialize_for_egl_display` with a
-  surfaceless EGL display where Mesa has it), and every call of WPE is made there; what WebKit
-  reports comes back to the UI thread as for WebKitGTK.
-- **Frames.** The exportable of each view takes the buffers of the web process through
-  `export_dmabuf_resource`: the planes of a DMA-BUF with their DRM format and modifier. Each is
-  published as a frame (its descriptors duplicated for the frame) and imported by the renderer as
-  `DMA_BUF_FILE_DESCRIPTOR` with all its planes: EGL for Skia and Vello on OpenGL, the Vulkan and
-  wgpu imports for Vello and ProGPU. The buffer goes back to the web process
-  (`dispatch_release_buffer`) when the frame is retired. WebKit renders the next frame after
-  `dispatch_frame_complete`, which the engine gives every 16 ms while it publishes, about 60
-  frames a second. A wl_drm buffer or a buffer in shared memory is given back and not shown: no
-  CPU image of the page is displayed. The formats are ARGB, XRGB, ABGR and XBGR with 8 bits a
-  channel.
-- **Size and visibility.** `resize` sets the device scale factor and the size of the view in
-  device-independent pixels; hidden, the view leaves the visible activity state, and focus maps to
-  the focused state.
-- **Input.** Pointer events, the wheel (40 pixels a line) and keys (key symbols of X, with the key
-  codes of the X server) go through the input events of libwpe. The text input that follows a key
-  WebKit typed is not inserted twice. The cursor follows the link or editable text under the
-  pointer (`mouse-target-changed`).
+  `libWPEWebKit-2.0.so.1` (or the 1.1 and 1.0 API), GLib, and GObject. WebKit is opened with
+  `RTLD_LOCAL | RTLD_DEEPBIND`, so it never meets the symbols of WebKitGTK, which the `Embedded`
+  engine opens.
+  - **WPE Platform 2.0 (preferred when exported by `libWPEWebKit-2.0.so.1`, WPE WebKit 2.50+):**
+    needs no `libwpe-1.0`, `libWPEBackend-fdo-1.0`, or `libEGL` on the producer side (modern
+    distributions such as Arch Linux `wpewebkit 2.54+` ship only `libWPEWebKit-2.0.so.1`).
+  - **Legacy `WPEBackend-fdo` fallback (WPE WebKit 1.x / 2.40–2.48):** opens `libwpe-1.0.so.1`,
+    `libWPEBackend-fdo-1.0.so.1` (1.6 or later), and `libEGL.so.1`. `libX11.so.6` is optional and
+    only opened when an X11 placeholder window is needed (not required on pure Wayland).
+  - Without WPE WebKit installed, the factory reports `Embedded` only and WebKitGTK embeds the page.
+- **Thread.** WPE runs on a thread of its own (`ferroui-wpe`) with a GLib main context. In WPE
+  Platform 2.0 mode, a shared headless display (`wpe_display_headless_new` / `wpe_display_connect`)
+  is initialized once on that thread; in legacy FDO mode, `wpe_loader_init` and
+  `wpe_fdo_initialize_for_egl_display` run once, preferring a DRM render-node EGL device
+  (`EGL_PLATFORM_DEVICE_EXT` with `EGL_DRM_RENDER_NODE_FILE_EXT`) before falling back to
+  surfaceless or default EGL. Every call into WPE runs on that thread; reports come back to the UI
+  thread addressed by engine ID. Default `WebKitWebContext` and `WebKitNetworkSession` singletons
+  are retained once on the WPE thread so WebKit's `atexit` destructors never run `~WebProcessPool`
+  on the process main thread during shutdown while each `WebKitWebView` is explicitly closed and
+  unreferenced on the WPE thread.
+- **Frames and presentation pacing.**
+  - In WPE Platform 2.0 mode, the engine intercepts `WPEViewClass::render_buffer`, inspects each
+    `WPEBufferDMABuf` (planes, fds, strides, offsets, DRM fourcc, and modifier), validates all plane
+    fds are non-negative, duplicates them into `OwnedFd`, and publishes a leased `FrameMailbox` frame
+    (`DMA_BUF_FILE_DESCRIPTOR`). `wpe_view_buffer_rendered` is dispatched on compositor presentation
+    via `IWebViewFrameProducer::frame_presented(seq)` (with a 50 ms watchdog fallback when a frame
+    is never presented), and `wpe_view_buffer_released` runs in `WpeFrame::drop` only after the host
+    GPU finishes reading the texture lease.
+  - In legacy FDO mode, `export_dmabuf_resource` exports each DMA-BUF plane set,
+    `dispatch_frame_complete` is paced by `frame_presented(seq)` (with the same 50 ms watchdog), and
+    `dispatch_release_buffer` runs when the GPU lease retires.
+  - Non-DMA-BUF buffers (`wl_drm`, shared memory, or non-DMA-BUF `WPEBuffer`) are rejected and
+    released immediately: no CPU image of the page is ever displayed. Supported DRM fourccs are
+    `AR24` (ARGB8888), `XR24` (XRGB8888), `AB24` (ABGR8888), and `XB24` (XBGR8888).
+  - The host renderer imports `DMA_BUF_FILE_DESCRIPTOR` with all planes via EGL
+    (`EGL_EXT_image_dma_buf_import` for Skia Ganesh OpenGL/EGL and Vello `VelloGlGpu` over EGL;
+    note that X11 requires EGL or Vulkan rendering mode rather than GLX for DMA-BUF import) or
+    Vulkan (`VK_EXT_external_memory_dma_buf` for Skia Vulkan and Vello Vulkan).
+- **Size and visibility.** `resize` sets the device scale factor and view size in
+  device-independent pixels (`wpe_toplevel_scale_changed`, `wpe_toplevel_resize`, and
+  `wpe_view_resized` in Platform 2.0 mode; `wpe_view_backend_dispatch_set_device_scale_factor` and
+  `wpe_view_backend_dispatch_set_size` in FDO mode). Hidden views leave the visible state and clear
+  the mailbox; focus maps to `wpe_view_focus_in`/`wpe_view_focus_out` (or `ACTIVITY_FOCUSED`).
+- **Input.** Pointer events, smooth 2D wheel (40 pixels per line), and keyboard events (X keysyms
+  and hardware keycodes) go through `WPEEvent` (`wpe_view_event` with Platform 2.0 button numbering
+  1=Primary/2=Middle/3=Secondary and modifier bits `1<<8..1<<10`) in Platform 2.0 mode, or legacy
+  `libwpe` input events in FDO mode. Text input following a key WebKit typed is not inserted twice.
+  The cursor follows the link or editable text under the pointer (`mouse-target-changed`).
 - **Composition.** The composition of the input method is shown in the page, underlined, with its
   cursor. Each view has a `WebKitInputMethodContext` of the engine's own
   (`webkit_web_view_set_input_method_context`, WebKit 2.28 and later): a GObject subclass
@@ -160,16 +184,24 @@ out every frame the web process rendered (`engines/linux_wpe.rs`, the `wpe` feat
   its height (their selection has no geometry). The engine reports it as
   `text_input_rect_changed`, so the control offers the input method while an editable element has
   the focus and places the candidates there; `null` withdraws it.
+- **Validation and measured frame timing.** Validated on Arch Linux ARM64 (Hyprland Wayland +
+  XWayland X11, Mesa EGL 1.5 with `EGL_EXT_image_dma_buf_import` over `/dev/dri/renderD128` virgl
+  GPU, `wpewebkit 2.54.6` via WPE Platform 2.0):
+  - **Steady-state DMA-BUF animation (`requestAnimationFrame`, 20 frames, presentation-paced):**
+    first frame `203–382 ms` (`320×240`, `XR24`, 1 plane, `mod=0x0`), steady-state frame interval
+    **`16.00 ms` mean / `17.22 ms` p50 / `21.60 ms` p95 (~62.5 fps)**, resize to `400×300` and
+    pointer input delivered, clean teardown (`61/61` tests passing in `0.94 s`).
+  - **`ControlCatalog` `WebView2` (`GpuSurface` mode, visually verified via compositor capture):**
+    - Wayland + Skia Ganesh (EGL): `1296×802` live HTML rendered (`0 ms` frame render time, first frame `521.5 ms`).
+    - Wayland + Vello (`VelloGlGpu` Hybrid over EGL): `1296×802` live HTML rendered (`1–4 ms` frame render time, first frame `480.6 ms`).
+    - X11 (EGL) + Skia Ganesh (EGL): `1173×401` live HTML rendered (`1 ms` frame render time, first frame `591.5 ms`).
+    - X11 (EGL) + Vello (`VelloGlGpu` Hybrid over EGL): `1173×401` live HTML rendered (`3–5 ms` frame render time, first frame `589.1 ms`).
 - **Left.** Accessibility: WPE exposes the page in an AT-SPI tree of the web process, registered
   on the accessibility bus as an application of its own; attaching it under the control's node of
   the window's tree needs a reference from that node to the web process's root (its bus name and
   object path), which neither the WPE WebKit API (no accessibility function of `WebKitWebView`)
-  nor libwpe hands out. Pacing the frames by the presentation: the frame mailbox tells a producer
-  when a frame is published, not when the window presented it, so WebKit is let render the next
-  frame on a 16 ms timer; a presented notification of the frame path would replace it. The
-  latency and GPU time of the frames, to be recorded in the Linux virtual machine. The caret of a
-  text field could come from `notify_cursor_area` of the input method context instead of the
-  field's left edge, once the Linux virtual machine shows in which coordinates WebKit gives it.
+  nor libwpe hands out. The caret of a text field could come from `notify_cursor_area` of the input
+  method context instead of the field's left edge once verified across WebKit versions.
 
 ### 2.3 The frame path on Android (#1754)
 

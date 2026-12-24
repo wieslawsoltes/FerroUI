@@ -63575,6 +63575,20 @@
       "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
       "pattern": "ferro_vulkan_frame_completion_queue_new[\\s\\S]*?ferro_vulkan_frame_completion_queue_poll",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls_webview.linux_wpe_dmabuf_pacing_and_platform_shutdown",
+      "file": "src/FerroUI.Controls.WebView/engines/linux_wpe.rs",
+      "law": "FerroLean.Src.FerroUIControlsWebView.WpeLinux.webview_linux_wpe_dmabuf_frame_host_invariants",
+      "pattern": "wpe_view_buffer_rendered[\\s\\S]*?wpe_view_set_visible[\\s\\S]*?fn frame_presented\\(&self, sequence: u64\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls_extra.webview_frame_producer_frame_presented_shim",
+      "file": "src/FerroUI.CApi.Controls.Extra/generated/webview.rs",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_lib_pay_for_use_isolation",
+      "pattern": "ferro_i_web_view_frame_producer_frame_presented[\\s\\S]*?IWebViewFrameProducer::frame_presented",
+      "dotall": true
     }
   ]
 }
