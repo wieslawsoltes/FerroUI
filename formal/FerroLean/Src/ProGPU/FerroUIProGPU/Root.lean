@@ -43,4 +43,56 @@ theorem std140_consecutive_fields_disjoint (off1 sz1 a2 : Nat) (ha : a2 > 0) :
     off1 + sz1 ≤ alignUp (off1 + sz1) a2 :=
   std140_align_up_ge (off1 + sz1) a2 ha
 
+/-- `wgpu-native` instance flag constants (`wgpu.h`). -/
+def wgpuFlagDebug : UInt32 := 1
+def wgpuFlagValidation : UInt32 := 2
+def wgpuFlagDiscardHalLabels : UInt32 := 4
+def wgpuFlagGpuBasedValidation : UInt32 := 16
+def wgpuFlagDefault : UInt32 := 0x01000000
+def wgpuFlagDebugging : UInt32 := 0x02000000
+def wgpuFlagAdvancedDebugging : UInt32 := 0x04000000
+
+/-- Prohibited Android Vulkan debug/validation flag mask (enabling `VK_EXT_debug_utils` object
+    naming crashes Android 16's `vulkan.ranchu.so` ICD on non-dispatchable handles, #2326). -/
+def wgpuAndroidForbiddenDebugMask : UInt32 :=
+  wgpuFlagDebug ||| wgpuFlagValidation ||| wgpuFlagGpuBasedValidation |||
+  wgpuFlagDefault ||| wgpuFlagDebugging ||| wgpuFlagAdvancedDebugging
+
+/-- Exact Android `WGPUInstanceExtras.flags` returned by `ProGpuDevice::android_instance_flags`. -/
+def progpuAndroidInstanceFlags : UInt32 := wgpuFlagDiscardHalLabels
+
+/-- Sanitizes any candidate `WGPUInstanceFlag` bitmask to the Android-safe policy:
+    clears every forbidden debug/validation bit and sets `WGPUInstanceFlag_DiscardHalLabels`. -/
+def sanitizeAndroidInstanceFlags (extra : UInt32) : UInt32 :=
+  (extra &&& (~~~wgpuAndroidForbiddenDebugMask)) ||| wgpuFlagDiscardHalLabels
+
+/-- Android `wgpuCreateInstance` flags always set `DiscardHalLabels` and clear every debug,
+    validation, and debug-alias bit (both for the exact constant `progpuAndroidInstanceFlags` and
+    for any masked candidate bitmask `extra : UInt32`). -/
+theorem progpu_android_instance_flags_safe (extra : UInt32) :
+    (progpuAndroidInstanceFlags &&& wgpuFlagDiscardHalLabels) = wgpuFlagDiscardHalLabels ∧
+    (progpuAndroidInstanceFlags &&& wgpuAndroidForbiddenDebugMask) = 0 ∧
+    sanitizeAndroidInstanceFlags 0 = progpuAndroidInstanceFlags ∧
+    (sanitizeAndroidInstanceFlags extra &&& wgpuFlagDiscardHalLabels) = wgpuFlagDiscardHalLabels ∧
+    (sanitizeAndroidInstanceFlags extra &&& wgpuAndroidForbiddenDebugMask) = 0 := by
+  refine ⟨by decide, by decide, by decide, ?_, ?_⟩
+  · apply UInt32.eq_of_toBitVec_eq
+    ext i
+    simp only [sanitizeAndroidInstanceFlags, UInt32.toBitVec_and, UInt32.toBitVec_or,
+      BitVec.getElem_and, BitVec.getElem_or]
+    cases wgpuFlagDiscardHalLabels.toBitVec[i] <;> simp
+  · apply UInt32.eq_of_toBitVec_eq
+    have hdm : (wgpuFlagDiscardHalLabels.toBitVec &&& wgpuAndroidForbiddenDebugMask.toBitVec) = 0#32 := by
+      decide
+    ext i
+    have hdi : (wgpuFlagDiscardHalLabels.toBitVec[i] && wgpuAndroidForbiddenDebugMask.toBitVec[i]) = false := by
+      have h := congrArg (fun v => v[i]) hdm
+      simpa using h
+    simp only [sanitizeAndroidInstanceFlags, UInt32.toBitVec_and, UInt32.toBitVec_or,
+      UInt32.toBitVec_not, UInt32.toBitVec_ofNat, BitVec.getElem_and, BitVec.getElem_or,
+      BitVec.getElem_not, BitVec.getElem_zero]
+    cases hm : wgpuAndroidForbiddenDebugMask.toBitVec[i] <;>
+    cases hd : wgpuFlagDiscardHalLabels.toBitVec[i] <;>
+    simp_all
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.Root

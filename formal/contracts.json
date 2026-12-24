@@ -63430,6 +63430,13 @@
       "file": "src/FerroUI.CApi.Controls.Extra/generated/pdf.rs",
       "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_pdf_selection_struct_exact",
       "pattern": "pub unsafe extern \"C\" fn ferro_pdf_view_text_selection\\("
+    },
+    {
+      "id": "src.ferro_ui_progpu.device_android_instance_flags_discard_hal_labels",
+      "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_android_instance_flags_safe",
+      "pattern": "pub\\(crate\\) const fn android_instance_flags\\(\\) -> WGPUInstanceFlag \\{[\\s\\S]*?WGPUInstanceFlag_DiscardHalLabels[\\s\\S]*?extras\\.flags = Self::android_instance_flags\\(\\);",
+      "dotall": true
     }
   ]
 }
