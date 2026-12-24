@@ -10211,11 +10211,33 @@ content of a `ScrollViewer` snaps to the pixels of the target, so it always is.
 1. the strip that came into view, and the pixels an edge of the clip goes through,
 2. what changed below the visual: the update pass adds it at its new place, and where it was before as well, as the transform of the visual is the new one for both,
 3. what changed beside the visual, once more where the copy puts it,
-4. what is seen in the rectangle and does not move, behind the visual and over it: where it is, and where the copy puts it.
+4. what is seen in the rectangle and does not move, behind the visual and over it: where it is, and where the copy puts it,
+5. what an application draws by itself in the visual, at its new place.
 
 For the fourth the drawings of the other visuals in the rectangle are looked at, once for each such frame and at most 512 of them. One color is the same after the move wherever it
 reaches over itself: a background behind the list, or the track of a scroll bar beside it, costs nothing, and the thumb of the scroll bar costs its two ends. Text,
 pictures, gradients, corners and shadows are drawn at both places.
+
+**What depends on the place in the window.** An application that draws by itself, with a custom drawing operation or the handler of a custom visual, is given the transform of the window and
+may draw another picture at each place. `Placed` finds these drawings in what moved, and with them what may show one: a visual or a composition brush that draws other visuals. Where an effect,
+a mask or a cache is made of such a drawing, all of that is drawn again. In a process in which no application has drawn so, nothing is looked for (`has_application_drawings`). All other drawings
+know the space of their visual only, and move by whole pixels with it:
+
+| What | Moved or drawn again | Decided by |
+| --- | --- | --- |
+| Custom drawing operations, custom visuals, visuals and brushes that show other visuals | drawn again | `Placed::find`, `RenderDataResources::has_application_drawing` |
+| Gradients | moved: their points are in the space of the shape, and no fill is dithered | `configure_gradient_brush` |
+| Image and tile brushes, absolute units as well | moved: the tile begins in the rectangle that is filled | `configure_tile_brush`, whose shader has the transform of the brush alone |
+| Drawing and visual brushes, and what an application draws in one | moved: the tile is a picture of its own, which has no place in the window | `configure_scene_brush_content` |
+| Noise of an acrylic material | moved: the texture repeats in the space of the visual. One that reads what is behind the visual is a backdrop | `create_acrylic_noise_shader` |
+| Dashes | moved: they are laid along the outline before the transform | `try_create_dash_effect` |
+| Shaders and filters of effects | moved: their area begins at the first whole pixel of the visual, which moves with it | `ShaderLayer::new` |
+| 3D scenes | moved: the scene is an image of the size of its bounds | `draw_scene_3d` |
+| Caches that snap to pixels | moved: what they round off is a part of a pixel, which a whole pixel leaves | `ServerCompositionVisualCache` |
+| Pixel snapping of a visual, at any scale | moved: it rounds the offset in the visual above it | `compute_own_transform_from_properties`; `Moves::begin` refuses a part of a pixel |
+| Glyphs at parts of a pixel, and baselines on a pixel | moved: Skia keeps four positions in a pixel and rounds a baseline to one, which are the same after whole pixels | `make_text_blob`; the bytes are compared at three scales |
+| Text for subpixels of the display | moved with what is behind it. Where that does not move and is not of one color, both are drawn again | `Look::around` |
+| Backdrops, lights | nothing is copied | `backdrop_regions`, `can_move_pixels` |
 
 **When nothing is copied.** The visual is drawn again as before when less than half of the rectangle stays in it, when more than three quarters would be drawn anyway, or when fewer than 32
 drawings are in what stays. So it is when something is there whose pixels depend on others: an effect, a mask, a clip with corners or a turned transform above the
@@ -10235,6 +10257,8 @@ and 1.5. Where the edge of the strip cuts a corner, a pixel may have another sha
 
 `a_scrolled_list_draws_what_came_into_view` counts the drawings of a frame of a list of 30 visible rows. The counter `render: pixels moved in the layer` tells what is copied in an
 application.
+
+`what_an_application_draws_by_its_place_is_right_in_moved_pixels` makes such histories with visuals whose color is their place in the window.
 
 **What is not measured.** The instructions and the time of the frames of `rows` and `cards` with the copy. What a frame saves on the render thread and in the bands is what it no longer draws. What
 it costs is the look at the other visuals, two passes, and for a frame in the threads one more recording.
