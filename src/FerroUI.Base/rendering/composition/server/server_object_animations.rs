@@ -67,6 +67,11 @@ impl ServerObjectAnimations {
         self.owner.upgrade().is_some_and(|owner| owner.server_object().is_active())
     }
 
+    /// Whether another animation reads `property` of the object.
+    pub(crate) fn is_read(&self, property: &CompositionProperty) -> bool {
+        self.subscription(property).is_some_and(|store| !store.subscribers.borrow().is_empty())
+    }
+
     fn subscription(&self, property: &CompositionProperty) -> Option<Rc<ServerObjectSubscriptionStore>> {
         self.subscriptions.borrow().iter().find(|(id, _)| *id == property.id()).map(|(_, store)| store.clone())
     }

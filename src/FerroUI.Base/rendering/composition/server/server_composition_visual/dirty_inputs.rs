@@ -240,6 +240,9 @@ impl ServerCompositionVisual {
     }
 
     pub(crate) fn trigger_visible_dirty(&self) {
+        if let Some(compositor) = self.compositor() {
+            compositor.animations().visibility_changed();
+        }
         self.enqueue_for_readback_update();
         self.enqueue_for_own_bounds_recompute();
     }

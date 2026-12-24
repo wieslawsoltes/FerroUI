@@ -1926,6 +1926,64 @@ fn expression_animation_requeues_target_when_another_animation_is_invalidated_du
     assert_eq!(5.0, server.opacity());
 }
 
+/// Not from upstream: an animation without an end needs no ticks while its visual is hidden, by itself or by one above it, and has the
+/// value of its time when it is shown, by the application or by another animation (docs/porting/desktop-performance.md, 9.r8-frame-3).
+#[test]
+fn an_animation_without_an_end_needs_no_ticks_while_nobody_sees_it() {
+    use super::ICompositionObjectAnimations;
+    use crate::rendering::composition::animations::AnimationIterationBehavior;
+
+    let s = CompositorCanvas::new();
+    let panel = TestBorder::filled(0.0, 0.0, 100.0, 100.0);
+    let spinner = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
+    panel.add(&spinner);
+    s.canvas.add(&panel);
+    s.run_jobs();
+    let server = s.compositor.server();
+    let ticks = |most: usize| (0..most).take_while(|_| server.animations().need_next_tick()).map(|_| s.render_loop.tick()).count();
+
+    let turns = s.compositor.create_scalar_key_frame_animation();
+    turns.insert_key_frame(1.0, 6.0);
+    turns.set_duration(std::time::Duration::from_secs(1));
+    turns.set_iteration_behavior(AnimationIterationBehavior::Forever);
+    let visual = ElementComposition::get_element_visual(&spinner).unwrap();
+    visual.start_animation("RotationAngle", &*turns);
+    s.run_jobs();
+    assert_eq!(ticks(30), 30, "it is seen, and turns");
+
+    for hidden in [&spinner, &panel] {
+        hidden.set_is_visible(false);
+        s.run_jobs();
+        assert!(ticks(30) <= 2, "nobody sees it turn");
+        assert_eq!(ticks(30), 0);
+        // What else is drawn meanwhile brings its own ticks, and no more.
+        s.canvas.invalidate_visual();
+        s.run_jobs();
+        assert!(ticks(30) <= 2);
+
+        hidden.set_is_visible(true);
+        s.run_jobs();
+        s.events.reset();
+        assert_eq!(ticks(30), 30, "it is seen again");
+        assert!(!s.events.rects.borrow().is_empty(), "and drawn");
+    }
+
+    // Shown by an animation: the one that turns had its turn in that tick before the panel was shown.
+    let of_the_panel = ElementComposition::get_element_visual(&panel).unwrap();
+    of_the_panel.set_visible(false);
+    s.run_jobs();
+    ticks(30);
+    assert_eq!(ticks(30), 0);
+    let shows = s.compositor.create_boolean_key_frame_animation();
+    shows.insert_key_frame(0.5, false);
+    shows.insert_key_frame(1.0, true);
+    shows.set_duration(std::time::Duration::from_millis(1));
+    of_the_panel.start_animation("Visible", &*shows);
+    s.run_jobs();
+    std::thread::sleep(std::time::Duration::from_millis(2));
+    assert_eq!(ticks(30), 30);
+}
+
 /// Not from upstream: a custom visual receives the messages sent to it on
 /// the render thread, draws through its handler, and its handler gets
 /// animation frame updates while it asks for them.

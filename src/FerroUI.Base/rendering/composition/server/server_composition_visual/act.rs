@@ -76,6 +76,22 @@ impl ServerCompositionVisual {
         self.att_helper.ancestor_chain_transform_subscribers.borrow().len()
     }
 
+    /// Whether nobody sees another transform or opacity of the visual: it or one above it is hidden, and no visual elsewhere follows
+    /// it.
+    pub(crate) fn is_unseen(&self) -> bool {
+        if self.ancestor_transform_subscriber_count() != 0 {
+            return false;
+        }
+        let mut above = if self.visible() { self.parent() } else { return true };
+        while let Some(visual) = above {
+            if !visual.visible() {
+                return true;
+            }
+            above = visual.parent();
+        }
+        false
+    }
+
     pub(super) fn att_helper_combined_transform_changed(&self) {
         if self.att_helper.ancestor_chain_transform_subscribers.borrow().is_empty() {
             return;

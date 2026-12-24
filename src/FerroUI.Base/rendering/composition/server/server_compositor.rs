@@ -392,6 +392,11 @@ impl ServerCompositor {
         &self.render_interface
     }
 
+    /// Whether a visual surface shows a visual, which may be one that is hidden in its own place.
+    pub(crate) fn has_visual_surfaces(&self) -> bool {
+        self.visual_surfaces.borrow().iter().any(|surface| surface.strong_count() != 0)
+    }
+
     /// The text renderer of the debug overlays, shared by the targets.
     ///
     /// It can only be created on a thread that has the font manager (the UI
@@ -1134,6 +1139,7 @@ impl ServerCompositor {
         let compositor_global_passes_started = self.clock_elapsed();
         self.apply_pending_batches();
         self.notify_batches_processed();
+        self.animations.scene_was_drawn(self.scene_was_drawn());
         self.animations.process();
         self.apply_enqueued_render_resource_changes_pass();
         self.visual_own_properties_update_pass();
