@@ -80,7 +80,7 @@ struct GlyphStorage {
     /// texts that are edited have one.
     edit: Option<Box<GlyphEdit>>,
     #[cfg(test)]
-    counted: CountedStorage,
+    _counted: CountedStorage,
 }
 
 impl GlyphStorage {
@@ -95,7 +95,7 @@ impl GlyphStorage {
             negative_advance: Cell::new(negative_advance),
             edit: edit.map(Box::new),
             #[cfg(test)]
-            counted: CountedStorage::new(),
+            _counted: CountedStorage::new(),
         })
     }
 
@@ -1081,7 +1081,7 @@ impl ShapedBuffer {
                 negative_advance: Cell::new(None),
                 edit: None,
                 #[cfg(test)]
-                counted: CountedStorage::new(),
+                _counted: CountedStorage::new(),
             }),
             start: 0,
             length: self.length,
