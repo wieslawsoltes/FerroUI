@@ -13,6 +13,7 @@
 #import <os/lock.h>
 #import <stdlib.h>
 #import <string.h>
+#import <sys/stat.h>
 
 extern const uint8_t* ferroui_metal_shader_library_for(
     const uint8_t* source,
@@ -109,11 +110,18 @@ static NSURL* binary_archive_url_for(id<MTLDevice> device) {
     return [dir URLByAppendingPathComponent:filename];
 }
 
-static id<MTLBinaryArchive> binary_archive_for(id<MTLDevice> device, NSURL** out_url) API_AVAILABLE(macos(11.0), ios(14.0)) {
+// A larger file is not opened, and one with the pipelines of the process takes its place. An archive never gives a
+// pipeline up, and Metal writes more into an opened one than what is added, so the file would grow for ever, with the
+// time each start takes to read it. All pipelines of Graphite take about one megabyte.
+static const off_t LARGEST_ARCHIVE = 4 << 20;
+
+// The archive of the pipelines of the device. `out_filled`: it was read from the file of an earlier process.
+static id<MTLBinaryArchive> binary_archive_for(id<MTLDevice> device, NSURL** out_url, bool* out_filled) API_AVAILABLE(macos(11.0), ios(14.0)) {
     static os_unfair_lock archive_lock = OS_UNFAIR_LOCK_INIT;
     static uint64_t cached_registry_id = 0;
     static id<MTLBinaryArchive> cached_archive = nil;
     static NSURL* cached_url = nil;
+    static bool cached_filled = false;
     static bool initialized = false;
 
     if (binary_archive_disabled()) {
@@ -127,10 +135,13 @@ static id<MTLBinaryArchive> binary_archive_for(id<MTLDevice> device, NSURL** out
         cached_url = binary_archive_url_for(device);
         MTLBinaryArchiveDescriptor* desc = [MTLBinaryArchiveDescriptor new];
         NSError* err = nil;
-        if (cached_url != nil && [[NSFileManager defaultManager] fileExistsAtPath:cached_url.path]) {
+        struct stat file;
+        cached_archive = nil;
+        if (cached_url != nil && stat(cached_url.fileSystemRepresentation, &file) == 0 && file.st_size <= LARGEST_ARCHIVE) {
             desc.url = cached_url;
             cached_archive = [device newBinaryArchiveWithDescriptor:desc error:&err];
         }
+        cached_filled = cached_archive != nil;
         if (cached_archive == nil) {
             desc.url = nil;
             err = nil;
@@ -138,32 +149,59 @@ static id<MTLBinaryArchive> binary_archive_for(id<MTLDevice> device, NSURL** out
         }
     }
     id<MTLBinaryArchive> result = cached_archive;
-    if (out_url != NULL) {
-        *out_url = cached_url;
-    }
+    *out_url = cached_url;
+    *out_filled = cached_filled;
     os_unfair_lock_unlock(&archive_lock);
     return result;
 }
 
-static void schedule_archive_flush(id<MTLBinaryArchive> archive, NSURL* url) API_AVAILABLE(macos(11.0), ios(14.0)) {
-    static os_unfair_lock flush_lock = OS_UNFAIR_LOCK_INIT;
-    static bool flush_scheduled = false;
-    if (archive == nil || url == nil) {
-        return;
+// Removes what nobody opens again from the folder of the archives, which is ours alone: the archive of another version
+// of the system, and what a process left behind that ended while Metal wrote an archive, which it does to a file named
+// by a UUID beside it. Only what is older than a day: another process may write one now.
+static void remove_leftovers(NSURL* archive) {
+    NSString* name = archive.lastPathComponent;
+    NSString* kind = [name substringToIndex:[name rangeOfString:@"-" options:NSBackwardsSearch].location + 1];
+    NSFileManager* files = [NSFileManager defaultManager];
+    NSArray<NSURL*>* all = [files contentsOfDirectoryAtURL:[archive URLByDeletingLastPathComponent]
+                                includingPropertiesForKeys:@[NSURLContentModificationDateKey]
+                                                   options:0
+                                                     error:nil];
+    for (NSURL* file in all) {
+        NSString* other = file.lastPathComponent;
+        if ([other isEqualToString:name] || ![other.pathExtension isEqualToString:@"metallib"]) {
+            continue;
+        }
+        NSDate* written = nil;
+        bool is_left = [other hasPrefix:kind] || [[NSUUID alloc] initWithUUIDString:other.stringByDeletingPathExtension] != nil;
+        if (is_left && [file getResourceValue:&written forKey:NSURLContentModificationDateKey error:nil]
+            && written.timeIntervalSinceNow < -24.0 * 60.0 * 60.0) {
+            [files removeItemAtURL:file error:nil];
+        }
     }
-    os_unfair_lock_lock(&flush_lock);
-    bool should_schedule = !flush_scheduled;
-    flush_scheduled = true;
-    os_unfair_lock_unlock(&flush_lock);
-    if (!should_schedule) {
-        return;
-    }
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(400 * NSEC_PER_MSEC)), binary_archive_queue(), ^{
-        os_unfair_lock_lock(&flush_lock);
-        flush_scheduled = false;
-        os_unfair_lock_unlock(&flush_lock);
-        NSError* err = nil;
-        [archive serializeToURL:url error:&err];
+}
+
+// Adds a pipeline that was not in the archive, and writes the archive a little later, with all that came until then.
+static void add_to_archive(id<MTLBinaryArchive> archive, NSURL* url, BOOL (^add)(void)) API_AVAILABLE(macos(11.0), ios(14.0)) {
+    // Only the queue, which does one thing at a time, reads and writes these.
+    static bool is_waiting = false;
+    static bool is_written = false;
+    static bool has_failed = false;
+    dispatch_async(binary_archive_queue(), ^{
+        if (has_failed || !add() || url == nil || is_waiting) {
+            return;
+        }
+        is_waiting = true;
+        // The first time soon, as the process may end soon. Each write costs as much as the whole archive.
+        int64_t delay = (is_written ? 2000 : 400) * (int64_t)NSEC_PER_MSEC;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay), binary_archive_queue(), ^{
+            is_waiting = false;
+            // What Metal writes from an archive after a failure can lack most of its pipelines.
+            has_failed = ![archive serializeToURL:url error:nil];
+            if (!has_failed && !is_written) {
+                is_written = true;
+                remove_leftovers(url);
+            }
+        });
     });
 }
 
@@ -275,18 +313,24 @@ static id<MTLRenderPipelineState> render_pso_with_descriptor(
     if (@available(macOS 11.0, iOS 14.0, *)) {
         if (descriptor != nil && descriptor.binaryArchives.count == 0) {
             NSURL* url = nil;
-            id<MTLBinaryArchive> archive = binary_archive_for((id<MTLDevice>)self, &url);
+            bool filled = false;
+            id<MTLBinaryArchive> archive = binary_archive_for((id<MTLDevice>)self, &url, &filled);
             if (archive != nil) {
                 MTLRenderPipelineDescriptor* descCopy = [descriptor copy];
                 descCopy.binaryArchives = @[archive];
-                id<MTLRenderPipelineState> pso = fronted_render_pso_original[idx](self, _cmd, descCopy, error);
+                // What the archive has is not added again: with each addition Metal writes all of it once more.
+                id<MTLRenderPipelineState> pso = !filled ? nil : [(id<MTLDevice>)self newRenderPipelineStateWithDescriptor:descCopy
+                                                                              options:MTLPipelineOptionFailOnBinaryArchiveMiss
+                                                                           reflection:nil
+                                                                                error:nil];
+                if (pso != nil) {
+                    return pso;
+                }
+                pso = fronted_render_pso_original[idx](self, _cmd, descCopy, error);
                 if (pso != nil) {
                     MTLRenderPipelineDescriptor* bgCopy = [descriptor copy];
-                    dispatch_async(binary_archive_queue(), ^{
-                        NSError* addErr = nil;
-                        if ([archive addRenderPipelineFunctionsWithDescriptor:bgCopy error:&addErr]) {
-                            schedule_archive_flush(archive, url);
-                        }
+                    add_to_archive(archive, url, ^{
+                        return [archive addRenderPipelineFunctionsWithDescriptor:bgCopy error:nil];
                     });
                 }
                 return pso;
@@ -310,19 +354,22 @@ static id<MTLComputePipelineState> compute_pso_with_descriptor(
     if (@available(macOS 11.0, iOS 14.0, *)) {
         if (descriptor != nil && descriptor.binaryArchives.count == 0) {
             NSURL* url = nil;
-            id<MTLBinaryArchive> archive = binary_archive_for((id<MTLDevice>)self, &url);
+            bool filled = false;
+            id<MTLBinaryArchive> archive = binary_archive_for((id<MTLDevice>)self, &url, &filled);
             if (archive != nil) {
                 MTLComputePipelineDescriptor* descCopy = [descriptor copy];
                 descCopy.binaryArchives = @[archive];
+                MTLPipelineOption only_kept = options | MTLPipelineOptionFailOnBinaryArchiveMiss;
                 id<MTLComputePipelineState> pso =
-                    fronted_compute_pso_original[idx](self, _cmd, descCopy, options, reflection, error);
+                    !filled ? nil : fronted_compute_pso_original[idx](self, _cmd, descCopy, only_kept, reflection, NULL);
+                if (pso != nil) {
+                    return pso;
+                }
+                pso = fronted_compute_pso_original[idx](self, _cmd, descCopy, options, reflection, error);
                 if (pso != nil) {
                     MTLComputePipelineDescriptor* bgCopy = [descriptor copy];
-                    dispatch_async(binary_archive_queue(), ^{
-                        NSError* addErr = nil;
-                        if ([archive addComputePipelineFunctionsWithDescriptor:bgCopy error:&addErr]) {
-                            schedule_archive_flush(archive, url);
-                        }
+                    add_to_archive(archive, url, ^{
+                        return [archive addComputePipelineFunctionsWithDescriptor:bgCopy error:nil];
                     });
                 }
                 return pso;
