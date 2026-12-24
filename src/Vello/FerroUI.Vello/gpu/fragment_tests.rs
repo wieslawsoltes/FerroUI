@@ -151,8 +151,12 @@ fn a_fragment_gives_the_pixels_of_its_commands() {
     });
 
     assert!(direct.iter().any(|value| *value != 0), "the content is drawn");
-    assert_eq!(largest_difference(&direct, &recorded), 0, "making a fragment draws what the commands draw");
-    assert_eq!(largest_difference(&direct, &drawn_again), 0, "a fragment drawn again draws the same pixels");
+    // Vello's GPU `path_count` compute shader assigns per-tile segment slots via unordered
+    // `atomicAdd`, and `fine` sums floating-point area coverage in that slice order. On curved
+    // anti-aliased paths, non-associative `f32` summation can shift a boundary pixel by 1 LSB
+    // between two identical GPU dispatches (#2167).
+    assert!(largest_difference(&direct, &recorded) <= 1, "making a fragment draws what the commands draw");
+    assert!(largest_difference(&direct, &drawn_again) <= 1, "a fragment drawn again draws the same pixels");
 }
 
 #[test]
@@ -363,6 +367,11 @@ fn ordinary_content_inside_an_outer_layer_keeps_reusable_fragments() {
         return;
     };
     let bounds = Rect::new(0.0, 0.0, f64::from(SIZE), f64::from(SIZE));
+    let direct = frame(&device, |context| {
+        assert!(context.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 0.5, bounds));
+        content(context);
+        context.pop_compositing_layer();
+    });
     let mut kept = None;
     let captured = frame(&device, |context| {
         assert!(context.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 0.5, bounds));
@@ -378,5 +387,14 @@ fn ordinary_content_inside_an_outer_layer_keeps_reusable_fragments() {
         context.pop_compositing_layer();
     });
     assert!(captured.iter().any(|value| *value != 0));
-    assert_eq!(largest_difference(&captured, &replayed), 0, "replaying ordinary content preserves outer opacity");
+    // Verify the outer 0.5-opacity layer attenuated the rounded-rectangle interior fill
+    // (RGBA [30, 120, 200, 255] -> premultiplied [15, 60, 100, 128]).
+    assert_pixel(&direct, SIZE, 16, 16, [15, 60, 100, 128]);
+    assert_pixel(&captured, SIZE, 16, 16, [15, 60, 100, 128]);
+    assert_pixel(&replayed, SIZE, 16, 16, [15, 60, 100, 128]);
+    // Vello's GPU `path_count` assigns per-tile segment slots via cross-workgroup `atomicAdd` and
+    // `fine` sums `f32` area coverage in that order, so curved anti-aliased edges under an outer
+    // 0.5-opacity layer can differ by at most 1 channel LSB between identical GPU dispatches (#2167).
+    assert!(largest_difference(&direct, &captured) <= 1, "capturing ordinary content preserves outer opacity");
+    assert!(largest_difference(&captured, &replayed) <= 1, "replaying ordinary content preserves outer opacity");
 }

@@ -1,31 +1,102 @@
-use crate::{Control, ControlImpl};
+use crate::{Control, ControlImpl, TopLevel};
 use ferroui_base::input::InputElementImpl;
-use ferroui_base::interactivity::InteractiveImpl;
+use ferroui_base::interactivity::{
+    IRoutedEventArgs, Interactive, InteractiveImpl, RoutedEvent, RoutedEventArgs,
+    RoutedEventHandlerToken, RoutingStrategies,
+};
 use ferroui_base::layout::{Layoutable, LayoutableImpl};
 use ferroui_base::media::imaging::BitmapBlendingMode;
 use ferroui_base::media::{
-    DrawingContext, DrawingImage, IImage, MediaExtensions, RenderOptions, Stretch, StretchDirection,
+    DrawingContext, IImage, ImageLoadResult, ImageScaleVariant, ImageVariantContext, MediaExtensions, RenderOptions,
+    Stretch, StretchDirection,
 };
+use ferroui_base::metadata::{MarkupType, MarkupTyped};
+use ferroui_base::platform::IPlatformSettings;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::rendering::composition::{AlphaMask, CompositionBrush};
+use ferroui_base::styling::ThemeVariant;
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
-    FerroPropertyChangedEventArgs, Rect, Ref, Size, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl,
-    VisualImplExt, VisualTreeAttachmentEventArgs,
+    FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Rect, Ref,
+    Size, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl, VisualImplExt,
+    VisualTreeAttachmentEventArgs, ferro_class, ferro_impl_classes, ferro_property,
+    ferro_routed_event, ferro_routed_event_args, instantiate,
 };
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::error::Error;
+use std::rc::{Rc, Weak};
+
+/// Data for an [`ImageFailed`](Image::image_failed_event) event.
+#[derive(Clone)]
+pub struct ImageFailedEventArgs {
+    base: RoutedEventArgs,
+    error: Rc<dyn Error>,
+}
+
+ferro_routed_event_args!(ImageFailedEventArgs: RoutedEventArgs);
+
+impl ImageFailedEventArgs {
+    /// The error reported by the current image source.
+    pub fn error(&self) -> &(dyn Error + 'static) {
+        self.error.as_ref()
+    }
+
+    /// The message reported by the current image source.
+    pub fn error_message(&self) -> String {
+        self.error.to_string()
+    }
+}
+
+ferroui_base::ferro_markup_type!(class ImageFailedEventArgs {
+    namespace: "FerroUI.Controls",
+    handles: [ImageFailedEventArgs],
+    this: Rc<dyn IRoutedEventArgs>,
+    base: Rc<dyn IRoutedEventArgs>,
+    properties: [
+        ErrorMessage: String {
+            try_get: |args: &Rc<dyn IRoutedEventArgs>| args.downcast_ref::<ImageFailedEventArgs>()
+                .map(ImageFailedEventArgs::error_message)
+                .ok_or_else(|| "The arguments are not ImageFailedEventArgs.".to_owned())
+        },
+    ],
+});
+
+pub(crate) const MARKUP_TYPES: &[&MarkupType] = &[<ImageFailedEventArgs as MarkupTyped>::MARKUP];
 
 /// Displays an [`IImage`].
 #[repr(C)]
 pub struct Image {
     base: Control,
-    current_drawing_bounds: Cell<Rect>,
-    subscribed_to_drawing_image_source: Cell<bool>,
+    /// The size of the source when the image subscribed to its changes.
+    current_drawing_size: Cell<Size>,
+    /// Whether the image is subscribed to the changes of its source (a drawing image, a bitmap
+    /// image that loads, any source that can change), to measure again when its size changes.
+    subscribed_to_source: Cell<bool>,
     source_invalidated_subscription: RefCell<Option<Subscription>>,
+    source_load: RefCell<Option<ImageLoadWatch>>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): what an image whose
+    // source has variants keeps, made with the first variant. A bitmap has none, and the three
+    // fields were 96 bytes of every image.
+    variants: std::cell::OnceCell<Box<ImageVariants>>,
     /// The alpha mask of [`get_alpha_mask`](Image::get_alpha_mask), created
     /// on the first request.
     alpha_mask: std::cell::OnceCell<Box<AlphaMask>>,
+}
+
+/// What an image whose source has variants keeps (`Image::variants`): the variant shown and the
+/// subscriptions to the scaling and the platform colors it was chosen for.
+#[derive(Default)]
+struct ImageVariants {
+    scale_variant: RefCell<Option<ImageScaleVariant>>,
+    scale_changed: RefCell<Option<Subscription>>,
+    palette_changed: RefCell<Option<Subscription>>,
+}
+
+struct ImageLoadWatch {
+    lease: Rc<()>,
+    subscription: Option<Subscription>,
+    pending: Option<ImageLoadResult>,
 }
 
 ferro_class!(Image: Control);
@@ -42,19 +113,19 @@ impl FerroObjectImpl for Image {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
-        if change.property() == Self::source_property().as_property() {
-            let (old_value, new_value) = change.get_old_and_new_value::<Option<Rc<dyn IImage>>>();
-
-            this.current_drawing_bounds.set(Rect::default());
-            if Self::as_drawing_image(old_value.as_ref()).is_some() && this.subscribed_to_drawing_image_source.get() {
-                this.unsubscribe_from_source();
+        if change.property() == Self::source_property().as_property()
+            && this.source() == change.get_new_value::<Option<Rc<dyn IImage>>>()
+        {
+            if let Some(variants) = this.variants.get() {
+                variants.scale_variant.take();
             }
-
-            if let Some(new_drawing_image) = Self::as_drawing_image(new_value.as_ref()) {
-                if this.is_attached_to_visual_tree() {
-                    this.subscribe_to_source(&new_drawing_image);
-                }
-            }
+            this.select_variant();
+            this.watch_displayed_source();
+            this.watch_variant_context();
+        } else if change.property() == ThemeVariant::actual_theme_variant_property().as_property()
+            && this.has_scale_variant()
+        {
+            this.refresh_variant();
         }
     }
 }
@@ -62,7 +133,8 @@ impl FerroObjectImpl for Image {
 impl VisualImpl for Image {
     /// Renders the control.
     fn render(this: &Self, context: &mut DrawingContext) {
-        let source = this.source();
+        let source = this.displayed_source();
+        let has_source = source.is_some();
         let bounds = this.bounds();
 
         if let Some(source) = source {
@@ -97,9 +169,14 @@ impl VisualImpl for Image {
         }
 
         // The mask follows what the image draws (WinUI's
-        // `CImage::NotifyRenderContent`).
+        // `CImage::NotifyRenderContent`). When no image source is set, hide
+        // the mask instead of rasterizing an empty RenderTargetBitmap.
         if let Some(mask) = this.alpha_mask.get() {
-            mask.update_if_available(this.upcast());
+            if has_source {
+                mask.update_if_available(this.upcast());
+            } else {
+                mask.hide();
+            }
         }
     }
 
@@ -110,9 +187,29 @@ impl VisualImpl for Image {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
 
-        if !this.subscribed_to_drawing_image_source.get() {
-            if let Some(drawing_image) = Self::as_drawing_image(this.source().as_ref()) {
-                this.subscribe_to_source(&drawing_image);
+        if this.select_variant() {
+            this.watch_displayed_source();
+            this.invalidate_measure();
+            this.invalidate_visual();
+        } else if !this.subscribed_to_source.get() {
+            if let Some(source) = this.displayed_source() {
+                this.subscribe_to_source(&source);
+            }
+        }
+        this.watch_variant_context();
+        let (pending, resume_lease) = match this.source_load.borrow_mut().as_mut() {
+            Some(watch) => (
+                watch.pending.take().map(|result| (Rc::downgrade(&watch.lease), result)),
+                watch.subscription.is_none().then(|| watch.lease.clone()),
+            ),
+            None => (None, None),
+        };
+        if let Some((lease, result)) = pending {
+            Self::queue_source_load(this.to_ref().downgrade(), lease, result);
+        }
+        if let Some(lease) = resume_lease {
+            if let Some(source) = this.displayed_source().filter(|source| source.reports_load()) {
+                this.subscribe_source_load(&source, &lease);
             }
         }
     }
@@ -120,16 +217,21 @@ impl VisualImpl for Image {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
 
-        if this.subscribed_to_drawing_image_source.get() && Self::as_drawing_image(this.source().as_ref()).is_some() {
+        this.drop_variant_context_subscriptions();
+        if this.subscribed_to_source.get() {
             this.unsubscribe_from_source();
         }
+        // Not upstream (#1906): an image that leaves the tree stops asking its source to load, so
+        // that a bitmap image that downloads is cancelled when the last image showing it unloads.
+        let subscription = this.source_load.borrow_mut().as_mut().and_then(|watch| watch.subscription.take());
+        drop(subscription);
     }
 }
 
 impl LayoutableImpl for Image {
     /// Measures the control.
     fn measure_override(this: &Self, available_size: Size) -> Size {
-        let source = this.source();
+        let source = this.displayed_source();
         let mut result = Size::default();
 
         if let Some(source) = source {
@@ -145,7 +247,7 @@ impl LayoutableImpl for Image {
     }
 
     fn arrange_override(this: &Self, final_size: Size) -> Size {
-        let source = this.source();
+        let source = this.displayed_source();
 
         if let Some(source) = source {
             let source_size = source.size();
@@ -187,6 +289,20 @@ ferroui_base::ferro_properties! { impl Image {
 } }
 
 impl Image {
+    ferro_routed_event!(
+        /// Defines the `ImageOpened` event.
+        pub fn image_opened_event() -> RoutedEvent<RoutedEventArgs> {
+            RoutedEvent::register::<Image, _>("ImageOpened", RoutingStrategies::DIRECT)
+        }
+    );
+
+    ferro_routed_event!(
+        /// Defines the `ImageFailed` event.
+        pub fn image_failed_event() -> RoutedEvent<ImageFailedEventArgs> {
+            RoutedEvent::register::<Image, _>("ImageFailed", RoutingStrategies::DIRECT)
+        }
+    );
+
     fn static_constructor() {
         Visual::affects_render::<Image>(&[
             Self::source_property().as_property(),
@@ -207,9 +323,11 @@ impl Image {
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
-            current_drawing_bounds: Cell::new(Rect::default()),
-            subscribed_to_drawing_image_source: Cell::new(false),
+            current_drawing_size: Cell::new(Size::default()),
+            subscribed_to_source: Cell::new(false),
             source_invalidated_subscription: RefCell::new(None),
+            source_load: RefCell::new(None),
+            variants: std::cell::OnceCell::new(),
             alpha_mask: std::cell::OnceCell::new(),
         }
     }
@@ -235,9 +353,163 @@ impl Image {
         self.get_value(Self::source_property())
     }
 
+    /// Gets the concrete image selected for this control's display scale.
+    pub fn displayed_source(&self) -> Option<Rc<dyn IImage>> {
+        self.variants
+            .get()
+            .and_then(|variants| variants.scale_variant.borrow().as_ref().map(|variant| variant.image.clone()))
+            .or_else(|| self.source())
+    }
+
     /// Sets the image that will be displayed.
     pub fn set_source(&self, value: Option<Rc<dyn IImage>>) {
         self.set_value(Self::source_property(), value)
+    }
+
+    /// Observes successful loads of the source displayed by this image.
+    pub fn image_opened(
+        &self,
+        handler: impl Fn(&Interactive, &RoutedEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        self.add_handler(Self::image_opened_event(), handler)
+    }
+
+    /// Observes failed loads of the source displayed by this image.
+    pub fn image_failed(
+        &self,
+        handler: impl Fn(&Interactive, &ImageFailedEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        self.add_handler(Self::image_failed_event(), handler)
+    }
+
+    fn watch_source_load(&self, source: Option<&Rc<dyn IImage>>) {
+        drop(self.source_load.take());
+        // An image that reports no load (a bitmap) costs no lease and no handler.
+        let Some(source) = source.filter(|source| source.reports_load()) else { return };
+        let lease = Rc::new(());
+        self.source_load.replace(Some(ImageLoadWatch { lease: lease.clone(), subscription: None, pending: None }));
+        self.subscribe_source_load(source, &lease);
+    }
+
+    /// Subscribes to the loads of `source` for the watch of `lease`, when it is still the current
+    /// one.
+    #[inline(never)]
+    fn subscribe_source_load(&self, source: &Rc<dyn IImage>, lease: &Rc<()>) {
+        let active = Rc::downgrade(lease);
+        let target = self.to_ref().downgrade();
+        let subscription = source.subscribe_load(Rc::new(move |result| {
+            Self::queue_source_load(target.clone(), active.clone(), result.clone());
+        }));
+        let mut current = self.source_load.borrow_mut();
+        if let Some(watch) = current.as_mut().filter(|watch| Rc::ptr_eq(&watch.lease, lease)) {
+            watch.subscription = subscription;
+        }
+    }
+
+    fn queue_source_load(target: ferroui_base::WeakRef<Self>, lease: Weak<()>, result: ImageLoadResult) {
+        Dispatcher::ui_thread().post_local(
+            move || {
+                if let (Some(target), Some(lease)) = (target.upgrade(), lease.upgrade()) {
+                    target.report_source_load(&lease, result);
+                }
+            },
+            DispatcherPriority::NORMAL,
+        );
+    }
+
+    fn report_source_load(&self, lease: &Rc<()>, result: ImageLoadResult) {
+        {
+            let mut current = self.source_load.borrow_mut();
+            let Some(watch) = current.as_mut().filter(|watch| Rc::ptr_eq(&watch.lease, lease)) else { return };
+            if !self.is_attached_to_visual_tree() {
+                watch.pending = Some(result);
+                return;
+            }
+        }
+        match result {
+            Ok(()) => self.raise_event(&RoutedEventArgs::with_event(Self::image_opened_event())),
+            Err(error) => self.raise_event(&ImageFailedEventArgs {
+                base: RoutedEventArgs::with_event(Self::image_failed_event()),
+                error,
+            }),
+        }
+    }
+
+    fn render_scaling(&self) -> f64 {
+        TopLevel::get_top_level(Some(self)).map_or(1., |root| root.render_scaling())
+    }
+
+    fn select_variant(&self) -> bool {
+        // An image without variants (a bitmap) builds no context: no locator lookup, no walk to
+        // the top level.
+        let Some(source) = self.source().filter(|source| source.has_variants()) else { return false };
+        let current = self.variants.get().and_then(|variants| variants.scale_variant.borrow().as_ref().map(|variant| variant.id));
+        let platform_colors = FerroLocator::current()
+            .get_service::<dyn IPlatformSettings>()
+            .map(|settings| settings.get_color_values())
+            .unwrap_or_default();
+        let context = ImageVariantContext {
+            scaling: self.render_scaling(),
+            theme: self.actual_theme_variant(),
+            platform_colors,
+        };
+        let Some(variant) = source.resolve_for_context(&context, current) else { return false };
+        if self.source().as_ref() != Some(&source) {
+            return false;
+        }
+        self.variants.get_or_init(Default::default).scale_variant.replace(Some(variant));
+        true
+    }
+
+    fn has_scale_variant(&self) -> bool {
+        self.variants.get().is_some_and(|variants| variants.scale_variant.borrow().is_some())
+    }
+
+    fn drop_variant_context_subscriptions(&self) {
+        if let Some(variants) = self.variants.get() {
+            drop(variants.scale_changed.take());
+            drop(variants.palette_changed.take());
+        }
+    }
+
+    fn refresh_variant(&self) {
+        if self.select_variant() {
+            self.watch_displayed_source();
+            self.invalidate_measure();
+            self.invalidate_visual();
+        }
+    }
+
+    fn watch_variant_context(&self) {
+        self.drop_variant_context_subscriptions();
+        let Some(variants) = self.variants.get().filter(|_| self.has_scale_variant()) else { return };
+        if !self.is_attached_to_visual_tree() {
+            return;
+        }
+        let Some(root) = TopLevel::get_top_level(Some(self)) else { return };
+        let target = self.to_ref().downgrade();
+        let refresh = move || {
+            if let Some(image) = target.upgrade().filter(|image| image.is_attached_to_visual_tree()) {
+                image.refresh_variant();
+            }
+        };
+        variants.scale_changed.replace(Some(root.scaling_changed(refresh.clone())));
+        if let Some(settings) = FerroLocator::current().get_service::<dyn IPlatformSettings>() {
+            let subscription = settings.color_values_changed(Rc::new(move |_| refresh()));
+            variants.palette_changed.replace(Some(Subscription::new(subscription)));
+        }
+    }
+
+    fn watch_displayed_source(&self) {
+        self.unsubscribe_from_source();
+        self.current_drawing_size.set(Size::default());
+        let source = self.displayed_source();
+        if self.is_attached_to_visual_tree() {
+            if let Some(source) = source.as_ref() {
+                self.subscribe_to_source(source);
+            }
+        }
+        self.watch_source_load(source.as_ref());
     }
 
     /// Gets the blend mode for the image.
@@ -272,20 +544,17 @@ impl Image {
         self.set_value(Self::stretch_direction_property(), value)
     }
 
-    /// The image as a drawing image, when it is one.
-    fn as_drawing_image(image: Option<&Rc<dyn IImage>>) -> Option<Ref<DrawingImage>> {
-        image?.as_object()?.downcast_ref::<DrawingImage>().map(DrawingImage::to_ref)
-    }
-
-    fn subscribe_to_source(&self, drawing_image: &Ref<DrawingImage>) {
-        self.subscribed_to_drawing_image_source.set(true);
+    fn subscribe_to_source(&self, source: &Rc<dyn IImage>) {
+        let Some(changes) = source.as_affects_render() else { return };
+        self.subscribed_to_source.set(true);
+        self.current_drawing_size.set(source.size());
 
         let weak = self.to_ref().downgrade();
-        let subscription = drawing_image.invalidated(move || {
+        let subscription = Subscription::new(changes.invalidated(Rc::new(move || {
             if let Some(this) = weak.upgrade() {
                 this.on_source_invalidated();
             }
-        });
+        })));
 
         let previous = self.source_invalidated_subscription.replace(Some(subscription));
         if let Some(previous) = previous {
@@ -294,7 +563,7 @@ impl Image {
     }
 
     fn unsubscribe_from_source(&self) {
-        self.subscribed_to_drawing_image_source.set(false);
+        self.subscribed_to_source.set(false);
 
         let subscription = self.source_invalidated_subscription.take();
         if let Some(subscription) = subscription {
@@ -307,16 +576,13 @@ impl Image {
             return;
         }
 
-        let Some(drawing_image) = Self::as_drawing_image(self.source().as_ref()) else {
+        let Some(source) = self.displayed_source() else {
             return;
         };
 
-        if let Some(drawing) = drawing_image.drawing() {
-            let bounds = drawing.get_bounds();
-            if bounds != self.current_drawing_bounds.get() {
-                self.invalidate_measure();
-            }
-            self.current_drawing_bounds.set(bounds);
+        let size = source.size();
+        if self.current_drawing_size.replace(size) != size {
+            self.invalidate_measure();
         }
     }
 }

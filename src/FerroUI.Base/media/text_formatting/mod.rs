@@ -40,12 +40,14 @@ mod justification_properties;
 mod logical_direction;
 mod logical_text_run_enumerator;
 mod shaped_buffer;
+mod shaping_edit;
 mod shaped_text_run;
 mod split_result;
 mod text_bounds;
 mod text_characters;
 mod text_collapsing_properties;
 mod text_ellipsis_helper;
+mod prepared_paragraph;
 mod text_end_of_line;
 mod text_end_of_paragraph;
 mod text_formatter;
@@ -53,6 +55,7 @@ mod text_formatter_impl;
 mod text_geometry_sink;
 mod text_index;
 mod text_layout;
+mod text_layout_cache;
 mod text_leading_prefix_character_ellipsis;
 mod text_line;
 mod text_line_break;
@@ -76,6 +79,8 @@ mod unshaped_text_run;
 mod wrapping_text_line_break;
 
 #[cfg(test)]
+mod prepared_paragraph_tests;
+#[cfg(test)]
 mod shaped_buffer_tests;
 #[cfg(test)]
 mod split_text_runs_tests;
@@ -88,7 +93,13 @@ mod text_formatter_tests;
 #[cfg(test)]
 mod text_formatter_wrap_characterization_tests;
 #[cfg(test)]
+mod text_layout_cache_tests;
+#[cfg(test)]
 mod text_layout_tests;
+#[cfg(test)]
+mod text_break_table_tests;
+#[cfg(test)]
+mod text_layout_width_hold_tests;
 #[cfg(test)]
 mod text_paragraph_tests;
 #[cfg(test)]
@@ -129,12 +140,15 @@ pub use split_result::SplitResult;
 pub use text_bounds::TextBounds;
 pub use text_characters::TextCharacters;
 pub use text_collapsing_properties::TextCollapsingProperties;
+pub use prepared_paragraph::{PreparedLine, PreparedParagraph};
+pub(crate) use prepared_paragraph::PreparedParagraphs;
 pub use text_end_of_line::TextEndOfLine;
 pub use text_end_of_paragraph::TextEndOfParagraph;
 pub use text_formatter::TextFormatter;
 pub use text_formatter_impl::TextFormatterImpl;
 pub use text_index::{utf16_index_to_utf8, utf8_index_to_utf16};
 pub use text_layout::{TextLayout, TextLayoutOptions};
+pub(crate) use text_layout_cache::{PlainTextLayoutRequest, TextLayoutCache};
 pub use text_leading_prefix_character_ellipsis::TextLeadingPrefixCharacterEllipsis;
 pub use text_line::TextLine;
 pub use text_line_impl::TextLineImpl;
@@ -148,7 +162,7 @@ pub use text_run::{TextRun, DEFAULT_TEXT_SOURCE_LENGTH};
 pub use text_run_bounds::TextRunBounds;
 pub use text_run_cache::TextRunCache;
 #[allow(unused_imports)] // used by tests
-pub(crate) use text_run_cache::CachedShapingResult;
+pub(crate) use text_run_cache::{CachedShapingResult, TextRunCacheLayout};
 pub use text_run_properties::TextRunProperties;
 pub use text_shaper::TextShaper;
 pub use text_shaper_options::TextShaperOptions;

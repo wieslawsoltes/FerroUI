@@ -1,7 +1,10 @@
-use ferroui_base::input::platform::{Clipboard, ClipboardError, ClipboardErrorKind, IClipboard, IClipboardImpl};
+use ferroui_base::input::platform::{
+    Clipboard, ClipboardError, ClipboardErrorKind, IClipboard, IClipboardChangeImpl, IClipboardImpl, OwnClipboardChanges,
+};
 use ferroui_base::input::{
     AsyncDataTransferExtensions, DataFormat, DataTransfer, DataTransferItem, IAsyncDataTransfer, LocalBoxFuture,
 };
+use ferroui_base::reactive::Subscription;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
@@ -41,6 +44,9 @@ pub struct TestClipboardImpl {
     try_get_data_count: Cell<usize>,
     clear_count: Cell<usize>,
     failure: Option<TestClipboardFailure>,
+    // A test platform observes no other application: it reports the changes it makes, as the
+    // headless platform does.
+    own_changes: OwnClipboardChanges,
 }
 
 impl TestClipboardImpl {
@@ -133,7 +139,7 @@ impl IClipboardImpl for TestClipboardImpl {
             return failed;
         }
         *self.data.borrow_mut() = Some(data_transfer);
-        Box::pin(std::future::ready(Ok(())))
+        self.own_changes.report(Box::pin(std::future::ready(Ok(()))))
     }
 
     fn clear_async(&self) -> LocalBoxFuture<Result<(), ClipboardError>> {
@@ -142,6 +148,20 @@ impl IClipboardImpl for TestClipboardImpl {
             return failed;
         }
         *self.data.borrow_mut() = None;
-        Box::pin(std::future::ready(Ok(())))
+        self.own_changes.report(Box::pin(std::future::ready(Ok(()))))
+    }
+
+    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
+        Some(self)
+    }
+}
+
+impl IClipboardChangeImpl for TestClipboardImpl {
+    fn subscribe_content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        self.own_changes.subscribe(handler)
+    }
+
+    fn reports_other_applications(&self) -> bool {
+        false
     }
 }

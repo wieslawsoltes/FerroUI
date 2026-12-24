@@ -2,7 +2,7 @@ use crate::input::Input;
 use base64::Engine;
 use ferroui_base::input::InputElement;
 use ferroui_base::interactivity::RoutingStrategies;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{Point, Rect, Ref, StyledElement};
 use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::{Control, TopLevel};
@@ -119,7 +119,7 @@ pub struct CdpSession {
     input: Input,
     pub(crate) enabled: HashSet<String>,
     target_id: String,
-    inspect_subscriptions: Vec<Rc<dyn IDisposable>>,
+    inspect_subscriptions: Vec<Subscription>,
     picked: Rc<RefCell<Vec<(Point, bool)>>>,
     events: Vec<Value>,
     last_tree: Option<Vec<Node>>,
@@ -179,7 +179,7 @@ impl CdpSession {
         if let Some(domain) = method.strip_suffix(".enable").filter(|d| {
             matches!(
                 *d,
-                "DOM" | "CSS" | "Page" | "Runtime" | "Log" | "Accessibility" | "Overlay"
+                "DOM" | "CSS" | "Page" | "Runtime" | "Log" | "Accessibility" | "Overlay" | "Performance"
             )
         }) {
             let newly_enabled = self.enabled.insert(domain.into());
@@ -191,7 +191,7 @@ impl CdpSession {
         if let Some(domain) = method.strip_suffix(".disable").filter(|d| {
             matches!(
                 *d,
-                "DOM" | "CSS" | "Page" | "Runtime" | "Log" | "Accessibility" | "Overlay"
+                "DOM" | "CSS" | "Page" | "Runtime" | "Log" | "Accessibility" | "Overlay" | "Performance"
             )
         }) {
             self.enabled.remove(domain);
@@ -320,6 +320,14 @@ impl CdpSession {
                 let schema: Value = serde_json::from_str(include_str!("protocol.json")).expect("embedded protocol");
                 Ok(json!({"domains":schema["domains"].as_array().unwrap().iter().map(|d|json!({"name":d["domain"],"version":"1.3"})).collect::<Vec<_>>()}))
             }
+            // Addition of the port (#1909): the labelled memory counters, with the visual tree of the
+            // target, as the metrics of the Performance domain (`category.name`).
+            "Performance.getMetrics" => {
+                let root = self.inspector.root()?;
+                let mut counters = ferroui_base::diagnostics::MemoryDiagnostics::snapshot();
+                counters.extend(ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters(&root, 15));
+                Ok(json!({"metrics":counters.iter().map(|c|json!({"name":c.key(),"value":c.value})).collect::<Vec<_>>()}))
+            }
             "Runtime.runIfWaitingForDebugger" => Ok(json!({})),
             // These client setup commands have no effect on a native, non-navigating target.
             "Page.setLifecycleEventsEnabled" | "Page.setInterceptFileChooserDialog" | "Emulation.setFocusEmulationEnabled" | "Emulation.setEmulatedMedia" | "Network.enable" | "Network.disable" | "Target.setAutoAttach" => Ok(json!({})),
@@ -333,9 +341,7 @@ impl CdpSession {
         format!("ferroui://{}", self.target_id)
     }
     fn stop_inspecting(&mut self) {
-        for s in self.inspect_subscriptions.drain(..) {
-            s.dispose();
-        }
+        self.inspect_subscriptions.clear();
         self.picked.borrow_mut().clear();
     }
     fn inspect_mode(&mut self, mode: &str) -> Result<()> {
@@ -364,11 +370,12 @@ impl CdpSession {
             true,
         );
         let weak = root.downgrade();
-        self.inspect_subscriptions.push(Disposable::create(move || {
-            if let Some(root) = weak.upgrade() {
-                root.remove_handler(InputElement::pointer_moved_event(), token);
-            }
-        }));
+        self.inspect_subscriptions
+            .push(Subscription::new(Disposable::create(move || {
+                if let Some(root) = weak.upgrade() {
+                    root.remove_handler(InputElement::pointer_moved_event(), token);
+                }
+            })));
         let queue = self.picked.clone();
         let weak = root.downgrade();
         let token = root.add_handler_with(
@@ -386,11 +393,12 @@ impl CdpSession {
             true,
         );
         let weak = root.downgrade();
-        self.inspect_subscriptions.push(Disposable::create(move || {
-            if let Some(root) = weak.upgrade() {
-                root.remove_handler(InputElement::pointer_pressed_event(), token);
-            }
-        }));
+        self.inspect_subscriptions
+            .push(Subscription::new(Disposable::create(move || {
+                if let Some(root) = weak.upgrade() {
+                    root.remove_handler(InputElement::pointer_pressed_event(), token);
+                }
+            })));
         Ok(())
     }
     /// Poll on the UI thread, typically every 100 ms. Tree changes invalidate the document.

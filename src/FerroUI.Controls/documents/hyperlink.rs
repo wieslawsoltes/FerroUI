@@ -3,8 +3,8 @@ use crate::{Control, TopLevel};
 use ferroui_base::input::Key;
 use ferroui_base::metadata::{into_markup_value, MarkupDelegate};
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::utilities::{HandlerList, Uri};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::utilities::{HandlerList, UriRef};
 use ferroui_base::{
     ferro_class, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, Ref, StyledElementImpl, StyledProperty,
@@ -222,18 +222,6 @@ impl Hyperlink {
         instantiate(value)
     }
 
-    pub(crate) fn with_behavior_from(source: &Self) -> Ref<Self> {
-        let mut value = Self::construct();
-        value.click_handlers = source.click_handlers.clone();
-        value.navigation_handlers = source.navigation_handlers.clone();
-        let link = instantiate(value);
-        link.set_is_tab_stop(source.is_tab_stop());
-        link.set_tab_index(source.tab_index());
-        link.set_is_visited(source.is_visited());
-        link.set_underline_style(source.underline_style());
-        link
-    }
-
     pub fn with_text(text: &str, navigate_uri: Option<&str>) -> Ref<Self> {
         let link = Self::new();
         link.add_child_text(text);
@@ -410,7 +398,7 @@ impl Hyperlink {
         let Some(uri) = args
             .navigate_uri
             .as_deref()
-            .and_then(|s| Uri::absolute(s).ok())
+            .and_then(|s| UriRef::parse_absolute(s).ok())
         else {
             return;
         };
@@ -421,13 +409,16 @@ impl Hyperlink {
                     return;
                 };
                 let weak = self.to_ref().downgrade();
-                let _ = Dispatcher::ui_thread().invoke_async_task_local(move || async move {
-                    if top_level.launcher().launch_uri_async(&uri).await {
-                        if let Some(link) = weak.upgrade() {
-                            link.set_is_visited(true);
+                let _ = Dispatcher::ui_thread().spawn_local_with_priority(
+                    async move {
+                        if top_level.launcher().launch_uri_async(&uri).await {
+                            if let Some(link) = weak.upgrade() {
+                                link.set_is_visited(true);
+                            }
                         }
-                    }
-                });
+                    },
+                    DispatcherPriority::DEFAULT,
+                );
                 return;
             }
             parent = element.parent();

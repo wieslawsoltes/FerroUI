@@ -4,7 +4,8 @@
 
 use ferroui_base::platform::storage::IStorageItem;
 use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::{HandlerList, Uri, UriKind};
+use ferroui_base::utilities::HandlerList;
+use url::Url;
 use ferroui_controls::application_lifetimes::{ActivatedEventArgs, FileActivatedEventArgs, ProtocolActivatedEventArgs};
 use ferroui_controls::AppBuilder;
 use std::rc::{Rc, Weak};
@@ -68,9 +69,10 @@ impl AppDelegateEvents {
 
     /// The application was asked to open a URL: a file activation with
     /// the storage item `create_item` makes for a file URL, a protocol
-    /// activation for any other. False for what is not an absolute URI.
+    /// activation for any other. False for what is not a URL (a relative
+    /// reference among them).
     pub fn open_url(&self, url: &str, create_item: impl FnOnce() -> Rc<dyn IStorageItem>) -> bool {
-        if let Some(uri) = Uri::try_create(url, UriKind::Absolute) {
+        if let Ok(uri) = Url::parse(url) {
             if uri.scheme() == "file" {
                 self.on_activated(FileActivatedEventArgs::new(vec![create_item()]).into());
             } else {
@@ -85,10 +87,11 @@ impl AppDelegateEvents {
 
     /// The application was asked to continue a user activity: a protocol
     /// activation with the URL of the web page of an activity of browsing
-    /// the web. False for any other activity.
+    /// the web. False for any other activity, and for a web page whose
+    /// text is not a URL.
     pub fn continue_user_activity(&self, activity_type: &str, web_page_url: Option<&str>) -> bool {
         if activity_type == USER_ACTIVITY_TYPE_BROWSING_WEB {
-            if let Some(uri) = web_page_url.and_then(|url| Uri::try_create(url, UriKind::RelativeOrAbsolute)) {
+            if let Some(uri) = web_page_url.and_then(|url| Url::parse(url).ok()) {
                 self.on_activated(ProtocolActivatedEventArgs::new(uri).into());
                 return true;
             }
@@ -149,11 +152,12 @@ mod uikit {
         NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSNotificationName, NSObjectProtocol, NSString,
         NSURL, NSUserActivity,
     };
-    use objc2_ui_kit::UIUserActivityRestoring;
+    use objc2_ui_kit::{UIMenuBuilder, UIUserActivityRestoring};
     use objc2_ui_kit::{
         UIApplication, UIApplicationDelegate, UIApplicationDidEnterBackgroundNotification,
-        UIApplicationLaunchOptionsKey, UIApplicationWillEnterForegroundNotification, UIResponder,
-        UISceneConfiguration, UISceneConnectionOptions, UISceneSession, UIWindow,
+        UIApplicationDidReceiveMemoryWarningNotification, UIApplicationLaunchOptionsKey,
+        UIApplicationWillEnterForegroundNotification, UIResponder, UISceneConfiguration,
+        UISceneConnectionOptions, UISceneSession, UIWindow,
     };
     use std::cell::RefCell;
     use std::marker::PhantomData;
@@ -192,13 +196,27 @@ mod uikit {
                 // just allocated and whose instance variables are set.
                 let this: Option<Retained<Self>> = unsafe { msg_send![super(this), init] };
 
-                // SAFETY: the two names are constants of UIKit.
-                let (entered_background, will_enter_foreground) = unsafe {
-                    (UIApplicationDidEnterBackgroundNotification, UIApplicationWillEnterForegroundNotification)
+                // SAFETY: these notification names are constants of UIKit.
+                let (entered_background, will_enter_foreground, memory_warning) = unsafe {
+                    (
+                        UIApplicationDidEnterBackgroundNotification,
+                        UIApplicationWillEnterForegroundNotification,
+                        UIApplicationDidReceiveMemoryWarningNotification,
+                    )
                 };
                 observe(entered_background, {
                     let events = events.clone();
-                    move || events.on_deactivated(ActivatedEventArgs::new(ActivationKind::Background))
+                    move || {
+                        events.on_deactivated(ActivatedEventArgs::new(ActivationKind::Background));
+                        ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                            ferroui_base::platform::MemoryTrimLevel::Background,
+                        );
+                    }
+                });
+                observe(memory_warning, || {
+                    ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                        ferroui_base::platform::MemoryTrimLevel::Critical,
+                    );
                 });
                 observe(will_enter_foreground, move || {
                     events.on_activated(ActivatedEventArgs::new(ActivationKind::Background))
@@ -215,6 +233,22 @@ mod uikit {
             #[unsafe(method(setWindow:))]
             fn set_window(&self, window: Option<&UIWindow>) {
                 *self.ivars().window.borrow_mut() = window.map(|window| window.retain());
+            }
+
+            /// The menu bar of the iPad: the native menu of the top level
+            /// (#1859).
+            #[unsafe(method(buildMenuWithBuilder:))]
+            fn build_menu_with_builder(&self, builder: &ProtocolObject<dyn UIMenuBuilder>) {
+                // SAFETY: the method of the superclass this one overrides,
+                // with its argument.
+                let _: () = unsafe { msg_send![super(self), buildMenuWithBuilder: builder] };
+                crate::ios_platform_menu::build_main_menu(builder, MainThreadMarker::from(self));
+            }
+
+            /// The action of a command of the menu bar.
+            #[unsafe(method(ferroMenuCommand:))]
+            fn ferro_menu_command(&self, sender: Option<&AnyObject>) {
+                crate::ios_platform_menu::perform_main_menu_command(sender);
             }
         }
 
@@ -271,6 +305,15 @@ mod uikit {
                 if let Some(window) = self.ivars().window.borrow().clone() {
                     window.makeKeyAndVisible();
                 }
+
+                // The response to the notification that launched the
+                // application is delivered after the launch, to the
+                // delegate the notification center has by then (#1867):
+                // the notification service sets it when the setup
+                // created the service and the application registered for
+                // notifications in an earlier run. Otherwise this reads a
+                // value of the thread, or the flag of the user defaults.
+                crate::app_notification_manager::set_delegate_at_launch();
 
                 true
             }
@@ -441,7 +484,7 @@ mod tests {
         let log = seen.clone();
         let subscription = events.activated(Rc::new(move |args: &ActivatedEventArgs| {
             let detail = match (args.as_protocol_activated(), args.as_file_activated()) {
-                (Some(protocol), _) => format!("{:?} {}", args.kind(), protocol.uri().original_string()),
+                (Some(protocol), _) => format!("{:?} {}", args.kind(), protocol.uri()),
                 (_, Some(file)) => format!("{:?} {} file(s)", args.kind(), file.files().len()),
                 _ => format!("{:?}", args.kind()),
             };

@@ -6,9 +6,9 @@ use ferroui_base::controls::{
     ResourceValue,
 };
 use ferroui_base::metadata::{IServiceProvider, MarkupDelegate};
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::styling::ThemeVariant;
-use ferroui_base::utilities::Uri;
+use ferroui_base::utilities::UriRef;
 use ferroui_base::ferro_markup_type;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -18,21 +18,21 @@ use std::rc::{Rc, Weak};
 /// The document is loaded the first time the resources are asked for.
 pub struct ResourceInclude {
     this: Weak<ResourceInclude>,
-    service_provider: Option<Rc<dyn IServiceProvider>>,
-    base_uri: Option<Uri>,
+    service_provider: RefCell<Option<Rc<dyn IServiceProvider>>>,
+    base_uri: Option<url::Url>,
     loaded: RefCell<Option<Rc<dyn IResourceDictionary>>>,
     is_loading: Cell<bool>,
-    source: RefCell<Option<Uri>>,
+    source: RefCell<Option<UriRef>>,
     key: RefCell<Option<ThemeVariant>>,
     #[cfg(feature = "source-overlays")]
     source_snapshot: Option<crate::source_overlay::SourceSnapshot>,
 }
 
 impl ResourceInclude {
-    /// Initializes a new instance: `base_uri` is the URI of the document
+    /// Initializes a new instance: `base_uri` is the URL of the document
     /// that contains the include, which a relative source is resolved
-    /// against.
-    pub fn new(base_uri: Option<Uri>) -> Rc<Self> {
+    /// against ([`UriRef::resolve`]).
+    pub fn new(base_uri: Option<url::Url>) -> Rc<Self> {
         Self::create(None, base_uri)
     }
 
@@ -43,10 +43,10 @@ impl ResourceInclude {
         Self::create(Some(service_provider), base_uri)
     }
 
-    fn create(service_provider: Option<Rc<dyn IServiceProvider>>, base_uri: Option<Uri>) -> Rc<Self> {
+    fn create(service_provider: Option<Rc<dyn IServiceProvider>>, base_uri: Option<url::Url>) -> Rc<Self> {
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
-            service_provider,
+            service_provider: RefCell::new(service_provider),
             base_uri,
             loaded: RefCell::new(None),
             is_loading: Cell::new(false),
@@ -57,15 +57,14 @@ impl ResourceInclude {
         })
     }
 
-    /// The loaded resource dictionary; loads it on first use.
-    ///
-    /// # Panics
-    /// Panics if [`source`](Self::source) is not set, if the document cannot
-    /// be loaded or if it is not a resource dictionary. Use
-    /// [`try_loaded`](Self::try_loaded) to handle a document that cannot be
-    /// loaded.
-    pub fn loaded(&self) -> Rc<dyn IResourceDictionary> {
-        crate::throw(self.try_loaded())
+    /// The loaded resource dictionary for the members of the resource contracts, which have
+    /// no error channel: inside an error scope of a load
+    /// ([`with_xaml_errors`](crate::xaml_error_scope::with_xaml_errors)), a
+    /// document that cannot be loaded is the error of the scope, and the
+    /// include acts as if it were empty (#567). Outside a load scope it
+    /// reports the error to the dispatcher.
+    fn loaded_or_reported(&self) -> Option<Rc<dyn IResourceDictionary>> {
+        crate::throw_or(self.try_loaded().map(Some), || None)
     }
 
     /// The loaded resource dictionary; loads it on first use. A missing
@@ -85,8 +84,10 @@ impl ResourceInclude {
         let Some(source) = self.source() else {
             return Err(XamlLoadError::with_message("ResourceInclude.Source must be set."));
         };
+        // Loading can reenter, so release the borrow before calling the loader.
+        let provider = self.service_provider.borrow().clone();
         let load = ||
-            FerroXamlLoader::load_with_service_provider(self.service_provider.as_ref(), &source, self.base_uri.as_ref());
+            FerroXamlLoader::load_with_service_provider(provider.as_ref(), &source, self.base_uri.as_ref());
         #[cfg(feature = "source-overlays")]
         let loaded = if let Some(snapshot) = &self.source_snapshot { snapshot.run(load) } else { load() }?;
         #[cfg(not(feature = "source-overlays"))]
@@ -98,25 +99,30 @@ impl ResourceInclude {
             )));
         };
         *self.loaded.borrow_mut() = Some(loaded.clone());
+        // A successful include never loads again (even if Source changes). Its
+        // declaration context is no longer needed and may own this include's
+        // root. Retain it on errors so a later retry sees the same services.
+        let old_provider = self.service_provider.borrow_mut().take();
+        drop(old_provider);
 
         Ok(loaded)
     }
 
-    /// The source URL.
-    pub fn source(&self) -> Option<Uri> {
+    /// The source URL: an absolute URL, or a reference relative to the base
+    /// URI of the include.
+    pub fn source(&self) -> Option<UriRef> {
         self.source.borrow().clone()
     }
 
-    pub fn set_source(&self, value: Option<Uri>) {
+    pub fn set_source(&self, value: Option<UriRef>) {
         #[cfg(feature = "source-overlays")]
         if let (Some(snapshot), Some(source)) = (&self.source_snapshot, &value) {
-            let absolute = if source.is_absolute_uri() {
-                Some(source.clone())
-            } else {
-                self.base_uri.as_ref().map(|base| Uri::combine(base, source))
+            let absolute = match &self.base_uri {
+                Some(base) => source.resolve(base).ok(),
+                None => source.as_url().cloned(),
             };
             if let Some(absolute) = absolute {
-                snapshot.record_request(absolute.absolute_uri());
+                snapshot.record_request(absolute.as_str());
             }
         }
         *self.source.borrow_mut() = value;
@@ -135,12 +141,35 @@ impl ResourceInclude {
 
 impl IResourceNode for ResourceInclude {
     fn has_resources(&self) -> bool {
-        self.loaded().has_resources()
+        self.loaded_or_reported().is_some_and(|loaded| loaded.has_resources())
     }
 
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         if !self.is_loading.get() {
-            return self.loaded().try_get_resource(key, theme);
+            return self.loaded_or_reported()?.try_get_resource(key, theme);
+        }
+
+        None
+    }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        if self.is_loading.get() {
+            return (true, true);
+        }
+        let loaded = self.loaded.borrow().clone();
+        match loaded {
+            Some(loaded) => loaded.resource_key_variance(key),
+            None => (true, true),
+        }
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        if !self.is_loading.get() {
+            return self.loaded_or_reported()?.try_get_resource_with_variance(key, theme);
         }
 
         None
@@ -152,31 +181,46 @@ impl IResourceProvider for ResourceInclude {
         Some(self)
     }
 
+    fn resource_dictionary(&self) -> Option<Rc<dyn IResourceDictionary>> {
+        // Match resource lookup's reentrancy guard while constructing a document.
+        if self.is_loading.get() {
+            None
+        } else {
+            self.loaded_or_reported()
+        }
+    }
+
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     fn development_source(&self) -> Option<String> {
         let source = self.source()?;
-        let uri = if source.is_absolute_uri() {
-            source
-        } else {
-            Uri::combine(self.base_uri.as_ref()?, &source)
+        let uri = match source.as_url() {
+            Some(url) => url.clone(),
+            None => source.resolve(self.base_uri.as_ref()?).ok()?,
         };
-        Some(uri.absolute_uri().to_owned())
+        Some(uri.into())
     }
 
     fn owner(&self) -> Option<ResourceHostRef> {
-        self.loaded().owner()
+        self.loaded_or_reported()?.owner()
     }
 
     fn owner_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.loaded().owner_changed(handler)
+        match self.loaded_or_reported() {
+            Some(loaded) => loaded.owner_changed(handler),
+            None => Disposable::empty(),
+        }
     }
 
     fn add_owner(&self, owner: &ResourceHostRef) {
-        self.loaded().add_owner(owner)
+        if let Some(loaded) = self.loaded_or_reported() {
+            loaded.add_owner(owner);
+        }
     }
 
     fn remove_owner(&self, owner: &ResourceHostRef) {
-        self.loaded().remove_owner(owner)
+        if let Some(loaded) = self.loaded_or_reported() {
+            loaded.remove_owner(owner);
+        }
     }
 }
 
@@ -197,7 +241,7 @@ ferro_markup_type!(class ResourceInclude {
     handles: [ResourceInclude, Rc<ResourceInclude>, Option<Rc<ResourceInclude>>],
     interfaces: [Rc<dyn IResourceProvider>, Rc<dyn IThemeVariantProvider>],
     constructors: [
-        (Option<Uri>) => ResourceInclude::new,
+        (Option<url::Url>) => ResourceInclude::new,
         (Rc<dyn IServiceProvider>) => ResourceInclude::with_service_provider,
     ],
     properties: [
@@ -205,7 +249,7 @@ ferro_markup_type!(class ResourceInclude {
         Owner: Option<ResourceHostRef> {
             try_get: |this: &Rc<ResourceInclude>| this.try_loaded().map(|loaded| loaded.owner())
         },
-        Source: Option<Uri> { get: ResourceInclude::source, set: ResourceInclude::set_source },
+        Source: Option<UriRef> { get: ResourceInclude::source, set: ResourceInclude::set_source },
     ],
     events: [
         // As in the original, subscribing loads the dictionary: a failing

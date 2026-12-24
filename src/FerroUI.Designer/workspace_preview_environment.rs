@@ -1,10 +1,11 @@
 //! Preview environment belongs to the workspace, independently of source history and roles.
 use super::*;
 use crate::{PreviewEnvironment, PreviewEnvironmentEditor, PreviewFlowDirection, PreviewTheme};
+use crate::preview_theme::preview_backing;
 use ferroui_base::Visual;
-use ferroui_base::media::{FlowDirection, SolidColorBrush};
-use ferroui_base::styling::ThemeVariant;
-use ferroui_controls::{Flyout, ThemeVariantScope};
+use ferroui_base::media::FlowDirection;
+use ferroui_base::media::{Stretch, StretchDirection};
+use ferroui_controls::{Border, Flyout, ThemeVariantScope, Viewbox};
 use std::rc::Weak;
 
 #[derive(Default)]
@@ -125,6 +126,9 @@ impl Drop for PreviewEnvironmentUpdate {
     }
 }
 
+/// What a preview in the view leaves free of the room it opens over, on each axis.
+const VIEW_PREVIEW_MARGIN: f64 = 48.0;
+
 impl DesignerWorkspace {
     pub fn preview_environment(&self) -> PreviewEnvironment {
         let (width, height) = self.artboard_size();
@@ -139,6 +143,7 @@ impl DesignerWorkspace {
     /// precedence. The source buffer, undo history, collaboration and editor chrome are intact.
     pub fn set_preview_environment(&self, value: PreviewEnvironment) -> Result<(), String> {
         value.validate()?;
+        let theme = value.theme.resolve()?;
         let changed = self.preview_environment() != value;
         let invalidation = self
             .preview_environment
@@ -153,11 +158,7 @@ impl DesignerWorkspace {
         let scope = self
             .root
             .get_control::<ThemeVariantScope>("PreviewThemeScope");
-        scope.set_requested_theme_variant(match value.theme {
-            PreviewTheme::Light => Some(ThemeVariant::light()),
-            PreviewTheme::Dark => Some(ThemeVariant::dark()),
-            PreviewTheme::Inherit => None,
-        });
+        scope.set_requested_theme_variant(theme);
         match value.flow_direction {
             PreviewFlowDirection::Inherit => scope.clear_value(Visual::flow_direction_property()),
             PreviewFlowDirection::LeftToRight => {
@@ -167,17 +168,7 @@ impl DesignerWorkspace {
                 scope.set_flow_direction(FlowDirection::RightToLeft)
             }
         }
-        self.artboard.set_background(Some(
-            SolidColorBrush::parse(
-                if scope.actual_theme_variant() == Some(ThemeVariant::dark()) {
-                    "#FF202020"
-                } else {
-                    "#FFFFFFFF"
-                },
-            )
-            .unwrap()
-            .into(),
-        ));
+        self.artboard.set_background(Some(preview_backing(&scope)));
         self.root
             .get_control::<Button>("PreviewTheme")
             .set_content(Some(Rc::new(
@@ -185,6 +176,7 @@ impl DesignerWorkspace {
                     PreviewTheme::Light => "Light preview",
                     PreviewTheme::Dark => "Dark preview",
                     PreviewTheme::Inherit => "App theme",
+                    PreviewTheme::HighContrast => "High contrast",
                 }
                 .to_owned(),
             )));
@@ -193,6 +185,42 @@ impl DesignerWorkspace {
             invalidation.changed();
         }
         Ok(())
+    }
+
+    /// Hosts a preview that is shown outside the artboard under the conditions of the artboard:
+    /// its theme, its flow direction, its backing and its size. Without them the preview takes
+    /// the theme of the editor chrome around it and the size of what shows it, which are not
+    /// what the document is designed in. Where `room`, what the preview opens over, is smaller
+    /// than the artboard, the preview is scaled down to fit it, never up (a room without a size
+    /// yet limits nothing).
+    pub(crate) fn view_preview_host(&self, control: Ref<Control>, room: ferroui_base::Size) -> Ref<Control> {
+        let artboard = self
+            .root
+            .get_control::<ThemeVariantScope>("PreviewThemeScope");
+        let scope = ThemeVariantScope::new();
+        // The theme the artboard has now, which for "App theme" is the one it inherits.
+        scope.set_requested_theme_variant(artboard.actual_theme_variant());
+        if artboard.is_set(Visual::flow_direction_property()) {
+            scope.set_flow_direction(artboard.flow_direction());
+        }
+        let backing = Border::new();
+        backing.set_background(self.artboard.background());
+        let (width, height) = self.artboard_size();
+        backing.set_width(width);
+        backing.set_height(height);
+        backing.set_child(Some(control));
+        scope.set_child(Some(backing.upcast()));
+        let fit = Viewbox::new();
+        fit.set_stretch(Stretch::Uniform);
+        fit.set_stretch_direction(StretchDirection::DownOnly);
+        // The presenter of a flyout gives its content all the room it asks for, so the box has
+        // its limit from the room, less a margin for the frame of the presenter.
+        if room.width > 0.0 && room.height > 0.0 {
+            fit.set_max_width((room.width - VIEW_PREVIEW_MARGIN).max(VIEW_PREVIEW_MARGIN));
+            fit.set_max_height((room.height - VIEW_PREVIEW_MARGIN).max(VIEW_PREVIEW_MARGIN));
+        }
+        fit.set_child(Some(scope.upcast::<Control>()));
+        fit.upcast()
     }
 
     pub fn rotate_preview(&self) -> Result<(), String> {
@@ -224,21 +252,11 @@ impl DesignerWorkspace {
                 if let (Some(scope), Some(artboard)) =
                     (weak_scope.upgrade(), weak_artboard.upgrade())
                 {
-                    artboard.set_background(Some(
-                        SolidColorBrush::parse(
-                            if scope.actual_theme_variant() == Some(ThemeVariant::dark()) {
-                                "#FF202020"
-                            } else {
-                                "#FFFFFFFF"
-                            },
-                        )
-                        .unwrap()
-                        .into(),
-                    ));
+                    artboard.set_background(Some(preview_backing(&scope)));
                 }
             }
             invalidation.changed();
-        });
+        }).detach();
         self.preview_environment.borrow_mut().theme_subscription = Some(subscription);
         let button = self.root.get_control::<Button>("PreviewEnvironment");
         let flyout = Flyout::new();

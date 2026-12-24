@@ -32,11 +32,12 @@ fn generate() -> ClassFile {
     // The emitter reads the documents of the class as the run-time loader does.
     FerroRuntimeXamlLoader::register_class_document(<SimpleTheme as StaticType>::TYPE, SimpleTheme::DOCUMENT_URI);
     // The constructor is stated: the markup metadata of the theme declares `new()` next to the
-    // constructor that takes the service provider, so the compiler would pick `new()`.
+    // constructor that takes the service provider, so the compiler would pick `new()`; it is the
+    // constructor with the units the application registered, as in `build.rs` (#568, step 3).
     // Upstream's class has the one constructor `SimpleTheme(IServiceProvider? sp = null)`.
     generate_class_file(
         <SimpleTheme as StaticType>::TYPE,
-        Some(ClassConstructor::ServiceProvider("with_service_provider")),
+        Some(ClassConstructor::ServiceProvider("with_registered_parts")),
         "::ferroui_themes_simple::compiled_xaml",
         &[],
     )
@@ -87,6 +88,8 @@ fn build_script_output_is_the_checked_in_reference() {
     let (built, checked_in) = (read(env!("FERROUI_XAMLMETA")), read(METADATA_PATH));
     assert_eq!((&built.name, &built.crate_name), (&checked_in.name, &checked_in.crate_name));
     assert!(built.documents == checked_in.documents, "the documents of the .xamlmeta of the build script differ from the checked-in reference");
+    // The unit graph of the theme (#568) is the same.
+    assert!(built.theme_units == checked_in.theme_units, "the theme units of the .xamlmeta of the build script differ from the checked-in reference");
 }
 
 #[test]
@@ -95,4 +98,31 @@ fn regenerate_compiled_xaml() {
     let file = generate();
     std::fs::write(PATH, &file.source).expect("compiled_xaml.rs can be written");
     std::fs::write(METADATA_PATH, file.metadata(&[]).to_json()).expect("compiled_xaml.xamlmeta can be written");
+}
+
+/// #1290: an application that does not use the icons does not keep their control themes.
+#[test]
+fn a_theme_with_parts_leaves_out_the_icon_units() {
+    use ferroui_base::controls::ResourceKey;
+    use ferroui_base::StaticType;
+    use ferroui_markup_xaml::xaml_il::runtime::compiled::ThemeUnit;
+    let _app = start_application();
+    let units = crate::compiled_xaml::THEME_UNITS;
+    let is_icon = |unit: &ThemeUnit| {
+        ["Controls/FontIcon.xaml", "Controls/SymbolIcon.xaml", "Controls/IconResources.xaml"].contains(&unit.name)
+    };
+    assert_eq!(units.iter().filter(|unit| is_icon(unit)).count(), 3, "each icon document is a unit");
+    let parts: Vec<&'static ThemeUnit> = units.iter().copied().filter(|unit| !is_icon(unit)).collect();
+    let parts: &'static [&'static ThemeUnit] = Box::leak(parts.into_boxed_slice());
+    let font = ResourceKey::Type(<ferroui_controls::FontIcon as StaticType>::TYPE);
+    let symbol = ResourceKey::Type(<ferroui_controls::SymbolIcon as StaticType>::TYPE);
+
+    let trimmed = SimpleTheme::with_parts(None, parts);
+    assert!(trimmed.try_get_resource(&font, None).is_none());
+    assert!(trimmed.try_get_resource(&symbol, None).is_none());
+    assert!(trimmed.try_get_resource(&"SymbolThemeFontFamily".into(), None).is_none());
+    let full = SimpleTheme::with_parts(None, units);
+    assert!(full.try_get_resource(&font, None).is_some());
+    assert!(full.try_get_resource(&symbol, None).is_some());
+    assert!(full.try_get_resource(&"SymbolThemeFontFamily".into(), None).is_some());
 }

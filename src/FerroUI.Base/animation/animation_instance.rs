@@ -2,7 +2,7 @@ use crate::animation::animators::{interpolation_handler, Animator};
 use crate::animation::easings::Easing;
 use crate::animation::{
     Animatable, Animation, Clock, FillMode, IClock, IterationType, PlayState, PlaybackDirection,
-    TimeSpan,
+    SignedDuration,
 };
 use crate::data::BindingPriority;
 use crate::reactive::{
@@ -28,6 +28,56 @@ impl fmt::Display for AnimationError {
 
 impl std::error::Error for AnimationError {}
 
+/// The settings of `animation` that a new instance refuses (#567): the error of the first
+/// negative speed ratio, delay, duration or delay between iterations, or of an iteration count
+/// above `i64::MAX`, in the order an instance reads them, with its message.
+pub(crate) fn validate_timing(animation: &Animation) -> Result<(), AnimationError> {
+    check_speed_ratio(animation.speed_ratio())?;
+    check_delay(animation.delay())?;
+    check_duration(animation.duration())?;
+    check_delay_between_iterations(animation.delay_between_iterations())?;
+    let iteration_count = animation.iteration_count();
+    if iteration_count.repeat_type() == IterationType::Many {
+        check_iteration_count(iteration_count.value())?;
+    }
+    Ok(())
+}
+
+fn check_speed_ratio(value: f64) -> Result<(), AnimationError> {
+    if value < 0.0 {
+        return Err(AnimationError("SpeedRatio value cannot be negative.".to_string()));
+    }
+    Ok(())
+}
+
+fn check_delay(value: SignedDuration) -> Result<(), AnimationError> {
+    if value < SignedDuration::ZERO {
+        return Err(AnimationError("Delay value cannot be negative.".to_string()));
+    }
+    Ok(())
+}
+
+fn check_duration(value: SignedDuration) -> Result<(), AnimationError> {
+    if value < SignedDuration::ZERO {
+        return Err(AnimationError("Duration value cannot be negative.".to_string()));
+    }
+    Ok(())
+}
+
+fn check_delay_between_iterations(value: SignedDuration) -> Result<(), AnimationError> {
+    if value < SignedDuration::ZERO {
+        return Err(AnimationError("DelayBetweenIterations value cannot be negative.".to_string()));
+    }
+    Ok(())
+}
+
+fn check_iteration_count(value: u64) -> Result<(), AnimationError> {
+    if value > i64::MAX as u64 {
+        return Err(AnimationError("IterationCount value cannot be larger than long.MaxValue.".to_string()));
+    }
+    Ok(())
+}
+
 /// Handles interpolation and time-related functions for keyframe
 /// animations: one run of one animator of an animation on one control. It
 /// is the observable that is bound to the animated property.
@@ -51,22 +101,22 @@ pub(crate) struct AnimationInstance<A: Animator> {
     neutral_value: RefCell<A::Value>,
     fill_mode: Cell<FillMode>,
     is_first_frame: Cell<bool>,
-    preview_complete: Cell<bool>,
+    scoped_fill_complete: Cell<bool>,
     is_in_first_initial_delay: Cell<bool>,
     last_interp_value: RefCell<A::Value>,
     initial_kf_value: RefCell<A::Value>,
     iteration_count: Cell<Option<i64>>,
-    initial_delay: Cell<TimeSpan>,
-    iteration_delay: Cell<TimeSpan>,
-    duration: Cell<TimeSpan>,
-    time_prev: Cell<TimeSpan>,
+    initial_delay: Cell<SignedDuration>,
+    iteration_delay: Cell<SignedDuration>,
+    duration: Cell<SignedDuration>,
+    time_prev: Cell<SignedDuration>,
     anim_time_prev: Cell<f64>,
     playback_direction: Cell<PlaybackDirection>,
     playback_direction_prev: Cell<PlaybackDirection>,
     speed_ratio: Cell<f64>,
     speed_ratio_prev: Cell<f64>,
     time_moves_backwards: Cell<bool>,
-    time_of_last_change: Cell<TimeSpan>,
+    time_of_last_change: Cell<SignedDuration>,
     anim_time_of_last_change: Cell<f64>,
     should_pause_on_invisible: bool,
 }
@@ -75,8 +125,8 @@ pub(crate) struct AnimationInstance<A: Animator> {
 /// completes or is disposed, whether or not its subscription is kept.
 struct StepObserver<A: Animator>(Rc<AnimationInstance<A>>);
 
-impl<A: Animator> IObserver<TimeSpan> for StepObserver<A> {
-    fn on_next(&self, value: TimeSpan) {
+impl<A: Animator> IObserver<SignedDuration> for StepObserver<A> {
+    fn on_next(&self, value: SignedDuration) {
         self.0.step(value);
     }
 }
@@ -112,22 +162,22 @@ impl<A: Animator> AnimationInstance<A> {
             neutral_value: RefCell::new(A::Value::default()),
             fill_mode: Cell::new(FillMode::None),
             is_first_frame: Cell::new(true),
-            preview_complete: Cell::new(false),
+            scoped_fill_complete: Cell::new(false),
             is_in_first_initial_delay: Cell::new(true),
             last_interp_value: RefCell::new(A::Value::default()),
             initial_kf_value: RefCell::new(A::Value::default()),
             iteration_count: Cell::new(None),
-            initial_delay: Cell::new(TimeSpan::ZERO),
-            iteration_delay: Cell::new(TimeSpan::ZERO),
-            duration: Cell::new(TimeSpan::ZERO),
-            time_prev: Cell::new(TimeSpan::ZERO),
+            initial_delay: Cell::new(SignedDuration::ZERO),
+            iteration_delay: Cell::new(SignedDuration::ZERO),
+            duration: Cell::new(SignedDuration::ZERO),
+            time_prev: Cell::new(SignedDuration::ZERO),
             anim_time_prev: Cell::new(0.0),
             playback_direction: Cell::new(PlaybackDirection::Normal),
             playback_direction_prev: Cell::new(PlaybackDirection::Normal),
             speed_ratio: Cell::new(1.0),
             speed_ratio_prev: Cell::new(1.0),
             time_moves_backwards: Cell::new(false),
-            time_of_last_change: Cell::new(TimeSpan::ZERO),
+            time_of_last_change: Cell::new(SignedDuration::ZERO),
             anim_time_of_last_change: Cell::new(0.0),
             should_pause_on_invisible,
         });
@@ -143,45 +193,21 @@ impl<A: Animator> AnimationInstance<A> {
 
         self.speed_ratio_prev.set(self.speed_ratio.get());
         self.speed_ratio.set(animation.speed_ratio());
-
-        if self.speed_ratio.get() < 0.0 {
-            return Err(AnimationError(
-                "SpeedRatio value cannot be negative.".to_string(),
-            ));
-        }
+        check_speed_ratio(self.speed_ratio.get())?;
 
         self.initial_delay.set(animation.delay());
-
-        if self.initial_delay.get() < TimeSpan::ZERO {
-            return Err(AnimationError(
-                "Delay value cannot be negative.".to_string(),
-            ));
-        }
+        check_delay(self.initial_delay.get())?;
 
         self.duration.set(animation.duration());
-
-        if self.duration.get() < TimeSpan::ZERO {
-            return Err(AnimationError(
-                "Duration value cannot be negative.".to_string(),
-            ));
-        }
+        check_duration(self.duration.get())?;
 
         self.iteration_delay
             .set(animation.delay_between_iterations());
-
-        if self.iteration_delay.get() < TimeSpan::ZERO {
-            return Err(AnimationError(
-                "DelayBetweenIterations value cannot be negative.".to_string(),
-            ));
-        }
+        check_delay_between_iterations(self.iteration_delay.get())?;
 
         let iteration_count = animation.iteration_count();
         if iteration_count.repeat_type() == IterationType::Many {
-            if iteration_count.value() > i64::MAX as u64 {
-                return Err(AnimationError(
-                    "IterationCount value cannot be larger than long.MaxValue.".to_string(),
-                ));
-            }
+            check_iteration_count(iteration_count.value())?;
             self.iteration_count
                 .set(Some(iteration_count.value() as i64));
         } else {
@@ -203,7 +229,7 @@ impl<A: Animator> AnimationInstance<A> {
         let Some(timer_sub) = timer_sub else { return };
 
         // Animation may have been stopped before it has finished.
-        if self.can_apply_final_fill() && !self.animation.is_preview() {
+        if self.can_apply_final_fill() && !self.animation.keeps_fill_at_animation_priority() {
             let value = self.last_interp_value.borrow().clone();
             self.apply_final_fill(value);
         }
@@ -285,13 +311,13 @@ impl<A: Animator> AnimationInstance<A> {
                         this.update_neutral_value();
                     }
                 }
-            });
+            }).detach();
             *self.property_changed_sub.borrow_mut() = Some(Subscription::new(subscription));
         }
         self.update_neutral_value();
     }
 
-    pub(crate) fn step(&self, frame_tick: TimeSpan) {
+    pub(crate) fn step(&self, frame_tick: SignedDuration) {
         let paused = self
             .clock
             .borrow()
@@ -326,7 +352,8 @@ impl<A: Animator> AnimationInstance<A> {
     }
 
     fn do_complete(&self, stop_as_is: bool) {
-        if self.animation.is_preview() && self.preview_complete.replace(true) {
+        let scoped_fill = self.animation.keeps_fill_at_animation_priority();
+        if scoped_fill && self.scoped_fill_complete.replace(true) {
             return;
         }
         if !stop_as_is {
@@ -343,7 +370,7 @@ impl<A: Animator> AnimationInstance<A> {
             *self.last_interp_value.borrow_mut() = value;
         }
 
-        if self.animation.is_preview() && self.can_apply_final_fill() {
+        if scoped_fill && self.can_apply_final_fill() {
             // Keep the original binding/frame after the clock completes. Creating a new
             // value frame here would incorrectly raise an older program above a newer one.
             self.core
@@ -508,9 +535,9 @@ impl<A: Animator> AnimationInstance<A> {
         }
     }
 
-    fn internal_step(&self, time: TimeSpan) -> Result<(), AnimationError> {
+    fn internal_step(&self, time: SignedDuration) -> Result<(), AnimationError> {
         self.do_play_states();
-        if self.preview_complete.get() {
+        if self.scoped_fill_complete.get() {
             return Ok(());
         }
 
@@ -560,7 +587,7 @@ impl<A: Animator> AnimationInstance<A> {
             anim_time
         };
 
-        if self.initial_delay.get() > TimeSpan::ZERO {
+        if self.initial_delay.get() > SignedDuration::ZERO {
             let is_currently_inside_delay = self.apply_initial_delay(&mut anim_time_positive);
             if is_currently_inside_delay {
                 self.do_initial_delay();
@@ -634,16 +661,10 @@ impl<A: Animator> AnimationInstance<A> {
     }
 
     fn update_neutral_value(&self) {
-        let property = self.animator.base().styled_property::<A::Value>();
         let Some(control) = self.target_control.upgrade() else {
             return;
         };
-
-        let value = match control.get_base_value(property) {
-            Some(base_value) => base_value,
-            None => control.get_value(property),
-        };
-        *self.neutral_value.borrow_mut() = value;
+        *self.neutral_value.borrow_mut() = self.animator.neutral_value(&control);
     }
 }
 

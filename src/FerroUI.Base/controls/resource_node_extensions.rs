@@ -55,6 +55,52 @@ impl dyn IResourceHost + '_ {
 
         None
     }
+
+    /// Detailed resource lookup returning `(value, resolved_host, no_closer_theme_dicts, theme_invariant)`
+    /// so `DynamicResourceExpression` can skip theme-invariant re-lookups and bypass intermediate
+    /// ancestor walks on pure `ActualThemeVariant` switches.
+    #[doc(hidden)]
+    pub fn try_find_resource_for_target(
+        &self,
+        self_ref: &ResourceHostRef,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+        target_type: crate::data::core::ValueType,
+        convert_color_to_brush: fn(Option<BoxedValue>) -> Option<BoxedValue>,
+    ) -> (Option<Option<BoxedValue>>, Option<ResourceHostRef>, bool, bool, bool) {
+        crate::perf_count!(ResourceLookups);
+        crate::perf_count!(ResourceHostsProbed);
+        if let Some((converted, inv)) =
+            self.try_get_cached_resource_for_target(key, theme, target_type, convert_color_to_brush)
+        {
+            return (Some(converted), Some(self_ref.clone()), true, inv, true);
+        }
+        if let Some((value, inv)) = self.try_get_resource_with_variance(key, theme) {
+            return (Some(value), Some(self_ref.clone()), true, inv, false);
+        }
+
+        let mut no_closer_theme_dicts = !self.resource_key_variance((key,)).1;
+        let mut current = self.as_style_host().and_then(|h| h.styling_parent());
+        while let Some(host) = current {
+            crate::perf_count!(ResourceHostsProbed);
+            if let Some((converted, inv)) =
+                host.try_get_cached_resource_for_target(key, theme, target_type, convert_color_to_brush)
+            {
+                let host_ref = host.to_resource_host();
+                return (Some(converted), Some(host_ref), no_closer_theme_dicts, inv && no_closer_theme_dicts, true);
+            }
+            if let Some((value, inv)) = host.try_get_resource_with_variance(key, theme) {
+                let host_ref = host.to_resource_host();
+                return (Some(value), Some(host_ref), no_closer_theme_dicts, inv && no_closer_theme_dicts, false);
+            }
+            if no_closer_theme_dicts && host.resource_key_variance((key,)).1 {
+                no_closer_theme_dicts = false;
+            }
+            current = host.styling_parent();
+        }
+
+        (None, None, no_closer_theme_dicts, false, false)
+    }
 }
 
 impl ResourceHostRef {
@@ -107,7 +153,7 @@ struct ResourceObservable {
     observers: RefCell<Vec<(u64, ResourceObserver)>>,
     next_id: Cell<u64>,
     owner_changed_subscription: RefCell<Option<Subscription>>,
-    host_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    host_subscriptions: RefCell<Vec<Subscription>>,
 }
 
 impl ResourceObservable {
@@ -174,15 +220,19 @@ impl ResourceObservable {
 
         let Some(this) = self.this.upgrade() else { return };
         let observable = this.clone();
-        subscriptions.push(host.resources_changed(Rc::new(move |_: &ResourcesChangedEventArgs| {
-            observable.publish_next();
-        })));
+        subscriptions.push(Subscription::new(host.resources_changed(Rc::new(
+            move |_: &ResourcesChangedEventArgs| {
+                observable.publish_next();
+            },
+        ))));
 
         if self.override_theme_variant.is_none() {
             if let Some(theme_host) = host.as_theme_variant_host() {
-                subscriptions.push(theme_host.actual_theme_variant_changed(Rc::new(move || {
-                    this.publish_next();
-                })));
+                subscriptions.push(Subscription::new(theme_host.actual_theme_variant_changed(Rc::new(
+                    move || {
+                        this.publish_next();
+                    },
+                ))));
             }
         }
 
@@ -190,10 +240,7 @@ impl ResourceObservable {
     }
 
     fn unsubscribe_host(&self) {
-        let subscriptions = std::mem::take(&mut *self.host_subscriptions.borrow_mut());
-        for subscription in subscriptions {
-            subscription.dispose();
-        }
+        drop(self.host_subscriptions.take());
     }
 
     fn publish_next(&self) {

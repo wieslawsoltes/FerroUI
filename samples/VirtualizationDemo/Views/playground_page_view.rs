@@ -65,7 +65,7 @@ impl PlaygroundPageView {
             if let Some(this) = weak.upgrade() {
                 this.timer_tick();
             }
-        });
+        }).detach();
 
         this
     }

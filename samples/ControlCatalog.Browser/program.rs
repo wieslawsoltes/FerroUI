@@ -34,7 +34,8 @@
 //! effect; [`catalog_request_frame`] and [`catalog_frame_drawn`] tell when
 //! the view has drawn that state (a view is hit from what its last frame
 //! drew); [`catalog_rendering`] reports which thread drew the frames;
-//! [`catalog_memory`] how much of the memory of the module is in use; and
+//! [`catalog_memory`] how much of the memory of the module is in use;
+//! [`catalog_scene_3d`] what drew the 3D scenes of the section "3D"; and
 //! [`catalog_panic_in_frame`] makes the next frame panic.
 //! The native control demo of the browser (`EmbedSampleWeb`) is in
 //! [`embed_sample_browser`].
@@ -49,6 +50,7 @@
 #![cfg_attr(target_os = "emscripten", no_main)]
 
 mod embed_sample_browser;
+mod media_samples;
 mod page_assets_browser;
 
 use control_catalog::pages::EmbedSample;
@@ -61,10 +63,12 @@ use ferroui_base::media::{FontFamily, FontManager, FontManagerOptions, Typeface}
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::rendering::composition::transport::CompositionBatch;
 use ferroui_base::rendering::composition::ElementComposition;
-#[cfg(all(feature = "cdp", target_arch = "wasm32"))]
+#[cfg(all(any(feature = "cdp", feature = "automation"), target_arch = "wasm32"))]
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroLocator, LocatorExtensions, Point, Ref, Visual};
-use ferroui_browser::interop::canvas_helper::{RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL};
+use ferroui_browser::interop::canvas_helper::{
+    RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL, RENDER_TARGET_KIND_WEB_GPU,
+};
 use ferroui_browser::interop::thread_proxy;
 use ferroui_browser::rendering::{BrowserSharedRenderLoop, RenderStatistics, RenderWorker};
 use ferroui_browser::{BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode};
@@ -81,18 +85,27 @@ use wasm_bindgen::prelude::*;
 /// page (`args[0]` of the managed original).
 #[wasm_bindgen(js_name = runMain)]
 pub fn run_main(href: &str) {
+    #[cfg(feature = "progpu")]
+    {
+        use ferroui_progpu::ProGpuApplicationExtensions;
+        ferroui_browser::register_progpu_renderer(|b| b.use_progpu());
+    }
+
     let options = parse_args(&[href]).unwrap_or_default();
     let initial_theme = catalog_theme_of_uri(href);
 
     build_ferro_app()
         .log_to_text_writer(std::io::stdout(), LogEventLevel::Warning, &[])
         .after_setup(move |_| {
+            media_samples::install();
             EmbedSample::set_implementation(Some(Rc::new(EmbedSampleWeb)));
             PageAssets::set_implementation(Some(Rc::new(BrowserPageAssets)));
             if let Some(theme) = initial_theme {
                 App::select_initial_catalog_theme(theme);
             }
         })
+        // The contrast of the page (#1833).
+        .with_text_scaling()
         .start_browser_app("out", Some(options));
 
     #[cfg(all(feature = "cdp", target_arch = "wasm32"))]
@@ -104,6 +117,21 @@ pub fn run_main(href: &str) {
             .and_then(|lifetime| lifetime.top_level())
         {
             CDP_BRIDGE.with(|bridge| *bridge.borrow_mut() = Some(ferroui_devtools::BrowserBridge::install(&top_level)));
+        }
+    });
+
+    #[cfg(all(feature = "automation", target_arch = "wasm32"))]
+    let _ = Dispatcher::ui_thread().invoke_local(|| {
+        let lifetime = Application::current().and_then(|application| application.application_lifetime());
+        if let Some(top_level) = lifetime
+            .as_ref()
+            .and_then(|lifetime| lifetime.as_single_top_level_application_lifetime())
+            .and_then(|lifetime| lifetime.top_level())
+        {
+            control_catalog::register_automation_actions();
+            AUTOMATION_BRIDGE.with(|bridge| {
+                *bridge.borrow_mut() = Some(ferroui_automation::browser_bridge::BrowserAutomationBridge::install(&top_level));
+            });
         }
     });
 }
@@ -121,7 +149,7 @@ fn top_level() -> Option<Ref<TopLevel>> {
 /// the current page, whether the navigation page of the main view is running
 /// a navigation (it ignores another one until it has finished), the focused
 /// element (its class, and its text when it is a text box) and every visible
-/// text block, text box, button and image with its class, its name, its text
+/// text block, text box, button, image and QR preview with its class, its name, its text
 /// (of a text block or a text box), its bounds in the coordinates of the view
 /// (CSS pixels of the canvas) and whether the pointer reaches it at its
 /// centre (`hit`: no other element covers it there); for a text block or a
@@ -165,7 +193,7 @@ pub fn catalog_state() -> String {
             (text_block.text(), format!(",\"font\":{}", font(text_block.font_family())))
         } else if let Some(text_box) = visual.cast::<TextBox>() {
             (text_box.text(), format!(",\"font\":{}", font(text_box.font_family())))
-        } else if visual.cast::<Button>().is_some() {
+        } else if visual.cast::<Button>().is_some() || matches!(visual.get_type().name(), "QrPreview" | "Viewport3D") {
             (None, String::new())
         } else if let Some(image) = visual.cast::<Image>() {
             let source = image.source().map(|source| source.size());
@@ -208,6 +236,22 @@ pub fn catalog_state() -> String {
     )
 }
 
+/// Read-only media diagnostics for the native browser catalog smoke.
+#[wasm_bindgen(js_name = catalogMediaState)]
+pub fn catalog_media_state() -> String {
+    let Some(s) = control_catalog::media_samples::smoke_snapshot() else {
+        return "null".into();
+    };
+    let counters = s.budget.counters().snapshot();
+    format!(
+        "{{\"title\":{},\"status\":{},\"attached\":{},\"playing\":{},\"paused\":{},\"frame\":{},\"cameraActive\":{},\"frames\":{},\"imports\":{},\"reads\":{},\"quarantine\":{},\"previewAttempts\":{},\"previewBytes\":{},\"analysisAttempts\":{},\"analysisBytes\":{}}}",
+        json_string(s.title), json_string(&s.status), s.attached, s.playing, s.paused,
+        s.frame, s.camera_active, s.budget.usage().frames, counters.gpu_imports,
+        s.budget.gpu_reads(), s.budget.quarantined_reads(),
+        counters.preview.attempts, counters.preview.bytes, counters.analysis.attempts, counters.analysis.bytes
+    )
+}
+
 /// Where the frames of the view are rendered, as a line of `name=value`
 /// pairs, for the behaviour tests (the fields of `themedViewRendering` of
 /// the example `themed_view` of the platform):
@@ -237,6 +281,7 @@ pub fn catalog_rendering() -> String {
     let statistics = RenderStatistics::current();
     let page_thread = thread_proxy::current_thread();
     let kind = match statistics.frame_kind {
+        RENDER_TARGET_KIND_WEB_GPU => "webgpu",
         RENDER_TARGET_KIND_WEB_GL => "webgl",
         RENDER_TARGET_KIND_SOFTWARE => "software",
         _ => "none",
@@ -258,7 +303,34 @@ pub fn catalog_rendering() -> String {
         statistics.last_proxied_function,
         statistics.canvases_released,
         statistics.render_thread_panics,
-        FerroLocator::current().get_service::<BrowserPlatformOptions>().map_or(BrowserRenderer::Skia, |options| options.renderer).name(),
+        FerroLocator::current()
+            .get_service::<BrowserPlatformOptions>()
+            .map_or_else(BrowserRenderer::default, |options| options.renderer)
+            .name(),
+    )
+}
+
+/// What drew the 3D scenes of the pages of the section "3D" (`Viewport3D`, #608), as a line of
+/// `name=value` pairs, for the behaviour tests: `gpu`, the scenes drawn on the GPU (ProGPU's
+/// WebGPU 3D executor or Skia's GL executor on WebGL2); `cpu`, the scenes the CPU reference drew
+/// on a GPU surface; and `not_drawn`, the scenes handed to a drawing context that cannot draw
+/// them. Not a port.
+#[wasm_bindgen(js_name = catalogScene3D)]
+pub fn catalog_scene_3d() -> String {
+    let mut gpu: u64 = 0;
+    #[cfg(feature = "progpu")]
+    {
+        gpu += ferroui_progpu::scene3d_scenes_drawn_on_gpu();
+    }
+    #[cfg(feature = "skia")]
+    {
+        gpu += ferroui_skia::scene3d_counters().scenes_drawn_on_gpu as u64;
+    }
+    format!(
+        "gpu={};cpu={};not_drawn={}",
+        gpu,
+        ferroui_render3d::scenes_drawn_on_cpu(),
+        ferroui_base::rendering::scene3d::scenes_not_drawn(),
     )
 }
 
@@ -298,6 +370,13 @@ pub fn catalog_request_frame() -> bool {
 #[wasm_bindgen(js_name = catalogFrameDrawn)]
 pub fn catalog_frame_drawn() -> bool {
     REQUESTED_FRAME.with(|frame| frame.borrow().as_ref().is_some_and(|batch| batch.rendered().is_completed()))
+}
+
+/// Whether the module unwinds on panic (`cfg!(panic = "unwind")`): the `--debug` build does, the
+/// `browser` profile aborts as `release` and `dist` do (#567). Not a port.
+#[wasm_bindgen(js_name = catalogUnwinds)]
+pub fn catalog_unwinds() -> bool {
+    cfg!(panic = "unwind")
 }
 
 /// Makes the next frame of the view panic, for the behaviour tests: a job
@@ -505,7 +584,7 @@ fn parse_args(args: &[&str]) -> Option<BrowserPlatformOptions> {
         match BrowserRenderer::parse(&name) {
             Some(renderer) if renderer.is_available() => options.renderer = renderer,
             Some(renderer) => println!(
-                "DemoBrowserPlatformOptions.Renderer: {} is not in this module (built without the feature `vello`)",
+                "DemoBrowserPlatformOptions.Renderer: {} is not in this module (built without its backend feature)",
                 renderer.name()
             ),
             None => {
@@ -516,6 +595,13 @@ fn parse_args(args: &[&str]) -> Option<BrowserPlatformOptions> {
                 return None;
             }
         }
+    } else if options.rendering_mode.first() == Some(&BrowserRenderingMode::WebGPU)
+        && BrowserRenderer::ProGpu.is_available()
+    {
+        // On multi-backend sites (e.g. `--features progpu,skia`), `?RenderingMode=WebGPU`
+        // without an explicit `&Renderer=` targets ProGPU rather than silently falling back
+        // through Skia (which has no WebGPU surface) to Software2D.
+        options.renderer = BrowserRenderer::ProGpu;
     }
 
     // Addition of the port: a module built with threads renders on a render
@@ -607,11 +693,19 @@ mod tests {
     // Not from upstream: the render backend is an option of the port.
     #[test]
     fn the_renderer_is_read_from_the_query_string() {
-        assert_eq!(BrowserRenderer::Skia, parse_args(&["http://localhost/"]).unwrap().renderer);
-        assert_eq!(BrowserRenderer::Skia, parse_args(&["http://localhost/?Renderer=skia"]).unwrap().renderer);
-        // A module without the backend keeps Skia; one with it draws with it.
-        let expected = if BrowserRenderer::Vello.is_available() { BrowserRenderer::Vello } else { BrowserRenderer::Skia };
-        assert_eq!(expected, parse_args(&["http://localhost/?RenderingMode=WebGL2&renderer=VELLO"]).unwrap().renderer);
+        let default_renderer = BrowserRenderer::default();
+        assert_eq!(default_renderer, parse_args(&["http://localhost/"]).unwrap().renderer);
+        let expected_skia = if BrowserRenderer::Skia.is_available() { BrowserRenderer::Skia } else { default_renderer };
+        assert_eq!(expected_skia, parse_args(&["http://localhost/?Renderer=skia"]).unwrap().renderer);
+        let expected_progpu = if BrowserRenderer::ProGpu.is_available() { BrowserRenderer::ProGpu } else { default_renderer };
+        assert_eq!(expected_progpu, parse_args(&["http://localhost/?Renderer=progpu"]).unwrap().renderer);
+        // A module without the backend keeps the default; one with it draws with it.
+        let expected_vello = if BrowserRenderer::Vello.is_available() { BrowserRenderer::Vello } else { default_renderer };
+        assert_eq!(expected_vello, parse_args(&["http://localhost/?RenderingMode=WebGL2&renderer=VELLO"]).unwrap().renderer);
+        // Requesting WebGPU without an explicit Renderer selects ProGPU when available,
+        // while an explicit Renderer=Skia overrides it.
+        assert_eq!(expected_progpu, parse_args(&["http://localhost/?RenderingMode=WebGPU"]).unwrap().renderer);
+        assert_eq!(expected_skia, parse_args(&["http://localhost/?RenderingMode=WebGPU&Renderer=Skia"]).unwrap().renderer);
         assert_eq!(None, parse_args(&["http://localhost/?Renderer=Direct2D"]));
     }
 
@@ -627,7 +721,7 @@ mod tests {
 
     #[test]
     fn an_unknown_mode_fails_the_parse() {
-        assert_eq!(None, parse_args(&["http://localhost/?RenderingMode=WebGL2;WebGPU"]));
+        assert_eq!(None, parse_args(&["http://localhost/?RenderingMode=WebGL2;WebGL3"]));
     }
 
     #[test]
@@ -641,4 +735,10 @@ mod tests {
 #[cfg(all(feature = "cdp", target_arch = "wasm32"))]
 ferroui_base::ferro_thread_local! {
     static CDP_BRIDGE: RefCell<Option<ferroui_devtools::BrowserBridge>> = const { RefCell::new(None) };
+}
+
+#[cfg(all(feature = "automation", target_arch = "wasm32"))]
+ferroui_base::ferro_thread_local! {
+    static AUTOMATION_BRIDGE: RefCell<Option<ferroui_automation::browser_bridge::BrowserAutomationBridge>> =
+        const { RefCell::new(None) };
 }

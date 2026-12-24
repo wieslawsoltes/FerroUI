@@ -3,7 +3,9 @@ use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreat
 use crate::vello_options::VelloRenderingMode;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformRenderInterfaceContext, IRenderTarget,
+    IDrawingContextLayerImpl, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
+    IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformRenderInterfaceContext, IRenderTarget,
+    MemoryTrimLevel,
 };
 use ferroui_base::{PixelSize, Vector};
 use std::any::{Any, TypeId};
@@ -73,12 +75,53 @@ impl VelloContext {
 }
 
 impl IOptionalFeatureProvider for VelloContext {
-    fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+    /// The features of the GPU of the context (the import of images of other devices).
+    fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        #[cfg(any(feature = "hybrid", feature = "gpu"))]
+        if let Some(gpu) = &self.gpu {
+            return gpu.try_get_feature(feature_type);
+        }
+        #[cfg(feature = "hybrid-webgl")]
+        if let Some(web_gl) = &self.web_gl {
+            if feature_type == TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>() {
+                let feature: Rc<dyn IExternalObjectsRenderInterfaceContextFeature> = web_gl.external_objects()?;
+                return Some(Rc::new(feature));
+            }
+        }
+        let _ = feature_type;
         None
     }
 }
 
 impl IPlatformRenderInterfaceContext for VelloContext {
+    fn public_features(&self) -> std::collections::HashMap<TypeId, Rc<dyn Any>> {
+        if self.rendering_modes.iter().all(|mode| *mode == VelloRenderingMode::Cpu) {
+            return Default::default();
+        }
+        // Composition obtains interop from this render-thread snapshot. Direct
+        // GPU feature lookup alone is insufficient for a media presenter.
+        [
+            TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>(),
+            TypeId::of::<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>(),
+        ]
+        .into_iter()
+        .filter_map(|kind| self.try_get_feature(kind).map(|feature| (kind, feature)))
+        .collect()
+    }
+
+    /// Advances the release of the frames of producers the device reads, and the work of the
+    /// platform's context their frames wait for (on a device over that context), without
+    /// waiting: whether some is still pending.
+    fn poll_pending_gpu_work(&self) -> bool {
+        #[cfg(any(feature = "hybrid", feature = "gpu"))]
+        if let Some(gpu) = &self.gpu {
+            let reads = gpu.device().poll_frame_reads();
+            let platform = gpu.poll_pending_platform_gpu_work();
+            return reads || platform;
+        }
+        false
+    }
+
     fn create_render_target(&self, surfaces: &[std::sync::Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
         #[cfg(any(feature = "hybrid", feature = "gpu"))]
         if let Some(gpu) = &self.gpu {
@@ -157,6 +200,10 @@ impl IPlatformRenderInterfaceContext for VelloContext {
         if let Some(gpu) = &self.gpu {
             return gpu.device().is_lost();
         }
+        #[cfg(feature = "hybrid-webgl")]
+        if let Some(web_gl) = &self.web_gl {
+            return web_gl.is_context_lost();
+        }
 
         false
     }
@@ -190,8 +237,37 @@ impl IPlatformRenderInterfaceContext for VelloContext {
         false
     }
 
+    fn trim_memory(&self, level: MemoryTrimLevel) {
+        if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
+            crate::helpers::mipmap_helper::clear_cache();
+        }
+        crate::scene::trim_cpu_renderer_pool(level);
+
+        #[cfg(any(feature = "hybrid", feature = "gpu"))]
+        {
+            crate::gpu::effect_passes::trim_pools(level);
+            let device = self
+                .gpu
+                .as_ref()
+                .map(|gpu| gpu.device().clone())
+                .or_else(|| crate::gpu::VelloWgpuDevice::shared().ok());
+            if let Some(device) = device {
+                #[cfg(feature = "gpu")]
+                crate::scene::trim_gpu_renderer_state(&device, level);
+                #[cfg(feature = "hybrid")]
+                crate::scene::trim_hybrid_renderer_state(&device, level);
+            }
+        }
+
+        #[cfg(feature = "hybrid-webgl")]
+        if let Some(web_gl) = &self.web_gl {
+            web_gl.trim_memory(level);
+        }
+    }
+
     fn dispose(&self) {
         crate::perf::print_summary();
+        self.trim_memory(MemoryTrimLevel::Critical);
 
         #[cfg(any(feature = "hybrid", feature = "gpu"))]
         if let Some(gpu) = &self.gpu {

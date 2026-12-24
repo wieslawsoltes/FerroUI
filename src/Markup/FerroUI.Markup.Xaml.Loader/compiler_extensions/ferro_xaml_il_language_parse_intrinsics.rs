@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use ferroui_base::animation::TimeSpan;
+use ferroui_base::animation::SignedDuration;
 use ferroui_base::media::Color;
 use ferroui_base::utilities::span_helpers::{parse_double, try_parse_double, NumberStyles};
 use ferroui_base::utilities::{Uri, UriKind};
@@ -140,7 +140,7 @@ impl FerroXamlIlLanguageParseIntrinsics {
         if type_.is("System", "TimeSpan") {
             let ts_text = text.trim();
 
-            let time_span = match TimeSpan::parse(ts_text) {
+            let time_span = match SignedDuration::parse(ts_text) {
                 Ok(time_span) => time_span,
                 Err(_) => {
                     // shorthand seconds format (ie. "0.25")
@@ -470,6 +470,46 @@ impl FerroXamlIlLanguageParseIntrinsics {
             return Ok(Some(result));
         }
 
+        // Not upstream (#1906): the text of an `http:` or `https:` URL set to an image is a bitmap
+        // image of the URL, `new BitmapImage(new Uri(text, UriKind.Absolute))`, which loads when it
+        // is shown. Made where the markup is, so that the converter of image text, which every
+        // application with markup links, names no bitmap image (docs/binary-size.md, section 4.36).
+        if let Some((i_image, bitmap_image, bitmap_image_constructor)) = &types.web_image {
+            let url = text.trim();
+            if type_.equals(&**i_image) && is_web_url(url) {
+                if Uri::try_create(url, UriKind::Absolute).is_none() {
+                    return return_on_parse_error(format!(
+                        "Unable to parse text \"{url}\" as a {} uri",
+                        uri_kind_name(UriKind::Absolute)
+                    ));
+                }
+                let uri: Rc<dyn IXamlAstValueNode> = XamlAstNewClrObjectNode::new(
+                    &**node,
+                    XamlAstClrTypeReference::new(&**node, types.uri.clone(), false),
+                    types.uri_constructor.clone(),
+                    vec![
+                        XamlConstantNode::new(
+                            &**node,
+                            context.configuration().well_known_types().string.clone(),
+                            XamlValue::String(url.to_string()),
+                        )?,
+                        XamlConstantNode::new(
+                            &**node,
+                            types.uri_kind.clone(),
+                            XamlValue::Int32(uri_kind_value(UriKind::Absolute)),
+                        )?,
+                    ],
+                );
+                let result = XamlAstNewClrObjectNode::new(
+                    &**node,
+                    XamlAstClrTypeReference::new(&**node, bitmap_image.clone(), false),
+                    bitmap_image_constructor.clone(),
+                    vec![uri],
+                );
+                return Ok(Some(result));
+            }
+        }
+
         if type_.equals(&*types.theme_variant) {
             let variant_text = text.trim();
             let found_const_property = types.theme_variant.properties().into_iter().find(|p| {
@@ -717,20 +757,20 @@ fn property_getter(property: &dyn IXamlProperty) -> XamlResult<Rc<dyn xamlx::typ
 }
 
 /// `TimeSpan.FromSeconds(seconds)` with the argument checks reported as errors.
-fn time_span_from_seconds(seconds: f64) -> XamlResult<TimeSpan> {
+fn time_span_from_seconds(seconds: f64) -> XamlResult<SignedDuration> {
     if seconds.is_nan() {
         return Err(XamlError::argument(
             "TimeSpan does not accept floating point Not-a-Number values.",
         ));
     }
-    let ticks = seconds * TimeSpan::TICKS_PER_SECOND as f64;
+    let ticks = seconds * SignedDuration::TICKS_PER_SECOND as f64;
     if !(ticks <= i64::MAX as f64 && ticks >= i64::MIN as f64) {
         return Err(XamlError::internal(
             "OverflowException",
             "TimeSpan overflowed because the duration is too long.",
         ));
     }
-    Ok(TimeSpan::from_seconds(seconds))
+    Ok(SignedDuration::from_seconds(seconds))
 }
 
 /// `UriKind.ToString()`.
@@ -740,6 +780,13 @@ fn uri_kind_name(kind: UriKind) -> &'static str {
         UriKind::Absolute => "Absolute",
         UriKind::Relative => "Relative",
     }
+}
+
+/// Whether `text` is an `http:` or `https:` URL: an image the network gives (#1906).
+pub(crate) fn is_web_url(text: &str) -> bool {
+    let starts_with =
+        |prefix: &[u8]| text.as_bytes().get(..prefix.len()).is_some_and(|head| head.eq_ignore_ascii_case(prefix));
+    starts_with(b"http://") || starts_with(b"https://")
 }
 
 /// `(int) kind` of `System.UriKind`.

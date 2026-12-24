@@ -8,6 +8,7 @@
 use super::clipboard::wayland_data_source::WaylandDataSource;
 use super::rendering::wayland_egl_dma_buf_platform_graphics::WaylandEglDmaBufPlatformGraphics;
 use super::rendering::wayland_egl_wsi_platform_graphics::WaylandEglWsiPlatformGraphics;
+use super::rendering::wayland_vulkan_platform_graphics::WaylandVulkanPlatformGraphics;
 use super::wayland_cursor_manager::WaylandCursorManager;
 use super::wayland_input_dispatcher::WaylandInputDispatcher;
 use super::wayland_outputs_tracker::WaylandOutputsTracker;
@@ -15,6 +16,7 @@ use crate::server::interop::wayland_connection::WaylandConnection;
 use crate::server::wayland_platform_graphics::IWaylandGraphics;
 use crate::server::wayland_worker::{WaylandWorker, WaylandWorkerState};
 use crate::ferro_wayland_exception::FerroWaylandError;
+use crate::wayland_platform_options::WaylandRenderingMode;
 use ferroui_base::logging::{LogEventLevel, Logger};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -188,36 +190,68 @@ impl WaylandGlobals {
         // Collect events from bound globals
         connection.roundtrip(state)?;
 
-        // GPU swapchain selection. Default is WSI (wl_egl_window +
-        // eglSwapBuffers) — required for NVIDIA and most resilient to driver
-        // quirks. Opt in to the dmabuf path (we own the allocator) by setting
-        // use_dmabuf_swapchain = true.
+        // GPU backend selection following `WaylandPlatformOptions::rendering_mode` in priority
+        // order (Vulkan, Dawn, EGL WSI / DMA-BUF, Software wl_shm).
+        let rendering_modes = state.options.rendering_mode.clone();
+        let supports_open_gl = state.options.render_interface_supports_open_gl;
+        let supports_vulkan = state.options.render_interface_supports_vulkan;
+        let supports_dawn = state.options.render_interface_supports_dawn;
         let use_dmabuf = state.options.use_dmabuf_swapchain.unwrap_or(false);
+        let use_dmabuf_opt = state.options.use_dmabuf_swapchain;
         let has_linux_dmabuf = state.globals.as_ref().is_some_and(|globals| globals.linux_dmabuf.is_some());
         let gl_profiles = state.options.gl_profiles.clone();
-        let gpu: Option<Rc<dyn IWaylandGraphics>> = if let crate::WaylandRenderingMode::Vulkan(options) = &state.options.rendering_mode {
-            let globals = state.globals.as_ref().expect("globals have been bound");
-            Some(super::rendering::wayland_vulkan::WaylandVulkanGraphics::new(connection, globals, options)?)
-        } else if matches!(state.options.rendering_mode, crate::WaylandRenderingMode::Software) {
-            None
-        } else if use_dmabuf && has_linux_dmabuf {
-            WaylandEglDmaBufPlatformGraphics::try_create(connection, state, &gl_profiles)
-                .map(|graphics| graphics as Rc<dyn IWaylandGraphics>)
-        } else {
-            if use_dmabuf {
-                // Not in the reference, which takes this branch without a word: the swapchain
-                // was asked for and the compositor has no `zwp_linux_dmabuf_v1` (DEVIATIONS.md).
-                if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "OpenGL") {
-                    logger.log(
-                        None,
-                        "The dmabuf swapchain was requested, but the compositor has no zwp_linux_dmabuf_v1 \
-                         (version 4 or later): rendering through a wl_egl_window",
-                    );
+        let vulkan_options = state.options.vulkan_options.clone();
+
+        let gpu: Option<Rc<dyn IWaylandGraphics>> = crate::wayland_platform_options::resolve_rendering_mode_with_dawn(
+            &rendering_modes,
+            supports_open_gl,
+            supports_vulkan,
+            supports_dawn,
+            |mode| match mode {
+                WaylandRenderingMode::Vulkan => WaylandVulkanPlatformGraphics::try_create(
+                    connection,
+                    state.globals.as_ref(),
+                    vulkan_options.clone(),
+                    use_dmabuf_opt,
+                )
+                .map(|graphics| graphics as Rc<dyn IWaylandGraphics>),
+                WaylandRenderingMode::Egl => {
+                    if use_dmabuf && has_linux_dmabuf {
+                        WaylandEglDmaBufPlatformGraphics::try_create(connection, state, &gl_profiles)
+                            .map(|graphics| graphics as Rc<dyn IWaylandGraphics>)
+                    } else {
+                        if use_dmabuf {
+                            // Not in the reference, which takes this branch without a word: the swapchain
+                            // was asked for and the compositor has no `zwp_linux_dmabuf_v1` (DEVIATIONS.md).
+                            if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "OpenGL") {
+                                logger.log(
+                                    None,
+                                    "The dmabuf swapchain was requested, but the compositor has no zwp_linux_dmabuf_v1 \
+                                     (version 4 or later): rendering through a wl_egl_window",
+                                );
+                            }
+                        }
+                        WaylandEglWsiPlatformGraphics::try_create(connection, &gl_profiles)
+                            .map(|graphics| graphics as Rc<dyn IWaylandGraphics>)
+                    }
                 }
-            }
-            WaylandEglWsiPlatformGraphics::try_create(connection, &gl_profiles)
-                .map(|graphics| graphics as Rc<dyn IWaylandGraphics>)
-        };
+                WaylandRenderingMode::Dawn => {
+                    #[cfg(feature = "dawn")]
+                    {
+                        super::rendering::wayland_dawn::WaylandDawnPlatformGraphics::try_create_for_connection(
+                            connection,
+                            None,
+                        )
+                        .map(|dawn| dawn as Rc<dyn IWaylandGraphics>)
+                    }
+                    #[cfg(not(feature = "dawn"))]
+                    {
+                        None
+                    }
+                }
+                WaylandRenderingMode::Software => None,
+            },
+        )?;
         state.worker.platform_graphics().initialize(gpu);
 
         // TODO: sanity checks

@@ -5,6 +5,8 @@ use crate::primitives::{
 };
 use crate::text_box_text_input_method_client::{PreeditSelectionError, TextBoxTextInputMethodClient};
 use crate::utils::{ClipboardHelper, IUndoRedoHost, PrimarySelectionHelper, StringUtils, UndoRedoHelper};
+#[cfg(any(feature = "text-menu", test))]
+use crate::Control;
 use crate::{
     Application, Border, ContentControl, ControlImpl, Decorator, PastingFromClipboardEventArgs, ScrollViewer,
     SelectableTextBlock, TextBlock, TextBoxTextChange, TextChangedEventArgs, TextChangingEventArgs, TopLevel,
@@ -12,7 +14,7 @@ use crate::{
 use ferroui_base::input::platform::{ClipboardError, ClipboardExtensions, ClipboardType, IClipboard};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use std::any::Any;
-use ferroui_base::animation::TimeSpan;
+use std::time::Duration;
 use ferroui_base::data::{BindingMode, BindingPriority};
 use ferroui_base::input::{
     ContextRequestedEventArgs, FocusChangedEventArgs, HoldingRoutedEventArgs, HoldingState, InputElement,
@@ -34,7 +36,8 @@ use ferroui_base::media::{
 };
 use ferroui_base::platform::IPlatformSettings;
 use ferroui_base::reactive::{CompositeDisposable, IDisposable, IObserver, Observable, ObservableExt, Subscription};
-use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTask};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_system::task::{JoinError, JoinHandle};
 use ferroui_base::utilities::MathUtilities;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, AttachedProperty, BoxedValue,
@@ -49,6 +52,9 @@ use std::rc::Rc;
 #[path = "text_box_history.rs"]
 mod text_box_history;
 use text_box_history::UndoRedoState;
+
+#[path = "text_box_spell_check.rs"]
+pub(crate) mod text_box_spell_check;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TextMutationKind {
@@ -78,12 +84,23 @@ const SPACE: u16 = b' ' as u16;
 #[repr(C)]
 pub struct TextBox {
     base: TemplatedControl,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): in a box of its own. In
+    // the element it was 408 bytes, which kept the text box in a block of 1,536.
+    state: Box<TextBoxState>,
+    presenter: RefCell<Option<Ref<TextPresenter>>>,
+    scroll_viewer: RefCell<Option<Ref<ScrollViewer>>>,
+}
+
+/// What a text box keeps beside its parts: the undo history, the input method client, the
+/// password privacy, the selection and touch state and the flags of its commands
+/// (`TextBox::state`).
+struct TextBoxState {
     /// The radius for touch input. Used to determine if the selection should
     /// change from moving a touch pointer.
     touch_radius: OnceCell<i32>,
-    presenter: RefCell<Option<Ref<TextPresenter>>>,
-    scroll_viewer: RefCell<Option<Ref<ScrollViewer>>>,
     im_client: Rc<TextBoxTextInputMethodClient>,
+    password_input_privacy: RefCell<Option<Subscription>>,
+    updating_password_privacy: Cell<bool>,
     undo_redo_helper: UndoRedoHelper<UndoRedoState>,
     /// The handle through which the undo/redo helper reaches this text box.
     undo_redo_host: RefCell<Option<Rc<dyn IUndoRedoHost<UndoRedoState>>>>,
@@ -113,6 +130,11 @@ pub struct TextBox {
     has_touch_selection: Cell<bool>,
     /// The subscription of `presenter_property_changed` to the presenter.
     presenter_property_changed: RefCell<Option<Subscription>>,
+    /// The text menu of the platform while it is open for this text box (#1792).
+    #[cfg(any(feature = "text-menu", test))]
+    system_text_menu: RefCell<Option<Rc<dyn ferroui_base::platform::ITextMenuImpl>>>,
+    /// The state of spell checking while the box checks its spelling (#1261).
+    spell_check: RefCell<Option<Box<text_box_spell_check::SpellCheckState>>>,
 }
 
 ferro_class! {
@@ -139,6 +161,7 @@ impl FerroObjectImpl for TextBox {
     fn constructed(this: &Self) {
         // The static constructor runs before the instance constructors.
         Self::parent_constructed(this);
+        this.update_password_input_privacy();
 
         let object: &FerroObject = this;
         let accepts_return = FerroObjectExtensions::get_observable(object, Self::accepts_return_property());
@@ -192,11 +215,11 @@ impl FerroObjectImpl for TextBox {
         );
 
         let host: Rc<dyn IUndoRedoHost<UndoRedoState>> = Rc::new(TextBoxUndoRedoHost(this.to_ref().downgrade()));
-        this.undo_redo_helper.set_host(Rc::downgrade(&host));
-        *this.undo_redo_host.borrow_mut() = Some(host);
+        this.state.undo_redo_helper.set_host(Rc::downgrade(&host));
+        *this.state.undo_redo_host.borrow_mut() = Some(host);
 
-        this.selected_text_changes_made_since_last_undo_snapshot.set(0);
-        this.has_done_snapshot_once.set(false);
+        this.state.selected_text_changes_made_since_last_undo_snapshot.set(0);
+        this.state.has_done_snapshot_once.set(false);
         this.update_command_states();
         this.update_pseudoclasses();
     }
@@ -207,12 +230,12 @@ impl FerroObjectImpl for TextBox {
         let property = change.property();
 
         if property == Self::text_property().as_property() {
-            this.text_change_generation.set(this.text_change_generation.get().wrapping_add(1));
+            this.state.text_change_generation.set(this.state.text_change_generation.get().wrapping_add(1));
             // Do not expose a selection with only one endpoint coerced to the new text.
-            let _change = this.im_client.begin_change();
+            let _change = this.state.im_client.begin_change();
 
-            if this.needs_undo_redo_snapshot_after_text_change.get() {
-                this.needs_undo_redo_snapshot_after_text_change.set(false);
+            if this.state.needs_undo_redo_snapshot_after_text_change.get() {
+                this.state.needs_undo_redo_snapshot_after_text_change.set(false);
                 this.snapshot_undo_redo(true);
             }
 
@@ -220,7 +243,7 @@ impl FerroObjectImpl for TextBox {
             // TextChanging handlers must see the provisional presenter text.
             // Otherwise a TwoWay caret binding can snap a valid new position
             // against an obsolete Unicode cluster and write it back here.
-            if !this.im_client.synchronize_preparing_presenter_text(this) {
+            if !this.state.im_client.synchronize_preparing_presenter_text(this) {
                 return;
             }
             this.coerce_value(Self::caret_index_property().as_property());
@@ -229,20 +252,41 @@ impl FerroObjectImpl for TextBox {
 
             let (old_text, new_text) = change.get_old_and_new_value::<Option<String>>();
             this.raise_text_change_events(old_text.as_deref().unwrap_or_default(), new_text.as_deref().unwrap_or_default());
+            this.on_spell_check_text_changed(old_text.as_deref().unwrap_or_default(), new_text.as_deref().unwrap_or_default());
 
             this.update_pseudoclasses();
             this.update_command_states();
+            // The autofill of the platform follows the text of a field of an open form (#1817).
+            #[cfg(any(feature = "autofill", test))]
+            crate::Autofill::on_text_changed(this);
         } else if property == Self::is_read_only_property().as_property()
             || property == Self::password_char_property().as_property()
             || property == Self::reveal_password_property().as_property()
         {
+            if property == Self::password_char_property().as_property() {
+                this.update_password_input_privacy();
+                ferroui_base::input::text_input::TextInputMethodClient::request_reset(&*this.state.im_client);
+                // What the input method holds was the real text, or is now out of date.
+                if change.get_old_value::<char>().is_some_and(|old| old != '\0') != (this.password_char() != '\0') {
+                    ferroui_base::input::text_input::TextInputMethodClient::raise_surrounding_text_changed(
+                        &*this.state.im_client,
+                    );
+                }
+            }
+            if property != Self::reveal_password_property().as_property() {
+                this.update_spell_check();
+            }
             this.update_command_states();
+        } else if property == Self::is_spell_check_enabled_property().as_property() {
+            this.update_spell_check();
         } else if property == Self::caret_index_property().as_property() {
             this.on_caret_index_changed(change);
         } else if property == Self::selection_start_property().as_property() {
             this.on_selection_start_changed(change);
+            this.state.im_client.on_selection_changed();
         } else if property == Self::selection_end_property().as_property() {
             this.on_selection_end_changed(change);
+            this.state.im_client.on_selection_changed();
         } else if property == Self::max_lines_property().as_property() {
             this.invalidate_measure();
         } else if property == Self::min_lines_property().as_property() {
@@ -270,6 +314,7 @@ impl VisualImpl for TextBox {
             }
         }
         this.subscribe_presenter_property_changes(this.presenter().as_ref());
+        this.update_spell_check();
     }
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -279,8 +324,9 @@ impl VisualImpl for TextBox {
             presenter.hide_caret();
         }
         this.subscribe_presenter_property_changes(None);
+        this.update_spell_check();
 
-        this.im_client.set_presenter(None, None);
+        this.state.im_client.set_presenter(None, None);
     }
 }
 
@@ -303,12 +349,12 @@ impl LayoutableImpl for TextBox {
                 // its confirmed text/selection and cleared provisional state.
                 // Drop the cached references before synchronous notifications,
                 // so callbacks may safely install a different template.
-                this.im_client.set_presenter(None, None);
+                this.state.im_client.set_presenter(None, None);
                 if this.is_attached_to_visual_tree() {
                     if let Some(current) = this.presenter() {
                         // A restoration callback installed a new template.
                         // The outer detach must not leave its client cleared.
-                        this.im_client.set_presenter(Some(&current), Some(&this.to_ref()));
+                        this.state.im_client.set_presenter(Some(&current), Some(&this.to_ref()));
                     }
                 }
             }
@@ -372,7 +418,7 @@ impl InputElementImpl for TextBox {
 
         let presenter = this.presenter();
 
-        this.im_client.set_presenter(presenter.as_ref(), Some(&this.to_ref()));
+        this.state.im_client.set_presenter(presenter.as_ref(), Some(&this.to_ref()));
 
         if let Some(presenter) = &presenter {
             presenter.show_caret();
@@ -383,14 +429,22 @@ impl InputElementImpl for TextBox {
                 canvas.show(false);
             }
         }
+
+        // A field of a form: the autofill of the platform (#1817).
+        #[cfg(any(feature = "autofill", test))]
+        crate::Autofill::on_got_focus(this);
     }
 
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_lost_focus(this, e);
+        // The text menu of the platform belongs to the focused text box (#1792).
+        this.hide_system_text_menu();
+        #[cfg(any(feature = "autofill", test))]
+        crate::Autofill::on_lost_focus(this);
 
         // Restore a still-pending composition before applying normal blur
         // selection policy or notifying application LostFocus handlers.
-        this.im_client.set_presenter(None, None);
+        this.state.im_client.set_presenter(None, None);
 
         if !this.context_flyout().is_some_and(|flyout| flyout.is_open())
             && !this.context_menu().is_some_and(|menu| menu.is_open())
@@ -436,6 +490,22 @@ impl InputElementImpl for TextBox {
             return;
         }
 
+        // When hosted inside a focus-engagement-enabled control (such as NumberBox) that is not
+        // yet engaged under gamepad/remote XYFocus, leave directional/engagement keys unhandled so
+        // XYFocus moves past the host and A/B can engage/disengage it.
+        if e.key_modifiers.is_empty()
+            && matches!(
+                e.key,
+                Key::Left | Key::Right | Key::Up | Key::Down | Key::Enter | Key::Escape
+            )
+            && ferroui_base::input::navigation::XYFocus::find_engagement_enabled_control(this).is_some_and(|host| {
+                ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement(&host, e.key_device_type)
+                    && !ferroui_base::input::navigation::XYFocus::get_is_focus_engaged(&host)
+            })
+        {
+            return;
+        }
+
         let mut text = this.text_utf16();
         let caret_index = this.caret_index();
         let mut movement = false;
@@ -449,7 +519,7 @@ impl InputElementImpl for TextBox {
             .expect("the platform settings of the application")
             .hotkey_configuration();
 
-        let _change = this.im_client.begin_change();
+        let _change = this.state.im_client.begin_change();
 
         let matches = |gestures: &[KeyGesture]| gestures.iter().any(|g| g.matches(Some(e)));
         let detect_selection = || e.key_modifiers.contains(keymap.selection_modifiers);
@@ -692,7 +762,9 @@ impl InputElementImpl for TextBox {
                 }
 
                 Key::Tab => {
-                    if this.accepts_tab() {
+                    if this.accepts_tab()
+                        && !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::META)
+                    {
                         if !this.is_read_only() {
                             this.snapshot_undo_redo(true);
                             this.handle_text_input(Some("\t"));
@@ -731,15 +803,15 @@ impl InputElementImpl for TextBox {
         let presenter = match this.presenter() {
             Some(presenter) if e.holding_state() == HoldingState::Started => presenter,
             _ => {
-                this.is_in_touch_selection_mode.set(e.holding_state() == HoldingState::Canceled);
-                this.has_touch_selection.set(false);
+                this.state.is_in_touch_selection_mode.set(e.holding_state() == HoldingState::Canceled);
+                this.state.has_touch_selection.set(false);
                 return;
             }
         };
 
         let text = this.text();
 
-        let _change = this.im_client.begin_change();
+        let _change = this.state.im_client.begin_change();
 
         if let Some(text) = text {
             let text: Vec<u16> = text.encode_utf16().collect();
@@ -756,7 +828,7 @@ impl InputElementImpl for TextBox {
             } else {
                 // We select the current held word, or the whole hidden content.
                 if this.is_password_box() {
-                    this.word_selection_start.set(-1);
+                    this.state.word_selection_start.set(-1);
 
                     this.select_all();
                 } else {
@@ -775,7 +847,7 @@ impl InputElementImpl for TextBox {
                 }
             }
 
-            this.has_touch_selection.set(true);
+            this.state.has_touch_selection.set(true);
 
             e.set_handled(true);
             let element: &InputElement = this;
@@ -804,12 +876,12 @@ impl InputElementImpl for TextBox {
         let text = this.text();
         let click_info = e.get_current_point(Some(this));
 
-        let _change = this.im_client.begin_change();
+        let _change = this.state.im_client.begin_change();
 
-        this.is_in_touch_mode.set(false);
-        this.is_in_touch_selection_mode.set(false);
-        this.is_double_tapped.set(e.click_count() == 2);
-        this.selection_at_pointer_press.set(this.get_selection_range());
+        this.state.is_in_touch_mode.set(false);
+        this.state.is_in_touch_selection_mode.set(false);
+        this.state.is_double_tapped.set(e.click_count() == 2);
+        this.state.selection_at_pointer_press.set(this.get_selection_range());
 
         if let Some(text) = text.filter(|_| !click_info.pointer.captured().is_some_and(|c| c.is::<Border>())) {
             let text: Vec<u16> = text.encode_utf16().collect();
@@ -818,7 +890,7 @@ impl InputElementImpl for TextBox {
                 if let Some(canvas) = presenter.text_selection_handle_canvas() {
                     canvas.hide();
                 }
-                this.current_click_count.set(e.click_count());
+                this.state.current_click_count.set(e.click_count());
                 let point = e.get_position(Some(&presenter));
 
                 presenter.move_caret_to_point(point);
@@ -831,7 +903,7 @@ impl InputElementImpl for TextBox {
                 match e.click_count() {
                     1 => {
                         if click_to_select {
-                            if this.word_selection_start.get() >= 0 {
+                            if this.state.word_selection_start.get() >= 0 {
                                 this.update_word_selection_range(
                                     caret_index,
                                     &mut selection_start,
@@ -846,25 +918,25 @@ impl InputElementImpl for TextBox {
                         } else {
                             this.set_current_value(Self::selection_start_property(), caret_index);
                             this.set_current_value(Self::selection_end_property(), caret_index);
-                            this.word_selection_start.set(-1);
+                            this.state.word_selection_start.set(-1);
                         }
                     }
                     2 => {
                         this.select_word(&text, caret_index, selection_start, selection_end);
                     }
                     3 => {
-                        this.word_selection_start.set(-1);
+                        this.state.word_selection_start.set(-1);
 
                         this.select_all();
                     }
                     _ => {}
                 }
             } else if e.pointer().type_() != PointerType::Mouse {
-                this.is_in_touch_mode.set(true);
-                this.last_point.set(e.get_current_point(Some(&presenter)).position);
+                this.state.is_in_touch_mode.set(true);
+                this.state.last_point.set(e.get_current_point(Some(&presenter)).position);
 
-                if this.is_double_tapped.get() {
-                    presenter.move_caret_to_point(this.last_point.get());
+                if this.state.is_double_tapped.get() {
+                    presenter.move_caret_to_point(this.state.last_point.get());
                     let caret_index = presenter.caret_index();
 
                     let selection_start = this.selection_start();
@@ -891,7 +963,7 @@ impl InputElementImpl for TextBox {
             return;
         };
 
-        let _change = this.im_client.begin_change();
+        let _change = this.state.im_client.begin_change();
         let mut point = e.get_position(Some(&presenter));
 
         if e.pointer().type_() == PointerType::Mouse {
@@ -909,11 +981,11 @@ impl InputElementImpl for TextBox {
                     e.prevent_gesture_recognition();
                 }
 
-                if e.pointer().type_() == PointerType::Mouse || this.is_double_tapped.get() {
+                if e.pointer().type_() == PointerType::Mouse || this.state.is_double_tapped.get() {
                     let mut selection_start = this.selection_start();
                     let mut selection_end = this.selection_end();
 
-                    if this.word_selection_start.get() >= 0 {
+                    if this.state.word_selection_start.get() >= 0 {
                         this.update_word_selection_range(caret_index, &mut selection_start, &mut selection_end);
 
                         this.set_current_value(Self::selection_start_property(), selection_start);
@@ -926,8 +998,8 @@ impl InputElementImpl for TextBox {
                     this.set_current_value(Self::selection_end_property(), caret_index);
                 }
             }
-        } else if this.is_in_touch_mode.get() {
-            if this.is_in_touch_selection_mode.get() {
+        } else if this.state.is_in_touch_mode.get() {
+            if this.state.is_in_touch_selection_mode.get() {
                 point = clamp_to_bounds(point, &presenter);
 
                 let previous_index = presenter.caret_index();
@@ -943,7 +1015,7 @@ impl InputElementImpl for TextBox {
                 let mut selection_start = this.selection_start();
                 let mut selection_end = this.selection_end();
 
-                if this.word_selection_start.get() >= 0 {
+                if this.state.word_selection_start.get() >= 0 {
                     this.update_word_selection_range(caret_index, &mut selection_start, &mut selection_end);
 
                     this.set_current_value(Self::selection_start_property(), selection_start);
@@ -952,8 +1024,8 @@ impl InputElementImpl for TextBox {
                     this.set_current_value(Self::selection_end_property(), caret_index);
                 }
             } else {
-                if !this.is_in_touch_caret_mode.get() {
-                    let last_point = this.last_point.get();
+                if !this.state.is_in_touch_caret_mode.get() {
+                    let last_point = this.state.last_point.get();
                     let touch_rect =
                         Rect::new(last_point.x, last_point.y, 0.0, 0.0).inflate(f64::from(this.touch_radius()));
                     let is_in_rect = touch_rect.x < point.x
@@ -962,11 +1034,11 @@ impl InputElementImpl for TextBox {
                         && touch_rect.bottom() > point.y;
 
                     if !is_in_rect {
-                        this.is_in_touch_caret_mode.set(true);
+                        this.state.is_in_touch_caret_mode.set(true);
                     }
                 }
 
-                if this.is_in_touch_caret_mode.get() {
+                if this.state.is_in_touch_caret_mode.get() {
                     e.prevent_gesture_recognition();
                     presenter.move_caret_to_point(point);
                     let caret_index = presenter.caret_index();
@@ -986,12 +1058,12 @@ impl InputElementImpl for TextBox {
             return;
         }
 
-        let _change = this.im_client.begin_change();
+        let _change = this.state.im_client.begin_change();
 
         if e.pointer().type_() != PointerType::Mouse
-            && !this.is_in_touch_selection_mode.get()
-            && !this.is_double_tapped.get()
-            && !this.has_touch_selection.get()
+            && !this.state.is_in_touch_selection_mode.get()
+            && !this.state.is_double_tapped.get()
+            && !this.state.has_touch_selection.get()
         {
             let point = e.get_position(Some(&presenter));
 
@@ -1045,9 +1117,11 @@ impl InputElementImpl for TextBox {
             }
         } else if e.initial_press_mouse_button() == MouseButton::Left {
             let selection = this.get_selection_range();
-            if !this.is_password_box()
+            // Deviation (DEVIATIONS.md, Input): any process can read the primary selection, and
+            // selecting is no request to copy, so a revealed password is not published either.
+            if this.password_char() == '\0'
                 && selection.0 != selection.1
-                && selection != this.selection_at_pointer_press.get()
+                && selection != this.state.selection_at_pointer_press.get()
             {
                 // The pointer gesture changed the selection, publish it to the primary selection.
                 let target = this.to_ref();
@@ -1055,9 +1129,9 @@ impl InputElementImpl for TextBox {
             }
         }
 
-        this.is_in_touch_selection_mode.set(false);
-        this.is_in_touch_caret_mode.set(false);
-        this.has_touch_selection.set(false);
+        this.state.is_in_touch_selection_mode.set(false);
+        this.state.is_in_touch_caret_mode.set(false);
+        this.state.has_touch_selection.set(false);
     }
 }
 
@@ -1075,24 +1149,25 @@ impl TemplatedControlImpl for TextBox {
         let scroll_viewer = e.name_scope().find_as::<ScrollViewer>("PART_ScrollViewer");
         *this.scroll_viewer.borrow_mut() = scroll_viewer;
 
-        this.im_client.set_presenter(Some(&presenter), Some(&this.to_ref()));
+        this.state.im_client.set_presenter(Some(&presenter), Some(&this.to_ref()));
         this.update_pseudoclasses();
 
         if this.is_focused() {
             presenter.show_caret();
         }
+        this.update_spell_check();
     }
 }
 
 impl TextBoxImpl for TextBox {
     fn coerce_text(this: &Self, value: Option<String>) -> Option<String> {
-        if !this.is_undoing_redoing.get() {
-            match this.text_mutation_kind.get() {
+        if !this.state.is_undoing_redoing.get() {
+            match this.state.text_mutation_kind.get() {
                 TextMutationKind::Edit => {
                     this.snapshot_undo_redo(true);
 
-                    if !this.undo_redo_helper.can_undo() && this.text() != value {
-                        this.needs_undo_redo_snapshot_after_text_change.set(true);
+                    if !this.state.undo_redo_helper.can_undo() && this.text() != value {
+                        this.state.needs_undo_redo_snapshot_after_text_change.set(true);
                     }
                 }
 
@@ -1106,7 +1181,7 @@ impl TextBoxImpl for TextBox {
                     // deferred snapshot flag for an unrelated later change.
                     if this.text() != value {
                         this.clear_undo_redo();
-                        this.needs_undo_redo_snapshot_after_text_change.set(true);
+                        this.state.needs_undo_redo_snapshot_after_text_change.set(true);
                     }
                 }
             }
@@ -1136,14 +1211,14 @@ impl IUndoRedoHost<UndoRedoState> for TextBoxUndoRedoHost {
     /// Called from the undo/redo helper when the undo stack is modified.
     fn on_undo_stack_changed(&self) {
         if let Some(text_box) = self.0.upgrade() {
-            text_box.set_can_undo(text_box.undo_redo_helper.can_undo());
+            text_box.set_can_undo(text_box.state.undo_redo_helper.can_undo());
         }
     }
 
     /// Called from the undo/redo helper when the redo stack is modified.
     fn on_redo_stack_changed(&self) {
         if let Some(text_box) = self.0.upgrade() {
-            text_box.set_can_redo(text_box.undo_redo_helper.can_redo());
+            text_box.set_can_redo(text_box.state.undo_redo_helper.can_redo());
         }
     }
 }
@@ -1192,6 +1267,7 @@ ferroui_base::ferro_properties! { impl TextBox, also [
     TextBox::can_copy_property,
     TextBox::can_paste_property,
     TextBox::is_undo_enabled_property,
+    TextBox::is_spell_check_enabled_property,
     TextBox::undo_limit_property,
     TextBox::can_undo_property,
     TextBox::can_redo_property,
@@ -1271,8 +1347,8 @@ ferroui_base::ferro_properties! { impl TextBox, also [
 
     ferro_property!(
         /// Defines the `CaretBlinkInterval` property.
-        pub fn caret_blink_interval_property() -> StyledProperty<TimeSpan> {
-            FerroProperty::register::<TextBox, _>("CaretBlinkInterval", TimeSpan::from_milliseconds(500.0))
+        pub fn caret_blink_interval_property() -> StyledProperty<Duration> {
+            FerroProperty::register::<TextBox, _>("CaretBlinkInterval", Duration::from_millis(500))
         }
     );
 
@@ -1478,6 +1554,15 @@ impl TextBox {
     );
 
     ferro_property!(for TextBox;
+        /// Defines the `IsSpellCheckEnabled` property (WinUI's default: `true`). The spelling
+        /// is checked only through the spell checker the application registered
+        /// ([`ferroui_base::platform::register_spell_checker`]).
+        pub fn is_spell_check_enabled_property() -> StyledProperty<bool> {
+            FerroProperty::register::<TextBox, _>("IsSpellCheckEnabled", true)
+        }
+    );
+
+    ferro_property!(for TextBox;
         /// Defines the `UndoLimit` property.
         pub fn undo_limit_property() -> StyledProperty<i32> {
             FerroProperty::register::<TextBox, _>("UndoLimit", UndoRedoHelper::<UndoRedoState>::DEFAULT_UNDO_LIMIT)
@@ -1536,48 +1621,104 @@ impl TextBox {
     );
 
     fn static_constructor() {
+        crate::visual_state::state_mappers::register::<TextBox>(crate::visual_state::state_mappers::text_box);
         InputElement::focusable_property().override_default_value::<TextBox>(true);
-        // Not ported: the `Auto` default of `PlatformFeedback.FeedbackType` (waits for `PlatformFeedback`).
+        // The platform's feedback of a long press that selects a word and of a dragged selection
+        // handle (#1794).
+        crate::platform::PlatformFeedback::feedback_type_property()
+            .override_default_value::<TextBox>(crate::platform::FeedbackType::Auto);
+        // The text menu of the platform for a context request, whatever menu the theme gives
+        // (#1792, #1800).
+        #[cfg(any(feature = "text-menu", test))]
+        {
+            InputElement::context_requested_event()
+                .add_class_handler::<TextBox>(|text_box, e| {
+                    if !e.handled() && crate::TextMenu::try_show_for_context_request(text_box, e) {
+                        e.set_handled(true);
+                    }
+                })
+                .detach();
+            InputElement::context_canceled_event()
+                .add_class_handler::<TextBox>(|text_box, _| crate::TextMenu::hide_for(text_box))
+                .detach();
+            crate::TextMenu::register_text_control(Self::show_text_menu_for, Some(Self::hide_text_menu_for));
+        }
+        #[cfg(any(feature = "text-menu", test))]
+        crate::TopLevel::set_input_pane_focus_rect(Self::input_pane_focus_rect);
         InputElement::text_input_method_client_requested_event().add_class_handler::<TextBox>(|tb, e| {
             if !tb.is_read_only() {
-                e.set_client(Some(tb.im_client.clone()));
+                e.set_client(Some(tb.state.im_client.clone()));
             }
         }).detach();
+        // Before the handler of the context flyout opens it (class handlers run first).
+        InputElement::context_requested_event()
+            .add_class_handler::<TextBox>(|tb, e| tb.on_spell_check_context_requested(e))
+            .detach();
+    }
+
+    // A visual mask must also make the native input context private. Preserve
+    // the caller's underlying value source while the mask temporarily owns it.
+    fn update_password_input_privacy(&self) {
+        if self.state.updating_password_privacy.replace(true) { return; }
+        struct Reset<'a>(&'a Cell<bool>);
+        impl Drop for Reset<'_> { fn drop(&mut self) { self.0.set(false); } }
+        let _reset = Reset(&self.state.updating_password_privacy);
+        loop {
+            let masked = self.password_char() != '\0';
+            if masked == self.state.password_input_privacy.borrow().is_some() { break; }
+            if masked {
+                let value = self.set_value_with_priority(
+                    ferroui_base::input::text_input::TextInputOptions::is_sensitive_property(),
+                    true, BindingPriority::Animation,
+                ).expect("password input privacy requires an owned priority value");
+                *self.state.password_input_privacy.borrow_mut() = Some(Subscription::new(value));
+            } else {
+                // Taken first: dropping the guard notifies, and a handler may change the mask.
+                drop(self.state.password_input_privacy.take());
+            }
+        }
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
-            touch_radius: OnceCell::new(),
+            state: Box::new(TextBoxState {
+                touch_radius: OnceCell::new(),
+                im_client: TextBoxTextInputMethodClient::new(),
+                password_input_privacy: RefCell::new(None),
+                updating_password_privacy: Cell::new(false),
+                undo_redo_helper: UndoRedoHelper::unattached(),
+                undo_redo_host: RefCell::new(None),
+                is_undoing_redoing: Cell::new(false),
+                text_mutation_kind: Cell::new(TextMutationKind::ExternalReplacement),
+                native_text_change: RefCell::new(None),
+                text_change_generation: Cell::new(0),
+                text_undo_state: RefCell::new(None),
+                needs_undo_redo_snapshot_after_text_change: Cell::new(false),
+                can_cut: Cell::new(false),
+                can_copy: Cell::new(false),
+                can_paste: Cell::new(false),
+                can_undo: Cell::new(false),
+                can_redo: Cell::new(false),
+                word_selection_start: Cell::new(-1),
+                selection_at_pointer_press: Cell::new((0, 0)),
+                selected_text_changes_made_since_last_undo_snapshot: Cell::new(0),
+                has_done_snapshot_once: Cell::new(false),
+                current_click_count: Cell::new(0),
+                is_double_tapped: Cell::new(false),
+                #[cfg(any(feature = "text-menu", test))]
+                system_text_menu: RefCell::new(None),
+                is_in_touch_mode: Cell::new(false),
+                last_point: Cell::new(Point::default()),
+                is_in_touch_selection_mode: Cell::new(false),
+                is_in_touch_caret_mode: Cell::new(false),
+                has_touch_selection: Cell::new(false),
+                presenter_property_changed: RefCell::new(None),
+                spell_check: RefCell::new(None),
+            }),
             presenter: RefCell::new(None),
             scroll_viewer: RefCell::new(None),
-            im_client: TextBoxTextInputMethodClient::new(),
-            undo_redo_helper: UndoRedoHelper::unattached(),
-            undo_redo_host: RefCell::new(None),
-            is_undoing_redoing: Cell::new(false),
-            text_mutation_kind: Cell::new(TextMutationKind::ExternalReplacement),
-            native_text_change: RefCell::new(None),
-            text_change_generation: Cell::new(0),
-            text_undo_state: RefCell::new(None),
-            needs_undo_redo_snapshot_after_text_change: Cell::new(false),
-            can_cut: Cell::new(false),
-            can_copy: Cell::new(false),
-            can_paste: Cell::new(false),
-            can_undo: Cell::new(false),
-            can_redo: Cell::new(false),
-            word_selection_start: Cell::new(-1),
-            selection_at_pointer_press: Cell::new((0, 0)),
-            selected_text_changes_made_since_last_undo_snapshot: Cell::new(0),
-            has_done_snapshot_once: Cell::new(false),
-            current_click_count: Cell::new(0),
-            is_double_tapped: Cell::new(false),
-            is_in_touch_mode: Cell::new(false),
-            last_point: Cell::new(Point::default()),
-            is_in_touch_selection_mode: Cell::new(false),
-            is_in_touch_caret_mode: Cell::new(false),
-            has_touch_selection: Cell::new(false),
-            presenter_property_changed: RefCell::new(None),
         }
     }
 
@@ -1635,14 +1776,14 @@ impl TextBox {
 
     fn on_caret_index_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         if self.is_undo_enabled() {
-            if let Some(state) = self.undo_redo_helper.try_get_last_state() {
+            if let Some(state) = self.state.undo_redo_helper.try_get_last_state() {
                 if state.text == self.text() {
-                    self.undo_redo_helper.update_last_state();
+                    self.state.undo_redo_helper.update_last_state();
                 }
             }
         }
 
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         let new_value = e.get_new_value::<i32>();
         self.set_current_value(Self::selection_start_property(), new_value);
@@ -1700,11 +1841,11 @@ impl TextBox {
     }
 
     /// The caret blink rate.
-    pub fn caret_blink_interval(&self) -> TimeSpan {
+    pub fn caret_blink_interval(&self) -> Duration {
         self.get_value(Self::caret_blink_interval_property())
     }
 
-    pub fn set_caret_blink_interval(&self, value: TimeSpan) {
+    pub fn set_caret_blink_interval(&self, value: Duration) {
         self.set_value(Self::caret_blink_interval_property(), value)
     }
 
@@ -1715,6 +1856,31 @@ impl TextBox {
 
     pub fn set_selection_start(&self, value: i32) {
         self.set_value(Self::selection_start_property(), value)
+    }
+
+    /// Observes completed selection operations, independently of focus, read-only
+    /// state or presenter creation. Individual endpoint writes remain individual
+    /// operations.
+    ///
+    /// Dropping the returned guard removes the handler;
+    /// [`Subscription::detach`] keeps it for the life of the text box.
+    pub fn selection_changed(&self, handler: impl Fn() + 'static) -> Subscription {
+        use ferroui_base::input::text_input::TextInputMethodClient;
+        Subscription::new(self.state.im_client.selection_changed(Rc::new(handler)))
+    }
+
+    /// Sets the UTF-16 range and caret as one native selection operation. Property
+    /// notifications retain their usual order; selection observers see the final
+    /// coerced range when the operation completes.
+    pub fn set_selection_and_caret(
+        &self,
+        selection: ferroui_base::input::text_input::TextSelection,
+        caret_index: i32,
+    ) {
+        let _change = self.state.im_client.begin_change();
+        self.set_caret_index(caret_index);
+        self.set_selection_start(selection.start);
+        self.set_selection_end(selection.end);
     }
 
     fn on_selection_start_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
@@ -1800,7 +1966,7 @@ impl TextBox {
     /// from its presenter. Unlike the presenter's visual preedit, this state
     /// survives selection and caret synchronization during `TextChanging`.
     pub fn is_composing_text(&self) -> bool {
-        self.im_client.has_pending_preedit()
+        self.state.im_client.has_pending_preedit()
     }
 
     fn coerce_text_callback(sender: &FerroObject, value: Option<String>) -> Option<String> {
@@ -1820,8 +1986,8 @@ impl TextBox {
         match value {
             Some(value) if !value.is_empty() => self.handle_text_input(Some(value)),
             _ => {
-                self.selected_text_changes_made_since_last_undo_snapshot
-                    .set(self.selected_text_changes_made_since_last_undo_snapshot.get() + 1);
+                self.state.selected_text_changes_made_since_last_undo_snapshot
+                    .set(self.state.selected_text_changes_made_since_last_undo_snapshot.get() + 1);
                 self.snapshot_undo_redo(false);
                 self.delete_selection();
             }
@@ -1998,29 +2164,29 @@ impl TextBox {
 
     /// Whether the cut command can be executed.
     pub fn can_cut(&self) -> bool {
-        self.can_cut.get()
+        self.state.can_cut.get()
     }
 
     fn set_can_cut(&self, value: bool) {
-        self.set_and_raise_cell(Self::can_cut_property(), &self.can_cut, value);
+        self.set_and_raise_cell(Self::can_cut_property(), &self.state.can_cut, value);
     }
 
     /// Whether the copy command can be executed.
     pub fn can_copy(&self) -> bool {
-        self.can_copy.get()
+        self.state.can_copy.get()
     }
 
     fn set_can_copy(&self, value: bool) {
-        self.set_and_raise_cell(Self::can_copy_property(), &self.can_copy, value);
+        self.set_and_raise_cell(Self::can_copy_property(), &self.state.can_copy, value);
     }
 
     /// Whether the paste command can be executed.
     pub fn can_paste(&self) -> bool {
-        self.can_paste.get()
+        self.state.can_paste.get()
     }
 
     fn set_can_paste(&self, value: bool) {
-        self.set_and_raise_cell(Self::can_paste_property(), &self.can_paste, value);
+        self.set_and_raise_cell(Self::can_paste_property(), &self.state.can_paste, value);
     }
 
     /// Whether undo/redo is enabled.
@@ -2030,6 +2196,21 @@ impl TextBox {
 
     pub fn set_is_undo_enabled(&self, value: bool) {
         self.set_value(Self::is_undo_enabled_property(), value)
+    }
+
+    /// Whether the text box checks its spelling and underlines the misspelled words (#1261).
+    ///
+    /// The spelling is checked through the spell checker of the platform the application
+    /// registered ([`ferroui_base::platform::register_spell_checker`]; the desktop platforms do
+    /// it with `use_platform_spell_checker`), never for a password box or a read-only box. A
+    /// right click on an underlined word puts its suggestions, "Add to dictionary" and "Ignore"
+    /// at the top of the context menu flyout.
+    pub fn is_spell_check_enabled(&self) -> bool {
+        self.get_value(Self::is_spell_check_enabled_property())
+    }
+
+    pub fn set_is_spell_check_enabled(&self, value: bool) {
+        self.set_value(Self::is_spell_check_enabled_property(), value)
     }
 
     /// The maximum number of items that can reside in the undo stack.
@@ -2042,7 +2223,7 @@ impl TextBox {
     }
 
     fn on_undo_limit_changed(&self, new_value: i32) {
-        self.undo_redo_helper.set_limit(new_value);
+        self.state.undo_redo_helper.set_limit(new_value);
 
         // "Setting UndoLimit clears the undo queue."
         self.clear_undo_redo();
@@ -2050,20 +2231,20 @@ impl TextBox {
 
     /// Whether the undo stack has an action that can be undone.
     pub fn can_undo(&self) -> bool {
-        self.can_undo.get()
+        self.state.can_undo.get()
     }
 
     fn set_can_undo(&self, value: bool) {
-        self.set_and_raise_cell(Self::can_undo_property(), &self.can_undo, value);
+        self.set_and_raise_cell(Self::can_undo_property(), &self.state.can_undo, value);
     }
 
     /// Whether the redo stack has an action that can be redone.
     pub fn can_redo(&self) -> bool {
-        self.can_redo.get()
+        self.state.can_redo.get()
     }
 
     fn set_can_redo(&self, value: bool) {
-        self.set_and_raise_cell(Self::can_redo_property(), &self.can_redo, value);
+        self.set_and_raise_cell(Self::can_redo_property(), &self.state.can_redo, value);
     }
 
     /// The number of lines in the text box, or -1 if no layout information
@@ -2134,7 +2315,7 @@ impl TextBox {
         self.add_handler(Self::text_changing_event(), handler)
     }
 
-    fn presenter(&self) -> Option<Ref<TextPresenter>> {
+    pub(crate) fn presenter(&self) -> Option<Ref<TextPresenter>> {
         self.presenter.borrow().clone()
     }
 
@@ -2154,7 +2335,7 @@ impl TextBox {
     }
 
     fn touch_radius(&self) -> i32 {
-        *self.touch_radius.get_or_init(|| {
+        *self.state.touch_radius.get_or_init(|| {
             let height = FerroLocator::current()
                 .get_service::<dyn IPlatformSettings>()
                 .map_or(10.0, |settings| settings.get_tap_size(PointerType::Touch).height);
@@ -2164,7 +2345,7 @@ impl TextBox {
     }
 
     fn subscribe_presenter_property_changes(&self, presenter: Option<&Ref<TextPresenter>>) {
-        let previous = self.presenter_property_changed.borrow_mut().take();
+        let previous = self.state.presenter_property_changed.borrow_mut().take();
         if let Some(previous) = previous {
             previous.dispose();
         }
@@ -2174,8 +2355,8 @@ impl TextBox {
                 if let Some(this) = weak.upgrade() {
                     this.presenter_property_changed(e);
                 }
-            });
-            *self.presenter_property_changed.borrow_mut() = Some(Subscription::new(subscription));
+            }).detach();
+            *self.state.presenter_property_changed.borrow_mut() = Some(Subscription::new(subscription));
         }
     }
 
@@ -2214,8 +2395,8 @@ impl TextBox {
             return;
         };
 
-        self.selected_text_changes_made_since_last_undo_snapshot
-            .set(self.selected_text_changes_made_since_last_undo_snapshot.get() + 1);
+        self.state.selected_text_changes_made_since_last_undo_snapshot
+            .set(self.state.selected_text_changes_made_since_last_undo_snapshot.get() + 1);
         self.snapshot_undo_redo(false);
 
         let mut text = self.text_utf16();
@@ -2225,8 +2406,12 @@ impl TextBox {
         let max_length = self.max_length();
 
         if max_length > 0 && new_length > max_length {
-            let length = (input.len() as i32 - (new_length - max_length)).max(0);
-            input.truncate(length as usize);
+            let mut length = (input.len() as i32 - (new_length - max_length)).max(0) as usize;
+            // FerroLean: max_length_truncate_bounded — never split a UTF-16 surrogate pair.
+            if length > 0 && length < input.len() && (0xD800..=0xDBFF).contains(&input[length - 1]) {
+                length -= 1;
+            }
+            input.truncate(length);
         }
 
         if !input.is_empty() {
@@ -2254,7 +2439,7 @@ impl TextBox {
             self.clear_selection();
 
             if self.is_undo_enabled() {
-                self.undo_redo_helper.discard_redo();
+                self.state.undo_redo_helper.discard_redo();
             }
 
             let presenter = self.presenter();
@@ -2314,7 +2499,8 @@ impl TextBox {
     pub fn cut(&self) {
         let text = self.get_selection();
 
-        if text.is_empty() {
+        // Deviation (DEVIATIONS.md, Input): upstream checks `CanCut` only in its key handler.
+        if text.is_empty() || self.is_password_box() {
             return;
         }
 
@@ -2355,7 +2541,8 @@ impl TextBox {
     pub fn copy(&self) {
         let text = self.get_selection();
 
-        if text.is_empty() {
+        // Deviation (DEVIATIONS.md, Input): upstream checks `CanCopy` only in its key handler.
+        if text.is_empty() || self.is_password_box() {
             return;
         }
 
@@ -2395,8 +2582,12 @@ impl TextBox {
         ClipboardHelper::start(async move {
             match pasted.await {
                 Ok(result) => result,
+                // A failure of the paste is the one the clipboard operation does not handle.
+                // Boundary (#567): the panic of the paste task is raised again into the operation,
+                // whose catch in `ClipboardHelper::start` raises it on the dispatcher.
+                Err(JoinError::Panicked(payload)) => std::panic::resume_unwind(payload),
                 // A paste that was dropped with the dispatcher has nothing left to do.
-                Err(_) => Ok(()),
+                Err(JoinError::Canceled) => Ok(()),
             }
         });
     }
@@ -2407,10 +2598,10 @@ impl TextBox {
     /// A failure platform clipboards are known for is logged and pastes
     /// nothing; any other failure is the result of the task, for whoever
     /// awaits it.
-    fn paste_core_async(&self, clipboard: Option<Rc<dyn IClipboard>>) -> DispatcherTask<Result<(), ClipboardError>> {
+    fn paste_core_async(&self, clipboard: Option<Rc<dyn IClipboard>>) -> JoinHandle<Result<(), ClipboardError>> {
         let this = self.to_ref();
 
-        Dispatcher::ui_thread().to_task_scheduler().start_local(async move {
+        Dispatcher::ui_thread().start_local(async move {
             let event_args =
                 PastingFromClipboardEventArgs::new(Self::pasting_from_clipboard_event(), clipboard.clone());
             this.raise_event(&event_args);
@@ -2444,10 +2635,12 @@ impl TextBox {
 
     fn select_word(&self, text: &[u16], caret_index: i32, mut selection_start: i32, mut selection_end: i32) {
         if self.is_password_box() {
+            // FerroLean: password_select_word_isolates_secret — never leak unmasked password word boundaries.
             // Double-clicking in a cloaked single-line password box selects all text.
-            self.word_selection_start.set(-1);
+            self.state.word_selection_start.set(-1);
 
             self.select_all();
+            return;
         }
 
         if !StringUtils::is_start_of_word(text, caret_index) {
@@ -2459,7 +2652,7 @@ impl TextBox {
         }
 
         if selection_start != selection_end {
-            self.word_selection_start.set(selection_start);
+            self.state.word_selection_start.set(selection_start);
         }
 
         self.set_current_value(Self::selection_start_property(), selection_start);
@@ -2473,7 +2666,7 @@ impl TextBox {
             return;
         }
 
-        let word_selection_start = self.word_selection_start.get();
+        let word_selection_start = self.state.word_selection_start.get();
 
         if caret_index > word_selection_start {
             let next_word = StringUtils::next_word(&text, caret_index);
@@ -2542,7 +2735,7 @@ impl TextBox {
             return;
         };
 
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         let selection_start = self.selection_start();
         let selection_end = self.selection_end();
@@ -2719,9 +2912,199 @@ impl TextBox {
         presenter.move_caret_to_text_position(text_position, false);
     }
 
+    /// Shows the text menu of the platform for this text box at `anchor` (in the text box's
+    /// coordinates), when `TextMenu.UseSystemMenu` asks for it and the platform has one
+    /// (docs/porting/native-text-services.md, #1792). Returns whether it is shown; otherwise the
+    /// caller shows the text box's own menu.
+    #[cfg(any(feature = "text-menu", test))]
+    pub(crate) fn try_show_system_text_menu(
+        &self,
+        kind: ferroui_base::platform::TextMenuKind,
+        anchor: Rect,
+    ) -> bool {
+        use ferroui_base::platform::{TextMenuCommand, TextMenuCommands, TextMenuRequest};
+        let Some(menu) = crate::TextMenu::platform_menu(self) else {
+            return false;
+        };
+        let Some(anchor) = crate::TextMenu::to_top_level(self, anchor) else {
+            return false;
+        };
+        let has_selection = self.selection_start() != self.selection_end();
+        let is_password = self.password_char() != '\0';
+        let text_length = self.text_length();
+        let all_selected = (self.selection_start().min(self.selection_end()) == 0)
+            && (self.selection_start().max(self.selection_end()) == text_length);
+        let commands = TextMenuCommands::NONE
+            .with(TextMenuCommands::CUT, self.can_cut())
+            .with(TextMenuCommands::COPY, self.can_copy())
+            .with(TextMenuCommands::PASTE, self.can_paste())
+            .with(TextMenuCommands::SELECT_ALL, text_length > 0 && !all_selected)
+            .with(TextMenuCommands::UNDO, self.can_undo())
+            .with(TextMenuCommands::REDO, self.can_redo())
+            .with(TextMenuCommands::DELETE, has_selection && !self.is_read_only());
+        let selected_text = (has_selection && !is_password).then(|| self.selected_text());
+        // The selection the menu is shown for: a replacement that arrives later (the text action
+        // of another application, #1808) replaces it while it holds the same text, even when the
+        // selection was cleared meanwhile (the box lost the focus to the other application).
+        let shown_selection = selected_text.clone().map(|text| {
+            (self.selection_start().min(self.selection_end()), self.selection_start().max(self.selection_end()), text)
+        });
+        let invoked = {
+            let weak = self.to_ref().downgrade();
+            Rc::new(move |command: TextMenuCommand| {
+                let Some(text_box) = weak.upgrade() else { return };
+                match command {
+                    TextMenuCommand::Cut => text_box.cut(),
+                    TextMenuCommand::Copy => text_box.copy(),
+                    TextMenuCommand::Paste => text_box.paste(),
+                    TextMenuCommand::SelectAll => {
+                        text_box.select_all();
+                        // A platform's menu stays open after Select All (Android's toolbar does):
+                        // shown again at the new selection, with its items.
+                        if text_box.is_system_text_menu_open() {
+                            if let Some(canvas) =
+                                text_box.presenter().and_then(|presenter| presenter.text_selection_handle_canvas())
+                            {
+                                canvas.move_handles_to_selection();
+                                canvas.show_flyout();
+                            }
+                        }
+                    }
+                    TextMenuCommand::Undo => text_box.undo(),
+                    TextMenuCommand::Redo => text_box.redo(),
+                    TextMenuCommand::Delete if !text_box.is_read_only() => text_box.set_selected_text(None),
+                    TextMenuCommand::Replace(text) if !text_box.is_read_only() => {
+                        if let Some((start, end, shown)) = &shown_selection {
+                            let current = (text_box.selection_start(), text_box.selection_end());
+                            text_box.set_selection_start(*start);
+                            text_box.set_selection_end(*end);
+                            if text_box.selected_text() != *shown {
+                                text_box.set_selection_start(current.0);
+                                text_box.set_selection_end(current.1);
+                                return;
+                            }
+                        }
+                        text_box.set_selected_text(Some(&text))
+                    }
+                    TextMenuCommand::Delete | TextMenuCommand::Replace(_) => {}
+                }
+            }) as Rc<dyn Fn(TextMenuCommand)>
+        };
+        let closed = {
+            let weak = self.to_ref().downgrade();
+            Rc::new(move || {
+                if let Some(text_box) = weak.upgrade() {
+                    text_box.state.system_text_menu.borrow_mut().take();
+                }
+            }) as Rc<dyn Fn()>
+        };
+        let request = TextMenuRequest {
+            anchor,
+            kind,
+            commands,
+            selected_text,
+            is_read_only: self.is_read_only(),
+            invoked,
+            closed,
+        };
+        if !menu.show(request) {
+            return false;
+        }
+        *self.state.system_text_menu.borrow_mut() = Some(menu);
+        true
+    }
+
+    /// The text menu of the platform for a context request on `control` when it is a text box
+    /// ([`TextMenu::register_text_control`](crate::TextMenu::register_text_control)): at the
+    /// pointer, at the placement the request gave, or at the caret.
+    #[cfg(any(feature = "text-menu", test))]
+    fn show_text_menu_for(
+        control: &Control,
+        e: &ContextRequestedEventArgs,
+        kind: ferroui_base::platform::TextMenuKind,
+    ) -> Option<bool> {
+        let text_box = control.downcast_ref::<TextBox>()?;
+        Some(text_box.try_show_system_text_menu(kind, crate::TextMenu::anchor(control, e, text_box.caret_rect())))
+    }
+
+    /// Closes the text menu of the platform of `control` when it is a text box, which keeps its
+    /// own.
+    #[cfg(any(feature = "text-menu", test))]
+    fn hide_text_menu_for(control: &Control) -> bool {
+        let Some(text_box) = control.downcast_ref::<TextBox>() else {
+            return false;
+        };
+        text_box.hide_system_text_menu();
+        true
+    }
+
+    /// What of a focused text box is kept above the input pane (#1810): a single-line box whole,
+    /// as platform text fields are; the line of the caret of a multi-line one (the whole box may
+    /// be taller than the room above the keyboard). `None` when `control` is not a text box.
+    #[cfg(any(feature = "text-menu", test))]
+    fn input_pane_focus_rect(control: &Control) -> Option<Rect> {
+        let text_box = control.downcast_ref::<TextBox>()?;
+        Some(if text_box.accepts_return() {
+            text_box.caret_rect()
+        } else {
+            Rect::from_size(text_box.bounds().size())
+        })
+    }
+
+    /// The caret, in the text box's coordinates.
+    #[cfg(any(feature = "text-menu", test))]
+    pub(crate) fn caret_rect(&self) -> Rect {
+        use ferroui_base::input::text_input::TextInputMethodClient;
+        self.state.im_client.cursor_rectangle()
+    }
+
+    /// Whether the text menu of the platform is open for this text box.
+    #[cfg(any(feature = "text-menu", test))]
+    pub(crate) fn is_system_text_menu_open(&self) -> bool {
+        self.state.system_text_menu.borrow().as_ref().is_some_and(|menu| menu.is_open())
+    }
+
+    /// Moves the open text menu of the platform to `anchor` (in the text box's coordinates).
+    #[cfg(any(feature = "text-menu", test))]
+    pub(crate) fn update_system_text_menu_anchor(&self, anchor: Rect) {
+        let menu = self.state.system_text_menu.borrow().clone();
+        if let (Some(menu), Some(anchor)) = (menu, crate::TextMenu::to_top_level(self, anchor)) {
+            menu.update_anchor(anchor);
+        }
+    }
+
+    /// Closes the text menu of the platform when it is open for this text box.
+    #[cfg(any(feature = "text-menu", test))]
+    pub(crate) fn hide_system_text_menu(&self) {
+        let menu = self.state.system_text_menu.borrow_mut().take();
+        if let Some(menu) = menu {
+            menu.hide();
+        }
+    }
+
+    #[cfg(not(any(feature = "text-menu", test)))]
+    pub(crate) fn hide_system_text_menu(&self) {}
+
+    /// Replaces the text with a value the autofill of the platform chose (#1817), as typed text
+    /// is: one undoable edit, within `MaxLength`, the first line only without `AcceptsReturn`; the
+    /// caret goes to its end. `false` for a read-only or disabled text box.
+    #[cfg_attr(not(any(feature = "autofill", test)), allow(dead_code))]
+    pub(crate) fn fill_from_autofill(&self, value: &str) -> bool {
+        if self.is_read_only() || !self.is_effectively_enabled() {
+            return false;
+        }
+        if value.is_empty() {
+            self.clear();
+        } else {
+            self.select_all();
+            self.handle_text_input(Some(value));
+        }
+        true
+    }
+
     /// Selects all text in the text box.
     pub fn select_all(&self) {
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         self.set_current_value(Self::selection_start_property(), 0);
         self.set_current_value(Self::selection_end_property(), self.text_length());
@@ -2750,7 +3133,7 @@ impl TextBox {
         if self.is_read_only() {
             return Ok(self.text_change_generation());
         }
-        let change = self.im_client.begin_change();
+        let change = self.state.im_client.begin_change();
         let (start, end) = self.get_selection_range();
         let selection = || (self.caret_index(), self.selection_start(), self.selection_end());
         let original_selection = selection();
@@ -2820,7 +3203,7 @@ impl TextBox {
             return true;
         }
 
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         let (start, end) = self.get_selection_range();
 
@@ -2895,21 +3278,21 @@ impl TextBox {
     }
 
     fn set_text_from_range_change(&self, value: Option<String>, replaced: std::ops::Range<i32>, inserted_length: i32, mutation_kind: TextMutationKind) -> bool {
-        let generation = self.text_change_generation.get();
+        let generation = self.state.text_change_generation.get();
         let change = TextBoxTextChange::new(self.text().unwrap_or_default(), replaced, inserted_length);
-        let previous = self.native_text_change.replace(Some(change));
+        let previous = self.state.native_text_change.replace(Some(change));
         struct Restore<'a>(&'a RefCell<Option<TextBoxTextChange>>, Option<TextBoxTextChange>);
         impl Drop for Restore<'_> {
             fn drop(&mut self) { self.0.replace(self.1.take()); }
         }
-        let _restore = Restore(&self.native_text_change, previous);
+        let _restore = Restore(&self.state.native_text_change, previous);
         self.set_text_core(value.clone(), mutation_kind);
         // Synchronous handlers or subclass coercion may replace the result.
         // The caller must not overwrite their presenter/selection afterward.
-        self.text_change_generation.get().wrapping_sub(generation) <= 1 && self.text() == value
+        self.state.text_change_generation.get().wrapping_sub(generation) <= 1 && self.text() == value
     }
 
-    pub(crate) fn text_change_generation(&self) -> u64 { self.text_change_generation.get() }
+    pub(crate) fn text_change_generation(&self) -> u64 { self.state.text_change_generation.get() }
 
     /// Sets the text as a synchronization of the control with itself: the
     /// undo history is neither extended nor cleared.
@@ -2919,7 +3302,7 @@ impl TextBox {
 
     fn set_text_core(&self, value: Option<String>, mutation_kind: TextMutationKind) {
         // Stays set through the synchronous TwoWay source echo so it isn't mistaken for an external replacement.
-        let previous_mutation_kind = self.text_mutation_kind.replace(mutation_kind);
+        let previous_mutation_kind = self.state.text_mutation_kind.replace(mutation_kind);
 
         // Restores the mutation kind when the scope ends, also by a panic of a handler.
         struct Restore<'a>(&'a Cell<TextMutationKind>, TextMutationKind);
@@ -2930,7 +3313,7 @@ impl TextBox {
             }
         }
 
-        let _restore = Restore(&self.text_mutation_kind, previous_mutation_kind);
+        let _restore = Restore(&self.state.text_mutation_kind, previous_mutation_kind);
 
         self.set_current_value(Self::text_property(), value);
     }
@@ -2967,9 +3350,10 @@ impl TextBox {
 
     /// The layout of `lines` empty lines in the font of the text box.
     fn create_lines_text_layout(&self, lines: i32) -> TextLayout {
-        let font_size = self.font_size();
-        let typeface =
-            Typeface::with_style(self.font_family(), self.font_style(), self.font_weight(), self.font_stretch());
+        // The text size and bold text settings of the system (#1829), as the presenter's text.
+        let (font_size, font_weight) = crate::text_scaling::apply(self, self.font_size(), self.font_weight());
+        let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
+        let typeface = crate::documents::TextElement::with_font_variations_of(typeface, self);
 
         let text_run_style: Rc<dyn TextRunProperties> = Rc::new(GenericTextRunProperties::with_all(
             typeface,
@@ -3014,7 +3398,7 @@ impl TextBox {
         //    This occurs after the Text property is set.
         // 2. TextChanged occurs asynchronously after text changes and the new text is rendered.
 
-        let change = self.native_text_change.borrow().as_ref()
+        let change = self.state.native_text_change.borrow().as_ref()
             .filter(|change| change.matches(previous, next)).cloned();
         let text_changing_event_args = TextChangingEventArgs::with_event(Self::text_changing_event()).with_text_change(change);
         self.raise_event(&text_changing_event_args);
@@ -3034,7 +3418,7 @@ impl TextBox {
         let text = self.text_utf16();
         let selection_start = self.caret_index();
 
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         self.move_horizontal(-1, true, false, false);
 
@@ -3055,7 +3439,7 @@ impl TextBox {
             return;
         }
 
-        let _change = self.im_client.begin_change();
+        let _change = self.state.im_client.begin_change();
 
         self.set_current_value(Self::selection_start_property(), self.caret_index());
 
@@ -3073,7 +3457,7 @@ impl TextBox {
             presenter.preedit_text().is_some_and(|preedit| !preedit.is_empty())
         });
         self.pseudo_classes().set(":empty", !has_preedit && self.text().is_none_or(|text| text.is_empty()));
-        self.pseudo_classes().set(":touch-mode", self.is_in_touch_mode.get());
+        self.pseudo_classes().set(":touch-mode", self.state.is_in_touch_mode.get());
     }
 
     fn is_password_box(&self) -> bool {
@@ -3083,19 +3467,19 @@ impl TextBox {
     fn snapshot_undo_redo(&self, ignore_change_count: bool) {
         if self.is_undo_enabled()
             && (ignore_change_count
-                || !self.has_done_snapshot_once.get()
-                || self.selected_text_changes_made_since_last_undo_snapshot.get() >= MAX_CHARS_BEFORE_UNDO_SNAPSHOT)
+                || !self.state.has_done_snapshot_once.get()
+                || self.state.selected_text_changes_made_since_last_undo_snapshot.get() >= MAX_CHARS_BEFORE_UNDO_SNAPSHOT)
         {
-            self.undo_redo_helper.snapshot();
-            self.selected_text_changes_made_since_last_undo_snapshot.set(0);
-            self.has_done_snapshot_once.set(true);
+            self.state.undo_redo_helper.snapshot();
+            self.state.selected_text_changes_made_since_last_undo_snapshot.set(0);
+            self.state.has_done_snapshot_once.set(true);
         }
     }
 
     fn clear_undo_redo(&self) {
-        self.undo_redo_helper.clear();
-        self.selected_text_changes_made_since_last_undo_snapshot.set(0);
-        self.has_done_snapshot_once.set(false);
+        self.state.undo_redo_helper.clear();
+        self.state.selected_text_changes_made_since_last_undo_snapshot.set(0);
+        self.state.has_done_snapshot_once.set(false);
     }
 
     /// Undoes the first action in the undo stack.
@@ -3105,16 +3489,16 @@ impl TextBox {
             // when we call undo below.
             self.snapshot_undo_redo(true);
 
-            let _undoing_redoing = UndoingRedoing::enter(&self.is_undoing_redoing);
-            self.undo_redo_helper.undo();
+            let _undoing_redoing = UndoingRedoing::enter(&self.state.is_undoing_redoing);
+            self.state.undo_redo_helper.undo();
         }
     }
 
     /// Reapplies the first item on the redo stack.
     pub fn redo(&self) {
         if self.is_undo_enabled() && self.can_redo() {
-            let _undoing_redoing = UndoingRedoing::enter(&self.is_undoing_redoing);
-            self.undo_redo_helper.redo();
+            let _undoing_redoing = UndoingRedoing::enter(&self.state.is_undoing_redoing);
+            self.state.undo_redo_helper.redo();
         }
     }
 }

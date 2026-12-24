@@ -172,7 +172,7 @@ impl ImplicitEntry {
             } else {
                 entry.on_hidden();
             }
-        });
+        }).detach();
         let weak = Rc::downgrade(self);
         let attached = visual.attached_to_visual_tree(move |_| {
             if let Some(entry) = weak.upgrade() {

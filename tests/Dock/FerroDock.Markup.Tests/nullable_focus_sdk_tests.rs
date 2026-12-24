@@ -1,7 +1,7 @@
 //! Native factory views preserve original nullable focus/activation declarations and dispatch.
 use crate::markup_extension_tests::run;
 use ferrodock_model::{controls::IRootDock, core::*, FactoryBase, FactoryBaseImpl};
-use ferrodock_model_ferro::{FactoryBaseReference, IFactoryMetadata};
+use ferrodock::model::{FactoryBaseReference, IFactoryMetadata};
 use ferrodock_model_reactiveui::{impl_factory, Factory, FactoryImpl};
 use ferroui_base::{data::core::ValueType, metadata::MarkupTyped, BoxedValue};
 use std::{

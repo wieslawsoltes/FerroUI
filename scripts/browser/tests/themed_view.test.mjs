@@ -35,7 +35,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPLASH_PROBE, open, run, assert, sleep, near, differing, colours, splashFrames } from "../harness.mjs";
+import { SPLASH_PROBE, open, run, assert, sleep, near, differing, colours, splashFrames, headlessClipboardKey } from "../harness.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const site = process.argv[2] ?? path.join(process.env.CARGO_TARGET_DIR ?? path.join(root, "target"), "browser", "themed_view");
@@ -52,6 +52,16 @@ const pairs = (line) => Object.fromEntries(line.split(";").map((pair) => {
 
 // Where the controls are in a 460 x 520 view (see docs/porting/images/themed_view_browser.png).
 const BUTTON = [46, 66]; const CHECK_BOX = [26, 107]; const TEXT_BOX = [230, 149]; const LIST = [200, 300]; const EMPTY = [300, 450];
+
+// Whether the element that takes the text of a focused text box has the focus of the page: in a
+// browser with EditContext (Chromium, #1871) the element of the view itself, with its context
+// attached; in every other browser the hidden input element.
+const EDITING = `(() => { const view = document.getElementById("out");
+    return typeof EditContext === "function"
+        ? document.activeElement === view && !!view.editContext
+        : document.activeElement.classList.contains("ferroui-input-element"); })()`;
+// Whether nothing takes text any more: the hidden input element is hidden and the view has no context.
+const NOT_EDITING = `document.querySelector(".ferroui-input-element").style.display === "none" && !document.getElementById("out").editContext`;
 
 async function start(query = "", parameter = always) {
     if (parameter) { query = withParameter(query, parameter); }
@@ -119,8 +129,9 @@ check("the pointer hovers and clicks a button", async (page) => {
     assert((await page.state()).button_over === "false", "the pointer left the button but it is still hovered");
 });
 
-// Rust panics unwind with the exceptions of the module (WebAssembly exception handling since Rust
-// 1.93): the `catch_unwind` of the dispatcher must catch them in the page as it does on the desktop.
+// In a `--debug` module Rust panics unwind with the exceptions of the module (WebAssembly exception
+// handling since Rust 1.93): the `catch_unwind` of the dispatcher catches them in the page as it does
+// on the desktop. The `browser` profile aborts on panic (#567).
 // libpng and libjpeg-turbo of Skia's prebuilt archive fail a decode with longjmp, which goes through
 // emscripten_sjlj.cpp of ferroui-skia: the decode fails cleanly and the next one works.
 check("a damaged PNG or JPEG fails to decode, and the decoders keep working", async (page) => {
@@ -129,11 +140,23 @@ check("a damaged PNG or JPEG fails to decode, and the decoders keep working", as
     assert(page.errors.length === 0, `the page reported errors:\n${page.errors.join("\n")}`);
 });
 
-check("panics on the dispatcher are caught and passed on as on the desktop, and the view keeps working", async (page) => {
+// A module built with the `browser` profile aborts on panic, as `release` and `dist` do (#567): the
+// panic hook reports the panic, then the module traps and stops. A `--debug` module unwinds, and its
+// dispatcher catches and passes panics on as on the desktop.
+check("panics on the dispatcher: passed on when the module unwinds, reported then ended when it aborts", async (page) => {
     const panic = async (kind) => Object.fromEntries((await page.evaluate(`themedView.themedViewPanic("${kind}")`)).split(";").map((pair) => {
         const i = pair.indexOf("="); return [pair.slice(0, i), pair.slice(i + 1)];
     }));
     const uncaught = () => page.errors.filter((line) => line.startsWith("[exception]"));
+
+    if (!(await page.evaluate("themedView.themedViewUnwinds()"))) {
+        let trapped = "";
+        try { await panic("invoke"); } catch (error) { trapped = String(error.message ?? error); }
+        assert(trapped.includes("unreachable"), `an aborting module did not stop at the panic: ${trapped || "no error"}`);
+        const reported = page.errors.filter((line) => line.includes("panicked at") || line.includes("an invoked callback panics"));
+        assert(reported.some((line) => line.includes("panicked at")), `the panic hook did not report the panic:\n${page.errors.join("\n")}`);
+        return;
+    }
 
     // `invoke_local`: the panic of the callback reaches the caller.
     assert((await panic("invoke")).invoke === "an invoked callback panics", "the panic of an invoked callback did not reach its caller");
@@ -179,8 +202,11 @@ check("the accessibility tree is built on demand and mirrors the controls of the
     assert(await page.evaluate(`${A11Y}.children.length === 1 && ${A11Y}.firstElementChild.classList.contains("ferroui-enable-accessibility")`),
         "the accessibility host has more than the enable button before it is activated");
     assert(await page.evaluate(`${element(".ferroui-enable-accessibility")}.tabIndex === -1`), "the enable button is in the Tab order");
-    await page.evaluate(`(${element(".ferroui-enable-accessibility")}.click(), true)`);
+    await page.evaluate(`${element(".ferroui-enable-accessibility")}.focus()`);
+    await page.press("Enter");
     await page.waitFor(`!!${element('[role="button"][aria-label="Button"]')}`, 10000);
+    assert((await page.evaluate("document.activeElement.id")) === "out",
+        "enabling accessibility gives the view keyboard focus");
     assert(await page.evaluate(`!${element(".ferroui-enable-accessibility")}`), "the enable button stays after the tree was built");
     assert(await page.evaluate(`document.getElementById("out").getAttribute("role") === "application"`), "the container is not an application");
 
@@ -195,12 +221,22 @@ check("the accessibility tree is built on demand and mirrors the controls of the
     const title = await page.evaluate(`Array.from(${A11Y}.querySelectorAll("div")).some(e => !e.getAttribute("role") && e.firstChild && e.firstChild.nodeValue === "Fluent theme")`);
     assert(title, "the title is not read as text");
 
-    // At the bounds of their controls, transparent, and leaving every pointer to the canvas.
+    // At the bounds of their controls, transparent, hit-testable by elementFromPoint (#2219)
+    // while real pointer clicks still route through the container once without double-activation.
     assert(await page.evaluate(`(r => r.left <= ${BUTTON[0]} && ${BUTTON[0]} <= r.right && r.top <= ${BUTTON[1]} && ${BUTTON[1]} <= r.bottom)(${element('[role="button"][aria-label="Button"]')}.getBoundingClientRect())`),
         "the button element is not over the button");
-    assert(await page.evaluate(`getComputedStyle(${element('[role="button"]')}).pointerEvents === "none"`), "the elements take pointer events");
+    assert(await page.evaluate(`getComputedStyle(${element('[role="button"][aria-label="Button"]')}).pointerEvents === "auto"`),
+        "interactive mirrored elements must be hit-testable");
+    assert(await page.evaluate(`getComputedStyle(${element('[role="button"][aria-label="Button"]')}).overflow === "visible"`),
+        "mirrored elements must not clip child hit-testing with overflow: hidden");
+    assert(await page.evaluate(`document.elementFromPoint(${BUTTON[0]}, ${BUTTON[1]}) === ${element('[role="button"][aria-label="Button"]')}`),
+        "elementFromPoint over the button did not hit its mirrored element");
+    assert(await page.evaluate(`document.elementFromPoint(${CHECK_BOX[0]}, ${CHECK_BOX[1]}) === ${element('[role="checkbox"]')}`),
+        "elementFromPoint over the check box did not hit its mirrored element");
+    assert(await page.evaluate(`getComputedStyle(Array.from(${A11Y}.querySelectorAll("div")).find(e => !e.getAttribute("role") && e.firstChild && e.firstChild.nodeValue === "Fluent theme")).pointerEvents === "none"`),
+        "non-interactive mirrored text should stay pointer-events: none");
     await page.click(...BUTTON);
-    assert((await page.state()).clicks === "1", "a click on the canvas over the button element did not reach the button");
+    assert((await page.state()).clicks === "1", "a real pointer click over the mirrored button did not invoke the button exactly once");
 
     // A screen reader activates an element with a click on it: the peer is invoked or toggled.
     await page.evaluate(`(${element('[role="button"][aria-label="Button"]')}.click(), true)`);
@@ -217,6 +253,12 @@ check("the accessibility tree is built on demand and mirrors the controls of the
     await page.evaluate(`(themedView.themedViewAccessibility(false), true)`);
     assert(await page.evaluate(`${A11Y}.children.length === 1 && !!${element(".ferroui-enable-accessibility")}`), "the elements stay after the tree was turned off");
     assert(await page.evaluate(`!document.getElementById("out").hasAttribute("aria-activedescendant")`), "the focus reference stays after the tree was turned off");
+
+    await page.evaluate(`${element(".ferroui-enable-accessibility")}.focus()`);
+    await page.press("Space");
+    await page.waitFor(`!!${element('[role="button"][aria-label="Button"]')}`, 10000);
+    assert((await page.evaluate("document.activeElement.id")) === "out",
+        "enabling accessibility with Space gives the view keyboard focus");
 });
 
 check("the cursor of the page follows the control under the pointer", async (page) => {
@@ -332,6 +374,33 @@ check("a click on a list item selects it", async (page) => {
     assert((await page.state()).selected === "0", `selected is ${(await page.state()).selected}`);
 });
 
+check("a primary press on empty canvas content gives the view keyboard focus", async (page) => {
+    await page.evaluate(`(document.body.insertAdjacentHTML("afterbegin",
+        '<button id="before" style="position:fixed;left:380px;top:470px;z-index:10">before</button>'),
+        document.getElementById("before").focus(), true)`);
+    await page.click(...EMPTY);
+    assert(await page.evaluate("document.activeElement.id") === "out", "the empty canvas press left focus outside the view");
+    await page.type("a");
+    assert((await page.lastKey()).prevented, "the view did not receive the next key");
+});
+
+check("a pointer handler can move focus out of the view", async (page) => {
+    await page.evaluate(`(async () => {
+        document.body.insertAdjacentHTML("afterbegin",
+            '<button id="outside" style="position:fixed;left:380px;top:470px;z-index:10">outside</button>');
+        const module = await import("./ferroui.js");
+        const original = themedView.InputHelper_OnPointerDown;
+        themedView.InputHelper_OnPointerDown = (...args) => {
+            original(...args);
+            document.getElementById("outside").focus();
+        };
+        module.FerroExports.attach(themedView);
+        return true;
+    })()`);
+    await page.click(...EMPTY);
+    assert(await page.evaluate("document.activeElement.id") === "outside", "the press took focus back from the outside button");
+});
+
 check("the focus leaving the view is reported", async (page) => {
     await page.evaluate(`(document.body.insertAdjacentHTML("afterbegin", '<button id="outside" style="position:fixed;left:380px;top:470px;z-index:10">x</button>'), true)`);
     await page.click(...TEXT_BOX);
@@ -347,12 +416,12 @@ check("a text box that loses the focus to the page does not take it back", async
     await page.evaluate(`(document.body.insertAdjacentHTML("afterbegin", '<button id="outside" style="position:fixed;left:380px;top:470px;z-index:10">x</button>'), true)`);
     await page.click(...TEXT_BOX);
     assert((await page.state()).focus === "text_box", "the text box did not take the focus");
-    assert(await page.evaluate(`document.activeElement.classList.contains("ferroui-input-element")`), "the hidden input element does not have the focus of the page while a text box is edited");
+    assert(await page.evaluate(EDITING), `the element that takes the text (the view with its EditContext, or the hidden input element) does not have the focus of the page while a text box is edited: "${await page.evaluate("document.activeElement.id || document.activeElement.className")}"`);
     await page.click(400, 482);
     await sleep(400);
     assert(await page.evaluate(`document.activeElement.id`) === "outside", `the focus of the page is on "${await page.evaluate("document.activeElement.id || document.activeElement.className")}" after a click outside the view`);
     assert((await page.state()).focus === "other", `the view still has a focused control: ${(await page.state()).focus}`);
-    assert(await page.evaluate(`document.querySelector(".ferroui-input-element").style.display`) === "none", "the hidden input element is still shown");
+    assert(await page.evaluate(NOT_EDITING), "the hidden input element is still shown, or the view still has its EditContext");
 });
 
 check("Tab out of a text box leaves the view without stopping on the hidden input element", async (page) => {
@@ -387,13 +456,13 @@ check("a Tab the application does not handle leaves the view in one step, from a
         return true;
     })()`);
     await page.click(...TEXT_BOX);
-    assert(await page.evaluate(`document.activeElement.classList.contains("ferroui-input-element")`), "the hidden input element does not have the focus");
+    assert(await page.evaluate(EDITING), `the element that takes the text (the view with its EditContext, or the hidden input element) does not have the focus: "${await page.evaluate("document.activeElement.id || document.activeElement.className")}"`);
     await page.press("Tab");
     assert(!(await page.lastKey()).prevented, "an unhandled Tab was prevented");
     await sleep(300);
     assert(await page.evaluate(`document.activeElement.id`) === "after", `one Tab moved the focus of the page to "${await page.evaluate("document.activeElement.id || document.activeElement.className")}"`);
     assert((await page.state()).focus === "other", `the view still has a focused control: ${(await page.state()).focus}`);
-    assert(await page.evaluate(`document.querySelector(".ferroui-input-element").style.display`) === "none", "the hidden input element is still shown");
+    assert(await page.evaluate(NOT_EDITING), "the hidden input element is still shown, or the view still has its EditContext");
     // And back with Shift+Tab: the element of the view is the tab stop, not the hidden input element.
     await page.press("Tab", ["shift"]);
     assert(await page.evaluate(`document.activeElement.id`) === "out", `Shift+Tab went to "${await page.evaluate("document.activeElement.id || document.activeElement.className")}"`);
@@ -463,7 +532,7 @@ check("text is copied from a text box to the clipboard and pasted into it", asyn
     await withClipboard(page);
     await page.click(...TEXT_BOX);
     await page.press("a", ["ctrl"]);
-    await page.press("c", ["ctrl"]);
+    await page.press("c", ["ctrl"], headlessClipboardKey);
     assert((await page.lastKey()).prevented, "ctrl+c kept the copy of the browser");
     await page.waitFor(`navigator.clipboard.readText().then((text) => text === "Text box")`, 10000);
 
@@ -472,12 +541,12 @@ check("text is copied from a text box to the clipboard and pasted into it", asyn
     // would make it a double click that selects a word).
     await page.click(TEXT_BOX[0] + 160, TEXT_BOX[1]);
     assert((await page.state()).caret === "8", `the click did not put the caret at the end: ${JSON.stringify(await page.state())}`);
-    await page.press("v", ["ctrl"]);
+    await page.press("v", ["ctrl"], headlessClipboardKey);
     await page.waitFor(`themedView.themedViewState().includes("text=Text box pasted;")`, 10000);
 
     // Cut: the selection leaves the text box for the clipboard.
     await page.press("a", ["ctrl"]);
-    await page.press("x", ["ctrl"]);
+    await page.press("x", ["ctrl"], headlessClipboardKey);
     await page.waitFor(`themedView.themedViewState().includes("text=;")`, 10000);
     await page.waitFor(`navigator.clipboard.readText().then((text) => text === "Text box pasted")`, 10000);
 });
@@ -517,15 +586,14 @@ check("without the asynchronous clipboard API a paste goes through the paste eve
         Object.defineProperty(navigator.clipboard, "readText", { value: undefined }), true)`);
     await page.click(...TEXT_BOX);
     await page.press("End");
-    await page.press("v", ["ctrl"], { commands: ["paste"] });
+    await page.press("v", ["ctrl"], { ...headlessClipboardKey, commands: ["paste"] });
     const key = await page.lastKey();
     assert(!key.prevented, "the key of the paste was prevented, so the browser could not paste");
     await page.waitFor(`themedView.themedViewState().includes("text=Text boxfallback;")`, 10000);
 
-    // Without a paste event the read ends when the key is released.
+    // A programmatic read has no browser paste gesture to supply data.
     await page.evaluate("themedView.themedViewReadClipboard()");
-    await page.press("Shift");
-    await page.waitForService("clipboard", `Some("error:Other")`);
+    await page.waitForService("clipboard", `Some("error:AccessDenied")`);
 });
 
 check("text dropped on a drop target is delivered with its effect", async (page) => {
@@ -575,15 +643,51 @@ check("the details of all screens are requested through the permission of the pa
 });
 
 check("the launcher opens absolute URIs in a new browsing context", async (page) => {
-    await page.evaluate(`(globalThis.opened = [], window.open = (uri, target) => (opened.push([uri, target]), {}), true)`);
+    await page.evaluate(`(() => {
+        globalThis.opened = [];
+        globalThis.navigated = [];
+        window.open = (uri, target) => {
+            const tab = {
+                opener: window,
+                document: {
+                    createElement: (tag) => ({
+                        tag,
+                        href: "",
+                        referrerPolicy: "",
+                        click() {
+                            globalThis.navigated.push({
+                                openerDetached: tab.opener === null,
+                                tag: this.tag,
+                                href: this.href,
+                                referrerPolicy: this.referrerPolicy,
+                            });
+                        },
+                    }),
+                    body: { appendChild() {} },
+                },
+            };
+            globalThis.opened.push([uri, target]);
+            return tab;
+        };
+        return true;
+    })()`);
     await page.evaluate(`themedView.themedViewLaunch("https://example.com/a?b=c")`);
     await page.waitForService("launched", "Some(true)");
-    assert(await page.evaluate("JSON.stringify(opened)") === JSON.stringify([["https://example.com/a?b=c", "_blank"]]), await page.evaluate("JSON.stringify(opened)"));
+    assert(await page.evaluate("JSON.stringify(opened)") === JSON.stringify([["about:blank", "_blank"]]), await page.evaluate("JSON.stringify(opened)"));
+    assert(
+        await page.evaluate("JSON.stringify(navigated)") === JSON.stringify([{
+            openerDetached: true,
+            tag: "a",
+            href: "https://example.com/a?b=c",
+            referrerPolicy: "no-referrer",
+        }]),
+        await page.evaluate("JSON.stringify(navigated)"),
+    );
 
     // A relative URI is not opened; a blocked pop-up is reported.
     await page.evaluate(`themedView.themedViewLaunch("docs/index.html")`);
     await page.waitForService("launched", "Some(false)");
-    await page.evaluate(`(window.open = () => null, opened.length = 0, true)`);
+    await page.evaluate(`(window.open = () => null, opened.length = 0, navigated.length = 0, true)`);
     await page.evaluate(`themedView.themedViewLaunch("https://example.com/b")`);
     await page.waitForService("launched", "Some(false)");
 });
@@ -604,6 +708,92 @@ check("the back navigation of the browser is a back request of the view", async 
     await page.waitForService("back_requests", "2");
     await sleep(1000);
     assert((await page.services()).back_requests === "2", `the second back navigation was reported as ${(await page.services()).back_requests}`);
+});
+
+// The app history of the view (BrowserNavigationHistory): the session history of the page as the
+// browser has it, the route the view shows with the change of position it was reached by, and a
+// traversal of the history by `offset` entries, as the Back and Forward buttons of the browser do.
+const appHistory = (page) => {
+    const history = () => page.send("Page.getNavigationHistory");
+    const route = () => page.evaluate("themedView.themedViewHistoryState()");
+    const waitForRoute = (expected) => page.waitFor(`themedView.themedViewHistoryState() === ${JSON.stringify(expected)}`, 5000);
+    const traverse = async (offset) => {
+        const { currentIndex, entries } = await history();
+        const index = currentIndex + offset;
+        await page.send("Page.navigateToHistoryEntry", { entryId: entries[index].id });
+        const deadline = Date.now() + 5000;
+        while (Date.now() < deadline) {
+            if ((await history()).currentIndex === index) { return; }
+            await sleep(50);
+        }
+        throw new Error(`history did not move by ${offset}`);
+    };
+    return { history, route, waitForRoute, traverse };
+};
+
+check("browser history restores app routes in both directions", async (page) => {
+    const { history, route, waitForRoute, traverse } = appHistory(page);
+
+    await page.evaluate(`history.replaceState({host: true}, ""); history.pushState(null, "", "#app"); true`);
+    const initial = await history();
+    const url = await page.evaluate("location.href");
+    await page.evaluate(`themedView.themedViewStartHistory("Home")`);
+    assert((await history()).entries.length === initial.entries.length, "initial route added a duplicate entry");
+    assert(await route() === "Home:0", "initial route was not shown");
+    assert(await page.evaluate(`(() => {
+        try { themedView.themedViewStartHistory("Duplicate"); return false; }
+        catch (error) { return error.message.includes("already installed"); }
+    })()`), "a second history router was installed");
+    await page.evaluate(`themedView.themedViewInstallBackHandler(); themedView.themedViewPushHistory("One"); themedView.themedViewPushHistory("Two")`);
+    assert((await history()).entries.length === initial.entries.length + 2, "each new route should add one entry");
+    assert(await page.evaluate("location.href") === url, "an app route changed the document URL");
+
+    await traverse(-1);
+    await waitForRoute("One:-1");
+    await traverse(1);
+    await waitForRoute("Two:1");
+    await traverse(-2);
+    await waitForRoute("Home:-2");
+    await traverse(-1);
+    await page.waitFor("history.state?.host === true && location.hash === ''", 5000);
+    assert(await route() === "Home:-2", "the host entry was routed into the app");
+    await traverse(1);
+    await page.waitFor("location.hash === '#app'", 5000);
+    await page.evaluate(`themedView.themedViewPushHistory("Branch")`);
+    const branch = await history();
+    assert(branch.currentIndex === branch.entries.length - 1, "new navigation retained the previous forward entries");
+    assert(branch.entries.length === initial.entries.length + 1, "new navigation should replace the forward branch");
+
+    await page.evaluate(`themedView.themedViewStopHistory(); globalThis.popped = false; window.addEventListener("popstate", () => { popped = true; }, {once: true})`);
+    await traverse(-1);
+    await page.waitFor("globalThis.popped", 5000);
+    assert(await route() === "Branch:0", "disposed router still received history changes");
+    // The back handler installed while the router was active was not installed.
+    assert((await page.services()).back_requests === "0", `the history was reported as back requests: ${(await page.services()).back_requests}`);
+});
+
+check("browser history goes on from the current entry after a reload", async (page) => {
+    const { history, route, waitForRoute, traverse } = appHistory(page);
+
+    await page.evaluate(`themedView.themedViewStartHistory("Home"); themedView.themedViewPushHistory("One"); themedView.themedViewPushHistory("Two"); true`);
+    const before = await history();
+    const origin = await page.evaluate("performance.timeOrigin");
+    await page.send("Page.reload");
+    await page.waitFor(`performance.timeOrigin !== ${origin} && globalThis.themedView !== undefined`);
+    await page.waitForView();
+    const after = await history();
+    assert(after.entries.length === before.entries.length && after.currentIndex === before.currentIndex, "the reload changed the history");
+
+    // The new router takes the place of the route of the current entry and keeps the routes before it.
+    await page.evaluate(`themedView.themedViewStartHistory("Restarted")`);
+    assert(await route() === "Restarted:0", "the initial route was not shown after the reload");
+    assert((await history()).entries.length === before.entries.length, "the router added an entry after the reload");
+    await traverse(-1);
+    await waitForRoute("One:-1");
+    await traverse(-1);
+    await waitForRoute("Home:-1");
+    await traverse(2);
+    await waitForRoute("Restarted:2");
 });
 
 // The native control of the native control host: the elements in the element of the view that lies over

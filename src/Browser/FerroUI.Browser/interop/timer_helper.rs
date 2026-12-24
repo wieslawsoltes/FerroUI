@@ -4,16 +4,29 @@ use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(raw_module = "./ferroui.js")]
 extern "C" {
-    /// Starts the perpetual animation frame loop of the calling thread: of
+    /// Starts the animation frame loop of the calling thread: of
     /// the page, or of the worker of a render thread.
     #[wasm_bindgen(js_namespace = TimerHelper, js_name = runAnimationFrames)]
     pub fn run_animation_frames();
+
+    /// Pauses or resumes the `requestAnimationFrame` callback loop on the
+    /// calling thread so idle pages stop spinning at 60–120 Hz.
+    #[wasm_bindgen(js_namespace = TimerHelper, js_name = setAnimationFramesActive)]
+    pub fn set_animation_frames_active(active: bool);
 
     /// The clock the timestamps of the animation frames of the calling
     /// thread are read from, in milliseconds. Not from upstream: a frame out
     /// of turn has no animation frame to take its timestamp from.
     #[wasm_bindgen(js_namespace = TimerHelper, js_name = now)]
     pub fn now() -> f64;
+
+    /// The wall clock of the page, `Date.now()`: milliseconds since the Unix
+    /// epoch, 1970-01-01T00:00:00 UTC. Not from upstream, which reads the
+    /// clock of the .NET runtime: the runtime platform of the browser reports
+    /// "now" from it, since `SystemTime::now()` is not available on
+    /// `wasm32-unknown-unknown`.
+    #[wasm_bindgen(js_namespace = TimerHelper, js_name = dateNow)]
+    pub fn date_now() -> f64;
 }
 
 ferroui_base::ferro_thread_local! {

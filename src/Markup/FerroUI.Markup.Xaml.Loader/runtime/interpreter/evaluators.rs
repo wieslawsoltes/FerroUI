@@ -259,7 +259,7 @@ fn evaluate_setter_with_arguments(
     if let Some(direct) = any.downcast_ref::<XamlDirectCallPropertySetter>() {
         return Some((|| {
             let mut arguments = Vec::with_capacity(values.len() + 1);
-            arguments.push(target.clone());
+            if direct.consumes_target() { arguments.push(target.clone()); }
             evaluate_arguments(context, &mut arguments)?;
             context.call_method(direct.method(), &arguments, line_info).map(|_| ())
         })());
@@ -294,7 +294,7 @@ pub(crate) fn call_standard_setter(
         all
     };
     if let Some(direct) = any.downcast_ref::<XamlDirectCallPropertySetter>() {
-        let all = with_target(target.clone());
+        let all = if direct.consumes_target() { with_target(target.clone()) } else { arguments.to_vec() };
         return Some(context.call_method(direct.method(), &all, line_info).map(|_| ()));
     }
     if let Some(adder) = any.downcast_ref::<AdderSetter>() {
@@ -493,13 +493,7 @@ pub fn constant_value(
     if type_.is_enum() {
         // The constant is the numeric value: of a member, or of a combination of flags.
         let markup = type_.as_any().downcast_ref::<RuntimeType>().and_then(RuntimeType::markup);
-        let value = i64::try_from(integer).ok().and_then(|value| {
-            let markup = markup?;
-            match markup.enum_from_value {
-                Some(from_value) => from_value(value),
-                None => markup.enum_members.iter().find(|m| m.value == value).map(|m| (m.get)()),
-            }
-        });
+        let value = i64::try_from(integer).ok().and_then(|value| markup?.enum_from_value(value));
         return match value {
             Some(value) => Ok(Some(value)),
             None => Err(XamlError::load_exception(
@@ -725,6 +719,20 @@ fn load_method_delegate(node: &Rc<XamlLoadMethodDelegateNode>, context: &mut Eva
     }
     let method = node.method.clone();
     let is_static = method.is_static();
+    let name = method.name();
+    let metadata = declaring_type.as_any().downcast_ref::<RuntimeType>().and_then(RuntimeType::markup);
+    let ordinal = declaring_type.methods().into_iter().filter(|m| m.name() == name).position(|m| m.equals(&*method));
+    if let (Some(metadata), Some(ordinal)) = (metadata, ordinal) {
+        if let Some(declared) = metadata.find_methods(&name).nth(ordinal) {
+            let delegate = if is_static {
+                MarkupDelegate::for_method(None, metadata, declared)
+            } else {
+                let instance = instance.as_ref().ok_or_else(|| XamlError::load_exception("A named handler needs a target object", Some(&**node)))?;
+                MarkupDelegate::for_method_of_source(instance, metadata, declared)
+            };
+            return Ok(EvalResult::value(node.delegate_type.clone(), Some(Rc::new(delegate))));
+        }
+    }
     // The delegate does not keep its target alive: the target (the root object) owns
     // the element the handler is attached to, and a strong reference would close a
     // cycle root -> element -> handler -> root. A handler whose target is gone does
@@ -792,7 +800,7 @@ fn deferred_content(node: &Rc<XamlDeferredContentNode>, context: &mut EvalContex
         if let Some(content) = result.as_ref().and_then(Rc::<DeferredContent>::from_xaml_object) {
             let document = context.document();
             content.set_declaration(ferroui_markup_xaml::reload_templates::Declaration {
-                uri: document.base_uri.as_ref().map(|uri| uri.absolute_uri().to_owned()),
+                uri: document.base_uri.as_ref().map(|uri| uri.as_str().to_owned()),
                 line: node.line(), column: node.position(), source: document.source_text.borrow().clone(),
             });
         }

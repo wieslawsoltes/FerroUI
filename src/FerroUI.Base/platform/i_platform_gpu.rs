@@ -55,6 +55,17 @@ const _: fn() = || {
 
 /// A context of a platform GPU API.
 pub trait IPlatformGraphicsContext: IOptionalFeatureProvider {
+    /// Polls asynchronous GPU retirement on the owning render thread. Never
+    /// waits for the GPU. `true` requests another render-loop tick, including
+    /// when all presentation targets have detached.
+    fn poll_pending_gpu_work(&self) -> bool {
+        false
+    }
+    /// Healthy contexts with externally leased storage cannot be destroyed
+    /// during replacement yet. The render-interface manager polls retirement
+    /// on their owning thread until this becomes false. A quiet retained lease
+    /// must wake the render loop when its native cleanup is queued.
+    fn has_pending_resource_retirement(&self) -> bool { false }
     /// Whether the context is lost and cannot be used anymore.
     fn is_lost(&self) -> bool;
 
@@ -72,15 +83,6 @@ pub trait IPlatformGraphicsContext: IOptionalFeatureProvider {
 /// The graphics context a GPU object belongs to was lost.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PlatformGraphicsContextLostError;
-
-/// The name of [`PlatformGraphicsContextLostError`] before 0.5.
-#[deprecated(since = "0.5.0", note = "use `PlatformGraphicsContextLostError`")]
-pub type PlatformGraphicsContextLostException = PlatformGraphicsContextLostError;
-
-/// The value of the unit struct [`PlatformGraphicsContextLostError`] under its name before 0.5.
-#[deprecated(since = "0.5.0", note = "use `PlatformGraphicsContextLostError`")]
-#[allow(non_upper_case_globals)]
-pub const PlatformGraphicsContextLostException: PlatformGraphicsContextLostError = PlatformGraphicsContextLostError;
 
 impl std::fmt::Display for PlatformGraphicsContextLostError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

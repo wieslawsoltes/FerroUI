@@ -1,26 +1,37 @@
-use crate::design_window_loader::DesignWindowLoader;
+use crate::design_window_loader::{DesignLoad, DesignWindowLoader};
+use crate::remote::hosted_animation;
+use crate::remote::hosted_keyboard;
+use crate::remote::hosted_layout_sample;
+use crate::remote::hosted_palette;
+use crate::remote::hosted_sources;
+use crate::remote::hosted_templates;
 use crate::remote::file_watcher_transport::FileWatcherTransport;
 use crate::remote::html_transport::HtmlWebSocketTransport;
 use crate::remote::previewer_windowing_platform::PreviewerWindowingPlatform;
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
-use ferroui_base::utilities::{Uri, UriKind};
+use ferroui_base::utilities::UriRef;
 use ferroui_base::Ref;
 use ferroui_controls::{AppBuilder, Design, Window};
+use ferroui_markup_xaml::xaml_error_scope::with_xaml_errors;
 use ferroui_markup_xaml::XamlLoadError;
 use ferroui_remote_protocol::designer::{
-    ExceptionDetails, StartDesignerSessionMessage, UpdateXamlMessage, UpdateXamlResultMessage,
+    DesignKeyboardRequest,
+    DesignLayoutSampleRequest,
+    DesignKeyframeSelectionRequest,
+    DesignPropertyTransitionsRequest,
+    DesignAnimationAuthoringRequest, DesignAnimationCurveRequest, DesignAnimationRequestMessage, ExceptionDetails, StartDesignSourceSessionMessage, StartDesignerSessionMessage, UpdateDesignMessage, UpdateDesignResultMessage, UpdateDesignSourcesMessage, UpdateXamlMessage, UpdateXamlResultMessage,
 };
 use ferroui_remote_protocol::viewport::{
     ClientRenderInfoMessage, ClientSupportedPixelFormatsMessage, ClientViewportAllocatedMessage,
 };
 use ferroui_remote_protocol::{
-    exception_handler, message_handler, BsonTcpTransport, Guid, IFerroRemoteTransportConnection, Message,
-    TcpTransportBase,
+    exception_handler, message_handler, BsonTcpTransport, IFerroRemoteTransportConnection, Message, TcpTransportBase,
 };
 use std::cell::{Cell, RefCell};
 use std::net::IpAddr;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
+use url::Url;
 use xamlx::XamlError;
 
 ferroui_base::ferro_thread_local! {
@@ -38,8 +49,8 @@ ferroui_base::ferro_thread_local! {
 #[derive(Clone, Debug, PartialEq)]
 pub struct CommandLineArgs {
     pub app_path: Option<String>,
-    pub transport: Option<Uri>,
-    pub html_method_listen_uri: Option<Uri>,
+    pub transport: Option<Url>,
+    pub html_method_listen_uri: Option<Url>,
     pub method: String,
     pub session_id: String,
 }
@@ -70,39 +81,28 @@ pub struct UsageError;
 
 /// `Guid.NewGuid()`: a random identifier of version four, from the random
 /// generator of the system.
-pub(crate) fn new_guid() -> Guid {
-    Guid::from(uuid::Uuid::new_v4())
+pub(crate) fn new_guid() -> uuid::Uuid {
+    uuid::Uuid::new_v4()
 }
 
-/// `Uri.Host` and `Uri.Port` of an absolute URI with an authority that
-/// names its port.
-fn host_and_port(uri: &Uri) -> Option<(String, u16)> {
+/// `Uri.Host` and `Uri.Port` of a URL with an authority that names its
+/// port.
+fn host_and_port(uri: &Url) -> Option<(String, u16)> {
     host_and_port_or(uri, None)
 }
 
-/// `Uri.Host` and `Uri.Port` of an absolute URI with an authority;
-/// `default_port` is the port of the scheme, for a URI that names none.
-pub(crate) fn host_and_port_or(uri: &Uri, default_port: Option<u16>) -> Option<(String, u16)> {
-    let text = uri.absolute_uri();
-    let rest = &text[text.find("://")? + 3..];
-    let authority = &rest[..rest.find(['/', '?', '#']).unwrap_or(rest.len())];
-    let authority = authority.rsplit('@').next()?;
-    let (host, port) = match authority.strip_prefix('[') {
+/// `Uri.Host` and `Uri.Port` of a URL with an authority; `default_port` is
+/// the port of the scheme, for a URL that names none (the URL standard drops
+/// the port of a special scheme that is its default, `http://host:80`).
+/// An IPv6 host is its address, without the brackets.
+pub(crate) fn host_and_port_or(uri: &Url, default_port: Option<u16>) -> Option<(String, u16)> {
+    let host = match uri.host()? {
         // `[::1]:30243`
-        Some(bracketed) => {
-            let (host, port) = bracketed.split_once(']')?;
-            (host, port.strip_prefix(':'))
-        }
-        None => match authority.rsplit_once(':') {
-            Some((host, port)) => (host, Some(port)),
-            None => (authority, None),
-        },
+        url::Host::Ipv6(address) => address.to_string(),
+        host => host.to_string(),
     };
-    let port = match port {
-        Some(port) => port.parse().ok()?,
-        None => default_port?,
-    };
-    Some((host.to_string(), port))
+    let port = uri.port().or(default_port)?;
+    Some((host, port))
 }
 
 fn die(error: Option<&str>) -> ! {
@@ -149,6 +149,14 @@ fn print_usage() -> ! {
 pub struct RemoteDesignerEntryPoint;
 
 impl RemoteDesignerEntryPoint {
+    /// Dispatches the editor's opt-in preview invocation before normal application startup.
+    pub fn run_if_requested(build_app: impl FnOnce() -> AppBuilder) {
+        let mut args = std::env::args().skip(1);
+        if args.next().as_deref() == Some("--ferroui-preview") {
+            Self::main(&args.collect::<Vec<_>>(), build_app);
+        }
+    }
+
     /// `ParseCommandLineArgs`. Where the original prints the usage and
     /// exits, this returns the error; [`main`](Self::main) prints and exits.
     pub fn parse_command_line_args(args: &[String]) -> Result<CommandLineArgs, UsageError> {
@@ -165,10 +173,10 @@ impl RemoteDesignerEntryPoint {
         for arg in args {
             if let Some(option) = next.take() {
                 match option {
-                    Next::Transport => rv.transport = Some(Uri::new(arg, UriKind::Absolute).map_err(|_| UsageError)?),
+                    Next::Transport => rv.transport = Some(UriRef::parse_absolute(arg).map_err(|_| UsageError)?),
                     Next::Method => rv.method = arg.clone(),
                     Next::HtmlUrl => {
-                        rv.html_method_listen_uri = Some(Uri::new(arg, UriKind::Absolute).map_err(|_| UsageError)?)
+                        rv.html_method_listen_uri = Some(UriRef::parse_absolute(arg).map_err(|_| UsageError)?)
                     }
                     Next::SessionId => rv.session_id = arg.clone(),
                 }
@@ -208,7 +216,7 @@ impl RemoteDesignerEntryPoint {
         };
         if transport.scheme() == "tcp-bson" {
             let (host, port) =
-                host_and_port(transport).ok_or_else(|| format!("Invalid URI: no host and port in '{}'", transport.original_string()))?;
+                host_and_port(transport).ok_or_else(|| format!("Invalid URI: no host and port in '{transport}'"))?;
             let address: IpAddr = host.parse().map_err(|_| "An invalid IP address was specified.".to_string())?;
             let connection = BsonTcpTransport::empty().connect(address, port).map_err(|e| e.to_string())?;
             return Ok((connection, None));
@@ -276,11 +284,11 @@ impl RemoteDesignerEntryPoint {
     /// too (`IPAddress.Parse`), so that the method needs `--html-url`.
     fn html_transport(
         transport: Arc<dyn IFerroRemoteTransportConnection>,
-        html_method_listen_uri: Option<&Uri>,
+        html_method_listen_uri: Option<&Url>,
     ) -> Result<Arc<dyn IFerroRemoteTransportConnection>, String> {
         let listen_uri = match html_method_listen_uri {
             Some(listen_uri) => listen_uri.clone(),
-            None => Uri::new("http://localhost:5000", UriKind::Absolute).map_err(|_| "Invalid URI".to_string())?,
+            None => Url::parse("http://localhost:5000").map_err(|_| "Invalid URI".to_string())?,
         };
         let transport = HtmlWebSocketTransport::new(transport, &listen_uri).map_err(|e| e.to_string())?;
         Ok(transport)
@@ -318,13 +326,24 @@ impl RemoteDesignerEntryPoint {
             Ok(transport) => transport,
             Err(error) => die(Some(&error)),
         };
+        hosted_animation::configure(args.transport.as_ref(), args.method == methods::FERRO_REMOTE);
+        hosted_palette::configure(args.transport.as_ref(), args.method == methods::FERRO_REMOTE);
+        hosted_templates::configure(args.transport.as_ref(), args.method == methods::FERRO_REMOTE);
+        let source_snapshots = hosted_sources::requested(args.transport.as_ref(), args.method == methods::FERRO_REMOTE);
+        let keyboard_input = hosted_keyboard::configure(args.transport.as_ref(), source_snapshots);
+        hosted_layout_sample::configure(args.transport.as_ref(), source_snapshots);
         Self::attach_transport(transport.clone());
         transport.on_exception(exception_handler(|_, e| {
             die(Some(&e.to_string()));
         }));
         transport.start();
-        log("Sending StartDesignerSessionMessage");
-        transport.send(Arc::new(StartDesignerSessionMessage { session_id: Some(args.session_id.clone()) }));
+        log("Sending preview session identity");
+        let session_id = Some(args.session_id);
+        if source_snapshots {
+            transport.send(Arc::new(StartDesignSourceSessionMessage { session_id, keyboard_input }));
+        } else {
+            transport.send(Arc::new(StartDesignerSessionMessage { session_id }));
+        }
 
         Dispatcher::ui_thread().main_loop(&CancellationToken::none());
         std::process::exit(0)
@@ -355,6 +374,52 @@ impl RemoteDesignerEntryPoint {
 
     /// The part of `OnTransportMessage` that runs on the UI thread.
     fn on_transport_message(arg: &Message) {
+        if let Some(request) = arg.downcast_ref::<DesignLayoutSampleRequest>() {
+            if let Some(transport) = TRANSPORT.with(|slot| slot.borrow().clone()) {
+                let window = CURRENT_WINDOW.with(|slot| slot.borrow().clone());
+                transport.send(Arc::new(hosted_layout_sample::deliver(request, window)));
+            }
+            return;
+        }
+        if let Some(request) = arg.downcast_ref::<DesignKeyboardRequest>() {
+            if let Some(transport) = TRANSPORT.with(|slot| slot.borrow().clone()) {
+                let window = CURRENT_WINDOW.with(|slot| slot.borrow().clone());
+                transport.send(Arc::new(hosted_keyboard::deliver(request, window)));
+            }
+            return;
+        }
+        if let Some(request) = arg.downcast_ref::<DesignPropertyTransitionsRequest>() {
+            if let Some(transport) = TRANSPORT.with(|slot| slot.borrow().clone()) {
+                transport.send(Arc::new(hosted_animation::property_transition_request(request)));
+            }
+            return;
+        }
+        if let Some(request) = arg.downcast_ref::<DesignKeyframeSelectionRequest>() {
+            if let Some(transport) = TRANSPORT.with(|slot| slot.borrow().clone()) {
+                transport.send(Arc::new(hosted_animation::plan_keyframe_selection(request)));
+            }
+            return;
+        }
+        if let Some(request) = arg.downcast_ref::<DesignAnimationCurveRequest>() {
+            if let Some(transport) = TRANSPORT.with(|slot| slot.borrow().clone()) {
+                transport.send(Arc::new(hosted_animation::curve(request)));
+            }
+            return;
+        }
+        if let Some(request) = arg.downcast_ref::<DesignAnimationAuthoringRequest>() {
+            if let Some(transport) = TRANSPORT.with(|slot| slot.borrow().clone()) {
+                transport.send(Arc::new(hosted_animation::plan_keyframe(request)));
+            }
+            return;
+        }
+        if let Some(request) = arg.downcast_ref::<DesignAnimationRequestMessage>() {
+            let transport = TRANSPORT.with(|slot| slot.borrow().clone());
+            if let Some(transport) = transport {
+                let window = CURRENT_WINDOW.with(|slot| slot.borrow().clone());
+                transport.send(Arc::new(hosted_animation::sample(request, window.as_deref())));
+            }
+            return;
+        }
         if arg.is::<ClientSupportedPixelFormatsMessage>() {
             SUPPORTED_PIXEL_FORMATS.with(|slot| *slot.borrow_mut() = Some(arg.clone()));
             Self::rebuild_pre_flight();
@@ -367,7 +432,10 @@ impl RemoteDesignerEntryPoint {
             VIEWPORT_ALLOCATED_MESSAGE.with(|slot| *slot.borrow_mut() = Some(arg.clone()));
             Self::rebuild_pre_flight();
         }
-        if let Some(xaml) = arg.downcast_ref::<UpdateXamlMessage>() {
+        let snapshot = arg.downcast_ref::<UpdateDesignSourcesMessage>();
+        let versioned = snapshot.map(|snapshot| &snapshot.update).or_else(|| arg.downcast_ref::<UpdateDesignMessage>());
+        let source = versioned.map(|update| &update.source).or_else(|| arg.downcast_ref::<UpdateXamlMessage>());
+        if let Some(xaml) = source {
             // Keep the last valid preview alive until a replacement was successfully built.
             let current_window = CURRENT_WINDOW.with(|slot| slot.borrow().clone());
             if let Some(current_window) = &current_window {
@@ -376,29 +444,98 @@ impl RemoteDesignerEntryPoint {
             let Some(transport) = TRANSPORT.with(|slot| slot.borrow().clone()) else {
                 return;
             };
+            let revision = versioned.map(|update| update.revision);
+            hosted_layout_sample::clear();
+            let mut layout_samples = hosted_layout_sample::Availability::default();
+            let pending = PreviewerWindowingPlatform::begin_update(revision);
+            let animations = versioned.and_then(hosted_animation::prepare);
             // `catch (Exception e)`: an error of the document, and whatever
-            // else fails while the window is built and shown (a panic here).
+            // else fails while the window is built and shown.
+            // The load and the show run in an error scope of the XAML runtime (#567): a
+            // deferred resource, include, template or markup extension of the document that
+            // fails (also one the layout of the show builds) reports its error, which is the
+            // `Err` of the load, without unwinding. The window of a failed load is not kept, as
+            // when the throw unwound out of it.
+            // The errors the previewed application's code raises on the dispatcher while the
+            // window is built and shown (a handler or callback that returns its error, a markup
+            // delegate, an animation an animator rejects) are captured and answered the same
+            // way, as an `Exception`.
+            // Boundary (#567): what is caught is a panic of the previewed application's code
+            // (its constructors, handlers and layout overrides), a bug, which only a build that
+            // unwinds (`dev`, `fast-release`, `release-unwind` or `dist-unwind` profile)
+            // survives.
+            let dispatcher = ferroui_base::threading::Dispatcher::current_dispatcher();
             let loaded = catch_unwind(AssertUnwindSafe(|| {
-                DesignWindowLoader::load_designer_window_with_scaling(
-                    xaml.xaml.as_deref().unwrap_or(""),
-                    xaml.assembly_path.as_deref(),
-                    xaml.xaml_file_project_path.as_deref(),
-                    LAST_RENDER_SCALING.get(),
-                )
+                dispatcher.capture_unhandled_exceptions(|| {
+                    with_xaml_errors(|| {
+                        let snapshot = snapshot.map(hosted_sources::prepare).transpose()?;
+                        let create_source_info = snapshot.is_some()
+                            && (hosted_templates::enabled() || hosted_layout_sample::xaml_enabled());
+                        let load = |base_uri| DesignWindowLoader::load(DesignLoad {
+                            xaml: xaml.xaml.as_deref().unwrap_or(""),
+                            assembly_path: xaml.assembly_path.as_deref(),
+                            project_path: xaml.xaml_file_project_path.as_deref(),
+                            render_scaling: LAST_RENDER_SCALING.get(),
+                            fixture: versioned.and_then(|update| update.fixture.as_deref()),
+                            animation_document: animations.as_ref().map(|source| source.identity.as_str()),
+                            create_source_info,
+                            freeze_animation_clock: animations.as_ref().is_some_and(hosted_animation::AnimationSource::freeze_clock),
+                            base_uri,
+                        });
+                        match snapshot {
+                            Some((base, sources)) => {
+                                let design = sources.run(|| load(Some(base)))?;
+                                Ok((design, Some(sources)))
+                            }
+                            None => load(None).map(|design| (design, None)),
+                        }
+                    })
+                })
             }));
             let result = match loaded {
-                Ok(Ok(window)) => {
+                Ok(Err(message)) => UpdateXamlResultMessage {
+                    error: Some(message.clone()),
+                    exception: Some(ExceptionDetails {
+                        exception_type: Some("Exception".to_string()),
+                        message: Some(message),
+                        line_number: None,
+                        line_position: None,
+                    }),
+                    ..UpdateXamlResultMessage::default()
+                },
+                Ok(Ok(Ok((design, sources)))) => {
+                    let catalog = hosted_animation::accept(revision, animations, &design);
+                    let palette = snapshot.and_then(|snapshot| hosted_palette::capture(snapshot.update.revision));
+                    let templates = snapshot.and_then(|snapshot| hosted_templates::capture(snapshot.update.revision, &design));
+                    layout_samples = hosted_layout_sample::accept(revision, &design, sources.as_ref());
+                    let window = design.window;
                     if let Some(previous) = current_window {
+                        // Boundary (#567): closing the previous preview runs the closing and
+                        // closed handlers of the previewed application; a panic of one must
+                        // not lose the new preview. Their errors returned as values go to the
+                        // dispatcher; isolating a panic needs a build that unwinds (`dev`,
+                        // `fast-release`, `release-unwind` or `dist-unwind` profile).
                         let _ = catch_unwind(AssertUnwindSafe(|| previous.close()));
                     }
                     let handle = window.platform_impl().and_then(|platform_impl| platform_impl.handle());
                     CURRENT_WINDOW.with(|slot| *slot.borrow_mut() = Some(window));
+                    pending.accept();
+                    hosted_keyboard::accept(revision, sources);
+                    if let Some(catalog) = catalog {
+                        transport.send(Arc::new(catalog));
+                    }
+                    if let Some(palette) = palette {
+                        transport.send(Arc::new(palette));
+                    }
+                    if let Some(templates) = templates {
+                        transport.send(Arc::new(templates));
+                    }
                     UpdateXamlResultMessage {
                         handle: handle.map(|handle| handle.handle().to_string()),
                         ..UpdateXamlResultMessage::default()
                     }
                 }
-                Ok(Err(e)) => UpdateXamlResultMessage {
+                Ok(Ok(Err(e))) => UpdateXamlResultMessage {
                     error: Some(e.to_string()),
                     exception: Some(exception_details(&e)),
                     ..UpdateXamlResultMessage::default()
@@ -423,7 +560,16 @@ impl RemoteDesignerEntryPoint {
                     }
                 }
             };
-            transport.send(Arc::new(result));
+            let answer: Message = if let Some(revision) = revision {
+                Arc::new(UpdateDesignResultMessage {
+                    revision,
+                    result,
+                    fixtures: crate::preview_fixtures::names(xaml.xaml_file_project_path.as_deref()),
+                    layout_sample: layout_samples.xaml,
+                    rust_layout_sample: layout_samples.rust,
+                })
+            } else { Arc::new(result) };
+            transport.send(answer);
         }
     }
 
@@ -436,6 +582,9 @@ impl RemoteDesignerEntryPoint {
         RENDER_INFO_MESSAGE.with(|slot| *slot.borrow_mut() = None);
         LAST_RENDER_SCALING.set(1.0);
         TRANSPORT.with(|slot| *slot.borrow_mut() = None);
+        hosted_animation::configure(None, false);
+        hosted_palette::configure(None, false);
+        hosted_layout_sample::configure(None, false);
         CURRENT_WINDOW.with(|slot| *slot.borrow_mut() = None);
     }
 }
@@ -509,7 +658,7 @@ mod tests {
         assert_eq!(methods::FERRO_REMOTE, parsed.method);
         assert!(parsed.html_method_listen_uri.is_none());
         // The session is a new identifier, different every time.
-        let session = Guid::parse(&parsed.session_id).expect("an identifier");
+        let session = uuid::Uuid::parse_str(&parsed.session_id).expect("an identifier");
         let other =
             RemoteDesignerEntryPoint::parse_command_line_args(&args(&["app", "--transport", "file:///tmp/a.xaml"])).unwrap();
         assert_ne!(session.to_string(), other.session_id);
@@ -537,7 +686,7 @@ mod tests {
 
     #[test]
     fn the_host_and_the_port_of_a_transport_are_read_from_its_uri() {
-        let uri = |text: &str| Uri::new(text, UriKind::Absolute).unwrap();
+        let uri = |text: &str| Url::parse(text).unwrap();
         assert_eq!(Some(("localhost".to_string(), 5000)), host_and_port(&uri("http://localhost:5000")));
         assert_eq!(Some(("::1".to_string(), 30243)), host_and_port(&uri("tcp-bson://[::1]:30243/")));
         assert_eq!(None, host_and_port(&uri("tcp-bson://127.0.0.1/")));
@@ -552,7 +701,7 @@ mod tests {
         use ferroui_remote_protocol::viewport::FrameMessage;
         use ferroui_remote_protocol::HtmlTransportStartedMessage;
 
-        let uri = |text: &str| Uri::new(text, UriKind::Absolute).unwrap();
+        let uri = |text: &str| Url::parse(text).unwrap();
         let connection = TestConnection::new();
         let transport = RemoteDesignerEntryPoint::html_transport(connection.clone(), Some(&uri("http://127.0.0.1:0")))
             .expect("the loopback interface can be listened on");
@@ -696,6 +845,47 @@ mod tests {
         // A valid document after an invalid one is previewed.
         let result = session.update_xaml(&format!("<Border {XMLNS}/>"));
         assert_eq!(None, result.error);
+        session.end();
+    }
+
+    /// Not from upstream (#567): an error the XAML runtime reports while the document is loaded
+    /// (here a deferred resource whose build fails) is the error of the load, with the details of
+    /// a load error instead of a caught panic, and the window of the failed load is not kept.
+    #[test]
+    fn an_error_of_the_xaml_runtime_is_answered_as_a_load_error_without_unwinding() {
+        let session = Session::start();
+        let result = session.update_xaml(&format!(
+            "<Window {XMLNS}><Window.Resources><ControlTheme x:Key='Example' TargetType='Button' \
+             BasedOn='{{StaticResource MissingTheme}}'/></Window.Resources>\
+             <Button Theme='{{StaticResource Example}}'/></Window>"
+        ));
+        let error = result.error.expect("the error of the document");
+        assert!(error.contains("MissingTheme"), "{error}");
+        let details = result.exception.expect("the details of the error");
+        assert!(details.exception_type.is_some_and(|name| name != "Panic"));
+        assert!(CURRENT_WINDOW.with(|slot| slot.borrow().is_none()));
+
+        let result = session.update_xaml(&format!("<Border {XMLNS}/>"));
+        assert_eq!(None, result.error);
+        session.end();
+    }
+
+    #[test]
+    fn an_error_the_previewed_code_raises_on_the_dispatcher_is_answered_without_unwinding() {
+        let session = Session::start();
+        // The style animation of the document has a timing the animators reject: applying it
+        // raises the error on the dispatcher (#567) while the window is shown.
+        let result = session.update_xaml(&format!(
+            "<Window {XMLNS}><Window.Styles><Style Selector='Border'><Style.Animations>\
+             <Animation Duration='0:0:1' SpeedRatio='-1'><KeyFrame Cue='100%'>\
+             <Setter Property='Opacity' Value='0'/></KeyFrame></Animation>\
+             </Style.Animations></Style></Window.Styles><Border/></Window>"
+        ));
+        let error = result.error.expect("the error of the previewed code");
+        assert!(error.contains("SpeedRatio value cannot be negative."), "{error}");
+        let details = result.exception.expect("the details of the error");
+        assert_eq!(details.exception_type.as_deref(), Some("Exception"));
+        assert!(CURRENT_WINDOW.with(|slot| slot.borrow().is_none()));
         session.end();
     }
 

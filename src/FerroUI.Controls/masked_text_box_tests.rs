@@ -754,7 +754,7 @@ fn invalid_text_is_coerced_without_raising_intermediate_change() {
         if e.property() == TextBox::text_property().as_property() {
             texts_in.borrow_mut().push(e.get_new_value::<Option<String>>());
         }
-    });
+    }).detach();
 
     target.set_mask(Some("000"));
 
@@ -877,7 +877,7 @@ fn defaults_and_mask_state() {
     let target = MaskedTextBox::new();
 
     assert!(!target.ascii_only());
-    assert_eq!(Some(CultureInfo::current_culture()), target.culture());
+    assert_eq!(Some(CultureInfo::current_formatting()), target.culture());
     assert!(!target.hide_prompt_on_leave());
     assert_eq!(Some(""), target.mask().as_deref());
     assert_eq!('_', target.prompt_char());

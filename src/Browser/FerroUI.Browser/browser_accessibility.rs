@@ -13,11 +13,13 @@
 //! What changes is sent once per animation frame, and only what changed:
 //!
 //! - a peer whose children changed has its subtree walked again; the rest
-//!   of the tree is not walked;
+//!   of the tree is not walked, and a subtree under another one that is
+//!   walked is not walked a second time;
 //! - a peer whose properties changed has its attributes read again;
 //! - a layout pass reads the bounds of the known peers and nothing else;
 //! - each element is sent only the fields that differ from what the page
-//!   has.
+//!   has;
+//! - a frame in which nothing changed does no work.
 //!
 //! A page cannot tell whether a screen reader runs, so by default the mirror
 //! is built on demand, as Flutter and Uno Platform do on the web: the host
@@ -30,19 +32,49 @@
 
 use crate::interop::{accessibility_helper, JsObject};
 use crate::BrowserAccessibilityMode;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::{Rect, Ref};
 use ferroui_controls::automation::peers::{AutomationControlType, AutomationLandmarkType, AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::automation::provider::{
     IEmbeddedRootProvider, IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider, ISelectionItemProvider,
-    IToggleProvider, IValueProvider, ToggleState,
+    ITextProvider, IToggleProvider, IValueProvider, ToggleState,
 };
 use ferroui_controls::automation::{AutomationLiveSetting, ExpandCollapseState};
 use ferroui_controls::TopLevel;
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::Write;
 use std::rc::{Rc, Weak};
+
+/// Maximum number of unchanged peers whose bounds are recomputed in a single
+/// animation frame after a layout pass (#2220). Newly placed, attribute-dirty,
+/// and focused peers always update immediately; remaining peers are prioritized
+/// by viewport proximity and spread across subsequent animation frames.
+pub(crate) const LAYOUT_BOUNDS_BUDGET_PER_FRAME: usize = 128;
+
+/// Margin (in CSS pixels) around the root viewport used to prioritize
+/// near-viewport peers ahead of far off-screen peers during incremental layout
+/// bounds sweeps (#2220).
+pub(crate) const LAYOUT_VIEWPORT_MARGIN: f64 = 128.0;
+
+/// Whether a peer's last known absolute bounds intersect the expanded viewport
+/// (or have not been laid out yet), giving it priority in incremental bounds
+/// refreshes (#2220).
+pub(crate) fn is_near_viewport(bounds: Rect, viewport: Rect, margin: f64) -> bool {
+    if bounds.width <= 0.0 || bounds.height <= 0.0 || viewport.width <= 0.0 || viewport.height <= 0.0 {
+        return true;
+    }
+    let expanded = Rect::new(
+        viewport.x - margin,
+        viewport.y - margin,
+        viewport.width + 2.0 * margin,
+        viewport.height + 2.0 * margin,
+    );
+    bounds.x <= expanded.x + expanded.width
+        && bounds.x + bounds.width >= expanded.x
+        && bounds.y <= expanded.y + expanded.height
+        && bounds.y + bounds.height >= expanded.y
+}
 
 ferroui_base::ferro_thread_local! {
     /// The accessibility trees of the views, by the id of their top-level.
@@ -102,6 +134,8 @@ pub(crate) fn landmark_role(landmark: AutomationLandmarkType) -> &'static str {
         AutomationLandmarkType::Main => "main",
         AutomationLandmarkType::Navigation => "navigation",
         AutomationLandmarkType::Search => "search",
+        // A custom landmark is a named region; aria-roledescription carries its name.
+        AutomationLandmarkType::Custom => "region",
     }
 }
 
@@ -125,9 +159,13 @@ pub(crate) fn read_attributes(peer: &AutomationPeer, state: &mut NodeState) {
     let control_type = peer.get_automation_control_type();
     let toggle = peer.get_provider::<dyn IToggleProvider>();
     // A landmark (AutomationProperties.LandmarkType) names the region a container is.
-    let role = match (aria_role(control_type, toggle.is_some()), peer.get_landmark_type()) {
-        (None | Some("group" | "region"), Some(landmark)) => landmark_role(landmark),
-        (role, _) => role.unwrap_or(""),
+    let role = if peer.is_dialog() {
+        "dialog"
+    } else {
+        match (aria_role(control_type, toggle.is_some()), peer.get_landmark_type()) {
+            (None | Some("group" | "region"), Some(landmark)) => landmark_role(landmark),
+            (role, _) => role.unwrap_or(""),
+        }
     };
     let name = peer.get_name();
     let value = peer.get_provider::<dyn IValueProvider>();
@@ -179,6 +217,9 @@ pub(crate) fn read_attributes(peer: &AutomationPeer, state: &mut NodeState) {
     states.push(("aria-selected", selected.map(|selected| selected.to_string()).unwrap_or_default()));
     let read_only = value.as_ref().map(|value| value.is_read_only()).or(range.as_ref().map(|range| range.is_read_only()));
     states.push(("aria-readonly", flag(read_only == Some(true) && role != "progressbar")));
+    let multiline = role == "textbox"
+        && peer.get_provider::<dyn ITextProvider>().is_some_and(|text| text.is_multiline());
+    states.push(("aria-multiline", flag(multiline)));
     match &range {
         Some(range) => {
             states.push(("aria-valuemin", range.minimum().to_string()));
@@ -201,6 +242,10 @@ pub(crate) fn read_attributes(peer: &AutomationPeer, state: &mut NodeState) {
             _ => String::new(),
         },
     ));
+    // AutomationProperties.FullDescription, and the name the application gives a landmark.
+    states.push(("aria-description", peer.get_full_description().unwrap_or_default()));
+    let landmark_name = peer.get_landmark_type().and_then(|_| peer.get_localized_landmark_type());
+    states.push(("aria-roledescription", landmark_name.unwrap_or_default()));
     state.states = states;
 }
 
@@ -294,7 +339,7 @@ struct Node {
     sent: Option<NodeState>,
     // The bounds of the peer in the view, for the relative bounds of its children.
     absolute: Rect,
-    subscriptions: Vec<Rc<dyn IDisposable>>,
+    subscriptions: Vec<Subscription>,
 }
 
 /// The accessibility tree of one view.
@@ -314,10 +359,21 @@ pub struct BrowserAccessibility {
     structure_dirty: RefCell<HashSet<usize>>,
     attributes_dirty: RefCell<HashSet<usize>>,
     layout_dirty: Cell<bool>,
+    // Incremental layout bounds queue: near-viewport peers first, then off-viewport (#2220).
+    bounds_queue: RefCell<VecDeque<usize>>,
+    bounds_queued: RefCell<HashSet<usize>>,
+    layout_bounds_budget: Cell<usize>,
     focus_dirty: Cell<bool>,
     focused: Cell<u32>,
     requested: Cell<bool>,
-    subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    subscriptions: RefCell<Vec<Subscription>>,
+    // The peers walked, nodes ordered, and bounds refreshed, for the tests of a frame's work.
+    #[cfg(test)]
+    walked: Cell<usize>,
+    #[cfg(test)]
+    ordered: Cell<usize>,
+    #[cfg(test)]
+    bounds_refreshed: Cell<usize>,
 }
 
 impl BrowserAccessibility {
@@ -345,10 +401,19 @@ impl BrowserAccessibility {
             structure_dirty: RefCell::new(HashSet::new()),
             attributes_dirty: RefCell::new(HashSet::new()),
             layout_dirty: Cell::new(false),
+            bounds_queue: RefCell::new(VecDeque::new()),
+            bounds_queued: RefCell::new(HashSet::new()),
+            layout_bounds_budget: Cell::new(LAYOUT_BOUNDS_BUDGET_PER_FRAME),
             focus_dirty: Cell::new(false),
             focused: Cell::new(0),
             requested: Cell::new(false),
             subscriptions: RefCell::new(Vec::new()),
+            #[cfg(test)]
+            walked: Cell::new(0),
+            #[cfg(test)]
+            ordered: Cell::new(0),
+            #[cfg(test)]
+            bounds_refreshed: Cell::new(0),
         });
         TREES.with(|trees| trees.borrow_mut().insert(top_level_id, Rc::downgrade(&this)));
         match mode {
@@ -388,20 +453,20 @@ impl BrowserAccessibility {
             accessibility_helper::set_enable_button(&self.host, false);
             let root = ControlAutomationPeer::create_peer_for_element(&self.top_level);
             let weak = self.this.clone();
-            let mut subscriptions: Vec<Rc<dyn IDisposable>> = vec![self.top_level.layout_updated(move || {
+            let mut subscriptions: Vec<Subscription> = vec![self.top_level.layout_updated(move || {
                 if let Some(this) = weak.upgrade() {
                     this.layout_dirty.set(true);
                     this.request();
                 }
-            }).detach()];
+            })];
             if let Some(provider) = root.get_provider::<dyn IEmbeddedRootProvider>() {
                 let weak = self.this.clone();
-                subscriptions.push(provider.focus_changed(Rc::new(move || {
+                subscriptions.push(Subscription::new(provider.focus_changed(Rc::new(move || {
                     if let Some(this) = weak.upgrade() {
                         this.focus_dirty.set(true);
                         this.request();
                     }
-                })));
+                }))));
             }
             *self.subscriptions.borrow_mut() = subscriptions;
             let key = peer_key(&root);
@@ -411,22 +476,25 @@ impl BrowserAccessibility {
             self.focus_dirty.set(true);
             self.request();
         } else {
-            for subscription in self.subscriptions.borrow_mut().drain(..) {
-                subscription.dispose();
-            }
-            for (_, node) in self.nodes.borrow_mut().drain() {
-                for subscription in node.subscriptions {
-                    subscription.dispose();
-                }
-            }
+            drop(self.subscriptions.take());
+            drop(self.nodes.take());
             self.ids.borrow_mut().clear();
             self.structure_dirty.borrow_mut().clear();
             self.attributes_dirty.borrow_mut().clear();
+            self.bounds_queue.borrow_mut().clear();
+            self.bounds_queued.borrow_mut().clear();
             self.root.borrow_mut().take();
             self.focused.set(0);
             self.requested.set(false);
             accessibility_helper::clear(&self.host);
             accessibility_helper::set_enable_button(&self.host, self.on_demand);
+        }
+        // A screen reader reads the named input element, which the text of a text box then goes
+        // through instead of the `EditContext` of the view (#1871, `uses_edit_context`).
+        if let Some(handler) = crate::BrowserTopLevelImpl::try_get_top_level(self.top_level_id)
+            .and_then(|top_level| top_level.try_input_handler())
+        {
+            handler.text_input_method().set_accessible(enabled);
         }
     }
 
@@ -436,21 +504,59 @@ impl BrowserAccessibility {
         }
     }
 
+    /// Whether incremental layout bounds work remains for subsequent frames (#2220).
+    pub(crate) fn has_pending_bounds(&self) -> bool {
+        !self.bounds_queue.borrow().is_empty()
+    }
+
     /// Sends what changed since the last frame (the animation frame the
     /// page asked for with `request`).
     pub(crate) fn on_frame(&self) {
         self.requested.set(false);
-        if !self.enabled.get() {
-            return;
+        if let Some(batch) = self.frame_batch() {
+            accessibility_helper::apply(&self.host, &batch);
         }
-        let Some(root) = self.root.borrow().clone() else {
-            return;
-        };
+        if self.has_pending_bounds() {
+            self.request();
+        }
+    }
+
+    /// What changed since the last frame, as a batch of changes for the page (see
+    /// `accessibility.ts`); `None` when the page has nothing to change.
+    fn frame_batch(&self) -> Option<String> {
+        if !self.enabled.get() {
+            return None;
+        }
+        let root = self.root.borrow().clone()?;
+        // A frame in which nothing changed does no work (#2215): without this, it would go through
+        // every node of the tree to find that nothing is to be sent.
+        if self.structure_dirty.borrow().is_empty()
+            && self.attributes_dirty.borrow().is_empty()
+            && !self.layout_dirty.get()
+            && self.bounds_queue.borrow().is_empty()
+            && !self.focus_dirty.get()
+        {
+            return None;
+        }
         let root_key = peer_key(&root);
         let mut changes: Vec<String> = Vec::new();
 
-        // The subtrees whose children changed: walked again from the highest dirty peer.
-        let dirty: Vec<usize> = self.structure_dirty.borrow_mut().drain().collect();
+        // The subtrees whose children changed, each walked again once: from the highest dirty
+        // peers only (#2215).
+        let dirty: Vec<usize> = {
+            let structure_dirty = std::mem::take(&mut *self.structure_dirty.borrow_mut());
+            let nodes = self.nodes.borrow();
+            let ids = self.ids.borrow();
+            highest_dirty(structure_dirty, root_key, nodes.len(), |key| {
+                // The root's children have the parent 0, the id of the root, which has no element.
+                let parent = nodes.get(&key)?.parent;
+                if parent == 0 {
+                    None
+                } else {
+                    ids.get(&parent).copied()
+                }
+            })
+        };
         let mut placed: Vec<usize> = Vec::new();
         let mut reached: HashSet<usize> = HashSet::new();
         let mut released: Vec<usize> = Vec::new();
@@ -485,11 +591,10 @@ impl BrowserAccessibility {
         }
         for key in released {
             if !reached.contains(&key) && key != root_key {
+                self.bounds_queued.borrow_mut().remove(&key);
                 if let Some(node) = self.nodes.borrow_mut().remove(&key) {
                     self.ids.borrow_mut().remove(&node.id);
-                    for subscription in node.subscriptions {
-                        subscription.dispose();
-                    }
+                    drop(node.subscriptions);
                     if node.sent.is_some() {
                         changes.push(format!("{{\"i\":{},\"d\":1}}", node.id));
                     }
@@ -497,14 +602,32 @@ impl BrowserAccessibility {
             }
         }
 
-        // Attributes of new and changed peers, bounds after a layout pass, in tree order.
-        let attributes_dirty: HashSet<usize> = self.attributes_dirty.borrow_mut().drain().collect();
+        // Attributes of new and changed peers, and incremental layout bounds (#2220). Newly
+        // placed, attribute-dirty, and focused peers update immediately; remaining unchanged
+        // peers from a layout pass are queued with near-viewport peers first and drained under
+        // `layout_bounds_budget` per frame so large apps never stall a single frame.
+        let attributes_dirty: HashSet<usize> = std::mem::take(&mut *self.attributes_dirty.borrow_mut());
         let placed: HashSet<usize> = placed.into_iter().collect();
         let layout = self.layout_dirty.replace(false);
         let mut order: Vec<usize> = Vec::new();
-        self.tree_order(root_key, &mut order);
         let mut nodes = self.nodes.borrow_mut();
+        if layout || !placed.is_empty() || !attributes_dirty.is_empty() {
+            self.tree_order_from(&nodes, root_key, &mut order);
+        }
+        let ids = self.ids.borrow();
         let root_bounds = root.get_bounding_rectangle();
+        let focused_key = {
+            let focused_id = self.focused.get();
+            if focused_id != 0 { ids.get(&focused_id).copied() } else { None }
+        };
+        let mut bounds_queue = self.bounds_queue.borrow_mut();
+        let mut bounds_queued = self.bounds_queued.borrow_mut();
+        if layout {
+            bounds_queue.clear();
+            bounds_queued.clear();
+        }
+        let mut near_layout: Vec<usize> = Vec::new();
+        let mut far_layout: Vec<usize> = Vec::new();
         for key in order {
             if key == root_key {
                 continue;
@@ -512,29 +635,64 @@ impl BrowserAccessibility {
             let is_placed = placed.contains(&key);
             let is_new = nodes.get(&key).map(|node| node.sent.is_none()).unwrap_or(false);
             let read_attributes_now = is_new || attributes_dirty.contains(&key);
+            let is_focused_layout = layout && focused_key == Some(key);
             if !(is_placed || read_attributes_now || layout) {
                 continue;
             }
+            // Existing, unchanged non-focused peers during a layout pass are queued for
+            // viewport-prioritized incremental refresh instead of recomputing all peers in one
+            // synchronous frame (#2220).
+            if !is_placed && !read_attributes_now && !is_focused_layout {
+                if is_near_viewport(nodes[&key].absolute, root_bounds, LAYOUT_VIEWPORT_MARGIN) {
+                    near_layout.push(key);
+                } else {
+                    far_layout.push(key);
+                }
+                continue;
+            }
+            bounds_queued.remove(&key);
             let parent_absolute = {
                 let node = &nodes[&key];
-                match self.ids.borrow().get(&node.parent).and_then(|parent_key| nodes.get(parent_key)) {
+                match ids.get(&node.parent).and_then(|parent_key| nodes.get(parent_key)) {
                     Some(parent) => parent.absolute,
                     None => root_bounds,
                 }
             };
             let node = nodes.get_mut(&key).expect("a node in tree order is known");
+            if !is_placed && !read_attributes_now {
+                let absolute = node.peer.get_bounding_rectangle();
+                #[cfg(test)]
+                self.bounds_refreshed.set(self.bounds_refreshed.get() + 1);
+                node.absolute = absolute;
+                let new_bounds = [
+                    round(absolute.x - parent_absolute.x),
+                    round(absolute.y - parent_absolute.y),
+                    round(absolute.width.max(0.0)),
+                    round(absolute.height.max(0.0)),
+                ];
+                if let Some(sent) = node.sent.as_mut() {
+                    if sent.bounds != new_bounds {
+                        sent.bounds = new_bounds;
+                        let [x, y, width, height] = new_bounds;
+                        changes.push(format!("{{\"i\":{},\"b\":[{x},{y},{width},{height}]}}", node.id));
+                    }
+                }
+                continue;
+            }
             let mut state = node.sent.clone().unwrap_or_default();
             if read_attributes_now {
                 read_attributes(&node.peer, &mut state);
             }
             if layout || is_new || is_placed {
                 let absolute = node.peer.get_bounding_rectangle();
+                #[cfg(test)]
+                self.bounds_refreshed.set(self.bounds_refreshed.get() + 1);
                 node.absolute = absolute;
                 state.bounds = [
-                    absolute.x - parent_absolute.x,
-                    absolute.y - parent_absolute.y,
-                    absolute.width.max(0.0),
-                    absolute.height.max(0.0),
+                    round(absolute.x - parent_absolute.x),
+                    round(absolute.y - parent_absolute.y),
+                    round(absolute.width.max(0.0)),
+                    round(absolute.height.max(0.0)),
                 ];
             }
             let place = is_placed.then_some((node.parent, node.index));
@@ -543,6 +701,52 @@ impl BrowserAccessibility {
             }
             node.sent = Some(state);
         }
+        if layout {
+            for key in near_layout.into_iter().chain(far_layout) {
+                if bounds_queued.insert(key) {
+                    bounds_queue.push_back(key);
+                }
+            }
+        }
+        let budget = self.layout_bounds_budget.get().max(1);
+        let mut refreshed_in_budget = 0usize;
+        while refreshed_in_budget < budget {
+            let Some(key) = bounds_queue.pop_front() else {
+                break;
+            };
+            if !bounds_queued.remove(&key) {
+                continue;
+            }
+            let Some(parent_id) = nodes.get(&key).map(|node| node.parent) else {
+                continue;
+            };
+            let parent_absolute = match ids.get(&parent_id).and_then(|parent_key| nodes.get(parent_key)) {
+                Some(parent) => parent.absolute,
+                None => root_bounds,
+            };
+            let node = nodes.get_mut(&key).expect("queued node was checked present");
+            let absolute = node.peer.get_bounding_rectangle();
+            #[cfg(test)]
+            self.bounds_refreshed.set(self.bounds_refreshed.get() + 1);
+            refreshed_in_budget += 1;
+            node.absolute = absolute;
+            let new_bounds = [
+                round(absolute.x - parent_absolute.x),
+                round(absolute.y - parent_absolute.y),
+                round(absolute.width.max(0.0)),
+                round(absolute.height.max(0.0)),
+            ];
+            if let Some(sent) = node.sent.as_mut() {
+                if sent.bounds != new_bounds {
+                    sent.bounds = new_bounds;
+                    let [x, y, width, height] = new_bounds;
+                    changes.push(format!("{{\"i\":{},\"b\":[{x},{y},{width},{height}]}}", node.id));
+                }
+            }
+        }
+        drop(bounds_queued);
+        drop(bounds_queue);
+        drop(ids);
         drop(nodes);
 
         let mut focus = String::new();
@@ -557,7 +761,7 @@ impl BrowserAccessibility {
             }
         }
         if changes.is_empty() && focus.is_empty() {
-            return;
+            return None;
         }
         let mut batch = String::with_capacity(changes.iter().map(String::len).sum::<usize>() + 16);
         batch.push_str("{\"c\":[");
@@ -570,7 +774,7 @@ impl BrowserAccessibility {
         batch.push(']');
         batch.push_str(&focus);
         batch.push('}');
-        accessibility_helper::apply(&self.host, &batch);
+        Some(batch)
     }
 
     /// Walks a peer and its descendants, creating the nodes it does not
@@ -585,6 +789,8 @@ impl BrowserAccessibility {
     ) -> usize {
         let key = peer_key(peer);
         let id = self.node_for(peer, key);
+        #[cfg(test)]
+        self.walked.set(self.walked.get() + 1);
         {
             let mut nodes = self.nodes.borrow_mut();
             let node = nodes.get_mut(&key).expect("node_for made the node");
@@ -612,22 +818,45 @@ impl BrowserAccessibility {
         if let Some(node) = self.nodes.borrow().get(&key) {
             return node.id;
         }
-        let id = self.next_id.get();
-        self.next_id.set(id + 1);
+        let ids = self.ids.borrow();
+        let mut id = self.next_id.get();
+        if id == 0 {
+            id = 1;
+        }
+        while ids.contains_key(&id) {
+            let next = id.wrapping_add(1);
+            id = if next == 0 { 1 } else { next };
+        }
+        drop(ids);
+        let next = id.wrapping_add(1);
+        self.next_id.set(if next == 0 { 1 } else { next });
         let weak = self.this.clone();
         let children_changed = peer.children_changed(move || {
             if let Some(this) = weak.upgrade() {
                 this.structure_dirty.borrow_mut().insert(key);
                 this.request();
             }
-        }).detach();
+        });
         let weak = self.this.clone();
-        let property_changed = peer.property_changed(move |_| {
+        let attributes_changed = Rc::new(move || {
             if let Some(this) = weak.upgrade() {
                 this.attributes_dirty.borrow_mut().insert(key);
                 this.request();
             }
-        }).detach();
+        });
+        let property_changed = peer.property_changed({
+            let attributes_changed = attributes_changed.clone();
+            move |_| attributes_changed()
+        });
+        let mut subscriptions = vec![children_changed, property_changed];
+        if peer.get_automation_control_type() == AutomationControlType::Edit {
+            if let Some(text_changed) = peer
+                .get_provider::<dyn ITextProvider>()
+                .and_then(|text| text.text_changed(attributes_changed).ok())
+            {
+                subscriptions.push(Subscription::new(text_changed));
+            }
+        }
         self.nodes.borrow_mut().insert(
             key,
             Node {
@@ -638,7 +867,7 @@ impl BrowserAccessibility {
                 children: Vec::new(),
                 sent: None,
                 absolute: Rect::default(),
-                subscriptions: vec![children_changed, property_changed],
+                subscriptions,
             },
         );
         self.ids.borrow_mut().insert(id, key);
@@ -656,7 +885,7 @@ impl BrowserAccessibility {
                     this.structure_dirty.borrow_mut().insert(key);
                     this.request();
                 }
-            }).detach();
+            });
             self.nodes.borrow_mut().insert(
                 key,
                 Node {
@@ -678,19 +907,28 @@ impl BrowserAccessibility {
 
     /// The keys of a subtree, without its root.
     fn collect_subtree(&self, key: usize, out: &mut Vec<usize>) {
-        let children = self.nodes.borrow().get(&key).map(|node| node.children.clone()).unwrap_or_default();
-        for child in children {
-            out.push(child);
-            self.collect_subtree(child, out);
+        let nodes = self.nodes.borrow();
+        Self::collect_subtree_from(&nodes, key, out);
+    }
+
+    fn collect_subtree_from(nodes: &HashMap<usize, Node>, key: usize, out: &mut Vec<usize>) {
+        if let Some(node) = nodes.get(&key) {
+            for &child in &node.children {
+                out.push(child);
+                Self::collect_subtree_from(nodes, child, out);
+            }
         }
     }
 
     /// The keys of the tree, parents before children.
-    fn tree_order(&self, key: usize, out: &mut Vec<usize>) {
+    fn tree_order_from(&self, nodes: &HashMap<usize, Node>, key: usize, out: &mut Vec<usize>) {
+        #[cfg(test)]
+        self.ordered.set(self.ordered.get() + 1);
         out.push(key);
-        let children = self.nodes.borrow().get(&key).map(|node| node.children.clone()).unwrap_or_default();
-        for child in children {
-            self.tree_order(child, out);
+        if let Some(node) = nodes.get(&key) {
+            for &child in &node.children {
+                self.tree_order_from(nodes, child, out);
+            }
         }
     }
 
@@ -737,6 +975,49 @@ impl BrowserAccessibility {
     }
 }
 
+/// The dirty peers to walk in a frame (#2215): a dirty peer under a dirty ancestor is left out, the
+/// walk of the ancestor goes through its subtree. In a large mount or tear-down an ancestor and many
+/// of its descendants report changed children in the same frame; walking each of them would walk
+/// the same subtrees again. The root, when it is dirty, is the only one: its walk is the whole tree.
+///
+/// `parent_of` answers the parent a peer had at the last frame (`None` for a child of the root, for
+/// a peer without a node and for a parent that has none). A dirty peer is kept when its chain of
+/// recorded parents ends without a dirty one, so a peer that is not known is walked as before. A
+/// peer that moved since the last frame has a new parent that reported changed children too (or is
+/// new and under such a parent): that parent's walk reaches it, whatever its recorded parent is. The
+/// chain is followed at most `limit` steps (the number of nodes), so recorded parents that a frame
+/// left inconsistent cannot make it loop.
+fn highest_dirty(
+    dirty: HashSet<usize>,
+    root_key: usize,
+    limit: usize,
+    parent_of: impl Fn(usize) -> Option<usize>,
+) -> Vec<usize> {
+    if dirty.contains(&root_key) {
+        return vec![root_key];
+    }
+    if dirty.len() < 2 {
+        return dirty.into_iter().collect();
+    }
+    dirty
+        .iter()
+        .copied()
+        .filter(|&key| {
+            let mut ancestor = parent_of(key);
+            for _ in 0..limit {
+                let Some(parent) = ancestor else {
+                    return true;
+                };
+                if dirty.contains(&parent) {
+                    return false;
+                }
+                ancestor = parent_of(parent);
+            }
+            true
+        })
+        .collect()
+}
+
 impl Drop for BrowserAccessibility {
     fn drop(&mut self) {
         TREES.with(|trees| {
@@ -744,14 +1025,8 @@ impl Drop for BrowserAccessibility {
                 trees.remove(&self.top_level_id);
             }
         });
-        for subscription in self.subscriptions.get_mut().drain(..) {
-            subscription.dispose();
-        }
-        for (_, node) in self.nodes.get_mut().drain() {
-            for subscription in node.subscriptions {
-                subscription.dispose();
-            }
-        }
+        drop(std::mem::take(self.subscriptions.get_mut()));
+        drop(std::mem::take(self.nodes.get_mut()));
     }
 }
 

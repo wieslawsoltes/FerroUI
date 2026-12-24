@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.MacOS"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -27,7 +26,7 @@
       <StaticResource x:Key="NumberBoxPopupSpinButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
       <Thickness x:Key="NumberBoxPopupSpinButtonBorderThickness">0</Thickness>
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MacOSTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MacOSTheme.HighContrast}">
       <StaticResource x:Key="NumberBoxPopupIndicatorForeground" ResourceKey="TextFillColorSecondaryBrush" />
       <StaticResource x:Key="NumberBoxPopupBackground" ResourceKey="AcrylicBackgroundFillColorDefaultBrush" />
       <StaticResource x:Key="NumberBoxPopupBorderBrush" ResourceKey="SurfaceStrokeColorFlyoutBrush" />

@@ -1,5 +1,9 @@
 use ferroui_base::media::fonts::OpenTypeTag;
-use ferroui_base::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IFontMemory, IPlatformTypeface};
+use ferroui_base::media::{
+    FontSimulations, FontStretch, FontStyle, FontVariation, FontVariationAxis, FontVariationDesign,
+    FontVariationInstance, FontVariationSettings, FontWeight, IFontMemory, IPlatformTypeface,
+    IPlatformTypefaceSimulator,
+};
 use ferroui_base::utilities::ReadOnlyMemory;
 use kurbo::{Affine, BezPath, Diagonal2, Join, Shape};
 use peniko::{Blob, FontData};
@@ -130,8 +134,7 @@ impl VelloFontFace {
 
     /// The outline of a glyph in the units of the font, y pointing up,
     /// without simulations.
-    fn unscaled_glyph_path(&self, glyph_index: u16) -> Option<BezPath> {
-        let font = self.font_ref();
+    fn unscaled_glyph_path_from_font(&self, font: &FontRef<'_>, glyph_index: u16) -> Option<BezPath> {
         let glyph = font.outline_glyphs().get(GlyphId::new(glyph_index as u32))?;
 
         let mut pen = PathPen(BezPath::new());
@@ -141,52 +144,54 @@ impl VelloFontFace {
         Some(pen.0)
     }
 
+    /// Acquires the glyph-bounds cache once for a batch of lookups at `em_size`
+    /// (such as all glyphs of a `GlyphRunImpl`), parsing `FontRef` lazily only on
+    /// cache misses. Both plain and simulated (bold/oblique) faces are cached:
+    /// plain faces in unscaled font units (y-up) and simulated faces at
+    /// `CANONICAL_PATH_EM_SIZE` (64.0, y-down), linearly scaled to `em_size`.
+    pub(crate) fn glyph_bounds_lookup(&self, em_size: f64) -> Option<GlyphBoundsLookup<'_>> {
+        if !(em_size.is_finite() && em_size > 0.0) {
+            return None;
+        }
+        let simulated = !self.font_simulations.is_empty();
+        let scale = if simulated {
+            em_size / CANONICAL_PATH_EM_SIZE
+        } else {
+            em_size / self.units_per_em.max(1) as f64
+        };
+        Some(GlyphBoundsLookup {
+            face: self,
+            cache: self.glyph_bounds.lock().unwrap_or_else(|e| e.into_inner()),
+            font: None,
+            scale,
+            simulated,
+        })
+    }
+
     /// The bounds of the outline of a glyph at an em size, in the space of
     /// [`glyph_path`](Self::glyph_path), with the simulations of the face.
     ///
     /// Returns `None` for a glyph without an outline and `Some(None)` for
     /// one without contours.
     pub fn glyph_path_bounds(&self, glyph_index: u16, em_size: f64) -> Option<Option<kurbo::Rect>> {
-        if !(em_size.is_finite() && em_size > 0.0) {
-            return None;
-        }
-
-        // A simulated outline is measured as it is made; a plain one is the
-        // outline of the font at a scale, and so are its bounds.
-        if !self.font_simulations.is_empty() {
-            let path = self.glyph_path(glyph_index, em_size)?;
-
-            return Some((!path.elements().is_empty()).then(|| path.bounding_box()));
-        }
-
-        let bounds = *self
-            .glyph_bounds
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .entry(glyph_index)
-            .or_insert_with(|| {
-                // `None` for no outline, an empty rectangle marked by a
-                // negative width for no contours.
-                let path = self.unscaled_glyph_path(glyph_index)?;
-
-                Some(if path.elements().is_empty() { kurbo::Rect::new(0.0, 0.0, -1.0, 0.0) } else { path.bounding_box() })
-            });
-
-        let bounds = bounds?;
-        if bounds.x1 < bounds.x0 {
-            return Some(None);
-        }
-
-        let scale = em_size / self.units_per_em.max(1) as f64;
-
-        Some(Some(kurbo::Rect::new(bounds.x0 * scale, -bounds.y1 * scale, bounds.x1 * scale, -bounds.y0 * scale)))
+        self.glyph_bounds_lookup(em_size)?.get(glyph_index)
     }
 
     fn glyph_path_with(&self, glyph_index: u16, em_size: f64, font_simulations: FontSimulations) -> Option<BezPath> {
         if !(em_size.is_finite() && em_size > 0.0) {
             return None;
         }
+        let font = self.font_ref();
+        self.glyph_path_from_font(&font, glyph_index, em_size, font_simulations)
+    }
 
+    fn glyph_path_from_font(
+        &self,
+        font: &FontRef<'_>,
+        glyph_index: u16,
+        em_size: f64,
+        font_simulations: FontSimulations,
+    ) -> Option<BezPath> {
         // SkFont::getPaths calls setupForAsPaths before obtaining an outline:
         // the font is set to SkFontPriv::kCanonicalTextSizeForPaths (64), so
         // useStrokeForFakeBold expands it at that size, then getPaths scales
@@ -194,14 +199,13 @@ impl VelloFontFace {
         // glyph rasterizer's size-dependent expansion here instead makes
         // small public outlines too heavy and changes their scalable shape.
         // https://github.com/google/skia/blob/main/src/core/SkFont.cpp
-        const CANONICAL_PATH_EM_SIZE: f64 = 64.0;
         let bold = font_simulations.contains(FontSimulations::Bold);
         let path_em_size = if bold { CANONICAL_PATH_EM_SIZE } else { em_size };
 
         // Scale the font's outline in f64, without first rounding the size to
         // the single precision of the font scaler.
         let scale = path_em_size / self.units_per_em.max(1) as f64;
-        let mut path = Affine::scale_non_uniform(scale, -scale) * self.unscaled_glyph_path(glyph_index)?;
+        let mut path = Affine::scale_non_uniform(scale, -scale) * self.unscaled_glyph_path_from_font(font, glyph_index)?;
 
         if bold && !path.elements().is_empty() {
             let amount = bold_simulation_outline_width(path_em_size) / 2.0;
@@ -212,11 +216,54 @@ impl VelloFontFace {
             path = Affine::skew(OBLIQUE_SKEW, 0.0) * path;
         }
 
-        if bold {
+        if bold && em_size != path_em_size {
             path = Affine::scale(em_size / path_em_size) * path;
         }
 
         Some(path)
+    }
+}
+
+/// Canonical em size used when expanding simulated bold outlines and caching
+/// simulated glyph bounds (`SkFontPriv::kCanonicalTextSizeForPaths`).
+const CANONICAL_PATH_EM_SIZE: f64 = 64.0;
+
+/// Single-lock batched glyph-bounds lookup handle returned by
+/// [`VelloFontFace::glyph_bounds_lookup`].
+pub(crate) struct GlyphBoundsLookup<'a> {
+    face: &'a VelloFontFace,
+    cache: std::sync::MutexGuard<'a, HashMap<u16, Option<kurbo::Rect>>>,
+    font: Option<FontRef<'a>>,
+    scale: f64,
+    simulated: bool,
+}
+
+impl GlyphBoundsLookup<'_> {
+    pub(crate) fn get(&mut self, glyph_index: u16) -> Option<Option<kurbo::Rect>> {
+        let bounds = *self.cache.entry(glyph_index).or_insert_with(|| {
+            // `None` for no outline, an empty rectangle marked by a
+            // negative width for no contours.
+            let font = self.font.get_or_insert_with(|| self.face.font_ref());
+            let path = if self.simulated {
+                self.face.glyph_path_from_font(font, glyph_index, CANONICAL_PATH_EM_SIZE, self.face.font_simulations)?
+            } else {
+                self.face.unscaled_glyph_path_from_font(font, glyph_index)?
+            };
+
+            Some(if path.elements().is_empty() { kurbo::Rect::new(0.0, 0.0, -1.0, 0.0) } else { path.bounding_box() })
+        });
+
+        let bounds = bounds?;
+        if bounds.x1 < bounds.x0 {
+            return Some(None);
+        }
+
+        let scale = self.scale;
+        if self.simulated {
+            Some(Some(kurbo::Rect::new(bounds.x0 * scale, bounds.y0 * scale, bounds.x1 * scale, bounds.y1 * scale)))
+        } else {
+            Some(Some(kurbo::Rect::new(bounds.x0 * scale, -bounds.y1 * scale, bounds.x1 * scale, -bounds.y0 * scale)))
+        }
     }
 }
 
@@ -255,6 +302,10 @@ impl OutlinePen for PathPen {
 /// tables this typeface serves, and the shaper reads the same tables.
 pub struct VelloTypeface {
     face: Arc<VelloFontFace>,
+    /// The values of the axes of the font the typeface was asked for, which the shaper is given:
+    /// empty for the default instance. Kept as plain values so that the typeface stays `Send`
+    /// and `Sync`.
+    variations: Box<[FontVariation]>,
     family_name: String,
     font_simulations: FontSimulations,
     weight: FontWeight,
@@ -315,10 +366,18 @@ impl VelloTypeface {
             .collect();
 
         let axes = font.axes();
-        let normalized_coords = if settings.iter().any(|(tag, _)| axes.get_by_tag(*tag).is_some()) {
-            axes.location(settings.iter().copied()).coords().to_vec()
+        let (normalized_coords, variations) = if settings.iter().any(|(tag, _)| axes.get_by_tag(*tag).is_some()) {
+            let variations: Box<[FontVariation]> = settings
+                .iter()
+                .filter(|(tag, value)| axes.get_by_tag(*tag).is_some() && !value.is_nan())
+                .map(|(tag, value)| {
+                    FontVariation::new(OpenTypeTag::new(u32::from_be_bytes(tag.to_be_bytes())), *value as f64)
+                })
+                .collect();
+
+            (axes.location(settings.iter().copied()).coords().to_vec(), variations)
         } else {
-            Vec::new()
+            (Vec::new(), Box::default())
         };
 
         let os2 = font.os2().ok();
@@ -379,12 +438,43 @@ impl VelloTypeface {
                 font_simulations,
                 glyph_bounds: Mutex::new(HashMap::new()),
             }),
+            variations,
             family_name,
             font_simulations,
             weight,
             style,
             stretch,
         }))
+    }
+
+    /// A typeface of the same font data at the same position with other simulations and the
+    /// attributes it reports: the bytes of the font are shared, not copied. The bounds of the
+    /// glyphs are measured again, as the simulations change the outlines.
+    fn simulated(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Rc<Self> {
+        let face = &self.face;
+        Rc::new(Self {
+            face: Arc::new(VelloFontFace {
+                data: face.data.clone(),
+                normalized_coords: face.normalized_coords.clone(),
+                normalized_coord_bits: face.normalized_coord_bits.clone(),
+                units_per_em: face.units_per_em,
+                has_head_table: face.has_head_table,
+                font_simulations,
+                glyph_bounds: Mutex::new(HashMap::new()),
+            }),
+            variations: self.variations.clone(),
+            family_name: self.family_name.clone(),
+            font_simulations,
+            weight,
+            style,
+            stretch,
+        })
     }
 
     /// The font as the renderers and the glyph runs use it.
@@ -433,6 +523,28 @@ impl IFontMemory for VelloTypeface {
     }
 }
 
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface.as_any().downcast_ref::<VelloTypeface>().map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
+/// The simulations of a typeface are applied to its outlines when they are drawn
+/// (`VelloFontFace::glyph_path`), so every variant can be made.
+impl IPlatformTypefaceSimulator for VelloTypeface {
+    fn try_create_simulated_typeface(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Option<Rc<dyn IPlatformTypeface>> {
+        let typeface: Rc<dyn IPlatformTypeface> = self.simulated(font_simulations, style, weight, stretch);
+        Some(typeface)
+    }
+}
+
 impl IPlatformTypeface for VelloTypeface {
     fn family_name(&self) -> String {
         self.family_name.clone()
@@ -454,6 +566,75 @@ impl IPlatformTypeface for VelloTypeface {
         self.font_simulations
     }
 
+    fn variation_settings(&self) -> FontVariationSettings {
+        if self.variations.is_empty() {
+            return FontVariationSettings::empty();
+        }
+
+        FontVariationSettings::new(self.variations.iter().copied())
+    }
+
+    /// The axes and the named instances of the font, read with `skrifa` (`fvar` and the `name`
+    /// table).
+    fn variation_design(&self) -> FontVariationDesign {
+        let font = self.face.font_ref();
+        let string = |id: StringId| -> Option<String> {
+            font.localized_strings(id).english_or_first().map(|name| name.chars().collect())
+        };
+        let axes: Vec<_> = font.axes().iter().collect();
+        FontVariationDesign {
+            axes: axes
+                .iter()
+                .map(|axis| FontVariationAxis {
+                    tag: OpenTypeTag::new(u32::from_be_bytes(axis.tag().to_be_bytes())),
+                    name: string(axis.name_id()),
+                    min_value: axis.min_value() as f64,
+                    default_value: axis.default_value() as f64,
+                    max_value: axis.max_value() as f64,
+                    is_hidden: axis.is_hidden(),
+                })
+                .collect(),
+            named_instances: font
+                .named_instances()
+                .iter()
+                .map(|instance| FontVariationInstance {
+                    name: string(instance.subfamily_name_id()),
+                    postscript_name: instance.postscript_name_id().and_then(|id| string(id)),
+                    coordinates: FontVariationSettings::new(axes.iter().zip(instance.user_coords()).map(
+                        |(axis, value)| {
+                            FontVariation::new(
+                                OpenTypeTag::new(u32::from_be_bytes(axis.tag().to_be_bytes())),
+                                value as f64,
+                            )
+                        },
+                    )),
+                })
+                .collect(),
+        }
+    }
+
+    /// The typeface of the same font data at the position: the axes of `settings` take their
+    /// values, the others the values this typeface was made with. The optical size of a text is
+    /// chosen with it (#859).
+    fn with_variation_settings(&self, settings: &FontVariationSettings) -> Option<Rc<dyn IPlatformTypeface>> {
+        let mut values: Vec<(String, f32)> = self
+            .variations
+            .iter()
+            .filter(|variation| settings.try_get_value(variation.tag).is_none())
+            .chain(settings.variations())
+            .filter_map(|variation| {
+                let tag = String::from_utf8(variation.tag.value().to_be_bytes().to_vec()).ok()?;
+                Some((tag, variation.value as f32))
+            })
+            .collect();
+        values.sort_by(|a, b| a.0.cmp(&b.0));
+        let values: Vec<(&str, f32)> = values.iter().map(|(tag, value)| (tag.as_str(), *value)).collect();
+        let data = &self.face.data;
+        let typeface: Rc<dyn IPlatformTypeface> =
+            VelloTypeface::new(data.data.clone(), data.index, self.font_simulations, &values)?;
+        Some(typeface)
+    }
+
     fn try_get_stream(&self) -> Option<Box<dyn Read>> {
         let bytes = self.face.data.data.data();
 
@@ -466,5 +647,89 @@ impl IPlatformTypeface for VelloTypeface {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod font_data_tests {
+    use super::*;
+    use crate::FontManagerImpl;
+    use ferroui_base::platform::IFontManagerImpl;
+
+    /// Hands its buffer over instead of copying it, as a decoded web font is passed in.
+    struct MovingReader(Vec<u8>);
+
+    impl Read for MovingReader {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            panic!("the stream path reads a font with read_to_end");
+        }
+
+        fn read_to_end(&mut self, buffer: &mut Vec<u8>) -> std::io::Result<usize> {
+            assert!(buffer.is_empty());
+            std::mem::swap(buffer, &mut self.0);
+            Ok(buffer.len())
+        }
+    }
+
+    #[test]
+    fn the_stream_path_keeps_the_decoded_buffer_itself() {
+        let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
+        let address = bytes.as_ptr();
+        let mut reader = MovingReader(bytes);
+        let typeface = FontManagerImpl::new()
+            .try_create_glyph_typeface_from_stream(&mut reader, FontSimulations::None)
+            .expect("a typeface");
+        assert_eq!(reader.0.capacity(), 0);
+        let typeface = typeface.as_any().downcast_ref::<VelloTypeface>().expect("a Vello typeface");
+        assert_eq!(typeface.face.data.data.data().as_ptr(), address, "no copy was made");
+    }
+
+    #[test]
+    fn a_simulated_variant_shares_the_font_data() {
+        let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
+        let source = VelloTypeface::from_bytes(bytes, FontSimulations::Bold).expect("a typeface");
+        let simulations = FontSimulations::Oblique;
+        let variant = typeface_simulator_of(&*source)
+            .expect("a simulator")
+            .try_create_simulated_typeface(simulations, FontStyle::Oblique, FontWeight::Bold, FontStretch::Normal)
+            .expect("a variant");
+        let variant = VelloTypeface::try_get(&*variant).expect("a Vello typeface");
+        assert_eq!(variant.face.data.data.data().as_ptr(), source.face.data.data.data().as_ptr());
+        assert_eq!(variant.face.data.data.id(), source.face.data.data.id(), "the same blob");
+        assert_eq!(variant.font_simulations(), simulations, "the bold of the source is left out");
+        assert_eq!(variant.face.font_simulations(), simulations);
+        assert_eq!(
+            (variant.style(), variant.weight(), variant.stretch()),
+            (FontStyle::Oblique, FontWeight::Bold, FontStretch::Normal)
+        );
+        assert_eq!(variant.family_name(), source.family_name());
+        let upright = source.face.glyph_path(36, 16.0).expect("an outline").bounding_box();
+        let slanted = variant.face.glyph_path(36, 16.0).expect("an outline").bounding_box();
+        assert_ne!(upright, slanted, "the variant draws with its own simulations");
+    }
+
+    #[test]
+    fn simulated_bold_and_oblique_glyph_path_bounds_match_outline_and_hit_cache() {
+        let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
+        for sims in [
+            FontSimulations::Bold,
+            FontSimulations::Oblique,
+            FontSimulations::Bold | FontSimulations::Oblique,
+        ] {
+            let typeface = VelloTypeface::from_bytes(bytes.clone(), sims).expect("a typeface");
+            let face = typeface.face();
+            for em_size in [12.0, 24.0, 64.0] {
+                let mut lookup = face.glyph_bounds_lookup(em_size).expect("valid em size");
+                for glyph_id in [36u16, 40, 44, 50] {
+                    let cached = lookup.get(glyph_id).expect("glyph exists").expect("has contours");
+                    let direct = face.glyph_path(glyph_id, em_size).expect("outline").bounding_box();
+                    assert!((cached.x0 - direct.x0).abs() < 1e-9, "{sims:?}@{em_size} g{glyph_id} x0");
+                    assert!((cached.y0 - direct.y0).abs() < 1e-9, "{sims:?}@{em_size} g{glyph_id} y0");
+                    assert!((cached.x1 - direct.x1).abs() < 1e-9, "{sims:?}@{em_size} g{glyph_id} x1");
+                    assert!((cached.y1 - direct.y1).abs() < 1e-9, "{sims:?}@{em_size} g{glyph_id} y1");
+                }
+            }
+            assert_eq!(face.glyph_bounds.lock().unwrap().len(), 4);
+        }
     }
 }

@@ -7,12 +7,12 @@
 //! byte, its name with a terminating zero and its value.
 
 use crate::error::Error;
-use crate::guid::Guid;
 use crate::metsys_bson::configuration::BsonConfiguration;
 use crate::metsys_bson::{
     DateTime, Deserializer, Dictionary, Helper, ObjectId, ObjectIdGenerator, Options, Regex, RegexOptions, ScopedCode,
     Serializer, TypeHelper, Types, Value,
 };
+use uuid::Uuid;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(i32)]
@@ -95,7 +95,7 @@ struct Everything {
     text: String,
     number: f64,
     single: f32,
-    id: Guid,
+    id: Uuid,
     time: DateTime,
     data: Option<Vec<u8>>,
     object_id: Option<ObjectId>,
@@ -115,7 +115,7 @@ crate::bson_class!(Everything as "Everything" {
     "Text" => text: String,
     "Number" => number: f64,
     "Single" => single: f32,
-    "Id" => id: Guid,
+    "Id" => id: Uuid,
     "Time" => time: DateTime,
     "Data" => data: Option<Vec<u8>>,
     "ObjectId" => object_id: Option<ObjectId>,
@@ -128,7 +128,7 @@ crate::bson_class!(Everything as "Everything" {
     "Color" => color: Color,
 });
 
-const GUID: Guid = Guid::parse_const("6E3C5310-E2B1-4C3D-8688-01183AA48C5B");
+const GUID: Uuid = Uuid::from_u128(0x6E3C5310_E2B1_4C3D_8688_01183AA48C5B);
 
 /// The document `{ key: value }`.
 fn document(key: &str, value: Value) -> Vec<u8> {
@@ -253,6 +253,23 @@ fn date_time_is_truncated_to_whole_milliseconds() {
     assert_eq!(DateTime::from_unix_ticks(-15_000).unix_milliseconds(), -1);
     let bytes = document("a", Value::DateTime(DateTime::from_unix_ticks(15_000)));
     assert_eq!(read_a(&bytes), Value::DateTime(DateTime::from_unix_ticks(10_000)));
+}
+
+#[test]
+fn date_time_converts_to_and_from_system_time() {
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+    let time = UNIX_EPOCH + Duration::new(1_717_236_000, 123_456_789);
+    let value = DateTime::from(time);
+    assert_eq!(value, DateTime::from_unix_ticks(17_172_360_001_234_567));
+    // The system time of a value is exact; the value was truncated to a whole tick.
+    assert_eq!(SystemTime::try_from(value).unwrap(), UNIX_EPOCH + Duration::new(1_717_236_000, 123_456_700));
+    assert_eq!(SystemTime::try_from(Helper::EPOCH).unwrap(), UNIX_EPOCH);
+    // Before 1970, where the platform's system time can hold it.
+    if let Some(before) = UNIX_EPOCH.checked_sub(Duration::from_millis(1_500)) {
+        assert_eq!(DateTime::from(before), DateTime::from_unix_ticks(-15_000_000));
+        assert_eq!(SystemTime::try_from(DateTime::from_unix_ticks(-15_000_000)).unwrap(), before);
+    }
 }
 
 #[test]
@@ -700,4 +717,17 @@ fn generated_object_ids_have_twelve_bytes_and_a_counter() {
     // The machine and the process are the same; the ids differ (the counter).
     assert_eq!(first[4..9], second.value().unwrap()[4..9]);
     assert_ne!(first, second.value().unwrap());
+}
+
+#[test]
+fn binary_length_overflow_is_rejected_without_wrapping() {
+    // Document length 20, Binary element ("a"), subtype 0, length i32::MAX (0x7fff_ffff) so 5 + length overflows i32.
+    let bytes = [
+        0x14, 0, 0, 0,
+        0x05, b'a', 0,
+        0xFF, 0xFF, 0xFF, 0x7F,
+        0x00,
+        0,
+    ];
+    assert!(matches!(Deserializer::deserialize::<Dictionary>(&bytes, None), Err(Error::Overflow(_))));
 }

@@ -138,7 +138,7 @@ impl TreeDataGridCellImpl for TreeDataGridExpanderCell {
             }
         }
 
-        let factory = this.factory.borrow().clone();
+        let factory = this.factory.borrow_mut().take();
         if let Some(factory) = factory {
             this.update_content(&factory);
         }

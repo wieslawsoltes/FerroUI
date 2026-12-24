@@ -31,17 +31,16 @@ theme.set_control_size(ControlSize::Regular);
 application.styles().add(theme.as_style());
 ```
 
-The theme and preferences are available in XAML after registering the assembly
-through the normal compiled-XAML dependency path:
+The theme and preferences are available in the default XML namespace once `ferroui-themes-macos`
+is a dependency and registered through the normal compiled-XAML dependency path:
 
 ```xml
-<Application xmlns="https://github.com/ferroui"
-             xmlns:macos="using:FerroUI.Themes.MacOS">
+<Application xmlns="https://github.com/ferroui">
   <Application.Styles>
-    <macos:MacOSTheme ControlSize="Regular"
-                      ReduceMotion="False"
-                      ReduceTransparency="False"
-                      IncreaseContrast="False" />
+    <MacOSTheme ControlSize="Regular"
+                ReduceMotion="False"
+                ReduceTransparency="False"
+                IncreaseContrast="False" />
   </Application.Styles>
 </Application>
 ```
@@ -67,7 +66,11 @@ Settings invalidate hosted resources, so existing controls update. Clearing
 property does not override a system preference that requires it: the effective
 value combines the explicit theme preference with platform settings.
 
-On macOS, `NSWorkspace` supplies Reduce Motion and Reduce Transparency. A separate
+On macOS, `NSWorkspace` supplies Reduce Motion and Reduce Transparency. "Increase
+contrast" (`accessibilityDisplayShouldIncreaseContrast`, read through the optional native
+interface `IFrnContrastSettings`) is reported as the `High` contrast preference of the colour
+values, with the system colours under the effective appearance, so the effective
+`IncreaseContrast` of this theme follows it (#560). A separate
 accessibility-change event updates controls even if the system's color values did
 not change. The optional `IFrnAccessibilitySettings` native interface preserves the
 original `IFrnPlatformSettings` ABI. Older native libraries fall back to the

@@ -19,11 +19,12 @@ use ferroui_base::styling::{ISetterValue, Setter};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, AnyValue, BoxedValue,
-    FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, IntoRef, Nullable, Rect,
+    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, IntoRef, Nullable,
+    ObjectType, PropertyChangeHandler, Rect,
     Ref, Size, StyledElement, StyledElementImpl, StyledProperty, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
 };
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::{HashSet, VecDeque};
+use std::collections::VecDeque;
 use std::rc::Rc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,35 +42,97 @@ enum LoadState {
 //   Contains a copied snapshot of `queue` at the time when processing starts
 //   and individual events are being fired. This is needed because new
 //   controls can be added in the Loaded event itself.
+const NOT_QUEUED: u32 = u32::MAX;
+
 #[derive(Default)]
 struct LoadedQueues {
     is_loaded_processing: bool,
-    /// The queued controls in insertion order.
-    queue: Vec<Ref<Control>>,
-    /// The members of `queue`, for constant time lookups.
-    queued: HashSet<Ref<Control>>,
+    /// Queued controls waiting for `Loaded` in insertion order. Membership and slot index are
+    /// tracked intrusively on `Control::loaded_queue_slot` (in padding bytes after `load_state`),
+    /// avoiding a parallel `HashMap` while preserving O(1) add/remove and immediate release.
+    queue: Vec<Option<Ref<Control>>>,
+    live: usize,
     processing_queue: VecDeque<Ref<Control>>,
+    /// Whether the queue is registered to be released once a burst is over (#836).
+    resting: bool,
 }
 
 impl LoadedQueues {
     fn add(&mut self, control: Ref<Control>) -> bool {
-        if self.queued.insert(control.clone()) {
-            self.queue.push(control);
-            true
-        } else {
-            false
+        if control.loaded_queue_slot.get() != NOT_QUEUED {
+            return false;
         }
+        let slot = self.queue.len() as u32;
+        control.loaded_queue_slot.set(slot);
+        self.queue.push(Some(control));
+        self.live += 1;
+        true
     }
 
     fn remove(&mut self, control: &Ref<Control>) {
-        if self.queued.remove(control) {
-            self.queue.retain(|c| c != control);
+        let slot = control.loaded_queue_slot.replace(NOT_QUEUED);
+        if slot == NOT_QUEUED {
+            return;
         }
+        if let Some(entry) = self.queue.get_mut(slot as usize) {
+            if entry.take().is_some() {
+                self.live = self.live.saturating_sub(1);
+            }
+        }
+        if self.queue.len() > 64 && self.live * 2 < self.queue.len() {
+            let mut write = 0usize;
+            for read in 0..self.queue.len() {
+                if let Some(item) = self.queue[read].take() {
+                    item.loaded_queue_slot.set(write as u32);
+                    self.queue[write] = Some(item);
+                    write += 1;
+                }
+            }
+            self.queue.truncate(write);
+            self.live = write;
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.live == 0
+    }
+
+    /// The queued controls in their order, the queue left empty.
+    fn take(&mut self) -> Vec<Ref<Control>> {
+        let mut taken = Vec::with_capacity(self.live);
+        for item in self.queue.drain(..) {
+            if let Some(control) = item {
+                control.loaded_queue_slot.set(NOT_QUEUED);
+                taken.push(control);
+            }
+        }
+        self.live = 0;
+        if self.queue.capacity() > 4096 || self.processing_queue.capacity() > 4096 {
+            ferroui_base::utilities::rest_after_burst(std::cell::Cell::from_mut(&mut self.resting), || {
+                || {
+                    let _ = LOADED.try_with(|loaded| {
+                        if let Ok(mut loaded) = loaded.try_borrow_mut() {
+                            if loaded.queue.is_empty() {
+                                loaded.queue.shrink_to_fit();
+                            }
+                            if loaded.processing_queue.is_empty() {
+                                loaded.processing_queue.shrink_to_fit();
+                            }
+                        }
+                    });
+                    true
+                }
+            });
+        }
+        taken
     }
 }
 
 ferroui_base::ferro_thread_local! {
     static LOADED: RefCell<LoadedQueues> = RefCell::new(LoadedQueues::default());
+    /// How the context menu of a control is opened at the control: what the context menu class
+    /// states when it is initialised ([`Control::set_context_menu_opener`]).
+    static CONTEXT_MENU_OPENER: Cell<Option<fn(&Ref<Control>)>> = const { Cell::new(None) };
 }
 
 /// Base class for controls.
@@ -83,11 +146,25 @@ ferroui_base::ferro_thread_local! {
 pub struct Control {
     base: InputElement,
     load_state: Cell<LoadState>,
-    data_templates: OnceCell<DataTemplates>,
+    /// Intrusive index into `LOADED.queue` (`NOT_QUEUED` when not queued). Fits in the
+    /// alignment padding between `load_state` and `rare` (0 net bytes added to `Control`).
+    loaded_queue_slot: Cell<u32>,
+    /// What few controls have (`RareState`), made with the first of it.
+    // Not upstream (docs/porting/desktop-performance.md, section 9.68): the four fields were 120
+    // bytes of every control, and an element is kept in the block its size falls into.
+    rare: OnceCell<Box<RareState>>,
+}
+
+/// The state of a control that few controls have: the focus adorner of one that has the keyboard
+/// focus, the handlers of one with a context menu or a context flyout, the automation peer of
+/// one that was asked for it, and the data templates of one that has its own (section 9.107).
+#[derive(Default)]
+struct RareState {
     focus_adorner: RefCell<Option<Ref<Control>>>,
     context_flyout_handlers: Cell<Option<(RoutedEventHandlerToken, RoutedEventHandlerToken)>>,
     context_menu_handlers: Cell<Option<ContextMenuHandlers>>,
     automation_peer: RefCell<Option<Ref<AutomationPeer>>>,
+    data_templates: OnceCell<DataTemplates>,
 }
 
 /// The handlers the context menu support attaches to a control: the context
@@ -127,10 +204,20 @@ ferroui_base::ferro_class_info!(Control { new: Control::new });
 ferro_impl_classes!(Control: StyledElementImpl, LayoutableImpl, InteractiveImpl);
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
+    // The handler leaves where the property is not one it named (`reacts_to`).
+    inherited_reactions: ferroui_base::InheritedReactions::to(|property| {
+        property.has_change_handler(PropertyChangeHandler::Control).into()
+    });
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
-        if change.property() == Visual::bounds_property().as_property() {
+        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Control;
+        if !change.reaches(HANDLER) {
+            return;
+        }
+
+        if change.is_for(HANDLER, Visual::bounds_property().as_property()) {
             let (old_value, new_value) = change.get_old_and_new_value::<Rect>();
 
             // Bounds is a rect with a position as well as a height and width.
@@ -138,14 +225,19 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
             // not size. Therefore, we want to explicitly check only the size
             // and raise an event only when that size has changed.
             if new_value.size() != old_value.size() {
-                let size_changed_event_args = SizeChangedEventArgs::new(
-                    Self::size_changed_event(),
-                    this.to_ref(),
-                    Size::new(old_value.width, old_value.height),
-                    Size::new(new_value.width, new_value.height),
-                );
+                let event = Self::size_changed_event();
+                let overridden = (FerroObject::vtable_of::<Control>(this).on_size_changed as usize)
+                    != (Control::vtable().on_size_changed as usize);
+                if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+                    let size_changed_event_args = SizeChangedEventArgs::new(
+                        event,
+                        this.to_ref(),
+                        Size::new(old_value.width, old_value.height),
+                        Size::new(new_value.width, new_value.height),
+                    );
 
-                this.on_size_changed(&size_changed_event_args);
+                    this.on_size_changed(&size_changed_event_args);
+                }
             }
         }
     }
@@ -162,6 +254,12 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
 } }
 
 impl VisualImpl for Control {
+    /// `render` is the one of the base class, and so is what a new size does to it: a class
+    /// that draws nothing is not drawn again when it is resized (section 9.89).
+    fn resize_changes_drawing(this: &Self, old: ferroui_base::Size, new: ferroui_base::Size) -> bool {
+        Self::parent_resize_changes_drawing(this, old, new)
+    }
+
     fn on_attached_to_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree_core(this, e);
 
@@ -189,19 +287,19 @@ impl InputElementImpl for Control {
             && (e.navigation_method == NavigationMethod::Tab || e.navigation_method == NavigationMethod::Directional)
         {
             if let Some(adorner_layer) = AdornerLayer::get_adorner_layer(this) {
-                if this.focus_adorner.borrow().is_none() {
+                if this.focus_adorner_element().is_none() {
                     let template = if this.is_set(Self::focus_adorner_property().as_property()) {
                         this.get_value(Self::focus_adorner_property())
                     } else {
                         adorner_layer.default_focus_adorner()
                     };
 
-                    if let Some(template) = template {
-                        *this.focus_adorner.borrow_mut() = template.build_typed();
+                    if let Some(focus_adorner) = template.and_then(|template| template.build_typed()) {
+                        *this.rare().focus_adorner.borrow_mut() = Some(focus_adorner);
                     }
                 }
 
-                let focus_adorner = this.focus_adorner.borrow().clone();
+                let focus_adorner = this.focus_adorner_element();
                 if let (Some(focus_adorner), Some(target)) = (focus_adorner, this.get_template_focus_target()) {
                     AdornerLayer::set_adorned_element(&focus_adorner, target);
                     adorner_layer.children().add(focus_adorner);
@@ -211,7 +309,7 @@ impl InputElementImpl for Control {
 
         // Reveal focus (winui-materials.md): a glow around the focus visual.
         if this.is_focused() {
-            let target = if this.focus_adorner.borrow().is_some() { this.get_template_focus_target() } else { None };
+            let target = if this.focus_adorner_element().is_some() { this.get_template_focus_target() } else { None };
             crate::media::on_control_got_focus(
                 target.as_ref().map(|target| {
                     let visual: &ferroui_base::Visual = target;
@@ -234,11 +332,27 @@ impl InputElementImpl for Control {
             }),
         );
 
-        let focus_adorner = this.focus_adorner.borrow().clone();
-        if let Some(focus_adorner) = focus_adorner {
+        if let Some(focus_adorner) = this.focus_adorner_element() {
             if let Some(adorner_layer) = focus_adorner.parent().and_then(|parent| parent.cast::<Panel>()) {
                 adorner_layer.children().remove(focus_adorner);
-                *this.focus_adorner.borrow_mut() = None;
+                if let Some(rare) = this.rare.get() {
+                    *rare.focus_adorner.borrow_mut() = None;
+                }
+            }
+        }
+    }
+
+    fn on_pointer_pressed(this: &Self, e: &ferroui_base::input::PointerPressedEventArgs) {
+        Self::parent_on_pointer_pressed(this, e);
+
+        if this.is_focused() && !this.classes().contains(":focus-visible") {
+            if let Some(focus_adorner) = this.focus_adorner_element() {
+                if let Some(adorner_layer) = focus_adorner.parent().and_then(|parent| parent.cast::<Panel>()) {
+                    adorner_layer.children().remove(focus_adorner);
+                    if let Some(rare) = this.rare.get() {
+                        *rare.focus_adorner.borrow_mut() = None;
+                    }
+                }
             }
         }
     }
@@ -333,6 +447,10 @@ ferroui_base::ferro_properties! { impl Control {
 } }
 
 impl Control {
+    fn static_constructor() {
+        PropertyChangeHandler::Control.reacts_to(&[Visual::bounds_property().as_property()]);
+    }
+
     ferro_routed_event!(
         /// Event raised when an element wishes to be scrolled into view.
         pub fn request_bring_into_view_event() -> RoutedEvent<RequestBringIntoViewEventArgs> {
@@ -363,17 +481,38 @@ impl Control {
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: InputElement::construct(), load_state: Cell::new(LoadState::Unloaded), data_templates: OnceCell::new(), focus_adorner: RefCell::new(None), context_flyout_handlers: Cell::new(None), context_menu_handlers: Cell::new(None), automation_peer: RefCell::new(None) }
+        Self {
+            base: InputElement::construct(),
+            load_state: Cell::new(LoadState::Unloaded),
+            loaded_queue_slot: Cell::new(NOT_QUEUED),
+            rare: OnceCell::new(),
+        }
     }
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())
     }
 
+    /// The state few controls have, made when the first of it is set.
+    fn rare(&self) -> &RareState {
+        self.rare.get_or_init(Default::default)
+    }
+
+    /// Whether the control keeps the state few controls have.
+    #[cfg(test)]
+    pub(crate) fn has_rare_state(&self) -> bool {
+        self.rare.get().is_some()
+    }
+
+    /// The focus adorner the control built for itself when it got the keyboard focus.
+    fn focus_adorner_element(&self) -> Option<Ref<Control>> {
+        self.rare.get().and_then(|rare| rare.focus_adorner.borrow().clone())
+    }
+
     /// Gets the automation peer of the control, if it has been created.
     pub(crate) fn get_automation_peer(&self) -> Option<Ref<AutomationPeer>> {
         self.verify_access();
-        self.automation_peer.borrow().clone()
+        self.rare.get().and_then(|rare| rare.automation_peer.borrow().clone())
     }
 
     /// Gets the automation peer of the control, creating it with
@@ -381,12 +520,12 @@ impl Control {
     pub(crate) fn get_or_create_automation_peer(&self) -> Ref<AutomationPeer> {
         self.verify_access();
 
-        if let Some(peer) = self.automation_peer.borrow().clone() {
+        if let Some(peer) = self.rare.get().and_then(|rare| rare.automation_peer.borrow().clone()) {
             return peer;
         }
 
         let peer = self.on_create_automation_peer();
-        *self.automation_peer.borrow_mut() = Some(peer.clone());
+        *self.rare().automation_peer.borrow_mut() = Some(peer.clone());
         peer
     }
 
@@ -404,12 +543,12 @@ impl Control {
     /// Each control may define data templates which are applied to the
     /// control itself and its children.
     pub fn data_templates(&self) -> DataTemplates {
-        self.data_templates.get_or_init(DataTemplates::new).clone()
+        self.rare().data_templates.get_or_init(DataTemplates::new).clone()
     }
 
     /// Whether the data templates collection has been created.
     pub fn is_data_templates_initialized(&self) -> bool {
-        self.data_templates.get().is_some()
+        self.rare.get().is_some_and(|rare| rare.data_templates.get().is_some())
     }
 
     /// A context menu to the control.
@@ -421,9 +560,38 @@ impl Control {
         self.set_value(Self::context_menu_property(), value.into().0)
     }
 
-    /// The handlers the context menu support attached to this control.
-    pub(crate) fn context_menu_handlers(&self) -> &Cell<Option<ContextMenuHandlers>> {
-        &self.context_menu_handlers
+    /// States how the context menu of a control is opened at the control. The context menu
+    /// class does when it is initialised, which is before a control can have a context menu.
+    pub(crate) fn set_context_menu_opener(open: fn(&Ref<Control>)) {
+        CONTEXT_MENU_OPENER.set(Some(open));
+    }
+
+    /// Opens the context menu of the control at the control and returns whether the control
+    /// has one. The call goes through what the context menu class stated
+    /// ([`set_context_menu_opener`](Self::set_context_menu_opener)) and names nothing of the
+    /// class, so that what asks for a context menu on behalf of every control (the automation
+    /// peer of a control) does not keep the menu classes in an application without a menu.
+    pub(crate) fn open_context_menu(&self) -> bool {
+        if self.context_menu().is_none() {
+            return false;
+        }
+        match CONTEXT_MENU_OPENER.get() {
+            Some(open) => {
+                open(&self.to_ref());
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Takes the handlers the context menu support attached to this control.
+    pub(crate) fn take_context_menu_handlers(&self) -> Option<ContextMenuHandlers> {
+        self.rare.get().and_then(|rare| rare.context_menu_handlers.take())
+    }
+
+    /// Keeps the handlers the context menu support attached to this control.
+    pub(crate) fn set_context_menu_handlers(&self, handlers: ContextMenuHandlers) {
+        self.rare().context_menu_handlers.set(Some(handlers));
     }
 
     /// A context flyout to the control.
@@ -435,10 +603,15 @@ impl Control {
         self.set_value(Self::context_flyout_property(), value.into().0)
     }
 
-    /// The handlers the context flyout support attached to this control
+    /// Takes the handlers the context flyout support attached to this control
     /// for its context requested and context canceled events.
-    pub(crate) fn context_flyout_handlers(&self) -> &Cell<Option<(RoutedEventHandlerToken, RoutedEventHandlerToken)>> {
-        &self.context_flyout_handlers
+    pub(crate) fn take_context_flyout_handlers(&self) -> Option<(RoutedEventHandlerToken, RoutedEventHandlerToken)> {
+        self.rare.get().and_then(|rare| rare.context_flyout_handlers.take())
+    }
+
+    /// Keeps the handlers the context flyout support attached to this control.
+    pub(crate) fn set_context_flyout_handlers(&self, handlers: (RoutedEventHandlerToken, RoutedEventHandlerToken)) {
+        self.rare().context_flyout_handlers.set(Some(handlers));
     }
 
     /// Whether the control is fully constructed in the visual tree and both
@@ -554,8 +727,7 @@ impl Control {
         // Loaded callback/event itself.
         LOADED.with(|loaded| {
             let mut loaded = loaded.borrow_mut();
-            let queue = std::mem::take(&mut loaded.queue);
-            loaded.queued.clear();
+            let queue = loaded.take();
             loaded.processing_queue.extend(queue);
         });
 
@@ -578,7 +750,7 @@ impl Control {
 
                     // Restart if any controls were added to the queue while
                     // processing.
-                    if !loaded.queue.is_empty() {
+                    if !loaded.is_empty() {
                         loaded.is_loaded_processing = true;
                         true
                     } else {
@@ -631,8 +803,13 @@ impl Control {
         if self.load_state.get() == LoadState::LoadPending && self.is_attached_to_logical_tree() {
             self.load_state.set(LoadState::Loaded);
 
-            self.on_loaded(&RoutedEventArgs::with_event_and_source(Self::loaded_event(), self.to_ref()));
-        } else {
+            let event = Self::loaded_event();
+            let overridden = (FerroObject::vtable_of::<Control>(self).on_loaded as usize)
+                != (Control::vtable().on_loaded as usize);
+            if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+                self.on_loaded(&RoutedEventArgs::with_event_and_source(event, self.to_ref()));
+            }
+        } else if self.load_state.get() == LoadState::LoadPending {
             // We somehow got here while being detached?
             self.load_state.set(LoadState::Unloaded);
         }
@@ -645,16 +822,18 @@ impl Control {
             LoadState::Loaded => {
                 self.load_state.set(LoadState::Unloaded);
 
-                self.on_unloaded(&RoutedEventArgs::with_event_and_source(Self::unloaded_event(), self.to_ref()));
+                let event = Self::unloaded_event();
+                let overridden = (FerroObject::vtable_of::<Control>(self).on_unloaded as usize)
+                    != (Control::vtable().on_unloaded as usize);
+                if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+                    self.on_unloaded(&RoutedEventArgs::with_event_and_source(event, self.to_ref()));
+                }
             }
             LoadState::LoadPending => {
-                // Remove from the loaded event queue here as a failsafe in
-                // case the control is detached before the dispatcher runs
-                // the Loaded jobs.
-                let this = self.to_ref();
-                LOADED.with(|loaded| loaded.borrow_mut().remove(&this));
-
                 self.load_state.set(LoadState::Unloaded);
+                if self.loaded_queue_slot.get() != NOT_QUEUED {
+                    LOADED.with(|loaded| loaded.borrow_mut().remove(&self.to_ref()));
+                }
             }
             LoadState::Unloaded => {}
         }
@@ -666,8 +845,12 @@ impl Control {
     pub fn reset_loaded_queue_for_unit_tests() {
         LOADED.with(|loaded| {
             let mut loaded = loaded.borrow_mut();
-            loaded.queue.clear();
-            loaded.queued.clear();
+            for item in loaded.queue.drain(..) {
+                if let Some(control) = item {
+                    control.loaded_queue_slot.set(NOT_QUEUED);
+                }
+            }
+            loaded.live = 0;
             loaded.processing_queue.clear();
             loaded.is_loaded_processing = false;
         });
@@ -696,5 +879,50 @@ impl ISetterValue for Control {
         }
 
         panic!("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
+    }
+}
+
+#[cfg(test)]
+mod loaded_queue_tests {
+    use super::{Control, LoadedQueues};
+    use ferroui_base::Ref;
+
+    /// Desktop-performance.md section 9.18: removing keeps the order of the other controls,
+    /// releases the removed one at once and, past many removals, compacts the queue.
+    #[test]
+    fn removing_keeps_the_order_and_releases_the_control() {
+        let _scope = crate::test_support::test_scope();
+        let controls: Vec<Ref<Control>> = (0..200).map(|_| Control::new()).collect();
+        let mut queue = LoadedQueues::default();
+        for control in &controls {
+            assert!(queue.add(control.clone()));
+        }
+        assert!(!queue.add(controls[0].clone()), "a queued control is not queued twice");
+
+        queue.remove(&controls[5]);
+        // A removed control is released at once: nothing else holds this one.
+        let released = Control::new();
+        queue.add(released.clone());
+        let weak = released.downgrade();
+        queue.remove(&released);
+        drop(released);
+        assert!(weak.upgrade().is_none(), "the queue keeps no reference to a removed control");
+
+        // Remove most of them: the queue compacts, and the order of the rest stays.
+        for control in controls.iter().skip(10).take(150) {
+            queue.remove(control);
+        }
+        assert!(queue.queue.len() < 200);
+        queue.add(controls[5].clone());
+        let taken = queue.take();
+        let expected: Vec<Ref<Control>> = controls
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| *index != 5 && !(10..160).contains(index))
+            .map(|(_, control)| control.clone())
+            .chain(std::iter::once(controls[5].clone()))
+            .collect();
+        assert_eq!(expected, taken);
+        assert!(queue.is_empty());
     }
 }

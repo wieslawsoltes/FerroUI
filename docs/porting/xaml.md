@@ -185,9 +185,35 @@ Limits (documented, each produces a targeted diagnostic):
 
 - Every type has `namespace` (dotted, upstream-shaped: `FerroUI.Controls.Primitives`) and every crate an assembly name (`[package.metadata.ferroui] assembly = "FerroUI.Controls"`; default: package name PascalCased). User-type default namespace: assembly name + module path PascalCased (`my_app::view_models` gives `MyApp.ViewModels`), overridable in the declaration.
 - `XmlnsDefinition(uri, namespace)` lists are crate metadata, mirroring upstream `AssemblyInfo.cs` one to one. FerroUI gets its own default URI.
+- **Hard rule: built-in features need no prefix.** Every public namespace of a crate in this repository is mapped to the default URI `https://github.com/ferroui`, so `<WebFonts.StyleSheet>` works without an `xmlns:` declaration. See [ground rule 7 of the porting guide](PORTING-GUIDE.md#ground-rules) for the exceptions.
+- **An optional crate only needs to be a dependency.** The mapping is metadata of the crate, so an application that does not depend on a crate does not get its types and pays nothing for them. Compiled markup resolves a type of a dependency through its type model; markup loaded at run time needs the crate's `register_types()`. A built-in type of a crate that is not a dependency is an unknown type, and the build-time compiler names the crate to add (#1285).
 - `clr-namespace:NS;assembly=ASM` and `using:NS` are resolved by `NamespaceInfoHelper` exactly as upstream, against the dotted names.
 - **Compat data file** `src/Markup/FerroUI.Markup.Xaml.Loader/compat/xmlns-compat.toml` (embedded with `include_str!`, data, not code): URI aliases (upstream default URI to FerroUI URI), namespace prefix rewrite (`Avalonia` to `FerroUI`), assembly aliases (also used for `avares://Avalonia.Themes.Fluent/...`), and the BCL table below. Applied in exactly two places: xmlns resolution and URI resolution.
 - BCL types (`clr-namespace:System;assembly=mscorlib|netstandard|System.Runtime`, `x:String`, `x:Double`, `x:Int32`, `x:Boolean`, `x:Object`, `sys:TimeSpan`, `sys:Uri`, ...) map through a closed table to Rust types (`String`, `f64`, `i32`, `bool`, boxed value, `TimeSpan`, `Uri`). Anything outside the table is an error naming the type.
+
+#### Property aliases
+
+A crate can give a property of another crate's class its WinUI name without adding anything to that class. Motion uses this: `<Rectangle.OpacityTransition>` is an attached property of `ferroui-controls-motion`, so an application that does not use motion pays nothing for it on `Visual`.
+
+The crate states each alias in the `metadata` of its `MarkupAssembly`:
+
+```rust
+metadata: &[(
+    MarkupAssembly::PROPERTY_ALIAS,
+    "FerroUI.Visual.OpacityTransition=FerroUI.Controls.ImplicitTransitions.Opacity",
+)],
+```
+
+The left side is the class and the name markup uses. The right side is the owner and the name of the attached property, which has the usual `Get`/`Set` accessors and `Property` field. The compiled and the run-time loaders resolve an alias in the same transformer, `FerroXamlIlPropertyAliasTransformer`, which runs before `PropertyReferenceResolver`. It applies to attributes, property elements and the `Property` of a `Setter`, written `Name` or `Owner.Name`.
+
+The rules:
+
+- A real property, event or attached property of the name always wins.
+- The class of the alias and every class derived from it have the alias. The nearest class decides.
+- Two declarations of one alias are a compile error where the name is used, naming both crates.
+- Without the declaring crate as a dependency there is no alias, and the name fails as any unknown property does.
+
+An alias costs an application nothing at run time unless it loads markup at run time: the entry is data of the declaring crate, and the transformer is part of the markup compiler.
 
 ### 3.2 Directives and intrinsics
 
@@ -353,7 +379,11 @@ Because generated code is included in the class's own module, private fields and
 
 - `d:DesignWidth`, `d:DataContext`, `Design.PreviewWith` etc.: `AvaloniaXamlIlDesignPropertiesTransformer` ports; active only when `IsDesignMode` (runtime loader option).
 - `mc:Ignorable` prefixes are dropped by `CompatibleXmlReader` as upstream.
-- Platform switches are the `On*` extensions (3.3). XAML conditional namespaces (`?ApiInformation...`) are not supported upstream either.
+- Platform switches are the `On*` extensions (3.3).
+- Conditional XAML namespaces (`xmlns:new="uri?IsTypePresent(A.B)"`, #559) work in the compiler and the run-time loader with the same results. The elements and attributes in such a namespace are kept or left out, and the namespace reads as the part before `?`; a namespace whose text after `?` is not `name(..)` is an ordinary namespace.
+  - Built-in conditions ask the type system in both paths, so a false one hides a type that does not exist: `IsTypePresent` / `IsTypeNotPresent` (a full name, or a short name of the framework namespace), `IsPropertyPresent` / `IsPropertyNotPresent` (type, property), `IsApiContractPresent` / `IsApiContractNotPresent` (name, major, optional minor: only `FerroUI.ApiContract`, up to the version of the release).
+  - Custom conditions are written `prefix:Name(argument)`, implement `IXamlCondition` and are registered with `register_xaml_condition`. The prefix is not resolved. The loader evaluates them while it parses; the compiler keeps both branches and writes a test around them (`rt::xaml_condition`), so **a branch of a custom condition must compile whatever the answer is** (only a built-in condition can hide an unknown type). The result of a (name, argument) pair is kept per thread; an unregistered condition is false, with a warning.
+  - If two conditions that are both true set one attribute, the last one wins in both paths (WinUI reports an error). A conditional root element is an error. A theme entry under a custom condition stays out of the trimmed units.
 
 ## 4. Diagnostics and tooling
 
@@ -627,6 +657,7 @@ Recorded by the XAML back-end work; each follows "exact upstream behaviour, idio
 25. **Fallible initialization**: `EndInit` of markup is `ISupportInitialize::try_end_init`; a duplicate setter of a style or control theme is `InitializationError::DuplicateSetter` out of `StyledElement::try_end_init` / `try_apply_styling` and surfaces as the error of the load. The panicking forms are built on the fallible ones.
 26. **Composite format and cultures**: `composite_format::format_with` / `format_arg_with` / `format_values_with` take a `CultureInfo`; numbers use its `NumberFormatInfo`, `Decimal`, `DateTime`, `DateTimeOffset` and `TimeSpan` arguments take their format strings. `format_values` (the string format of bindings) uses the current culture until the converter culture of bindings is ported; `format` / `format_arg` stay invariant.
 27. **Text to typed values**: `ValueTypes::try_convert` ends with the `parse:` of the markup metadata of the target type (also for classes of the object model, walking base classes), so every conversion of a binding value consults it as upstream consults the type converter; the reverse direction is the registered display form.
+28. **A merged theme dictionary does not assign its key again** (#994). Upstream's `XamlMergeResourceGroupTransformer` appends every manipulation of a merged `ThemeDictionaries` entry to the entry of the same key in the including dictionary, the assignment of its `Key` included. The merge joins only dictionaries whose keys are equal (`theme_variant_node_equals`), so that assignment stores the key the dictionary already has. The port leaves out an assignment of `Key` that is equal to the one the including entry already makes, and keeps every other manipulation in its order. The WinUI theme assigned its key 207 times more (one for each merged `*_themeresources.xaml`), with two casts each, in the function every application of the theme links; the generated themes now assign it once per theme variant.
 
 ## 9. Rust emitter back end: design
 
@@ -842,7 +873,7 @@ mod __main_window_xaml {
                 // MainWindow.xaml(11,6) Style
                 let style_0: Ref<Style> = Style::new();
                 // MainWindow.xaml(11,13) Selector
-                style_0.set_selector(Some(Selectors::class(Some(Selectors::of_type_info(None, TextBlock::TYPE)), "title")));
+                style_0.set_selector(Some(Selectors::class(Some(Selectors::of_type_identity(None, TextBlock::IDENTITY)), "title")));
                 // MainWindow.xaml(12,8) Setter
                 let setter_0: Rc<Setter> = Setter::empty();
                 // MainWindow.xaml(12,16) Property
@@ -1111,6 +1142,41 @@ Statement sequences that recur at thousands of sites are calls of one helper of 
 - **`{TemplateBinding source}` as the value of a registered property** (2026-10-23): `rt::bind_template_binding(target, property, rt::property(source), line, position)?` in place of `TemplateBinding::__markup_new_1`, its `ProvideValue` and `rt::bind` of the provided binding (1,400 sites in the control themes of the WinUI theme).
 - **Deferred content that is `{StaticResource key}` alone** (2026-10-23; a resource of a dictionary that names another one, 3,435 of the 5,850 deferred builds of the WinUI theme): the build function is one call, `rt::static_resource_content(service_provider, &DOCUMENT, key, line, position)`, which creates the context, creates the extension with `__markup_new_0`, sets `ResourceKey` and calls `ProvideValue` with the error of an invoked member at the position, as the statements did.
 - **A deferred resource added to a dictionary under a text key** (2026-10-23): `rt::add_deferred_resource(dictionary, key, type, &context, build, line, position)?` in place of `let deferred = rt::defer(..)?` and `rt::invoked(ResourceDictionary::__markup_AddDeferred_1(..))?` at the same position. The deferred content is moved into the dictionary instead of cloned, so the handle of the function is dropped when the helper returns, which only reference counting observes.
+- **The statements of a styled element** (2026-11-19, #568): for an element of a template or a
+  document that is a styled element held in a local, the statements that are the same at every
+  element are calls of helpers. `rt::push_parent(&context, &x)` and
+  `rt::set_intermediate_root(&context, &x)` stand for `context.push_parent(rt::to_value(x.clone()))`
+  and `context.set_intermediate_root_object(rt::to_value(x.clone()))`;
+  `rt::pop_parent_end_init(&context, &x, line, position)?` and `rt::end_init(&x, line, position)?`
+  for `context.pop_parent()` (when the element is on the parent stack) and
+  `rt::invoked(x.try_end_init(), line, position)?`; `rt::name_element(name_scope.as_ref(), &x, &x,
+  name, line, position)?` for the set of `StyledElement.Name` followed by
+  `rt::register_name_value(..)` with the same name. The helpers of the parent stack and of the
+  name are generic over the class of the element (one instance per class, not per site), so that
+  the value they box is the handle the statements boxed; the others are not generic. Objects that
+  are no styled element (setters, brushes, control themes, whose statements the theme tables read)
+  and the construction programs of the bytecode backend keep the statements.
+- **`{CompiledBinding path}` as the value of a registered property** (2026-11-19, #568):
+  `rt::bind_compiled_binding(&context, target, property, path, line, position)?` in place of
+  `CompiledBindingExtension::__markup_new_1` with the path, the target property set with
+  `rt::property_value(property)`, `ProvideValue` with the context, the target property cleared and
+  `rt::bind` of the provided binding, when no other member of the extension is set. The extension
+  is dropped when the helper returns instead of at the end of the function, which only reference
+  counting observes.
+- **A run of `{DynamicResource key}` values on one object** (2026-11-19, #568): two or more
+  consecutive `rt::bind_dynamic_resource(..)?` on the same object of the body of deferred content
+  (with only position markers between them) are one call of `rt::bind_dynamic_resources(&context,
+  target, TABLE)?` over a static table of `rt::DynamicResourceRow` (the accessor of the property,
+  shared in the function, the key, the position), as the runs of template bindings are
+  (`rt::bind_template_bindings`). The rows are bound in order with the same function, the property
+  read before each, and the first failure is the error. A dynamic resource alone keeps its call.
+- **The value of `{StaticResource key}` for a registered property** in the body of deferred
+  content written as native code (2026-11-19, #568): the extension created with the key,
+  `rt::provide_value_invoked` with `rt::property_value(property)` and the provided value held as
+  the value of a node are `let value = rt::static_resource_value(&context, property, key, line,
+  position)?;`; the assignment that follows (the setter chosen at run time,
+  `rt::assign_resource_value`) stays. The pass runs after the shapes of the row tables and of the
+  control themes were read, so they read the statements as they were.
 - **The description of `Setter.Value`** as the provide-value target property is `rt::setter_value_property()`. `rt::clr_property_info` keeps one description per declared property and thread, created on first use, as upstream keeps one per property in a static field of the generated helper type of the assembly (`XamlIlClrPropertyInfoEmitter`, `<Type>.<Name>!Field`). The interpreter creates one per evaluation; nothing compares descriptions by identity.
 - **The document of a context**: each document has `static <FUNCTION>_DOCUMENT: rt::DocumentInfo` with its base URI and its XML namespace table; `rt::populate_context` and `rt::deferred_context` take a reference to it.
 - **Split functions**: a build or populate function with more than 1,024 top-level statements is split into functions `<function>_part_<n>` of at most 256 statements each, called in place, with the locals of the function that a part uses passed to it as cloned handles, in the order the part first names them (the output does not depend on hashing; the drift tests compare it byte for byte). A part never declares a local a later statement uses; a statement that names a local whose Rust type the emitter does not state (the `let` of an object created with its default constructor, a `let` with a type, `context`, `name_scope`, `root`) stays in the function. The statements run in the same order with the same errors; a local of a part is dropped when the part returns instead of at the end of the function, which reference counting only observes as an earlier decrement of a handle that the object tree still holds (upstream has no deterministic destruction to compare with). Only the populate function of the Fluent theme is that large.
@@ -1395,7 +1461,7 @@ The instance is converted as the instance of any member is (`rt::argument`, `rt:
 |---|---|---|
 | `ferro_class!(X: Base [, virtuals ..])` | source scan | class, base class, Rust path (crate + module of the file + `X`) |
 | `ferro_static_type!(X)` | source scan | static owner types of attached properties |
-| `ferro_properties! { impl X [, also [..]] [, fn name] { .. } }` and `ferro_property!` | source scan | registered properties: accessor name (`child_property`), kind and exact value type from the return type (`StyledProperty<T>`, `AttachedProperty<T>`, `DirectProperty<O, T>`), XAML name and owner/host from the `FerroProperty::register*::<..>("Name", ..)` expression, `add_owner::<Y>()`, `.assign_binding(true)` / `.inherits(true)` builder calls |
+| `ferro_properties! { impl X [, also [..]] [, on_first_use [..]] [, fn name] { .. } }` and `ferro_property!` | source scan | registered properties: accessor name (`child_property`), kind and exact value type from the return type (`StyledProperty<T>`, `AttachedProperty<T>`, `DirectProperty<O, T>`), XAML name and owner/host from the `FerroProperty::register*::<..>("Name", ..)` expression, `add_owner::<Y>()`, `.assign_binding(true)` / `.inherits(true)` builder calls |
 | `ferro_class_info!(X { new, interfaces, markup: {..} })` | source scan | default constructor, interface handles, content property, constructors, plain properties, methods, fields (incl. routed events), events, attributes, `property_attributes`, `namespace` |
 | `ferro_markup_type!(struct/class/interface/static ..)`, `ferro_markup_enum!` | source scan | everything else; `handles:`, `this:`, `parse:`, enum members and values |
 | `register_types.rs` | source scan | module → dotted namespace table (`NAMESPACES`), the `MarkupAssembly` (assembly name, `XmlnsDefinition`s, metadata such as `CREATE_SOURCE_INFO`); since 9.5.8 the list of registered classes (`TYPES`) and, from any function of the crate, the registered handles and casts |
@@ -1513,7 +1579,7 @@ Written without a build (the validating session builds it; HANDOVER.md section 1
 | functions | `impl X { fn .. }`, `ferro_routed_event!` in an `impl` block | `Scan::functions`: owner, name, visibility, receiver, parameter and return types as written (for 9.5.3 form B and for the handlers of 9.4.4) |
 | public paths | `mod`, `pub use` (names, lists, globs), `pub` items | the shortest public path of each item, by the rule of `scripts/rust_paths.py`; the entries of `ferro_rust_paths!` are compared with it (`FRN9024` where they differ) |
 
-*Type text (9.5.2, step 1).* A path is resolved against the items of the module, its `use` items (an explicit import before a glob) and the glob imports of modules of the crate, followed through re-exports to the module that declares the item, and written absolute (`::ferroui_controls::border::Border`). A path into another crate is absolute as the `use` item spells it; it is not followed to the declaring module, which needs that crate's model. Primitive types and `String`, `Option`, `Vec`, `Box`, `Result` stay as they are. Not resolved, and kept as written with a `FRN9020` warning: a name that nothing of the module declares or imports (in a file with a glob import of another crate every such name may come from the glob), and a path whose unknown head is not the name of a crate.
+*Type text (9.5.2, step 1).* A path is resolved against the items of the module, its `use` items (an explicit import before a glob) and the glob imports of modules of the crate, followed through re-exports to the module that declares the item, and written absolute (`::ferroui_controls::border::Border`). Among the glob imports of a module, the one whose module declares the name wins over one that brings it only as the path of an import taken as written (a module with `use crate::Name;` that the root imports with `pub use module::*`, where `Name` is declared in a module a later glob imports). A path into another crate is absolute as the `use` item spells it; it is not followed to the declaring module, which needs that crate's model. Primitive types and `String`, `Option`, `Vec`, `Box`, `Result` stay as they are. Not resolved, and kept as written with a `FRN9020` warning: a name that nothing of the module declares or imports (in a file with a glob import of another crate every such name may come from the glob), and a path whose unknown head is not the name of a crate.
 
 *Macros of the crate.* The scanner does not expand macros, with one exception: an invocation of a `macro_rules!` macro the crate defines, whose rule takes only identifiers, types, a visibility, literals and attributes, is expanded by substitution, and the types (`pub struct $name`) and declaration macros at the top level of the expansion are read. `ferro_transition_class!` and `ferro_markup_list!` have that form. A macro of the crate that declares through a declaration macro and is not expanded (a repetition in its rule) is a `FRN9012` warning. (Since 9.5.16: a macro another crate exports is expanded the same way, with the rules the model of that crate has; and a rule that repeats is expanded for what a function registers with the untyped value conversions.)
 
@@ -2015,7 +2081,7 @@ The base crate is still built for the host (the compile-time value parsers of th
 
 Numbers of the stage (run by its author, debug profile): `ferroui-build --lib` 24 tests, the loader 397 with its default features and 272 with `--no-default-features --features compiler`, `ferroui-markup-xaml-tests` 578, the Simple theme 205, the Fluent theme 200, the fixture 3 and 28, the dialogs 47.
 
-**The dialogs: not converted.** The crate has one class document, `AboutFerroDialog.xaml`, populated by the run-time loader in the constructor of the class (`markup::load_component`). Compiled by its build (`XamlGroup::class_document`, with `Build::default_compile_bindings(true)`: the upstream project is built with compiled bindings as the default), every node of the document is emitted except one, which the emitter refuses:
+**The dialogs: not converted.** The crate has one class document, `AboutFerroDialog.xaml`, populated by the run-time loader in the constructor of the class (`markup::load_component`). Compiled by its build (`XamlGroup::class_document`, with compiled bindings, the default of the build, as the upstream project is built), every node of the document is emitted except one, which the emitter refuses:
 
 ```text
 AboutFerroDialog.xaml: XamlPropertyAssignmentNode: Click: not a plain property setter (line 63 position 8)
@@ -2031,7 +2097,7 @@ The rule of the emitter for a method named in markup is 9.4.4. With it the one c
 
 | | Before | Now |
 |---|---|---|
-| `build.rs` | exports the type model (`ferroui_build_scan::export`), writes its own asset table (every `.xaml` and `Assets/`) | `Build::from_env().type_system(TypeSystem::Model).default_compile_bindings(true).embed_assets(&["Assets"]).compile_group(XamlGroup::new("compiled_about_ferro_dialog").documents(..).class_document("AboutFerroDialog.xaml")).run()`: the compiled document, the assets, the loader table and the `.xamlmeta` with the type model and the compiled document |
+| `build.rs` | exports the type model (`ferroui_build_scan::export`), writes its own asset table (every `.xaml` and `Assets/`) | `Build::from_env().type_system(TypeSystem::Model).embed_assets(&["Assets"]).compile_group(XamlGroup::new("compiled_about_ferro_dialog").documents(..).class_document("AboutFerroDialog.xaml")).run()`: the compiled document, the assets, the loader table and the `.xamlmeta` with the type model and the compiled document |
 | `AboutFerroDialog::new` | `markup::load_component(&this, "/AboutFerroDialog.xaml")`: the run-time loader with compiled bindings as the default | `crate::compiled_about_ferro_dialog::populate(None, &this)` |
 | the loader table | written by hand in `register_types.rs`, with `FerroRuntimeXamlLoader::register_class_document` | `compiled_markup::register()` of the build: the assets and `try_load`, which creates the dialog with its constructor |
 | the assets of the assembly | `/AboutFerroDialog.xaml`, `/Assets/Roboto-Light.ttf` | `/Assets/Roboto-Light.ttf` (a compiled document is not a resource of the assembly, as upstream's compiler removes it) |
@@ -2066,7 +2132,7 @@ The drift test (`type_system_drift`) asserts that no crate of it has a cast its 
 
 | Part | What it is |
 |---|---|
-| `build.rs` | `Build::from_env().type_system(TypeSystem::Model).default_compile_bindings(true)` with one group per page, `XamlGroup::new(module).documents(&[(path, text)]).class_document(path)`, the text read from `samples/ControlCatalog/<path>` |
+| `build.rs` | `Build::from_env().type_system(TypeSystem::Model)` with one group per page, `XamlGroup::new(module).documents(&[(path, text)]).class_document(path)`, the text read from `samples/ControlCatalog/<path>` |
 | `pages.rs`, `view_models.rs` | `#[path = "../../samples/ControlCatalog/Pages/check_box_page.rs"] mod check_box_page;` and so on: the five page classes, `WrapPanelPageViewModel` with `WrapPanelItemList`, `Random`. The scanner follows `#[path]`, so the model of the fixture is the scan of the sample's files |
 | `markup.rs` | the two macros the page classes take from `crate::markup`: `content_page_class!` as the sample has it, and `xaml_class!`, whose `initialize_component()` calls `<Class as CompiledMarkup>::populate(&self.to_ref())`, the `populate` of the module the build wrote |
 | `lib.rs` | the assembly `ControlCatalog` and the namespaces of the sample, so that `x:Class="ControlCatalog.Pages.CheckBoxPage"` and `using:ControlCatalog.ViewModels` are what they are there; `include_compiled_xaml!()` |
@@ -2109,7 +2175,7 @@ No existing output changed (the corpus, both themes, the dialogs, the fixtures: 
 | `markup.rs` | The module of the sample with one difference: `load_component` (what `initialize_component()` of every class calls) populates the instance from the compiled markup of the document when the build compiled it (`populate_compiled`, over the table `COMPILED` the build script writes from the model of the build: document, class, `populate`), and with the run-time loader otherwise, as the sample does |
 | `register_types.rs`, `assets.rs` | The files of the sample with the name of this crate in the namespace table, over the tables the build script writes (the documents and the assets of the sample, as the files are) |
 | `documents.rs` | `PAGES` (the seven pages a build without the feature compiles), `REFUSED` (the documents the compiler refuses, each with its reason), `NOT_LOADED` and `NOT_RUN` (compiled documents the tests cannot compare, each with its reason: both are empty) |
-| `build.rs` | Exports the models of the three crates that do not export theirs yet (the colour picker, the OpenGL controls, `mini-mvvm`) into its output directory, then `Build::new(..).type_system(TypeSystem::Model).default_compile_bindings(true)` with one group per compiled document, as the measure builds them. With the feature `catalog`: every document but `REFUSED`; without it: `PAGES`. A refused document that is not listed fails the build |
+| `build.rs` | Exports the models of the three crates that do not export theirs yet (the colour picker, the OpenGL controls, `mini-mvvm`) into its output directory, then `Build::new(..).type_system(TypeSystem::Model)` with one group per compiled document, as the measure builds them. With the feature `catalog`: every document but `REFUSED`; without it: `PAGES`. A refused document that is not listed fails the build |
 | `tests/mod.rs` | One test per compiled document with a class, written by the build script: `compare(path, application)` creates the class twice without the body of its constructor, populates one by its compiled markup and one by the run-time loader from the same document, and compares the dumps (every object with its class, the registered properties set on it with values and priorities, its name, its logical children), each dumped before the other instance exists. The application is the one the tests of the sample start for the document (`test_applications.txt`): the test services of the catalog (the Skia render interface and font manager, the HarfBuzz shaper, the assets of the sample) with the Simple theme and the resources of `CustomThemes.xaml`, or the application class of the sample |
 
 **What it found.** The build with the feature emits the documents the measure counts and rustc compiles all of them.
@@ -2151,7 +2217,7 @@ Every compiled document with a class loads in both back ends and to the same tre
 
 | Part | What it is |
 |---|---|
-| `build.rs` | `Build::from_env().type_system(TypeSystem::Model).default_compile_bindings(true).compile_group(XamlGroup::new("compiled_xaml").documents(..))`: the twelve documents as one group (`Fluent.xaml` and `Simple.xaml` merge the five resource dictionaries next to them with `MergeResourceInclude`, which is resolved within one compilation; the five are `x:ClassModifier="internal"`). Compiled bindings are the default, as in the upstream project (`build/BuildTargets.targets`). The script still writes the table of the documents as assets (below) |
+| `build.rs` | `Build::from_env().type_system(TypeSystem::Model).compile_group(XamlGroup::new("compiled_xaml").documents(..))`: the twelve documents as one group (`Fluent.xaml` and `Simple.xaml` merge the five resource dictionaries next to them with `MergeResourceInclude`, which is resolved within one compilation; the five are `x:ClassModifier="internal"`). Compiled bindings are the default, as in the upstream project (`build/BuildTargets.targets`). The script still writes the table of the documents as assets (below) |
 | `Cargo.toml` | `links = "ferroui_controls_color_picker_xaml"` (the `.xamlmeta` of the crate, with its type model and its twelve compiled documents, reaches the build scripts of the crates built on it: the model no longer has to be exported by whoever needs it); `ferroui-base` with `markup-functions`; `ferroui-markup-xaml`, the runtime library of compiled markup; `ferroui-build` as a build dependency. The crate never linked the run-time loader and does not now: the loader is a dependency of its tests |
 | `lib.rs` | `ferroui_markup_xaml::include_compiled_xaml!()` and `extern crate self as ferroui_controls_color_picker;` (the documents have no class, and a document without a class names the types of its crate by the name of the crate; 9.5.19, the `E0433` row) |
 | `register_types.rs` | `ferroui_markup_xaml::register_types()` in place of the registration of the controls (compiled markup creates the markup extensions of the runtime library), and `compiled_markup::register()`: the loader table of the two public documents |
@@ -2190,7 +2256,7 @@ What compiled markup calls instead of creating a type system is therefore nothin
 
 | Part | Before | Now |
 |---|---|---|
-| `build.rs` | embeds every document and asset, writes the per-document tests | also compiles the documents: `Build::from_env().type_system(TypeSystem::Model).default_compile_bindings(true)` with one group per document (a document with a class as the document of its class, with the documents of the sample it includes), over the texts *after* the placeholder artwork is put in (`placeholder-branding` replaces the path data of some `StreamGeometry` resources: the compiled sample shows what its assets would). A document `build/compiled_documents.rs` lists as refused is left out; any other refusal fails the build with the diagnostic. It writes `compiled_classes.rs` (`COMPILED`: the rooted path of a document with a class and the `populate` of its compiled markup, from the model of the build) and `compiled_document_tests.rs` (one comparison per compiled class) |
+| `build.rs` | embeds every document and asset, writes the per-document tests | also compiles the documents: `Build::from_env().type_system(TypeSystem::Model)` with one group per document (a document with a class as the document of its class, with the documents of the sample it includes), over the texts of the files (the artwork of the catalog, the resource `AppIcon` of `App.xaml` included, is in the files; the build rewrites no document). A document `build/compiled_documents.rs` lists as refused is left out; any other refusal fails the build with the diagnostic. It writes `compiled_classes.rs` (`COMPILED`: the rooted path of a document with a class and the `populate` of its compiled markup, from the model of the build) and `compiled_document_tests.rs` (one comparison per compiled class) |
 | `lib.rs` | | `extern crate self as control_catalog;` (the one document without a class, `CustomThemes.xaml`, names the types of its crate by the name of the crate; 9.5.19) and `ferroui_markup_xaml::include_compiled_xaml!()`: 218 modules and `compiled_markup` |
 | `markup.rs` | `load_component` (what `initialize_component()` of every class calls) loads the embedded document with the run-time loader | `load_component` populates from `COMPILED`; a class whose document is not compiled panics with a message that says so. The functions that load a document as text are the module `run_time`, which exists in a test build and with the feature `runtime-markup`. **No class of the sample changed**: `xaml_class!` declares `initialize_component()` as before |
 | `App` | `try_load_document_group("/App.xaml", .., ["/CustomThemes.xaml"])`, and `FerroRuntimeXamlLoader::register()` for the styles of the colour picker, which stayed run-time includes | `initialize_component()`: the group of `App.xaml` has `CustomThemes.xaml` and the two style documents of the colour picker linked at build time (9.5.20). The application registers no run-time loader |
@@ -2240,6 +2306,18 @@ What they say. The compiled sample starts a third sooner and creates a page in h
 
 **Not measured: the browser module.** The estimate of HANDOVER.md, section 21, stands (11.2 to 13.4 MB with gzip against the budget of 14; `.github/workflows/pages.yml` deploys nothing above it), and the one number of this stage that bears on it is the unoptimised desktop build: +14.6 MB of code for the 218 documents net of the loader, where the estimate assumed 16 MB before what goes. HANDOVER.md, section 22, has the commands; it is a gate before the branch is merged, since the budget is checked by the deploy job on `main` and not by a pull request.
 
+#### 9.5.23 Implemented (2026-12-10): properties registered on first use
+
+A property that only some applications use can be left out of the static initialisation of its owner, so that the others do not link its registration and what the registration names. Its accessor is declared with `ferro_property!(for Owner; ..)` outside the block, and the block of the owner lists it under `on_first_use [..]` (after `also [..]`, or in its place). The first such property is `TopLevel.AutoInputPanePadding` (#1810): the padding for the input pane registers it when a platform's input pane first pads a main view, and hello world and hello_window, which have no input pane, do not link it.
+
+**The difference it made.** The two type systems read different sources for the registered properties of a class. The build-time one reads the declaration (9.5.1), and an accessor with `for Owner;` is a registered property of its owner whatever list names it (9.5.8, item 2 of what the scanner does not read). The run-time one lists the properties the registry has (`FerroPropertyRegistry::get_declared`, which runs the static initialisation of the class first), and a property registered on first use is not there until something used it. The drift test reported its field and its two static accessors as members only the model has (`TopLevel: the field AutoInputPanePaddingProperty`, `GetAutoInputPanePadding/1`, `SetAutoInputPanePadding/2`), and a document loaded at run time that set `TopLevel.AutoInputPanePadding` before any use had no attached property of that name to resolve.
+
+**The rule.** With the tables of types (the feature `full-reflection` of the base crate, which the run-time loader, hot reload, the designer and the tools enable through `full-themes`), the runtime type of the owner keeps the list (`TypeInfo::with_first_use_properties`, set by `ferro_class!` and `ferro_static_type!` from the block, as the default constructor is kept with `with_constructor`). The lookups of the registry that ask about a type (`get_registered`, `get_registered_attached`, `get_registered_direct`, `get_declared`, and `find_registered` through the first) run the static initialisation of the type and its base types and then register the properties they list under `on_first_use` (`TypeInfo::ensure_first_use_properties`). The run-time type system therefore projects such a property as any other: the `<Name>Property` field, and for an attached property the static `Get<Name>` and `Set<Name>`. Markup loaded at run time, bindings and setters by name, the behaviours' member lookup and the tools find it, and the drift test compares it with the model without an exemption. Creating an instance does not register it: the initialisation of a class does not run the list.
+
+**Without the tables** (bounded reflection, the default of applications, and `ferroui_no_reflection`) the list is dropped where the runtime type is built, nothing names it, and the linker leaves the registration out. A lookup by name finds such a property once it has been used, as bounded reflection finds a type once it has been used; compiled markup names the accessor and registers it. Hello world and hello_window do not change in size (their builds have no tables).
+
+Where it is: `ferro_properties!` and `ferro_property!` (`ferro_property.rs`), `TypeInfo::with_first_use_properties` and `ensure_first_use_properties` (`type_system.rs`), the lookups of `ferro_property_registry.rs`, the scanner's reading of the block (`scanner/declarations.rs`). Tests: `class_registration_tests.rs` of the base crate (an instance does not register the property; the accessor and the lookups do; a static type), `top_level_tests.rs` of the controls (a laid-out top level does not register `AutoInputPanePadding`, `get_declared(TopLevel)` lists it), `xaml/basic_tests.rs` of the XAML tests (a document sets it before any use), and `type_system_drift`.
+
 ### 9.6 Build integration
 
 #### 9.6.1 Entry points
@@ -2259,7 +2337,7 @@ fn main() {
 
 The three free functions of section 5 (`compile_xaml()`, `embed_assets()`, `export_metadata()`) are thin wrappers that run one step with defaults. A framework crate without XAML calls only `export_metadata()`.
 
-`[package.metadata.ferroui]` keys: `assembly` (assembly name, default: package name in PascalCase), `xaml-root`, `assets`, `compile-bindings-default`, `create-source-info`, `warnings-as-errors`, `no-warn` (`XamlCompilerDiagnosticsFilter` port), `links-name`.
+`[package.metadata.ferroui]` keys: `assembly` (assembly name, default: package name in PascalCase), `xaml-root`, `assets`, `compile-bindings` (compiled bindings are the default; `false` turns them off for the crate, #603), `create-source-info`, `warnings-as-errors`, `no-warn` (`XamlCompilerDiagnosticsFilter` port), `links-name`.
 
 #### 9.6.2 Inputs, outputs, `OUT_DIR` layout
 
@@ -2548,7 +2626,7 @@ For applications, `export_metadata()` can generate the whole function (`$OUT_DIR
 | `FerroXamlIlContextNameScopeField` | `FerroNameScopeField` filled from the parent provider | `ctx.name_scope()` (field of `XamlIlContext`, filled in `new`) | — |
 | `FerroXamlIlContextEagerParentStackProvider` | `IFerroXamlIlEagerParentStackProvider` on the context | implemented by `XamlIlContext` | — |
 | `XamlIlSelectorInitialNode` | `None` | `None` | — |
-| `XamlIlTypeSelector` | `Selectors::of_type_info` / `is_type_info` | same calls with `T::TYPE` | — |
+| `XamlIlTypeSelector` | `Selectors::of_type_info` / `is_type_info` | `Selectors::of_type_identity` / `is_type_identity` with `<T as ObjectType>::IDENTITY`: the selector does not keep the class (`docs/binary-size.md`, 4.20) | — |
 | `XamlIlStringSelector` | `Selectors::class` / `name` | same | — |
 | `XamlIlCombinatorSelector` | `Selectors::child` / `descendant` / `template` | same | — |
 | `XamlIlNotSelector` | `Selectors::not(previous, argument)` | same | null argument is a build error |

@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="https://github.com/ferroui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:DataType="ManagedWindowLayer"
+                    x:CompileBindings="True">
+  <Design.PreviewWith>
+    <ManagedWindowLayer Width="600" Height="400" />
+  </Design.PreviewWith>
+
+  <ControlTheme x:Key="{x:Type ManagedWindowLayer}" TargetType="ManagedWindowLayer" x:DataType="ManagedWindowLayer">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <ItemsControl x:Name="PART_Windows"
+                        Classes="ManagedWindowItems"
+                        ItemsSource="{Binding $parent[ManagedWindowLayer].Dock.VisibleDockables}">
+            <ItemsControl.Styles>
+              <Style Selector="ItemsControl.ManagedWindowItems > ContentPresenter"
+                     x:DataType="IMdiDocument">
+                <Setter Property="ZIndex" Value="{Binding MdiZIndex}" />
+              </Style>
+            </ItemsControl.Styles>
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <MdiLayoutPanel LayoutManager="{Binding $parent[ManagedWindowLayer].LayoutManager}" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="ManagedDockWindowDocument" x:DataType="ManagedDockWindowDocument">
+                <MdiDocumentWindow MdiState="{Binding MdiState}"
+                                            ZIndex="{Binding MdiZIndex}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Canvas x:Name="PART_OverlayCanvas"
+                  ZIndex="10000" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

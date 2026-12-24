@@ -2,7 +2,7 @@
 //! is consistent and its members work when invoked through metadata only.
 
 use super::TYPE_LISTS;
-use crate::animation::{KeyFrame, KeySpline, TimeSpan, Transitions};
+use crate::animation::{KeyFrame, KeySpline, SignedDuration, Transitions};
 use crate::controls::{NameScope, NameScopeRef, ResourceDictionary, ResourceKey};
 use crate::data::core::{ValueType, ValueTypes};
 use crate::data::RelativeSourceMode;
@@ -100,9 +100,11 @@ line.starts_with("ferro_markup_type!(") || line.starts_with("ferro_markup_enum!(
         .count();
     let types = declared_types();
     // `Decimal`, `NumberStyles` and `TextLineBounds` (a FerroUI addition), the three enums of
-    // the system backdrops and `AcrylicBrushBackgroundSource` declare their metadata next to the
-    // type and are registered with the values; so do the rich text types registered by `rich_text`.
-    assert_eq!(types.len(), declared + 7 + super::rich_text::TYPES.len());
+    // the system backdrops, `AcrylicBrushBackgroundSource`, the two enums of the scroll physics
+    // and the two options of the bitmap image (`DecodePixelType`, `BitmapCreateOptions`) declare
+    // their metadata next to the type and are registered with the values; so do the rich text
+    // types registered by `rich_text`.
+    assert_eq!(types.len(), declared + 11 + super::rich_text::TYPES.len());
 
     for type_ in &types {
         let found = MarkupType::find(type_.namespace(), type_.name)
@@ -182,18 +184,20 @@ fn content_properties_and_dependencies_name_existing_properties() {
 fn enumeration_members_are_found_by_name() {
     let enums: Vec<_> = declared_types().into_iter().filter(|t| t.kind == MarkupTypeKind::Enum).collect();
     // `NumberStyles`, `TextLineBounds`, the three enums of the system backdrops,
-    // `AcrylicBrushBackgroundSource` and the rich text enumerations are declared next to the type.
+    // `AcrylicBrushBackgroundSource`, the two enums of the scroll physics, `DecodePixelType`,
+    // `BitmapCreateOptions` and the rich text enumerations are declared next to the type;
+    // `FillBehavior` of the storyboards with the values; `BackGestureEdge` with the plain types.
     let rich_text_enums = super::rich_text::TYPES.iter().filter(|type_| type_.kind == MarkupTypeKind::Enum).count();
-    assert_eq!(enums.len(), super::enums::TYPES.len() + 6 + rich_text_enums);
+    assert_eq!(enums.len(), super::enums::TYPES.len() + 12 + rich_text_enums);
     for type_ in enums {
         assert!(!type_.enum_members.is_empty(), "{type_:?}");
         for member in type_.enum_members {
             let found = type_.find_enum_member(&member.name.to_lowercase(), true).unwrap();
             assert_eq!(found.value, type_.find_enum_member(member.name, false).unwrap().value);
-            let value = (member.get)();
+            let value = member.get(type_).unwrap();
             assert_eq!(Some(ValueType::of_value(&*value)), type_.handle(), "{type_:?}.{}", member.name);
             // The numeric value converts back to the member.
-            let from_value = (type_.enum_from_value.unwrap())(member.value).unwrap();
+            let from_value = type_.enum_from_value(member.value).unwrap();
             assert!(ValueTypes::identity_equals(Some(&from_value), Some(&value)), "{type_:?}.{}", member.name);
         }
     }
@@ -253,6 +257,7 @@ const PARSE_SAMPLES: &[(&str, &str)] = &[
     ("FerroUI.Media.FontFamily", "Arial"),
     ("FerroUI.Media.FontFeature", "+kern"),
     ("FerroUI.Media.FontFeatureCollection", "+kern, -liga"),
+    ("FerroUI.Media.FontVariationSettings", "wght=650,wdth=85"),
     ("FerroUI.Media.TextDecorationCollection", "Underline"),
     ("FerroUI.Media.BoxShadow", "5 5 10 0 Red"),
     ("FerroUI.Media.BoxShadows", "5 5 10 0 Red, inset 1 1 2 0 Blue"),
@@ -264,6 +269,8 @@ const PARSE_SAMPLES: &[(&str, &str)] = &[
     ("FerroUI.Input.KeyGesture", "Ctrl+A"),
     ("FerroUI.Animation.Cue", "50%"),
     ("FerroUI.Animation.IterationCount", "Infinite"),
+    ("FerroUI.Animation.TimelineDuration", "0:0:0.5"),
+    ("FerroUI.Animation.RepeatBehavior", "2x"),
     ("FerroUI.Animation.Easings.Easing", "LinearEasing"),
     ("FerroUI.Styling.ThemeVariant", "Dark"),
     ("System.TimeSpan", "0:0:1"),
@@ -337,10 +344,10 @@ fn value_types_parse_and_construct_through_metadata() {
     let value = (from_rgb.invoke)(&[boxed(255u8), boxed(0u8), boxed(0u8)]).unwrap();
     assert_eq!(unbox::<Color>(&value), Colors::RED);
 
-    let time_span = <TimeSpan as MarkupTyped>::MARKUP;
+    let time_span = <SignedDuration as MarkupTyped>::MARKUP;
     assert_eq!(time_span.namespace(), "System");
     let parsed = (time_span.parse.unwrap())(&[text("0:0:1.5")]).unwrap();
-    assert_eq!(unbox::<TimeSpan>(&parsed), TimeSpan::from_milliseconds(1500.0));
+    assert_eq!(unbox::<SignedDuration>(&parsed), SignedDuration::from_milliseconds(1500.0));
 
     let gesture = <KeyGesture as MarkupTyped>::MARKUP;
     let parsed = (gesture.parse.unwrap())(&[text("Ctrl+A")]).unwrap();
@@ -398,13 +405,13 @@ fn enumerations_follow_the_managed_member_names() {
     // Aliases of the managed enumeration are members too.
     let key = <Key as MarkupTyped>::MARKUP;
     let enter = key.find_enum_member("Enter", false).unwrap();
-    assert_eq!((enter.get)().downcast_ref::<Key>(), Some(&Key::Return));
+    assert_eq!(enter.get(key).unwrap().downcast_ref::<Key>(), Some(&Key::Return));
     assert_eq!(enter.value, key.find_enum_member("Return", false).unwrap().value);
 
     let mode = <RelativeSourceMode as MarkupTyped>::MARKUP;
     let self_ = mode.find_enum_member("Self", false).unwrap();
-    assert_eq!((self_.get)().downcast_ref::<RelativeSourceMode>(), Some(&RelativeSourceMode::SelfMode));
-    assert_eq!(unbox::<Option<RelativeSourceMode>>(&Some((self_.get)())), Some(RelativeSourceMode::SelfMode));
+    assert_eq!(self_.get(mode).unwrap().downcast_ref::<RelativeSourceMode>(), Some(&RelativeSourceMode::SelfMode));
+    assert_eq!(unbox::<Option<RelativeSourceMode>>(&Some(self_.get(mode).unwrap())), Some(RelativeSourceMode::SelfMode));
 }
 
 // Collections.
@@ -748,7 +755,7 @@ fn the_well_known_members_have_the_signatures_the_compiler_asks_for() {
     constructor(find("FerroUI", "CornerRadius"), &[f64_; 4]);
     constructor(find("FerroUI", "RelativePoint"), &[f64_, f64_, ValueType::of::<crate::RelativeUnit>()]);
     constructor(find("FerroUI.Input", "Cursor"), &[ValueType::of::<crate::input::StandardCursorType>()]);
-    constructor(find("FerroUI.Media", "FontFamily"), &[ValueType::of::<Option<crate::utilities::Uri>>(), ValueType::of::<String>()]);
+    constructor(find("FerroUI.Media", "FontFamily"), &[ValueType::of::<Option<url::Url>>(), ValueType::of::<String>()]);
     constructor(find("FerroUI.Media.Immutable", "ImmutableSolidColorBrush"), &[ValueType::of::<u32>()]);
     constructor(find("System", "Uri"), &[ValueType::of::<String>(), ValueType::of::<crate::utilities::UriKind>()]);
 
@@ -1525,7 +1532,7 @@ fn easings_and_page_transitions_are_created_and_configured_through_metadata() {
     // <PageSlide Duration='0:0:0.3' Orientation='Horizontal' FillMode='Forward' SlideInEasing=..>
     let slide = MarkupType::find("FerroUI.Animation", "PageSlide").unwrap();
     let transition = (slide.constructors.iter().find(|c| c.parameters.is_empty()).unwrap().invoke)(&[]).unwrap();
-    (slide.find_property("Duration").unwrap().set.unwrap())(&[transition.clone(), boxed(TimeSpan::from_seconds(0.3))])
+    (slide.find_property("Duration").unwrap().set.unwrap())(&[transition.clone(), boxed(SignedDuration::from_seconds(0.3))])
         .unwrap();
     (slide.find_property("Orientation").unwrap().set.unwrap())(&[transition.clone(), boxed(SlideAxis::Vertical)]).unwrap();
     (slide.find_property("FillMode").unwrap().set.unwrap())(&[transition.clone(), boxed(crate::animation::FillMode::Forward)])
@@ -1533,16 +1540,16 @@ fn easings_and_page_transitions_are_created_and_configured_through_metadata() {
     // The easing element is assigned as it was created (its concrete handle).
     (slide.find_property("SlideInEasing").unwrap().set.unwrap())(&[transition.clone(), easing.clone()]).unwrap();
     let concrete = unbox::<Rc<PageSlide>>(&transition);
-    assert_eq!(concrete.duration(), TimeSpan::from_seconds(0.3));
+    assert_eq!(concrete.duration(), SignedDuration::from_seconds(0.3));
     assert_eq!(concrete.orientation(), SlideAxis::Vertical);
     assert!(from_markup_value::<Rc<dyn IPageTransition>>(&transition).is_some());
 
     // <CrossFade Duration='00:00:00.25' />
     let fade = MarkupType::find("FerroUI.Animation", "CrossFade").unwrap();
     let transition = (fade.constructors.iter().find(|c| c.parameters.is_empty()).unwrap().invoke)(&[]).unwrap();
-    (fade.find_property("Duration").unwrap().set.unwrap())(&[transition.clone(), boxed(TimeSpan::from_seconds(0.25))])
+    (fade.find_property("Duration").unwrap().set.unwrap())(&[transition.clone(), boxed(SignedDuration::from_seconds(0.25))])
         .unwrap();
-    assert_eq!(unbox::<Rc<CrossFade>>(&transition).duration(), TimeSpan::from_seconds(0.25));
+    assert_eq!(unbox::<Rc<CrossFade>>(&transition).duration(), SignedDuration::from_seconds(0.25));
     assert!(from_markup_value::<Option<Rc<dyn IPageTransition>>>(&transition).is_some_and(|t| t.is_some()));
     for name in ["FadeInEasing", "FadeOutEasing", "FillMode"] {
         assert!(fade.find_property(name).is_some(), "{name}");
@@ -1551,6 +1558,23 @@ fn easings_and_page_transitions_are_created_and_configured_through_metadata() {
         let type_ = MarkupType::find("FerroUI.Animation", name).unwrap();
         let value = (type_.constructors.iter().find(|c| c.parameters.is_empty()).unwrap().invoke)(&[]).unwrap();
         assert!(from_markup_value::<Rc<dyn IPageTransition>>(&value).is_some(), "{name}");
+    }
+}
+
+#[test]
+fn a_page_transition_made_in_code_is_assignable_to_its_contract() {
+    use crate::animation::{CompositePageTransition, CrossFade, IPageTransition, PageSlide, Rotate3DTransition, SlideAxis};
+
+    // The casts are registered by the construction of the transition, not by the start-up
+    // registration of the crate (#612): a transition made by code converts as one made by markup.
+    let values = [
+        boxed(Rc::new(CrossFade::new())),
+        boxed(Rc::new(PageSlide::with_duration(SignedDuration::from_seconds(0.2), SlideAxis::Vertical))),
+        boxed(Rc::new(Rotate3DTransition::default())),
+        boxed(Rc::new(CompositePageTransition::new())),
+    ];
+    for value in &values {
+        assert!(from_markup_value::<Option<Rc<dyn IPageTransition>>>(value).is_some_and(|t| t.is_some()));
     }
 }
 
@@ -1864,7 +1888,6 @@ fn the_font_manager_declares_its_current_instance_and_the_system_fonts() {
 #[test]
 fn plain_events_attached_through_metadata_can_be_removed() {
     use crate::metadata::MarkupEvent;
-    use crate::reactive::IDisposable;
 
     let markup = class_markup::<StyledElement>();
     let element = StyledElement::new();

@@ -415,7 +415,7 @@ impl XamlTransformHelpers {
             .methods()
             .into_iter()
             .filter(|m| {
-                m.name() == "Parse" && m.return_type().equals(&*type_) && {
+                m.is_static() && m.is_public() && m.name() == "Parse" && m.return_type().equals(&*type_) && {
                     let p = m.parameters();
                     !p.is_empty() && p[0].equals(&*known.string)
                 }

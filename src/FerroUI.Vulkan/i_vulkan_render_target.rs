@@ -14,15 +14,16 @@ pub trait IVulkanRenderTarget: IPlatformRenderSurfaceRenderTarget {
     /// Panics when the image to render to cannot be created.
     fn begin_draw(&self) -> Rc<dyn IVulkanRenderSession>;
 
-    /// Starts a frame with its negotiated size and scale. Window systems with
-    /// asynchronous configuration can defer drawing until a configure arrives.
-    fn try_begin_draw(&self, _scene: &ferroui_base::platform::RenderTargetSceneInfo)
-        -> Result<Rc<dyn IVulkanRenderSession>, ferroui_base::platform::RenderTargetError> {
-        Ok(self.begin_draw())
-    }
-
     /// Releases the render target.
     fn dispose(&self);
+
+    /// Asks for image usage flags (`VkImageUsageFlags`) beyond those the target's images have by
+    /// default (colour attachment, transfer source and destination, sampled): Skia's Graphite needs
+    /// `INPUT_ATTACHMENT` too. The next frame's image has them; a target whose image already has
+    /// them keeps it. The default does nothing.
+    fn request_image_usage(&self, usage: u32) {
+        let _ = usage;
+    }
 }
 
 /// One frame being rendered with Vulkan. Disposing the session presents the

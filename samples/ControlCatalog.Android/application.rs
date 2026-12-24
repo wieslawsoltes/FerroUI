@@ -15,7 +15,8 @@
 //! activity is the main activity class of the Java layer of the backend.
 //!
 //! The native control demo of Android (`EmbedSampleAndroid`) is in
-//! [`embed_sample_android`].
+//! [`embed_sample_android`], the list of the system of the scroll physics page
+//! (`PlatformListAndroid`) in [`platform_list_android`].
 //!
 //! Not ported yet: the activity for the `OpenUri` activation
 //! (`DataSchemeActivity`: a second activity class and its manifest entry),
@@ -52,10 +53,17 @@ ferroui_android::android_application!(application::build);
 mod embed_sample_android;
 
 #[cfg(target_os = "android")]
+mod platform_list_android;
+
+#[cfg(all(target_os = "android", feature = "native-media"))]
+mod media_samples;
+
+#[cfg(target_os = "android")]
 mod application {
     use crate::embed_sample_android::EmbedSampleAndroid;
+    use crate::platform_list_android::PlatformListAndroid;
     use control_catalog::models::PageItem;
-    use control_catalog::pages::EmbedSample;
+    use control_catalog::pages::{EmbedSample, PlatformListSample};
     use control_catalog::view_models::MainWindowViewModel;
     use control_catalog::{App, MainView};
     use ferroui_android::interop::java::{call_int, call_object, string_of, JavaValue};
@@ -79,37 +87,69 @@ mod application {
         log::write(LogPriority::Info, TAG, text.as_ref());
     }
 
-    /// Whether the properties file of the application asks for software
-    /// rendering.
-    fn software_rendering() -> bool {
+    /// Reads a key from `ferroui.properties` in the application's files directory.
+    fn property(key: &str) -> Option<String> {
         let context = FerroAndroidApplication::context();
         let path = call_object(&context, "getFilesDir", "()Ljava/io/File;", &[])
             .and_then(|directory| call_object(&directory, "getAbsolutePath", "()Ljava/lang/String;", &[]))
             .map(|path| string_of(&path));
-        let text = path.and_then(|path| std::fs::read_to_string(format!("{path}/ferroui.properties")).ok());
-        text.as_deref()
-            .unwrap_or_default()
-            .lines()
+        let text = path.and_then(|path| std::fs::read_to_string(format!("{path}/ferroui.properties")).ok())?;
+        text.lines()
             .filter_map(|line| line.trim().split_once('='))
-            .any(|(name, value)| name.trim() == "rendering" && value.trim() == "software")
+            .find(|(name, _)| name.trim() == key)
+            .map(|(_, value)| value.trim().to_string())
     }
 
     /// The application builder of the catalog (`CreateAppBuilder` and
     /// `CustomizeAppBuilder` of the application class of the reference).
     pub fn build() -> AppBuilder {
         let mut options = AndroidPlatformOptions::default();
-        if software_rendering() {
-            options.rendering_mode = vec![AndroidRenderingMode::Software];
+        match property("rendering").as_deref() {
+            Some("software") => options.rendering_mode = vec![AndroidRenderingMode::Software],
+            Some("vulkan") => options.rendering_mode = vec![AndroidRenderingMode::Vulkan, AndroidRenderingMode::Software],
+            Some("egl") => options.rendering_mode = vec![AndroidRenderingMode::Egl, AndroidRenderingMode::Software],
+            _ => {}
         }
-        note(format!("ControlCatalog: rendering modes {:?}", options.rendering_mode));
+        let requested_renderer = property("renderer");
+        note(format!(
+            "ControlCatalog: rendering modes {:?}, renderer {:?}",
+            options.rendering_mode, requested_renderer
+        ));
 
         EmbedSample::set_implementation(Some(Rc::new(EmbedSampleAndroid)));
+        // The list of the system on the scroll physics page (#1841).
+        PlatformListSample::set_implementation(Some(Rc::new(PlatformListAndroid)));
 
-        AppBuilder::configure::<App>()
+        let builder = AppBuilder::configure::<App>()
             .with(Rc::new(options))
-            .use_android()
+            .use_android();
+        #[cfg(feature = "progpu-rust")]
+        let builder = if matches!(requested_renderer.as_deref(), Some("progpu-rust"))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu")))
+        {
+            use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+            builder.use_progpu_rust()
+        } else {
+            builder
+        };
+        #[cfg(feature = "progpu")]
+        let builder = if matches!(requested_renderer.as_deref(), Some("progpu"))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu-rust")))
+        {
+            use ferroui_progpu::ProGpuApplicationExtensions;
+            builder.use_progpu()
+        } else {
+            builder
+        };
+        builder
             .log_to_delegate(|line| log::write(LogPriority::Warn, TAG, line), LogEventLevel::Warning, &[])
-            .after_setup(|_| smoke_run())
+            .after_setup(|_| {
+                #[cfg(feature = "native-media")]
+                crate::media_samples::install();
+                #[cfg(feature = "automation")]
+                start_automation();
+                smoke_run();
+            })
     }
 
     /// The view model of the main view, once the main activity shows it.
@@ -211,6 +251,29 @@ mod application {
                     let Some(activity) = FerroActivity::current_main_activity() else { return true };
                     note("The main view is shown");
 
+                    #[cfg(feature = "native-media")]
+                    if let Some(source) = activity.intent_string_extra("FERROUI_SMOKE_MEDIA_TRACKS") {
+                        if let Some(page) = pages(&view_model).into_iter().find(|page| page.header() == "MediaTransportControls") {
+                            view_model.navigate_to_item(&page);
+                            crate::media_samples::smoke_tracks(source);
+                        } else {
+                            note("CATALOG_TRACKS_FAILED MediaTransportControls page missing");
+                        }
+                        return false;
+                    }
+
+                    #[cfg(feature = "native-media")]
+                    if activity.intent_string_extra("FERROUI_SMOKE_MEDIA_CAMERA").as_deref() == Some("1") {
+                        control_catalog::media_samples::enable_capture_smoke();
+                        if let Some(page) = pages(&view_model).into_iter().find(|page| page.header() == "CameraCaptureUI") {
+                            view_model.navigate_to_item(&page);
+                            crate::media_samples::smoke_camera();
+                        } else {
+                            note("CATALOG_CAMERA_FAILED CameraCaptureUI page missing");
+                        }
+                        return false;
+                    }
+
                     let exit = extra_milliseconds(&activity, "FERROUI_SMOKE_EXIT_MS");
                     let Some(page_ms) = extra_milliseconds(&activity, "FERROUI_SMOKE_PAGES") else {
                         if let Some(exit) = exit {
@@ -279,6 +342,71 @@ mod application {
                 false
             },
             Duration::from_millis(250),
+            DispatcherPriority::NORMAL,
+        )
+        .detach();
+    }
+
+    #[cfg(feature = "automation")]
+    ferroui_base::ferro_thread_local! {
+        static AUTOMATION_SERVER: RefCell<Option<ferroui_automation::server::AutomationServer>> =
+            const { RefCell::new(None) };
+    }
+
+    #[cfg(feature = "automation")]
+    fn start_automation() {
+        let started = Cell::new(false);
+        let _timer = DispatcherTimer::run(
+            move || {
+                if started.get() {
+                    return false;
+                }
+                let Some(activity) = FerroActivity::current_main_activity() else {
+                    return true;
+                };
+                let Some(top_level) = activity.view().and_then(|v| v.top_level()) else {
+                    return true;
+                };
+                if top_level.client_size().width <= 1.0 {
+                    return true;
+                }
+                started.set(true);
+                let Some(port_str) = activity.intent_string_extra("FERROUI_AUTOMATION_PORT") else {
+                    return false;
+                };
+                let Ok(port) = port_str.trim().parse::<u16>() else {
+                    note(format!("FERROUI_AUTOMATION_PORT invalid: {port_str}"));
+                    return false;
+                };
+                let require_auth = activity
+                    .intent_string_extra("FERROUI_AUTOMATION_NO_AUTH")
+                    .as_deref()
+                    != Some("1");
+                let fixed_token = activity
+                    .intent_string_extra("FERROUI_AUTOMATION_TOKEN")
+                    .filter(|t| !t.is_empty());
+                ferroui_automation::host::register_root(&top_level);
+                control_catalog::register_automation_actions();
+                match ferroui_automation::server::AutomationServer::start_with_options(
+                    ferroui_automation::server::ServerOptions {
+                        port,
+                        token: fixed_token,
+                        require_auth,
+                        ..Default::default()
+                    },
+                ) {
+                    Ok(server) => {
+                        note(format!("FERROUI_AUTOMATION_ADDR={}", server.local_addr()));
+                        if let Some(tok) = server.token() {
+                            note(format!("FERROUI_AUTOMATION_TOKEN={tok}"));
+                        }
+                        AUTOMATION_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
+                    }
+                    Err(err) => note(format!("FERROUI_AUTOMATION_ERROR={err}")),
+                }
+                false
+            },
+            Duration::from_millis(200),
             DispatcherPriority::NORMAL,
         )
         .detach();

@@ -43,7 +43,7 @@ fn request(shell: &Rc<Shell>, change: Change) {
     settings.busy.set(true);
     let explicit = !matches!(change, Change::Refresh);
     let weak = Rc::downgrade(shell);
-    let _task = tasks::spawn_local(async move {
+    let _task = ferroui_system::task::spawn_local(async move {
         let result = tasks::run(move || Ok(quick_settings::update(change))).await;
         if let Some(state) = weak.upgrade().filter(|state| state.owner.is_alive()) {
             let settings = &state.settings;
@@ -63,7 +63,6 @@ fn request(shell: &Rc<Shell>, change: Change) {
             });
             drain_levels(&state);
         }
-        Ok(())
     });
 }
 

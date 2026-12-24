@@ -2,22 +2,22 @@
 #include "FrnString.h"
 
 @interface CocoaThemeObserver : NSObject
--(id)initWithCallback:(IFrnActionCallback *)callback;
+-(id)initWithCallback:(const ComPtr<IFrnActionCallback>&)callback;
 @end
 
 @interface CocoaLocaleObserver : NSObject
--(id)initWithCallback:(IFrnActionCallback *)callback;
+-(id)initWithCallback:(const ComPtr<IFrnActionCallback>&)callback;
 -(void)localeDidChange:(NSNotification *)notification;
 @end
 
 @interface CocoaAccessibilityObserver : NSObject
--(id)initWithCallback:(IFrnActionCallback *)callback;
+-(id)initWithCallback:(const ComPtr<IFrnActionCallback>&)callback;
 -(void)accessibilityOptionsDidChange:(NSNotification *)notification;
 -(void)invalidate;
 @end
 
 @interface CocoaPowerObserver : NSObject
--(id)initWithCallback:(IFrnActionCallback *)callback;
+-(id)initWithCallback:(const ComPtr<IFrnActionCallback>&)callback;
 -(void)powerStateDidChange:(NSNotification *)notification;
 -(void)invalidate;
 @end
@@ -25,9 +25,10 @@
 // Keep IFrnPlatformSettings' original vtable intact. New runtimes discover the
 // optional interface with QueryInterface and can still load an older native lib.
 class PlatformSettings : public ComObject,
-                         public virtual IFrnPlatformSettings,
-                         public virtual IFrnAccessibilitySettings,
-                         public virtual IFrnPowerSettings
+                         public virtual MicroComImpl<IFrnPlatformSettings>,
+                         public virtual MicroComImpl<IFrnAccessibilitySettings>,
+                         public virtual MicroComImpl<IFrnPowerSettings>,
+                         public virtual MicroComImpl<IFrnContrastSettings>
 {
     CocoaThemeObserver* observer = nil;
     CocoaLocaleObserver* localeObserver = nil;
@@ -38,6 +39,7 @@ class PlatformSettings : public ComObject,
     INTERFACE_MAP_ENTRY(IFrnPlatformSettings, IID_IFrnPlatformSettings)
     INTERFACE_MAP_ENTRY(IFrnAccessibilitySettings, IID_IFrnAccessibilitySettings)
     INTERFACE_MAP_ENTRY(IFrnPowerSettings, IID_IFrnPowerSettings)
+    INTERFACE_MAP_ENTRY(IFrnContrastSettings, IID_IFrnContrastSettings)
     END_INTERFACE_MAP()
 
 public:
@@ -102,7 +104,7 @@ public:
         }
     }
     
-    virtual void RegisterColorsChange(IFrnActionCallback *callback) override
+    virtual void RegisterColorsChange(const ComPtr<IFrnActionCallback>& callback) override
     {
         if (@available(macOS 10.14, *))
         {
@@ -119,20 +121,17 @@ public:
         }
     }
 
-    virtual HRESULT GetPreferredLanguage(IFrnString** ret) override
+    virtual HRESULT GetPreferredLanguage(ComPtr<IFrnString>& ret) override
     {
         @autoreleasepool
         {
-            if (ret == nullptr)
-                return E_POINTER;
-
             auto language = [[NSLocale preferredLanguages] firstObject];
-            *ret = language == nil ? nullptr : CreateFrnString(language);
+            ret = language == nil ? nullptr : CreateFrnString(language);
             return S_OK;
         }
     }
 
-    virtual void RegisterLanguageChange(IFrnActionCallback *callback) override
+    virtual void RegisterLanguageChange(const ComPtr<IFrnActionCallback>& callback) override
     {
         if (localeObserver != nil)
         {
@@ -159,7 +158,7 @@ public:
         return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
     }
 
-    virtual void RegisterAccessibilityChange(IFrnActionCallback *callback) override
+    virtual void RegisterAccessibilityChange(const ComPtr<IFrnActionCallback>& callback) override
     {
         auto center = NSWorkspace.sharedWorkspace.notificationCenter;
         if (accessibilityObserver != nil)
@@ -187,7 +186,7 @@ public:
         return false;
     }
 
-    virtual void RegisterPowerChange(IFrnActionCallback *callback) override
+    virtual void RegisterPowerChange(const ComPtr<IFrnActionCallback>& callback) override
     {
         auto center = NSNotificationCenter.defaultCenter;
         if (powerObserver != nil)
@@ -209,6 +208,58 @@ public:
         }
     }
 
+    virtual bool GetIncreaseContrast() override
+    {
+        return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
+    }
+
+    // The system colours the WinUI theme takes as its high contrast colours (#560), resolved
+    // under the effective appearance of the application, which "Increase contrast" changes.
+    virtual unsigned int GetSystemColor(int index) override
+    {
+        @autoreleasepool
+        {
+            NSColor* (^colorOf)(void) = ^NSColor* {
+                switch (index)
+                {
+                    case 0: return [NSColor windowBackgroundColor];
+                    case 1: return [NSColor labelColor];
+                    case 2: return [NSColor controlColor];
+                    case 3: return [NSColor controlTextColor];
+                    case 4:
+                        if (@available(macOS 10.14, *))
+                        {
+                            return [NSColor selectedContentBackgroundColor];
+                        }
+                        return [NSColor alternateSelectedControlColor];
+                    case 5: return [NSColor alternateSelectedControlTextColor];
+                    case 6: return [NSColor linkColor];
+                    case 7: return [NSColor disabledControlTextColor];
+                    default: return nil;
+                }
+            };
+            __block NSColor* color = nil;
+            if (@available(macOS 11.0, *))
+            {
+                [[NSApp effectiveAppearance] performAsCurrentDrawingAppearance:^{
+                    color = [colorOf() colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+                }];
+            }
+            else if (@available(macOS 10.14, *))
+            {
+                auto previousAppearance = NSAppearance.currentAppearance;
+                NSAppearance.currentAppearance = [NSApp effectiveAppearance];
+                color = [colorOf() colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+                NSAppearance.currentAppearance = previousAppearance;
+            }
+            else
+            {
+                color = [colorOf() colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+            }
+            return color == nil ? 0 : to_argb(color);
+        }
+    }
+
 private:
     unsigned int to_argb(NSColor* color)
     {
@@ -225,7 +276,7 @@ private:
 {
     ComPtr<IFrnActionCallback> _callback;
 }
-- (id) initWithCallback:(IFrnActionCallback *)callback{
+- (id) initWithCallback:(const ComPtr<IFrnActionCallback>&)callback{
     self = [super init];
     if (self) {
         _callback = callback;
@@ -262,7 +313,7 @@ private:
 {
     ComPtr<IFrnActionCallback> _callback;
 }
-- (id) initWithCallback:(IFrnActionCallback *)callback {
+- (id) initWithCallback:(const ComPtr<IFrnActionCallback>&)callback {
     self = [super init];
     if (self) {
         _callback = callback;
@@ -281,7 +332,7 @@ private:
     ComPtr<IFrnActionCallback> _callback;
 }
 
-- (id)initWithCallback:(IFrnActionCallback *)callback {
+- (id)initWithCallback:(const ComPtr<IFrnActionCallback>&)callback {
     self = [super init];
     if (self) {
         _callback = callback;
@@ -320,7 +371,7 @@ private:
     ComPtr<IFrnActionCallback> _callback;
 }
 
-- (id)initWithCallback:(IFrnActionCallback *)callback {
+- (id)initWithCallback:(const ComPtr<IFrnActionCallback>&)callback {
     self = [super init];
     if (self) {
         _callback = callback;
@@ -352,7 +403,7 @@ private:
 }
 @end
 
-extern IFrnPlatformSettings* CreatePlatformSettings()
+extern ComPtr<IFrnPlatformSettings> CreatePlatformSettings()
 {
-    return new PlatformSettings();
+    return comnew<PlatformSettings>();
 }

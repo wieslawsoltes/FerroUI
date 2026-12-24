@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.WinUI"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -187,7 +186,7 @@
       <SolidColorBrush x:Key="CheckBoxPressedBorderThemeBrush" Color="#FF000000" />
       <SolidColorBrush x:Key="CheckBoxPressedForegroundThemeBrush" Color="#FFFFFFFF" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:WinUITheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static WinUITheme.HighContrast}">
       <StaticResource x:Key="CheckBoxForegroundUnchecked" ResourceKey="SystemColorButtonTextColorBrush" />
       <StaticResource x:Key="CheckBoxForegroundUncheckedPointerOver" ResourceKey="SystemColorButtonTextColorBrush" />
       <StaticResource x:Key="CheckBoxForegroundUncheckedPressed" ResourceKey="SystemColorButtonTextColorBrush" />
@@ -281,7 +280,7 @@
   <x:Double x:Key="CheckBoxGlyphSize">12</x:Double>
   <x:Double x:Key="CheckBoxHeight">32</x:Double>
   <x:Double x:Key="CheckBoxMinWidth">120</x:Double>
-  <Thickness x:Key="CheckBoxPadding">8,5,0,0</Thickness>
+  <Thickness x:Key="CheckBoxPadding">8,2.5,0,2.5</Thickness>
   <Thickness x:Key="CheckBoxFocusVisualMargin">-7,-3,-7,-3</Thickness>
   <x:String x:Key="CheckBoxCheckedGlyph">&#xE73E;</x:String>
   <x:String x:Key="CheckBoxIndeterminateGlyph">&#xE9AE;</x:String>

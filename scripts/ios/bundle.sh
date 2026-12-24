@@ -8,12 +8,14 @@
 #   --example <name>       an example of the package                  (default: ios_view)
 #   --bin <name>           a binary of the package, instead of an example
 #   --features <list>      features of the package                    (default: example, for the default example)
+#   --no-default-features  exclude default backend features
 #   --target <triple>      aarch64-apple-ios-sim (default), x86_64-apple-ios or aarch64-apple-ios
 #   --profile <name>       the cargo profile                          (default: dev)
 #   --bundle-id <id>       CFBundleIdentifier                         (default: org.ferroui.<executable with dashes>)
 #   --name <name>          the display name                           (default: the executable)
 #   --out <directory>      where the bundle is put                    (default: <target dir>/ios-bundles)
 #   --no-build             bundle the executable that is already built
+#   --camera-usage-description TEXT  declare explicit camera use for a camera application
 #   --high-refresh-rate    states CADisableMinimumFrameDurationOnPhone in the property list, which an
 #                          iPhone application needs to render above 60 Hz on a ProMotion display
 #
@@ -36,6 +38,7 @@ kind=example
 executable=ios_view
 features=
 features_set=0
+no_default_features=0
 target=aarch64-apple-ios-sim
 profile=dev
 bundle_id=
@@ -43,6 +46,7 @@ display_name=
 out=
 build=1
 high_refresh_rate=0
+camera_usage=
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -50,12 +54,14 @@ while [ $# -gt 0 ]; do
     --example) kind=example; executable="$2"; shift 2 ;;
     --bin) kind=bin; executable="$2"; shift 2 ;;
     --features) features="$2"; features_set=1; shift 2 ;;
+    --no-default-features) no_default_features=1; shift ;;
     --target) target="$2"; shift 2 ;;
     --profile) profile="$2"; shift 2 ;;
     --bundle-id) bundle_id="$2"; shift 2 ;;
     --name) display_name="$2"; shift 2 ;;
     --out) out="$2"; shift 2 ;;
     --no-build) build=0; shift ;;
+    --camera-usage-description) camera_usage="$2"; shift 2 ;;
     --high-refresh-rate) high_refresh_rate=1; shift ;;
     -h|--help) sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "bundle.sh: unknown argument: $1" >&2; exit 2 ;;
@@ -85,7 +91,16 @@ if [ "$build" = 1 ]; then
   args=(build --locked -p "$package" --target "$target" --profile "$profile")
   if [ "$kind" = example ]; then args+=(--example "$executable"); else args+=(--bin "$executable"); fi
   if [ -n "$features" ]; then args+=(--features "$features"); fi
-  (cd "$workspace" && cargo "${args[@]}") >&2
+  if [ "$no_default_features" = 1 ]; then args+=(--no-default-features); fi
+  # Pin the SDK for the target: the default xcrun/cc SDK can be macOS even
+  # with an iOS Rust target, especially after switching Xcode toolchains.
+  case "$target" in
+    *-apple-ios-sim|x86_64-apple-ios) sdk=iphonesimulator ;;
+    *-apple-ios) sdk=iphoneos ;;
+    *) echo "bundle.sh: unsupported iOS target: $target" >&2; exit 2 ;;
+  esac
+  sdk_root="$(xcrun --sdk "$sdk" --show-sdk-path)"
+  (cd "$workspace" && SDKROOT="$sdk_root" cargo "${args[@]}") >&2
 fi
 
 if [ "$kind" = example ]; then
@@ -207,6 +222,9 @@ fi
 # warning at startup when it is missing.
 if [ "$high_refresh_rate" = 1 ]; then
   /usr/libexec/PlistBuddy -c "Add :CADisableMinimumFrameDurationOnPhone bool true" "$plist" >/dev/null
+fi
+if [ -n "$camera_usage" ]; then
+  plutil -insert NSCameraUsageDescription -string "$camera_usage" "$plist"
 fi
 plutil -lint "$plist" >&2
 plutil -convert binary1 "$plist"

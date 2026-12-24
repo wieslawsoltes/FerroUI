@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:dialogs="using:FerroUI.Dialogs"
              x:Class="WinUIThemeGallery.Pages.DialogsPage">
   <!-- The managed file chooser of the dialogs (ManagedFileChooser): the quick links, the bar with
        the location, the columns of the entries, the file name, the filters and the buttons. It
@@ -12,6 +11,6 @@
     <TextBlock Text="Dialogs" FontSize="28" FontWeight="SemiBold" />
 
     <TextBlock Text="ManagedFileChooser" FontSize="14" FontWeight="SemiBold" Margin="0,8,0,0" />
-    <dialogs:ManagedFileChooser Width="640" Height="420" HorizontalAlignment="Left" />
+    <ManagedFileChooser Width="640" Height="420" HorizontalAlignment="Left" />
   </StackPanel>
 </UserControl>

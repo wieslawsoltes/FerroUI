@@ -7,7 +7,6 @@ use std::rc::Rc;
 use ferroui_base::controls::{NameScope, NameScopeRef};
 use ferroui_base::metadata::{from_markup_value, MarkupValue};
 use ferroui_base::styling::{Selector, Selectors, StyleQueries, StyleQuery};
-use ferroui_base::utilities::Uri;
 use ferroui_base::{BoxedValue, StyledElement, TypeInfo};
 use xamlx::ast::XamlAstExtensions as _;
 use xamlx::ast::XamlAstNodeExtensions as _;
@@ -162,7 +161,7 @@ fn font_family(node: &Rc<FerroXamlIlFontFamilyAstNode>, context: &mut EvalContex
     if context.configuration().type_mappings.uri_context_provider.is_none() {
         return Err(XamlError::internal("NullReferenceException", "XamlLanguageTypeMappings.UriContextProvider is not set"));
     }
-    let base_uri: MarkupValue = context.runtime_context()?.base_uri().map(|uri: Uri| Rc::new(uri) as BoxedValue);
+    let base_uri: MarkupValue = context.runtime_context()?.base_uri().map(|uri: url::Url| Rc::new(uri) as BoxedValue);
     let value = context.call_constructor(
         &types.font_family_constructor_uri_name,
         &[base_uri, boxed(node.text().to_string())],
@@ -466,6 +465,18 @@ fn source_info(node: &Rc<XamlSourceInfoValueManipulation>, context: &mut EvalCon
         context,
         &**node,
     )?;
+    let info = if let Some((stamp, info)) = node.source_stamp().zip(info.as_ref()) {
+        use ferroui_markup_xaml::diagnostics::XamlSourceInfo;
+        let info = info.downcast_ref::<XamlSourceInfo>()
+            .ok_or_else(|| runtime_error("InvalidCastException", "Expected XAML source information", &**node))?;
+        let mut info = info.clone().with_source_revision(stamp.revision);
+        if let Some(uri) = &stamp.loader_uri {
+            info = info.with_loader_uri(uri.clone());
+        }
+        boxed(info)
+    } else {
+        info
+    };
     context.call_method(&node.types.xaml_source_info_setter, &[target, info], &**node)?;
     Ok(EvalResult::void())
 }

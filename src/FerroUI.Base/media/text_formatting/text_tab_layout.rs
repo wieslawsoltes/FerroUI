@@ -7,6 +7,7 @@ use super::{
     BidiReorderer, GlyphInfo, ShapedBuffer, ShapedTextRun, TabAlignment, TabLeader, TextParagraphProperties, TextRun,
 };
 use crate::media::FlowDirection;
+use crate::utilities::CultureInfo;
 
 pub(super) fn resolve_tabs(
     runs: &mut Vec<Rc<dyn TextRun>>,
@@ -116,7 +117,6 @@ pub(super) fn resolve_tabs(
         let space = source.glyph_typeface().character_to_glyph_map().get_glyph(' ' as i32);
         buffer.set(0, GlyphInfo::new(space, 0, advance));
         let replacement = ShapedTextRun::with_tab_layout(buffer, shaped.run_properties().clone(), leader, alignment);
-        shaped.dispose();
         runs[index] = Rc::new(replacement);
         cursor += advance;
     }
@@ -150,10 +150,12 @@ fn field_metrics(runs: &[Rc<dyn TextRun>], flow: FlowDirection) -> (f64, Option<
         let Some(shaped) = run.downcast_ref::<ShapedTextRun>() else {
             continue;
         };
+        // The decimal separator of the culture of the run's locale (the data the registered
+        // culture data provider has for it).
         let separator: Vec<u16> = shaped
             .run_properties()
             .culture_info()
-            .map(|culture| culture.number_format().number_decimal_separator().to_owned())
+            .map(|culture| CultureInfo::from(culture).number_format().number_decimal_separator().to_owned())
             .unwrap_or_else(|| ".".to_owned())
             .encode_utf16()
             .collect();
@@ -217,7 +219,6 @@ fn split_tabs(runs: &mut Vec<Rc<dyn TextRun>>) {
                 break;
             }
             let split = remaining.split(length as i32);
-            remaining.dispose();
             if let Some(first) = split.first {
                 first.set_tab_presence(starts_with_tab);
                 runs.push(first);

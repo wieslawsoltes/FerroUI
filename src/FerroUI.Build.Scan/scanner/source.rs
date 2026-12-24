@@ -18,15 +18,17 @@ use super::constants::{evaluate, Scope};
 use super::declarations::{read_declaration, read_property, Accessor, Declaration, DECLARATION_MACROS};
 use super::modules::{Glob, Import, ItemKind, Modules};
 use super::tokens::{
-    calls_of, group_of, ident_of, invocations, is_arrow, is_punct, stated_calls_of, split_types, text_of, tokens_of, with_parenthesised_break_values, Cursor, ParseError, Tokens, TypeEnd,
+    calls_of, group_of, ident_of, invocations, is_arrow, is_path_separator, is_punct, stated_calls_of, split_types, text_of, tokens_of, with_parenthesised_break_values, Cursor,
+    ParseError, Tokens, TypeEnd,
 };
-use super::{codes, Diagnostic, InvocationCounts, ScanOptions, ScannedFile, Severity};
-use crate::model::VALUE_REGISTRATIONS;
+use super::{codes, Diagnostic, InvocationCounts, ScanOptions, ScannedFile, Severity, SourceReferences};
+use crate::model::value_registration;
 
-// Both APIs insert the same assignability pair into ValueTypes. The boxed form
-// only gives the runtime predicate access to the actual shared box.
+// The three APIs insert the same assignability pair into ValueTypes. The boxed form
+// only gives the runtime predicate access to the actual shared box; the fallible form
+// refuses some values of the source type, which decides nothing about the two types.
 fn canonical_registration(name: &str) -> &str {
-    if name == "boxed_cast" { "cast" } else { name }
+    if matches!(name, "boxed_cast" | "try_cast") { "cast" } else { name }
 }
 
 /// Where a declaration is written.
@@ -77,6 +79,7 @@ pub(crate) enum Text {
 
 /// `static X: MarkupAssembly = MarkupAssembly { .. }`, as written.
 pub(crate) struct RawAssembly {
+    pub item: String,
     pub name: Option<Text>,
     pub crate_name: Option<Text>,
     pub xmlns_definitions: Vec<(Text, Text)>,
@@ -127,6 +130,19 @@ pub(crate) struct Invocation {
     pub impl_owner: Option<String>,
 }
 
+/// A path of a type that the code of a file constructs (`X::new(..)`; see [`Code`]): what the
+/// creates edges of the classes are made of (#568, step 4 of docs/porting/theme-trimming.md).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Construction {
+    pub file: usize,
+    pub module: usize,
+    /// The type of the `impl` block the construction is written in, by its last segment.
+    pub owner: Option<String>,
+    /// The path of the type as written (`crate::parts::Spacer`), without the function; an empty
+    /// first segment for a path from the root (`::a::X`).
+    pub path: Vec<String>,
+}
+
 /// The names a function imports for itself (`use std::rc::Rc;` in its body): each name
 /// with the path it stands for. The types a statement of the function names are resolved
 /// with them first.
@@ -149,7 +165,9 @@ pub(crate) struct RawCast {
 }
 
 /// `ValueTypes::register_<registration>::<Types..>(..)`, for the registrations but
-/// `register_cast` ([`VALUE_REGISTRATIONS`](crate::model::VALUE_REGISTRATIONS)).
+/// `register_cast` ([`VALUE_REGISTRATIONS`](crate::model::VALUE_REGISTRATIONS)); a function
+/// that makes one under a name of its own is read as it
+/// ([`VALUE_REGISTRATION_FORMS`](crate::model::VALUE_REGISTRATION_FORMS)).
 pub(crate) struct RawValueType {
     pub registration: String,
     pub types: Vec<Tokens>,
@@ -167,6 +185,10 @@ pub(crate) struct InvokedMacros {
     pub site: Site,
 }
 
+/// The entries of the items of a crate, by the module of the item and its name, each entry a name
+/// with its value.
+pub(crate) type ByModuleAndName<T> = BTreeMap<(usize, String), Vec<(String, T)>>;
+
 /// What the files of a crate state, before anything is resolved.
 pub(crate) struct Source {
     pub modules: Modules,
@@ -174,7 +196,7 @@ pub(crate) struct Source {
     pub diagnostics: Vec<Diagnostic>,
     pub declarations: Vec<Located<Declaration>>,
     /// The variants of the plain enumerations, by module and name, with their values.
-    pub enums: BTreeMap<(usize, String), Vec<(String, Option<i64>)>>,
+    pub enums: ByModuleAndName<Option<i64>>,
     /// The constants of the `bitflags!` types, by module and name, with their expressions.
     pub flags: BTreeMap<(usize, String), Vec<(String, Tokens)>>,
     /// The associated constants of the inherent `impl` blocks, by the module of the block
@@ -216,6 +238,11 @@ pub(crate) struct Source {
     pub invocations: Vec<Invocation>,
     /// The declarations read from expansions of local macros, by the name of the macro.
     pub expanded: BTreeMap<String, usize>,
+    /// The types the code of each file constructs, once each.
+    pub constructions: BTreeSet<Construction>,
+    /// The names and the string literals of the code, when the options ask for them
+    /// ([`ScanOptions::source_references`]).
+    pub references: Option<SourceReferences>,
     read_files: BTreeSet<PathBuf>,
 }
 
@@ -262,6 +289,8 @@ impl Source {
             dependency_macros: BTreeMap::new(),
             invocations: Vec::new(),
             expanded: BTreeMap::new(),
+            constructions: BTreeSet::new(),
+            references: options.source_references.then(SourceReferences::default),
             read_files: BTreeSet::new(),
         };
         // The export tables of the crates the crate is built on: what a glob import of one
@@ -270,7 +299,12 @@ impl Source {
             source.modules.extern_crates.insert(dependency.crate_name.clone());
             source.modules.external_crates.insert(dependency.crate_name.clone());
             for export in &dependency.exports {
-                source.modules.externals.entry(export.path.clone()).or_insert_with(|| export.declared.clone());
+                if let std::collections::btree_map::Entry::Vacant(entry) = source.modules.externals.entry(export.path.clone()) {
+                    entry.insert(export.declared.clone());
+                    if export.explicit_alias {
+                        source.modules.external_aliases.insert(export.path.clone());
+                    }
+                }
             }
             for exported in &dependency.macros {
                 let rules: Option<Vec<(Tokens, Tokens)>> = exported
@@ -354,7 +388,7 @@ impl Source {
                 // What the definition of a declaration macro registers, it registers for the
                 // declarations, which are read where the macro is invoked.
                 calls_of(&tokens, "ValueTypes", DECLARATION_MACROS, &mut |function| {
-                    if let Some(registration) = function.strip_prefix("register_").filter(|name| VALUE_REGISTRATIONS.iter().any(|(known, _)| known == name)) {
+                    if let Some((registration, _)) = function.strip_prefix("register_").and_then(value_registration) {
                         self.value_calls.entry(canonical_registration(registration).to_string()).or_default().0 += 1;
                     }
                 });
@@ -379,6 +413,10 @@ impl Source {
             }
             let mut cfg = context.cfg.clone();
             cfg.extend(conditions);
+            // The code of a module is read with its own items.
+            if !matches!(item, syn::Item::Mod(_) | syn::Item::ExternCrate(_)) {
+                self.read_code(item, context);
+            }
             match item {
                 syn::Item::Mod(module) => self.read_module(module, context, cfg),
                 syn::Item::Use(item) => {
@@ -400,6 +438,21 @@ impl Source {
                     self.count_only(other, context.file, Category::Unread);
                 }
             }
+        }
+    }
+
+    /// The types the code of `item` constructs, and its names and string literals when they
+    /// are collected (#568, step 4; [`Code`]).
+    fn read_code(&mut self, item: &syn::Item, context: &Context) {
+        let owner = match item {
+            syn::Item::Impl(item) => last_segment_of_type(&item.self_ty),
+            _ => None,
+        };
+        let mut code = Code { paths: Vec::new(), references: self.references.as_mut() };
+        code.visit_item(item);
+        let paths = code.paths;
+        for path in paths {
+            self.constructions.insert(Construction { file: context.file, module: context.module, owner: owner.clone(), path });
         }
     }
 
@@ -479,7 +532,7 @@ impl Source {
                     path.push(name.clone());
                     name
                 };
-                self.modules.modules[module].imports.push(Import { name, path, public });
+                self.modules.modules[module].imports.push(Import { name, path, public, explicit_alias: false });
             }
             syn::UseTree::Rename(rename) => {
                 if rename.rename == "_" {
@@ -490,7 +543,7 @@ impl Source {
                     path.push(rename.ident.to_string());
                 }
                 if !path.is_empty() {
-                    self.modules.modules[module].imports.push(Import { name: rename.rename.to_string(), path, public });
+                    self.modules.modules[module].imports.push(Import { name: rename.rename.to_string(), path, public, explicit_alias: true });
                 }
             }
             syn::UseTree::Glob(_) => {
@@ -574,7 +627,7 @@ impl Source {
                 self.modules.add_item(module, &item.ident.to_string(), ItemKind::Value, is_public(&item.vis));
                 self.read_registrations_of_value(&item.expr, context, &cfg);
                 if last_segment_of_type(&item.ty).as_deref() == Some("MarkupAssembly") {
-                    match assembly_of(&item.expr, site(&item.ident)) {
+                    match assembly_of(item, site(&item.ident)) {
                         Some(assembly) => self.assemblies.push(assembly),
                         None => {
                             let message = "the value of the `MarkupAssembly` is not a struct expression: the assembly is not read".to_string();
@@ -748,6 +801,12 @@ impl Source {
                         declared_by: None,
                         site: site_at(member.sig.ident.span().start().line, &member_cfg),
                     });
+                }
+                // What a type registers with the untyped value conversions when it is first
+                // used (#566): the registrations of its `ValueTypeRegistration`, read as the
+                // body of a function is.
+                (syn::ImplItem::Fn(member), _, Some(trait_)) if trait_ == "ValueTypeRegistration" => {
+                    self.read_registrations(&member.block, context, &member_cfg);
                 }
                 (syn::ImplItem::Const(member), Some(owner), None) => {
                     if let Text::Literal(text) = text_of_expression(&member.expr) {
@@ -959,6 +1018,208 @@ impl<'ast> Visit<'ast> for Counter<'_> {
     }
 }
 
+/// Reads the code of an item for the trimming of themes (#568, step 4 of
+/// docs/porting/theme-trimming.md): the paths of the types it constructs and, when they are
+/// collected, its names and string literals.
+///
+/// A construction is a path whose last segment is a constructor name ([`is_constructor_name`]:
+/// `X::new(..)`, `X::new_with_..(..)`, `X::builder()`, `X::default()`), called or handed on as a
+/// function, with a module prefix or without (`a::X::new`), or with a qualified type
+/// (`<X>::new`, `<X as Default>::default`); the type is the path before the function. Expressions
+/// are read from the syntax tree, the bodies of macro invocations (`vec![X::new()]`) from their
+/// tokens. Comments are no tokens, and string literals and the paths of types (`Ref<X>`) are no
+/// constructions. Test code and attributes (documentation included) are left out.
+struct Code<'a> {
+    paths: Vec<Vec<String>>,
+    references: Option<&'a mut SourceReferences>,
+}
+
+impl<'ast> Visit<'ast> for Code<'_> {
+    fn visit_attribute(&mut self, _: &'ast syn::Attribute) {}
+
+    fn visit_item(&mut self, node: &'ast syn::Item) {
+        if !conditions_of(attributes_of(node)).0 {
+            syn::visit::visit_item(self, node);
+        }
+    }
+
+    fn visit_impl_item(&mut self, node: &'ast syn::ImplItem) {
+        if !conditions_of(attributes_of_member(node)).0 {
+            syn::visit::visit_impl_item(self, node);
+        }
+    }
+
+    fn visit_expr_path(&mut self, node: &'ast syn::ExprPath) {
+        if let Some(path) = constructed_type(node.qself.as_ref(), &node.path) {
+            self.paths.push(path);
+        }
+        syn::visit::visit_expr_path(self, node);
+    }
+
+    fn visit_ident(&mut self, node: &'ast proc_macro2::Ident) {
+        if let Some(references) = self.references.as_deref_mut() {
+            references.add_name(&node.to_string());
+        }
+    }
+
+    fn visit_path(&mut self, node: &'ast syn::Path) {
+        if let Some(references) = self.references.as_deref_mut() {
+            let mut after_keys = false;
+            for segment in &node.segments {
+                if after_keys {
+                    references.add_key_name(&segment.ident.to_string());
+                }
+                after_keys = segment.ident == "keys";
+            }
+        }
+        syn::visit::visit_path(self, node);
+    }
+
+    fn visit_item_use(&mut self, node: &'ast syn::ItemUse) {
+        if let Some(references) = self.references.as_deref_mut() {
+            references.add_use_tree(&node.tree, false);
+        }
+        syn::visit::visit_item_use(self, node);
+    }
+
+    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
+        if let (Some(references), syn::Expr::Path(function)) = (self.references.as_deref_mut(), &*node.func) {
+            if let Some(last) = function.path.segments.last() {
+                references.add_call(&last.ident.to_string());
+            }
+        }
+        syn::visit::visit_expr_call(self, node);
+    }
+
+    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
+        if let Some(references) = self.references.as_deref_mut() {
+            references.add_call(&node.method.to_string());
+        }
+        syn::visit::visit_expr_method_call(self, node);
+    }
+
+    fn visit_lit_str(&mut self, node: &'ast syn::LitStr) {
+        if let Some(references) = self.references.as_deref_mut() {
+            references.add_string(&node.value());
+        }
+    }
+
+    fn visit_macro(&mut self, node: &'ast syn::Macro) {
+        self.read_tokens(&tokens_of(node.tokens.clone()));
+    }
+}
+
+impl Code<'_> {
+    /// The tokens of the body of a macro invocation, at any depth.
+    fn read_tokens(&mut self, tokens: &[TokenTree]) {
+        let mut index = 0;
+        while index < tokens.len() {
+            let token = &tokens[index];
+            // An attribute (`#[doc = ".."]` included) is skipped, and so is an item under
+            // `#[cfg(test)]`, which ends with its body or with a semicolon.
+            if is_punct(token, '#') {
+                let at = index + 1 + usize::from(tokens.get(index + 1).is_some_and(|next| is_punct(next, '!')));
+                if let Some(group) = tokens.get(at).and_then(|next| group_of(next, Delimiter::Bracket)) {
+                    index = at + 1;
+                    if text_of(&tokens_of(group.stream())) == "cfg(test)" {
+                        while let Some(next) = tokens.get(index) {
+                            index += 1;
+                            if group_of(next, Delimiter::Brace).is_some() || is_punct(next, ';') {
+                                break;
+                            }
+                        }
+                    }
+                    continue;
+                }
+            }
+            match token {
+                TokenTree::Group(group) => self.read_tokens(&tokens_of(group.stream())),
+                TokenTree::Ident(ident) => {
+                    if let Some(references) = self.references.as_deref_mut() {
+                        references.add_name(&ident.to_string());
+                        // A typed key of a theme: `keys::Name`.
+                        if ident == "keys" && is_path_separator(tokens, index + 1) {
+                            if let Some(TokenTree::Ident(key)) = tokens.get(index + 3) {
+                                references.add_key_name(&key.to_string());
+                            }
+                        }
+                        // A call: the name with its arguments in parentheses after it.
+                        if tokens.get(index + 1).is_some_and(|next| group_of(next, Delimiter::Parenthesis).is_some()) {
+                            references.add_call(&ident.to_string());
+                        }
+                    }
+                    // A path starts here unless a segment and `::` are before it; after a `::`
+                    // alone it is a path from the root.
+                    let after_separator = index >= 2 && is_path_separator(tokens, index - 2);
+                    let continued = after_separator && index >= 3 && (matches!(tokens[index - 3], TokenTree::Ident(_)) || is_punct(&tokens[index - 3], '>'));
+                    if !continued {
+                        if let Some(path) = constructed_path_of_tokens(tokens, index, after_separator) {
+                            self.paths.push(path);
+                        }
+                    }
+                }
+                TokenTree::Literal(literal) => {
+                    if let Some(references) = self.references.as_deref_mut() {
+                        if let syn::Lit::Str(text) = syn::Lit::new(literal.clone()) {
+                            references.add_string(&text.value());
+                        }
+                    }
+                }
+                TokenTree::Punct(_) => {}
+            }
+            index += 1;
+        }
+    }
+}
+
+/// Whether a function of a type by this name constructs the type: `new`, `new_..`, `builder`,
+/// `default`.
+pub(crate) fn is_constructor_name(name: &str) -> bool {
+    matches!(name, "new" | "builder" | "default") || name.starts_with("new_")
+}
+
+/// The segments of `path`, with an empty first segment for a path from the root; without
+/// generic arguments.
+fn segments_of(path: &syn::Path) -> Vec<String> {
+    let root = path.leading_colon.as_ref().map(|_| String::new());
+    root.into_iter().chain(path.segments.iter().map(|segment| segment.ident.to_string())).collect()
+}
+
+/// The type an expression path constructs (see [`Code`]): the path before a constructor name,
+/// or the qualified type.
+fn constructed_type(qself: Option<&syn::QSelf>, path: &syn::Path) -> Option<Vec<String>> {
+    if !is_constructor_name(&path.segments.last()?.ident.to_string()) {
+        return None;
+    }
+    if let Some(qself) = qself {
+        return match &*qself.ty {
+            syn::Type::Path(type_) if type_.qself.is_none() => Some(segments_of(&type_.path)),
+            _ => None,
+        };
+    }
+    let mut segments = segments_of(path);
+    segments.pop();
+    segments.iter().any(|segment| !segment.is_empty()).then_some(segments)
+}
+
+/// The type a path of tokens that starts at `index` constructs (see [`Code`]): its segments
+/// before a constructor name (`a::X::new` gives `a::X`), with an empty first segment when
+/// `rooted`. Nothing for a path with generic arguments.
+fn constructed_path_of_tokens(tokens: &[TokenTree], index: usize, rooted: bool) -> Option<Vec<String>> {
+    let mut segments: Vec<String> = if rooted { vec![String::new()] } else { Vec::new() };
+    let mut at = index;
+    loop {
+        segments.push(ident_of(tokens.get(at)?)?);
+        at += 1;
+        if !is_path_separator(tokens, at) {
+            break;
+        }
+        at += 2;
+    }
+    let function = segments.pop()?;
+    (is_constructor_name(&function) && segments.iter().any(|segment| !segment.is_empty())).then_some(segments)
+}
+
 /// The last segment of the path of a macro and its line.
 fn name_of_macro(node: &syn::Macro) -> (String, usize) {
     match node.path.segments.last() {
@@ -1046,7 +1307,7 @@ fn visibility_of(visibility: &syn::Visibility) -> String {
 }
 
 /// The name of a type that is a path, without its arguments (`Border`, `a::Border<T>`).
-fn last_segment_of_type(type_: &syn::Type) -> Option<String> {
+pub(super) fn last_segment_of_type(type_: &syn::Type) -> Option<String> {
     match type_ {
         syn::Type::Path(path) if path.qself.is_none() => path.path.segments.last().map(|segment| segment.ident.to_string()),
         _ => None,
@@ -1083,10 +1344,16 @@ fn items_of(expression: &syn::Expr) -> Option<Vec<&syn::Expr>> {
 
 /// The pairs of `&[(a, b), ..]`.
 fn pairs_of(expression: &syn::Expr) -> Option<Vec<(Text, Text)>> {
+    Some(pair_expressions(expression)?.into_iter()
+        .map(|(first, second)| (text_of_expression(first), text_of_expression(second)))
+        .collect())
+}
+
+pub(super) fn pair_expressions(expression: &syn::Expr) -> Option<Vec<(&syn::Expr, &syn::Expr)>> {
     items_of(expression)?
         .into_iter()
         .map(|item| match item {
-            syn::Expr::Tuple(tuple) if tuple.elems.len() == 2 => Some((text_of_expression(&tuple.elems[0]), text_of_expression(&tuple.elems[1]))),
+            syn::Expr::Tuple(tuple) if tuple.elems.len() == 2 => Some((&tuple.elems[0], &tuple.elems[1])),
             _ => None,
         })
         .collect()
@@ -1103,14 +1370,15 @@ fn struct_pairs_of(expression: &syn::Expr, first: &str, second: &str) -> Option<
         .collect()
 }
 
-fn field_of<'a>(expression: &'a syn::ExprStruct, name: &str) -> Option<&'a syn::Expr> {
+pub(super) fn field_of<'a>(expression: &'a syn::ExprStruct, name: &str) -> Option<&'a syn::Expr> {
     expression.fields.iter().find(|field| matches!(&field.member, syn::Member::Named(ident) if ident == name)).map(|field| &field.expr)
 }
 
 /// `MarkupAssembly { name: .., crate_name: .., xmlns_definitions: &[..], .. }`.
-fn assembly_of(expression: &syn::Expr, site: Site) -> Option<RawAssembly> {
-    let syn::Expr::Struct(expression) = expression else { return None };
+fn assembly_of(item: &syn::ItemStatic, site: Site) -> Option<RawAssembly> {
+    let syn::Expr::Struct(expression) = item.expr.as_ref() else { return None };
     Some(RawAssembly {
+        item: item.ident.to_string(),
         name: field_of(expression, "name").map(text_of_expression),
         crate_name: field_of(expression, "crate_name").map(text_of_expression),
         xmlns_definitions: field_of(expression, "xmlns_definitions").and_then(|list| struct_pairs_of(list, "xml_namespace", "namespace")).unwrap_or_default(),
@@ -1528,7 +1796,7 @@ struct RegistrationFinder {
 }
 
 /// The names the `use` tree `tree` below `prefix` imports, each with its path.
-fn local_imports(tree: &syn::UseTree, prefix: &mut Vec<String>, imports: &mut LocalImports) {
+pub(super) fn local_imports(tree: &syn::UseTree, prefix: &mut Vec<String>, imports: &mut LocalImports) {
     match tree {
         syn::UseTree::Path(path) => {
             prefix.push(path.ident.to_string());
@@ -1568,13 +1836,13 @@ impl<'ast> Visit<'ast> for RegistrationFinder {
         }
         let line = last.ident.span().start().line;
         let name = last.ident.to_string();
-        let registration = name.strip_prefix("register_").and_then(|name| VALUE_REGISTRATIONS.iter().find(|(known, _)| *known == name));
+        let registration = name.strip_prefix("register_").and_then(value_registration);
         let (Some((registration, count)), Some(types)) = (registration, type_arguments_of(last)) else { return };
         if types.len() != *count {
             return;
         }
         match (*registration, types.as_slice()) {
-            ("cast" | "boxed_cast", [from, to]) => self.casts.push(((from.clone(), to.clone()), line)),
+            ("cast" | "boxed_cast" | "try_cast", [from, to]) => self.casts.push(((from.clone(), to.clone()), line)),
             _ => self.value_types.push(((registration.to_string(), types), line)),
         }
     }
@@ -1656,7 +1924,7 @@ impl Source {
         let mut stated: Vec<(String, Vec<Tokens>, usize)> = Vec::new();
         stated_calls_of(tokens, "ValueTypes", &mut |function, types, line| stated.push((function.to_string(), types, line)));
         for (function, types, line) in stated {
-            let Some((registration, count)) = function.strip_prefix("register_").and_then(|name| VALUE_REGISTRATIONS.iter().find(|(known, _)| *known == name)) else {
+            let Some((registration, count)) = function.strip_prefix("register_").and_then(value_registration) else {
                 continue;
             };
             if types.len() != *count {
@@ -1665,7 +1933,7 @@ impl Source {
             let site = Site { line, ..site.clone() };
             self.value_calls.entry(canonical_registration(registration).to_string()).or_default().1 += 1;
             match (*registration, types.as_slice()) {
-                ("cast" | "boxed_cast", [from, to]) => self.casts.push(Located { site, value: RawCast { from: from.clone(), to: to.clone(), imports: Vec::new() } }),
+                ("cast" | "boxed_cast" | "try_cast", [from, to]) => self.casts.push(Located { site, value: RawCast { from: from.clone(), to: to.clone(), imports: Vec::new() } }),
                 _ => self.value_types.push(Located { site, value: RawValueType { registration: registration.to_string(), types, imports: Vec::new() } }),
             }
         }
@@ -1728,7 +1996,7 @@ impl Source {
                     let mut calls: BTreeMap<String, usize> = BTreeMap::new();
                     for (_, transcriber) in &rules {
                         calls_of(transcriber, "ValueTypes", &[], &mut |function| {
-                            if let Some(registration) = function.strip_prefix("register_").filter(|name| VALUE_REGISTRATIONS.iter().any(|(known, _)| known == name)) {
+                            if let Some((registration, _)) = function.strip_prefix("register_").and_then(value_registration) {
                                 *calls.entry(canonical_registration(registration).to_string()).or_default() += 1;
                             }
                         });
@@ -1853,6 +2121,16 @@ mod boxed_cast_tests {
         assert!(finder.value_types.is_empty());
         assert_eq!(canonical_registration("boxed_cast"),"cast");assert_eq!(canonical_registration("reference"),"reference");
     }
+    /// Not from upstream (C5 of #423): a fallible cast states the same pair of types.
+    #[test]
+    fn fallible_casts_are_casts() {
+        let block: syn::Block = syn::parse_str("{ ValueTypes::register_try_cast::<A,B>(|a| f(a)); ValueTypes::register_try_cast::<A,_>(f); }").unwrap();
+        let mut finder=RegistrationFinder::default();finder.visit_block(&block);
+        assert_eq!(finder.casts.len(),1);
+        assert_eq!(text_of(&finder.casts[0].0.0),"A");assert_eq!(text_of(&finder.casts[0].0.1),"B");
+        assert!(finder.value_types.is_empty());
+        assert_eq!(canonical_registration("try_cast"),"cast");
+    }
     #[test]
     fn boxed_casts_in_declaration_tokens_are_casts_not_other_value_registrations() {
         let fixture=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/registration/lib.rs");
@@ -1863,5 +2141,66 @@ mod boxed_cast_tests {
         source.read_registrations_of_tokens(&tokens,&site);
         assert_eq!(source.casts.len(),casts+1);assert_eq!(source.value_types.len(),values);
         assert_eq!(source.value_calls.get("cast").unwrap().1,read+1);
+    }
+    /// Not from upstream (#566): a type that registers when it is first used states its
+    /// registrations in its `ValueTypeRegistration`; they are read as the body of a function is.
+    #[test]
+    fn the_registrations_of_a_value_type_registration_are_read() {
+        let directory = std::env::temp_dir().join(format!("ferroui-scan-value-type-registration-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let lib = directory.join("lib.rs");
+        let text = "use ferroui_base::data::core::{ValueTypeRegistration, ValueTypes};\n\
+            pub struct Size;\n\
+            pub struct Other;\n\
+            impl ValueTypeRegistration for Size {\n\
+                fn register_value_conversions() {\n\
+                    ValueTypes::register_nullable::<Size>();\n\
+                    ValueTypes::register_cast::<Other, Size>(|_| Size);\n\
+                }\n\
+            }\n";
+        std::fs::write(&lib, text).unwrap();
+        let source = Source::read(&ScanOptions::new("value_type_registration", lib));
+        let _ = std::fs::remove_dir_all(&directory);
+        assert!(source.value_types.iter().any(|value| value.value.registration == "nullable" && text_of(&value.value.types[0]) == "Size"));
+        assert!(source.casts.iter().any(|cast| text_of(&cast.value.from) == "Other" && text_of(&cast.value.to) == "Size"));
+        assert_eq!(source.value_calls.get("nullable").map_or(0, |calls| calls.1), 1);
+    }
+    /// Not from upstream (#2036): the nullable form of an enumeration registered with its
+    /// tables (`register_nullable_enum`) is a nullable registration, read and counted as one,
+    /// wherever it is written: in a function, in a closure handed on, in a registration of a
+    /// value type.
+    #[test]
+    fn the_nullable_form_of_an_enumeration_registered_with_its_tables_is_read() {
+        let directory = std::env::temp_dir().join(format!("ferroui-scan-nullable-enum-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let lib = directory.join("lib.rs");
+        let text = "use ferroui_base::data::core::{ValueTypeRegistration, ValueTypes};\n\
+            pub enum Mode { First, Second }\n\
+            pub enum Side { Left, Right }\n\
+            pub enum Kind { One, Two }\n\
+            impl ValueTypeRegistration for Mode {\n\
+                fn register_value_conversions() {\n\
+                    ValueTypes::register_nullable_enum::<Mode>();\n\
+                }\n\
+            }\n\
+            pub fn register_types() {\n\
+                ValueTypes::register_global(|| ValueTypes::register_nullable_enum::<Side>());\n\
+                ValueTypes::register_nullable_enum::<crate::Kind>();\n\
+            }\n";
+        std::fs::write(&lib, text).unwrap();
+        let source = Source::read(&ScanOptions::new("nullable_enum", lib));
+        let _ = std::fs::remove_dir_all(&directory);
+        for name in ["Mode", "Side", "crate::Kind"] {
+            assert!(
+                source.value_types.iter().any(|value| value.value.registration == "nullable" && text_of(&value.value.types[0]) == name),
+                "{name}"
+            );
+        }
+        assert!(source.value_types.iter().all(|value| value.value.registration == "nullable"));
+        assert_eq!(source.value_calls.get("nullable"), Some(&(3, 3)));
+        assert!(!source.value_calls.contains_key("nullable_enum"));
+        assert_eq!(value_registration("nullable_enum"), Some(&("nullable", 1)));
+        assert_eq!(value_registration("nullable"), Some(&("nullable", 1)));
+        assert_eq!(value_registration("nullable_other"), None);
     }
 }

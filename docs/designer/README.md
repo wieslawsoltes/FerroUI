@@ -290,6 +290,12 @@ factories and portable layout adapters. The source buffer is available through
 The facade also exposes `ferroui::designer` with its `designer` feature; `designer-mcp` adds the
 optional MCP adapter. Neither feature selects a windowing or rendering backend.
 
+Sharing a document through the collaboration host (`ferroui_designer::sharing` and the Share panel
+of the workspace) is the default feature `collaboration-client` of `ferroui-designer`, which the
+facade and Designer Studio (its feature `collaboration`) turn on. A browser host builds without it:
+the HTTPS client of the host has no TLS random source on `wasm32-unknown-emscripten`. Without the
+feature the sharing module does not exist and the workspace hides its Share button.
+
 ## Source, syntax and preview are separate states
 
 There are three relevant values:
@@ -699,3 +705,11 @@ panel semantics. These registrations reuse the same AST, document history, langu
 runtime preview; they do not introduce parallel serialization or transport stacks. HTTPS deployment
 uses the operator's domain/certificates and private storage directory. External editors can connect
 to the stdio LSP, automation to the existing MCP server, and collaborators to the isolated room host.
+
+## VS Code Designer
+
+The [FerroUI Designer VS Code extension](../../editors/vscode/README.md) embeds these same Rust
+engines (`ferroui-designer-language`, `ferroui-designer-preview`, and `ferroui-designer-rsx`) in
+VS Code for XAML and declarative `rsx!` visual editing, multi-stage comparisons, timeline motion
+authoring, app-hosted preview, hot reload, live app inspection, and editor MCP tooling. See the
+[VS Code user guide](vscode/README.md) for installation, workflows, settings, and testing.

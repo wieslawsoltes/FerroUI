@@ -7,20 +7,21 @@ use super::{
 use crate::automation::AutomationProperties;
 use crate::presenters::ContentPresenter;
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt};
-use crate::{Border, Button, Control, ControlImpl, Panel, PathIcon, SizeChangedEventArgs, ToolTip};
+use crate::{Decorator, Button, Control, ControlImpl, Panel, PathIcon, SizeChangedEventArgs, ToolTip};
 use ferroui_base::animation::IPageTransition;
 use ferroui_base::controls::ResourceKey;
 use ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer;
 use ferroui_base::input::{
-    InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers, PointerPressedEventArgs,
-    SwipeDirection, SwipeGestureEventArgs,
+    FocusChangedEventArgs, FocusChangingEventArgs, FocusManager, InputElement, InputElementImpl, InputElementImplExt,
+    Key, KeyDeviceType, KeyEventArgs, KeyModifiers, NavigationMethod, PointerPressedEventArgs, SwipeDirection,
+    SwipeGestureEventArgs,
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::media::{FlowDirection, Geometry, StreamGeometry};
 use ferroui_base::reactive::{Disposable, ObservableExt, Subscription};
-use ferroui_base::threading::{CancellationTokenSource, DispatcherTask};
+use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, AnyValue, AttachedProperty,
@@ -29,12 +30,10 @@ use ferroui_base::{
     StyledElementImpl, StyledProperty, Thickness, TypeInfo, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
 };
+use ferroui_system::task::{JoinError, JoinHandle};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::future::Future;
-use std::pin::Pin;
 use std::rc::Rc;
-use std::task::{Context, Poll};
 
 const EDGE_GESTURE_WIDTH: f64 = 20.0;
 
@@ -55,12 +54,12 @@ pub struct NavigationPage {
     content_host: RefCell<Option<Ref<Panel>>>,
     page_presenter: RefCell<Option<Ref<ContentPresenter>>>,
     page_back_presenter: RefCell<Option<Ref<ContentPresenter>>>,
-    current_transition: RefCell<Option<Rc<CancellationTokenSource>>>,
+    current_transition: RefCell<Option<Rc<CancellationToken>>>,
     /// `None` stands for a completed task.
-    last_page_transition_task: RefCell<Option<DispatcherTask<()>>>,
-    current_modal_transition: RefCell<Option<Rc<CancellationTokenSource>>>,
-    nav_bar: RefCell<Option<(Ref<Border>, RoutedEventHandlerToken)>>,
-    nav_bar_shadow: RefCell<Option<Ref<Border>>>,
+    last_page_transition_task: RefCell<Option<JoinHandle<()>>>,
+    current_modal_transition: RefCell<Option<Rc<CancellationToken>>>,
+    nav_bar: RefCell<Option<(Ref<Decorator>, RoutedEventHandlerToken)>>,
+    nav_bar_shadow: RefCell<Option<Ref<Decorator>>>,
     is_pop: Cell<bool>,
     has_had_first_page: Cell<bool>,
     effective_bar_layout_behavior: Cell<BarLayoutBehavior>,
@@ -95,6 +94,12 @@ pub struct NavigationPage {
     last_swipe_gesture_id: Cell<i32>,
     has_override_transition: Cell<bool>,
     swipe_gesture_handler: Cell<Option<RoutedEventHandlerToken>>,
+    page_focus_history: RefCell<Vec<(WeakRef<Page>, WeakRef<InputElement>)>>,
+    pending_pop_focus_method: Cell<Option<NavigationMethod>>,
+    /// Focus lost to `None` within the current input turn (e.g. a command button temporarily
+    /// disabling itself via `CanExecuteChanged` right before calling `push_async`/`pop_async`).
+    recent_lost_focus: RefCell<Option<(WeakRef<InputElement>, bool)>>,
+    recent_lost_focus_gen: Cell<u64>,
     pushed: HandlerList<dyn Fn(&NavigationEventArgs)>,
     popped: HandlerList<dyn Fn(&NavigationEventArgs)>,
     popped_to_root: HandlerList<dyn Fn(&NavigationEventArgs)>,
@@ -114,7 +119,7 @@ ferro_class_info!(NavigationPage {
         content: Content,
         property_attributes: [Content: [DependsOn("PageTemplate")]],
         attributes: [
-            TemplatePart("PART_NavigationBar", type(Ref<Border>)),
+            TemplatePart("PART_NavigationBar", type(Ref<Decorator>)),
             TemplatePart("PART_BackButton", type(Ref<Button>)),
             TemplatePart("PART_ContentHost", type(Ref<Panel>)),
             TemplatePart("PART_PagePresenter", type(Ref<ContentPresenter>)),
@@ -125,7 +130,7 @@ ferro_class_info!(NavigationPage {
             TemplatePart("PART_BottomCommandBar", type(Ref<ContentPresenter>)),
             TemplatePart("PART_ModalBackPresenter", type(Ref<ContentPresenter>)),
             TemplatePart("PART_ModalPresenter", type(Ref<ContentPresenter>)),
-            TemplatePart("PART_NavBarShadow", type(Ref<Border>)),
+            TemplatePart("PART_NavBarShadow", type(Ref<Decorator>)),
             PseudoClasses(":nav-bar-inset", ":nav-bar-compact"),
         ],
     },
@@ -256,10 +261,47 @@ impl LayoutableImpl for NavigationPage {
 }
 
 impl InputElementImpl for NavigationPage {
+    fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
+        Self::parent_on_got_focus(this, e);
+        this.recent_lost_focus_gen.set(this.recent_lost_focus_gen.get().wrapping_add(1));
+        *this.recent_lost_focus.borrow_mut() = None;
+    }
+
+    fn on_losing_focus(this: &Self, e: &FocusChangingEventArgs) {
+        Self::parent_on_losing_focus(this, e);
+        let gen = this.recent_lost_focus_gen.get().wrapping_add(1);
+        this.recent_lost_focus_gen.set(gen);
+        if e.new_focused_element().is_none() {
+            if let Some(old) = e.old_focused_element.as_ref() {
+                let visible = old.classes().contains(":focus-visible");
+                *this.recent_lost_focus.borrow_mut() = Some((old.downgrade(), visible));
+                let weak = this.to_ref().downgrade();
+                Dispatcher::ui_thread().post_local(
+                    move || {
+                        if let Some(this) = weak.upgrade() {
+                            if this.recent_lost_focus_gen.get() == gen {
+                                *this.recent_lost_focus.borrow_mut() = None;
+                            }
+                        }
+                    },
+                    DispatcherPriority::BACKGROUND,
+                );
+                return;
+            }
+        }
+        *this.recent_lost_focus.borrow_mut() = None;
+    }
+
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
-
-        if e.key == Key::Left && e.key_modifiers == KeyModifiers::ALT && this.stack_depth() > 1 {
+        if e.handled() || this.stack_depth() <= 1 {
+            return;
+        }
+        let is_back = (e.key == Key::Left && e.key_modifiers == KeyModifiers::ALT)
+            || (e.key == Key::BrowserBack && e.key_modifiers == KeyModifiers::NONE)
+            || (e.key == Key::Escape && matches!(e.key_device_type, KeyDeviceType::Gamepad | KeyDeviceType::Remote));
+        if is_back && !crate::modal_surfaces::has_open_surface_for(&this.to_ref().upcast()) {
+            this.pending_pop_focus_method.set(Some(NavigationMethod::Directional));
             // A key handler cannot be asynchronous; fire-and-forget is intentional.
             drop(this.pop_async());
             e.set_handled(true);
@@ -283,7 +325,7 @@ impl TemplatedControlImpl for NavigationPage {
         if let Some((nav_bar, token)) = previous_nav_bar {
             nav_bar.remove_handler(Control::size_changed_event(), token);
         }
-        let nav_bar = e.name_scope().get_as::<Border>("PART_NavigationBar");
+        let nav_bar = e.name_scope().get_as::<Decorator>("PART_NavigationBar");
         let weak = this.to_ref().downgrade();
         let token = nav_bar.size_changed(move |_, e| {
             if let Some(this) = weak.upgrade() {
@@ -291,7 +333,7 @@ impl TemplatedControlImpl for NavigationPage {
             }
         });
         *this.nav_bar.borrow_mut() = Some((nav_bar, token));
-        *this.nav_bar_shadow.borrow_mut() = e.name_scope().find_as::<Border>("PART_NavBarShadow");
+        *this.nav_bar_shadow.borrow_mut() = e.name_scope().find_as::<Decorator>("PART_NavBarShadow");
         *this.top_command_bar_presenter.borrow_mut() = e.name_scope().find_as::<ContentPresenter>("PART_TopCommandBar");
         this.update_top_command_bar_max_width();
 
@@ -411,7 +453,7 @@ impl MultiPageImpl for NavigationPage {
             }
 
             if let Some(resolved_transition) = resolved_transition {
-                let cancel = Rc::new(CancellationTokenSource::new());
+                let cancel = Rc::new(CancellationToken::new());
                 *this.current_transition.borrow_mut() = Some(cancel.clone());
 
                 let old_presenter = page_presenter;
@@ -562,7 +604,7 @@ impl INavigation for NavigationPageNavigation {
         self.page().is_some_and(|page| page.can_go_back())
     }
 
-    fn push_async(&self, page: Ref<Page>) -> DispatcherTask<()> {
+    fn push_async(&self, page: Ref<Page>) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.push_async(page),
             None => super::completed_task(),
@@ -573,7 +615,7 @@ impl INavigation for NavigationPageNavigation {
         &self,
         page: Ref<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.push_async_with_transition(page, transition),
             None => super::completed_task(),
@@ -585,14 +627,14 @@ impl INavigation for NavigationPageNavigation {
         page: Ref<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
         parameter: Option<BoxedValue>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.push_async_with_parameter(page, transition, parameter),
             None => super::completed_task(),
         }
     }
 
-    fn pop_async(&self) -> DispatcherTask<Option<Ref<Page>>> {
+    fn pop_async(&self) -> JoinHandle<Option<Ref<Page>>> {
         match self.page() {
             Some(this) => this.pop_async(),
             None => start_async(async { None }),
@@ -602,28 +644,28 @@ impl INavigation for NavigationPageNavigation {
     fn pop_async_with_transition(
         &self,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<Option<Ref<Page>>> {
+    ) -> JoinHandle<Option<Ref<Page>>> {
         match self.page() {
             Some(this) => this.pop_async_with_transition(transition),
             None => start_async(async { None }),
         }
     }
 
-    fn pop_to_root_async(&self) -> DispatcherTask<()> {
+    fn pop_to_root_async(&self) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.pop_to_root_async(),
             None => super::completed_task(),
         }
     }
 
-    fn pop_to_root_async_with_transition(&self, transition: Option<Rc<dyn IPageTransition>>) -> DispatcherTask<()> {
+    fn pop_to_root_async_with_transition(&self, transition: Option<Rc<dyn IPageTransition>>) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.pop_to_root_async_with_transition(transition),
             None => super::completed_task(),
         }
     }
 
-    fn pop_to_page_async(&self, page: Ref<Page>) -> DispatcherTask<()> {
+    fn pop_to_page_async(&self, page: Ref<Page>) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.pop_to_page_async(page),
             None => super::completed_task(),
@@ -634,14 +676,14 @@ impl INavigation for NavigationPageNavigation {
         &self,
         page: Ref<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.pop_to_page_async_with_transition(page, transition),
             None => super::completed_task(),
         }
     }
 
-    fn replace_async(&self, page: Ref<Page>) -> DispatcherTask<()> {
+    fn replace_async(&self, page: Ref<Page>) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.replace_async(page),
             None => super::completed_task(),
@@ -652,7 +694,7 @@ impl INavigation for NavigationPageNavigation {
         &self,
         page: Ref<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.replace_async_with_transition(page, transition),
             None => super::completed_task(),
@@ -664,14 +706,14 @@ impl INavigation for NavigationPageNavigation {
         page: Ref<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
         parameter: Option<BoxedValue>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.replace_async_with_parameter(page, transition, parameter),
             None => super::completed_task(),
         }
     }
 
-    fn push_modal_async(&self, page: Ref<Page>) -> DispatcherTask<()> {
+    fn push_modal_async(&self, page: Ref<Page>) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.push_modal_async(page),
             None => super::completed_task(),
@@ -682,7 +724,7 @@ impl INavigation for NavigationPageNavigation {
         &self,
         page: Ref<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.push_modal_async_with_transition(page, transition),
             None => super::completed_task(),
@@ -694,14 +736,14 @@ impl INavigation for NavigationPageNavigation {
         page: Ref<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
         parameter: Option<BoxedValue>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.push_modal_async_with_parameter(page, transition, parameter),
             None => super::completed_task(),
         }
     }
 
-    fn pop_modal_async(&self) -> DispatcherTask<Option<Ref<Page>>> {
+    fn pop_modal_async(&self) -> JoinHandle<Option<Ref<Page>>> {
         match self.page() {
             Some(this) => this.pop_modal_async(),
             None => start_async(async { None }),
@@ -711,14 +753,14 @@ impl INavigation for NavigationPageNavigation {
     fn pop_modal_async_with_transition(
         &self,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<Option<Ref<Page>>> {
+    ) -> JoinHandle<Option<Ref<Page>>> {
         match self.page() {
             Some(this) => this.pop_modal_async_with_transition(transition),
             None => start_async(async { None }),
         }
     }
 
-    fn pop_all_modals_async(&self) -> DispatcherTask<()> {
+    fn pop_all_modals_async(&self) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.pop_all_modals_async(),
             None => super::completed_task(),
@@ -728,7 +770,7 @@ impl INavigation for NavigationPageNavigation {
     fn pop_all_modals_async_with_transition(
         &self,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         match self.page() {
             Some(this) => this.pop_all_modals_async_with_transition(transition),
             None => super::completed_task(),
@@ -763,24 +805,12 @@ enum TransitionOutcome {
     Faulted,
 }
 
-/// Waits for a page transition without re-raising its failure.
-struct TransitionOutcomeFuture {
-    task: DispatcherTask<()>,
-}
-
-impl Future for TransitionOutcomeFuture {
-    type Output = TransitionOutcome;
-
-    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<TransitionOutcome> {
-        if self.task.is_faulted() {
-            return Poll::Ready(TransitionOutcome::Faulted);
-        }
-
-        match Pin::new(&mut self.task).poll(cx) {
-            Poll::Ready(Ok(())) => Poll::Ready(TransitionOutcome::Completed),
-            Poll::Ready(Err(_)) => Poll::Ready(TransitionOutcome::Canceled),
-            Poll::Pending => Poll::Pending,
-        }
+/// Waits for a page transition: its failure is an outcome, not raised again.
+async fn transition_outcome(task: JoinHandle<()>) -> TransitionOutcome {
+    match task.await {
+        Ok(()) => TransitionOutcome::Completed,
+        Err(JoinError::Canceled) => TransitionOutcome::Canceled,
+        Err(JoinError::Panicked(_)) => TransitionOutcome::Faulted,
     }
 }
 
@@ -1088,6 +1118,10 @@ impl NavigationPage {
             last_swipe_gesture_id: Cell::new(0),
             has_override_transition: Cell::new(false),
             swipe_gesture_handler: Cell::new(None),
+            page_focus_history: RefCell::new(Vec::new()),
+            pending_pop_focus_method: Cell::new(None),
+            recent_lost_focus: RefCell::new(None),
+            recent_lost_focus_gen: Cell::new(0),
             pushed: HandlerList::new(),
             popped: HandlerList::new(),
             popped_to_root: HandlerList::new(),
@@ -1481,7 +1515,7 @@ impl NavigationPage {
         }
     }
 
-    fn nav_bar(&self) -> Option<Ref<Border>> {
+    fn nav_bar(&self) -> Option<Ref<Decorator>> {
         self.nav_bar.borrow().as_ref().map(|(nav_bar, _)| nav_bar.clone())
     }
 
@@ -1644,6 +1678,110 @@ impl NavigationPage {
         old
     }
 
+    fn save_focus_for_page(&self, page: &Ref<Page>, element: &Ref<InputElement>) {
+        let mut history = self.page_focus_history.borrow_mut();
+        history.retain(|(p, _)| p.upgrade().is_some_and(|existing| !existing.ptr_eq(page)));
+        history.push((page.downgrade(), element.downgrade()));
+    }
+
+    fn take_saved_focus_for_page(&self, page: &Ref<Page>) -> Option<Ref<InputElement>> {
+        let mut history = self.page_focus_history.borrow_mut();
+        let mut found = None;
+        history.retain(|(p, el)| match p.upgrade() {
+            Some(existing) if existing.ptr_eq(page) => {
+                found = el.upgrade();
+                false
+            }
+            Some(_) => true,
+            None => false,
+        });
+        found
+    }
+
+    fn try_focus_in_page(page: &Ref<Page>, preferred: Option<&Ref<InputElement>>, method: NavigationMethod) -> bool {
+        if let Some(lm) = page.get_layout_manager() {
+            lm.execute_layout_pass();
+        }
+        if let Some(target) = preferred {
+            if FocusManager::can_focus(target) {
+                return target.focus_with(method, KeyModifiers::NONE);
+            }
+        }
+        if let Some(first) = FocusManager::find_first_focusable_element_in(&page.clone().upcast()) {
+            if FocusManager::can_focus(&first) && first.focus_with(method, KeyModifiers::NONE) {
+                return true;
+            }
+        }
+        let candidate = page
+            .get_visual_descendants()
+            .filter_map(|v| v.cast::<InputElement>())
+            .find(|el| FocusManager::can_focus(el) && el.is_tab_stop())
+            .or_else(|| {
+                page.get_visual_descendants()
+                    .filter_map(|v| v.cast::<InputElement>())
+                    .find(|el| FocusManager::can_focus(el))
+            });
+        candidate.is_some_and(|el| el.focus_with(method, KeyModifiers::NONE))
+    }
+
+    fn focus_page_after_navigation(&self, page: &Ref<Page>, preferred: Option<Ref<InputElement>>, method: NavigationMethod) {
+        if Self::try_focus_in_page(page, preferred.as_ref(), method) {
+            return;
+        }
+        let weak_self = self.to_ref().downgrade();
+        let weak_page = page.downgrade();
+        let weak_preferred = preferred.as_ref().map(Ref::downgrade);
+        Dispatcher::ui_thread().post_local(
+            move || {
+                let (Some(this), Some(page)) = (weak_self.upgrade(), weak_page.upgrade()) else {
+                    return;
+                };
+                if this.current_page().is_some_and(|current| current.ptr_eq(&page)) {
+                    let preferred = weak_preferred.as_ref().and_then(WeakRef::upgrade);
+                    let _ = Self::try_focus_in_page(&page, preferred.as_ref(), method);
+                }
+            },
+            DispatcherPriority::LOADED,
+        );
+    }
+
+    fn take_recent_lost_focus(&self) -> Option<(Ref<InputElement>, bool)> {
+        self.recent_lost_focus_gen.set(self.recent_lost_focus_gen.get().wrapping_add(1));
+        self.recent_lost_focus
+            .borrow_mut()
+            .take()
+            .and_then(|(weak, visible)| weak.upgrade().map(|el| (el, visible)))
+    }
+
+    fn pop_focus_method_before_change(&self) -> Option<NavigationMethod> {
+        let explicit = self.pending_pop_focus_method.take();
+        let current_focus = FocusManager::get_focus_manager(self).and_then(|fm| fm.get_focused_element());
+        let recent = if current_focus.is_none() { self.take_recent_lost_focus() } else { None };
+        let effective_focus = current_focus.as_ref().or_else(|| recent.as_ref().map(|(el, _)| el));
+        let focus_inside = effective_focus
+            .is_some_and(|el| self.to_ref().ptr_eq(el) || self.is_visual_ancestor_of(el));
+        let has_saved_focus = self
+            .peek_destination_page()
+            .is_some_and(|dest| {
+                self.page_focus_history
+                    .borrow()
+                    .iter()
+                    .any(|(p, _)| p.upgrade().is_some_and(|existing| existing.ptr_eq(&dest)))
+            });
+        if let Some(method) = explicit {
+            return Some(method);
+        }
+        if focus_inside || has_saved_focus {
+            let visible = current_focus
+                .as_ref()
+                .map(|el| el.classes().contains(":focus-visible"))
+                .or_else(|| recent.as_ref().map(|(_, v)| *v))
+                .unwrap_or(false);
+            return Some(if visible { NavigationMethod::Directional } else { NavigationMethod::Unspecified });
+        }
+        None
+    }
+
     async fn push_async_private(this: Ref<Self>, page: Ref<Page>, parameter: Option<BoxedValue>) {
         if this.is_navigating.get() {
             return;
@@ -1653,6 +1791,23 @@ impl NavigationPage {
         let _navigating = NavigatingScope(this.clone());
 
         let previous_page = this.current_page();
+        let current_focus = FocusManager::get_focus_manager(&this).and_then(|fm| fm.get_focused_element());
+        let recent = if current_focus.is_none() { this.take_recent_lost_focus() } else { None };
+        let (effective_focus, focus_visible) = if let Some(ref el) = current_focus {
+            (Some(el.clone()), el.classes().contains(":focus-visible"))
+        } else if let Some((el, visible)) = recent {
+            (Some(el), visible)
+        } else {
+            (None, false)
+        };
+        let focus_inside = effective_focus
+            .as_ref()
+            .is_some_and(|el| this.ptr_eq(el) || this.is_visual_ancestor_of(el));
+        let push_focus_method = if previous_page.is_some() && focus_inside {
+            Some(if focus_visible { NavigationMethod::Directional } else { NavigationMethod::Unspecified })
+        } else {
+            None
+        };
 
         if let Some(previous_page) = &previous_page {
             let navigating_args =
@@ -1661,6 +1816,11 @@ impl NavigationPage {
 
             if navigating_args.cancel() {
                 return;
+            }
+            if focus_inside {
+                if let Some(ref focused) = effective_focus {
+                    this.save_focus_for_page(previous_page, focused);
+                }
             }
         }
 
@@ -1680,7 +1840,16 @@ impl NavigationPage {
             NavigationType::Push,
             parameter.clone(),
         ));
-        Self::raise(&this.pushed, &NavigationEventArgs::with_parameter(page, NavigationType::Push, parameter));
+        Self::raise(&this.pushed, &NavigationEventArgs::with_parameter(page.clone(), NavigationType::Push, parameter));
+
+        if let Some(method) = push_focus_method {
+            let already_focused_in_page = FocusManager::get_focus_manager(&this)
+                .and_then(|fm| fm.get_focused_element())
+                .is_some_and(|el| page.ptr_eq(&el) || page.is_visual_ancestor_of(&el));
+            if !already_focused_in_page {
+                this.focus_page_after_navigation(&page, None, method);
+            }
+        }
     }
 
     fn begin_override_transition(&self, transition: Option<Rc<dyn IPageTransition>>) -> OverrideTransitionScope {
@@ -1710,7 +1879,7 @@ impl NavigationPage {
     /// If a `Navigating` handler of the outgoing page cancels, the push is
     /// silently aborted: the stack is not modified, no events are raised,
     /// and nothing panics.
-    pub fn push_async(&self, page: impl IntoRef<Page>) -> DispatcherTask<()> {
+    pub fn push_async(&self, page: impl IntoRef<Page>) -> JoinHandle<()> {
         start_async(Self::push_async_private(self.to_ref(), page.into_ref(), None))
     }
 
@@ -1720,7 +1889,7 @@ impl NavigationPage {
         &self,
         page: impl IntoRef<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         start_async(Self::push_async_private_with_transition(self.to_ref(), page.into_ref(), transition, None))
     }
 
@@ -1731,7 +1900,7 @@ impl NavigationPage {
         page: impl IntoRef<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
         parameter: Option<BoxedValue>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         start_async(Self::push_async_private_with_transition(self.to_ref(), page.into_ref(), transition, parameter))
     }
 
@@ -1757,12 +1926,23 @@ impl NavigationPage {
             }
         }
 
+        let pop_focus_method = this.pop_focus_method_before_change();
         let old = this.execute_pop_core();
 
         this.await_page_transition_async().await;
 
         if let Some(old) = &old {
             this.send_pop_lifecycle_events(old, NavigationType::Pop, None);
+        }
+
+        if let (Some(destination), Some(method)) = (this.current_page(), pop_focus_method) {
+            let saved = this.take_saved_focus_for_page(&destination);
+            let already_focused_in_dest = FocusManager::get_focus_manager(&this)
+                .and_then(|fm| fm.get_focused_element())
+                .is_some_and(|el| destination.ptr_eq(&el) || destination.is_visual_ancestor_of(&el));
+            if !already_focused_in_dest {
+                this.focus_page_after_navigation(&destination, saved, method);
+            }
         }
 
         old
@@ -1773,7 +1953,7 @@ impl NavigationPage {
     ///
     /// The result is `None` if the stack has only the root page or if a
     /// navigation transition is already in progress.
-    pub fn pop_async(&self) -> DispatcherTask<Option<Ref<Page>>> {
+    pub fn pop_async(&self) -> JoinHandle<Option<Ref<Page>>> {
         start_async(Self::pop_async_core(self.to_ref()))
     }
 
@@ -1782,7 +1962,7 @@ impl NavigationPage {
     pub fn pop_async_with_transition(
         &self,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<Option<Ref<Page>>> {
+    ) -> JoinHandle<Option<Ref<Page>>> {
         let this = self.to_ref();
         start_async(async move {
             if this.is_navigating.get() {
@@ -1816,6 +1996,7 @@ impl NavigationPage {
             }
         }
 
+        let pop_focus_method = this.pop_focus_method_before_change();
         let mut popped_pages = Vec::new();
 
         loop {
@@ -1844,8 +2025,17 @@ impl NavigationPage {
             new_current_page.send_navigated_to(&NavigatedToEventArgs::new(current_page, NavigationType::PopToRoot));
             Self::raise(
                 &this.popped_to_root,
-                &NavigationEventArgs::new(new_current_page, NavigationType::PopToRoot),
+                &NavigationEventArgs::new(new_current_page.clone(), NavigationType::PopToRoot),
             );
+            if let Some(method) = pop_focus_method {
+                let saved = this.take_saved_focus_for_page(&new_current_page);
+                let already_focused_in_dest = FocusManager::get_focus_manager(&this)
+                    .and_then(|fm| fm.get_focused_element())
+                    .is_some_and(|el| new_current_page.ptr_eq(&el) || new_current_page.is_visual_ancestor_of(&el));
+                if !already_focused_in_dest {
+                    this.focus_page_after_navigation(&new_current_page, saved, method);
+                }
+            }
         }
     }
 
@@ -1855,7 +2045,7 @@ impl NavigationPage {
     /// If a navigation transition is already in progress, the call returns
     /// immediately without modifying the stack and without raising any
     /// events.
-    pub fn pop_to_root_async(&self) -> DispatcherTask<()> {
+    pub fn pop_to_root_async(&self) -> JoinHandle<()> {
         start_async(Self::pop_to_root_async_core(self.to_ref()))
     }
 
@@ -1872,7 +2062,7 @@ impl NavigationPage {
     }
 
     /// Pops all pages to the root page using `transition`.
-    pub fn pop_to_root_async_with_transition(&self, transition: Option<Rc<dyn IPageTransition>>) -> DispatcherTask<()> {
+    pub fn pop_to_root_async_with_transition(&self, transition: Option<Rc<dyn IPageTransition>>) -> JoinHandle<()> {
         let this = self.to_ref();
         start_async(async move {
             if this.is_navigating.get() {
@@ -1954,7 +2144,7 @@ impl NavigationPage {
     /// events.
     ///
     /// The task fails when `page` is not in the navigation stack.
-    pub fn pop_to_page_async(&self, page: impl IntoRef<Page>) -> DispatcherTask<()> {
+    pub fn pop_to_page_async(&self, page: impl IntoRef<Page>) -> JoinHandle<()> {
         start_async(Self::pop_to_page_async_core(self.to_ref(), page.into_ref()))
     }
 
@@ -1963,7 +2153,7 @@ impl NavigationPage {
         &self,
         page: impl IntoRef<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         let this = self.to_ref();
         let page = page.into_ref();
         start_async(async move {
@@ -1989,17 +2179,17 @@ impl NavigationPage {
 
     /// Cancels the running modal transition and makes a new cancellation
     /// source the current one.
-    fn begin_modal_transition(&self) -> Rc<CancellationTokenSource> {
+    fn begin_modal_transition(&self) -> Rc<CancellationToken> {
         let previous = self.current_modal_transition.borrow_mut().take();
         if let Some(previous) = previous {
             previous.cancel();
         }
-        let cts = Rc::new(CancellationTokenSource::new());
+        let cts = Rc::new(CancellationToken::new());
         *self.current_modal_transition.borrow_mut() = Some(cts.clone());
         cts
     }
 
-    fn end_modal_transition(&self, cts: &Rc<CancellationTokenSource>) {
+    fn end_modal_transition(&self, cts: &Rc<CancellationToken>) {
         let mut current = self.current_modal_transition.borrow_mut();
         if current.as_ref().is_some_and(|current| Rc::ptr_eq(current, cts)) {
             *current = None;
@@ -2014,12 +2204,12 @@ impl NavigationPage {
         from: Option<&Ref<ContentPresenter>>,
         to: Option<&Ref<ContentPresenter>>,
         forward: bool,
-        cts: &Rc<CancellationTokenSource>,
+        cts: &Rc<CancellationToken>,
     ) -> TransitionOutcome {
         let from: Option<Ref<Visual>> = from.map(|from| from.clone().upcast());
         let to: Option<Ref<Visual>> = to.map(|to| to.clone().upcast());
-        let task = transition.start(from.as_ref(), to.as_ref(), forward, cts.token());
-        let outcome = TransitionOutcomeFuture { task }.await;
+        let task = transition.start(from.as_ref(), to.as_ref(), forward, (**cts).clone());
+        let outcome = transition_outcome(task).await;
         if let TransitionOutcome::Faulted = outcome {
             if let Some(logger) = Logger::try_get(LogEventLevel::Error, LogArea::CONTROL) {
                 logger.log(Some(this as &dyn Any), "Modal transition threw an unhandled exception.");
@@ -2132,7 +2322,7 @@ impl NavigationPage {
     ///
     /// If a navigation transition is already in progress, the call returns
     /// immediately without pushing the page and without raising any events.
-    pub fn push_modal_async(&self, page: impl IntoRef<Page>) -> DispatcherTask<()> {
+    pub fn push_modal_async(&self, page: impl IntoRef<Page>) -> JoinHandle<()> {
         start_async(Self::push_modal_async_private(self.to_ref(), page.into_ref(), None))
     }
 
@@ -2141,7 +2331,7 @@ impl NavigationPage {
         &self,
         page: impl IntoRef<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         start_async(Self::push_modal_async_private_with_transition(self.to_ref(), page.into_ref(), transition, None))
     }
 
@@ -2152,7 +2342,7 @@ impl NavigationPage {
         page: impl IntoRef<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
         parameter: Option<BoxedValue>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         start_async(Self::push_modal_async_private_with_transition(
             self.to_ref(),
             page.into_ref(),
@@ -2275,7 +2465,7 @@ impl NavigationPage {
     ///
     /// The result is `None` if there are no modal pages or if a navigation
     /// transition is already in progress.
-    pub fn pop_modal_async(&self) -> DispatcherTask<Option<Ref<Page>>> {
+    pub fn pop_modal_async(&self) -> JoinHandle<Option<Ref<Page>>> {
         start_async(Self::pop_modal_async_core(self.to_ref()))
     }
 
@@ -2283,7 +2473,7 @@ impl NavigationPage {
     pub fn pop_modal_async_with_transition(
         &self,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<Option<Ref<Page>>> {
+    ) -> JoinHandle<Option<Ref<Page>>> {
         let this = self.to_ref();
         start_async(async move {
             if this.is_navigating.get() {
@@ -2370,7 +2560,7 @@ impl NavigationPage {
     ///   are popped.
     /// - Every dismissed modal is navigated from, in LIFO order.
     /// - Only the current page is navigated to.
-    pub fn pop_all_modals_async(&self) -> DispatcherTask<()> {
+    pub fn pop_all_modals_async(&self) -> JoinHandle<()> {
         start_async(Self::pop_all_modals_async_core(self.to_ref()))
     }
 
@@ -2378,7 +2568,7 @@ impl NavigationPage {
     pub fn pop_all_modals_async_with_transition(
         &self,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         let this = self.to_ref();
         start_async(async move {
             if this.is_navigating.get() {
@@ -2543,7 +2733,7 @@ impl NavigationPage {
     /// If a navigation transition is already in progress, the call returns
     /// immediately without modifying the stack and without raising any
     /// events.
-    pub fn replace_async(&self, page: impl IntoRef<Page>) -> DispatcherTask<()> {
+    pub fn replace_async(&self, page: impl IntoRef<Page>) -> JoinHandle<()> {
         start_async(Self::replace_async_private(self.to_ref(), page.into_ref(), None))
     }
 
@@ -2552,7 +2742,7 @@ impl NavigationPage {
         &self,
         page: impl IntoRef<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         start_async(Self::replace_async_private_with_transition(self.to_ref(), page.into_ref(), transition, None))
     }
 
@@ -2563,7 +2753,7 @@ impl NavigationPage {
         page: impl IntoRef<Page>,
         transition: Option<Rc<dyn IPageTransition>>,
         parameter: Option<BoxedValue>,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         start_async(Self::replace_async_private_with_transition(
             self.to_ref(),
             page.into_ref(),
@@ -2578,12 +2768,12 @@ impl NavigationPage {
         from: Ref<ContentPresenter>,
         to: Ref<ContentPresenter>,
         forward: bool,
-        ct: Rc<CancellationTokenSource>,
+        ct: Rc<CancellationToken>,
     ) {
         let from_visual: Ref<Visual> = from.clone().upcast();
         let to_visual: Ref<Visual> = to.upcast();
-        let task = transition.start(Some(&from_visual), Some(&to_visual), forward, ct.token());
-        match (TransitionOutcomeFuture { task }).await {
+        let task = transition.start(Some(&from_visual), Some(&to_visual), forward, (*ct).clone());
+        match transition_outcome(task).await {
             TransitionOutcome::Canceled => return,
             TransitionOutcome::Faulted => {
                 if let Some(logger) = Logger::try_get(LogEventLevel::Error, LogArea::CONTROL) {
@@ -2593,7 +2783,7 @@ impl NavigationPage {
             TransitionOutcome::Completed => {}
         }
 
-        if ct.is_cancellation_requested() {
+        if ct.is_cancelled() {
             return;
         }
 
@@ -2609,7 +2799,8 @@ impl NavigationPage {
     async fn await_page_transition_async(&self) {
         let task = self.last_page_transition_task.borrow_mut().take();
         if let Some(task) = task {
-            // A transition whose task was dropped by a dispatcher shutdown ends the wait as well.
+            // A transition whose task was aborted (a dispatcher shutdown) ends the wait as well; the
+            // task logs a failure of the transition itself.
             let _ = task.await;
         }
     }

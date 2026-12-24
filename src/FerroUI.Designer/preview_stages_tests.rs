@@ -1,6 +1,7 @@
 use super::*;
-use crate::DesignerSession;
+use crate::{DesignerSession, PreviewTheme};
 use ferroui_base::layout::Orientation;
+use ferroui_base::styling::ThemeVariant;
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use ferroui_controls::{Button, Grid, StackPanel, TextBlock, TextBox, Window};
 use ferroui_designer_core::Edit;
@@ -30,6 +31,115 @@ fn sync(board: &mut PreviewStageBoard, document: &Document, pending: bool) {
 
 fn config(name: &str) -> PreviewStageConfiguration {
     PreviewStageConfiguration::new(name, URI, PreviewEnvironment::default())
+}
+
+#[test]
+fn stage_layout_sample_requires_current_native_frame_and_reports_unclipped_boxes() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let document = Document::new(
+        r#"<Canvas xmlns="https://github.com/ferroui" ClipToBounds="True">
+            <Border Name="Target" Canvas.Left="130" Canvas.Top="20" Width="80" Height="60"/>
+        </Canvas>"#,
+    )
+    .unwrap();
+    let node = document
+        .ast()
+        .nodes_in_source_order()
+        .find(|node| node.name == "Border")
+        .unwrap()
+        .id;
+    let anchor = PreviewSourceAnchor::capture(&document, node).unwrap();
+    let mut board = PreviewStageBoard::new();
+    sync(&mut board, &document, false);
+    let mut settings = config("Layout comparison");
+    settings.environment.width = 150.0;
+    settings.environment.height = 100.0;
+    let id = board.add(settings).unwrap();
+    let window = attach(&board);
+    board.refresh_runtime_mapping(id).unwrap();
+    let epoch = board.stage(id).unwrap().epoch;
+    let (sample, revision) = board.layout_sample(id, epoch, &anchor).unwrap();
+    assert_eq!(revision, document.revision());
+    assert_eq!(
+        (sample.viewport.width, sample.viewport.height),
+        (150.0, 100.0)
+    );
+    assert_eq!((sample.border.x, sample.border.y), (130.0, 20.0));
+    assert_eq!((sample.border.width, sample.border.height), (80.0, 60.0));
+    assert_eq!(board.stage(id).unwrap().epoch, epoch);
+    assert!(board.layout_sample(id, epoch + 1, &anchor).is_err());
+    board.set_paused(id, true).unwrap();
+    let paused = board.stage(id).unwrap();
+    assert_eq!(paused.rendered_revision, Some(revision));
+    assert!(board.layout_sample(id, paused.epoch, &anchor).is_err());
+    window.close();
+}
+
+#[test]
+fn stage_text_environment_reflows_native_text_and_round_trips_with_no_source_change() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let source = r#"<TextBlock xmlns="https://github.com/ferroui" Name="Title" FontSize="18" Text="Preview account 日本語"/>"#;
+    let document = Document::new(source).unwrap();
+    let mut board = PreviewStageBoard::new();
+    sync(&mut board, &document, false);
+    let mut settings = config("Language and text");
+    settings.layout = PreviewStageLayout::SizeThatFits;
+    let normal = board.add(settings.clone()).unwrap();
+    settings.name = "Larger text".into();
+    settings.text = PreviewStageText { locale: Some("ja-JP".into()), scale_percent: 200 };
+    let comparison = board.add(settings.clone()).unwrap();
+    let window = attach(&board);
+    let normal_text = visual(&board, normal, document.ast().root()).cast::<TextBlock>().unwrap();
+    let large_text = visual(&board, comparison, document.ast().root()).cast::<TextBlock>().unwrap();
+    let language = DesignTextEnvironment::get(&large_text).unwrap();
+    assert_eq!(language.locale().unwrap().to_string(), "ja-JP");
+    assert!(DesignTextEnvironment::get(&normal_text).is_none());
+    assert_eq!(large_text.font_size(), 18.0);
+    assert!(large_text.text_layout().height() > normal_text.text_layout().height());
+    assert!(board.stage(comparison).unwrap().layout_size.height > board.stage(normal).unwrap().layout_size.height);
+
+    let manifest = board.stage_set().to_json().unwrap();
+    let restored = PreviewStageSet::from_json_with_fixtures(&manifest).unwrap();
+    assert_eq!(restored.stages[1].configuration.text, settings.text);
+    assert_eq!(restored.stages[0].configuration.text, PreviewStageText::default());
+    let previous = board.epoch();
+    settings.text.locale = Some("bad/locale".into());
+    assert!(board.update(comparison, settings).is_err());
+    assert_eq!(board.epoch(), previous);
+    assert_eq!(document.source(), source);
+    window.close();
+}
+
+#[test]
+fn stage_accessibility_reports_native_names_tab_order_and_clipped_text() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let source = r#"<StackPanel xmlns="https://github.com/ferroui">
+        <Button Content="Second" TabIndex="2"/>
+        <Button Content="First" TabIndex="1"/>
+        <Button Content="Unavailable" IsEnabled="False" TabIndex="0"/>
+        <TextBlock Name="Clipped" Width="28" ClipToBounds="True" Text="Truncated account name"/>
+        <TextBlock Name="Ellipsis" Width="28" TextTrimming="CharacterEllipsis" Text="Trimmed account name"/>
+    </StackPanel>"#;
+    let document = Document::new(source).unwrap();
+    let mut board = PreviewStageBoard::new();
+    sync(&mut board, &document, false);
+    let id = board.add(config("Accessibility comparison")).unwrap();
+    let window = attach(&board);
+    let focus_before = window.focus_manager().get_focused_element();
+    let report = board.preview_accessibility(id).unwrap();
+    let tab_names = report.tab_order.iter().map(|row| row.name.as_str()).collect::<Vec<_>>();
+    assert_eq!(tab_names, ["First", "Second"]);
+    let disabled = report.tree.iter().find(|row| row.name == "Unavailable").unwrap();
+    assert_eq!(disabled.role, "Button");
+    assert!(!disabled.enabled);
+    assert_eq!(&source[disabled.source.unwrap().range()], "Button");
+    assert_eq!(window.focus_manager().get_focused_element(), focus_before);
+    let findings = board.preview_checks(id).unwrap();
+    assert!(findings.iter().any(|issue| issue.name.as_deref() == Some("Clipped") && issue.code == "clippedText"));
+    assert!(!findings.iter().any(|issue| issue.name.as_deref() == Some("Ellipsis") && issue.code == "clippedText"));
+    board.set_paused(id, true).unwrap();
+    assert!(board.preview_accessibility(id).is_err());
+    window.close();
 }
 
 #[test]
@@ -274,7 +384,7 @@ fn a_panicking_native_resize_hook_keeps_its_graph_without_claiming_the_new_layou
         {
             panic!("Application resize hook failed");
         }
-    });
+    }).detach();
     configuration.environment.width = 220.0;
     configuration.environment.height = 120.0;
     board.update(stage, configuration).unwrap();
@@ -440,6 +550,7 @@ fn paused_current_frames_can_be_observed_without_restoring_selection_or_input_au
     let current = board.stage(stage).unwrap();
     let mut invalid_target = current.configuration;
     invalid_target.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, document.ast().root()).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -791,18 +902,15 @@ fn deferred_include_discovery_uses_the_graphs_accepted_source_stamps_and_snapsho
             Rc::new(FrameworkContextServices),
             None,
             Rc::from([]),
-            Some(Uri::absolute(URI).unwrap()),
+            Some(UriRef::parse_absolute(URI).unwrap()),
         );
         context.set_root_object(Some(Control::boxed(root.clone())));
         context.push_parent(Some(Control::boxed(root.clone())));
         let provider: Rc<dyn IServiceProvider> = context;
         snapshot.run(|| {
             let builder = DeferredContentBuilder::try_new(|_| {
-                let include = ResourceInclude::new(Some(Uri::absolute(URI).unwrap()));
-                include.set_source(Uri::try_create(
-                    "DeferredValues.xaml",
-                    UriKind::RelativeOrAbsolute,
-                ));
+                let include = ResourceInclude::new(Some(UriRef::parse_absolute(URI).unwrap()));
+                include.set_source(UriRef::parse("DeferredValues.xaml").ok());
                 let dictionary = include.try_loaded()?;
                 let width = dictionary.try_get_value(&"width".into()).flatten().unwrap();
                 let child = TextBox::new();
@@ -813,7 +921,7 @@ fn deferred_include_discovery_uses_the_graphs_accepted_source_stamps_and_snapsho
             });
             let content = XamlIlRuntimeHelpers::deferred_transformation_factory_v3::<Ref<Control>>(
                 builder, &provider,
-            );
+            ).unwrap();
             let template = DataTemplate::new();
             template.set_content(Some(content));
             template
@@ -1448,6 +1556,7 @@ fn failed_configuration_preserves_accepted_scenario_values_and_freezes_accepted_
     assert_eq!(accepted_state.opacity(), 0.25);
     state_config.states.clear();
     state_config.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, target).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1545,6 +1654,7 @@ fn definition_stages_map_original_parts_and_keep_last_graph_when_the_target_is_r
     let part = document.ast().find_name("Part").unwrap();
     let mut configuration = config("Card definition");
     configuration.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, definition).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1590,6 +1700,7 @@ fn failed_target_configuration_cannot_become_ready_by_pausing_and_resuming() {
     let previous = visual(&board, stage, document.ast().root());
     let mut invalid_target = config("Invalid definition");
     invalid_target.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, document.ast().root()).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1764,6 +1875,7 @@ fn document_hit_testing_selects_template_owner_and_definition_stage_selects_the_
     let ordinary = board.add(config("Whole document")).unwrap();
     let mut definition_config = config("Definition");
     definition_config.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, definition).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1796,4 +1908,38 @@ fn document_hit_testing_selects_template_owner_and_definition_stage_selects_the_
         .unwrap();
     assert_eq!(board.resolve_selection(&part_token).unwrap().node, part);
     window.close();
+}
+
+/// Not from upstream (#567): an error the XAML runtime reports while a stage is laid out is the
+/// error of the stage, with the message its throw panicked with, without unwinding; the work goes
+/// on with what the failing member built, and its own error or value passes through otherwise.
+#[test]
+fn an_error_of_the_xaml_runtime_in_a_stage_layout_is_its_error_without_unwinding() {
+    use ferroui_markup_xaml::{xaml_error_scope, XamlLoadError};
+    let went_on = Cell::new(false);
+    let result: Result<(), String> = with_runtime_errors("layout", || {
+        xaml_error_scope::report(XamlLoadError::with_message("Unable to resolve the resource")).unwrap();
+        went_on.set(true);
+        Err("A consequence".into())
+    });
+    assert!(went_on.get());
+    assert_eq!(result, Err("Native preview layout failed: Unable to resolve the resource".into()));
+    assert_eq!(with_runtime_errors("construction", || Err::<(), _>("own".into())), Err("own".into()));
+    assert_eq!(with_runtime_errors("construction", || Ok(3)), Ok(3));
+    assert!(!xaml_error_scope::has_error());
+}
+
+#[test]
+fn an_error_the_previewed_code_raises_on_the_dispatcher_fails_the_stage_without_unwinding() {
+    let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+    let went_on = Cell::new(false);
+    let result: Result<(), String> = with_runtime_errors("layout", || {
+        // A layout callback of the application that returns its error (#567).
+        ferroui_base::threading::Dispatcher::current_dispatcher()
+            .raise_unhandled_exception("the measure of the control failed");
+        went_on.set(true);
+        Ok(())
+    });
+    assert!(went_on.get());
+    assert_eq!(result, Err("Native preview layout failed: the measure of the control failed".into()));
 }

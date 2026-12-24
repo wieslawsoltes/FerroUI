@@ -7,7 +7,6 @@
      small/medium/large, lowered, surface/secondary/tertiary for FABs. -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ControlTheme x:Key="MaterialIconButton" TargetType="Button">
     <Setter Property="MinWidth" Value="48" />
@@ -31,9 +30,9 @@
                   Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
             <Border.Transitions>
               <Transitions>
-                <material:MaterialCornerRadiusTransition Property="CornerRadius" Duration="{DynamicResource MaterialMotionDefaultEffectsDuration}" Easing="{DynamicResource MaterialMotionDefaultEffectsEasing}" />
-                <material:MaterialDoubleTransition Property="Width" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
-                <material:MaterialDoubleTransition Property="Height" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
+                <MaterialCornerRadiusTransition Property="CornerRadius" Duration="{DynamicResource MaterialMotionDefaultEffectsDuration}" Easing="{DynamicResource MaterialMotionDefaultEffectsEasing}" />
+                <MaterialDoubleTransition Property="Width" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
+                <MaterialDoubleTransition Property="Height" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
                 <BrushTransition Property="Background" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
                 <BoxShadowsTransition Property="BoxShadow" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
               </Transitions>
@@ -41,9 +40,9 @@
             <Panel>
               <Border x:Name="MaterialIconStateLayer" Background="{TemplateBinding Foreground}"
                       CornerRadius="{Binding #MaterialIconContainer.CornerRadius}" Opacity="0" IsHitTestVisible="False">
-                <Border.Transitions><Transitions><material:MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
+                <Border.Transitions><Transitions><MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
               </Border>
-              <material:MaterialRipple x:Name="MaterialIconRipple" Fill="{TemplateBinding Foreground}"
+              <MaterialRipple x:Name="MaterialIconRipple" Fill="{TemplateBinding Foreground}"
                        CornerRadius="{Binding #MaterialIconContainer.CornerRadius}"
                        ReducedMotion="{DynamicResource MaterialReducedMotion}" />
               <!-- Separate outline opacity keeps disabled color independent of the fill and icon. -->
@@ -56,8 +55,8 @@
                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
                 <ContentPresenter.Transitions>
                   <Transitions>
-                    <material:MaterialDoubleTransition Property="Width" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
-                    <material:MaterialDoubleTransition Property="Height" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
+                    <MaterialDoubleTransition Property="Width" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
+                    <MaterialDoubleTransition Property="Height" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
                   </Transitions>
                 </ContentPresenter.Transitions>
               </ContentPresenter>
@@ -245,7 +244,7 @@
     <Style Selector="^:disabled /template/ Border#MaterialIconStateLayer">
       <Setter Property="Opacity" Value="0" />
     </Style>
-    <Style Selector="^:disabled /template/ material|MaterialRipple#MaterialIconRipple">
+    <Style Selector="^:disabled /template/ MaterialRipple#MaterialIconRipple">
       <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="^:disabled /template/ Border#MaterialIconFocusRing">
@@ -340,7 +339,8 @@
       <Setter Property="BoxShadow" Value="{DynamicResource MaterialElevationLevel3}" />
     </Style>
     <Style Selector="^:pressed /template/ Border#MaterialIconContainer, ^:checked /template/ Border#MaterialIconContainer">
-      <Setter Property="CornerRadius" Value="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}}" />
+      <!-- Styles a part of the template from outside a ControlTemplate: a compiled binding cannot know the templated parent there, so it stays a reflection binding (#603). -->
+      <Setter Property="CornerRadius" Value="{ReflectionBinding CornerRadius, RelativeSource={RelativeSource TemplatedParent}}" />
     </Style>
     <Style Selector="^:pointerover /template/ Border#MaterialIconContainer">
       <Setter Property="BoxShadow" Value="{DynamicResource MaterialElevationLevel4}" />
@@ -357,7 +357,8 @@
     <Style Selector="^.small /template/ Border#MaterialIconContainer">
       <Setter Property="Width" Value="40" />
       <Setter Property="Height" Value="40" />
-      <Setter Property="CornerRadius" Value="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}}" />
+      <!-- Styles a part of the template from outside a ControlTemplate: a compiled binding cannot know the templated parent there, so it stays a reflection binding (#603). -->
+      <Setter Property="CornerRadius" Value="{ReflectionBinding CornerRadius, RelativeSource={RelativeSource TemplatedParent}}" />
     </Style>
     <Style Selector="^.small /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Width" Value="24" />
@@ -372,7 +373,8 @@
     <Style Selector="^.medium /template/ Border#MaterialIconContainer">
       <Setter Property="Width" Value="80" />
       <Setter Property="Height" Value="80" />
-      <Setter Property="CornerRadius" Value="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}}" />
+      <!-- Styles a part of the template from outside a ControlTemplate: a compiled binding cannot know the templated parent there, so it stays a reflection binding (#603). -->
+      <Setter Property="CornerRadius" Value="{ReflectionBinding CornerRadius, RelativeSource={RelativeSource TemplatedParent}}" />
     </Style>
     <Style Selector="^.medium /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Width" Value="28" />
@@ -387,7 +389,8 @@
     <Style Selector="^.large /template/ Border#MaterialIconContainer">
       <Setter Property="Width" Value="96" />
       <Setter Property="Height" Value="96" />
-      <Setter Property="CornerRadius" Value="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}}" />
+      <!-- Styles a part of the template from outside a ControlTemplate: a compiled binding cannot know the templated parent there, so it stays a reflection binding (#603). -->
+      <Setter Property="CornerRadius" Value="{ReflectionBinding CornerRadius, RelativeSource={RelativeSource TemplatedParent}}" />
     </Style>
     <Style Selector="^.large /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Width" Value="36" />
@@ -497,9 +500,9 @@
     <Style Selector="^ /template/ Border#MaterialIconContainer">
       <Setter Property="Transitions">
         <Transitions>
-          <material:MaterialDoubleTransition Property="Width" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
-          <material:MaterialDoubleTransition Property="Height" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
-          <material:MaterialCornerRadiusTransition Property="CornerRadius" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
+          <MaterialDoubleTransition Property="Width" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
+          <MaterialDoubleTransition Property="Height" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
+          <MaterialCornerRadiusTransition Property="CornerRadius" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
           <BrushTransition Property="Background" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
         </Transitions>
       </Setter>

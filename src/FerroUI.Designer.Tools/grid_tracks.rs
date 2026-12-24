@@ -1,16 +1,44 @@
 //! Structural Grid edits preserve the authored definition representation and child cells.
 //! A host can preview these commands without mutating either the document or live controls.
 use crate::{Axis, GridLength, Result, ToolError, error, require};
-use ferroui_designer_core::{Document, Edit, Node, NodeId, NodeKind};
+use ferroui_designer_core::{Attribute, Document, Edit, Node, NodeId, NodeKind};
 use std::collections::BTreeMap;
+
+#[path = "grid_track_reorder.rs"]
+mod reorder;
 
 /// Indices refer to the current axis. Insertion is before `index`, including `len()` to append.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GridTrackChange {
-    Set { index: usize, length: GridLength },
-    Insert { index: usize, length: GridLength },
-    Remove { index: usize },
+    Set {
+        index: usize,
+        length: GridLength,
+    },
+    Insert {
+        index: usize,
+        length: GridLength,
+    },
+    Remove {
+        index: usize,
+    },
+    /// Move `count` consecutive tracks so their final first index is `destination`.
+    Reorder {
+        start: usize,
+        count: usize,
+        destination: usize,
+    },
 }
+
+/// A literal length assignment at an index in the current Grid axis.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GridTrackLengthEdit {
+    pub axis: Axis,
+    pub index: usize,
+    pub length: GridLength,
+}
+
+pub const MAX_GRID_TRACK_LENGTH_EDITS: usize = 128;
+pub const MAX_GRID_TRACK_MOVE_LENGTH: usize = 128;
 
 /// Effective placement along one axis, supplied by a native host after resolving styles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,7 +81,7 @@ struct Definitions<'a> {
     collection: Option<&'a Node>,
     nodes: Vec<&'a Node>,
     values: Vec<String>,
-    attribute: String,
+    attribute: Option<&'a Attribute>,
 }
 
 fn framework_namespace(namespace: Option<&str>) -> bool {
@@ -176,7 +204,7 @@ fn definitions<'a>(
         collection,
         nodes,
         values,
-        attribute: authored.map_or_else(|| axis.collection.to_owned(), |value| value.name.clone()),
+        attribute: authored,
     })
 }
 
@@ -184,6 +212,117 @@ fn definitions<'a>(
 /// display such values without replacing an expression or discarding definition metadata.
 pub fn grid_track_values(document: &Document, panel: NodeId, axis: Axis) -> Result<Vec<String>> {
     Ok(definitions(document, panel, &AxisInfo::new(axis))?.values)
+}
+
+/// Plan distinct assignments on either axis against one stable definition snapshot.
+/// Length changes keep child placements and untouched definition values in place.
+pub fn plan_grid_track_lengths(
+    document: &Document,
+    panel: NodeId,
+    tracks: &[GridTrackLengthEdit],
+) -> Result<Vec<Edit>> {
+    require(
+        (1..=MAX_GRID_TRACK_LENGTH_EDITS).contains(&tracks.len()),
+        format!("Select between one and {MAX_GRID_TRACK_LENGTH_EDITS} Grid tracks"),
+    )?;
+    let mut edits = Vec::new();
+    for axis in [Axis::Vertical, Axis::Horizontal] {
+        let mut lengths = BTreeMap::new();
+        for track in tracks.iter().filter(|track| track.axis == axis) {
+            track.length.validate()?;
+            require(
+                lengths.insert(track.index, track.length).is_none(),
+                "A Grid track can appear only once in a length edit",
+            )?;
+        }
+        if !lengths.is_empty() {
+            edits.extend(plan_axis_lengths(document, panel, axis, lengths)?);
+        }
+    }
+    let mut candidate = document.snapshot_without_history();
+    candidate
+        .apply("Validate Grid track lengths", edits.clone())
+        .map_err(error)?;
+    Ok(edits)
+}
+
+fn plan_axis_lengths(
+    document: &Document,
+    panel: NodeId,
+    axis: Axis,
+    lengths: BTreeMap<usize, GridLength>,
+) -> Result<Vec<Edit>> {
+    let info = AxisInfo::new(axis);
+    let definitions = definitions(document, panel, &info)?;
+    let mut changed = BTreeMap::new();
+    for (index, length) in lengths {
+        let value = definitions
+            .values
+            .get(index)
+            .ok_or_else(|| error("Grid track index is out of range"))?;
+        let current = GridLength::parse(value)
+            .map_err(|_| error("This track is bound or object-valued; edit its source"))?;
+        if current != length {
+            changed.insert(index, length.to_xaml());
+        }
+    }
+    if changed.is_empty() {
+        return Ok(Vec::new());
+    }
+    if let Some(collection) = definitions.collection {
+        return changed
+            .into_iter()
+            .map(|(index, value)| {
+                if let Some(node) = definitions.nodes.get(index) {
+                    let name = attribute(document, node, info.length)?
+                        .map_or_else(|| info.length.to_owned(), |value| value.name.clone());
+                    Ok(Edit::SetAttribute {
+                        node: node.id,
+                        name,
+                        value,
+                    })
+                } else {
+                    Ok(Edit::InsertChild {
+                        parent: collection.id,
+                        index,
+                        source: definition_source(&definitions, &info, &value),
+                    })
+                }
+            })
+            .collect();
+    }
+
+    let original = definitions
+        .attribute
+        .map_or("*", |value| value.value.as_str());
+    let compact = if original.split(',').count() == definitions.values.len() {
+        original.split(',').collect::<Vec<_>>()
+    } else {
+        definitions.values.iter().map(String::as_str).collect()
+    };
+    let mut result = Vec::with_capacity(compact.len());
+    for (index, part) in compact.into_iter().enumerate() {
+        if let Some(length) = changed.get(&index) {
+            result.push(with_track_token(part, length));
+        } else {
+            GridLength::parse(part)?;
+            result.push(part.to_owned());
+        }
+    }
+    Ok(vec![Edit::SetAttribute {
+        node: panel,
+        name: definitions
+            .attribute
+            .map_or(info.collection, |value| value.name.as_str())
+            .to_owned(),
+        value: result.join(","),
+    }])
+}
+
+fn with_track_token(slot: &str, value: &str) -> String {
+    let leading = slot.len() - slot.trim_start().len();
+    let trailing = slot.trim_end().len().max(leading);
+    format!("{}{value}{}", &slot[..leading], &slot[trailing..])
 }
 
 /// Plans one atomic definition/cell edit. Inserts expand a child spanning the new track;
@@ -217,41 +356,52 @@ fn plan_change(
     change: GridTrackChange,
     placements: Option<&BTreeMap<NodeId, GridTrackPlacement>>,
 ) -> Result<Vec<Edit>> {
+    let (index, added) = match change {
+        GridTrackChange::Set { index, length } => {
+            return plan_grid_track_lengths(
+                document,
+                panel,
+                &[GridTrackLengthEdit {
+                    axis,
+                    index,
+                    length,
+                }],
+            );
+        }
+        GridTrackChange::Insert { index, length } => (index, Some(length)),
+        GridTrackChange::Remove { index } => (index, None),
+        GridTrackChange::Reorder {
+            start,
+            count,
+            destination,
+        } => {
+            return reorder::plan(
+                document,
+                panel,
+                axis,
+                start..start.saturating_add(count),
+                destination,
+                placements,
+            );
+        }
+    };
     let info = AxisInfo::new(axis);
     let definitions = definitions(document, panel, &info)?;
     let count = definitions.values.len();
     let mut values = definitions.values.clone();
-    let (index, insertion, length) = match &change {
-        GridTrackChange::Set { index, length } => {
-            require(*index < count, "Grid track index is out of range")?;
-            length.validate()?;
-            require(
-                GridLength::parse(&values[*index]).is_ok(),
-                "This track is bound or object-valued; edit its source",
-            )?;
-            if GridLength::parse(&values[*index])? == *length {
-                return Ok(Vec::new());
-            }
-            values[*index] = length.to_xaml();
-            (*index, None, Some(*length))
-        }
-        GridTrackChange::Insert { index, length } => {
-            require(*index <= count, "Grid insertion index is out of range")?;
-            require(
-                count < 4096,
-                "The layout editor supports at most 4096 tracks per axis",
-            )?;
-            length.validate()?;
-            values.insert(*index, length.to_xaml());
-            (*index, Some(true), Some(*length))
-        }
-        GridTrackChange::Remove { index } => {
-            require(*index < count, "Grid track index is out of range")?;
-            require(count > 1, "Keep at least one track in each Grid axis")?;
-            values.remove(*index);
-            (*index, Some(false), None)
-        }
-    };
+    if let Some(length) = added {
+        require(index <= count, "Grid insertion index is out of range")?;
+        require(
+            count < 4096,
+            "The layout editor supports at most 4096 tracks per axis",
+        )?;
+        length.validate()?;
+        values.insert(index, length.to_xaml());
+    } else {
+        require(index < count, "Grid track index is out of range")?;
+        require(count > 1, "Keep at least one track in each Grid axis")?;
+        values.remove(index);
+    }
     let mut edits = Vec::new();
     if let Some(collection) = definitions.collection {
         if definitions.nodes.is_empty() {
@@ -264,30 +414,16 @@ fn plan_change(
                     source: definition_source(&definitions, &info, value),
                 });
             }
+        } else if let Some(length) = added {
+            edits.push(Edit::InsertChild {
+                parent: collection.id,
+                index,
+                source: definition_source(&definitions, &info, &length.to_xaml()),
+            });
         } else {
-            match change {
-                GridTrackChange::Set { .. } => {
-                    let node = definitions.nodes[index];
-                    require(
-                        property_elements(document, node, info.length).is_empty(),
-                        "This track has an object value; edit its XAML",
-                    )?;
-                    edits.push(Edit::SetAttribute {
-                        node: node.id,
-                        name: attribute(document, node, info.length)?
-                            .map_or_else(|| info.length.to_owned(), |value| value.name.clone()),
-                        value: length.unwrap().to_xaml(),
-                    });
-                }
-                GridTrackChange::Insert { .. } => edits.push(Edit::InsertChild {
-                    parent: collection.id,
-                    index,
-                    source: definition_source(&definitions, &info, &length.unwrap().to_xaml()),
-                }),
-                GridTrackChange::Remove { .. } => edits.push(Edit::RemoveNode {
-                    node: definitions.nodes[index].id,
-                }),
-            }
+            edits.push(Edit::RemoveNode {
+                node: definitions.nodes[index].id,
+            });
         }
     } else {
         // Compact attribute syntax cannot contain binding/object values for individual tracks.
@@ -296,50 +432,51 @@ fn plan_change(
         }
         edits.push(Edit::SetAttribute {
             node: panel,
-            name: definitions.attribute.clone(),
+            name: definitions
+                .attribute
+                .map_or(info.collection, |value| value.name.as_str())
+                .to_owned(),
             value: values.join(","),
         });
     }
-    if let Some(insert) = insertion {
-        for child in content_children(document, definitions.owner)? {
-            let authored_position = integer_property(document, child, info.position, 0)?;
-            let authored_span = integer_property(document, child, info.span, 1)?;
-            let (position, span) = if let Some(placements) = placements {
-                let resolved = placements
-                    .get(&child.id)
-                    .ok_or_else(|| error("A Grid child has no resolved placement"))?;
-                (resolved.index, resolved.span)
-            } else {
-                (authored_position, authored_span)
-            };
-            require(span > 0, "Grid spans must be positive")?;
-            // Native Grid clamps out-of-range positions/spans; preserve those effective cells.
-            let start = position.min(count - 1);
-            let end = start.saturating_add(span).min(count);
-            let (new_start, new_span) = if insert {
-                (
-                    start + usize::from(start >= index),
-                    end - start + usize::from(start < index && end > index),
-                )
-            } else {
-                let new_start = (start - usize::from(start > index)).min(count - 2);
-                (
-                    new_start,
-                    (end - start - usize::from(start <= index && index < end)).max(1),
-                )
-            };
-            for (property, old, new) in [
-                (info.position, position, new_start),
-                (info.span, span, new_span),
-            ] {
-                if old != new {
-                    let name = attached_name(document, child, property, &mut edits)?;
-                    edits.push(Edit::SetAttribute {
-                        node: child.id,
-                        name,
-                        value: new.to_string(),
-                    });
-                }
+    for child in content_children(document, definitions.owner)? {
+        let authored_position = integer_property(document, child, info.position, 0)?;
+        let authored_span = integer_property(document, child, info.span, 1)?;
+        let (position, span) = if let Some(placements) = placements {
+            let resolved = placements
+                .get(&child.id)
+                .ok_or_else(|| error("A Grid child has no resolved placement"))?;
+            (resolved.index, resolved.span)
+        } else {
+            (authored_position, authored_span)
+        };
+        require(span > 0, "Grid spans must be positive")?;
+        // Native Grid clamps out-of-range positions/spans; preserve those effective cells.
+        let start = position.min(count - 1);
+        let end = start.saturating_add(span).min(count);
+        let (new_start, new_span) = if added.is_some() {
+            (
+                start + usize::from(start >= index),
+                end - start + usize::from(start < index && end > index),
+            )
+        } else {
+            let new_start = (start - usize::from(start > index)).min(count - 2);
+            (
+                new_start,
+                (end - start - usize::from(start <= index && index < end)).max(1),
+            )
+        };
+        for (property, old, new) in [
+            (info.position, position, new_start),
+            (info.span, span, new_span),
+        ] {
+            if old != new {
+                let name = attached_name(document, child, property, &mut edits)?;
+                edits.push(Edit::SetAttribute {
+                    node: child.id,
+                    name,
+                    value: new.to_string(),
+                });
             }
         }
     }

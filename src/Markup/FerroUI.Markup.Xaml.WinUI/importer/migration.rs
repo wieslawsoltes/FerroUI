@@ -18,6 +18,54 @@ const CONTROLS_NAMESPACE: &str = "using:FerroUI.Controls";
 const PRIMITIVES_NAMESPACE: &str = "using:FerroUI.Controls.Primitives";
 const NAVIGATION_NAMESPACE: &str = "using:FerroUI.Navigation";
 
+/// The WinUI panels with a border and an inset of their own, which the FerroUI panels do not have:
+/// the importer wraps such a panel in a `Border` that takes them (#1349).
+const BORDERED_PANELS: &[&str] = &["Grid", "StackPanel", "RelativePanel"];
+/// The members of such a panel that make the importer wrap it.
+const PANEL_BORDER_MEMBERS: &[&str] = &["BorderThickness", "BorderBrush", "CornerRadius", "Padding"];
+/// The other members the `Border` takes: the background, which on the panel fills the border box,
+/// and the members that place the panel in its parent.
+const PANEL_BOX_MEMBERS: &[&str] = &[
+    "Background",
+    "BackgroundSizing",
+    "Margin",
+    "HorizontalAlignment",
+    "VerticalAlignment",
+    "Width",
+    "Height",
+    "MinWidth",
+    "MinHeight",
+    "MaxWidth",
+    "MaxHeight",
+    "Visibility",
+    "Opacity",
+];
+/// The attached members that place an element in its parent panel, by owner. `None` takes every
+/// attached member of the owner.
+const PLACEMENT_ATTACHED: &[(&str, Option<&[&str]>)] = &[
+    ("Grid", Some(&["Row", "Column", "RowSpan", "ColumnSpan"])),
+    ("Canvas", Some(&["Left", "Top", "Right", "Bottom", "ZIndex"])),
+    ("RelativePanel", None),
+    ("DockPanel", Some(&["Dock"])),
+    ("VariableSizedWrapGrid", Some(&["RowSpan", "ColumnSpan"])),
+];
+
+/// A panel the importer wraps in a `Border`: where the `Border` goes, and the migrated members it
+/// takes from the panel.
+struct PanelBorder {
+    /// The start of the panel element, where the start tag of the `Border` goes.
+    start: usize,
+    /// The end of the panel element, where the end tag of the `Border` goes.
+    end: usize,
+    /// The prefix of the panel's element name (with its colon), which the `Border` shares.
+    prefix: String,
+    /// The migrated members, each written ` name="value"`.
+    members: String,
+    /// Whether the panel is the root of the document: the `Border` then takes its namespace
+    /// declarations and the generated ones.
+    root: bool,
+}
+
 /// Migrates an explicit WinUI document without changing the normal XAML loader.
 ///
 /// Invalid XML or invalid policy returns `Err`. Unimplemented semantic features produce a
@@ -58,20 +106,28 @@ pub fn migrate_winui_xaml(
         diagnostics: Vec::new(),
         prefixes: BTreeMap::new(),
         reserved,
+        borders: Vec::new(),
     };
     for node in document.descendants().filter(Node::is_element) {
         migration.element(node);
     }
-    if !migration.prefixes.is_empty() {
+    let mut declarations = String::new();
+    for (namespace, prefix) in &migration.prefixes {
+        declarations.push_str(&format!(
+            " xmlns:{prefix}=\"{}\"",
+            escape_attribute(namespace)
+        ));
+    }
+    let root_border = migration.borders.iter().any(|border| border.root);
+    if !declarations.is_empty() && !root_border {
         let root_name = opening_name(source, document.root_element().range().start);
-        let mut declarations = String::new();
-        for (namespace, prefix) in &migration.prefixes {
-            declarations.push_str(&format!(
-                " xmlns:{prefix}=\"{}\"",
-                escape_attribute(namespace)
-            ));
-        }
-        migration.edit(root_name.end..root_name.end, declarations);
+        migration.edit(root_name.end..root_name.end, declarations.clone());
+    }
+    for border in std::mem::take(&mut migration.borders) {
+        let PanelBorder { start, end, prefix, members, root } = border;
+        let declarations = if root { declarations.as_str() } else { "" };
+        migration.edit(start..start, format!("<{prefix}Border{declarations}{members}>"));
+        migration.edit(end..end, format!("</{prefix}Border>"));
     }
     migration
         .edits
@@ -107,6 +163,7 @@ struct Migration<'a, 'input> {
     diagnostics: Vec<WinUIXamlDiagnostic>,
     prefixes: BTreeMap<String, String>,
     reserved: HashSet<String>,
+    borders: Vec<PanelBorder>,
 }
 
 impl Migration<'_, '_> {
@@ -215,7 +272,7 @@ impl Migration<'_, '_> {
             })
             .or_else(|| {
                 self.inline_color_picker(namespace, name)
-                    .then(|| (CONTROLS_NAMESPACE.to_string(), "ColorView".to_string()))
+                    .then(|| (CONTROLS_NAMESPACE.to_string(), "ColorPicker".to_string()))
             })
             .or_else(|| {
                 ((is_control_namespace(namespace)
@@ -238,9 +295,17 @@ impl Migration<'_, '_> {
                     && matches!(
                         name,
                         "InfoBarPanel"
+                            | "CommandBarFlyoutCommandBar"
                             | "InfoBarTemplateSettings"
                             | "InfoBadgeTemplateSettings"
                             | "ProgressRingTemplateSettings"
+                            | "PersonPictureTemplateSettings"
+                            | "PagerControlTemplateSettings"
+                            | "ScrollPresenter"
+                            | "IScrollController"
+                            | "ScrollControllerScrollToRequestedEventArgs"
+                            | "ScrollControllerScrollByRequestedEventArgs"
+                            | "ScrollControllerAddScrollVelocityRequestedEventArgs"
                     ))
                 .then(|| (PRIMITIVES_NAMESPACE.to_string(), name.to_string()))
             })
@@ -258,6 +323,7 @@ impl Migration<'_, '_> {
                             | "NavigationViewBackButtonVisible"
                             | "NavigationViewPaneDisplayMode"
                             | "NavigationViewSelectionFollowsFocus"
+                            | "NavigationViewShoulderNavigationEnabled"
                             | "NavigationViewDisplayModeChangedEventArgs"
                             | "NavigationViewSelectionChangedEventArgs"
                             | "NavigationViewItemInvokedEventArgs"
@@ -284,16 +350,55 @@ impl Migration<'_, '_> {
                             | "RatingItemInfo"
                             | "RatingItemFontInfo"
                             | "RatingItemImageInfo"
+                            | "PersonPicture"
+                            | "PagerControl"
+                            | "PagerControlDisplayMode"
+                            | "PagerControlButtonVisibility"
+                            | "PagerControlSelectedIndexChangedEventArgs"
+                            | "BreadcrumbBar"
+                            | "BreadcrumbBarItem"
+                            | "BreadcrumbBarItemClickedEventArgs"
                             | "ProgressRing"
                             | "IconSource"
                             | "FontIconSource"
                             | "SymbolIconSource"
                             | "PathIconSource"
+                            | "XamlUICommand"
+                            | "StandardUICommand"
+                            | "StandardUICommandKind"
+                            | "KeyboardAccelerator"
+                            | "ExecuteRequestedEventArgs"
+                            | "CanExecuteRequestedEventArgs"
+                            | "CommandBarFlyout"
                             | "AutoSuggestBox"
                             | "AutoSuggestionBoxTextChangeReason"
                             | "AutoSuggestBoxTextChangedEventArgs"
                             | "AutoSuggestBoxSuggestionChosenEventArgs"
                             | "AutoSuggestBoxQuerySubmittedEventArgs"
+                            | "ScrollView"
+                            | "AnnotatedScrollBar"
+                            | "AnnotatedScrollBarLabel"
+                            | "AnnotatedScrollBarScrollingEventArgs"
+                            | "AnnotatedScrollBarDetailLabelRequestedEventArgs"
+                            | "AnnotatedScrollBarScrollingEventKind"
+                            | "ScrollingScrollBarVisibility"
+                            | "ScrollingContentOrientation"
+                            | "ScrollingInteractionState"
+                            | "ScrollingScrollMode"
+                            | "ScrollingZoomMode"
+                            | "ScrollingChainMode"
+                            | "ScrollingRailMode"
+                            | "ScrollingInputKinds"
+                            | "ScrollingAnimationMode"
+                            | "ScrollingSnapPointsMode"
+                            | "ScrollingScrollOptions"
+                            | "ScrollingZoomOptions"
+                            | "ScrollingScrollAnimationStartingEventArgs"
+                            | "ScrollingZoomAnimationStartingEventArgs"
+                            | "ScrollingScrollCompletedEventArgs"
+                            | "ScrollingZoomCompletedEventArgs"
+                            | "ScrollingScrollStartingEventArgs"
+                            | "ScrollingZoomStartingEventArgs"
                     ))
                 .then(|| (CONTROLS_NAMESPACE.to_string(), name.to_string()))
             })
@@ -309,6 +414,9 @@ impl Migration<'_, '_> {
                             | "ProgressRingAutomationPeer"
                             | "RadioButtonsAutomationPeer"
                             | "RatingControlAutomationPeer"
+                            | "PersonPictureAutomationPeer"
+                            | "PagerControlAutomationPeer"
+                            | "BreadcrumbBarItemAutomationPeer"
                     ))
                     .then(|| ("using:FerroUI.Automation.Peers".to_string(), name.to_string()))
             });
@@ -330,9 +438,12 @@ impl Migration<'_, '_> {
             return "IsChecked".to_string();
         }
         if self.inline_color_picker(namespace, owner) {
+            // WinUI's IsAlphaEnabled hides the alpha editors and keeps Color.A; a disabled
+            // native alpha coerces Color.A to 255, so it is IsAlphaVisible.
             return match name {
                 "IsColorSliderVisible" => "IsColorSpectrumSliderVisible",
                 "IsColorChannelTextInputVisible" => "IsComponentTextInputVisible",
+                "IsAlphaEnabled" => "IsAlphaVisible",
                 _ => name,
             }.to_string();
         }
@@ -345,18 +456,27 @@ impl Migration<'_, '_> {
             && !self.options.namespaces.iter().any(|mapping| mapping.source == namespace)
     }
 
-    fn color_picker_member_requires_adapter(&self, namespace: &str, owner: &str, member: &str) -> bool {
-        self.inline_color_picker(namespace, owner)
-            && matches!(member, "IsMoreButtonVisible" | "IsAlphaSliderVisible" | "IsAlphaTextInputVisible" | "IsAlphaEnabled")
-            && !self.options.members.iter().any(|mapping| {
-                mapping.source_namespace == namespace && mapping.source_type == owner
-                    && mapping.source_member == member
-            })
-    }
-
-    fn color_picker_adapter_diagnostic(&mut self, member: &str, span: Range<usize>) {
-        self.diagnostic("WXAML1012", true, span,
-            format!("ColorPicker.{member} requires an explicit native composition or reviewed member mapping. ColorView has different alpha-disable semantics and no independent More/alpha-editor visibility contract; FerroUI ColorPicker retains its dropdown API."));
+    /// The attributes that give an imported ColorPicker WinUI's presentation and defaults:
+    /// the inline display mode, the hex input as #AARRGGBB, and, unless the document sets
+    /// IsAlphaEnabled (IsAlphaVisible), WinUI's default of no alpha editors.
+    fn inline_color_picker_defaults(node: Node<'_, '_>) -> String {
+        let sets = |member: &str| {
+            node.attributes().any(|attribute| attribute.name() == member)
+                || node.children().any(|child| {
+                    child.is_element()
+                        && child.tag_name().name().split_once('.').is_some_and(|(_, name)| name == member)
+                })
+        };
+        let mut defaults = String::new();
+        for (member, value) in [("DisplayMode", "Inline"), ("HexInputAlphaPosition", "Leading")] {
+            if !sets(member) {
+                defaults.push_str(&format!(" {member}=\"{value}\""));
+            }
+        }
+        if !sets("IsAlphaEnabled") && !sets("IsAlphaVisible") {
+            defaults.push_str(" IsAlphaVisible=\"False\"");
+        }
+        defaults
     }
 
     fn element(&mut self, node: Node<'_, '_>) {
@@ -389,15 +509,11 @@ impl Migration<'_, '_> {
         if let Some(closing) = closing_name(self.source, node.range()) {
             self.edit(closing, name);
         }
-        if self.inline_color_picker(namespace, owner) {
-            if let Some(member) = member {
-                if self.color_picker_member_requires_adapter(namespace, owner, member) {
-                    self.color_picker_adapter_diagnostic(member, opening.clone());
-                }
-            } else {
-                self.diagnostic("WXAML2006", false, opening.clone(),
-                    "WinUI's inline ColorPicker is adapted to native ColorView. Register the color-picker library and install its styles; review layout, defaults, alpha and text-input behavior. The existing native ColorPicker dropdown is unchanged.");
-            }
+        if self.inline_color_picker(namespace, owner) && member.is_none() {
+            let defaults = Self::inline_color_picker_defaults(node);
+            self.edit(opening.end..opening.end, defaults);
+            self.diagnostic("WXAML2006", false, opening.clone(),
+                "WinUI's ColorPicker is the native ColorPicker with DisplayMode=\"Inline\" (and the hex input as #AARRGGBB). Register the color-picker library and install its styles. IsColorSliderVisible is IsColorSpectrumSliderVisible, IsColorChannelTextInputVisible is IsComponentTextInputVisible and IsAlphaEnabled is IsAlphaVisible (WinUI's default, no alpha editors, is set when the document does not set it); review the rendering.");
         }
         if is_winui_namespace(namespace) && !self.explicit_type(namespace, owner) {
             match owner {
@@ -426,14 +542,23 @@ impl Migration<'_, '_> {
         }
 
         let start_tag = start_tag(self.source, opening.end);
+        let mut border = self.panel_border(node, namespace, owner, member, &opening);
         for attribute in lexical_attributes(self.source, start_tag) {
             let qname = &self.source[attribute.name.clone()];
+            let mark = self.edits.len();
+            let moves = border.as_ref().is_some_and(|border| self.moves_to_border(node, border.root, qname));
             if qname == "xmlns" || qname.starts_with("xmlns:") {
                 let prefix = qname.strip_prefix("xmlns:");
                 if let Some(uri) = node.lookup_namespace_uri(prefix) {
-                    if let Some(target) = self.namespace(uri) {
-                        self.edit(attribute.value, escape_attribute(&target));
+                    // A conditional namespace keeps its condition: only the part before it maps.
+                    let (base, condition) = uri.split_once('?').map_or((uri, None), |(base, rest)| (base, Some(rest)));
+                    if let Some(target) = self.namespace(base) {
+                        let target = condition.map_or(target.clone(), |condition| format!("{target}?{condition}"));
+                        self.edit(attribute.value.clone(), escape_attribute(&target));
                     }
+                }
+                if let (true, Some(border)) = (moves, border.as_mut()) {
+                    self.move_attribute(mark, &attribute, border);
                 }
                 continue;
             }
@@ -459,8 +584,117 @@ impl Migration<'_, '_> {
                     &attribute,
                     value,
                 );
+                if let (true, Some(border)) = (moves, border.as_mut()) {
+                    self.move_attribute(mark, &attribute, border);
+                }
             }
         }
+        if let Some(border) = border {
+            self.borders.push(border);
+        }
+    }
+
+    /// The `Border` a WinUI panel with a border or an inset is wrapped in, which the FerroUI panels
+    /// do not have (#1349). `None` for any other element, and for a panel that cannot be wrapped,
+    /// which is reported.
+    fn panel_border(
+        &mut self,
+        node: Node<'_, '_>,
+        namespace: &str,
+        owner: &str,
+        member: Option<&str>,
+        opening: &Range<usize>,
+    ) -> Option<PanelBorder> {
+        if member.is_some()
+            || !is_control_namespace(namespace)
+            || !BORDERED_PANELS.contains(&owner)
+            || self.explicit_type(namespace, owner)
+            || self.options.namespaces.iter().any(|mapping| mapping.source == namespace)
+        {
+            return None;
+        }
+        // The property element form is not moved: its content would have to leave the panel.
+        for child in node.children().filter(Node::is_element) {
+            let child_name = child.tag_name();
+            if let Some((child_owner, child_member)) = child_name.name().split_once('.') {
+                if child_owner == owner
+                    && child_name.namespace() == Some(namespace)
+                    && PANEL_BORDER_MEMBERS.contains(&child_member)
+                {
+                    let span = opening_name(self.source, child.range().start);
+                    self.diagnostic("WXAML1013", true, span,
+                        format!("{owner}.{child_member} as a property element is not moved to the Border the \
+                                 importer wraps the panel in; write it as an attribute"));
+                }
+            }
+        }
+        let used: Vec<&str> = PANEL_BORDER_MEMBERS
+            .iter()
+            .copied()
+            .filter(|name| node.attribute(*name).is_some() || node.attribute((namespace, *name)).is_some())
+            .collect();
+        if used.is_empty() {
+            return None;
+        }
+        let root = node.parent().is_some_and(|parent| parent.is_root());
+        if root && node.attribute((XAML_NAMESPACE, "Class")).is_some() {
+            self.diagnostic("WXAML1013", true, opening.clone(),
+                format!("A FerroUI {owner} has no {}: the importer wraps such a panel in a Border, which \
+                         it cannot do for the root of a class (x:Class)", used.join(", ")));
+            return None;
+        }
+        self.diagnostic("WXAML2007", false, opening.clone(),
+            format!("A FerroUI {owner} has no {}: a Border around the panel takes them, with its \
+                     background and the members that place it in its parent", used.join(", ")));
+        let name = &self.source[opening.clone()];
+        let prefix = name.rsplit_once(':').map_or(String::new(), |(prefix, _)| format!("{prefix}:"));
+        Some(PanelBorder { start: node.range().start, end: node.range().end, prefix, members: String::new(), root })
+    }
+
+    /// Whether an attribute of a panel that is wrapped in a `Border` moves to the `Border`: its
+    /// border, inset and background, the members that place it in its parent and, for the root of
+    /// the document, the namespace declarations. Its name (`x:Name`) and everything else stay on
+    /// the panel.
+    fn moves_to_border(&self, node: Node<'_, '_>, root: bool, qname: &str) -> bool {
+        if qname == "xmlns" || qname.starts_with("xmlns:") {
+            return root;
+        }
+        let (prefix, local) = qname.split_once(':').map_or((None, qname), |(prefix, name)| (Some(prefix), name));
+        let attribute_namespace = prefix.and_then(|prefix| node.lookup_namespace_uri(Some(prefix)));
+        if attribute_namespace == Some(MC_NAMESPACE) {
+            return root && local == "Ignorable";
+        }
+        if attribute_namespace.is_some_and(|namespace| !is_winui_namespace(namespace)) {
+            return false;
+        }
+        match local.split_once('.') {
+            Some((attached_owner, attached_member)) => PLACEMENT_ATTACHED.iter().any(|(owner, members)| {
+                *owner == attached_owner && members.is_none_or(|members| members.contains(&attached_member))
+            }),
+            None => PANEL_BORDER_MEMBERS.contains(&local) || PANEL_BOX_MEMBERS.contains(&local),
+        }
+    }
+
+    /// Moves a migrated attribute to the `Border`: the edits made to it since `mark` are applied
+    /// to its text, which the `Border` takes, and the attribute leaves the panel.
+    fn move_attribute(&mut self, mark: usize, attribute: &LexicalAttribute, border: &mut PanelBorder) {
+        let start = attribute.name.start;
+        let end = attribute.value.end + 1;
+        let (inside, outside): (Vec<_>, Vec<_>) = self
+            .edits
+            .drain(mark..)
+            .partition(|edit| edit.span.bytes.start >= start && edit.span.bytes.end <= end);
+        self.edits.extend(outside);
+        let mut text = self.source[start..end].to_string();
+        let mut inside = inside;
+        inside.sort_by_key(|edit| edit.span.bytes.start);
+        for edit in inside.iter().rev() {
+            text.replace_range(edit.span.bytes.start - start..edit.span.bytes.end - start, &edit.replacement);
+        }
+        border.members.push(' ');
+        border.members.push_str(&text);
+        let blank = self.source[..start].trim_end_matches(|c: char| c.is_ascii_whitespace()).len();
+        self.edit(blank..end, String::new());
     }
 
     fn attribute(
@@ -473,13 +707,6 @@ impl Migration<'_, '_> {
         attribute: &LexicalAttribute,
         value: &str,
     ) {
-        if attribute_namespace.is_none() || attribute_namespace.is_some_and(is_winui_namespace) {
-            let (member_owner, member) = local.split_once('.').unwrap_or((owner, local));
-            let member_namespace = attribute_namespace.unwrap_or(namespace);
-            if self.color_picker_member_requires_adapter(member_namespace, member_owner, member) {
-                self.color_picker_adapter_diagnostic(member, attribute.name.clone());
-            }
-        }
         // WinUI's icon shorthand creates a fresh SymbolIcon. Expand only these audited
         // imported members; adding a parser to the shared IconElement would also change
         // existing native-dialect documents. Property elements work with both back ends.
@@ -511,14 +738,12 @@ impl Migration<'_, '_> {
                 mapping.source_namespace == namespace && mapping.source_type == owner
             });
         if attribute_namespace == Some(XAML_NAMESPACE) {
-            if context
-                && matches!(
-                    local,
-                    "Bind" | "Load" | "DeferLoadStrategy" | "Phase" | "DefaultBindMode" | "Uid"
-                )
-            {
+            // x:Load, x:DeferLoadStrategy, x:Phase and x:DefaultBindMode are kept as written:
+            // they are directives of the x:Bind core of the XAML compiler (#525, X5), which
+            // checks them with WinUI's messages.
+            if context && matches!(local, "Bind" | "Uid") {
                 self.diagnostic("WXAML1002", true, attribute.name.clone(),
-                    format!("x:{local} requires a WinUI lifecycle, binding, or localization implementation"));
+                    format!("x:{local} requires a WinUI binding or localization implementation"));
             }
             if local == "DataType" {
                 result = self.qualified_type(node, value);
@@ -621,7 +846,7 @@ impl Migration<'_, '_> {
             // Outside a source context, visit only explicit type references: native
             // Binding defaults and the behavior of custom extensions stay untouched.
             if result == value {
-                result = self.extension(node, value, attribute.value.clone(), 0, Some(local), context);
+                result = self.extension(node, value, attribute.value.clone(), 0, context);
             }
         }
         if context && matches!(local, "Source" | "UriSource" | "NavigateUri") {
@@ -710,7 +935,6 @@ impl Migration<'_, '_> {
         value: &str,
         span: Range<usize>,
         depth: usize,
-        target_member: Option<&str>,
         source_semantics: bool,
     ) -> String {
         if value.starts_with("{}") {
@@ -740,13 +964,24 @@ impl Migration<'_, '_> {
             .split_once(':')
             .map_or((None, name), |(prefix, name)| (Some(prefix), name));
         let namespace = node.lookup_namespace_uri(prefix).unwrap_or("");
-        if source_semantics && namespace == XAML_NAMESPACE && local == "Bind" {
-            return self.x_bind(node, value, &parts, span, depth, target_member);
+        // x:Bind is kept as written: the XAML compiler maps it onto its x:Bind core
+        // (docs/porting/x-bind.md, X6), whose grammar, root source and checks are WinUI's.
+        // Its nested extensions are migrated as every other value is.
+        let x_bind = source_semantics && namespace == XAML_NAMESPACE && local == "Bind";
+        if x_bind && self.options.x_bind == WinUIXBindPolicy::Reject {
+            self.diagnostic("WXAML1007", true, span,
+                "x:Bind is rejected by the WinUIXBindPolicy::Reject policy of this migration; WinUIXBindPolicy::Compile (the default) compiles it with the x:Bind core of the XAML compiler");
+            return value.to_string();
         }
         let mut edits: Vec<(Range<usize>, String)> = Vec::new();
         for nested_range in nested {
             let nested_value = &value[nested_range.clone()];
-            let replacement = self.extension(node, nested_value, span.clone(), depth + 1, None, source_semantics);
+            // WinUI's XamlDomValidator (XamlCompiler_XBindInsideXBind, WMC1122).
+            if x_bind && is_x_bind(node, nested_value) {
+                self.diagnostic("WXAML1007", true, span.clone(), "Nested x:Bind expressions are not supported");
+                continue;
+            }
+            let replacement = self.extension(node, nested_value, span.clone(), depth + 1, source_semantics);
             if nested_value != replacement {
                 edits.push((nested_range, replacement));
             }
@@ -798,198 +1033,18 @@ impl Migration<'_, '_> {
         }
         output
     }
-
-    fn x_bind(
-        &mut self,
-        node: Node<'_, '_>,
-        value: &str,
-        parts: &[Range<usize>],
-        span: Range<usize>,
-        depth: usize,
-        target_member: Option<&str>,
-    ) -> String {
-        if self.options.x_bind == WinUIXBindPolicy::Reject {
-            self.diagnostic("WXAML1007", true, span,
-                "x:Bind has a typed root source, OneTime default, functions and lifecycle; it cannot be renamed to Binding. The explicit property-path policy requires a WinUIBindings host lifecycle");
-            return value.into();
-        }
-        let unsupported = |this: &mut Self, reason: String| {
-            this.diagnostic("WXAML1007", true, span.clone(), reason);
-            value.to_string()
-        };
-        if depth != 0 || target_member.is_none() {
-            return unsupported(
-                self,
-                "Nested x:Bind is outside the implemented property-target contract".into(),
-            );
-        }
-        let member = target_member.unwrap_or_default();
-        if super::event_targets::is_event(
-            node.tag_name().namespace().unwrap_or(""),
-            node.tag_name().name(),
-            member,
-        ) {
-            return unsupported(self, format!("x:Bind on event '{member}' requires generated event-handler dispatch; only property paths are implemented"));
-        }
-        let parsed = match parse_x_bind(value, parts) {
-            Ok(parsed) => parsed,
-            Err(message) => return unsupported(self, message),
-        };
-        let mut template = None;
-        for ancestor in node.ancestors().skip(1).filter(Node::is_element) {
-            if !ancestor
-                .tag_name()
-                .namespace()
-                .is_some_and(is_winui_namespace)
-            {
-                continue;
-            }
-            match ancestor.tag_name().name() {
-                "DataTemplate" => { template = Some(ancestor); break; },
-                "ControlTemplate" | "ItemsPanelTemplate" => return unsupported(self,
-                    "x:Bind inside this template requires an explicit source contract; only typed DataTemplate scopes are implemented".into()),
-                _ => {},
-            }
-        }
-        let data_type = if let Some(template) = template {
-            let Some(type_name) = template.attribute((XAML_NAMESPACE, "DataType")) else {
-                return unsupported(
-                    self,
-                    "A DataTemplate x:Bind requires a declared x:DataType".into(),
-                );
-            };
-            if type_name.starts_with('{') || type_name.contains([' ', ',', '=']) {
-                return unsupported(
-                    self,
-                    "The DataTemplate x:DataType must be one qualified type name".into(),
-                );
-            }
-            let mapped = self.qualified_type(template, type_name);
-            let qualified = if mapped == type_name {
-                // The directive's prefix might be shadowed between the template and binding.
-                // Capture the declaration's namespace under a new collision-free prefix.
-                let (prefix, local) = type_name
-                    .split_once(':')
-                    .map_or((None, type_name), |(p, n)| (Some(p), n));
-                let Some(namespace) = template.lookup_namespace_uri(prefix) else {
-                    return unsupported(
-                        self,
-                        "The DataTemplate x:DataType prefix is not declared".into(),
-                    );
-                };
-                let namespace = self
-                    .namespace(namespace)
-                    .unwrap_or_else(|| namespace.into());
-                format!("{}:{local}", self.prefix(&namespace))
-            } else {
-                mapped
-            };
-            let xaml = self.prefix(XAML_NAMESPACE);
-            Some(format!("{{{xaml}:Type {qualified}}}"))
-        } else {
-            None
-        };
-        let prefix = self.prefix("using:FerroUI.Markup.Xaml.WinUI");
-        let location = self.span(span.clone());
-        let mut arguments = vec![
-            format!("Path={}", parsed.path),
-            format!("Mode={}", parsed.mode),
-            format!(
-                "Scope={}",
-                if template.is_some() {
-                    "Template"
-                } else {
-                    "Root"
-                }
-            ),
-            format!("SourceLine={}", location.line),
-            format!("SourceColumn={}", location.column),
-        ];
-        if let Some(data_type) = data_type {
-            arguments.push(format!("DataType={data_type}"));
-        }
-        if let Some(trigger) = parsed.trigger {
-            arguments.push(format!("UpdateSourceTrigger={trigger}"));
-        }
-        // Empty Path is best represented by the parameterless extension constructor: the XAML
-        // extension grammar does not accept a missing value after an equals sign.
-        if parsed.path.is_empty() {
-            arguments.remove(0);
-        }
-        self.diagnostic("WXAML2004", false, span,
-            "x:Bind uses registered property metadata and the root/template WinUIBindings lifecycle; the host must explicitly Initialize after construction, Update as needed and choose unload stopping");
-        format!("{{{prefix}:WinUIBind {}}}", arguments.join(", "))
-    }
 }
 
-struct XBindParts<'a> {
-    path: &'a str,
-    mode: &'a str,
-    trigger: Option<&'a str>,
-}
-
-fn parse_x_bind<'a>(value: &'a str, parts: &[Range<usize>]) -> Result<XBindParts<'a>, String> {
-    let mut result = XBindParts {
-        path: "",
-        mode: "OneTime",
-        trigger: None,
+/// Whether `value` is an x:Bind: the extension `Bind` of the XAML language namespace.
+fn is_x_bind(node: Node<'_, '_>, value: &str) -> bool {
+    let Some((name_range, _, _)) = extension_parts(value) else {
+        return false;
     };
-    let mut seen = HashSet::new();
-    for (index, part) in parts.iter().enumerate() {
-        let text = value[part.clone()].trim();
-        if text.is_empty() && index == 0 {
-            continue;
-        }
-        let (name, value) = match text.split_once('=') {
-            Some((name, value)) => (name.trim(), value.trim()),
-            None if index == 0 => ("Path", text),
-            None => return Err("Malformed x:Bind parameter".into()),
-        };
-        if !seen.insert(name) {
-            return Err(format!("Duplicate x:Bind parameter '{name}'"));
-        }
-        let value = if value.len() >= 2
-            && ((value.starts_with('\'') && value.ends_with('\''))
-                || (value.starts_with('"') && value.ends_with('"')))
-        {
-            &value[1..value.len() - 1]
-        } else {
-            value
-        };
-        match name {
-            "Path" => result.path = value,
-            "Mode" => result.mode = value,
-            "UpdateSourceTrigger" => result.trigger = Some(value),
-            _ => {
-                return Err(format!(
-                    "x:Bind parameter '{name}' is not implemented by the property-path adapter"
-                ))
-            }
-        }
-    }
-    if !result.path.is_empty()
-        && !result.path.split('.').all(|part| {
-            let mut chars = part.chars();
-            chars.next().is_some_and(|c| c == '_' || c.is_alphabetic())
-                && chars.all(|c| c == '_' || c.is_alphanumeric())
-        })
-    {
-        return Err("Only dotted x:Bind property paths are implemented; functions, casts, indexers and operators require generated binding support".into());
-    }
-    if !matches!(result.mode, "OneTime" | "OneWay" | "TwoWay") {
-        return Err("x:Bind Mode must be OneTime, OneWay or TwoWay".into());
-    }
-    if result.mode == "TwoWay" && result.path.is_empty() {
-        return Err("A TwoWay x:Bind needs a writable property path".into());
-    }
-    if let Some(trigger) = result.trigger {
-        if result.mode != "TwoWay"
-            || !matches!(trigger, "Default" | "PropertyChanged" | "LostFocus")
-        {
-            return Err("x:Bind UpdateSourceTrigger accepts Default, PropertyChanged or LostFocus only with TwoWay".into());
-        }
-    }
-    Ok(result)
+    let name = &value[name_range];
+    let (prefix, local) = name
+        .split_once(':')
+        .map_or((None, name), |(prefix, name)| (Some(prefix), name));
+    local == "Bind" && node.lookup_namespace_uri(prefix) == Some(XAML_NAMESPACE)
 }
 
 fn ignored_namespace(node: Node<'_, '_>, namespace: &str) -> bool {
@@ -1004,14 +1059,20 @@ fn ignored_namespace(node: Node<'_, '_>, namespace: &str) -> bool {
     })
 }
 
+fn base_namespace(namespace: &str) -> &str {
+    namespace.split_once('?').map_or(namespace, |(base, _)| base)
+}
+
 fn is_winui_namespace(namespace: &str) -> bool {
-    namespace == WINUI_PRESENTATION_NAMESPACE
-        || namespace == "using:Microsoft.UI.Xaml"
-        || namespace.starts_with("using:Microsoft.UI.Xaml.")
+    let base = base_namespace(namespace);
+    base == WINUI_PRESENTATION_NAMESPACE
+        || base == "using:Microsoft.UI.Xaml"
+        || base.starts_with("using:Microsoft.UI.Xaml.")
 }
 
 fn is_control_namespace(namespace: &str) -> bool {
-    namespace == WINUI_PRESENTATION_NAMESPACE || namespace == "using:Microsoft.UI.Xaml.Controls"
+    let base = base_namespace(namespace);
+    base == WINUI_PRESENTATION_NAMESPACE || base == "using:Microsoft.UI.Xaml.Controls"
 }
 
 fn escape_attribute(value: &str) -> String {
@@ -1266,4 +1327,23 @@ fn validate_options(options: &WinUIXamlOptions) -> Result<(), WinUIXamlMigration
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod conditional_namespace_tests {
+    use super::*;
+
+    #[test]
+    fn conditional_winui_namespaces_strip_query_before_classification() {
+        assert!(is_winui_namespace(
+            "http://schemas.microsoft.com/winfx/2006/xaml/presentation?IsApiContractPresent(Windows.Foundation.UniversalApiContract,5)"
+        ));
+        assert!(is_control_namespace(
+            "http://schemas.microsoft.com/winfx/2006/xaml/presentation?IsApiContractPresent(Windows.Foundation.UniversalApiContract,5)"
+        ));
+        assert!(is_winui_namespace("using:Microsoft.UI.Xaml.Controls?IsTypePresent(Foo)"));
+        assert!(is_control_namespace("using:Microsoft.UI.Xaml.Controls?IsTypePresent(Foo)"));
+        assert!(is_winui_namespace("using:Microsoft.UI.Xaml.Media?IsTypePresent(Foo)"));
+        assert!(!is_control_namespace("using:Microsoft.UI.Xaml.Media?IsTypePresent(Foo)"));
+    }
 }

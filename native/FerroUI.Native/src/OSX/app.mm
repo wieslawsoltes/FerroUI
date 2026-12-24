@@ -2,7 +2,7 @@
 #include "FrnString.h"
 #include "menu.h"
 @interface FrnAppDelegate : NSObject<NSApplicationDelegate>
--(FrnAppDelegate* _Nonnull) initWithEvents: (IFrnApplicationEvents* _Nonnull) events;
+-(FrnAppDelegate* _Nonnull) initWithEvents: (const ComPtr<IFrnApplicationEvents>&) events;
 -(void) releaseEvents;
 @end
 
@@ -38,28 +38,24 @@ static bool IsOSShutdown()
 }
 
 @implementation FrnAppDelegate
-ComPtr<IFrnApplicationEvents> _events;
+// Not released at exit: .NET is already shut down by then
+ComStaticPtr<IFrnApplicationEvents> _events;
 
-- (FrnAppDelegate *)initWithEvents:(IFrnApplicationEvents *)events
+- (FrnAppDelegate *)initWithEvents:(const ComPtr<IFrnApplicationEvents>&)events
 {
-    _events = events;
+    _events.set(events);
     return self;
 }
 
 - (void)releaseEvents
 {
-    _events = nil;
+    _events.reset();
 }
 
 - (void)applicationWillFinishLaunching:(NSNotification *)notification
 {
     if([[NSApplication sharedApplication] activationPolicy] != FrnDesiredActivationPolicy)
     {
-        for (NSRunningApplication * app in [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.dock"]) {
-            [app activateWithOptions:NSApplicationActivateIgnoringOtherApps];
-            break;
-        }
-        
         [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"NSFullScreenMenuItemEverywhere"];
         
         [[NSApplication sharedApplication] setHelpMenu: [[NSMenu new] initWithTitle:@""]];
@@ -186,60 +182,79 @@ ComPtr<IFrnApplicationEvents> _events;
 }
 @end
 
-extern void InitializeFrnApp(IFrnApplicationEvents* events, bool disableAppDelegate)
+// NSApplication.delegate is weak
+static FrnAppDelegate* s_appDelegate;
+
+extern void InitializeFrnApp(const ComPtr<IFrnApplicationEvents>& events, bool disableAppDelegate)
 {
     if(!disableAppDelegate)
     {
         NSApplication* app = [FrnApplication sharedApplication];
-        id delegate = [[FrnAppDelegate alloc] initWithEvents:events];
-        [app setDelegate:delegate];
+        s_appDelegate = [[FrnAppDelegate alloc] initWithEvents:events];
+        [app setDelegate:s_appDelegate];
     }
 }
 
 extern void ReleaseFrnAppEvents()
 {
+    if (s_appDelegate == nil)
+        return;
     NSApplication* app = [FrnApplication sharedApplication];
-    id delegate = [app delegate];
-    if ([delegate isMemberOfClass:[FrnAppDelegate class]])
-    {
-        FrnAppDelegate* frnDelegate = delegate;
-        [frnDelegate releaseEvents];
+    if ([app delegate] == s_appDelegate)
         [app setDelegate:nil];
-    }
+    [s_appDelegate releaseEvents];
+    s_appDelegate = nil;
 }
 
 HRESULT FrnApplicationCommands::UnhideApp()
 {
-    START_COM_CALL;
     [[NSApplication sharedApplication] unhide:[NSApp delegate]];
     return S_OK;
 }
 
 HRESULT FrnApplicationCommands::HideApp()
 {
-    START_COM_CALL;
     [[NSApplication sharedApplication] hide:[NSApp delegate]];
     return S_OK;
 }
 
 HRESULT FrnApplicationCommands::ShowAll()
 {
-    START_COM_CALL;
     [[NSApplication sharedApplication] unhideAllApplications:[NSApp delegate]];
     return S_OK;
 }
 
 HRESULT FrnApplicationCommands::HideOthers()
 {
-    START_COM_CALL;
     [[NSApplication sharedApplication] hideOtherApplications:[NSApp delegate]];
     return S_OK;
 }
 
-
-extern IFrnApplicationCommands* CreateApplicationCommands()
+// The standard About panel of AppKit, with the name and version given (the default application
+// menu names the framework there); the icon is the application's.
+HRESULT FrnApplicationCommands::ShowAboutPanel(const char* applicationName, const char* version)
 {
-    return new FrnApplicationCommands();
+    @autoreleasepool
+    {
+        NSMutableDictionary* options = [NSMutableDictionary dictionary];
+        if (applicationName != nullptr)
+            options[NSAboutPanelOptionApplicationName] = [NSString stringWithUTF8String:applicationName];
+        if (version != nullptr)
+        {
+            NSString* text = [NSString stringWithUTF8String:version];
+            options[NSAboutPanelOptionApplicationVersion] = text;
+            options[NSAboutPanelOptionVersion] = @"";
+        }
+        [NSApp activateIgnoringOtherApps:YES];
+        [NSApp orderFrontStandardAboutPanelWithOptions:options];
+    }
+    return S_OK;
+}
+
+
+extern ComPtr<IFrnApplicationCommands> CreateApplicationCommands()
+{
+    return comnew<FrnApplicationCommands>();
 }
 
 extern void SetDockMenu(NSMenu* menu)

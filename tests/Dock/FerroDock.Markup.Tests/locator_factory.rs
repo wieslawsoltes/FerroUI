@@ -4,12 +4,12 @@ use ferrodock_model::{
     core::{IDockable, IFactory, IHostWindow},
     FactoryBase, FactoryBaseImpl,
 };
-use ferrodock_model_ferro::{
+use ferrodock::model::{
     DockablePredicateReference, DocumentFactoryReference, FactoryBaseReference,
     RootPredicateReference,
 };
 use ferrodock_model_reactiveui::{impl_factory, Factory, FactoryImpl};
-use ferrodock_model_reactiveui_ferro::reactive_metadata::FactoryReference;
+use ferrodock::reactiveui::reactive_metadata::FactoryReference;
 use ferroui_base::{
     data::core::ValueTypes,
     metadata::{MarkupAssembly, MarkupType, MarkupTyped},
@@ -39,8 +39,8 @@ impl LocatorFactory {
         Rc::new_cyclic(|runtime| Self {
             component: Factory::construct(runtime.clone()),
             context: Rc::new("Located context".to_owned()),
-            host: ferrodock_ferro::controls::HostWindow::as_host_window(
-                ferrodock_ferro::controls::HostWindow::new(),
+            host: ferrodock::controls::HostWindow::as_host_window(
+                ferrodock::controls::HostWindow::new(),
             ),
             document: ferrodock_model_reactiveui::controls::Document::new(),
             document_factory: RefCell::new(None),

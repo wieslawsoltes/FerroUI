@@ -18,11 +18,18 @@ struct XYFocusParams {
     element: Element,
     bounds: Rect,
     score: f64,
+    in_preferred_scroller: bool,
 }
 
 crate::ferro_thread_local! {
     static INSTANCE: XYFocus = XYFocus::new();
+    /// Finds the open modal surface that bounds gamepad and remote navigation from an element
+    /// (#2037); set by the controls crate when it opens the first such surface.
+    static MODAL_SURFACE_PROVIDER: Cell<Option<ModalSurfaceProvider>> = const { Cell::new(None) };
 }
+
+/// See [`XYFocus::set_modal_surface_provider`].
+pub type ModalSurfaceProvider = fn(&Ref<InputElement>) -> Option<Ref<InputElement>>;
 
 /// Directional (XY) focus navigation: the attached properties that
 /// configure it and the search for the next element in a direction.
@@ -162,23 +169,45 @@ impl XYFocus {
     }
 
     ferro_property!(for XYFocus;
-        pub(crate) fn is_focus_engagement_enabled_property() -> AttachedProperty<bool> {
-            FerroProperty::register_attached::<XYFocus, InputElement, _>("IsFocusEngagementEnabled", false)
+        /// Defines the `IsFocusEngagementEnabled` attached property: whether gamepad and remote
+        /// directional navigation passes over the control until engaged with A (`Key::Enter`) and
+        /// released with B (`Key::Escape`).
+        pub fn is_focus_engagement_enabled_property() -> AttachedProperty<bool> {
+            let property = FerroProperty::register_attached::<XYFocus, InputElement, _>(
+                "IsFocusEngagementEnabled",
+                false,
+            );
+            property
+                .changed()
+                .subscribe(|e| {
+                    if !e.get_new_value::<bool>() {
+                        if let Some(visual) = e.sender().downcast_ref::<Visual>() {
+                            if XYFocus::get_is_focus_engaged(visual) {
+                                XYFocus::set_is_focus_engaged(visual, false);
+                            }
+                        }
+                    }
+                })
+                .detach();
+            property
         }
     );
 
-    #[allow(dead_code)]
-    pub(crate) fn set_is_focus_engagement_enabled(obj: &InputElement, value: bool) {
+    /// Sets whether focus engagement is enabled on `obj`.
+    pub fn set_is_focus_engagement_enabled(obj: &InputElement, value: bool) {
         obj.set_value(Self::is_focus_engagement_enabled_property(), value)
     }
 
-    pub(crate) fn get_is_focus_engagement_enabled(obj: &InputElement) -> bool {
+    /// Gets whether focus engagement is enabled on `obj`.
+    pub fn get_is_focus_engagement_enabled(obj: &InputElement) -> bool {
         obj.get_value(Self::is_focus_engagement_enabled_property())
     }
 
     ferro_property!(for XYFocus;
-        pub(crate) fn is_focus_engaged_property() -> AttachedProperty<bool> {
-            FerroProperty::register_attached_with::<XYFocus, Visual, _>(
+        /// Defines the `IsFocusEngaged` attached property: whether focus is currently engaged
+        /// inside the control (coerced to `false` unless `IsFocusEngagementEnabled` is `true`).
+        pub fn is_focus_engaged_property() -> AttachedProperty<bool> {
+            let property = FerroProperty::register_attached_with::<XYFocus, Visual, _>(
                 "IsFocusEngaged",
                 StyledPropertyOptions::new(false).coerce(|sender, value| {
                     value
@@ -186,26 +215,57 @@ impl XYFocus {
                             .downcast_ref::<InputElement>()
                             .is_some_and(XYFocus::get_is_focus_engagement_enabled)
                 }),
-            )
+            );
+            property
+                .changed()
+                .subscribe(|e| {
+                    if let Some(element) = e.sender().downcast_ref::<InputElement>() {
+                        element.set_pseudo_class(":focus-engaged", e.get_new_value::<bool>());
+                    }
+                })
+                .detach();
+            property
         }
     );
 
-    #[allow(dead_code)]
-    pub(crate) fn set_is_focus_engaged(obj: &Visual, value: bool) {
+    /// Sets whether focus is engaged on `obj`.
+    pub fn set_is_focus_engaged(obj: &Visual, value: bool) {
         obj.set_value(Self::is_focus_engaged_property(), value)
     }
 
-    pub(crate) fn get_is_focus_engaged(obj: &Visual) -> bool {
+    /// Gets whether focus is engaged on `obj`.
+    pub fn get_is_focus_engaged(obj: &Visual) -> bool {
         obj.get_value(Self::is_focus_engaged_property())
+    }
+
+    /// Returns the nearest ancestor (including `visual` itself) with `IsFocusEngaged` set to `true`.
+    pub fn find_engaged_control(visual: &Visual) -> Option<Ref<InputElement>> {
+        visual
+            .get_self_and_visual_ancestors()
+            .filter_map(|v| v.cast::<InputElement>())
+            .find(|el| Self::get_is_focus_engaged(el))
+    }
+
+    /// Returns the nearest ancestor (including `visual` itself) with `IsFocusEngagementEnabled`
+    /// set to `true`.
+    pub fn find_engagement_enabled_control(visual: &Visual) -> Option<Ref<InputElement>> {
+        visual
+            .get_self_and_visual_ancestors()
+            .filter_map(|v| v.cast::<InputElement>())
+            .find(|el| Self::get_is_focus_engagement_enabled(el))
     }
 
     // --- find elements ------------------------------------------------------
 
+    #[allow(clippy::too_many_arguments)]
     fn find_elements(
         focus_list: &mut Vec<XYFocusParams>,
         start_root: &InputElement,
         current_element: Option<&Element>,
+        direction: NavigationDirection,
         active_scroller: Option<&Element>,
+        preferred_scroller: Option<&Element>,
+        in_preferred_scroller: bool,
         ignore_clipping: bool,
         input_key_device_type: Option<KeyDeviceType>,
     ) {
@@ -221,24 +281,38 @@ impl XYFocus {
             if Some(&child) != current_element && Self::is_valid_candidate(&child, input_key_device_type) {
                 if let Some(bounds) = Self::get_bounds_for_ranking(&child, ignore_clipping) {
                     if is_scrolling {
-                        if Self::is_candidate_participating_in_scroll(&child, active_scroller)
+                        if Self::is_candidate_participating_in_scroll(&child, direction, active_scroller)
                             || !Self::is_occluded(&child, bounds)
                             || Self::is_candidate_child_of_ancestor_scroller(&child, active_scroller)
                         {
-                            focus_list.push(XYFocusParams { element: child.clone(), bounds, score: 0.0 });
+                            focus_list.push(XYFocusParams {
+                                element: child.clone(),
+                                bounds,
+                                score: 0.0,
+                                in_preferred_scroller,
+                            });
                         }
                     } else {
-                        focus_list.push(XYFocusParams { element: child.clone(), bounds, score: 0.0 });
+                        focus_list.push(XYFocusParams {
+                            element: child.clone(),
+                            bounds,
+                            score: 0.0,
+                            in_preferred_scroller,
+                        });
                     }
                 }
             }
 
             if Self::is_valid_focus_subtree(&child) && !is_engagement_enabled_but_not_engaged {
+                let child_in_preferred_scroller = in_preferred_scroller || preferred_scroller == Some(&child);
                 Self::find_elements(
                     focus_list,
                     &child,
                     current_element,
+                    direction,
                     active_scroller,
+                    preferred_scroller,
+                    child_in_preferred_scroller,
                     ignore_clipping,
                     input_key_device_type,
                 );
@@ -261,10 +335,14 @@ impl XYFocus {
             && XYFocusHelpers::is_allowed_xy_navigation_mode(candidate, input_key_device_type)
     }
 
-    fn is_candidate_participating_in_scroll(candidate: &Element, active_scroller: Option<&Element>) -> bool {
+    fn is_candidate_participating_in_scroll(
+        candidate: &Element,
+        direction: NavigationDirection,
+        active_scroller: Option<&Element>,
+    ) -> bool {
         let Some(active_scroller) = active_scroller else { return false };
 
-        let closest_scroller = candidate.find_ancestor_of_type_where::<InputElement>(true, |e| e.as_scrollable().is_some());
+        let closest_scroller = Self::get_active_scroller_for_scroll(direction, candidate);
         closest_scroller.as_ref() == Some(active_scroller)
     }
 
@@ -335,21 +413,18 @@ impl XYFocus {
         search_root: Option<&Element>,
         direction: NavigationDirection,
     ) -> Option<Element> {
-        let candidate = candidate?;
-        let mut next_focusable_element = candidate.clone();
-
         if let Some(direction_override_root) = Self::get_direction_override_root(element, search_root, direction) {
-            let is_ancestor = direction_override_root.is_visual_ancestor_of(&candidate);
+            let is_ancestor = candidate.as_ref().is_some_and(|c| direction_override_root.is_visual_ancestor_of(c));
             if !is_ancestor {
                 if let Some(overridden) =
                     Self::get_direction_override(&direction_override_root, search_root, direction, false)
                 {
-                    next_focusable_element = overridden;
+                    return Some(overridden);
                 }
             }
         }
 
-        Some(next_focusable_element)
+        candidate
     }
 
     fn get_direction_override_root(
@@ -452,6 +527,38 @@ impl XYFocus {
         Self { manifolds: Cell::new(XYFocusManifolds::new()), pooled_candidates: RefCell::new(Vec::new()) }
     }
 
+    /// Sets what keeps gamepad and remote directional navigation inside the topmost open modal
+    /// surface: a modal dialog, or a light-dismiss or menu popup, while it is open (#2037). The
+    /// provider returns the surface that bounds the search from an element, if any. Keyboard
+    /// navigation is not affected. Set by the controls that open such surfaces.
+    #[doc(hidden)]
+    pub fn set_modal_surface_provider(provider: ModalSurfaceProvider) {
+        MODAL_SURFACE_PROVIDER.with(|current| current.set(Some(provider)));
+    }
+
+    /// `search_root`, or for gamepad and remote input the open modal surface that bounds the
+    /// navigation from `element` when the search root is not already inside it (#2037). The
+    /// keyboard keeps its own rules: Tab cycles inside a dialog or popup, and menus and lists
+    /// handle their arrow keys. Inlined: without a provider (an application that opens no dialog
+    /// or popup) the whole bound folds away.
+    #[inline]
+    fn bound_by_modal_surface(
+        element: &Element,
+        search_root: Element,
+        key_device_type: Option<KeyDeviceType>,
+    ) -> Element {
+        let Some(provider) = MODAL_SURFACE_PROVIDER.with(Cell::get) else {
+            return search_root;
+        };
+        if !matches!(key_device_type, Some(KeyDeviceType::Gamepad | KeyDeviceType::Remote)) {
+            return search_root;
+        }
+        match provider(element) {
+            Some(surface) if !surface.is_visual_ancestor_of(&search_root) => surface,
+            _ => search_root,
+        }
+    }
+
     pub(crate) fn set_manifolds_from_bounds(&self, bounds: Rect) {
         self.manifolds.set(XYFocusManifolds {
             v_manifold: (bounds.left(), bounds.right()),
@@ -473,6 +580,30 @@ impl XYFocus {
         self.manifolds.set(manifolds);
     }
 
+    /// Finds the element directional navigation moves to from `element` within `search_root`,
+    /// preserving gamepad/remote `key_device_type`, modal surface bounding, and optional
+    /// exclusion rectangle or cone bypass (#2447).
+    #[doc(hidden)]
+    pub fn find_directional_focus_in(
+        direction: NavigationDirection,
+        element: &Element,
+        search_root: Option<&Element>,
+        exclusion_rect: Rect,
+        ignore_cone: bool,
+        key_device_type: Option<KeyDeviceType>,
+    ) -> Option<Element> {
+        let engaged = Self::find_engaged_control(element);
+        Self::try_directional_focus_with_options(
+            direction,
+            element,
+            engaged.as_ref(),
+            search_root,
+            exclusion_rect,
+            ignore_cone,
+            key_device_type,
+        )
+    }
+
     /// Finds the element directional navigation moves to from `element`,
     /// always using the bounds of the current element as the manifolds.
     pub(crate) fn try_directional_focus(
@@ -482,12 +613,37 @@ impl XYFocus {
         engaged_control: Option<&Element>,
         key_device_type: Option<KeyDeviceType>,
     ) -> Option<Element> {
+        let inferred_engaged = if engaged_control.is_none() { Self::find_engaged_control(element) } else { None };
+        Self::try_directional_focus_with_options(
+            direction,
+            element,
+            engaged_control.or(inferred_engaged.as_ref()),
+            None,
+            Rect::default(),
+            false,
+            key_device_type,
+        )
+    }
+
+    fn try_directional_focus_with_options(
+        direction: NavigationDirection,
+        element: &Element,
+        engaged_control: Option<&Element>,
+        explicit_search_root: Option<&Element>,
+        exclusion_rect: Rect,
+        ignore_cone: bool,
+        key_device_type: Option<KeyDeviceType>,
+    ) -> Option<Element> {
         if !XYFocusHelpers::is_allowed_xy_navigation_mode(element, key_device_type) {
             return None;
         }
 
         let bounds = Self::get_bounds_for_ranking(element, true)?;
-        let search_root = XYFocusHelpers::find_xy_search_root(element, key_device_type);
+        let default_root = explicit_search_root
+            .cloned()
+            .unwrap_or_else(|| XYFocusHelpers::find_xy_search_root(element, key_device_type));
+        // Gamepad and remote navigation stays inside the topmost open modal surface (#2037).
+        let search_root = Self::bound_by_modal_surface(element, default_root, key_device_type);
 
         INSTANCE.with(|instance| {
             instance.set_manifolds_from_bounds(bounds);
@@ -497,6 +653,8 @@ impl XYFocus {
             options.focused_element_bounds = Some(bounds);
             options.update_manifold = true;
             options.search_root = Some(search_root);
+            options.exclusion_rect = exclusion_rect;
+            options.ignore_cone = ignore_cone;
 
             instance.get_next_focusable_element(direction, Some(element), engaged_control, true, &options)
         })
@@ -526,6 +684,12 @@ impl XYFocus {
         }
 
         let active_scroller = Self::get_active_scroller_for_scroll(direction, element);
+        let preferred_scroller = matches!(
+            xy_focus_options.key_device_type,
+            Some(KeyDeviceType::Gamepad | KeyDeviceType::Remote)
+        )
+        .then(|| Self::get_preferred_scroller_for_scroll(direction, element))
+        .flatten();
         let is_processing_input_for_scroll = active_scroller.is_some();
         let mut element = Some(element);
 
@@ -551,9 +715,11 @@ impl XYFocus {
             &mut candidate_list,
             &root,
             element,
+            direction,
             engaged_control,
             search_root,
             active_scroller.as_ref(),
+            preferred_scroller.as_ref(),
             ignore_clipping,
             xy_focus_options.key_device_type,
         );
@@ -590,6 +756,7 @@ impl XYFocus {
                 ignore_occlusivity,
                 is_right_to_left,
                 xy_focus_options.update_manifold && update_manifolds,
+                preferred_scroller.is_some(),
             );
 
             if let Some(element) = element {
@@ -616,12 +783,27 @@ impl XYFocus {
         ignore_occlusivity: bool,
         is_right_to_left: bool,
         update_manifolds: bool,
+        prefer_active_scroller: bool,
     ) -> Option<Element> {
         let compare = |a: f64, b: f64| a.partial_cmp(&b).unwrap_or(Ordering::Equal);
+        let tier = |param: &XYFocusParams| -> u8 {
+            if param.score <= 0.0 {
+                0
+            } else if prefer_active_scroller && param.in_preferred_scroller {
+                2
+            } else {
+                1
+            }
+        };
 
         score_list.sort_by(|element_a, element_b| {
             if element_a.element == element_b.element {
                 return Ordering::Equal;
+            }
+
+            let tier_cmp = tier(element_b).cmp(&tier(element_a));
+            if tier_cmp != Ordering::Equal {
+                return tier_cmp;
             }
 
             let compared = compare(element_b.score, element_a.score);
@@ -681,22 +863,30 @@ impl XYFocus {
         candidate_list: &mut Vec<XYFocusParams>,
         start_root: &Element,
         current_element: Option<&Element>,
+        direction: NavigationDirection,
         engaged_control: Option<&Element>,
         search_scope: Option<&Element>,
         active_scroller: Option<&Element>,
+        preferred_scroller: Option<&Element>,
         ignore_clipping: bool,
         input_key_device_type: Option<KeyDeviceType>,
     ) {
         // If asked to scope the search within the given container, honor it
         // without any exceptions
         let root_for_tree_walk = search_scope.unwrap_or(start_root);
+        let is_inside_preferred = |root: &Element| {
+            preferred_scroller.is_some_and(|scroller| scroller == root || scroller.is_visual_ancestor_of(root))
+        };
 
         match engaged_control {
             None => Self::find_elements(
                 candidate_list,
                 root_for_tree_walk,
                 current_element,
+                direction,
                 active_scroller,
+                preferred_scroller,
+                is_inside_preferred(root_for_tree_walk),
                 ignore_clipping,
                 input_key_device_type,
             ),
@@ -704,18 +894,28 @@ impl XYFocus {
                 // Only run through this when you are an engaged element.
                 // Being an engaged element means that you should only look
                 // at the children of the engaged element.
+                let engaged_in_preferred = is_inside_preferred(engaged_control);
                 Self::find_elements(
                     candidate_list,
                     engaged_control,
                     current_element,
+                    direction,
                     active_scroller,
+                    preferred_scroller,
+                    engaged_in_preferred,
                     ignore_clipping,
                     input_key_device_type,
                 );
 
                 if current_element != Some(engaged_control) {
                     if let Some(bounds) = Self::get_bounds_for_ranking(engaged_control, ignore_clipping) {
-                        candidate_list.push(XYFocusParams { element: engaged_control.clone(), bounds, score: 0.0 });
+                        candidate_list.push(XYFocusParams {
+                            element: engaged_control.clone(),
+                            bounds,
+                            score: 0.0,
+                            in_preferred_scroller: preferred_scroller
+                                .is_some_and(|scroller| scroller.is_visual_ancestor_of(engaged_control)),
+                        });
                     }
                 }
             }
@@ -814,6 +1014,36 @@ impl XYFocus {
                         && scrollable.can_vertically_scroll();
 
                 if is_horizontally_scrollable_for_direction || is_vertically_scrollable_for_direction {
+                    return Some(element);
+                }
+            }
+
+            parent = element.get_visual_parent_of_type::<InputElement>();
+        }
+
+        None
+    }
+
+    /// The closest scrollable ancestor that actually overflows along `direction`'s axis.
+    ///
+    /// For gamepad and remote navigation, candidates inside this scroller are ranked ahead of
+    /// elements outside it so directional focus exhausts the scroller's content before leaving.
+    fn get_preferred_scroller_for_scroll(direction: NavigationDirection, focused_element: &Element) -> Option<Element> {
+        let mut parent = Some(focused_element.clone());
+
+        while let Some(element) = parent {
+            if let Some(scrollable) = element.as_scrollable() {
+                let extent = scrollable.extent();
+                let viewport = scrollable.viewport();
+                let overflows_horizontally =
+                    matches!(direction, NavigationDirection::Left | NavigationDirection::Right)
+                        && scrollable.can_horizontally_scroll()
+                        && MathUtilities::greater_than(extent.width, viewport.width);
+                let overflows_vertically = matches!(direction, NavigationDirection::Up | NavigationDirection::Down)
+                    && scrollable.can_vertically_scroll()
+                    && MathUtilities::greater_than(extent.height, viewport.height);
+
+                if overflows_horizontally || overflows_vertically {
                     return Some(element);
                 }
             }

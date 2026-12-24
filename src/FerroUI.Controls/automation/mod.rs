@@ -3,6 +3,7 @@
 //! contracts the peers implement.
 
 mod automation_element_identifiers;
+mod automation_error;
 mod automation_live_setting;
 mod automation_properties;
 mod automation_property;
@@ -25,13 +26,12 @@ mod value_pattern_identifiers;
 mod automation_properties_tests;
 
 pub use automation_element_identifiers::AutomationElementIdentifiers;
+pub use automation_error::AutomationError;
 pub use automation_live_setting::AutomationLiveSetting;
 pub use automation_properties::{AccessibilityView, AutomationProperties};
 pub use automation_property::AutomationProperty;
 pub use automation_property_changed_event_args::AutomationPropertyChangedEventArgs;
 pub use element_not_enabled_exception::ElementNotEnabledError;
-#[allow(deprecated)]
-pub use element_not_enabled_exception::ElementNotEnabledException;
 pub use expand_collapse_pattern_identifiers::ExpandCollapsePatternIdentifiers;
 pub use expand_collapse_state::ExpandCollapseState;
 pub use i_automation_event_sink::IAutomationEventSink;

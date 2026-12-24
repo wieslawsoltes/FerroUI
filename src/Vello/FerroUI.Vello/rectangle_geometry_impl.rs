@@ -19,6 +19,11 @@ impl RectangleGeometryImpl {
         register(Self { base: GeometryImplBase::new(), bounds: rect, stroke_path: path })
     }
 
+    /// The rectangle of this geometry.
+    pub(crate) fn rect(&self) -> Rect {
+        self.bounds
+    }
+
     fn geometry_bounds(&self) -> Rect {
         self.bounds
     }

@@ -8,6 +8,12 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+default = []
+# Enable Skia Graphite over Vulkan (`ferroui-skia/graphite-vulkan`, #1365).
+# Off by default so ordinary workspace builds reuse published prebuilt Skia binaries.
+graphite-vulkan = ["ferroui-skia/graphite-vulkan"]
+
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true

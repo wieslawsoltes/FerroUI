@@ -89,7 +89,12 @@ fn create_tree(
         for visual in tree.get_self_and_visual_descendants() {
             let i = visual.cast::<Interactive>().unwrap();
             let handler = handler.clone();
-            i.add_handler_as::<RoutedEventArgs, _>(&ev, move |s, e| handler(s, e), handler_routes, handled_events_too);
+            i.add_handler_as::<RoutedEventArgs, _>(
+                &ev,
+                move |s, e| handler(s, e),
+                handler_routes,
+                handled_events_too,
+            );
         }
     }
 
@@ -790,4 +795,288 @@ fn a_copy_of_routed_event_args_shares_the_routing_state() {
     assert_eq!(args.route(), RoutingStrategies::TUNNEL);
     assert!(args == copy);
     assert!(args != RoutedEventArgs::new());
+}
+
+// --- the count of instance handlers (desktop-performance.md, section 9.28) ---
+
+#[test]
+fn the_count_of_instance_handlers_follows_added_removed_and_dropped_handlers() {
+    let ev = RoutedEvent::<RoutedEventArgs>::new("test", RoutingStrategies::BUBBLE, TestInteractive::TYPE);
+    let child = TestInteractive::new("child");
+    let parent = TestInteractive::with_children("parent", vec![child.clone()]);
+    let count = Rc::new(Cell::new(0));
+
+    // Nothing listens: the route is empty and the ancestors are not asked.
+    assert!(!ev.has_instance_handlers());
+    assert!(!child.build_event_route(&ev).has_handlers());
+    child.raise_event(&RoutedEventArgs::with_event(&ev));
+
+    // A handler on an ancestor is reached by a raise on the child.
+    let token = {
+        let count = count.clone();
+        parent.add_handler(&ev, move |_, _| count.set(count.get() + 1))
+    };
+    assert!(ev.has_instance_handlers());
+    assert!(child.build_event_route(&ev).has_handlers());
+    child.raise_event(&RoutedEventArgs::with_event(&ev));
+    assert_eq!(count.get(), 1);
+
+    // Removed: nothing listens again.
+    assert!(parent.remove_handler(&ev, token));
+    assert!(!ev.has_instance_handlers());
+    child.raise_event(&RoutedEventArgs::with_event(&ev));
+    assert_eq!(count.get(), 1);
+
+    // Handlers that go away with their interactive are not counted either.
+    {
+        let short_lived = TestInteractive::new("short lived");
+        short_lived.add_handler(&ev, |_, _| {});
+        short_lived.add_handler(&ev, |_, _| {});
+        assert!(ev.has_instance_handlers());
+    }
+    assert!(!ev.has_instance_handlers());
+}
+
+#[test]
+fn a_class_handler_is_reached_when_no_instance_handler_is_attached() {
+    let ev = RoutedEvent::<RoutedEventArgs>::new("test", RoutingStrategies::BUBBLE, TestInteractive::TYPE);
+    let child = TestInteractive::new("child");
+    let parent = TestInteractive::with_children("parent", vec![child.clone()]);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let recorded = seen.clone();
+    let subscription = ev.raised().subscribe(move |sender, _| recorded.borrow_mut().push(label_of(sender)));
+
+    assert!(!ev.has_instance_handlers());
+    child.raise_event(&RoutedEventArgs::with_event(&ev));
+    subscription.dispose();
+    child.raise_event(&RoutedEventArgs::with_event(&ev));
+
+    assert_eq!(*seen.borrow(), ["child", "parent"]);
+    drop(parent);
+}
+
+#[test]
+fn local_delivery_invokes_all_source_handlers_without_visiting_ancestors() {
+    let event = RoutedEvent::<RoutedEventArgs>::new("local", BUBBLE_TUNNEL, TestInteractive::TYPE);
+    let source = TestInteractive::new("source");
+    let parent = TestInteractive::with_children("parent", vec![source.clone()]);
+    let trace = Rc::new(RefCell::new(Vec::new()));
+    let t = trace.clone();
+    parent.add_handler_with(
+        &event,
+        move |_, _| t.borrow_mut().push("parent"),
+        BUBBLE_TUNNEL,
+        true,
+    );
+    let t = trace.clone();
+    source.add_handler(&event, move |_, e| {
+        t.borrow_mut().push("first");
+        e.set_handled(true);
+    });
+    let t = trace.clone();
+    source.add_handler(&event, move |sender, e| {
+        assert_eq!(label_of(sender), "source");
+        assert!(e.handled());
+        assert_eq!(e.route(), RoutingStrategies::DIRECT);
+        assert!(e.is_source(sender));
+        t.borrow_mut().push("second");
+    });
+    source.raise_event_local(&RoutedEventArgs::with_event(&event));
+    assert_eq!(*trace.borrow(), ["first", "second"]);
+}
+
+#[test]
+fn local_delivery_uses_a_snapshot_when_handlers_change() {
+    let event = RoutedEvent::<RoutedEventArgs>::new(
+        "local",
+        RoutingStrategies::BUBBLE,
+        TestInteractive::TYPE,
+    );
+    let source = TestInteractive::new("source");
+    let trace = Rc::new(RefCell::new(Vec::new()));
+    let removed = Rc::new(Cell::new(None));
+    let once = Rc::new(Cell::new(false));
+    let t = trace.clone();
+    let token = removed.clone();
+    source.add_handler(&event, move |sender, e| {
+        t.borrow_mut().push("first");
+        e.set_handled(true);
+        if !once.replace(true) {
+            assert!(sender.remove_handler(&event, token.get().unwrap()));
+            let t = t.clone();
+            sender.add_handler(&event, move |_, _| t.borrow_mut().push("added"));
+        }
+    });
+    let t = trace.clone();
+    removed.set(Some(
+        source.add_handler(&event, move |_, _| t.borrow_mut().push("removed")),
+    ));
+    source.raise_event_local(&RoutedEventArgs::with_event(&event));
+    source.raise_event_local(&RoutedEventArgs::with_event(&event));
+    assert_eq!(*trace.borrow(), ["first", "removed", "first", "added"]);
+}
+
+#[test]
+fn local_delivery_keeps_nested_args_and_handler_order_independent() {
+    let event = RoutedEvent::<RoutedEventArgs>::new(
+        "local",
+        RoutingStrategies::BUBBLE,
+        TestInteractive::TYPE,
+    );
+    let source = TestInteractive::new("source");
+    let trace = Rc::new(RefCell::new(Vec::new()));
+    let nested = Rc::new(Cell::new(false));
+    let t = trace.clone();
+    let n = nested.clone();
+    source.add_handler(&event, move |sender, e| {
+        let inner = n.get();
+        t.borrow_mut()
+            .push(if inner { "inner-first" } else { "outer-first" });
+        assert!(!e.handled());
+        if !inner {
+            n.set(true);
+            sender.raise_event_local(&RoutedEventArgs::with_event(&event));
+            n.set(false);
+            assert!(!e.handled());
+        }
+        e.set_handled(true);
+    });
+    let t = trace.clone();
+    source.add_handler(&event, move |_, e| {
+        assert!(e.handled());
+        t.borrow_mut().push(if nested.get() {
+            "inner-second"
+        } else {
+            "outer-second"
+        });
+    });
+    source.raise_event_local(&RoutedEventArgs::with_event(&event));
+    assert_eq!(
+        *trace.borrow(),
+        ["outer-first", "inner-first", "inner-second", "outer-second"]
+    );
+}
+
+#[test]
+fn local_delivery_propagates_panics_and_releases_its_snapshot() {
+    let event = RoutedEvent::<RoutedEventArgs>::new(
+        "local",
+        RoutingStrategies::BUBBLE,
+        TestInteractive::TYPE,
+    );
+    let source = TestInteractive::new("source");
+    let owner = source.downgrade();
+    let calls = Rc::new(Cell::new(0));
+    let first = source.add_handler(&event, |_, _| panic!("local handler failure"));
+    let c = calls.clone();
+    source.add_handler(&event, move |_, _| c.set(c.get() + 1));
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        source.raise_event_local(&RoutedEventArgs::with_event(&event));
+    }));
+    assert!(result.is_err());
+    assert_eq!(calls.get(), 0);
+    assert!(source.remove_handler(&event, first));
+    source.raise_event_local(&RoutedEventArgs::with_event(&event));
+    assert_eq!(calls.get(), 1);
+    drop(source);
+    assert!(owner.upgrade().is_none());
+}
+
+#[test]
+fn local_delivery_invokes_prehandled_args_without_route_filtering() {
+    let event = RoutedEvent::<RoutedEventArgs>::new(
+        "local",
+        RoutingStrategies::BUBBLE,
+        TestInteractive::TYPE,
+    );
+    let source = TestInteractive::new("source");
+    let calls = Rc::new(Cell::new(0));
+    for routes in [
+        RoutingStrategies::empty(),
+        RoutingStrategies::TUNNEL,
+        RoutingStrategies::BUBBLE,
+        RoutingStrategies::DIRECT,
+    ] {
+        let calls = calls.clone();
+        source.add_handler_with(
+            &event,
+            move |_, e| {
+                assert!(e.handled());
+                calls.set(calls.get() + 1);
+            },
+            routes,
+            false,
+        );
+    }
+    let args = RoutedEventArgs::with_event(&event);
+    args.set_handled(true);
+    source.raise_event_local(&args);
+    assert_eq!(calls.get(), 4);
+    assert!(args.handled());
+    assert_eq!(event.routing_strategies(), RoutingStrategies::BUBBLE);
+}
+
+#[test]
+fn local_delivery_notifies_class_and_finished_observers_once_with_shared_args() {
+    let event = RoutedEvent::<RoutedEventArgs>::new("local", BUBBLE_TUNNEL, TestInteractive::TYPE);
+    let source = TestInteractive::new("source");
+    let parent = TestInteractive::with_children("parent", vec![source.clone()]);
+    let trace = Rc::new(RefCell::new(Vec::new()));
+    let args = RoutedEventArgs::with_event(&event);
+    let shared = args.clone();
+    let t = trace.clone();
+    let raised = event.raised().subscribe(move |sender, e| {
+        assert_eq!(label_of(sender), "source");
+        assert_eq!(e.route(), RoutingStrategies::DIRECT);
+        assert!(*e.downcast_ref::<RoutedEventArgs>().unwrap() == shared);
+        t.borrow_mut().push("raised");
+        e.set_handled(true);
+    });
+    let t = trace.clone();
+    let finished = event.route_finished().subscribe(move |e| {
+        assert!(e.handled());
+        t.borrow_mut().push("finished");
+    });
+    let t = trace.clone();
+    source.add_handler(&event, move |_, _| t.borrow_mut().push("handler"));
+    source.raise_event_local(&args);
+    assert_eq!(*trace.borrow(), ["raised", "handler", "finished"]);
+    raised.dispose();
+    finished.dispose();
+    drop(parent);
+}
+
+#[test]
+fn an_error_a_fallible_handler_returns_reaches_the_dispatcher_and_the_route_goes_on() {
+    #[derive(Debug)]
+    struct HandlerFailed;
+    impl std::fmt::Display for HandlerFailed {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("the handler failed")
+        }
+    }
+    impl std::error::Error for HandlerFailed {}
+
+    let _scope = crate::threading::Dispatcher::unit_test_scope();
+    let dispatcher = crate::threading::Dispatcher::current_dispatcher();
+    let received = Rc::new(RefCell::new(Vec::new()));
+    let seen = received.clone();
+    let _handler = dispatcher.unhandled_exception(move |args| {
+        assert!(args.error().is_some_and(|error| error.is::<HandlerFailed>()));
+        seen.borrow_mut().push(args.exception_message().unwrap_or_default().to_owned());
+        args.set_handled(true);
+    });
+
+    let ev = RoutedEvent::<RoutedEventArgs>::new("test", RoutingStrategies::BUBBLE, TestInteractive::TYPE);
+    let child = TestInteractive::new("child");
+    let parent = TestInteractive::with_children("parent", vec![child.clone()]);
+    child.add_fallible_handler(&ev, |_, _| Err(HandlerFailed));
+    let reached = Rc::new(Cell::new(false));
+    let parent_reached = reached.clone();
+    parent.add_handler(&ev, move |_, _| parent_reached.set(true));
+
+    child.raise_event(&RoutedEventArgs::with_event_and_source(&ev, &child));
+
+    assert_eq!(*received.borrow(), ["the handler failed"]);
+    assert!(reached.get(), "a handled error does not stop the route");
 }

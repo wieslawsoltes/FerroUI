@@ -1,14 +1,16 @@
 use crate::remote::PreviewerWindowImpl;
+use crate::preview_fixtures::{self, PreviewFixture};
 use ferroui_base::metadata::{from_markup_value, MarkupAssembly};
 use ferroui_base::platform::ASSET_SCHEME;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::IStyle;
-use ferroui_base::utilities::{Uri, UriKind};
+use ferroui_base::utilities::UriRef;
 use ferroui_base::{BoxedValue, FerroLocator, FerroObject, LocatorExtensions, Ref};
 use ferroui_controls::embedding::offscreen::OffscreenTopLevelImplBase;
 use ferroui_controls::platform::PlatformManager;
 use ferroui_controls::templates::IDataTemplate;
 use ferroui_controls::{Control, Design, PreviewTarget, SizeToContent, Window};
+use ferroui_designer_animation::native::FrozenPreviewClock;
 use ferroui_markup_xaml::{
     IRuntimeXamlLoader, RuntimeXamlLoaderConfiguration, RuntimeXamlLoaderDocument, XamlLoadError,
 };
@@ -26,6 +28,24 @@ impl Drop for DesignerMode {
 
 /// Loads the text of a XAML document into the window the previewer shows.
 pub struct DesignWindowLoader;
+
+pub(crate) struct LoadedDesign {
+    pub(crate) window: Ref<Window>,
+    pub(crate) root: Ref<Control>,
+    pub(crate) rust_fixture: bool,
+}
+
+pub(crate) struct DesignLoad<'a> {
+    pub(crate) xaml: &'a str,
+    pub(crate) assembly_path: Option<&'a str>,
+    pub(crate) project_path: Option<&'a str>,
+    pub(crate) render_scaling: f64,
+    pub(crate) fixture: Option<&'a str>,
+    pub(crate) animation_document: Option<&'a str>,
+    pub(crate) create_source_info: bool,
+    pub(crate) freeze_animation_clock: bool,
+    pub(crate) base_uri: Option<url::Url>,
+}
 
 impl DesignWindowLoader {
     /// `LoadDesignerWindow(xaml, assemblyPath, xamlFileProjectPath)`: with a
@@ -57,62 +77,71 @@ impl DesignWindowLoader {
         xaml_file_project_path: Option<&str>,
         render_scaling: f64,
     ) -> Result<Ref<Window>, XamlLoadError> {
-        let window;
+        Self::load(DesignLoad {
+            xaml,
+            assembly_path,
+            project_path: xaml_file_project_path,
+            render_scaling,
+            fixture: None,
+            animation_document: None,
+            create_source_info: false,
+            freeze_animation_clock: false,
+            base_uri: None,
+        }).map(|loaded| loaded.window)
+    }
+
+    pub(crate) fn load(input: DesignLoad<'_>) -> Result<LoadedDesign, XamlLoadError> {
+        let window: Ref<Window>;
+        let control: Ref<Control>;
+        let rust_fixture;
+        let _clock_scope;
         {
             let _designer_mode = DesignerMode(PlatformManager::designer_mode());
-            let loader = FerroLocator::current().get_required_service::<dyn IRuntimeXamlLoader>();
+            let fixture = input.fixture.map(|name| preview_fixtures::create(input.project_path, name))
+                .transpose().map_err(XamlLoadError::with_message)?;
+            rust_fixture = matches!(fixture, Some(PreviewFixture::RustView(_)));
+            let freeze_clock = input.freeze_animation_clock && !rust_fixture;
+            _clock_scope = freeze_clock.then(FrozenPreviewClock::enter_scope);
 
-            let mut base_uri = None;
-            if let Some(assembly_path) = assembly_path {
-                let xaml_file_project_path = xaml_file_project_path.unwrap_or("/Fake.xaml");
-                //Fabricate fake Uri
-                let uri = format!(
-                    "{ASSET_SCHEME}://{}{xaml_file_project_path}",
-                    get_file_name_without_extension(assembly_path)
-                );
-                base_uri = Some(Uri::new(&uri, UriKind::Absolute).map_err(|e| {
-                    XamlLoadError::with_inner(format!("Invalid URI: the URI '{uri}' of the document: {e}"), e)
-                })?);
-            }
-
-            // Deviation (DEVIATIONS.md, Designer support): the original
-            // loads the assembly from the path. The application is linked
-            // into the process that previews it, so the assembly is the
-            // registered one of that name, if there is one.
-            let local_asm =
-                assembly_path.and_then(|assembly_path| MarkupAssembly::find(get_file_name_without_extension(assembly_path)));
-            let use_compiled_bindings =
-                local_asm.and_then(|local_asm| local_asm.metadata_value(MarkupAssembly::USE_COMPILED_BINDINGS_BY_DEFAULT));
-
-            let mut configuration = RuntimeXamlLoaderConfiguration::new();
-            configuration.local_assembly = local_asm;
-            configuration.design_mode = true;
-            configuration.use_compiled_bindings_by_default = use_compiled_bindings.is_some_and(parse_bool);
-            let loaded = loader.load(RuntimeXamlLoaderDocument::with_base_uri(base_uri, xaml), configuration)?;
-
-            let control = Design::create_preview_with_control(&preview_target(&loaded))
-                .expect("a preview is a control or a message that says why there is none");
-            window = match control.cast::<Window>() {
-                Some(window) => window,
-                None => {
-                    let window = Window::new();
-                    window.set_content(Some(Control::boxed(control.clone())));
-                    window
+            control = if let Some(PreviewFixture::RustView(control)) = &fixture {
+                if control.parent().is_some() || control.visual_parent().is_some()
+                    || control.cast::<ferroui_controls::TopLevel>().is_some()
+                {
+                    return Err(XamlLoadError::with_message("A Rust preview fixture must return a fresh, unattached control."));
                 }
+                control.clone()
+            } else {
+                load_preview_control(&input)?
             };
+
+            let (preview, wrap_content) = match control.cast::<Window>() {
+                Some(window) => (window, false),
+                None => (Window::new(), true),
+            };
+            window = preview;
+            if freeze_clock {
+                window.set_clock(Some(Rc::new(FrozenPreviewClock)));
+            }
+            if wrap_content {
+                // Styles can start their animation subscriptions when content is attached.
+                window.set_content(Some(Control::boxed(control.clone())));
+            }
 
             // `window.PlatformImpl is OffscreenTopLevelImplBase offscreenImpl`:
             // the window of the previewer, or another offscreen implementation.
             if let Some(platform_impl) = window.platform_impl() {
                 let platform_impl = platform_impl.as_any();
                 if let Some(previewer_impl) = platform_impl.downcast_ref::<PreviewerWindowImpl>() {
-                    previewer_impl.set_render_scaling(render_scaling);
+                    previewer_impl.set_render_scaling(input.render_scaling);
                 } else if let Some(offscreen_impl) = platform_impl.downcast_ref::<OffscreenTopLevelImplBase>() {
-                    offscreen_impl.set_render_scaling(render_scaling);
+                    offscreen_impl.set_render_scaling(input.render_scaling);
                 }
             }
 
             Design::apply_design_mode_properties(&window, &control);
+            if let Some(PreviewFixture::DataContext(context)) = fixture {
+                control.set_data_context(Some(context));
+            }
 
             if !window.is_set(Window::size_to_content_property()) {
                 if window.width().is_nan() {
@@ -125,18 +154,58 @@ impl DesignWindowLoader {
             }
         }
         window.show();
-        Ok(window)
+        Ok(LoadedDesign { window, root: control, rust_fixture })
     }
+}
+
+fn load_preview_control(input: &DesignLoad<'_>) -> Result<Ref<Control>, XamlLoadError> {
+    let loader = FerroLocator::current().get_required_service::<dyn IRuntimeXamlLoader>();
+    let mut base_uri = input.base_uri.clone();
+    if let (None, Some(assembly_path)) = (&base_uri, input.assembly_path) {
+        let xaml_file_project_path = input.project_path.unwrap_or("/Fake.xaml");
+        let uri = format!(
+            "{ASSET_SCHEME}://{}{xaml_file_project_path}",
+            get_file_name_without_extension(assembly_path)
+        );
+        base_uri = Some(UriRef::parse_absolute(&uri).map_err(|e| {
+            XamlLoadError::with_inner(format!("Invalid URI: the URI '{uri}' of the document: {e}"), e)
+        })?);
+    }
+
+    // Deviation (DEVIATIONS.md, Designer support): the original
+    // loads the assembly from the path. The application is linked
+    // into the process that previews it, so the assembly is the
+    // registered one of that name, if there is one.
+    let local_asm =
+        input.assembly_path.and_then(|assembly_path| MarkupAssembly::find(get_file_name_without_extension(assembly_path)));
+
+    let mut configuration = RuntimeXamlLoaderConfiguration::new();
+    configuration.local_assembly = local_asm;
+    configuration.design_mode = true;
+    // Deviation (DEVIATIONS.md, Designer support; #604): `{Binding}` compiles as the
+    // build compiles the documents of the application: compiled bindings, unless the
+    // metadata of its assembly says `FerroUseCompiledBindingsByDefault = False`. Upstream
+    // reads `false` without the entry, which its build always writes; here the entry is
+    // optional and the build compiles bindings by default, also for a document whose
+    // assembly is not registered.
+    configuration.use_compiled_bindings_by_default =
+        local_asm.is_none_or(MarkupAssembly::compiles_bindings_by_default);
+    let mut document = RuntimeXamlLoaderDocument::with_base_uri(base_uri, input.xaml);
+    if input.create_source_info || input.animation_document.is_some() {
+        configuration.set_create_source_info(true);
+    }
+    if let Some(name) = input.animation_document {
+        document.document = Some(name.to_owned());
+    }
+    let loaded = loader.load(document, configuration)?;
+
+    Ok(Design::create_preview_with_control(&preview_target(&loaded))
+        .expect("a preview is a control or a message that says why there is none"))
 }
 
 /// `Path.GetFileNameWithoutExtension`.
 fn get_file_name_without_extension(path: &str) -> &str {
     Path::new(path).file_stem().and_then(|name| name.to_str()).unwrap_or("")
-}
-
-/// `bool.TryParse(text, out var value) && value`.
-fn parse_bool(text: &str) -> bool {
-    text.trim().eq_ignore_ascii_case("true")
 }
 
 /// What `Design.CreatePreviewWithControl(object)` tests its argument for:
@@ -341,7 +410,70 @@ mod tests {
         assert_eq!("MyApp", get_file_name_without_extension("/build/bin/MyApp.dll"));
         assert_eq!("my-app", get_file_name_without_extension("target/debug/my-app"));
         assert_eq!("", get_file_name_without_extension(""));
-        assert!(parse_bool(" True "));
-        assert!(!parse_bool("yes"));
+    }
+
+    /// The document of the tests of the binding default: a binding of the data context without
+    /// `x:DataType`, which a compiled binding refuses and a reflection binding accepts.
+    fn untyped_binding() -> String {
+        format!("<UserControl {XMLNS}><TextBlock Text='{{Binding Title}}'/></UserControl>")
+    }
+
+    /// Not from upstream (#604): a previewed document binds as the build compiles the documents
+    /// of its application: compiled bindings without the metadata entry, and without a
+    /// registered assembly.
+    #[test]
+    fn a_previewed_document_compiles_its_bindings_as_the_build_does() {
+        static SILENT: MarkupAssembly = MarkupAssembly {
+            name: "Tests.DesignWindowLoader.Silent",
+            crate_name: "tests_design_window_loader_silent",
+            xmlns_definitions: &[],
+            xmlns_prefixes: &[],
+            metadata: &[],
+        };
+        static STATED_ON: MarkupAssembly = MarkupAssembly {
+            name: "Tests.DesignWindowLoader.On",
+            crate_name: "tests_design_window_loader_on",
+            xmlns_definitions: &[],
+            xmlns_prefixes: &[],
+            metadata: &[(MarkupAssembly::USE_COMPILED_BINDINGS_BY_DEFAULT, "True")],
+        };
+        let app = start();
+        MarkupAssembly::register(&SILENT);
+        MarkupAssembly::register(&STATED_ON);
+        for assembly_path in [None, Some("/build/bin/Tests.DesignWindowLoader.Silent.dll"), Some("/build/bin/Tests.DesignWindowLoader.On.dll")] {
+            let error = DesignWindowLoader::load_designer_window(&untyped_binding(), assembly_path, None)
+                .expect_err("a compiled binding without x:DataType does not load");
+            assert!(error.message().contains("x:DataType"), "{assembly_path:?}: {}", error.message());
+        }
+        // A document that states its data type previews with the compiled binding.
+        let window = DesignWindowLoader::load_designer_window(
+            &format!("<UserControl {XMLNS} x:DataType='TextBlock'><TextBlock Text='{{Binding Text}}'/></UserControl>"),
+            Some("/build/bin/Tests.DesignWindowLoader.Silent.dll"),
+            None,
+        )
+        .expect("a typed binding loads");
+        window.close();
+        app.dispose();
+    }
+
+    /// Not from upstream (#604): an application whose assembly opts out of compiled bindings
+    /// (`FerroUseCompiledBindingsByDefault = False`, the metadata of a crate built with
+    /// `compile-bindings = false`) previews its documents with reflection bindings.
+    #[test]
+    fn a_previewed_document_of_an_application_that_opts_out_binds_by_reflection() {
+        static OPTED_OUT: MarkupAssembly = MarkupAssembly {
+            name: "Tests.DesignWindowLoader.OptedOut",
+            crate_name: "tests_design_window_loader_opted_out",
+            xmlns_definitions: &[],
+            xmlns_prefixes: &[],
+            metadata: &[(MarkupAssembly::USE_COMPILED_BINDINGS_BY_DEFAULT, "False")],
+        };
+        let app = start();
+        MarkupAssembly::register(&OPTED_OUT);
+        let window = DesignWindowLoader::load_designer_window(&untyped_binding(), Some("/build/bin/Tests.DesignWindowLoader.OptedOut.dll"), None)
+            .expect("a reflection binding needs no data type");
+        assert!(content_of(&window).is::<UserControl>());
+        window.close();
+        app.dispose();
     }
 }

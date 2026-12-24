@@ -24,27 +24,27 @@ Counts are source/API/test declarations, not executed tests or behavioral equiva
 
 | Disposition | Count |
 |---|---:|
-| native-replacement | 17 |
-| partial | 26 |
-| pending | 634 |
-| ported | 21 |
+| native-replacement | 65 |
+| partial | 45 |
+| pending | 534 |
+| ported | 54 |
 
 ### API members
 
 | Disposition | Count |
 |---|---:|
-| native-replacement | 17 |
+| native-replacement | 19 |
 | partial | 1 |
-| pending | 4840 |
+| pending | 4838 |
 | ported | 1 |
 
 ### Test declarations
 
 | Disposition | Count |
 |---|---:|
-| partial | 66 |
-| pending | 906 |
-| ported | 94 |
+| partial | 112 |
+| pending | 702 |
+| ported | 252 |
 
 ## Test declarations by suite
 

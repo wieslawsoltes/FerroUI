@@ -1,0 +1,89 @@
+[package]
+name = "ferroui-automation"
+description = "Cross-platform UI automation, all-input simulation, annotated screenshots, video recording, and scriptable integration testing framework for FerroUI applications"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["gui", "automation", "testing", "cross-platform", "ferroui"]
+categories = ["gui", "development-tools::testing"]
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "ferroui-auto"
+path = "bin/ferroui_auto.rs"
+required-features = ["cli"]
+
+[package.metadata.release]
+group = "tools"
+
+[package.metadata.docs.rs]
+features = ["full"]
+
+[features]
+default = ["client", "host", "server"]
+# Pure-Rust protocol, selectors, scripts, annotations, APNG video encoder, and HTML/JSON/JUnit reports.
+# Compiles cleanly on every target including wasm32-unknown-emscripten.
+protocol = []
+# UI-thread in-app automation engine over ferroui-inspect, ferroui-base, and ferroui-controls.
+host = ["protocol", "dep:ferroui-base", "dep:ferroui-controls", "dep:ferroui-inspect"]
+# Zero-dependency loopback TCP NDJSON server (Desktop, Android, iOS).
+server = ["host", "dep:getrandom"]
+# Browser WASM bridge installing `window.ferroui.automation` (`handle`, `poll`).
+browser-bridge = ["host", "dep:wasm-bindgen", "dep:js-sys"]
+# Out-of-process fluent Rust client, script runner, Chrome CDP, Android ADB, and iOS simctl drivers.
+client = ["protocol", "dep:tungstenite"]
+# Ultra-fast in-process headless driver with real rendering for CI.
+headless = ["host", "client", "dep:ferroui-headless"]
+# Native zero-hack OS-level interaction & capture backends (macOS CoreGraphics/AX, Windows SendInput/PrintWindow, Linux X11/XTest, Browser CDP, Android ADB, iOS simctl).
+os = ["client"]
+# 100% W3C WebDriver & Appium 2/3 REST HTTP server, AppiumDriver/WebElement client, XPath 1.0, mobile locators, and W3C Actions API.
+appium = ["client"]
+# Industry state-of-the-art Golden Visual Regression Testing (YIQ perceptual diff, AA detector, SSIM, region masking, SHA-256 manifest, 4-mode HTML Review Workbench).
+golden = ["protocol"]
+# Standalone CLI runner for scripts, live inspection, Appium/WebDriver server (`serve`), and Golden tooling (`golden`).
+cli = ["client", "os", "appium", "golden"]
+# Convenience umbrella enabling all native host, client, headless, OS, Appium, Golden, and CLI capabilities.
+full = ["client", "host", "server", "headless", "os", "appium", "golden", "cli"]
+
+[dependencies]
+base64 = "0.22"
+png.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+
+ferroui-base = { workspace = true, optional = true }
+ferroui-controls = { workspace = true, optional = true }
+ferroui-inspect = { workspace = true, optional = true }
+ferroui-headless = { workspace = true, optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+getrandom = { workspace = true, optional = true }
+tungstenite = { version = "0.28", optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { workspace = true, optional = true }
+js-sys = { workspace = true, optional = true }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-headless.workspace = true
+ferroui-vello.workspace = true
+ferroui-themes-simple.workspace = true

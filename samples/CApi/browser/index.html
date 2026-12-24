@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FerroUI C ABI Browser Sample</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+    #out { width: 100vw; height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="out"></div>
+  <script type="module">
+    import { FerroExports } from "./ferroui.js";
+    import { loadModule } from "./ferroui-loader.js";
+
+    const loaded = await loadModule({
+      script: "./browser_hello.js",
+      element: document.getElementById("out"),
+    });
+    if (loaded) {
+      const runtime = await loaded.createRuntime();
+      FerroExports.attach(runtime);
+      const idPtr = runtime.stringToNewUTF8("out");
+      const rc = runtime._ferro_browser_sample_start(idPtr);
+      runtime._ferro_browser_sample_free(idPtr);
+      if (rc !== 0) {
+        throw new Error(`ferro_browser_sample_start failed with status ${rc}`);
+      }
+    }
+  </script>
+</body>
+</html>

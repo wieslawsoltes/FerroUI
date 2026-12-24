@@ -175,7 +175,7 @@ impl ComponentReloadTarget {
     /// initial population, before application overrides. Binding/animation changes
     /// and externally changed values require restart. Custom property callbacks must
     /// support reversible assignment; no arbitrary user side effects are rolled back.
-    pub fn with_owned_root_property<T: ferroui_base::PropertyValue>(
+    pub fn with_owned_root_property<T: ferroui_base::StyledValue>(
         mut self,
         property: &'static ferroui_base::StyledProperty<T>,
     ) -> Self {
@@ -196,7 +196,7 @@ impl ComponentReloadTarget {
     /// attribute is unchanged. Call immediately after initial population. Dynamic
     /// resources, bindings and application overrides require another adapter or restart.
     /// Property callbacks must support reversible assignment.
-    pub fn with_owned_root_static_resource_property<T: ferroui_base::PropertyValue>(
+    pub fn with_owned_root_static_resource_property<T: ferroui_base::StyledValue>(
         mut self,
         property: &'static ferroui_base::StyledProperty<T>,
     ) -> Self {
@@ -220,7 +220,7 @@ impl ComponentReloadTarget {
     /// defers the candidate root binding and recreates it for the preserved root;
     /// its new namescope belongs to the candidate children. Custom binding kinds,
     /// delayed/asynchronous update modes and lifecycle properties need an adapter.
-    pub fn with_owned_root_binding_property<T: ferroui_base::PropertyValue>(
+    pub fn with_owned_root_binding_property<T: ferroui_base::StyledValue>(
         mut self,
         property: &'static ferroui_base::StyledProperty<T>,
     ) -> Self {
@@ -296,8 +296,8 @@ pub(crate) fn shadow_source(
             ));
         }
     }
-    // Removing x:Class constructs only the framework root declared by the document. This
-    // adapter deliberately never runs the application class constructor a second time.
+    // Hide x:Class so the shadow builds the framework root. Preserve the authored
+    // line breaks and UTF-16 columns of the remaining declarations.
     if !supported.contains(&root.tag_name().name())
         || root.tag_name().namespace() != Some("https://github.com/ferroui")
     {
@@ -310,7 +310,12 @@ pub(crate) fn shadow_source(
         .attributes()
         .find(|a| a.namespace() == Some(XAML) && a.name() == "Class")
     {
-        result.replace_range(class.range(), "");
+        let range = class.range();
+        let blank: String = source[range.clone()].chars().flat_map(|character| {
+            let replacement = if matches!(character, '\r' | '\n') { character } else { ' ' };
+            std::iter::repeat_n(replacement, character.len_utf16())
+        }).collect();
+        result.replace_range(range, &blank);
     }
     crate::identity::runtime_source(&result)
 }
@@ -339,6 +344,7 @@ impl PreparedReload for Change {
         self.detached_context = crate::detached_context::DetachedContext::freeze(&self.old_content);
         self.root.set_content(self.new_content.clone());
         NameScope::set_name_scope(&self.root.element(), self.new_scope.clone());
+        crate::x_bind::refresh(&self.root.element());
         if let Some(refresh) = &mut self.refresh {
             refresh.commit()?;
         }
@@ -354,6 +360,7 @@ impl PreparedReload for Change {
             context.restore();
         }
         NameScope::set_name_scope(&self.root.element(), self.old_scope.clone());
+        crate::x_bind::refresh(&self.root.element());
         if let Some(refresh) = &mut self.refresh {
             refresh.rollback();
         }
@@ -426,22 +433,26 @@ impl ReloadTarget for ComponentReloadTarget {
             },
             self.handlers.is_some(),
         )?;
-        let uri = ferroui_base::utilities::Uri::try_create(
-            &self.uri,
-            ferroui_base::utilities::UriKind::Absolute,
-        )
+        let uri = crate::document_url(&self.uri)
         .ok_or_else(|| ReloadError::Failed("Invalid component URI".into()))?;
         let bindings = ferroui_markup_xaml_loader::binding_capture::BindingCaptureScope::new(
             self.uri.clone(),
             self.properties.iter().filter_map(|property| property.binding_property()),
         );
         let mut document = RuntimeXamlLoaderDocument::with_base_uri(Some(uri), &prepared);
+        if prepared != *source && self.configuration.create_source_info() {
+            document.set_authored_source(source);
+        }
         document.service_provider = Some(crate::root_resources::services(&root.element(), self.resources.as_ref(), self.styles.as_ref()));
-        let candidate_root = (self.styles.is_some() || self.resources.is_some() || self.handlers.is_some()).then(|| crate::root_preview::create(&prepared)).transpose()?;
-        let _preview = candidate_root.as_ref().map(|candidate| crate::root_preview::install(
+        // The `{x:Bind}` bindings of the document root read the live root (#525, X7): the
+        // candidate is compiled against it as its code-behind.
+        let x_bind = crate::x_bind::uses_x_bind(&prepared);
+        let owned = self.styles.is_some() || self.resources.is_some() || self.handlers.is_some();
+        let candidate_root = (owned || x_bind).then(|| crate::root_preview::create(&prepared)).transpose()?;
+        let _preview = candidate_root.as_ref().filter(|_| owned).map(|candidate| crate::root_preview::install(
             &root.element(), candidate, self.resources.as_ref(), self.styles.as_ref(),
         ));
-        let code = self.handlers.as_ref().map(|_| ferroui_markup_xaml::reload_events::ReloadCodeBehind::new(
+        let code = (self.handlers.is_some() || x_bind).then(|| ferroui_markup_xaml::reload_events::ReloadCodeBehind::new(
             &root.element().upcast(), &candidate_root.as_ref().unwrap().clone().upcast(),
         ));
         if let Some(code) = &code { document.service_provider = Some(code.services(document.service_provider.take().unwrap())); }
@@ -501,6 +512,7 @@ impl ReloadTarget for ComponentReloadTarget {
         properties.insert(dynamic_index, crate::deferred_context::prepare_dynamic(
             &dynamic, &candidate.element(), &root.element(),
         ));
+        properties.extend(crate::source_info::prepare_root(root.element().upcast(), &candidate.element()));
         let handlers = self.handlers.as_ref().zip(code.as_ref()).map(|(owner, code)| owner.prepare(code)).transpose()?;
         let refresh = self
             .refresh

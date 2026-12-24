@@ -37,7 +37,7 @@ use std::time::{Duration, Instant};
 
 use crate::model_set::ModelSet;
 use crate::xaml_metadata::XamlMetadata;
-use crate::scanner::{scan_crate, Scan, ScanOptions, Severity};
+use crate::scanner::{scan_crate_with_authored_symbols, Scan, ScanOptions, Severity};
 
 /// The file below `OUT_DIR` a run writes its cost to ([`ScanReport`]).
 pub const SCAN_REPORT_FILE: &str = "xamlmeta-scan.txt";
@@ -90,12 +90,17 @@ pub fn source_root(manifest_dir: &Path, stated: Option<&Path>) -> Result<PathBuf
 /// changed nothing does not make the compiler, or the build script of a dependent crate,
 /// run again. Whether the file was written.
 pub fn write_if_changed(path: &Path, text: &str) -> Result<bool, String> {
-    if fs::read_to_string(path).ok().as_deref() == Some(text) {
+    write_bytes_if_changed(path, text.as_bytes())
+}
+
+/// Writes a generated binary artifact, keeping the timestamp when its contents are identical.
+pub fn write_bytes_if_changed(path: &Path, bytes: &[u8]) -> Result<bool, String> {
+    if fs::read(path).ok().as_deref() == Some(bytes) {
         return Ok(false);
     }
     let written = match path.parent() {
-        Some(directory) => fs::create_dir_all(directory).and_then(|()| fs::write(path, text)),
-        None => fs::write(path, text),
+        Some(directory) => fs::create_dir_all(directory).and_then(|()| fs::write(path, bytes)),
+        None => fs::write(path, bytes),
     };
     written.map(|()| true).map_err(|error| format!("{}: {error}", path.display()))
 }
@@ -178,6 +183,8 @@ pub struct Export {
     dependencies: Vec<PathBuf>,
     source_root: Option<PathBuf>,
     compiled_markup: Vec<PathBuf>,
+    not_created_on: Vec<(String, Vec<String>)>,
+    creates: Vec<(String, Vec<String>)>,
 }
 
 impl Export {
@@ -200,7 +207,16 @@ impl Export {
     /// The export of the package `package_name` in `manifest_dir`, writing below `out_dir`,
     /// with the `.xamlmeta` files of its direct dependencies.
     pub fn new(manifest_dir: PathBuf, out_dir: PathBuf, package_name: &str, dependencies: Vec<PathBuf>) -> Self {
-        Self { manifest_dir, out_dir, crate_name: package_name.replace('-', "_"), dependencies, source_root: None, compiled_markup: Vec::new() }
+        Self {
+            manifest_dir,
+            out_dir,
+            crate_name: package_name.replace('-', "_"),
+            dependencies,
+            source_root: None,
+            compiled_markup: Vec::new(),
+            not_created_on: Vec::new(),
+            creates: Vec::new(),
+        }
     }
 
     /// The `.xamlmeta` of a checked-in generated file of the crate, relative to the crate
@@ -209,6 +225,26 @@ impl Export {
     /// assembly of the crate.
     pub fn compiled_markup(mut self, path: &str) -> Self {
         self.compiled_markup.push(self.manifest_dir.join(path));
+        self
+    }
+
+    /// States that no code constructs the class `class` (its full markup name,
+    /// `FerroUI.Controls.Chrome.WindowDrawnDecorations`) on the targets of `conditions` (`cfg`
+    /// conditions: `target_os = "macos"`, `target_arch = "wasm32"`), for the trimming of the themes
+    /// (#1002): the creates edges into the class do not hold in a build for such a target
+    /// (`TypeModel::not_created_on`). A class the scan does not find is an error.
+    pub fn not_created_on(mut self, class: &str, conditions: &[&str]) -> Self {
+        self.not_created_on.push((class.to_string(), conditions.iter().map(|condition| condition.to_string()).collect()));
+        self
+    }
+
+    /// States that the code of the class `class` (its full markup name) creates the classes
+    /// `created` (full markup names) through a call the scan does not read as a construction (a
+    /// factory function of another type), for the trimming of the themes (#994): they are added to
+    /// the creates edges of the class (`TypeModel::creates`). A class the scan does not find is an
+    /// error.
+    pub fn creates(mut self, class: &str, created: &[&str]) -> Self {
+        self.creates.push((class.to_string(), created.iter().map(|created| created.to_string()).collect()));
         self
     }
 
@@ -260,7 +296,9 @@ impl Export {
             Err(error) => return Outcome { lines, errors: vec![error] },
         };
         let started = Instant::now();
-        let scan = scan_crate(&ScanOptions::new(&self.crate_name, root).with_dependencies(models));
+        let scan = scan_crate_with_authored_symbols(
+            &ScanOptions::new(&self.crate_name, root).with_dependencies(models),
+        );
         report.scanned(&scan, started.elapsed());
         for file in &scan.files {
             rerun(&mut lines, &file.path);
@@ -271,6 +309,7 @@ impl Export {
             lines.push(format!("cargo::warning={diagnostic}"));
         }
 
+        let mut authored = scan.authored_symbols(&self.manifest_dir.join("Cargo.toml"));
         let mut model = scan.model;
         if model.name.is_empty() {
             // A crate that states no assembly is the assembly named after the crate, as
@@ -283,12 +322,36 @@ impl Export {
             rerun(&mut lines, path);
             let read = fs::read_to_string(path).map_err(|error| error.to_string()).and_then(|text| XamlMetadata::parse(&text));
             match read {
-                Ok(read) if read.name == model.name => model.documents.extend(read.documents),
+                Ok(read) if read.name == model.name => {
+                    model.documents.extend(read.documents);
+                    model.theme_units.extend(read.theme_units);
+                }
                 Ok(read) => {
                     let error = format!("{}: the file describes the assembly `{}`, the crate is `{}`", path.display(), read.name, model.name);
                     return Outcome { lines, errors: vec![error] };
                 }
                 Err(error) => return Outcome { lines, errors: vec![format!("{}: {error}", path.display())] },
+            }
+        }
+        for (class, conditions) in &self.not_created_on {
+            match model.types.iter_mut().find(|type_| type_.full_name() == *class) {
+                Some(type_) => type_.not_created_on = conditions.clone(),
+                None => {
+                    let error = format!("the class `{class}` (Export::not_created_on) is not a type of the crate");
+                    return Outcome { lines, errors: vec![error] };
+                }
+            }
+        }
+        for (class, created) in &self.creates {
+            let known: Vec<String> = model.types.iter().map(|type_| type_.full_name()).collect();
+            if let Some(unknown) = std::iter::once(class).chain(created).find(|name| !known.contains(name)) {
+                let error = format!("the class `{unknown}` (Export::creates) is not a type of the crate");
+                return Outcome { lines, errors: vec![error] };
+            }
+            if let Some(type_) = model.types.iter_mut().find(|type_| type_.full_name() == *class) {
+                type_.creates.extend(created.iter().filter(|created| *created != class).cloned());
+                type_.creates.sort();
+                type_.creates.dedup();
             }
         }
         let text = model.to_json();
@@ -300,6 +363,10 @@ impl Export {
             Err(error) => return Outcome { lines, errors: vec![error] },
         }
         report.write = started.elapsed();
+        authored.assembly.clone_from(&model.name);
+        if let Err(error) = authored.write(&self.out_dir) {
+            return Outcome { lines, errors: vec![error] };
+        }
         if let Err(error) = report.write(&self.out_dir) {
             return Outcome { lines, errors: vec![error] };
         }
@@ -315,6 +382,68 @@ mod tests {
 
     fn fixtures() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).with_file_name("FerroUI.Build.Scan").join("tests").join("fixtures")
+    }
+
+    /// Not from upstream (#1002): the targets a class is not created on are written on the class,
+    /// and a class the scan does not find is an error.
+    #[test]
+    fn export_writes_the_targets_a_class_is_not_created_on() {
+        let out = env::temp_dir().join(format!("ferroui-build-scan-not-created-on-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&out);
+        let directory = fixtures().join("scanner");
+        let export = |name: &str, class: Option<&str>| {
+            let export = Export::new(directory.clone(), out.join(name), "fixture", Vec::new()).source_root("lib.rs");
+            match class {
+                Some(class) => export.not_created_on(class, &["target_os = \"macos\""]).execute(),
+                None => export.execute(),
+            }
+        };
+        assert_eq!(export("plain", None).errors, Vec::<String>::new());
+        let read = |name: &str| {
+            let text = fs::read_to_string(out.join(name).join("fixture.xamlmeta")).expect("the .xamlmeta of the fixture");
+            AssemblyModel::parse(&text).expect("a file of format 2")
+        };
+        let plain = read("plain");
+        let class = plain.types.iter().find(|type_| type_.object_model).expect("a class of the fixture").full_name();
+        assert!(plain.types.iter().all(|type_| type_.not_created_on.is_empty()));
+        assert_eq!(export("stated", Some(&class)).errors, Vec::<String>::new());
+        let stated = read("stated");
+        let found = stated.types.iter().find(|type_| type_.full_name() == class).expect("the class");
+        assert_eq!(found.not_created_on, ["target_os = \"macos\""]);
+        let unknown = export("unknown", Some("Fixture.Unknown"));
+        assert_eq!(unknown.errors, ["the class `Fixture.Unknown` (Export::not_created_on) is not a type of the crate"]);
+        let _ = fs::remove_dir_all(&out);
+    }
+
+    /// Not from upstream (#994): the classes a class is stated to create are added to its creates
+    /// edges, once and sorted, and a class the scan does not find is an error.
+    #[test]
+    fn export_adds_the_stated_creates_edges() {
+        let out = env::temp_dir().join(format!("ferroui-build-scan-creates-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&out);
+        let directory = fixtures().join("scanner");
+        let run = |name: &str, class: &str, created: &[&str]| {
+            Export::new(directory.clone(), out.join(name), "fixture", Vec::new()).source_root("lib.rs").creates(class, created).execute()
+        };
+        let plain = Export::new(directory.clone(), out.join("plain"), "fixture", Vec::new()).source_root("lib.rs").execute();
+        assert_eq!(plain.errors, Vec::<String>::new());
+        let read = |name: &str| {
+            let text = fs::read_to_string(out.join(name).join("fixture.xamlmeta")).expect("the .xamlmeta of the fixture");
+            AssemblyModel::parse(&text).expect("a file of format 2")
+        };
+        let classes: Vec<String> = read("plain").types.iter().filter(|type_| type_.object_model).map(|type_| type_.full_name()).collect();
+        let (class, created) = (&classes[0], &classes[1]);
+        assert_eq!(run("stated", class, &[created, created, class]).errors, Vec::<String>::new());
+        let stated = read("stated");
+        let found = stated.types.iter().find(|type_| type_.full_name() == *class).expect("the class");
+        assert_eq!(found.creates.iter().filter(|name| *name == created).count(), 1, "{:?}", found.creates);
+        assert!(!found.creates.contains(class));
+        let mut sorted = found.creates.clone();
+        sorted.sort();
+        assert_eq!(found.creates, sorted);
+        let unknown = run("unknown", class, &["Fixture.Unknown"]);
+        assert_eq!(unknown.errors, ["the class `Fixture.Unknown` (Export::creates) is not a type of the crate"]);
+        let _ = fs::remove_dir_all(&out);
     }
 
     /// Not from upstream: the export scans the sources of the crate, writes its model
@@ -376,7 +505,7 @@ mod tests {
             populate_path: Some("::dependent::compiled_xaml::populate".to_string()),
             public: true,
         };
-        let mut metadata = XamlMetadata { name: "dependent".to_string(), crate_name: "dependent".to_string(), documents: vec![document.clone()], dependencies: Vec::new() };
+        let mut metadata = XamlMetadata { name: "dependent".to_string(), crate_name: "dependent".to_string(), documents: vec![document.clone()], dependencies: Vec::new(), theme_units: Vec::new(), references: Default::default() };
         fs::write(&checked_in, metadata.to_json()).expect("the checked-in file");
         let with_documents = || {
             Export::new(fixtures().join("dependent"), out.join("documents"), "dependent", vec![file.clone()])

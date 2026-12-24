@@ -21,6 +21,47 @@ crate::ferro_thread_local! {
     static WORD_JOINER_RUN: ReadOnlyMemory<u16> = ReadOnlyMemory::from_vec(vec![WORD_JOINER; WORD_JOINER_RUN_LENGTH]);
 }
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// Off: the shapeable length is found one grapheme cluster at a time for every character, as
+    /// upstream does (the tests compare).
+    pub(crate) static ASCII_CLUSTERS: std::cell::Cell<bool> = std::cell::Cell::new(true);
+}
+
+/// What the itemization asks of a character, for the code points below U+0080.
+#[derive(Clone, Copy)]
+struct AsciiCharacter {
+    script: Script,
+    /// General category Zs.
+    space_separator: bool,
+    /// `TextCharacters::needs_glyph`.
+    needs_glyph: bool,
+}
+
+/// The table of [`AsciiCharacter`], filled from the Unicode data at the first use.
+fn ascii_characters() -> &'static [AsciiCharacter; 128] {
+    static TABLE: std::sync::OnceLock<[AsciiCharacter; 128]> = std::sync::OnceLock::new();
+    TABLE.get_or_init(|| {
+        std::array::from_fn(|code| {
+            let codepoint = Codepoint::new(code as u32);
+            AsciiCharacter {
+                script: codepoint.script(),
+                space_separator: codepoint.general_category() == GeneralCategory::SpaceSeparator,
+                needs_glyph: TextCharacters::needs_glyph(codepoint),
+            }
+        })
+    })
+}
+
+/// Whether the character at `at` is a grapheme cluster of its own that the ASCII table answers
+/// for: a printable ASCII character that an ASCII character or the end of the text follows.
+/// Every character that extends a cluster (a mark, a joiner, a variation selector) is past
+/// U+007F, and of the ASCII characters only CR LF holds together.
+#[inline(always)]
+fn is_ascii_cluster(text: &[u16], at: usize) -> bool {
+    (0x20..=0x7E).contains(&text[at]) && text.get(at + 1).is_none_or(|&next| next < 0x80)
+}
+
 /// A text run that holds text characters.
 pub struct TextCharacters {
     text: ReadOnlyMemory<u16>,
@@ -225,164 +266,166 @@ impl TextCharacters {
         let capability_tiers =
             if FontFallbackScriptHints::try_get_complex_shaping_tags(first_script).is_some() { 2 } else { 1 };
 
-        for capability_tier in 0..capability_tiers {
-            // Tier 0 (only present when there are two tiers) requires the font to declare shaping
-            // support for the script; tier 1 accepts cmap coverage alone (the historical gate).
-            let require_shaping_capability = capability_tiers == 2 && capability_tier == 0;
+        // Every way out makes the run in one place: the length, the script and the properties of
+        // the typeface that takes the text.
+        let (count, script, properties) = 'found: {
+            for capability_tier in 0..capability_tiers {
+                // Tier 0 (only present when there are two tiers) requires the font to declare shaping
+                // support for the script; tier 1 accepts cmap coverage alone (the historical gate).
+                let require_shaping_capability = capability_tiers == 2 && capability_tier == 0;
 
-            // When this tier requires shaping capability, constrain the fallback search to fonts
-            // that can shape the script (Script::Unknown = the historical, unconstrained search).
-            let shaping_constraint = if require_shaping_capability { first_script } else { Script::Unknown };
+                // When this tier requires shaping capability, constrain the fallback search to fonts
+                // that can shape the script (Script::Unknown = the historical, unconstrained search).
+                let shaping_constraint = if require_shaping_capability { first_script } else { Script::Unknown };
 
-            // Coverage tiers (full cluster, then base-only) run inside each capability tier. The
-            // fallback is resolved once per capability tier because the search constraint differs.
-            let mut fallback_typeface: Option<Typeface> = None;
-            let mut fallback_glyph_typeface: Option<Rc<GlyphTypeface>> = None;
-            let mut fallback_resolved = false;
+                // Coverage tiers (full cluster, then base-only) run inside each capability tier. The
+                // fallback is resolved once per capability tier because the search constraint differs.
+                let mut fallback_typeface: Option<Typeface> = None;
+                let mut fallback_glyph_typeface: Option<Rc<GlyphTypeface>> = None;
+                let mut fallback_resolved = false;
 
-            // A primary that cannot shape this tier's script is not a valid "return target" for
-            // text: handing clusters back to it would block a shaping-capable fallback that merely
-            // shares the primary's cmap. It still reclaims the spacing whitespace between the
-            // words, which needs no shaping - see try_get_shapeable_length.
-            let default_can_shape =
-                !require_shaping_capability || default_glyph_typeface.can_shape_script(first_script);
+                // A primary that cannot shape this tier's script is not a valid "return target" for
+                // text: handing clusters back to it would block a shaping-capable fallback that merely
+                // shares the primary's cmap. It still reclaims the spacing whitespace between the
+                // words, which needs no shaping - see try_get_shapeable_length.
+                let default_can_shape =
+                    !require_shaping_capability || default_glyph_typeface.can_shape_script(first_script);
 
-            for pass in 0..2 {
-                let require_full_cluster = pass == 0;
+                for pass in 0..2 {
+                    let require_full_cluster = pass == 0;
 
-                if default_can_shape {
-                    if let Some(count) = Self::try_get_shapeable_length(
-                        text_span,
-                        &default_glyph_typeface,
-                        None,
-                        false,
-                        require_full_cluster,
-                    ) {
-                        // Primary font: the properties already carry this typeface, so reuse them
-                        // directly. This avoids a needless copy and preserves a custom
-                        // TextRunProperties implementation that with_typeface would otherwise flatten.
-                        return UnshapedTextRun::new(text.slice(0, count), default_properties.clone(), bidi_level);
+                    if default_can_shape {
+                        if let Some((count, script)) = Self::try_get_shapeable_length_and_script(
+                            text_span,
+                            &default_glyph_typeface,
+                            None,
+                            false,
+                            require_full_cluster,
+                        ) {
+                            // Primary font: the properties already carry this typeface, so reuse them
+                            // directly. This avoids a needless copy and preserves a custom
+                            // TextRunProperties implementation that with_typeface would otherwise flatten.
+                            break 'found (count, script, default_properties.clone());
+                        }
                     }
-                }
 
-                if allow_previous_typeface {
-                    if let (Some(previous_glyph_typeface), Some(previous_typeface)) =
-                        (&previous_glyph_typeface, previous_typeface)
-                    {
-                        if !require_shaping_capability || previous_glyph_typeface.can_shape_script(first_script) {
-                            if let Some(count) = Self::try_get_shapeable_length(
-                                text_span,
-                                previous_glyph_typeface,
-                                Some(&default_glyph_typeface),
-                                default_can_shape,
-                                require_full_cluster,
-                            ) {
-                                return UnshapedTextRun::new(
-                                    text.slice(0, count),
-                                    default_properties.with_typeface(previous_typeface),
-                                    bidi_level,
-                                );
+                    if allow_previous_typeface {
+                        if let (Some(previous_glyph_typeface), Some(previous_typeface)) =
+                            (&previous_glyph_typeface, previous_typeface)
+                        {
+                            if !require_shaping_capability || previous_glyph_typeface.can_shape_script(first_script) {
+                                if let Some((count, script)) = Self::try_get_shapeable_length_and_script(
+                                    text_span,
+                                    previous_glyph_typeface,
+                                    Some(&default_glyph_typeface),
+                                    default_can_shape,
+                                    require_full_cluster,
+                                ) {
+                                    break 'found (count, script, default_properties.with_typeface(previous_typeface));
+                                }
                             }
                         }
                     }
-                }
 
-                // Resolve the fallback once, after the primary/previous probes fail. It is keyed on
-                // the first scalar the primary font cannot render - the base for an unsupported
-                // script, or the combining mark for an otherwise-supported cluster - so the search
-                // can find a font for the mark, not just the base. Reused by every pass.
-                if !fallback_resolved {
-                    fallback_resolved = true;
+                    // Resolve the fallback once, after the primary/previous probes fail. It is keyed on
+                    // the first scalar the primary font cannot render - the base for an unsupported
+                    // script, or the combining mark for an otherwise-supported cluster - so the search
+                    // can find a font for the mark, not just the base. Reused by every pass.
+                    if !fallback_resolved {
+                        fallback_resolved = true;
 
-                    let fallback_codepoint = Self::get_fallback_codepoint(text_span, &default_glyph_typeface);
+                        let fallback_codepoint = Self::get_fallback_codepoint(text_span, &default_glyph_typeface);
 
-                    fallback_typeface = font_manager.try_match_character_with_script(
-                        i32::from(fallback_codepoint),
-                        default_typeface.style(),
-                        default_typeface.weight(),
-                        default_typeface.stretch(),
-                        Some(default_typeface.font_family()),
-                        default_properties.culture_info(),
-                        shaping_constraint,
-                    );
-
-                    if let Some(typeface) = &fallback_typeface {
-                        fallback_glyph_typeface = font_manager.try_get_glyph_typeface(typeface);
-
-                        if fallback_glyph_typeface.is_none() {
-                            // The platform matched a fallback family but its glyph typeface could not
-                            // be loaded; the cluster degrades to .notdef. Surface it for diagnosis.
-                            if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::FONTS) {
-                                logger.log_with_values(
-                                    None,
-                                    "Matched fallback typeface {FamilyName} for codepoint U+{Codepoint} but could not load its glyph typeface.",
-                                    &[&typeface.font_family().name(), &format_args!("{:04X}", fallback_codepoint.value())],
-                                );
-                            }
-                        }
-                    }
-                }
-
-                if let (Some(fallback_glyph_typeface), Some(fallback_typeface)) =
-                    (&fallback_glyph_typeface, &fallback_typeface)
-                {
-                    if let Some(count) = Self::try_get_shapeable_length(
-                        text_span,
-                        fallback_glyph_typeface,
-                        Some(&default_glyph_typeface),
-                        default_can_shape,
-                        require_full_cluster,
-                    ) {
-                        return UnshapedTextRun::new(
-                            text.slice(0, count),
-                            default_properties.with_typeface(fallback_typeface),
-                            bidi_level,
-                        );
-                    }
-                }
-            }
-        }
-
-        // No font (not even a last-resort match) covers the first cluster. Coalesce the
-        // following clusters that likewise have no home into a single .notdef ("tofu") run,
-        // then hand control back so the next run can be selected normally. We must stop as
-        // soon as a cluster the primary font - or any fallback - can render is reached;
-        // otherwise a renderable cluster following an unmatchable one would be swallowed as
-        // tofu too (e.g. a private-use codepoint immediately followed by CJK text).
-        let mut count = 0usize;
-        let mut enumerator = GraphemeEnumerator::new(text_span);
-
-        while let Some(grapheme) = enumerator.move_next() {
-            let first_codepoint = grapheme.first_codepoint();
-
-            if !first_codepoint.is_white_space() {
-                // Primary font regained coverage - return to it.
-                if default_glyph_typeface.character_to_glyph_map().try_get_glyph(i32::from(first_codepoint)).is_some() {
-                    break;
-                }
-
-                // A fallback exists for this cluster - stop so the next run can use it. The
-                // first cluster is skipped (count == 0): we already know it has no match.
-                if count > 0
-                    && font_manager
-                        .try_match_character(
-                            i32::from(first_codepoint),
+                        fallback_typeface = font_manager.try_match_character_with_script(
+                            i32::from(fallback_codepoint),
                             default_typeface.style(),
                             default_typeface.weight(),
                             default_typeface.stretch(),
                             Some(default_typeface.font_family()),
                             default_properties.culture_info(),
-                        )
-                        .is_some()
-                {
-                    break;
+                            shaping_constraint,
+                        );
+
+                        if let Some(typeface) = &fallback_typeface {
+                            fallback_glyph_typeface = font_manager.try_get_glyph_typeface(typeface);
+
+                            if fallback_glyph_typeface.is_none() {
+                                // The platform matched a fallback family but its glyph typeface could not
+                                // be loaded; the cluster degrades to .notdef. Surface it for diagnosis.
+                                if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::FONTS) {
+                                    logger.log_with_values(
+                                        None,
+                                        "Matched fallback typeface {FamilyName} for codepoint U+{Codepoint} but could not load its glyph typeface.",
+                                        &[&typeface.font_family().name(), &format_args!("{:04X}", fallback_codepoint.value())],
+                                    );
+                                }
+                            }
+                        }
+                    }
+
+                    if let (Some(fallback_glyph_typeface), Some(fallback_typeface)) =
+                        (&fallback_glyph_typeface, &fallback_typeface)
+                    {
+                        if let Some((count, script)) = Self::try_get_shapeable_length_and_script(
+                            text_span,
+                            fallback_glyph_typeface,
+                            Some(&default_glyph_typeface),
+                            default_can_shape,
+                            require_full_cluster,
+                        ) {
+                            break 'found (count, script, default_properties.with_typeface(fallback_typeface));
+                        }
+                    }
                 }
             }
 
-            count += grapheme.length();
-        }
+            // No font (not even a last-resort match) covers the first cluster. Coalesce the
+            // following clusters that likewise have no home into a single .notdef ("tofu") run,
+            // then hand control back so the next run can be selected normally. We must stop as
+            // soon as a cluster the primary font - or any fallback - can render is reached;
+            // otherwise a renderable cluster following an unmatchable one would be swallowed as
+            // tofu too (e.g. a private-use codepoint immediately followed by CJK text).
+            let mut count = 0usize;
+            let mut enumerator = GraphemeEnumerator::new(text_span);
 
-        UnshapedTextRun::new(text.slice(0, count), default_properties.clone(), bidi_level)
+            while let Some(grapheme) = enumerator.move_next() {
+                let first_codepoint = grapheme.first_codepoint();
+
+                if !first_codepoint.is_white_space() {
+                    // Primary font regained coverage - return to it.
+                    if default_glyph_typeface
+                        .character_to_glyph_map()
+                        .try_get_glyph(i32::from(first_codepoint))
+                        .is_some()
+                    {
+                        break;
+                    }
+
+                    // A fallback exists for this cluster - stop so the next run can use it. The
+                    // first cluster is skipped (count == 0): we already know it has no match.
+                    if count > 0
+                        && font_manager
+                            .try_match_character(
+                                i32::from(first_codepoint),
+                                default_typeface.style(),
+                                default_typeface.weight(),
+                                default_typeface.stretch(),
+                                Some(default_typeface.font_family()),
+                                default_properties.culture_info(),
+                            )
+                            .is_some()
+                    {
+                        break;
+                    }
+                }
+
+                count += grapheme.length();
+            }
+
+            (count, Script::Unknown, default_properties.clone())
+        };
+
+        UnshapedTextRun::with_script(text.slice(0, count), properties, bidi_level, script)
     }
 
     /// Tries to get a shapeable length that is supported by the specified typeface.
@@ -406,6 +449,25 @@ impl TextCharacters {
         default_can_shape_script: bool,
         require_full_cluster: bool,
     ) -> Option<usize> {
+        Self::try_get_shapeable_length_and_script(
+            text,
+            glyph_typeface,
+            default_glyph_typeface,
+            default_can_shape_script,
+            require_full_cluster,
+        )
+        .map(|(length, _)| length)
+    }
+
+    /// [`try_get_shapeable_length`](Self::try_get_shapeable_length) with the script of the
+    /// shapeable text: its first script other than common or inherited, or common when it has none.
+    fn try_get_shapeable_length_and_script(
+        text: &[u16],
+        glyph_typeface: &GlyphTypeface,
+        default_glyph_typeface: Option<&GlyphTypeface>,
+        default_can_shape_script: bool,
+        require_full_cluster: bool,
+    ) -> Option<(usize, Script)> {
         let mut length = 0usize;
         let mut script = Script::Unknown;
 
@@ -413,56 +475,121 @@ impl TextCharacters {
             return None;
         }
 
-        let mut enumerator = GraphemeEnumerator::new(text);
+        // A run of printable ASCII characters is taken a character at a time from two tables (the
+        // properties of the 128 characters, and which of them each typeface has a glyph for): no
+        // grapheme cluster is found for them and no character map is searched. Other text is
+        // taken a grapheme cluster at a time; the enumerator starts at the cluster boundary the
+        // ASCII run ends at, and the ASCII run starts again at one the enumerator gives.
+        #[cfg(test)]
+        let ascii_clusters = ASCII_CLUSTERS.with(std::cell::Cell::get);
+        #[cfg(not(test))]
+        let ascii_clusters = true;
+        let ascii = ascii_characters();
+        let mut at = 0usize;
 
-        while let Some(current_grapheme) = enumerator.move_next() {
-            let current_codepoint = current_grapheme.first_codepoint();
-            let current_script = current_codepoint.script();
+        'text: while at < text.len() {
+            if ascii_clusters && is_ascii_cluster(text, at) {
+                let unit = text[at];
+                let character = &ascii[usize::from(unit)];
 
-            if current_codepoint.value() == 0 {
-                // Do not include null terminators
-                break;
+                if let Some(default_glyph_typeface) = default_glyph_typeface {
+                    if (default_can_shape_script || character.space_separator)
+                        && default_glyph_typeface.covers_ascii(unit)
+                    {
+                        break;
+                    }
+                }
+
+                if character.needs_glyph && !glyph_typeface.covers_ascii(unit) {
+                    break;
+                }
+
+                if !Self::continues_script(&mut script, character.script) {
+                    break;
+                }
+
+                length += 1;
+                at += 1;
+                continue;
             }
 
-            let cluster_text = &text[current_grapheme.offset()..current_grapheme.offset() + current_grapheme.length()];
+            let start = at;
+            let mut enumerator = GraphemeEnumerator::new(&text[start..]);
 
-            // A fallback run ends where the default typeface regains coverage, spacing whitespace
-            // included - practically every font maps U+0020, so exempting it would let the run
-            // shape the following space with the fallback's own advance. A default typeface that
-            // cannot shape this script still reclaims that whitespace, which carries no shaping.
-            // Only Zs qualifies: control and format codepoints (bidi controls, prepended number
-            // signs) keep their cluster with the probed font.
-            if let Some(default_glyph_typeface) = default_glyph_typeface {
-                if (default_can_shape_script || current_codepoint.general_category() == GeneralCategory::SpaceSeparator)
-                    && Self::cluster_is_covered(cluster_text, current_codepoint, default_glyph_typeface, require_full_cluster)
+            loop {
+                let Some(current_grapheme) = enumerator.move_next() else { break 'text };
+                let current_codepoint = current_grapheme.first_codepoint();
+
+                if current_codepoint.value() == 0 {
+                    // Do not include null terminators
+                    break 'text;
+                }
+
+                let offset = start + current_grapheme.offset();
+                let cluster_text = &text[offset..offset + current_grapheme.length()];
+
+                // A fallback run ends where the default typeface regains coverage, spacing
+                // whitespace included - practically every font maps U+0020, so exempting it would
+                // let the run shape the following space with the fallback's own advance. A default
+                // typeface that cannot shape this script still reclaims that whitespace, which
+                // carries no shaping. Only Zs qualifies: control and format codepoints (bidi
+                // controls, prepended number signs) keep their cluster with the probed font.
+                if let Some(default_glyph_typeface) = default_glyph_typeface {
+                    if (default_can_shape_script
+                        || current_codepoint.general_category() == GeneralCategory::SpaceSeparator)
+                        && Self::cluster_is_covered(
+                            cluster_text,
+                            current_codepoint,
+                            default_glyph_typeface,
+                            require_full_cluster,
+                        )
+                    {
+                        break 'text;
+                    }
+                }
+
+                // Stop at the first cluster this typeface can't render. A cluster that only holds
+                // a default ignorable (a stray variation selector, say) renders nothing whichever
+                // font it lands on, so it never ends the run.
+                if Self::needs_glyph(current_codepoint)
+                    && !Self::cluster_is_covered(cluster_text, current_codepoint, glyph_typeface, require_full_cluster)
                 {
+                    break 'text;
+                }
+
+                if !Self::continues_script(&mut script, current_codepoint.script()) {
+                    break 'text;
+                }
+
+                length += current_grapheme.length();
+                at = offset + current_grapheme.length();
+
+                if ascii_clusters && at < text.len() && is_ascii_cluster(text, at) {
                     break;
                 }
             }
-
-            // Stop at the first cluster this typeface can't render. A cluster that only holds a
-            // default ignorable (a stray variation selector, say) renders nothing whichever font
-            // it lands on, so it never ends the run.
-            if Self::needs_glyph(current_codepoint)
-                && !Self::cluster_is_covered(cluster_text, current_codepoint, glyph_typeface, require_full_cluster)
-            {
-                break;
-            }
-
-            if current_script != script {
-                if script == Script::Unknown
-                    || current_script != Script::Common && matches!(script, Script::Common | Script::Inherited)
-                {
-                    script = current_script;
-                } else if current_script != Script::Inherited && current_script != Script::Common {
-                    break;
-                }
-            }
-
-            length += current_grapheme.length();
         }
 
-        (length > 0).then_some(length)
+        let script = if script == Script::Inherited { Script::Common } else { script };
+        (length > 0).then_some((length, script))
+    }
+
+    /// Whether a character of script `current` continues a run whose script so far is `script`
+    /// (unknown at the start), and the script of the run with it: a run takes the first script
+    /// that is not common or inherited, and ends at a character of another one.
+    #[inline(always)]
+    fn continues_script(script: &mut Script, current: Script) -> bool {
+        if current != *script {
+            if *script == Script::Unknown
+                || current != Script::Common && matches!(*script, Script::Common | Script::Inherited)
+            {
+                *script = current;
+            } else if current != Script::Inherited && current != Script::Common {
+                return false;
+            }
+        }
+
+        true
     }
 
     /// Determines whether the codepoint is one a font is expected to provide a glyph for. Break

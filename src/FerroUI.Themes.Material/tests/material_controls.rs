@@ -2,7 +2,7 @@
 //! deliberately check the arranged controls and template bindings, not XAML text.
 
 use crate::{register_types, MaterialTheme};
-use ferroui_base::animation::{IClock, IGlobalClock, PlayState, TimeSpan};
+use ferroui_base::animation::{IClock, IGlobalClock, PlayState, SignedDuration};
 use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
 use ferroui_base::{ObjectType, Point, Ref, StaticType, Visual};
@@ -19,11 +19,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 struct TestClock {
-    subject: LightweightSubject<TimeSpan>,
+    subject: LightweightSubject<SignedDuration>,
     state: Cell<PlayState>,
 }
-impl IObservable<TimeSpan> for TestClock {
-    fn subscribe(&self, observer: Rc<dyn IObserver<TimeSpan>>) -> Rc<dyn IDisposable> {
+impl IObservable<SignedDuration> for TestClock {
+    fn subscribe(&self, observer: Rc<dyn IObserver<SignedDuration>>) -> Rc<dyn IDisposable> {
         self.subject.subscribe(observer)
     }
 }
@@ -351,7 +351,7 @@ fn loading_animation_honors_live_platform_preference_and_detachment() {
     let window = host(&indicator);
     assert!(clock.subject.has_observers());
     settings.animations_enabled.set(false);
-    clock.subject.on_next(TimeSpan::from_seconds(0.0));
+    clock.subject.on_next(SignedDuration::from_seconds(0.0));
     assert!(
         !clock.subject.has_observers(),
         "platform motion preference cancels an active loading cycle"
@@ -377,8 +377,8 @@ fn selection_mark_releases_clock_when_settled_and_when_detached() {
     assert!(!clock.subject.has_observers());
     mark.set_is_checked(Some(true));
     assert!(clock.subject.has_observers());
-    clock.subject.on_next(TimeSpan::from_seconds(0.0));
-    clock.subject.on_next(TimeSpan::from_seconds(1.0));
+    clock.subject.on_next(SignedDuration::from_seconds(0.0));
+    clock.subject.on_next(SignedDuration::from_seconds(1.0));
     assert!(
         !clock.subject.has_observers(),
         "a settled check should not keep requesting frames"
@@ -417,4 +417,113 @@ fn ripple_cancels_indications_when_hidden_and_detached() {
     window.set_content(None);
     window.update_layout();
     assert_eq!(0, ripple.active_ripple_count());
+}
+
+/// The check boxes of a list view in `Multiple` (#1424): the items of the `:multiselect`
+/// pseudo-class get the template with the check box, whose check shows the selection; the other
+/// modes keep the template of `DefaultListViewItemStyle`.
+#[test]
+fn the_items_of_a_list_in_multiple_show_check_boxes() {
+    use ferroui_base::Thickness;
+    use ferroui_controls::primitives::TemplatedControl;
+    use ferroui_controls::presenters::ContentPresenter;
+    use ferroui_controls::{Border, Control, ListView, ListViewSelectionMode, Window};
+
+    let _app = super::support::start_themed_application();
+    let list = ListView::new();
+    for text in ["One", "Two", "Three"] {
+        list.items().add(Some(Rc::new(text.to_string()) as ferroui_base::BoxedValue));
+    }
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&list)));
+    window.show();
+    window.update_layout();
+
+    let part = |index: i32, name: &str| {
+        let item = list.container_from_index(index).expect("a realized item");
+        let item = item.cast::<TemplatedControl>().expect("a templated item");
+        item.get_template_descendants().into_iter().find(|element| element.name().as_deref() == Some(name))
+    };
+    assert!(part(0, "MultiSelectSquare").is_none(), "Single has no check boxes");
+
+    list.set_selection_mode(ListViewSelectionMode::Multiple);
+    list.selection().select(1);
+    window.update_layout();
+    let check_opacity = |index: i32| part(index, "MultiSelectCheck").expect("the check").opacity();
+    assert!(part(0, "MultiSelectSquare").is_some());
+    assert_eq!(check_opacity(0), 0.0);
+    assert_eq!(check_opacity(1), 1.0);
+    let presenter = part(0, "PART_ContentPresenter").and_then(|element| element.cast::<ContentPresenter>());
+    assert_eq!(presenter.expect("the content").margin().left, 28.0);
+    let square = part(1, "MultiSelectSquare").and_then(|element| element.cast::<Border>()).expect("a square");
+    assert_eq!(square.border_thickness(), Thickness::uniform(0.0), "a selected square has no border");
+
+    list.set_is_multi_select_check_box_enabled(false);
+    window.update_layout();
+    assert!(part(0, "MultiSelectSquare").is_none());
+    window.close();
+}
+
+/// The groups and the check boxes of a grid view (#1424): the `ItemsWrapGrid` of a grouped source
+/// shows a `GridViewHeaderItem` of the theme for each group, and the items of a grid in `Multiple`
+/// get the template with the overlay check box in their top right corner.
+#[test]
+fn the_groups_and_the_check_boxes_of_a_grid_view() {
+    use ferroui_base::Thickness;
+    use ferroui_controls::primitives::TemplatedControl;
+    use ferroui_controls::{
+        Border, CollectionViewGroup, Control, GridView, GridViewHeaderItem, GroupedItemsView, ItemsSource,
+        ItemsWrapGrid, ListViewSelectionMode, Window,
+    };
+
+    let _app = super::support::start_themed_application();
+    let group = |name: &str, count: usize| {
+        let items = (0..count).map(|index| Some(Rc::new(format!("{name} {index}")) as ferroui_base::BoxedValue));
+        CollectionViewGroup::new(
+            Some(Rc::new(name.to_string()) as ferroui_base::BoxedValue),
+            ItemsSource::from_items(items),
+        )
+    };
+    let grid = GridView::new();
+    grid.set_items_source(Some(ItemsSource::new(GroupedItemsView::new(vec![group("A", 3), group("B", 2)]))));
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&grid)));
+    window.show();
+    window.update_layout();
+
+    let panel = grid.items_panel_root().and_then(|panel| panel.cast::<ItemsWrapGrid>()).expect("a wrap grid");
+    let headers: Vec<_> =
+        panel.get_visual_children().iter().filter_map(|child| child.clone().cast::<GridViewHeaderItem>()).collect();
+    assert_eq!(headers.len(), 2, "a header for each group");
+    let header = headers[1].clone().cast::<TemplatedControl>().expect("a templated header");
+    assert!(header
+        .get_template_descendants()
+        .iter()
+        .any(|element| element.name().as_deref() == Some("PART_ContentPresenter")));
+    let first_of_b = grid.container_from_index(3).expect("a realized item").bounds();
+    assert!(first_of_b.y >= headers[1].bounds().bottom(), "the second group under its header");
+
+    let part = |index: i32, name: &str| {
+        let item = grid.container_from_index(index).expect("a realized item");
+        let item = item.cast::<TemplatedControl>().expect("a templated item");
+        item.get_template_descendants().into_iter().find(|element| element.name().as_deref() == Some(name))
+    };
+    assert!(part(0, "MultiSelectSquare").is_none(), "Single has no check boxes");
+    grid.set_selection_mode(ListViewSelectionMode::Multiple);
+    grid.selection().select(1);
+    window.update_layout();
+    let square = |index: i32| part(index, "MultiSelectSquare").and_then(|element| element.cast::<Border>());
+    let unselected = square(0).expect("a square");
+    assert_eq!(unselected.margin(), Thickness::new(0.0, 4.0, 4.0, 0.0), "at the selection border, top right");
+    assert_eq!(unselected.border_thickness(), Thickness::uniform(1.0));
+    assert_eq!(
+        square(1).expect("a square").border_thickness(),
+        Thickness::uniform(0.0),
+        "a selected square has no border"
+    );
+    assert_eq!(part(1, "MultiSelectCheck").expect("the check").opacity(), 1.0);
+    grid.set_selection_mode(ListViewSelectionMode::Single);
+    window.update_layout();
+    assert!(part(0, "MultiSelectSquare").is_none());
+    window.close();
 }

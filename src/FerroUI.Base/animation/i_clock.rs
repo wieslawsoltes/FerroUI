@@ -1,4 +1,4 @@
-use crate::animation::{PlayState, TimeSpan};
+use crate::animation::{PlayState, SignedDuration};
 use crate::reactive::IObservable;
 
 /// A source of animation time: an observable that produces the time elapsed
@@ -6,12 +6,18 @@ use crate::reactive::IObservable;
 ///
 /// Every timing decision in the animation system is derived from the values
 /// a clock produces; nothing reads a system timer.
-pub trait IClock: IObservable<TimeSpan> + 'static {
+pub trait IClock: IObservable<SignedDuration> + 'static {
     /// The playback state of the clock.
     fn play_state(&self) -> PlayState;
 
     /// Sets the playback state of the clock.
     fn set_play_state(&self, value: PlayState);
+
+    /// Whether new animations can run on this clock. A permanently frozen
+    /// clock can decline them before they install any animated values.
+    fn runs_animations(&self) -> bool {
+        true
+    }
 }
 
 impl PartialEq for dyn IClock {

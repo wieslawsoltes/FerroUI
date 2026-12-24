@@ -1,5 +1,6 @@
 use crate::direct_property::DirectPropertyDyn;
 use crate::{DirectPropertyBase, FerroObject, FerroProperty, PropertyValue, TypeInfo};
+use rustc_hash::FxHashMap;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -17,6 +18,19 @@ struct Inner {
     attached_cache: HashMap<TypeKey, PropertyList>,
     direct_cache: HashMap<TypeKey, PropertyList>,
     inherited_cache: HashMap<TypeKey, PropertyList>,
+    /// The direct property a class answers for a property identity with:
+    /// what the walk of `direct` from the class to its bases finds, kept
+    /// for each (class, identity) that was asked about. Dropped whenever a
+    /// direct property is registered.
+    direct_for: FxHashMap<(TypeKey, u32), Option<&'static dyn DirectPropertyDyn>>,
+}
+
+/// The failure of [`FerroPropertyRegistry::get_registered_direct_for`], compiled once instead of
+/// once for each value type.
+#[cold]
+#[inline(never)]
+fn direct_not_registered(owner: &'static TypeInfo, property: &FerroProperty, o: &FerroObject) -> ! {
+    panic!("Property '{}.{}' not registered on '{}'", owner, property.name(), o.get_type())
 }
 
 /// Tracks registered property definitions.
@@ -27,6 +41,17 @@ pub struct FerroPropertyRegistry {
 
 fn key(type_: &'static TypeInfo) -> TypeKey {
     type_ as TypeKey
+}
+
+/// Makes the properties of `type_` and its base types known before a lookup answers: their
+/// static initialisation registers the properties they declare, and, with the tables of types,
+/// the properties they register on their first use are registered too
+/// ([`TypeInfo::ensure_first_use_properties`]). A type is listed in full whether or not it has
+/// an instance, as when the managed runtime runs the class constructors of the type and its base
+/// types for reflection.
+fn ensure_known(type_: &'static TypeInfo) {
+    type_.ensure_class_init();
+    type_.ensure_first_use_properties();
 }
 
 fn collect(
@@ -102,16 +127,19 @@ impl FerroPropertyRegistry {
         true
     }
 
+    /// Whether a property of this name is registered on exactly `type_`, without running the
+    /// static initialisation of the type, which the other look-ups do.
+    #[cfg(test)]
+    pub(crate) fn has_registered_name(&self, type_: &'static TypeInfo, name: &str) -> bool {
+        self.inner.borrow().registered.get(&key(type_)).is_some_and(|props| props.values().any(|p| p.name() == name))
+    }
+
     /// Gets all non-attached properties registered on a type (and its bases).
     pub fn get_registered(&self, type_: &'static TypeInfo) -> PropertyList {
         if let Some(result) = self.inner.borrow().registered_cache.get(&key(type_)) {
             return result.clone();
         }
-        // The static initialisation of the type and its bases registers the
-        // properties they declare: a type is listed in full whether or not
-        // it has an instance, as when the managed runtime runs the class
-        // constructors of the type and its base types.
-        type_.ensure_class_init();
+        ensure_known(type_);
         let mut inner = self.inner.borrow_mut();
         let mut list = Vec::new();
         collect(&inner.registered, type_, true, &mut list);
@@ -125,7 +153,7 @@ impl FerroPropertyRegistry {
         if let Some(result) = self.inner.borrow().attached_cache.get(&key(type_)) {
             return result.clone();
         }
-        type_.ensure_class_init();
+        ensure_known(type_);
         let mut inner = self.inner.borrow_mut();
         let mut list = Vec::new();
         collect(&inner.attached, type_, true, &mut list);
@@ -139,7 +167,7 @@ impl FerroPropertyRegistry {
         if let Some(result) = self.inner.borrow().direct_cache.get(&key(type_)) {
             return result.clone();
         }
-        type_.ensure_class_init();
+        ensure_known(type_);
         let mut inner = self.inner.borrow_mut();
         let mut list: Vec<&'static FerroProperty> = Vec::new();
         let mut current = Some(type_);
@@ -178,9 +206,11 @@ impl FerroPropertyRegistry {
 
     /// Gets the properties a type itself declares (registered with the type
     /// as owner: styled, direct, attached and added-owner properties), in
-    /// declaration order, without those of its base types.
+    /// declaration order, without those of its base types. With the tables of
+    /// types this includes the properties the type registers on their first
+    /// use, after the others.
     pub fn get_declared(&self, type_: &'static TypeInfo) -> Vec<&'static FerroProperty> {
-        type_.ensure_class_init();
+        ensure_known(type_);
         let mut list = Vec::new();
         collect(&self.inner.borrow().registered, type_, false, &mut list);
         list
@@ -200,9 +230,10 @@ impl FerroPropertyRegistry {
         o: &FerroObject,
         property: &'static DirectPropertyBase<T>,
     ) -> &'static DirectPropertyBase<T> {
-        self.find_registered_direct(o, property).unwrap_or_else(|| {
-            panic!("Property '{}.{}' not registered on '{}'", property.owner(), property.name(), o.get_type())
-        })
+        match self.find_registered_direct(o, property) {
+            Some(registered) => registered,
+            None => direct_not_registered(property.owner(), property, o),
+        }
     }
 
     /// Finds the direct property registered on the type of `o` that shares
@@ -220,16 +251,27 @@ impl FerroPropertyRegistry {
                 return Some(property);
             }
         }
-        let inner = self.inner.borrow();
-        let mut current = Some(object_type);
+        self.direct_of(object_type, property.id())?.as_any().downcast_ref::<DirectPropertyBase<T>>()
+    }
+
+    /// The direct property with the identity `id` registered on `type_` or,
+    /// failing that, on the nearest of its base classes.
+    fn direct_of(&self, type_: &'static TypeInfo, id: u32) -> Option<&'static dyn DirectPropertyDyn> {
+        let mut inner = self.inner.borrow_mut();
+        if let Some(found) = inner.direct_for.get(&(key(type_), id)) {
+            return *found;
+        }
+        let mut found = None;
+        let mut current = Some(type_);
         while let Some(t) = current {
-            if let Some(found) = inner.direct.get(&key(t)).and_then(|m| m.get(&property.id())) {
-                let found: &'static dyn DirectPropertyDyn = *found;
-                return found.as_any().downcast_ref::<DirectPropertyBase<T>>();
+            if let Some(property) = inner.direct.get(&key(t)).and_then(|m| m.get(&id)) {
+                found = Some(*property);
+                break;
             }
             current = t.base_type();
         }
-        None
+        inner.direct_for.insert((key(type_), id), found);
+        found
     }
 
     /// Finds a registered property on a type by name.
@@ -283,6 +325,7 @@ impl FerroPropertyRegistry {
         if let Some(direct) = direct {
             inner.direct.entry(key(type_)).or_default().entry(base.id()).or_insert(direct);
             inner.direct_cache.clear();
+            inner.direct_for.clear();
         }
         inner.properties.entry(base.id()).or_insert(base);
         inner.registered_cache.clear();

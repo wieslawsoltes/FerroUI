@@ -95,22 +95,22 @@ pub fn register_types() {
     ONCE.call_once(|| {
         ferroui_controls::register_types();
         TypeInfo::register_namespaces(NAMESPACES);
-        TypeInfo::register_all(TYPES);
-        MarkupType::register_all(MARKUP_TYPES);
-        MarkupAssembly::register(&ASSEMBLY);
+        TypeInfo::register_table(TYPES);
+        MarkupType::register_table(MARKUP_TYPES);
+        MarkupAssembly::register_table(&ASSEMBLY);
         crate::rust_paths::register_rust_paths();
         ValueTypes::register_global(register_value_types);
     });
 }
 
 fn register_value_types() {
-    ValueTypes::register_nullable::<BarOrientation>();
-    ValueTypes::register_nullable::<CategorySortKey>();
-    ValueTypes::register_nullable::<DateTimeIntervalType>();
-    ValueTypes::register_nullable::<GridLines>();
-    ValueTypes::register_nullable::<MarkerShape>();
-    ValueTypes::register_nullable::<SortOrder>();
-    ValueTypes::register_nullable::<StrokeDashStyle>();
+    ValueTypes::register_nullable_enum::<BarOrientation>();
+    ValueTypes::register_nullable_enum::<CategorySortKey>();
+    ValueTypes::register_nullable_enum::<DateTimeIntervalType>();
+    ValueTypes::register_nullable_enum::<GridLines>();
+    ValueTypes::register_nullable_enum::<MarkerShape>();
+    ValueTypes::register_nullable_enum::<SortOrder>();
+    ValueTypes::register_nullable_enum::<StrokeDashStyle>();
     ValueTypes::register_reference::<DataLabelOverride>();
     ValueTypes::register_reference::<DataMarkerOverride>();
 }

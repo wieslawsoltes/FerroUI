@@ -2,19 +2,19 @@ use crate::utils::debug_display::{append_optional_boxed_value, build_base_debug_
 use super::as_content_presenter_host;
 use crate::documents::TextElement;
 use crate::metadata::PseudoClassesAttribute;
-use crate::templates::{FuncDataTemplate, IDataTemplate};
+use crate::templates::{select_data_template, FuncDataTemplate, IDataTemplate, IDataTemplateSelector};
 use crate::{Border, ContentControl, Control, ControlImpl, Decorator, TextBlock};
 use ferroui_base::collections::FerroList;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{HorizontalAlignment, LayoutHelper, Layoutable, LayoutableImpl, VerticalAlignment};
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
-use crate::utils::BorderRenderHelper;
+use crate::utils::LazyBorderRenderHelper;
 use ferroui_base::media::{
     BackgroundSizing, BoxShadows, DrawingContext, FontFamily, FontStretch, FontStyle, FontWeight, IBrush,
     TextAlignment, TextTrimming, TextWrapping,
 };
-use ferroui_base::utilities::MathUtilities;
+use ferroui_base::utilities::{MathUtilities, OptionCell};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, BoxedValue, CornerRadius, DirectProperty,
     FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref,
@@ -24,20 +24,26 @@ use ferroui_base::{
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+ferroui_base::ferro_thread_local! {
+    static REATTACHING_RECYCLED_CONTAINER: Cell<usize> = const { Cell::new(0) };
+    static CLEARING_RECYCLED_CONTAINER: Cell<usize> = const { Cell::new(0) };
+}
+
 /// Presents a single item of data inside a templated control.
 #[repr(C)]
 pub struct ContentPresenter {
     base: Control,
     child: RefCell<Option<Ref<Control>>>,
     created_child: Cell<bool>,
-    recycling_data_template: RefCell<Option<Rc<dyn IDataTemplate>>>,
+    recycling_data_template: OptionCell<Box<(Rc<dyn IDataTemplate>, Option<Ref<Control>>)>>,
     /// The data context to use for the next child update instead of the one
     /// derived from the content, when set.
-    override_data_context: RefCell<Option<Option<BoxedValue>>>,
-    layout_thickness: Cell<Option<Thickness>>,
+    override_data_context: OptionCell<Option<BoxedValue>>,
+    // Not upstream (section 9.107): without the tag of an option, as the sizes of a layoutable.
+    layout_thickness: ferroui_base::utilities::AbsentCell<Thickness>,
     scale: Cell<f64>,
-    host: RefCell<Option<WeakRef<FerroObject>>>,
-    border_renderer: RefCell<BorderRenderHelper>,
+    host: OptionCell<WeakRef<FerroObject>>,
+    border_renderer: LazyBorderRenderHelper,
 }
 
 ferro_class!(ContentPresenter: Control);
@@ -45,8 +51,30 @@ ferroui_base::ferro_class_info!(ContentPresenter { new: ContentPresenter::new })
 ferro_impl_classes!(ContentPresenter: InteractiveImpl, InputElementImpl, ControlImpl);
 
 impl VisualImpl for ContentPresenter {
+    fn clip_to_bounds_radius(this: &Self) -> Option<CornerRadius> {
+        Some(this.corner_radius())
+    }
+
+    // Only a presenter that clips with a corner radius pays for a composition visual of its own;
+    // the others, nearly all of them, stay as they are.
+    fn requires_composition_visual(this: &Self) -> bool {
+        this.clip_to_bounds() && this.corner_radius() != CornerRadius::default()
+    }
+
+    fn create_composition_visual(
+        this: &Self,
+        compositor: &Rc<ferroui_base::rendering::composition::Compositor>,
+    ) -> ferroui_base::rendering::composition::CompositionDrawListVisual {
+        if !Self::requires_composition_visual(this) {
+            return ferroui_base::rendering::composition::CompositionDrawListVisual::new(compositor, this);
+        }
+        let border_visual = crate::border_visual::CompositionBorderVisual::new(compositor, this);
+        border_visual.set_corner_radius(this.corner_radius());
+        border_visual.as_draw_list_visual().clone()
+    }
+
     fn render(this: &Self, context: &mut DrawingContext) {
-        this.border_renderer.borrow_mut().render(
+        this.border_renderer.render(
             context,
             this.bounds().size(),
             this.layout_thickness(),
@@ -56,6 +84,15 @@ impl VisualImpl for ContentPresenter {
             this.border_brush().as_ref(),
             &this.box_shadow(),
         );
+    }
+
+    /// As a border: without a background, a border and shadows it draws nothing, at any size
+    /// (desktop-performance.md, section 9.89).
+    fn resize_changes_drawing(this: &Self, _old: ferroui_base::Size, _new: ferroui_base::Size) -> bool {
+        // Asked for every new size: the values are looked at where they are, not taken.
+        this.with_value(Self::background_property(), Option::is_some)
+            || this.with_value(Self::border_brush_property(), Option::is_some)
+            || this.with_value(Self::box_shadow_property(), |shadows| shadows.count() > 0)
     }
 }
 
@@ -68,9 +105,14 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         match change.property().name() {
-            "Content" | "ContentTemplate" => this.content_changed(change),
+            "Content" | "ContentTemplate" | "ContentTemplateSelector" => this.content_changed(change),
             "TemplatedParent" => this.templated_parent_changed(change),
             "UseLayoutRounding" | "BorderThickness" => this.layout_thickness.set(None),
+            "CornerRadius" => {
+                if let Some(visual) = this.composition_visual() {
+                    crate::border_visual::CompositionBorderVisual::set_corner_radius_of(&visual, this.corner_radius());
+                }
+            }
             _ => {}
         }
     }
@@ -79,7 +121,9 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
 impl StyledElementImpl for ContentPresenter {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
-        *this.recycling_data_template.borrow_mut() = None;
+        if !Self::is_reattaching_recycled_container() {
+            this.recycling_data_template.set(None);
+        }
         this.created_child.set(false);
         this.invalidate_measure();
     }
@@ -112,7 +156,7 @@ impl ContentPresenter {
     pub const PSEUDO_CLASSES: PseudoClassesAttribute = PseudoClassesAttribute::new(&[":empty"]);
 }
 
-ferroui_base::ferro_properties! { impl ContentPresenter {
+ferroui_base::ferro_properties! { impl ContentPresenter, also [ContentPresenter::register_text_scale_factor_enabled, ContentPresenter::__register_properties_after_text_scale_factor_enabled] {
     ferro_property!(
         /// Defines the `Background` property.
         pub fn background_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
@@ -231,7 +275,34 @@ ferroui_base::ferro_properties! { impl ContentPresenter {
             TextElement::letter_spacing_property().add_owner::<ContentPresenter>()
         }
     );
+} }
 
+// `IsTextScaleFactorEnabled` is registered on its first use, and with the other properties of
+// the class only where the build looks properties up by name (#1829, `TypeInfo::LOOKUP_BY_NAME`):
+// it matters only to text scaling, which an application opts into. The properties declared
+// after it are registered after it, in declaration order, as before.
+impl ContentPresenter {
+    ferroui_base::ferro_property!(for ContentPresenter;
+        /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
+        /// size and bold text settings of the system (WinUI's `ContentPresenter.IsTextScaleFactorEnabled`,
+        /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        /// and with the class where the build looks properties up by name.
+        pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
+            TextElement::is_text_scale_factor_enabled_property().add_owner::<ContentPresenter>()
+        }
+    );
+
+    /// Registers `IsTextScaleFactorEnabled` with the properties of the class where the build
+    /// looks properties up by name; nothing otherwise (named by the `ferro_properties!` block).
+    #[inline]
+    fn register_text_scale_factor_enabled() {
+        if ferroui_base::TypeInfo::LOOKUP_BY_NAME {
+            let _ = Self::is_text_scale_factor_enabled_property();
+        }
+    }
+}
+
+ferroui_base::ferro_properties! { impl ContentPresenter, fn __register_properties_after_text_scale_factor_enabled {
     ferro_property!(
         /// Defines the `MaxLines` property.
         pub fn max_lines_property() -> StyledProperty<i32> {
@@ -257,6 +328,13 @@ ferroui_base::ferro_properties! { impl ContentPresenter {
         /// Defines the `ContentTemplate` property.
         pub fn content_template_property() -> StyledProperty<Option<Rc<dyn IDataTemplate>>> {
             ContentControl::content_template_property().add_owner::<ContentPresenter>()
+        }
+    );
+
+    ferro_property!(
+        /// Defines the `ContentTemplateSelector` property.
+        pub fn content_template_selector_property() -> StyledProperty<Option<Rc<dyn IDataTemplateSelector>>> {
+            ContentControl::content_template_selector_property().add_owner::<ContentPresenter>()
         }
     );
 
@@ -315,12 +393,12 @@ impl ContentPresenter {
             base: Control::construct(),
             child: RefCell::new(None),
             created_child: Cell::new(false),
-            recycling_data_template: RefCell::new(None),
-            override_data_context: RefCell::new(None),
-            layout_thickness: Cell::new(None),
+            recycling_data_template: OptionCell::new(),
+            override_data_context: OptionCell::new(),
+            layout_thickness: ferroui_base::utilities::AbsentCell::new(),
             scale: Cell::new(0.0),
-            host: RefCell::new(None),
-            border_renderer: RefCell::new(BorderRenderHelper::new()),
+            host: OptionCell::new(),
+            border_renderer: LazyBorderRenderHelper::default(),
         }
     }
 
@@ -481,6 +559,17 @@ impl ContentPresenter {
         self.set_value(Self::letter_spacing_property(), value)
     }
 
+    /// Whether the text follows the text size and bold text settings of the system (WinUI's
+    /// `IsTextScaleFactorEnabled`): `true` by default, inherited.
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+
+    /// Sets whether the text follows the text size and bold text settings of the system.
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value)
+    }
+
     /// The max lines.
     pub fn max_lines(&self) -> i32 {
         self.get_value(Self::max_lines_property())
@@ -515,6 +604,36 @@ impl ContentPresenter {
 
     pub fn set_content_template(&self, value: Option<Rc<dyn IDataTemplate>>) {
         self.set_value(Self::content_template_property(), value)
+    }
+
+    /// The selector of the template of data content without a content template.
+    pub fn content_template_selector(&self) -> Option<Rc<dyn IDataTemplateSelector>> {
+        self.get_value(Self::content_template_selector_property())
+    }
+
+    pub fn set_content_template_selector(&self, value: Option<Rc<dyn IDataTemplateSelector>>) {
+        self.set_value(Self::content_template_selector_property(), value)
+    }
+
+    /// The template `ContentTemplateSelector` chooses for data content: the selector of the
+    /// presenter, else the one of the content control it presents for, which is the container
+    /// it is asked with (WinUI's `ContentControl` passes itself). Read only when there is no
+    /// content template and the content is not a control.
+    fn selected_content_template(&self, content: Option<&BoxedValue>) -> Option<Rc<dyn IDataTemplate>> {
+        let content = content?;
+        if Control::from_boxed(content).is_some() {
+            return None;
+        }
+        let owner = self.templated_parent().and_then(|parent| parent.cast::<ContentControl>());
+        let selector = match self.content_template_selector() {
+            Some(selector) => selector,
+            None => owner.as_ref()?.content_template_selector()?,
+        };
+        let container: Ref<Control> = match owner {
+            Some(owner) => owner.upcast(),
+            None => self.to_ref().upcast(),
+        };
+        select_data_template(&*selector, Some(content), Some(&container))
     }
 
     /// The horizontal alignment of the content within the border the
@@ -557,14 +676,14 @@ impl ContentPresenter {
 
     /// The host content control.
     pub fn host(&self) -> Option<Ref<FerroObject>> {
-        self.host.borrow().as_ref().and_then(WeakRef::upgrade)
+        self.host.upgrade()
     }
 
     /// Sets the content and the data context of the presenter at once: the
     /// child is created with `data_context` instead of the data context
     /// derived from the content.
     pub fn set_content_with_data_context(&self, content: Option<BoxedValue>, data_context: Option<BoxedValue>) {
-        *self.override_data_context.borrow_mut() = Some(data_context.clone());
+        self.override_data_context.set(Some(data_context.clone()));
 
         // If Content didn't change, `update_child` wasn't called and the
         // override wasn't consumed. Apply the data context directly. The
@@ -573,9 +692,9 @@ impl ContentPresenter {
 
         impl Drop for Finally<'_> {
             fn drop(&mut self) {
-                let is_set = self.0.override_data_context.borrow().is_some();
+                let is_set = self.0.override_data_context.is_some();
                 if is_set {
-                    *self.0.override_data_context.borrow_mut() = None;
+                    self.0.override_data_context.set(None);
                     self.0.set_data_context(self.1.take());
                 }
             }
@@ -599,7 +718,7 @@ impl ContentPresenter {
     }
 
     fn update_child_with(&self, content: Option<BoxedValue>) {
-        let content_template = self.content_template();
+        let content_template = self.content_template().or_else(|| self.selected_content_template(content.as_ref()));
         let old_child = self.child();
         let new_child = self.create_child(content.as_ref(), old_child.as_ref(), content_template.as_ref());
 
@@ -617,7 +736,7 @@ impl ContentPresenter {
 
         // Consume the override immediately so any reentrant/cascading calls
         // to `update_child` don't incorrectly apply the stale override.
-        let override_data_context = self.override_data_context.borrow_mut().take();
+        let override_data_context = self.override_data_context.take();
 
         // Set the data context: use the caller-provided override if set,
         // otherwise set to content when a template is present or content
@@ -684,6 +803,65 @@ impl ContentPresenter {
         }
     }
 
+    fn is_reattaching_recycled_container() -> bool {
+        REATTACHING_RECYCLED_CONTAINER.with(|depth| depth.get() > 0)
+    }
+
+    fn is_clearing_recycled_container() -> bool {
+        CLEARING_RECYCLED_CONTAINER.with(|depth| depth.get() > 0)
+    }
+
+    pub(crate) fn with_recycled_container_reattach<R>(f: impl FnOnce() -> R) -> R {
+        struct Guard;
+        impl Drop for Guard {
+            fn drop(&mut self) {
+                REATTACHING_RECYCLED_CONTAINER.with(|depth| depth.set(depth.get().saturating_sub(1)));
+            }
+        }
+        REATTACHING_RECYCLED_CONTAINER.with(|depth| depth.set(depth.get() + 1));
+        let _guard = Guard;
+        f()
+    }
+
+    pub(crate) fn with_recycled_container_clear<R>(f: impl FnOnce() -> R) -> R {
+        struct Guard;
+        impl Drop for Guard {
+            fn drop(&mut self) {
+                CLEARING_RECYCLED_CONTAINER.with(|depth| depth.set(depth.get().saturating_sub(1)));
+            }
+        }
+        CLEARING_RECYCLED_CONTAINER.with(|depth| depth.set(depth.get() + 1));
+        let _guard = Guard;
+        f()
+    }
+
+    fn template_supports_recycling(template: &Rc<dyn IDataTemplate>) -> bool {
+        if let Some(any) = template.as_any() {
+            if let Some(func) = any.downcast_ref::<FuncDataTemplate>() {
+                return func.supports_recycling();
+            }
+            if let Some(tree) = any.downcast_ref::<crate::templates::FuncTreeDataTemplate>() {
+                return tree.supports_recycling();
+            }
+        }
+        true
+    }
+
+    fn stash_recycled_child(&self, child: Option<Ref<Control>>) {
+        if Self::is_clearing_recycled_container() {
+            if let Some(mut prev) = self.recycling_data_template.take() {
+                if Self::template_supports_recycling(&prev.0) {
+                    if let Some(child) = child {
+                        prev.1 = Some(child);
+                    }
+                    self.recycling_data_template.set(Some(prev));
+                    return;
+                }
+            }
+        }
+        self.recycling_data_template.set(None);
+    }
+
     fn verify_scale(&self) {
         let current_scale = LayoutHelper::get_layout_scale(self);
         if MathUtilities::are_close(current_scale, self.scale.get()) {
@@ -709,25 +887,47 @@ impl ContentPresenter {
         if (new_child.is_none() && (content.is_some() || template.is_some()))
             || (new_child.is_some() && template.is_some())
         {
-            let data_template: Rc<dyn IDataTemplate> = match self.find_data_template(content, template) {
+            let matched = self.find_data_template(content, template);
+            if content.is_none() && matched.is_none() {
+                // No template explicitly matches `None` (e.g. a recycled container whose
+                // `Content` was cleared while `ContentTemplate` is still set): stash the
+                // recyclable child only while clearing a container into a recycle pool.
+                self.stash_recycled_child(old_child.cloned());
+                return None;
+            }
+            let data_template: Rc<dyn IDataTemplate> = match matched {
                 Some(data_template) => data_template,
                 None if self.recognizes_access_key() => FuncDataTemplate::access(),
                 None => FuncDataTemplate::default_template(),
             };
 
             if let Some(rdt) = data_template.as_recycling_data_template() {
-                let is_same = self.recycling_data_template.borrow().as_ref().is_some_and(|current| {
-                    std::ptr::addr_eq(Rc::as_ptr(current), Rc::as_ptr(&data_template))
-                });
-                let to_recycle = if is_same { old_child.cloned() } else { None };
+                let prev = self.recycling_data_template.take();
+                let (to_recycle, reused_box) = match prev {
+                    Some(mut entry) if std::ptr::addr_eq(Rc::as_ptr(&entry.0), Rc::as_ptr(&data_template)) => {
+                        let stashed = entry.1.take();
+                        (old_child.cloned().or(stashed), Some(entry))
+                    }
+                    _ => (None, None),
+                };
                 new_child = rdt.build_with_existing(content, to_recycle);
-                *self.recycling_data_template.borrow_mut() = Some(data_template.clone());
+                if Self::template_supports_recycling(&data_template) {
+                    let next_entry = match reused_box {
+                        Some(entry) => entry,
+                        None => Box::new((data_template.clone(), None)),
+                    };
+                    self.recycling_data_template.set(Some(next_entry));
+                }
             } else {
                 new_child = data_template.build(&content.cloned());
-                *self.recycling_data_template.borrow_mut() = None;
+                self.recycling_data_template.set(None);
             }
+        } else if content.is_none() {
+            // Preserve any recyclable child across `clear_container_for_item_override`
+            // (which clears both `Content` and `ContentTemplate`) when pooling.
+            self.stash_recycled_child(old_child.cloned());
         } else {
-            *self.recycling_data_template.borrow_mut() = None;
+            self.recycling_data_template.set(None);
         }
 
         new_child
@@ -812,7 +1012,11 @@ impl ContentPresenter {
             });
             child.set_inheritance_parent(child.parent().map(Ref::upcast::<FerroObject>));
             self.set_child(None);
-            *self.recycling_data_template.borrow_mut() = None;
+            if self.content().is_none() {
+                self.stash_recycled_child(Some(child));
+            } else {
+                self.recycling_data_template.set(None);
+            }
         }
 
         self.update_pseudo_classes();
@@ -828,7 +1032,7 @@ impl ContentPresenter {
         let registered = new_value.as_ref().is_some_and(|parent| {
             as_content_presenter_host(parent).is_some_and(|host| host.register_content_presenter(self))
         });
-        *self.host.borrow_mut() = if registered { new_value.as_ref().map(Ref::downgrade) } else { None };
+        self.host.set(if registered { new_value.as_ref().map(Ref::downgrade) } else { None });
     }
 }
 

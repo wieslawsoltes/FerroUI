@@ -1,9 +1,10 @@
-use super::{IPlatformSettings, PlatformColorValues, PlatformThemeVariant};
+use super::{IPlatformSettings, PlatformColorValues};
 use crate::input::platform::PlatformHotkeyConfiguration;
 use crate::input::PointerType;
 use crate::reactive::{Disposable, IDisposable};
 use crate::utilities::HandlerList;
 use crate::{FerroLocator, LocatorExtensions, Size};
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -18,8 +19,14 @@ const TOUCH_DOUBLE_TAP_SIZE: f64 = 50.0;
 /// [`on_color_values_changed`](Self::on_color_values_changed),
 /// [`on_preferred_application_language_changed`](Self::on_preferred_application_language_changed) and
 /// [`on_accessibility_settings_changed`](Self::on_accessibility_settings_changed).
+///
+/// Its colour values are the defaults (light, no contrast preference) until
+/// [`set_color_values`](Self::set_color_values) simulates others: the platform-neutral setting
+/// of the headless platform and of tests (a simulated high contrast, a dark theme, system
+/// colours), raised to the subscribers as a platform raises its own.
 #[derive(Default)]
 pub struct DefaultPlatformSettings {
+    color_values: Cell<PlatformColorValues>,
     color_values_changed: Rc<HandlerList<dyn Fn(&PlatformColorValues)>>,
     preferred_application_language_changed: Rc<HandlerList<dyn Fn()>>,
     accessibility_settings_changed: Rc<HandlerList<dyn Fn()>>,
@@ -42,6 +49,20 @@ impl DefaultPlatformSettings {
         }
         for (_, handler) in self.color_values_changed.snapshot().iter() {
             handler(&color_values);
+        }
+    }
+
+    /// Simulates the colour values of the platform: [`get_color_values`](IPlatformSettings::get_color_values)
+    /// answers `values` from now on and, when they differ from the previous ones,
+    /// [`color_values_changed`](IPlatformSettings::color_values_changed) is raised with them.
+    ///
+    /// For the headless platform and tests (a simulated contrast setting, theme or system
+    /// colours); a backend that embeds these settings answers its own colour values and raises
+    /// its changes with [`on_color_values_changed`](Self::on_color_values_changed). A FerroUI
+    /// addition.
+    pub fn set_color_values(&self, values: PlatformColorValues) {
+        if self.color_values.replace(values) != values {
+            self.on_color_values_changed(values);
         }
     }
 
@@ -128,7 +149,7 @@ impl IPlatformSettings for DefaultPlatformSettings {
     }
 
     fn get_color_values(&self) -> PlatformColorValues {
-        PlatformColorValues::new().with_theme_variant(PlatformThemeVariant::Light)
+        self.color_values.get()
     }
 
     fn color_values_changed(&self, handler: Rc<dyn Fn(&PlatformColorValues)>) -> Rc<dyn IDisposable> {
@@ -166,6 +187,7 @@ impl IPlatformSettings for DefaultPlatformSettings {
 
 #[cfg(test)]
 mod tests {
+    use super::super::PlatformThemeVariant;
     use super::*;
     use std::cell::RefCell;
 
@@ -174,6 +196,32 @@ mod tests {
         let settings = DefaultPlatformSettings::new();
         assert_eq!(settings.get_color_values(), PlatformColorValues::new());
         assert_eq!(settings.get_color_values().theme_variant(), PlatformThemeVariant::Light);
+    }
+
+    #[test]
+    fn simulated_color_values_are_answered_and_raised_once_per_change() {
+        use super::super::{ColorContrastPreference, SystemColors};
+        let settings = DefaultPlatformSettings::new();
+        let raised = Rc::new(RefCell::new(Vec::new()));
+        let _subscription = {
+            let raised = raised.clone();
+            settings
+                .color_values_changed(Rc::new(move |values: &PlatformColorValues| raised.borrow_mut().push(*values)))
+        };
+
+        let high = PlatformColorValues::new()
+            .with_theme_variant(PlatformThemeVariant::Dark)
+            .with_contrast_preference(ColorContrastPreference::High)
+            .with_system_colors(Some(SystemColors::high_contrast_black()));
+        settings.set_color_values(high);
+        assert_eq!(settings.get_color_values(), high);
+        // The same values again are no change.
+        settings.set_color_values(high);
+        assert_eq!(*raised.borrow(), [high]);
+
+        settings.set_color_values(PlatformColorValues::new());
+        assert_eq!(settings.get_color_values(), PlatformColorValues::new());
+        assert_eq!(raised.borrow().len(), 2);
     }
 
     #[test]
@@ -272,6 +320,47 @@ mod tests {
         settings.on_accessibility_settings_changed();
         settings.on_accessibility_settings_changed();
         assert_eq!(count.get(), 1);
+    }
+
+    #[test]
+    fn accessibility_values_default_to_normal_text_and_contrast_follows_the_high_contrast_preference() {
+        use super::super::{ColorContrastPreference, PlatformAccessibilityValues, PlatformContrast};
+        // The default settings register no accessibility settings: the values of a platform that
+        // reports none, and the contrast of the colour values.
+        let settings = DefaultPlatformSettings::new();
+        let as_contract: &dyn IPlatformSettings = &settings;
+        assert_eq!(PlatformAccessibilityValues::default(), PlatformAccessibilityValues::DEFAULT);
+        let values = PlatformAccessibilityValues::DEFAULT;
+        assert_eq!(values.text_scale_factor, 1.0);
+        assert!(!values.bold_text_enabled);
+        assert!(values.auto_hide_scroll_bars);
+        assert_eq!(values.contrast, PlatformContrast::Normal);
+        assert_eq!(as_contract.contrast(), PlatformContrast::Normal);
+        settings.set_color_values(PlatformColorValues::new().with_contrast_preference(ColorContrastPreference::High));
+        assert_eq!(as_contract.contrast(), PlatformContrast::ForcedColors);
+    }
+
+    #[test]
+    fn the_winui_text_scale_curve_grows_small_text_more_than_large_text() {
+        use super::super::scaled_font_size;
+        // A factor of 1 and sizes of 0 or less are left alone.
+        assert_eq!(scaled_font_size(14.0, 1.0), 14.0);
+        assert_eq!(scaled_font_size(0.0, 2.0), 0.0);
+        assert_eq!(scaled_font_size(-3.0, 2.0), -3.0);
+        // s + max(18 - e ln s, 0) (f - 1), as TextFormatting::GetScaledFontSize.
+        let expected = |size: f64, factor: f64| size + (18.0 - std::f64::consts::E * size.ln()).max(0.0) * (factor - 1.0);
+        for (size, factor) in [(12.0, 1.5), (14.0, 2.0), (28.0, 2.25), (68.0, 1.25)] {
+            assert!((scaled_font_size(size, factor) - expected(size, factor)).abs() < 1e-9);
+        }
+        // Body text at the largest Windows factor grows by more than half, and less than the factor.
+        let body = scaled_font_size(14.0, 2.25);
+        assert!(body > 14.0 * 1.5 && body < 14.0 * 2.25, "{body}");
+        let ratio = |size: f64| scaled_font_size(size, 2.0) / size;
+        assert!(ratio(12.0) > ratio(24.0) && ratio(24.0) > ratio(48.0));
+        // Text of about 750 pixels and more keeps its size.
+        assert_eq!(scaled_font_size(800.0, 2.0), 800.0);
+        // Below 1 the size is scaled as a size of 1.
+        assert_eq!(scaled_font_size(0.5, 2.0), scaled_font_size(1.0, 2.0));
     }
 
     #[test]

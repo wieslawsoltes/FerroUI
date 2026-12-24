@@ -48,7 +48,7 @@ use ferroui_markup_xaml_loader::rust_emitter::emit_types::EmitTypes;
 use ferroui_markup_xaml_loader::rust_emitter::runtime_types::RuntimeEmitTypes;
 use ferroui_markup_xaml_loader::runtime::type_system::{RuntimeType, RuntimeTypeOrigin, RuntimeTypeSystem};
 use xamlx::type_system::{
-    IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo, IXamlField, IXamlMember, IXamlMethod, IXamlParameterInfo, IXamlProperty, IXamlType,
+    IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo, IXamlField, IXamlMethod, IXamlProperty, IXamlType,
     XamlValue,
 };
 
@@ -467,6 +467,12 @@ fn crate_of(module_path: &str) -> &str {
 fn model_type_system_agrees_with_the_runtime_type_system() {
     crate::register_types();
     ferroui_controls::register_types();
+    // The markup types of ferroui-base that another crate of the workspace registers where
+    // markup uses them, so that an application without that crate links none of them (the
+    // enumerations of `ShowAppNotificationAction`): registered by that crate's own function,
+    // which its `register_types` calls, not by a list of exceptions here. A type the model has
+    // and no crate registers is still a difference (`TypeOnlyInModel`).
+    ferroui_xaml_interactions_custom::register_base_markup_types();
 
     // The model: the three crates read as files, the controls with the model of the base
     // crate and the XAML runtime library with both, as their build scripts would export
@@ -512,9 +518,14 @@ fn model_type_system_agrees_with_the_runtime_type_system() {
     let runtime_system = RuntimeTypeSystem::new();
 
     // The types of the crates, on each side, by the name they are compared by.
+    // Run every registered class's static constructor before collecting `MarkupType::registered_types()`
+    // so classes that lazily register companion markup types (such as `CollectionViewSource` ->
+    // `CollectionViewGroup` and `SemanticZoom` -> `SemanticZoomLocation`/`SemanticZoomViewChangedEventArgs`)
+    // are always present regardless of test execution order (#2213).
     let mut runtime_types: BTreeMap<String, Rc<dyn IXamlType>> = BTreeMap::new();
     for type_info in TypeInfo::registered_types() {
         if CRATES.contains(&crate_of(type_info.module_path())) {
+            type_info.ensure_class_init();
             let type_ = runtime_system.type_of_class(type_info);
             runtime_types.entry(canonical_name(&type_)).or_insert(type_);
         }

@@ -23,10 +23,6 @@ pub struct PanicError {
     pub message: String,
 }
 
-/// The name of [`PanicError`] before 0.5.
-#[deprecated(since = "0.5.0", note = "use `PanicError`")]
-pub type PanicException = PanicError;
-
 impl fmt::Display for PanicError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.message)
@@ -54,6 +50,9 @@ impl PanicError {
     /// or the error of the panic with its payload, which `std::panic::resume_unwind` rethrows
     /// (`throw;`).
     pub fn catch<R>(action: impl FnOnce() -> R) -> Result<R, (ObservableError, Box<dyn Any + Send>)> {
+        // Boundary (#567): every caller wraps user code (selectors, factories, handlers, command
+        // bodies, subscribers) where the reference catches an `Exception` and routes it to
+        // `OnError` or `ThrownExceptions`.
         catch_unwind(AssertUnwindSafe(action)).map_err(|payload| (Self::from_payload(&*payload), payload))
     }
 }

@@ -36,17 +36,20 @@ use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{Color, FontManagerOptions};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::utilities::{Uri, UriKind};
+use ferroui_base::utilities::UriRef;
 use ferroui_base::platform::{AlphaFormat, PixelFormat};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, BoxedValue, FerroLocator, FerroObjectImpl, LocatorExtensions,
     PixelSize, Ref, Thickness, Vector,
 };
-use ferroui_browser::interop::canvas_helper::{RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL};
+use ferroui_browser::interop::canvas_helper::{
+    RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL, RENDER_TARGET_KIND_WEB_GPU,
+};
 use ferroui_browser::interop::{navigation_helper, thread_proxy};
 use ferroui_browser::rendering::{BrowserSharedRenderLoop, RenderStatistics, RenderWorker};
 use ferroui_browser::{
-    BrowserAccessibility, BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode, FerroView,
+    BrowserAccessibility, BrowserAppBuilder, BrowserNavigationHistory, BrowserPlatformOptions, BrowserRenderer,
+    BrowserRenderingMode, FerroView,
 };
 use ferroui_controls::{
     AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Border, Button, CheckBox, Control, ListBox,
@@ -60,6 +63,7 @@ use wasm_bindgen::prelude::*;
 
 /// The controls of the view whose state the behaviour tests read.
 struct Controls {
+    title: Ref<TextBlock>,
     button: Ref<Button>,
     check_box: Ref<CheckBox>,
     text_box: Ref<TextBox>,
@@ -89,6 +93,8 @@ ferroui_base::ferro_thread_local! {
     static THEME_VARIANT: RefCell<Option<String>> = const { RefCell::new(None) };
     static CONTROLS: RefCell<Option<Controls>> = const { RefCell::new(None) };
     static SERVICES: RefCell<Services> = RefCell::new(Services::default());
+    static HISTORY: RefCell<Option<BrowserNavigationHistory>> = const { RefCell::new(None) };
+    static HISTORY_DELTA: Cell<i32> = const { Cell::new(0) };
 }
 
 fn with_services(f: impl FnOnce(&mut Services)) {
@@ -198,7 +204,7 @@ fn create_main_view() -> Ref<Control> {
     let panel = StackPanel::new();
     panel.set_spacing(10.0);
     panel.set_margin(Thickness::uniform(16.0));
-    panel.children().add(title);
+    panel.children().add(title.clone());
     panel.children().add(button.clone());
     panel.children().add(check_box.clone());
     panel.children().add(text_box.clone());
@@ -209,6 +215,7 @@ fn create_main_view() -> Ref<Control> {
 
     CONTROLS.with(|controls| {
         *controls.borrow_mut() = Some(Controls {
+            title,
             button: button.clone(),
             check_box: check_box.clone(),
             text_box: text_box.clone(),
@@ -347,7 +354,7 @@ pub fn themed_view_services() -> String {
 pub fn themed_view_read_clipboard() {
     let Some(clipboard) = top_level().and_then(|top_level| top_level.clipboard()) else { return };
     with_services(|services| services.clipboard = None);
-    drop(Dispatcher::ui_thread().to_task_scheduler().start_local(async move {
+    drop(Dispatcher::ui_thread().start_local(async move {
         let text = match clipboard.try_get_text_async().await {
             Ok(text) => format!("ok:{}", text.unwrap_or_default()),
             Err(error) => format!("error:{:?}", error.kind()),
@@ -362,7 +369,7 @@ pub fn themed_view_write_clipboard(text: &str) {
     let Some(clipboard) = top_level().and_then(|top_level| top_level.clipboard()) else { return };
     let text = text.to_string();
     with_services(|services| services.clipboard = None);
-    drop(Dispatcher::ui_thread().to_task_scheduler().start_local(async move {
+    drop(Dispatcher::ui_thread().start_local(async move {
         let result = match clipboard.set_text_async(Some(&text)).await {
             Ok(()) => "written".to_string(),
             Err(error) => format!("error:{:?}", error.kind()),
@@ -376,7 +383,7 @@ pub fn themed_view_write_clipboard(text: &str) {
 #[wasm_bindgen(js_name = themedViewRequestScreenDetails)]
 pub fn themed_view_request_screen_details() {
     let Some(screens) = top_level().and_then(|top_level| top_level.screens()) else { return };
-    drop(Dispatcher::ui_thread().to_task_scheduler().start_local(async move {
+    drop(Dispatcher::ui_thread().start_local(async move {
         let granted = screens.request_screen_details().await;
         with_services(|services| services.screen_details = Some(granted));
     }));
@@ -387,9 +394,13 @@ pub fn themed_view_request_screen_details() {
 #[wasm_bindgen(js_name = themedViewLaunch)]
 pub fn themed_view_launch(uri: &str) {
     let Some(launcher) = top_level().map(|top_level| top_level.launcher()) else { return };
-    let Ok(uri) = Uri::new(uri, UriKind::RelativeOrAbsolute) else { return };
-    drop(Dispatcher::ui_thread().to_task_scheduler().start_local(async move {
-        let launched = launcher.launch_uri_async(&uri).await;
+    let Ok(uri) = UriRef::parse(uri) else { return };
+    drop(Dispatcher::ui_thread().start_local(async move {
+        // A relative reference names nothing to open: the launcher takes a `Url`.
+        let launched = match uri.as_url() {
+            Some(url) => launcher.launch_uri_async(url).await,
+            None => false,
+        };
         with_services(|services| services.launched = Some(launched));
     }));
 }
@@ -404,6 +415,46 @@ pub fn themed_view_install_back_handler() {
         e.set_handled(true);
     });
     navigation_helper::add_back_handler();
+}
+
+fn show_history_route(route: &str, delta: i32) {
+    CONTROLS.with(|controls| {
+        if let Some(controls) = controls.borrow().as_ref() {
+            controls.title.set_text(Some(route));
+        }
+    });
+    HISTORY_DELTA.with(|position| position.set(delta));
+}
+
+/// Uses the view's title as the current route for the browser history checks.
+#[wasm_bindgen(js_name = themedViewStartHistory)]
+pub fn themed_view_start_history(route: &str) -> Result<(), JsValue> {
+    let history = BrowserNavigationHistory::new(route, show_history_route)?;
+    HISTORY.with(|slot| *slot.borrow_mut() = Some(history));
+    show_history_route(route, 0);
+    Ok(())
+}
+
+#[wasm_bindgen(js_name = themedViewPushHistory)]
+pub fn themed_view_push_history(route: &str) -> Result<(), JsValue> {
+    HISTORY.with(|slot| match slot.borrow().as_ref() {
+        Some(history) => history.push(route),
+        None => Err(JsValue::from_str("the browser history of the view is not started")),
+    })?;
+    show_history_route(route, 0);
+    Ok(())
+}
+
+#[wasm_bindgen(js_name = themedViewStopHistory)]
+pub fn themed_view_stop_history() {
+    HISTORY.with(|slot| drop(slot.borrow_mut().take()));
+}
+
+#[wasm_bindgen(js_name = themedViewHistoryState)]
+pub fn themed_view_history_state() -> String {
+    let route = CONTROLS.with(|controls| controls.borrow().as_ref().and_then(|controls| controls.title.text()));
+    let delta = HISTORY_DELTA.with(Cell::get);
+    format!("{}:{delta}", route.unwrap_or_default())
 }
 
 /// Changes the native control host of the view: `add` puts it into the
@@ -445,6 +496,13 @@ struct Panics {
 
 ferroui_base::ferro_thread_local! {
     static PANICS: RefCell<Panics> = RefCell::new(Panics::default());
+}
+
+/// Whether the module unwinds on panic (`cfg!(panic = "unwind")`): the `--debug` build does, the
+/// `browser` profile aborts as `release` and `dist` do (#567).
+#[wasm_bindgen(js_name = themedViewUnwinds)]
+pub fn themed_view_unwinds() -> bool {
+    cfg!(panic = "unwind")
 }
 
 /// Panics on the dispatcher, for the behaviour tests: the framework must catch
@@ -584,6 +642,7 @@ pub fn themed_view_rendering() -> String {
     let kind = match statistics.frame_kind {
         RENDER_TARGET_KIND_WEB_GL => "webgl",
         RENDER_TARGET_KIND_SOFTWARE => "software",
+        RENDER_TARGET_KIND_WEB_GPU => "webgpu",
         _ => "none",
     };
     format!(
@@ -689,6 +748,11 @@ fn parse_args(query: &str) -> BrowserPlatformOptions {
 /// registered with the script side. `query` is the query string of the page.
 #[wasm_bindgen(js_name = runMain)]
 pub fn run_main(query: &str) {
+    #[cfg(feature = "progpu")]
+    {
+        use ferroui_progpu::ProGpuApplicationExtensions;
+        ferroui_browser::register_progpu_renderer(|builder| builder.use_progpu());
+    }
     let options = parse_args(query);
     THEME_VARIANT.with(|variant| *variant.borrow_mut() = query_value(query, "ThemeVariant"));
 

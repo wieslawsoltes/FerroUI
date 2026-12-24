@@ -29,6 +29,26 @@ fn fixture() -> Scan {
     scan_crate(&ScanOptions::new("fixture", fixture_directory().join("lib.rs")))
 }
 
+#[test]
+fn authored_symbol_scan_keeps_the_published_options_and_model() {
+    let root = fixture_directory();
+    let options = ScanOptions {
+        crate_name: "fixture".into(),
+        root: root.join("lib.rs"),
+        assembly_name: None,
+        extern_crates: Vec::new(),
+        dependencies: Vec::new(),
+        source_references: false,
+    };
+    let manifest = root.join("Cargo.toml");
+    let regular = scan_crate(&options);
+    let authored = scan_crate_with_authored_symbols(&options);
+
+    assert_eq!(regular.model.to_json(), authored.model.to_json());
+    assert!(regular.authored_symbols(&manifest).definitions.is_empty());
+    assert!(!authored.authored_symbols(&manifest).definitions.is_empty());
+}
+
 fn ty(text: &str) -> RustType {
     RustType::resolved(text)
 }
@@ -263,6 +283,8 @@ fn class_with_every_kind_of_member_is_read_exactly() {
             source: Some(path("Self::child_property", &format!("{BORDER}::child_property"))),
             ..registered("Child", RegisteredKind::Styled, ty(&control_ref), BORDER, "content_property")
         },
+        // Declared with `for Border` outside the block and listed under `on_first_use`: a
+        // registered property of the owner like the others.
         registered("Brush", RegisteredKind::Styled, ty(&format!("Option<{brush_ref}>")), BORDER, "brush_property"),
     ];
     expected.methods = vec![
@@ -355,6 +377,8 @@ fn class_with_every_kind_of_member_is_read_exactly() {
         ("Child".to_string(), vec![attribute("Content", Vec::new()), attribute("DependsOn", vec![text("Tag")])]),
         ("Background".to_string(), Vec::new()),
     ];
+    // The code of the file constructs a `Brush` (step 4 of #568).
+    expected.creates = vec!["Fixture.Media.Brush".to_string()];
     assert_eq!(the_type(&scan, "Border"), &expected, "\n{}", listing(&scan.diagnostics));
 
     // The class the added owner names has the owner; a type that is not imported in the
@@ -1553,4 +1577,177 @@ fn members_that_are_constant_expressions_have_their_values() {
         listing(&scan.diagnostics)
     );
     assert_eq!((scan.statistics.enum_members, scan.statistics.enum_members_without_value), (24, 6));
+}
+
+fn creates_directory() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).with_file_name("FerroUI.Build.Scan").join("tests").join("fixtures").join("creates")
+}
+
+/// The classes each class of a model creates, by name, for the classes that create any.
+fn creates_of(model: &AssemblyModel) -> BTreeMap<String, Vec<String>> {
+    model.types.iter().filter(|type_| !type_.creates.is_empty()).map(|type_| (type_.name.clone(), type_.creates.clone())).collect()
+}
+
+fn names(items: &[&str]) -> Vec<String> {
+    items.iter().map(|item| item.to_string()).collect()
+}
+
+/// The creates edges of the classes (#568, step 4): `X::new`, `X::new_..`, `X::builder` and
+/// `X::default`, in the blocks of a class and in its file, in the body of a macro, with a path
+/// of modules and through a qualified type, of classes of the crate and of the crate it is
+/// built on. Comments, documentation, string literals, types, other functions, names that are
+/// no class, the class itself (`Self` included) and test code make no edge.
+#[test]
+fn classes_record_the_classes_their_code_constructs() {
+    let root = creates_directory().join("lib.rs");
+    let alone = scan_crate(&ScanOptions::new("creates", root.clone()));
+    let expected = BTreeMap::from([
+        ("Item".to_string(), names(&["Handle", "Marker"])),
+        ("ItemList".to_string(), names(&["Item", "Separator", "Spacer"])),
+        ("Separator".to_string(), names(&["Glyph"])),
+    ]);
+    assert_eq!(creates_of(&alone.model), expected, "\n{}", listing(&alone.diagnostics));
+    // A scan does not collect the names and the strings unless asked to.
+    assert_eq!(alone.references, SourceReferences::default());
+
+    // With the model of the crate it is built on, its class is created too, by its full name.
+    let scan = scan_crate(&ScanOptions::new("creates", root).with_dependencies(vec![fixture().model]));
+    let mut expected = expected;
+    expected.insert("ItemList".to_string(), names(&["Fixture.Controls.Decorator", "Item", "Separator", "Spacer"]));
+    assert_eq!(creates_of(&scan.model), expected, "\n{}", listing(&scan.diagnostics));
+
+    // The model keeps them through its file.
+    assert_eq!(AssemblyModel::parse(&scan.model.to_json()).map(|model| creates_of(&model)), Ok(expected));
+}
+
+/// The border of the scanner fixture creates a brush in a function of its block; its own
+/// `Border::new()` and the values that are no classes (`Thickness`) make no edge.
+#[test]
+fn the_border_of_the_fixture_creates_its_brush() {
+    let scan = fixture();
+    assert_eq!(the_type(&scan, "Border").creates, names(&["Fixture.Media.Brush"]));
+    assert!(the_type(&scan, "Decorator").creates.is_empty());
+}
+
+/// The names and the string literals of the code (#568, step 4), when asked for: outside test
+/// code, comments and documentation, in the bodies of macros too; names that start with a
+/// lower-case letter are left out, except the functions and methods the code calls, which are
+/// names in the case of a type (`text_block()` is `TextBlock`).
+#[test]
+fn source_references_are_the_names_and_strings_of_the_code() {
+    let scan = scan_crate(&ScanOptions::new("creates", creates_directory().join("lib.rs")).with_source_references(true));
+    let references = &scan.references;
+    for name in ["Plain", "Item", "Handle", "Spacer", "Unknown", "Thickness", "Control", "Separator", "Glyph"] {
+        assert!(references.names.contains(name), "{name}: {:?}", references.names);
+    }
+    // A function, a method and a function in the body of a macro; not the call of test code,
+    // nor a name the code does not call (`first`).
+    for name in ["ScrollViewer", "ToolTip", "TextBlock"] {
+        assert!(references.names.contains(name), "{name}: {:?}", references.names);
+    }
+    assert!(!references.names.contains("SplitView") && !references.names.contains("First"), "{:?}", references.names);
+    assert!(!references.names.contains("describe") && !references.names.contains("ferroui_base"), "{:?}", references.names);
+    for text in ["Item::new()", "TextFillColorPrimaryBrush", "{}"] {
+        assert!(references.strings.contains(text), "{text}: {:?}", references.strings);
+    }
+    for text in ["OnlyInTests", "OnlyInTestFunctions", "DocumentedKey"] {
+        assert!(!references.strings.iter().any(|string| string.contains(text)), "{text}: {:?}", references.strings);
+    }
+}
+
+/// The typed keys of a theme are read exactly: what follows `keys::`, and no other name.
+#[test]
+fn source_references_read_the_typed_keys_of_a_theme() {
+    let scan = scan_crate(&ScanOptions::new("creates", creates_directory().join("lib.rs")).with_source_references(true));
+    let references = &scan.references;
+    for name in ["PathKey", "MacroKey", "ImportedKey", "RenamedKey"] {
+        assert!(references.key_names.contains(name), "{name}: {:?}", references.key_names);
+    }
+    assert!(!references.key_names.contains("UnrelatedName"), "{:?}", references.key_names);
+    assert!(!references.names_may_be_keys);
+}
+
+/// A `keys` module imported so that its names cannot be told: every name may be a key.
+#[test]
+fn a_glob_or_a_renamed_keys_module_makes_every_name_a_possible_key() {
+    for source in ["use theme::keys::*;", "use theme::keys as k;", "use theme::{keys as k, Other};"] {
+        let mut references = SourceReferences::default();
+        let item: syn::ItemUse = syn::parse_str(source).unwrap();
+        references.add_use_tree(&item.tree, false);
+        assert!(references.names_may_be_keys, "{source}");
+    }
+    let mut references = SourceReferences::default();
+    let item: syn::ItemUse = syn::parse_str("use theme::{keys, other::*};").unwrap();
+    references.add_use_tree(&item.tree, false);
+    assert!(!references.names_may_be_keys, "a glob of another module");
+}
+
+/// Media controls must resolve under the same public namespaces in compiled
+/// markup as they do after runtime register_types().
+#[test]
+fn media_controls_publish_their_public_xaml_namespaces() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    for (folder, crate_name, namespace, names) in [
+        ("FerroUI.Media.Controls", "ferroui_media_controls", "FerroUI.Media.Controls", &["TexturePresenter", "RendererHost"][..]),
+        ("FerroUI.Media.Camera.Controls", "ferroui_media_camera_controls", "FerroUI.Media.Camera.Controls", &["CameraPreview"][..]),
+        ("FerroUI.Media.Video.Controls", "ferroui_media_video_controls", "FerroUI.Media.Video.Controls", &["MediaPlayerElement", "MediaTransportControls"][..]),
+    ] {
+        let scan = scan_crate(&ScanOptions::new(crate_name, source.join(folder).join("lib.rs")));
+        for name in names {
+            let expected = format!("{namespace}.{name}");
+            assert!(scan.model.types.iter().any(|ty| ty.full_name() == expected), "{expected} is absent from compiled XAML metadata");
+        }
+        assert!(scan.model.namespaces.iter().any(|(module, name)| module == crate_name && name == namespace));
+    }
+}
+
+#[test]
+fn static_events_retain_their_flag_call_arity_and_model_round_trip() {
+    let path = fixture_directory().with_file_name("static_events").join("lib.rs");
+    let scan = scan_crate(&ScanOptions::new("static_events_fixture", path));
+    assert!(!scan.diagnostics.iter().any(|d| d.severity == Severity::Error), "{:?}", scan.diagnostics);
+    let events = &scan.model.types.iter().find(|t| t.name == "Events").unwrap().events;
+    assert_eq!(events.iter().map(|e| (e.name.as_str(), e.is_static, e.fallible)).collect::<Vec<_>>(), [("Changed", true, false), ("Failed", true, true), ("Instance", false, false)]);
+    assert!(matches!(&events[0].call, Some(CallForm::Path(path)) if path.ends_with("::subscribe")), "{:?} / {:?}", events[0], scan.functions);
+    assert!(matches!(&events[2].call, Some(CallForm::Path(path)) if path.ends_with("::instance")));
+    assert_eq!(AssemblyModel::parse(&scan.model.to_json()).unwrap(), scan.model);
+}
+
+#[test]
+fn paired_events_retain_nullable_accessors_call_arity_and_json() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/paired_events/lib.rs");
+    let result = scan_crate(&ScanOptions::new("paired_events", root));
+    assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
+    let static_ = result.model.types.iter().find(|t| t.name == "Events").unwrap();
+    let event = &static_.events[0];
+    assert!(event.is_static && event.event_handler_nullable);
+    assert!(!event.fallible);
+    let remove=event.event_remove.as_ref().unwrap();assert!(remove.fallible);
+    assert!(matches!(event.call,Some(CallForm::Path(_))));
+    assert!(matches!(remove.call,Some(CallForm::Path(_))));
+    let instance=result.model.types.iter().find(|t|t.name=="Instance").unwrap();
+    assert!(!instance.events[0].is_static);
+    assert!(matches!(instance.events[0].event_remove.as_ref().unwrap().call,Some(CallForm::Path(_))));
+    let json=result.model.to_json();
+    assert!(json.contains("event_remove") && json.contains("event_handler_nullable"));
+    assert_eq!(AssemblyModel::parse(&json).unwrap(),result.model);
+}
+
+#[test]
+fn editor_publishes_named_syntax_highlighting_in_its_xaml_namespace() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let scan = scan_crate(&ScanOptions::new("ferroui_edit", source.join("FerroUI.Edit/lib.rs")));
+    let editor = scan.model.types.iter()
+        .find(|ty| ty.full_name() == "FerroUI.Edit.TextEditor")
+        .unwrap();
+    assert!(editor.registered.iter()
+        .any(|property| property.name.as_deref() == Some("SyntaxHighlighting")));
+    let syntax = scan.model.types.iter()
+        .find(|ty| ty.full_name() == "FerroUI.Edit.SyntaxHighlighting")
+        .unwrap();
+    assert!(syntax.parse.is_some());
+    assert!(scan.model.value_types.iter().any(|value| {
+        value.registration == "nullable"
+            && value.types.first().is_some_and(|ty| ty.text == syntax.rust_path.text)
+    }));
 }

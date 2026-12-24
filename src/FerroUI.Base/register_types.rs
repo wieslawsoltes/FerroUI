@@ -52,17 +52,25 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Animation" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Animation.Easings" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Collections" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Data" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Data.Converters" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Input" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Input.GestureRecognizers" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Input.TextInput" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Interactivity" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Layout" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.LogicalTree" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Media" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Media.Fonts" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Media.Imaging" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Media.Immutable" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Media.TextFormatting" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Media.Transformation" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Platform" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Platform.Storage" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Rendering" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Styling" },
     ],
     xmlns_prefixes: &[],
@@ -82,9 +90,9 @@ pub fn register_types() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         TypeInfo::register_namespaces(NAMESPACES);
-        TypeInfo::register_all(TYPES);
+        TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();
-        MarkupAssembly::register(&ASSEMBLY);
+        MarkupAssembly::register_table(&ASSEMBLY);
         crate::markup_types::register();
     });
 }
@@ -117,6 +125,7 @@ const TYPES: &[&TypeInfo] = types![
     crate::animation::DoubleTransition,
     crate::animation::EffectTransition,
     crate::animation::FloatTransition,
+    crate::animation::FontVariationSettingsTransition,
     crate::animation::IntegerTransition,
     crate::animation::PointTransition,
     crate::animation::RelativePointTransition,
@@ -214,7 +223,12 @@ const TYPES: &[&TypeInfo] = types![
     crate::media::effects::DropShadowEffect,
     crate::media::effects::DropShadowEffectBase,
     crate::media::effects::Effect,
+    crate::media::effects::library::InteractiveBurningFlameEffect,
+    crate::media::effects::library::InteractivePointerSpotlightEffect,
+    crate::media::effects::library::InteractiveReactiveGridEffect,
+    crate::media::effects::library::InteractiveWaterRippleEffect,
     // FerroUI.Media.Imaging
+    crate::media::imaging::BitmapImage,
     crate::media::imaging::CroppedBitmap,
     // FerroUI.Styling
     crate::styling::Container,

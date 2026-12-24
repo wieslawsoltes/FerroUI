@@ -18,7 +18,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use ferroui_base::utilities::Uri;
+use ferroui_base::metadata::FERRO_XML_NAMESPACE;
+use ferroui_base::utilities::UriRef;
 use xamlx::ast::XamlAstExtensions as _;
 use xamlx::ast::XamlAstNodeExtensions as _;
 use xamlx::ast::{IXamlAstNode, IXamlAstValueNode, XamlDocument};
@@ -27,7 +28,7 @@ use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::transform::{TransformerConfiguration, XamlDiagnosticsHandler};
 use xamlx::type_system::{IXamlAssembly, IXamlMethod, IXamlType, IXamlTypeSystem};
 
-use crate::compiler_extensions::group_transformers::XamlRuntimeIncludeFallback;
+use crate::compiler_extensions::group_transformers::{MergedEntryOrigins, XamlRuntimeIncludeFallback};
 use crate::compiler_extensions::{
     FerroXamlDiagnosticCodes, FerroXamlIlCompiler, FerroXamlIlCompilerConfiguration, FerroXamlIlLanguage, IXamlCompileTimeValueParser,
     IXamlDocumentResource, IXamlDocumentTypeBuilderProvider, XamlCompileTimeValueParsers, XamlDocumentResource,
@@ -52,6 +53,58 @@ pub struct DocumentSource<'s> {
 /// Receives a diagnostic of a transform and returns the severity it has from then on.
 pub type DiagnosticHandler = Rc<dyn Fn(&XamlDiagnostic) -> XamlDiagnosticSeverity>;
 
+/// Representation used for the operations that the build-time host resolves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum XamlBackend {
+    /// Existing typed Rust factories and resource tables.
+    #[default]
+    Native,
+    /// Bytecode for resource runs and recognized control styles. Keep native template and page construction.
+    ThemeBytecode,
+    /// Also lower construction, resolved calls and compiled binding paths in pages and templates.
+    Bytecode,
+}
+
+impl XamlBackend {
+    pub fn uses_theme_programs(self) -> bool {
+        self != Self::Native
+    }
+
+    pub(super) fn uses_construction_programs(self) -> bool {
+        self == Self::Bytecode
+    }
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The representation the emitter writes on this thread and where its instruction streams
+    /// go: what [`with_xaml_backend`] selects, [`XamlBackend::Native`] outside it.
+    static BACKEND: RefCell<(XamlBackend, super::BytecodeImage)> = RefCell::new(Default::default());
+}
+
+/// Runs `compile` with the operations the XAML compiler resolves emitted as `backend`, their
+/// instruction streams packed into `image` ([`BytecodeImage::default`](super::BytecodeImage)
+/// writes them as byte literals of the generated source), and restores the previous selection
+/// afterwards. Outside it the emitter writes [`XamlBackend::Native`]. The selection is scoped
+/// rather than a field of [`TransformOptions`], whose public fields stay as they are within 0.5.
+pub fn with_xaml_backend<R>(backend: XamlBackend, image: &super::BytecodeImage, compile: impl FnOnce() -> R) -> R {
+    struct Restore(Option<(XamlBackend, super::BytecodeImage)>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            if let Some(previous) = self.0.take() {
+                BACKEND.with(|selected| *selected.borrow_mut() = previous);
+            }
+        }
+    }
+    let previous = BACKEND.with(|selected| selected.replace((backend, image.clone())));
+    let _restore = Restore(Some(previous));
+    compile()
+}
+
+/// The representation [`with_xaml_backend`] selected on this thread, and its image.
+pub(super) fn selected_xaml_backend() -> (XamlBackend, super::BytecodeImage) {
+    BACKEND.with(|selected| selected.borrow().clone())
+}
+
 /// What a transform depends on beside the documents and the type system.
 #[derive(Clone, Default)]
 pub struct TransformOptions {
@@ -65,6 +118,55 @@ pub struct TransformOptions {
     pub create_source_info: bool,
     /// Receives the diagnostics of the transform and may change their severity.
     pub diagnostic_handler: Option<DiagnosticHandler>,
+    /// The parts tables of the themes the application trims (#568, step 3): a construction of
+    /// one of their classes is written as `with_parts` over the table. Nothing without trimming.
+    pub theme_parts: Option<Rc<ThemePartsTables>>,
+}
+
+/// The associated function a class is constructed from selected units of its compiled markup with
+/// (#568, #849): `fn with_parts(Option<Rc<dyn IServiceProvider>>, rt::ThemeParts) -> Ref<Self>`.
+/// A class whose markup is partitioned into units has the capability only when it has a public
+/// function of that name and signature (the themes of the framework); any other class is
+/// constructed with `new()`, however its markup is partitioned.
+pub const PARTS_CONSTRUCTOR: &str = "with_parts";
+
+/// The parts tables of the themes an application trims (#568, step 3 of
+/// docs/porting/theme-trimming.md): for each class that can be constructed from selected units of
+/// its compiled markup ([`PARTS_CONSTRUCTOR`]; the build states which, #849), the expression of
+/// the static table of the units the application keeps (`crate::compiled_markup::THEME_PARTS_<CLASS>`,
+/// the name the build allocated). The emitter writes a construction of such a class in the
+/// documents (`<WinUITheme />`) as `Class::with_parts(None, <table>)` instead of `Class::new()`,
+/// and records the class; the build writes the tables, after every group is compiled, from the
+/// roots of all of them. A class that is not in the tables is constructed with `new()`.
+#[derive(Debug, Default)]
+pub struct ThemePartsTables {
+    /// The expression of the table of each class, by the full name of the class.
+    tables: Vec<(String, String)>,
+    /// The classes a construction was written for, by full name.
+    used: RefCell<Vec<String>>,
+}
+
+impl ThemePartsTables {
+    /// The tables `(full name of the class, expression of its table)`.
+    pub fn new(tables: Vec<(String, String)>) -> Self {
+        Self { tables, used: RefCell::new(Vec::new()) }
+    }
+
+    /// The expression of the table of the class `class` (its full name), if it is trimmed;
+    /// records the class as constructed.
+    pub fn table_of(&self, class: &str) -> Option<&str> {
+        let (_, table) = self.tables.iter().find(|(known, _)| known == class)?;
+        let mut used = self.used.borrow_mut();
+        if !used.iter().any(|known| known == class) {
+            used.push(class.to_string());
+        }
+        Some(table)
+    }
+
+    /// The classes a construction was written for, in the order they were first met.
+    pub fn used(&self) -> Vec<String> {
+        self.used.borrow().clone()
+    }
 }
 
 #[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
@@ -102,6 +204,7 @@ impl TransformOptions {
             design_mode: configuration.design_mode,
             create_source_info: configuration.create_source_info(),
             diagnostic_handler,
+            theme_parts: None,
         }
     }
 }
@@ -114,10 +217,11 @@ pub struct TransformedDocument {
     pub configuration: Rc<TransformerConfiguration>,
     /// The base URI the contexts of the document get, as it was given.
     pub base_uri: Option<String>,
-    /// The namespace information the contexts of the document get, as the value of an
-    /// `rt::XmlNamespaceTable` ([`namespace_table`]); nothing when the language maps no
-    /// namespace information provider.
-    pub namespaces: Option<String>,
+    /// The namespace information the contexts of the document get, which the emitter writes
+    /// as the value of an `rt::XmlNamespaceTable` with the types the reflection-binding paths
+    /// of the document name; nothing when the language maps no namespace information
+    /// provider.
+    pub namespaces: Option<NamespaceTable>,
     /// The build method of the document in its group (what a call from another
     /// document of the group calls).
     pub build: Option<Rc<dyn IXamlMethod>>,
@@ -135,6 +239,10 @@ pub fn transform_group(
 ) -> XamlResult<Vec<TransformedDocument>> {
     let (mut mappings, emit_mappings) = FerroXamlIlLanguage::configure(&type_system)?;
     adapt_type_mappings(&mut mappings);
+    // At build time a name of the default XML namespace is one type. The loader of markup at run
+    // time keeps its first match, so this costs a running application nothing.
+    mappings.unambiguous_xml_namespaces.push(FERRO_XML_NAMESPACE.to_owned());
+    mappings.unresolved_type_hint = Some(Rc::new(crate::built_in_types::unresolved_type_hint));
 
     let assembly: Option<Rc<dyn IXamlAssembly>> = match &options.local_assembly {
         Some(local) => type_system.assemblies().into_iter().find(|a| a.name() == *local),
@@ -181,6 +289,13 @@ pub fn transform_group(
         value_parsers.add(parser.clone());
     }
     transformer_configuration.get_or_create_extra::<XamlRuntimeIncludeFallback>().set(None);
+    // The documents the merged entries come from, which the units of a compiled theme are made
+    // of (#568, `MergedEntryOrigins`).
+    transformer_configuration.add_extra(Rc::new(MergedEntryOrigins::default()));
+    // The parts tables of the themes the application trims (#568, step 3), for the emitter.
+    if let Some(theme_parts) = &options.theme_parts {
+        transformer_configuration.add_extra(theme_parts.clone());
+    }
 
     let compiler = FerroXamlIlCompiler::new(transformer_configuration.clone())?;
     compiler.set_default_compile_bindings(options.use_compiled_bindings_by_default);
@@ -196,9 +311,13 @@ pub fn transform_group(
     let mut parsed_documents: Vec<Rc<dyn IXamlDocumentResource>> = Vec::with_capacity(sources.len());
     let mut providers: Vec<Rc<DocumentTypeBuilderProvider>> = Vec::with_capacity(sources.len());
     for document in sources {
-        let mut parsed: XamlDocument = compiler.parse(document.xaml, document.root_type.clone())?;
+        let source = document.xaml.strip_prefix('\u{feff}').unwrap_or(document.xaml);
+        let mut parsed: XamlDocument = compiler.parse(source, document.root_type.clone())?;
         parsed.document = Some(document.name.to_string());
-        compiler.transform(&mut parsed).map_err(|error| described_error(&diagnostics, error))?;
+        let source_revision = compiler.create_source_info()
+            .then(|| ferroui_reload_protocol::fingerprint(source.as_bytes()));
+        compiler.transform_source(&mut parsed, source_revision, None, document.base_uri.as_deref())
+            .map_err(|error| described_error(&diagnostics, error))?;
 
         let root = parsed.root()?;
         let root_type = root
@@ -238,7 +357,9 @@ pub fn transform_group(
         let xaml_document = xaml_document.borrow();
         let base_uri = resource.uri();
         if let Some(base_uri) = base_uri.as_deref() {
-            Uri::absolute(base_uri).map_err(|e| XamlError::internal("UriFormatException", format!("Invalid base URI '{base_uri}': {e}")))?;
+            // The base URI the context of the document is created with (`rt::create_context`).
+            UriRef::parse_absolute(base_uri)
+                .map_err(|e| XamlError::internal("UriFormatException", format!("Invalid base URI '{base_uri}': {e}")))?;
         }
         transformed.push(TransformedDocument {
             root: xaml_document.root()?,
@@ -369,48 +490,155 @@ fn method_not_found(
     Some(described)
 }
 
-/// The namespace information of a document as the value of an `rt::XmlNamespaceTable`
-/// (the argument of `rt::create_context`): what the namespace information provider of
-/// the document gives the contexts of the run-time loader, prefixes in order, one per
-/// line.
-pub fn namespace_table(configuration: &Rc<TransformerConfiguration>, document: &XamlDocument) -> String {
+/// A type that a reflection-binding path of a document names, as the compiler resolved it
+/// (`emitter::reflection_path_types`): the CLR namespace and the assembly of the entry of
+/// a namespace table it is found through, the name the path gives it, and the expression of
+/// the `fn() -> CastTarget` that yields it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct PathType {
+    pub clr_namespace: String,
+    pub assembly: String,
+    pub name: String,
+    pub target: String,
+}
+
+/// The namespace information of a document as the compiler resolved it: for each prefix, in
+/// order, the namespaces and the assemblies it maps to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NamespaceTable {
+    /// For each prefix: the XML namespace, when the assemblies map it, and what it resolves to.
+    entries: Vec<(String, Option<String>, Vec<(String, String)>)>,
+}
+
+impl NamespaceTable {
+    /// The table as the value of an `rt::XmlNamespaceTable` (the argument of
+    /// `rt::create_context`), one prefix per line, each entry with the types of
+    /// `path_types` found through it ([`namespace_entry`]).
+    pub(crate) fn source(&self, path_types: &[PathType]) -> String {
+        let entries: Vec<String> = self
+            .entries
+            .iter()
+            .map(|(prefix, xml_namespace, infos)| {
+                let infos: Vec<String> = table_entries(xml_namespace.as_deref(), infos, path_types)
+                    .into_iter()
+                    .map(|(clr_namespace, assembly)| namespace_entry(clr_namespace, assembly, path_types))
+                    .collect();
+                format!("    ({}, &[{}]),\n", rust_string_literal(prefix), infos.join(", "))
+            })
+            .collect();
+        format!("&[\n{}]", entries.concat())
+    }
+
+    /// For each prefix, what the compiler resolved it to: the namespaces and assemblies the
+    /// run-time loader gives the same document.
+    pub fn resolved(&self) -> Vec<(String, Vec<(String, String)>)> {
+        self.entries.iter().map(|(prefix, _, infos)| (prefix.clone(), infos.clone())).collect()
+    }
+
+    /// For each prefix, the entries the table is written with when no entry has types.
+    pub fn written(&self) -> Vec<(String, Vec<(String, String)>)> {
+        self.entries
+            .iter()
+            .map(|(prefix, xml_namespace, infos)| {
+                let entries = table_entries(xml_namespace.as_deref(), infos, &[]);
+                (prefix.clone(), entries.into_iter().map(|(a, b)| (a.to_owned(), b.to_owned())).collect())
+            })
+            .collect()
+    }
+}
+
+/// The XML namespace of a prefix when the entries of the table can refer to it: the assemblies
+/// map it, and its name cannot be taken for a dotted namespace.
+fn referable_xml_namespace<'a>(configuration: &TransformerConfiguration, xmlns: &'a str) -> Option<&'a str> {
+    (xmlns.contains(':') && configuration.xmlns_mappings.namespaces.contains_key(xmlns)).then_some(xmlns)
+}
+
+/// What a table holds for a prefix. An XML namespace that assemblies map is written as one
+/// reference per assembly, `(XML namespace, assembly)`, followed by only the entries of that
+/// assembly that carry types of reflection-binding paths; `rt::expand_xml_namespace_entries`
+/// gives the full list, in the same order, to whatever asks for it at run time. So the table of
+/// a document does not grow with the namespaces an assembly maps.
+fn table_entries<'a>(
+    xml_namespace: Option<&'a str>,
+    infos: &'a [(String, String)],
+    path_types: &[PathType],
+) -> Vec<(&'a str, &'a str)> {
+    let Some(xml_namespace) = xml_namespace else {
+        return infos.iter().map(|(clr_namespace, assembly)| (clr_namespace.as_str(), assembly.as_str())).collect();
+    };
+    let mut entries = Vec::new();
+    let mut current: Option<&str> = None;
+    for (clr_namespace, assembly) in infos {
+        if current != Some(assembly.as_str()) {
+            entries.push((xml_namespace, assembly.as_str()));
+            current = Some(assembly.as_str());
+        }
+        if path_types.iter().any(|path| path.clr_namespace == *clr_namespace && path.assembly == *assembly) {
+            entries.push((clr_namespace.as_str(), assembly.as_str()));
+        }
+    }
+    entries
+}
+
+/// One entry of a namespace table: the namespace, the assembly and the types of
+/// `path_types` that were resolved through an entry of the same namespace and assembly, by
+/// name.
+fn namespace_entry(clr_namespace: &str, assembly: &str, path_types: &[PathType]) -> String {
+    let types: Vec<String> = path_types
+        .iter()
+        .filter(|path_type| path_type.clr_namespace == clr_namespace && path_type.assembly == assembly)
+        .map(|path_type| format!("({}, {})", rust_string_literal(&path_type.name), path_type.target))
+        .collect();
+    format!("({}, {}, &[{}])", rust_string_literal(clr_namespace), rust_string_literal(assembly), types.join(", "))
+}
+
+/// The namespace information of a document: what the namespace information provider of the
+/// document gives the contexts of the run-time loader, prefixes in order.
+pub fn namespace_table(configuration: &Rc<TransformerConfiguration>, document: &XamlDocument) -> NamespaceTable {
     let namespaces = XmlNamespaceInfoProvider::new(configuration.clone(), document).xml_namespaces();
     let mut prefixes: Vec<&String> = namespaces.keys().collect();
     prefixes.sort();
-    let entries: Vec<String> = prefixes
+    let entries = prefixes
         .into_iter()
         .map(|prefix| {
-            let infos: Vec<String> = namespaces[prefix]
+            let infos = namespaces[prefix]
                 .iter()
-                .map(|info| {
-                    format!(
-                        "({}, {})",
-                        rust_string_literal(&info.clr_namespace),
-                        rust_string_literal(info.clr_assembly_name.as_deref().unwrap_or(""))
-                    )
-                })
+                .map(|info| (info.clr_namespace.clone(), info.clr_assembly_name.clone().unwrap_or_default()))
                 .collect();
-            format!("    ({}, &[{}]),\n", rust_string_literal(prefix), infos.join(", "))
+            let xml_namespace = document
+                .namespace_aliases
+                .get(prefix)
+                .and_then(|xmlns| referable_xml_namespace(configuration, xmlns))
+                .map(str::to_owned);
+            (prefix.clone(), xml_namespace, infos)
         })
         .collect();
-    format!("&[\n{}]", entries.concat())
+    NamespaceTable { entries }
 }
 
-/// The same static table for a lexical element scope. Prefix meanings are resolved by the
-/// compiler's namespace helper, exactly as the runtime namespace information provider does.
+/// The same static table for a lexical element scope, as the value of an
+/// `rt::XmlNamespaceTable`. Prefix meanings are resolved by the compiler's namespace
+/// helper, exactly as the runtime namespace information provider does; each entry has the
+/// types of `path_types` found through it.
 pub(crate) fn namespace_table_for_aliases(
     configuration: &TransformerConfiguration,
     aliases: &std::collections::HashMap<String, String>,
+    path_types: &[PathType],
 ) -> String {
     let mut prefixes: Vec<_> = aliases.keys().collect();
     prefixes.sort();
     let entries: Vec<_> = prefixes.into_iter().map(|prefix| {
         let resolved = xamlx::transform::NamespaceInfoHelper::try_resolve(configuration, Some(&aliases[prefix]))
             .unwrap_or_default();
-        let infos: Vec<_> = resolved.into_iter().map(|info| {
+        let resolved: Vec<(String, String)> = resolved.into_iter().map(|info| {
             let assembly = info.assembly_name.or_else(|| info.assembly.map(|assembly| assembly.name())).unwrap_or_default();
-            format!("({}, {})", rust_string_literal(&info.clr_namespace), rust_string_literal(&assembly))
+            (info.clr_namespace, assembly)
         }).collect();
+        let xml_namespace = referable_xml_namespace(configuration, &aliases[prefix]);
+        let infos: Vec<_> = table_entries(xml_namespace, &resolved, path_types)
+            .into_iter()
+            .map(|(clr_namespace, assembly)| namespace_entry(clr_namespace, assembly, path_types))
+            .collect();
         format!("    ({}, &[{}]),\n", rust_string_literal(prefix), infos.join(", "))
     }).collect();
     format!("&[\n{}]", entries.concat())

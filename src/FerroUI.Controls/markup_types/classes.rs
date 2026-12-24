@@ -25,21 +25,22 @@ use crate::templates::{DataTemplates, IDataTemplate, ITemplateOf};
 use crate::primitives::*;
 use crate::*;
 use ferroui_base::animation::easings::Easing;
-use ferroui_base::animation::TimeSpan;
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{Classes, IResourceDictionary, ResourceDictionary, ResourcesChangedEventArgs};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::input::*;
 use ferroui_base::interactivity::*;
 use ferroui_base::media::{
-    FontFamily, FontFeatureCollection, FontStretch, FontStyle, FontWeight, IBrush, TextAlignment, TextDecorationCollection,
-    TextLineBounds, TextTrimming, TextWrapping,
+    FontFamily, FontFeatureCollection, FontStretch, FontStyle, FontVariationSettings, FontWeight, IBrush, TextAlignment,
+    TextDecorationCollection, TextLineBounds, TextTrimming, TextWrapping,
 };
 use ferroui_base::metadata::{into_markup_value, MarkupDelegate, MarkupType};
+use ferroui_base::platform::BackGestureEventArgs;
 use ferroui_base::styling::*;
 use ferroui_base::utilities::{CancelEventArgs, EventArgs};
 use ferroui_base::{ferro_class_info, BoxedValue, FerroObject, IFerroDependencyResolver, PixelPoint, Rect, Ref, Size};
 use std::rc::Rc;
+use std::time::Duration;
 use ferroui_base::ferro_markup_type;
 use ferroui_base::metadata::MarkupTyped;
 
@@ -88,7 +89,7 @@ ferro_class_info!(ConnectedAnimationService {
     markup: {
         namespace: "FerroUI.Animation",
         properties: [
-            DefaultDuration: TimeSpan { get: ConnectedAnimationService::default_duration, set: ConnectedAnimationService::set_default_duration },
+            DefaultDuration: Duration { get: ConnectedAnimationService::default_duration, set: ConnectedAnimationService::set_default_duration },
             DefaultEasingFunction: Option<Easing> { get: ConnectedAnimationService::default_easing_function, set: ConnectedAnimationService::set_default_easing_function },
         ],
     },
@@ -382,6 +383,10 @@ ferro_class_info!(Image {
     markup: {
         namespace: "FerroUI.Controls",
         content: Source,
+        fields: [
+            ImageOpenedEvent: RoutedEvent<RoutedEventArgs> => || *Image::image_opened_event(),
+            ImageFailedEvent: RoutedEvent<ImageFailedEventArgs> => || *Image::image_failed_event(),
+        ],
     },
 });
 
@@ -707,6 +712,7 @@ ferro_class_info!(TableView {
             DisplayMemberBinding: Option<AssignedBinding> { get: TableView::display_member_binding, set: TableView::set_display_member_binding } [AssignBinding, InheritDataTypeFromItems("ItemsSource")],
             ItemTemplate: Option<Rc<dyn IDataTemplate>> { get: TableView::item_template, set: TableView::set_item_template } [InheritDataTypeFromItems("ItemsSource")],
         ],
+        attributes: [PseudoClasses(":nohorizontalgridlines", ":noverticalgridlines", ":compact", ":comfortable")],
     },
 });
 
@@ -1089,6 +1095,12 @@ ferro_class_info!(TextElement {
                 get: |this: &Ref<TextElement>| this.get_value(TextElement::font_features_property()),
                 set: |this: &Ref<TextElement>, value: Option<FontFeatureCollection>| this.set_value(TextElement::font_features_property(), value)
             },
+            FontVariations: Option<FontVariationSettings> {
+                get: |this: &Ref<TextElement>| this.get_value(TextElement::font_variations_property()),
+                set: |this: &Ref<TextElement>, value: Option<FontVariationSettings>| {
+                    this.set_value(TextElement::font_variations_property(), value)
+                }
+            },
             FontSize: f64 {
                 get: |this: &Ref<TextElement>| this.get_value(TextElement::font_size_property()),
                 set: |this: &Ref<TextElement>, value: f64| this.set_value(TextElement::font_size_property(), value)
@@ -1125,6 +1137,12 @@ ferro_class_info!(TextElement {
                 |element: Ref<Control>| element.get_value(TextElement::font_features_property()),
             static fn SetFontFeatures(Ref<Control>, Option<FontFeatureCollection>) =>
                 |element: Ref<Control>, value: Option<FontFeatureCollection>| element.set_value(TextElement::font_features_property(), value),
+            static fn GetFontVariations(Ref<Control>) -> Option<FontVariationSettings> =>
+                |element: Ref<Control>| element.get_value(TextElement::font_variations_property()),
+            static fn SetFontVariations(Ref<Control>, Option<FontVariationSettings>) =>
+                |element: Ref<Control>, value: Option<FontVariationSettings>| {
+                    element.set_value(TextElement::font_variations_property(), value)
+                },
             static fn GetFontSize(Ref<Control>) -> f64 =>
                 |element: Ref<Control>| element.get_value(TextElement::font_size_property()),
             static fn SetFontSize(Ref<Control>, f64) =>
@@ -1169,6 +1187,10 @@ ferro_class_info!(TextPresenter {
         properties: [
             FontFamily: FontFamily { get: TextPresenter::font_family, set: TextPresenter::set_font_family },
             FontFeatures: Option<FontFeatureCollection> { get: TextPresenter::font_features, set: TextPresenter::set_font_features },
+            FontVariations: Option<FontVariationSettings> {
+                get: TextPresenter::font_variations,
+                set: TextPresenter::set_font_variations
+            },
             FontSize: f64 { get: TextPresenter::font_size, set: TextPresenter::set_font_size },
             FontStyle: FontStyle { get: TextPresenter::font_style, set: TextPresenter::set_font_style },
             FontWeight: FontWeight { get: TextPresenter::font_weight, set: TextPresenter::set_font_weight },
@@ -1391,11 +1413,25 @@ ferro_class_info!(ScrollablePullGestureRecognizer {
 /// Carries the metadata of `RoutedEvent<TEventArgs>` for the arguments of this crate.
 pub(crate) struct RoutedEventOf<TEventArgs>(std::marker::PhantomData<TEventArgs>);
 
+ferro_markup_type!(class RoutedEventOf<BackGestureEventArgs> as "RoutedEvent`1" {
+    namespace: "FerroUI.Interactivity",
+    handles: [RoutedEvent<BackGestureEventArgs>, Option<RoutedEvent<BackGestureEventArgs>>],
+    base: RoutedEvent,
+    generic: "RoutedEvent`1" [BackGestureEventArgs],
+});
+
 ferro_markup_type!(class RoutedEventOf<CancelRoutedEventArgs> as "RoutedEvent`1" {
     namespace: "FerroUI.Interactivity",
     handles: [RoutedEvent<CancelRoutedEventArgs>, Option<RoutedEvent<CancelRoutedEventArgs>>],
     base: RoutedEvent,
     generic: "RoutedEvent`1" [CancelRoutedEventArgs],
+});
+
+ferro_markup_type!(class RoutedEventOf<ImageFailedEventArgs> as "RoutedEvent`1" {
+    namespace: "FerroUI.Interactivity",
+    handles: [RoutedEvent<ImageFailedEventArgs>, Option<RoutedEvent<ImageFailedEventArgs>>],
+    base: RoutedEvent,
+    generic: "RoutedEvent`1" [ImageFailedEventArgs],
 });
 
 ferro_markup_type!(class RoutedEventOf<PageSelectionChangedEventArgs> as "RoutedEvent`1" {
@@ -1619,6 +1655,7 @@ ferro_markup_type!(class TransitionCompletedEventArgs {
 /// untyped routed event, with the untyped value conversions of the current thread.
 pub(super) fn register_value_types() {
     ValueTypes::register_cast::<RoutedEvent<CancelRoutedEventArgs>, RoutedEvent>(|event| event.as_routed_event());
+    ValueTypes::register_cast::<RoutedEvent<ImageFailedEventArgs>, RoutedEvent>(|event| event.as_routed_event());
     ValueTypes::register_cast::<RoutedEvent<PageSelectionChangedEventArgs>, RoutedEvent>(|event| event.as_routed_event());
     ValueTypes::register_cast::<RoutedEvent<RangeBaseValueChangedEventArgs>, RoutedEvent>(|event| event.as_routed_event());
     ValueTypes::register_cast::<RoutedEvent<RefreshRequestedEventArgs>, RoutedEvent>(|event| event.as_routed_event());
@@ -1633,12 +1670,20 @@ pub(super) fn register_value_types() {
     ValueTypes::register_cast::<RoutedEvent<VectorEventArgs>, RoutedEvent>(|event| event.as_routed_event());
 }
 
+/// Registers the typed routed event casts that are only needed with the tables of types
+/// (`full-reflection`), keeping applications without back navigation at +0 bytes.
+pub(super) fn register_value_type_table() {
+    ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(|event| event.as_routed_event());
+}
+
 /// The types declared in this file that are not classes: the types that own static
 /// members only and the typed routed events. (The metadata of a class is reached
 /// from its runtime type and needs no registration.)
 pub(super) const TYPES: &[&MarkupType] = &[
     <Design as MarkupTyped>::MARKUP,
+    <RoutedEventOf<BackGestureEventArgs> as MarkupTyped>::MARKUP,
     <RoutedEventOf<CancelRoutedEventArgs> as MarkupTyped>::MARKUP,
+    <RoutedEventOf<ImageFailedEventArgs> as MarkupTyped>::MARKUP,
     <RoutedEventOf<PageSelectionChangedEventArgs> as MarkupTyped>::MARKUP,
     <RoutedEventOf<RangeBaseValueChangedEventArgs> as MarkupTyped>::MARKUP,
     <RoutedEventOf<RefreshRequestedEventArgs> as MarkupTyped>::MARKUP,

@@ -11,7 +11,7 @@ fn main() -> std::process::ExitCode {
     }
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         eprintln!(
-            "FerroUI Designer Studio\n  --file PATH        Open a XAML document\n  --project PATH     Open a solution or project folder\n  --mcp              Enable authenticated loopback MCP (read only)\n  --mcp-port PORT    Choose the MCP HTTP port (0 chooses a free port)\n  --mcp-stdio        Use the existing MCP stdio transport\n  --mcp-write        Allow document editing through MCP\n  --mcp-input        Allow input simulation; with --mcp-write, allow behavior and process execution\n  --headless         Use the headless host (requires feature headless)"
+            "FerroUI Designer Studio\n  --file PATH        Open a XAML or Rust view\n  --project PATH     Open a solution or project folder\n  --mcp              Enable authenticated loopback MCP (read only)\n  --mcp-port PORT    Choose the MCP HTTP port (0 chooses a free port)\n  --mcp-stdio        Use the existing MCP stdio transport\n  --mcp-write        Allow document editing through MCP\n  --mcp-input        Allow input simulation; with --mcp-write, allow behavior and process execution\n  --headless         Use the headless host (requires feature headless)"
         );
         return std::process::ExitCode::SUCCESS;
     }
@@ -27,7 +27,7 @@ fn main() -> std::process::ExitCode {
     }
     if let Some(index) = args.iter().position(|arg| arg == "--file") {
         let Some(path) = args.get(index + 1) else {
-            eprintln!("--file requires a XAML path");
+            eprintln!("--file requires a XAML or Rust path");
             return std::process::ExitCode::FAILURE;
         };
         match std::fs::read_to_string(path) {
@@ -69,8 +69,8 @@ fn main() -> std::process::ExitCode {
 fn document_uri(path: &std::path::Path) -> Result<String, &'static str> {
     let path = path
         .to_str()
-        .ok_or("The XAML path contains unsupported non-Unicode characters")?;
-    file_uri(path, cfg!(windows)).ok_or("The XAML path could not be represented as a file URI")
+        .ok_or("The source path contains unsupported non-Unicode characters")?;
+    file_uri(path, cfg!(windows)).ok_or("The source path could not be represented as a file URI")
 }
 
 fn file_uri(path: &str, windows: bool) -> Option<String> {
@@ -97,17 +97,13 @@ fn file_uri(path: &str, windows: bool) -> Option<String> {
             let encoded =
                 StorageProviderHelpers::try_get_uri_from_file_path(&format!("/{piece}"), false)?;
             uri.push_str("%5C");
-            uri.push_str(encoded.absolute_path().strip_prefix('/')?);
+            uri.push_str(encoded.path().strip_prefix('/')?);
         }
         return Some(uri);
     }
-    let uri = StorageProviderHelpers::try_get_uri_from_file_path(path, false)?.to_string();
-    if windows && path.starts_with(r"\\") && !path.starts_with(r"\\?\") {
-        // Keep the UNC server in the authority so relative resource resolution
-        // cannot turn the network path into a local path.
-        return Some(format!("file://{}", uri.strip_prefix("file:////")?));
-    }
-    Some(uri)
+    // A UNC path keeps its server as the host of the URL (the storage helper), so relative
+    // resource resolution cannot turn the network path into a local path.
+    Some(StorageProviderHelpers::try_get_uri_from_file_path(path, false)?.to_string())
 }
 
 #[cfg(feature = "desktop")]
@@ -174,14 +170,16 @@ fn mcp_options(args: &[String]) -> Result<Option<ferroui_designer::mcp::Options>
 #[cfg(test)]
 mod tests {
     use super::file_uri;
-    use ferroui_base::utilities::{Uri, UriKind};
+    use ferroui_base::platform::storage::file_io::StorageProviderHelpers;
+    use ferroui_base::utilities::UriRef;
 
+    /// A relative resource of the document, resolved as markup resolves it.
     fn resolve_resource(base: &str) -> String {
-        Uri::combine(
-            &Uri::absolute(base).unwrap(),
-            &Uri::new("Assets/icon.png", UriKind::Relative).unwrap(),
-        )
-        .to_string()
+        UriRef::parse("Assets/icon.png")
+            .unwrap()
+            .resolve(&UriRef::parse_absolute(base).unwrap())
+            .unwrap()
+            .to_string()
     }
 
     #[test]
@@ -234,7 +232,7 @@ mod tests {
         let path = r"/Designs/part\%5C ż.xaml";
         let uri = file_uri(path, false).unwrap();
         assert_eq!(uri, "file:///Designs/part%5C%255C%20%C5%BC.xaml");
-        assert_eq!(Uri::absolute(&uri).unwrap().local_path(), path);
+        assert_eq!(StorageProviderHelpers::local_path(&UriRef::parse_absolute(&uri).unwrap()), path);
     }
 
     #[cfg(feature = "mcp")]

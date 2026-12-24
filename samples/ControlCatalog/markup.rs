@@ -151,7 +151,7 @@ pub fn document_uri(path: &str) -> String {
 mod run_time {
     use super::document_uri;
     use crate::register_types::{register_types, ASSEMBLY};
-    use ferroui_base::utilities::Uri;
+    use ferroui_base::utilities::UriRef;
     use ferroui_base::BoxedValue;
     use ferroui_markup_xaml::{RuntimeXamlLoaderConfiguration, RuntimeXamlLoaderDocument, XamlLoadError};
     use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
@@ -159,7 +159,7 @@ mod run_time {
     fn document(xaml: &str, path: Option<&str>) -> Result<RuntimeXamlLoaderDocument, XamlLoadError> {
         let mut document = RuntimeXamlLoaderDocument::new(xaml);
         if let Some(path) = path {
-            let uri = Uri::absolute(&document_uri(path))
+            let uri = UriRef::parse_absolute(&document_uri(path))
                 .map_err(|e| XamlLoadError::with_message(format!("Invalid document URI for {path}: {e}")))?;
             document.base_uri = Some(uri);
             document.document = Some(path.trim_start_matches('/').to_string());
@@ -168,11 +168,9 @@ mod run_time {
     }
 
     fn configuration() -> RuntimeXamlLoaderConfiguration {
-        let mut configuration = RuntimeXamlLoaderConfiguration::new();
-        configuration.local_assembly = Some(&ASSEMBLY);
-        // The upstream sample is built with compiled bindings as the default of its documents.
-        configuration.use_compiled_bindings_by_default = true;
-        configuration
+        // The documents bind as the build compiles them: compiled bindings, unless the assembly
+        // says otherwise (#604).
+        RuntimeXamlLoaderConfiguration::for_assembly(&ASSEMBLY)
     }
 
     pub(crate) fn embedded_text(path: &str) -> Result<&'static str, XamlLoadError> {
@@ -248,6 +246,7 @@ mod run_time {
 /// # Panics
 /// Panics if the document fails to load.
 pub fn load_component<T: ObjectType>(this: &Ref<T>, path: &str) {
+    let _timing = crate::navigation_timing::MarkupTiming::start(path);
     ferroui_markup_xaml::FerroXamlLoader::track_instance(T::TYPE, this);
     let root: BoxedValue = Rc::new(this.clone());
     let loaded = match ferroui_markup_xaml::FerroXamlLoader::populate_override(T::TYPE) {

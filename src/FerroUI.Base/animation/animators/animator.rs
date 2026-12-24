@@ -1,5 +1,5 @@
 use crate::animation::{
-    Animatable, Animation, AnimationInstance, AnimatorKeyFrame, Clock,
+    Animatable, Animation, AnimationError, AnimationInstance, AnimatorKeyFrame, Clock,
     DisposeAnimationInstanceSubject, IAnimator, IClock, KeySpline,
 };
 use crate::data::BindingPriority;
@@ -7,10 +7,13 @@ use crate::reactive::{
     CompositeDisposable, Disposable, IDisposable, IObservable, IObserver, LightweightSubject,
     ObservableError,
 };
-use crate::{AnyValue, FerroProperty, PropertyValue, Ref, StyledProperty, Visual};
+use crate::{AnyValue, BoxedValue, FerroProperty, FerroPropertyRegistry, PropertyValue, Ref, StyledProperty, Visual};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+
+/// The rejection of an animator without a target property.
+pub(crate) const NO_PROPERTY: &str = "Animator has no property specified.";
 
 /// The state every animator has: its key frames and its target property.
 #[derive(Default)]
@@ -55,20 +58,31 @@ impl AnimatorBase {
     }
 
     /// The target property as a styled property of value type `T`. Panics
-    /// when the animator has no property or the property has another type.
+    /// when the animator has no property or the property has another type,
+    /// which [`Animator::apply`] checks first with
+    /// [`try_styled_property`](Self::try_styled_property).
     pub fn styled_property<T: PropertyValue>(&self) -> &'static StyledProperty<T> {
+        match self.try_styled_property::<T>() {
+            Ok(property) => property,
+            Err(error) => panic!("{error}"),
+        }
+    }
+
+    /// The target property as a styled property of value type `T`; an error
+    /// when the animator has no property or the property has another type
+    /// (#567).
+    pub fn try_styled_property<T: PropertyValue>(&self) -> Result<&'static StyledProperty<T>, AnimationError> {
         let Some(property) = self.property.get() else {
-            panic!("Animator has no property specified.");
+            return Err(AnimationError(NO_PROPERTY.to_owned()));
         };
-        match property.as_styled::<T>() {
-            Some(property) => property,
-            None => panic!(
+        property.as_styled::<T>().ok_or_else(|| {
+            AnimationError(format!(
                 "Unable to animate property '{}' of type {} as {}.",
                 property,
                 property.property_type_name(),
                 std::any::type_name::<T>()
-            ),
-        }
+            ))
+        })
     }
 }
 
@@ -81,7 +95,7 @@ impl AnimatorBase {
 pub trait Animator: Sized + 'static {
     /// The type of the values the animator produces, which is the value
     /// type of the properties it animates.
-    type Value: PropertyValue + Default;
+    type Value: crate::StyledValue + Default;
 
     /// The key frames and the target property.
     fn base(&self) -> &AnimatorBase;
@@ -93,6 +107,22 @@ pub trait Animator: Sized + 'static {
         old_value: &Self::Value,
         new_value: &Self::Value,
     ) -> Self::Value;
+
+    /// Resolve a specialized animator for the prepared keyframes. Animators
+    /// that dispatch by their key values use the same delegate for playback and sampling.
+    fn specialized_animator(&self) -> Option<Rc<dyn IAnimator>> {
+        None
+    }
+
+    /// Resolve the object whose underlying value supplies the sampled track.
+    fn preview_target(&self, control: &Animatable) -> Option<Ref<Animatable>> {
+        Some(control.to_ref())
+    }
+
+    fn neutral_value(&self, control: &Animatable) -> Self::Value {
+        let property = self.base().styled_property::<Self::Value>();
+        control.get_base_value(property).unwrap_or_else(|| control.get_value(property))
+    }
 
     /// Reads a key frame value; `None` when it is not a value this animator
     /// can animate, in which case the neutral value is used in its place.
@@ -119,6 +149,10 @@ pub trait Animator: Sized + 'static {
     }
 
     /// Applies the animation to `control`: it runs while `match_` is true.
+    ///
+    /// Checks first what the instance of a run would refuse: the type of the
+    /// target property ([`AnimatorBase::try_styled_property`]) and the timing
+    /// of `animation`; an animator that overrides this checks its own target.
     fn apply(
         this: &Rc<Self>,
         animation: &Animation,
@@ -127,9 +161,11 @@ pub trait Animator: Sized + 'static {
         match_: Rc<dyn IObservable<bool>>,
         on_complete: Option<Rc<dyn Fn()>>,
         should_pause_on_invisible: bool,
-    ) -> Option<Rc<dyn IDisposable>> {
+    ) -> Result<Option<Rc<dyn IDisposable>>, AnimationError> {
+        this.base().try_styled_property::<Self::Value>()?;
+        crate::animation::animation_instance::validate_timing(animation)?;
         let visual_target = control.downcast_ref::<Visual>().map(Visual::to_ref);
-        Some(apply_with_visual(
+        Ok(Some(apply_with_visual(
             this,
             animation,
             control,
@@ -138,7 +174,7 @@ pub trait Animator: Sized + 'static {
             on_complete,
             should_pause_on_invisible,
             visual_target,
-        ))
+        )))
     }
 }
 
@@ -186,6 +222,9 @@ pub(crate) fn run<A: Animator>(
     let base_clock = clock
         .or_else(|| control.clock())
         .unwrap_or_else(Clock::global_clock);
+    if !base_clock.runs_animations() {
+        return Disposable::empty();
+    }
     let instance = AnimationInstance::new(
         animation.clone(),
         control,
@@ -195,11 +234,10 @@ pub(crate) fn run<A: Animator>(
         should_pause_on_invisible,
         visual_target,
     );
-    if animation.is_preview() {
-        // Value-store frames subscribe lazily, and stop a hidden binding. Preview clocks
-        // must keep advancing even below another program, so retain one eager producer
-        // and replay its latest value when this original property frame becomes visible.
-        let values = Rc::new(PreviewValue {
+    if animation.keeps_fill_at_animation_priority() {
+        // Value-store frames stop hidden bindings. Keep the scoped animation clock running
+        // and replay its latest value when the binding becomes visible again.
+        let values = Rc::new(ScopedAnimationValue {
             value: RefCell::new(None),
             subject: LightweightSubject::new(),
             complete: Cell::new(false),
@@ -214,13 +252,13 @@ pub(crate) fn run<A: Animator>(
     }
 }
 
-struct PreviewValue<T> {
+struct ScopedAnimationValue<T> {
     value: RefCell<Option<T>>,
     subject: LightweightSubject<T>,
     complete: Cell<bool>,
     error: RefCell<Option<ObservableError>>,
 }
-impl<T: Clone + 'static> IObservable<T> for PreviewValue<T> {
+impl<T: Clone + 'static> IObservable<T> for ScopedAnimationValue<T> {
     fn subscribe(&self, observer: Rc<dyn IObserver<T>>) -> Rc<dyn IDisposable> {
         if self.complete.get() {
             let error = self.error.borrow().clone();
@@ -239,7 +277,7 @@ impl<T: Clone + 'static> IObservable<T> for PreviewValue<T> {
         subscription
     }
 }
-impl<T: Clone> IObserver<T> for PreviewValue<T> {
+impl<T: Clone> IObserver<T> for ScopedAnimationValue<T> {
     fn on_next(&self, value: T) {
         if !self.complete.get() {
             self.value.replace(Some(value.clone()));
@@ -419,6 +457,24 @@ impl<A: Animator> IAnimator for A {
         TypeId::of::<A>()
     }
 
+    fn sample_for_preview(&self, control: &Animatable, positions: &[f64]) -> Option<Vec<BoxedValue>> {
+        let property = self.property()?;
+        let target = self.preview_target(control)?;
+        if property.as_styled::<A::Value>().is_none()
+            || (!property.is_attached() && !property.owner_type().is_assignable_from(target.get_type())
+                && !FerroPropertyRegistry::instance().is_registered_for(&target, property))
+        {
+            return None;
+        }
+        if let Some(animator) = self.specialized_animator() {
+            return animator.sample_for_preview(&target, positions);
+        }
+        let base = self.neutral_value(&target);
+        Some(positions.iter().map(|&position| {
+            Rc::new(interpolation_handler(self, position, &base)) as BoxedValue
+        }).collect())
+    }
+
     fn apply(
         self: Rc<Self>,
         animation: &Animation,
@@ -427,7 +483,7 @@ impl<A: Animator> IAnimator for A {
         match_: Rc<dyn IObservable<bool>>,
         on_complete: Option<Rc<dyn Fn()>>,
         should_pause_on_invisible: bool,
-    ) -> Option<Rc<dyn IDisposable>> {
+    ) -> Result<Option<Rc<dyn IDisposable>>, AnimationError> {
         <A as Animator>::apply(
             &self,
             animation,

@@ -1,4 +1,5 @@
 import { FerroExports } from "./ferroExports";
+import { isWindowLike, ownerDocumentOf } from "./realm";
 
 export class FerroDOM {
     public static getGlobalThis() {
@@ -10,15 +11,15 @@ export class FerroDOM {
     }
 
     static getFirstElementById(className: string, parent: HTMLElement | Window): Element | null {
-        const parentNode = parent instanceof Window
+        const parentNode = isWindowLike(parent)
             ? parent.document
-            : parent.ownerDocument;
+            : ownerDocumentOf(parent);
 
         return parentNode.getElementById(className);
     }
 
     static getFirstElementByClassName(className: string, parent: HTMLElement | Window): Element | null {
-        const parentNode = parent instanceof Window
+        const parentNode = isWindowLike(parent)
             ? parent.document
             : parent;
 
@@ -28,13 +29,17 @@ export class FerroDOM {
 
     static createFerroCanvas(host: HTMLElement): HTMLCanvasElement {
         const containerId = host.getAttribute("data-containerId") ?? "0000";
+        const doc = ownerDocumentOf(host);
 
-        const canvas = document.createElement("canvas");
+        const canvas = doc.createElement("canvas");
         canvas.id = `canvas${containerId}`;
         canvas.classList.add("ferroui-canvas");
         canvas.style.width = "100%";
         canvas.style.height = "100%";
         canvas.style.position = "absolute";
+        // Explicit stacking order (#2219): hidden IME inputs (-1) < canvas (0) < accessibility
+        // mirror (1) < native controls (2).
+        canvas.style.zIndex = "0";
 
         return canvas;
     }
@@ -44,11 +49,14 @@ export class FerroDOM {
     }
 
     static detachCanvas(host: HTMLElement, canvas: HTMLCanvasElement): void {
-        host.removeChild(canvas);
+        if (canvas.parentNode === host) {
+            host.removeChild(canvas);
+        }
     }
 
     static createFerroHost(host: HTMLElement) {
         const containerId = Math.random().toString(36).replace(/[^a-z]+/g, "").substr(2, 10);
+        const doc = ownerDocumentOf(host);
 
         // Root element
         host.classList.add("ferroui-container");
@@ -57,11 +65,15 @@ export class FerroDOM {
         host.oncontextmenu = function () { return false; };
         host.style.overflow = "hidden";
         host.style.touchAction = "none";
+        // Not in the original (#1844): a scroll that reaches the edge of the view never moves on to
+        // the page, so neither the browser's pull-to-refresh nor its bounce of the page or its
+        // swipe navigation starts from the view; the view draws the overscroll of the platform.
+        host.style.overscrollBehavior = "none";
 
         // Canvas is lazily created depending on the rendering mode. See createFerroCanvas usage.
 
         // Native controls host
-        const nativeHost = document.createElement("div");
+        const nativeHost = doc.createElement("div");
         nativeHost.id = `nativeHost${containerId}`;
         nativeHost.classList.add("ferroui-native-host");
         nativeHost.style.left = "0px";
@@ -76,12 +88,13 @@ export class FerroDOM {
         nativeHost.style.height = "0px";
         nativeHost.style.overflow = "visible";
         nativeHost.style.position = "absolute";
+        nativeHost.style.zIndex = "2";
 
         // Not in the original: the accessibility host, where the automation tree of the view is
         // mirrored (accessibility.ts). Like the native host it has no size of its own; its elements
         // are positioned from its corner, the corner of the view. It lies over the canvas and under
         // the native controls.
-        const accessibilityHost = document.createElement("div");
+        const accessibilityHost = doc.createElement("div");
         accessibilityHost.id = `accessibilityHost${containerId}`;
         accessibilityHost.classList.add("ferroui-accessibility-host");
         accessibilityHost.style.left = "0px";
@@ -90,9 +103,10 @@ export class FerroDOM {
         accessibilityHost.style.height = "0px";
         accessibilityHost.style.overflow = "visible";
         accessibilityHost.style.position = "absolute";
+        accessibilityHost.style.zIndex = "1";
 
         // IME
-        const inputElement = document.createElement("input");
+        const inputElement = doc.createElement("input");
         inputElement.id = `inputElement${containerId}`;
         inputElement.classList.add("ferroui-input-element");
         // Not in the original: the element takes the focus only when the framework gives it, so
@@ -129,7 +143,7 @@ export class FerroDOM {
         // its UTF-16 offsets, which an input of type text loses, and its native composition; it is
         // never replaced. Its paste is not blocked: a paste the framework does not take in its
         // keydown (a context menu, a virtual keyboard) arrives as a checked edit (textInput.ts).
-        const textInputElement = document.createElement("textarea");
+        const textInputElement = doc.createElement("textarea");
         textInputElement.id = `textInputElement${containerId}`;
         textInputElement.classList.add("ferroui-text-input-element");
         textInputElement.tabIndex = -1;
@@ -172,12 +186,28 @@ export class FerroDOM {
     }
 
     public static async setFullscreen(globalThis: Window, isFullscreen: boolean) {
-        if (isFullscreen) {
-            const doc = globalThis.document.documentElement;
-            await doc.requestFullscreen();
-        } else {
-            await globalThis.document.exitFullscreen();
+        try {
+            if (isFullscreen) {
+                const doc = globalThis.document.documentElement;
+                await doc.requestFullscreen?.();
+            } else if (globalThis.document.fullscreenElement != null) {
+                await globalThis.document.exitFullscreen?.();
+            }
+        } catch {
+            // Fullscreen transitions require a transient user gesture in browsers; ignore
+            // rejections when requested programmatically (e.g. via InsetsManager on startup).
         }
+    }
+
+    private static visibilityHook?: () => boolean;
+    private static themeSyncHook?: (isDarkMode: boolean) => void;
+
+    public static setMultiWindowHooks(
+        visibilityHook?: () => boolean,
+        themeSyncHook?: (isDarkMode: boolean) => void
+    ): void {
+        this.visibilityHook = visibilityHook;
+        this.themeSyncHook = themeSyncHook;
     }
 
     public static initGlobalDomEvents(globalThis: Window): void {
@@ -191,12 +221,27 @@ export class FerroDOM {
         if (globalThis.matchMedia !== undefined) {
             const colorSchemeMedia = globalThis.matchMedia("(prefers-color-scheme: dark)");
             const prefersContrastMedia = globalThis.matchMedia("(prefers-contrast: more)");
+            // Not in the original: forced colours (the high contrast of the system the browser
+            // applies) is high contrast too, with the system colours of the page (#560).
+            const forcedColorsMedia = globalThis.matchMedia("(forced-colors: active)");
+            const reducedMotionMedia = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
 
-            colorSchemeMedia.addEventListener("change", (args: MediaQueryListEvent) => {
-                FerroExports.DomHelper?.DarkModeChanged(args.matches, prefersContrastMedia.matches);
-            });
-            prefersContrastMedia.addEventListener("change", (args: MediaQueryListEvent) => {
-                FerroExports.DomHelper?.DarkModeChanged(colorSchemeMedia.matches, args.matches);
+            // Differs from the original, where `prefers-contrast: more` is high contrast as well: the
+            // high contrast of a theme is forced colours, and more contrast is reported on its own
+            // (#1833). Each change reports all three, read when it happens.
+            const report = () => {
+                FerroDOM.themeSyncHook?.(colorSchemeMedia.matches);
+                FerroExports.DomHelper?.ContrastChanged(
+                    colorSchemeMedia.matches, forcedColorsMedia.matches, prefersContrastMedia.matches);
+            };
+            colorSchemeMedia.addEventListener("change", report);
+            prefersContrastMedia.addEventListener("change", report);
+            forcedColorsMedia.addEventListener("change", report);
+
+            // A change of reduced motion updates the cached setting of the animations and is an
+            // accessibility change (not in the original, #1833).
+            reducedMotionMedia.addEventListener("change", (args: MediaQueryListEvent) => {
+                FerroExports.DomHelper?.AnimationsEnabledChanged?.(!args.matches);
             });
         }
 
@@ -227,12 +272,18 @@ export class FerroDOM {
         }
 
         globalThis.document.addEventListener("visibilitychange", () => {
+            if (FerroDOM.visibilityHook?.() === true) {
+                return;
+            }
             FerroExports.DomHelper?.DocumentVisibilityChanged(globalThis.document.visibilityState);
         });
 
         // Report initial value.
         if (globalThis.document.visibilityState === "visible") {
             globalThis.setTimeout(() => {
+                if (FerroDOM.visibilityHook?.() === true) {
+                    return;
+                }
                 FerroExports.DomHelper?.DocumentVisibilityChanged(globalThis.document.visibilityState);
             }, 10);
         }
@@ -242,27 +293,67 @@ export class FerroDOM {
     // left, top, right, bottom, so that the bottom inset became the right one and the other way
     // round.
     public static getSafeAreaPadding(globalThis: Window): number[] {
-        const top = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sat"));
-        const bottom = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sab"));
-        const left = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sal"));
-        const right = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sar"));
+        const style = getComputedStyle(globalThis.document.documentElement);
+        const top = parseFloat(style.getPropertyValue("--ferro-sat"));
+        const bottom = parseFloat(style.getPropertyValue("--ferro-sab"));
+        const left = parseFloat(style.getPropertyValue("--ferro-sal"));
+        const right = parseFloat(style.getPropertyValue("--ferro-sar"));
 
         return [left, top, right, bottom];
     }
 
+    // Dark mode, forced colours and (not in the original, #1833) `prefers-contrast: more`, which
+    // the original counts as forced colours.
     public static getDarkMode(globalThis: Window): number[] {
-        if (globalThis.matchMedia === undefined) return [0, 0];
+        if (globalThis.matchMedia === undefined) return [0, 0, 0];
 
         const colorSchemeMedia = globalThis.matchMedia("(prefers-color-scheme: dark)");
         const prefersContrastMedia = globalThis.matchMedia("(prefers-contrast: more)");
+        const forcedColorsMedia = globalThis.matchMedia("(forced-colors: active)");
         return [
             colorSchemeMedia.matches ? 1 : 0,
+            forcedColorsMedia.matches ? 1 : 0,
             prefersContrastMedia.matches ? 1 : 0
         ];
     }
 
+    // Not in the original (#560): while the browser forces colours, the CSS system colours of the
+    // page as ARGB, in the order Canvas, CanvasText, ButtonFace, ButtonText, Highlight,
+    // HighlightText, LinkText, GrayText (the window, window text, button face, button text,
+    // highlight, highlight text, hyperlink and disabled text colours of the system); none
+    // otherwise, or when a colour cannot be read.
+    public static getSystemColors(globalThis: Window): number[] {
+        if (globalThis.matchMedia === undefined || !globalThis.matchMedia("(forced-colors: active)").matches) return [];
+        const body = globalThis.document.body;
+        if (body === null) return [];
+
+        const probe = globalThis.document.createElement("div");
+        probe.style.display = "none";
+        body.appendChild(probe);
+        const keywords = ["Canvas", "CanvasText", "ButtonFace", "ButtonText", "Highlight", "HighlightText", "LinkText", "GrayText"];
+        const rgba = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/;
+        const colors: number[] = [];
+        for (const keyword of keywords) {
+            probe.style.color = keyword;
+            const match = rgba.exec(globalThis.getComputedStyle(probe).color);
+            if (match === null) {
+                probe.remove();
+                return [];
+            }
+            const channel = (text: string): number => Math.max(0, Math.min(255, Math.round(parseFloat(text))));
+            const alpha = match[4] === undefined ? 255 : Math.max(0, Math.min(255, Math.round(parseFloat(match[4]) * 255)));
+            colors.push(((alpha << 24) | (channel(match[1]) << 16) | (channel(match[2]) << 8) | channel(match[3])) >>> 0);
+        }
+        probe.remove();
+        return colors;
+    }
+
     public static getNavigatorLanguage(globalThis: Window): string | null {
         return globalThis.navigator?.language ?? null;
+    }
+
+    public static getNavigatorPlatform(globalThis: Window): string | null {
+        return globalThis.navigator?.platform ?? null;
     }
 
     // Whether the user lets animations play (not in the original): asked for each animation,

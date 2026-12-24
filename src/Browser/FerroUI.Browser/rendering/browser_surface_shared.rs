@@ -1,4 +1,7 @@
-use crate::interop::canvas_helper::{RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL};
+use crate::interop::canvas_helper::{
+    RENDER_TARGET_KIND_DAWN_WEB_GPU, RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL,
+    RENDER_TARGET_KIND_WEB_GPU,
+};
 use crate::interop::thread_proxy;
 use ferroui_base::PixelSize;
 use std::cell::RefCell;
@@ -271,18 +274,31 @@ impl BrowserSurfaceShared {
         self.target_kind() != 0
     }
 
-    /// Whether the target renders with a graphics context (WebGL); `None`
+    /// Whether the target renders with a graphics context (WebGL or Skia Dawn WebGPU); `None`
     /// while there is no target.
     pub fn uses_contexts(&self) -> Option<bool> {
         match self.target_kind() {
             0 => None,
-            kind => Some(kind == RENDER_TARGET_KIND_WEB_GL),
+            kind => Some(kind == RENDER_TARGET_KIND_WEB_GL || kind == RENDER_TARGET_KIND_DAWN_WEB_GPU),
         }
     }
 
     /// Marks the view as disposed: nothing renders to its canvas any more.
     pub fn dispose(&self) {
         self.disposed.store(true, Ordering::SeqCst);
+    }
+
+    /// Resets a detached surface so a new canvas render target can be attached
+    /// later (used when re-showing a hidden browser window or promoting an
+    /// in-page fallback window to a real browser popup window).
+    pub fn reset_for_reattach(&self) {
+        self.forget_first_frame();
+        self.unregister();
+        self.target_id.store(0, Ordering::SeqCst);
+        self.target_kind.store(0, Ordering::SeqCst);
+        self.disposed.store(false, Ordering::SeqCst);
+        self.frames.store(0, Ordering::SeqCst);
+        self.set_size(PixelSize::default(), 0.0);
     }
 
     /// Whether the view is disposed.
@@ -363,7 +379,10 @@ impl BrowserSurfaceShared {
 
 fn assert_target_kind(kind: i32) {
     assert!(
-        kind == RENDER_TARGET_KIND_WEB_GL || kind == RENDER_TARGET_KIND_SOFTWARE,
+        kind == RENDER_TARGET_KIND_WEB_GL
+            || kind == RENDER_TARGET_KIND_SOFTWARE
+            || kind == RENDER_TARGET_KIND_WEB_GPU
+            || kind == RENDER_TARGET_KIND_DAWN_WEB_GPU,
         "{kind} is not a kind of render target"
     );
 }
@@ -401,6 +420,12 @@ mod tests {
 
         shared.set_target_kind(RENDER_TARGET_KIND_WEB_GL);
         assert_eq!(Some(true), shared.uses_contexts());
+
+        shared.set_target_kind(RENDER_TARGET_KIND_DAWN_WEB_GPU);
+        assert_eq!(Some(true), shared.uses_contexts());
+
+        shared.set_target_kind(RENDER_TARGET_KIND_WEB_GPU);
+        assert_eq!(Some(false), shared.uses_contexts());
 
         shared.dispose();
         assert!(shared.is_disposed());

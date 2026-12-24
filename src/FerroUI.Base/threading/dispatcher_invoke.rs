@@ -1,17 +1,15 @@
 use std::any::Any;
 use std::fmt;
 use std::future::Future;
-use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use super::dispatcher_operation::{box_local_callback, OperationCore, SendCallback, WaitOutcome};
-use super::dispatcher_task::{wrap_local_future, wrap_send_future};
 use super::{
     CancellationToken, Dispatcher, DispatcherOperation, DispatcherOperationStatus, DispatcherPriority,
-    DispatcherPriorityAwaitable, DispatcherPriorityTaskAwaitable, DispatcherTask, FerroSynchronizationContext,
-    OperationCanceledError,
+    DispatcherPriorityAwaitable, DispatcherPriorityTaskAwaitable,
 };
+use ferroui_system::task::Canceled;
 
 /// The error of a synchronous invoke with a timeout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,7 +48,7 @@ impl Dispatcher {
     pub fn invoke<R: Send + 'static>(
         &self,
         callback: impl FnOnce() -> R + Send + 'static,
-    ) -> Result<R, OperationCanceledError> {
+    ) -> Result<R, Canceled> {
         self.invoke_with_cancellation(callback, DispatcherPriority::SEND, &CancellationToken::none())
     }
 
@@ -60,7 +58,7 @@ impl Dispatcher {
         &self,
         callback: impl FnOnce() -> R + Send + 'static,
         priority: DispatcherPriority,
-    ) -> Result<R, OperationCanceledError> {
+    ) -> Result<R, Canceled> {
         self.invoke_with_cancellation(callback, priority, &CancellationToken::none())
     }
 
@@ -74,21 +72,21 @@ impl Dispatcher {
         callback: impl FnOnce() -> R + Send + 'static,
         priority: DispatcherPriority,
         cancellation_token: &CancellationToken,
-    ) -> Result<R, OperationCanceledError> {
+    ) -> Result<R, Canceled> {
         DispatcherPriority::validate(priority, "priority");
 
         // Fast-Path: if on the same thread, and invoking at Send priority,
         // and the cancellation token is not already canceled, then just
         // call the callback directly.
-        if !cancellation_token.is_cancellation_requested() && priority == DispatcherPriority::SEND && self.check_access()
+        if !cancellation_token.is_cancelled() && priority == DispatcherPriority::SEND && self.check_access()
         {
-            let _restore = FerroSynchronizationContext::ensure_with_dispatcher(self, priority);
+            let _restore = self.enter_job(priority);
             return Ok(callback());
         }
 
         // Slow-Path: go through the queue.
         let operation = DispatcherOperation::new_send(&self.to_arc(), priority, callback);
-        self.invoke_impl(&operation, cancellation_token, None).map_err(|_| OperationCanceledError)
+        self.invoke_impl(&operation, cancellation_token, None).map_err(|_| Canceled)
     }
 
     /// Executes the specified callback synchronously with the specified
@@ -112,9 +110,9 @@ impl Dispatcher {
         DispatcherPriority::validate(priority, "priority");
 
         // Fast-Path, see invoke_with_cancellation.
-        if !cancellation_token.is_cancellation_requested() && priority == DispatcherPriority::SEND && self.check_access()
+        if !cancellation_token.is_cancelled() && priority == DispatcherPriority::SEND && self.check_access()
         {
-            let _restore = FerroSynchronizationContext::ensure_with_dispatcher(self, priority);
+            let _restore = self.enter_job(priority);
             return Ok(callback());
         }
 
@@ -127,7 +125,7 @@ impl Dispatcher {
     ///
     /// # Panics
     /// Panics when called from a thread other than the dispatcher thread.
-    pub fn invoke_local<R: 'static>(&self, callback: impl FnOnce() -> R + 'static) -> Result<R, OperationCanceledError> {
+    pub fn invoke_local<R: 'static>(&self, callback: impl FnOnce() -> R + 'static) -> Result<R, Canceled> {
         self.invoke_local_with_cancellation(callback, DispatcherPriority::SEND, &CancellationToken::none())
     }
 
@@ -140,7 +138,7 @@ impl Dispatcher {
         &self,
         callback: impl FnOnce() -> R + 'static,
         priority: DispatcherPriority,
-    ) -> Result<R, OperationCanceledError> {
+    ) -> Result<R, Canceled> {
         self.invoke_local_with_cancellation(callback, priority, &CancellationToken::none())
     }
 
@@ -154,19 +152,19 @@ impl Dispatcher {
         callback: impl FnOnce() -> R + 'static,
         priority: DispatcherPriority,
         cancellation_token: &CancellationToken,
-    ) -> Result<R, OperationCanceledError> {
+    ) -> Result<R, Canceled> {
         self.verify_access();
         DispatcherPriority::validate(priority, "priority");
 
         // Fast-Path, see invoke_with_cancellation.
-        if !cancellation_token.is_cancellation_requested() && priority == DispatcherPriority::SEND {
-            let _restore = FerroSynchronizationContext::ensure_with_dispatcher(self, priority);
+        if !cancellation_token.is_cancelled() && priority == DispatcherPriority::SEND {
+            let _restore = self.enter_job(priority);
             return Ok(callback());
         }
 
         // Slow-Path: go through the queue.
         let operation = DispatcherOperation::new_local(&self.to_arc(), priority, callback);
-        self.invoke_impl(&operation, cancellation_token, None).map_err(|_| OperationCanceledError)
+        self.invoke_impl(&operation, cancellation_token, None).map_err(|_| Canceled)
     }
 
     /// Like [`invoke_with_timeout`](Self::invoke_with_timeout) for callbacks
@@ -185,8 +183,8 @@ impl Dispatcher {
         DispatcherPriority::validate(priority, "priority");
 
         // Fast-Path, see invoke_with_cancellation.
-        if !cancellation_token.is_cancellation_requested() && priority == DispatcherPriority::SEND {
-            let _restore = FerroSynchronizationContext::ensure_with_dispatcher(self, priority);
+        if !cancellation_token.is_cancelled() && priority == DispatcherPriority::SEND {
+            let _restore = self.enter_job(priority);
             return Ok(callback());
         }
 
@@ -201,7 +199,7 @@ impl Dispatcher {
         cancellation_token: &CancellationToken,
         timeout: Option<Duration>,
     ) -> Result<R, DispatcherInvokeError> {
-        if cancellation_token.is_cancellation_requested() {
+        if cancellation_token.is_cancelled() {
             operation.core().set_status(DispatcherOperationStatus::Aborted);
             operation.core().call_abort_callbacks();
             return Err(DispatcherInvokeError::Canceled);
@@ -227,58 +225,6 @@ impl Dispatcher {
             WaitOutcome::TimedOut => Err(DispatcherInvokeError::Timeout),
             // Completed, or canceled for some other reason.
             WaitOutcome::Finished => operation.take_result().map_err(|_| DispatcherInvokeError::Canceled),
-        }
-    }
-
-    /// Runs `action` on the dispatcher thread and waits for it. A panic of
-    /// the action goes through the unhandled-exception events of the
-    /// dispatcher and is re-raised on the dispatcher thread when it is not
-    /// handled there.
-    ///
-    /// `None` stands for [`DispatcherPriority::SEND`].
-    pub(crate) fn send(&self, action: impl FnOnce() + Send + 'static, priority: Option<DispatcherPriority>) {
-        let priority = priority.unwrap_or(DispatcherPriority::SEND);
-
-        if priority == DispatcherPriority::SEND && self.check_access() {
-            self.send_inline(action, priority);
-        } else {
-            let callback: SendCallback = Box::new(move || {
-                action();
-                Box::new(()) as Box<dyn Any + Send>
-            });
-            let operation = OperationCore::new_send(&self.to_arc(), priority, true, callback);
-            self.invoke_async_impl(&operation, &CancellationToken::none());
-            operation.wait();
-        }
-    }
-
-    /// Like [`send`](Self::send) for actions that are not `Send`.
-    ///
-    /// # Panics
-    /// Panics when called from a thread other than the dispatcher thread.
-    pub(crate) fn send_local(&self, action: impl FnOnce() + 'static, priority: Option<DispatcherPriority>) {
-        self.verify_access();
-        let priority = priority.unwrap_or(DispatcherPriority::SEND);
-
-        if priority == DispatcherPriority::SEND {
-            self.send_inline(action, priority);
-        } else {
-            let operation = OperationCore::new_local(&self.to_arc(), priority, true, box_local_callback(action));
-            self.invoke_async_impl(&operation, &CancellationToken::none());
-            operation.wait();
-        }
-    }
-
-    fn send_inline(&self, action: impl FnOnce(), priority: DispatcherPriority) {
-        let result = catch_unwind(AssertUnwindSafe(|| {
-            let _restore = FerroSynchronizationContext::ensure_with_dispatcher(self, priority);
-            action();
-        }));
-        if let Err(payload) = result {
-            if !self.try_catch_when(&payload) {
-                self.forget_exception_if_outermost(&payload);
-                resume_unwind(payload);
-            }
         }
     }
 }
@@ -375,7 +321,7 @@ impl Dispatcher {
         // Could be a non-dispatcher thread, lock to read
         {
             let mut st = self.lock();
-            if !cancellation_token.is_cancellation_requested() && !st.has_shutdown_finished {
+            if !cancellation_token.is_cancelled() && !st.has_shutdown_finished {
                 // Add the operation to the work queue
                 st.queue.enqueue(operation.priority(), operation.clone());
 
@@ -395,16 +341,23 @@ impl Dispatcher {
             // We have enqueued the operation.  Register a callback
             // with the cancellation token to abort the operation
             // when cancellation is requested.
-            if cancellation_token.can_be_canceled() {
+            if cancellation_token.can_be_cancelled() {
                 let to_abort = operation.clone();
-                let registration = Arc::new(cancellation_token.register(move || {
+                let registration = Arc::new(Mutex::new(Some(cancellation_token.register(move || {
                     to_abort.abort();
-                }));
+                }))));
 
-                // Revoke the cancellation when the operation is done.
+                // Revoke the cancellation when the operation is done: the
+                // guard is taken out of its lock before it is dropped.
                 let revoke = registration.clone();
-                operation.add_aborted(Arc::new(move || revoke.dispose()));
-                operation.add_completed(Arc::new(move || registration.dispose()));
+                operation.add_aborted(Arc::new(move || {
+                    let guard = revoke.lock().unwrap_or_else(PoisonError::into_inner).take();
+                    drop(guard);
+                }));
+                operation.add_completed(Arc::new(move || {
+                    let guard = registration.lock().unwrap_or_else(PoisonError::into_inner).take();
+                    drop(guard);
+                }));
             }
         } else {
             // We failed to enqueue the operation, and the caller that
@@ -415,104 +368,6 @@ impl Dispatcher {
             operation.set_status(DispatcherOperationStatus::Aborted);
             operation.call_abort_callbacks();
         }
-    }
-
-    /// Executes the specified callback on the dispatcher thread and then
-    /// runs the future it returns there, at
-    /// [`DispatcherPriority::DEFAULT`].
-    ///
-    /// The returned task completes when the future has completed; see
-    /// [`invoke_async_task_with_priority`](Self::invoke_async_task_with_priority).
-    pub fn invoke_async_task<F, Fut>(&self, callback: F) -> DispatcherTask<Fut::Output>
-    where
-        F: FnOnce() -> Fut + Send + 'static,
-        Fut: Future + 'static,
-        Fut::Output: Send + 'static,
-    {
-        self.invoke_async_task_with_priority(callback, DispatcherPriority::DEFAULT)
-    }
-
-    /// Executes the specified callback with the specified priority on the
-    /// dispatcher thread and then runs the future it returns there.
-    ///
-    /// The callback can come from any thread; the future it creates never
-    /// leaves the dispatcher thread and does not have to be `Send`. The
-    /// future is polled for the first time right after the callback, inside
-    /// the same job, and afterwards from jobs of the same priority.
-    ///
-    /// The returned task completes when the future has completed. It is
-    /// canceled when the operation is aborted before the callback ran or the
-    /// dispatcher shuts down before the future is done, and it fails with
-    /// the panic of the callback or the future.
-    pub fn invoke_async_task_with_priority<F, Fut>(
-        &self,
-        callback: F,
-        priority: DispatcherPriority,
-    ) -> DispatcherTask<Fut::Output>
-    where
-        F: FnOnce() -> Fut + Send + 'static,
-        Fut: Future + 'static,
-        Fut::Output: Send + 'static,
-    {
-        DispatcherPriority::validate(priority, "priority");
-        let dispatcher = self.to_arc();
-        let (task, completion, wrap) = wrap_send_future::<Fut>(&dispatcher);
-        let target = dispatcher.clone();
-        // When the operation is aborted its callback is dropped, which
-        // cancels the task.
-        drop(self.invoke_async_with_priority(
-            move || match catch_unwind(AssertUnwindSafe(callback)) {
-                Ok(future) => target.start_task(priority, wrap(future), completion, true),
-                Err(payload) => completion.fail(payload),
-            },
-            priority,
-        ));
-        task
-    }
-
-    /// Like [`invoke_async_task`](Self::invoke_async_task) for callbacks and
-    /// results that are not `Send`.
-    ///
-    /// # Panics
-    /// Panics when called from a thread other than the dispatcher thread.
-    pub fn invoke_async_task_local<F, Fut>(&self, callback: F) -> DispatcherTask<Fut::Output>
-    where
-        F: FnOnce() -> Fut + 'static,
-        Fut: Future + 'static,
-        Fut::Output: 'static,
-    {
-        self.invoke_async_task_local_with_priority(callback, DispatcherPriority::DEFAULT)
-    }
-
-    /// Like
-    /// [`invoke_async_task_with_priority`](Self::invoke_async_task_with_priority)
-    /// for callbacks and results that are not `Send`.
-    ///
-    /// # Panics
-    /// Panics when called from a thread other than the dispatcher thread.
-    pub fn invoke_async_task_local_with_priority<F, Fut>(
-        &self,
-        callback: F,
-        priority: DispatcherPriority,
-    ) -> DispatcherTask<Fut::Output>
-    where
-        F: FnOnce() -> Fut + 'static,
-        Fut: Future + 'static,
-        Fut::Output: 'static,
-    {
-        self.verify_access();
-        DispatcherPriority::validate(priority, "priority");
-        let dispatcher = self.to_arc();
-        let (task, completion, wrap) = wrap_local_future::<Fut>(&dispatcher);
-        let target = dispatcher.clone();
-        drop(self.invoke_async_local_with_priority(
-            move || match catch_unwind(AssertUnwindSafe(callback)) {
-                Ok(future) => target.start_task(priority, wrap(future), completion, true),
-                Err(payload) => completion.fail(payload),
-            },
-            priority,
-        ));
-        task
     }
 
     /// Posts an action that will be invoked on the dispatcher thread.
@@ -528,6 +383,26 @@ impl Dispatcher {
         self.invoke_async_impl(&operation, &CancellationToken::none());
     }
 
+    /// Posts an action that may fail: its error goes through the
+    /// unhandled-exception events of the dispatcher
+    /// ([`raise_unhandled_exception`](Self::raise_unhandled_exception)), without a
+    /// panic (#567). Can be called from any thread.
+    pub fn post_fallible<E: Into<Box<dyn std::error::Error + Send + Sync>>>(
+        &self,
+        action: impl FnOnce() -> Result<(), E> + Send + 'static,
+        priority: DispatcherPriority,
+    ) {
+        let dispatcher = self.to_arc();
+        self.post(
+            move || {
+                if let Err(error) = action() {
+                    dispatcher.raise_unhandled_exception(error);
+                }
+            },
+            priority,
+        );
+    }
+
     /// Posts an action that is not `Send` to be invoked on the dispatcher
     /// thread.
     ///
@@ -536,6 +411,26 @@ impl Dispatcher {
     pub fn post_local(&self, action: impl FnOnce() + 'static, priority: DispatcherPriority) {
         let operation = OperationCore::new_local(&self.to_arc(), priority, true, box_local_callback(action));
         self.invoke_async_impl(&operation, &CancellationToken::none());
+    }
+
+    /// [`post_fallible`](Self::post_fallible) for an action that is not `Send`.
+    ///
+    /// # Panics
+    /// Panics when called from a thread other than the dispatcher thread.
+    pub fn post_local_fallible<E: Into<Box<dyn std::error::Error + Send + Sync>>>(
+        &self,
+        action: impl FnOnce() -> Result<(), E> + 'static,
+        priority: DispatcherPriority,
+    ) {
+        let dispatcher = self.to_arc();
+        self.post_local(
+            move || {
+                if let Err(error) = action() {
+                    dispatcher.raise_unhandled_exception(error);
+                }
+            },
+            priority,
+        );
     }
 
     /// Returns a future that awaits `task` and then resumes the awaiting

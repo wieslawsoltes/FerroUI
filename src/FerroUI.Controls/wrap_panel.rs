@@ -38,6 +38,17 @@ pub enum WrapPanelItemsAlignment {
     StretchAll = 5,
 }
 
+/// Whether the final item of a [`WrapPanel`] fills its line (WinUI `WrapPanelItemsStretch`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(i32)]
+pub enum WrapPanelItemsStretch {
+    /// Every item keeps its size.
+    #[default]
+    None = 0,
+    /// The final item takes the rest of its line.
+    Last = 1,
+}
+
 /// Positions child elements in sequential position from left to right,
 /// breaking content to the next line at the edge of the containing box.
 /// Subsequent ordering happens sequentially from top to bottom or from right
@@ -61,6 +72,62 @@ ferro_impl_classes!(
 ferroui_base::ferro_impl_classes!(WrapPanel: FerroObjectImpl);
 
 impl LayoutableImpl for WrapPanel {
+    /// A horizontal panel with items at the start of their lines (desktop-performance.md section
+    /// 9.15): its lines are the same while every line fits (from the widest line) and no line can
+    /// take the first item of the next one (up to the narrowest such width), and its children,
+    /// which get its constraint where no item size is set, hold. The other orientations and
+    /// alignments hold nothing.
+    fn measure_hold_override(this: &Self, constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
+        use ferroui_base::layout::MeasureHold;
+        if this.orientation() != Orientation::Horizontal
+            || this.items_alignment() != WrapPanelItemsAlignment::Start
+            || this.items_stretch() != WrapPanelItemsStretch::None
+            || !constraint.width.is_finite()
+        {
+            return None;
+        }
+        const MARGIN: f64 = 0.01;
+        let item_width = this.item_width();
+        let item_height = this.item_height();
+        let (item_width_set, item_height_set) = (!item_width.is_nan(), !item_height.is_nan());
+        let item_spacing = this.item_spacing();
+        let use_layout_rounding = this.use_layout_rounding();
+        let mut hold = MeasureHold::ANY;
+        let (mut line, mut low, mut high) = (0.0f64, 0.0f64, f64::INFINITY);
+        let mut item_exists = false;
+        for child in this.children().snapshot().iter() {
+            let visible = child.is_visible();
+            if visible {
+                let mut child_hold = child.measure_hold()?;
+                if item_width_set {
+                    child_hold = child_hold.any_width();
+                }
+                if item_height_set {
+                    child_hold = child_hold.any_height();
+                }
+                hold = hold.intersect(child_hold)?;
+            }
+            let u = if item_width_set { item_width } else { child.desired_size().width };
+            let next_spacing = if item_exists && visible { item_spacing } else { 0.0 };
+            let joined = line + u + next_spacing;
+            if greater_than(use_layout_rounding, joined, constraint.width) {
+                high = high.min(joined);
+                low = low.max(line);
+                line = u;
+                item_exists = visible;
+            } else {
+                line = joined;
+                item_exists |= visible;
+            }
+        }
+        low = low.max(line);
+        let width = (low + MARGIN, high - MARGIN);
+        if !(width.0 <= constraint.width && constraint.width < width.1) {
+            return None;
+        }
+        hold.intersect(MeasureHold::new(width, MeasureHold::ANY.height))
+    }
+
     fn measure_override(this: &Self, constraint: Size) -> Size {
         let item_width = this.item_width();
         let item_height = this.item_height();
@@ -121,6 +188,14 @@ impl LayoutableImpl for WrapPanel {
             }
         }
 
+        // The final item fills its line, so the panel takes the whole line.
+        if this.items_stretch() == WrapPanelItemsStretch::Last
+            && uv_constraint.u != f64::INFINITY
+            && children.last().is_some_and(|child| child.is_visible())
+        {
+            panel_size.u = uv_constraint.u;
+        }
+
         // Stretch needs to measure with the full constraint on the U axis if
         // there are multiple lines
         if line_exists && items_alignment == WrapPanelItemsAlignment::Stretch {
@@ -166,6 +241,8 @@ impl LayoutableImpl for WrapPanel {
             item_spacing,
             final_u: uv_final_size.u,
             items_alignment,
+            stretch_last: this.items_stretch() == WrapPanelItemsStretch::Last
+                && uv_final_size.u != f64::INFINITY,
         };
 
         for (i, child) in children.iter().enumerate() {
@@ -215,6 +292,8 @@ struct LineArrangement<'a> {
     item_spacing: f64,
     final_u: f64,
     items_alignment: WrapPanelItemsAlignment,
+    /// Whether the final item of the panel takes the rest of its line.
+    stretch_last: bool,
 }
 
 impl LineArrangement<'_> {
@@ -250,6 +329,7 @@ impl LineArrangement<'_> {
                 }
             }
         }
+        let spacing_count = spacing_count.max(0);
 
         match line_items_alignment {
             WrapPanelItemsAlignment::Start => {}
@@ -275,15 +355,37 @@ impl LineArrangement<'_> {
             }
         }
 
-        for child in &children[start..end_excluded] {
+        // The final item of the panel (ItemsStretch Last) is arranged on its own, so that the loop
+        // over the other items is the one of upstream.
+        let line = &children[start..end_excluded];
+        let (items, last) = if self.stretch_last && end_excluded == children.len() {
+            line.split_at(line.len().saturating_sub(1))
+        } else {
+            (line, &[][..])
+        };
+        for child in items {
             let layout_slot_u = self.child_u(child) * stretch_ratio;
-            child.arrange(if self.is_horizontal {
-                Rect::new(u, accumulated_v, layout_slot_u, line_v)
-            } else {
-                Rect::new(accumulated_v, u, line_v, layout_slot_u)
-            });
-            u += layout_slot_u + (if child.is_visible() { spacing } else { 0.0 });
+            u = self.arrange_child(child, u, accumulated_v, line_v, layout_slot_u, spacing);
         }
+        for child in last {
+            let layout_slot_u = if child.is_visible() {
+                max(self.final_u - u, 0.0)
+            } else {
+                self.child_u(child) * stretch_ratio
+            };
+            u = self.arrange_child(child, u, accumulated_v, line_v, layout_slot_u, spacing);
+        }
+    }
+
+    /// Arranges `child` at `u` of its line and returns where the next item starts.
+    #[inline(always)]
+    fn arrange_child(&self, child: &Control, u: f64, accumulated_v: f64, line_v: f64, layout_slot_u: f64, spacing: f64) -> f64 {
+        child.arrange(if self.is_horizontal {
+            Rect::new(u, accumulated_v, layout_slot_u, line_v)
+        } else {
+            Rect::new(accumulated_v, u, line_v, layout_slot_u)
+        });
+        u + layout_slot_u + (if child.is_visible() { spacing } else { 0.0 })
     }
 }
 
@@ -363,6 +465,13 @@ ferroui_base::ferro_properties! { impl WrapPanel {
     );
 
     ferro_property!(
+        /// Defines the `ItemsStretch` property.
+        pub fn items_stretch_property() -> StyledProperty<WrapPanelItemsStretch> {
+            FerroProperty::register::<WrapPanel, _>("ItemsStretch", WrapPanelItemsStretch::None)
+        }
+    );
+
+    ferro_property!(
         /// Defines the `ItemWidth` property.
         pub fn item_width_property() -> StyledProperty<f64> {
             FerroProperty::register::<WrapPanel, _>("ItemWidth", f64::NAN)
@@ -385,6 +494,8 @@ impl WrapPanel {
             Self::orientation_property().as_property(),
             Self::item_width_property().as_property(),
             Self::item_height_property().as_property(),
+            Self::items_alignment_property().as_property(),
+            Self::items_stretch_property().as_property(),
         ]);
         Layoutable::affects_arrange::<WrapPanel>(&[Self::items_alignment_property().as_property()]);
     }
@@ -432,6 +543,15 @@ impl WrapPanel {
 
     pub fn set_items_alignment(&self, value: WrapPanelItemsAlignment) {
         self.set_value(Self::items_alignment_property(), value)
+    }
+
+    /// Whether the final item takes the rest of its line (WinUI `ItemsStretch`).
+    pub fn items_stretch(&self) -> WrapPanelItemsStretch {
+        self.get_value(Self::items_stretch_property())
+    }
+
+    pub fn set_items_stretch(&self, value: WrapPanelItemsStretch) {
+        self.set_value(Self::items_stretch_property(), value)
     }
 
     /// The width of all items in the panel.

@@ -9,7 +9,7 @@ use crate::at_spi::dbus::descriptions::ACCESSIBLE;
 use crate::at_spi::dbus::interface::{args, reply, CallResult, DBusError, DBusInterface, InterfaceDescription};
 use crate::at_spi::dbus::types::{AtSpiAttributeSet, AtSpiObjectReference, AtSpiRelationEntry};
 use std::rc::{Rc, Weak};
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 pub(crate) struct AtSpiAccessibleHandler {
     server: Weak<AtSpiServer>,
@@ -25,8 +25,9 @@ impl AtSpiAccessibleHandler {
         ACCESSIBLE_VERSION
     }
 
+    /// The extended description (AutomationProperties.FullDescription), else the help text.
     pub(crate) fn description(node: &AtSpiNode) -> String {
-        node.peer().get_help_text()
+        node.peer().get_full_description().unwrap_or_else(|| node.peer().get_help_text())
     }
 
     pub(crate) fn child_count(node: &AtSpiNode) -> i32 {
@@ -45,8 +46,14 @@ impl AtSpiAccessibleHandler {
         node.peer().get_help_text()
     }
 
-    pub(crate) fn get_localized_role_name_async(node: &AtSpiNode) -> &'static str {
-        Self::get_role_name_async(node)
+    /// The name of the role; for a landmark, the name the application gives it
+    /// (AutomationProperties.LocalizedLandmarkType).
+    pub(crate) fn get_localized_role_name_async(node: &AtSpiNode) -> String {
+        let peer = node.peer();
+        match peer.get_landmark_type().and_then(|_| peer.get_localized_landmark_type()) {
+            Some(name) => name,
+            None => Self::get_role_name_async(node).to_owned(),
+        }
     }
 
     pub(crate) fn get_state_async(node: &AtSpiNode) -> Vec<u32> {
@@ -118,7 +125,7 @@ impl AtSpiAccessibleHandler {
     }
 
     pub(crate) fn get_attributes_async(node: &AtSpiNode) -> AtSpiAttributeSet {
-        AtSpiNode::get_attributes(node.peer())
+        node.get_attributes()
     }
 
     pub(crate) fn get_interfaces_async(node: &AtSpiNode) -> Vec<String> {
@@ -153,17 +160,17 @@ impl DBusInterface for AtSpiAccessibleHandler {
         }
     }
 
-    fn get_property(&self, name: &str) -> Option<Value<'static>> {
+    fn get_property(&self, name: &str) -> Option<Variant<'static>> {
         let (server, node) = (self.server.upgrade()?, self.node.upgrade()?);
         Some(match name {
-            "version" => Value::from(Self::version()),
-            "Name" => Value::from(Self::name(&node)),
-            "Description" => Value::from(Self::description(&node)),
+            "version" => Variant::from(Self::version()),
+            "Name" => Variant::from(Self::name(&node)),
+            "Description" => Variant::from(Self::description(&node)),
             "Parent" => Self::parent(&server, &node).to_dbus_struct(),
-            "ChildCount" => Value::from(Self::child_count(&node)),
-            "Locale" => Value::from(Self::locale()),
-            "AccessibleId" => Value::from(Self::accessible_id(&node)),
-            "HelpText" => Value::from(Self::help_text(&node)),
+            "ChildCount" => Variant::from(Self::child_count(&node)),
+            "Locale" => Variant::from(Self::locale()),
+            "AccessibleId" => Variant::from(Self::accessible_id(&node)),
+            "HelpText" => Variant::from(Self::help_text(&node)),
             _ => return None,
         })
     }

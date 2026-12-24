@@ -354,6 +354,9 @@ pub enum Key {
     /// The OEM Clear key.
     OemClear = 171,
     /// The key is used with another key to create a single combined character.
+    ///
+    /// Reported for the key down that completes a dead key sequence. The matching key up reports
+    /// the real key. Use `KeyEventArgs::physical_key` to identify the key.
     DeadCharProcessed = 172,
     /// OSX Platform-specific Fn+Left key
     FnLeftArrow = 10001,
@@ -397,6 +400,12 @@ pub enum Key {
     MediaTvGuide = 100026,
     /// Remote control Previous Channel
     MediaPreviousChannel = 100027,
+    /// The left shoulder button (bumper) of a gamepad (WinUI `VirtualKey.GamepadLeftShoulder`;
+    /// not in upstream).
+    GamepadLeftShoulder = 200000,
+    /// The right shoulder button (bumper) of a gamepad (WinUI `VirtualKey.GamepadRightShoulder`;
+    /// not in upstream).
+    GamepadRightShoulder = 200001,
 }
 
 /// The error returned when a string does not name a [`Key`].
@@ -636,6 +645,8 @@ static NAMES: &[(&str, Key)] = &[
     ("MediaSubtitle", Key::MediaSubtitle),
     ("MediaTvGuide", Key::MediaTvGuide),
     ("MediaPreviousChannel", Key::MediaPreviousChannel),
+    ("GamepadLeftShoulder", Key::GamepadLeftShoulder),
+    ("GamepadRightShoulder", Key::GamepadRightShoulder),
 ];
 
 #[allow(non_upper_case_globals)]
@@ -936,6 +947,8 @@ impl Key {
             Key::MediaSubtitle => "MediaSubtitle",
             Key::MediaTvGuide => "MediaTvGuide",
             Key::MediaPreviousChannel => "MediaPreviousChannel",
+            Key::GamepadLeftShoulder => "GamepadLeftShoulder",
+            Key::GamepadRightShoulder => "GamepadRightShoulder",
         }
     }
 

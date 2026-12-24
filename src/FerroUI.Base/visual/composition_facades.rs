@@ -304,6 +304,27 @@ impl Visual {
         ))
     }
 
+    pub(super) fn update_simulation_facade_restore_patch(
+        &self,
+        patch: &mut crate::rendering::composition::SimulationVisualPatch,
+    ) {
+        let Some((rotation, rotation_axis, scale, center_point)) = self.read_composition_extras(|extras| {
+            let facades = &extras.facades;
+            (facades.rotation, facades.rotation_axis, facades.scale, facades.center_point)
+        }) else { return };
+        if patch.rotation_angle.is_some() && (rotation.is_some() || rotation_axis.is_some()) {
+            patch.rotation_angle = Some(rotation_to_composition(
+                rotation.unwrap_or(0.0), rotation_axis.unwrap_or(Vector3::UNIT_Z),
+            ).0);
+        }
+        if patch.scale.is_some() {
+            if let Some(scale) = scale { patch.scale = Some(scale.into()); }
+        }
+        if patch.center_point.is_some() {
+            if let Some(center_point) = center_point { patch.center_point = Some(center_point.into()); }
+        }
+    }
+
     /// Writes the facades that were set to the composition visual of the element (the
     /// `TransformMatrix` facade is combined with the render transform by the caller).
     pub(super) fn synchronize_composition_facades(&self, comp: &Rc<CompositionVisual>) {
@@ -317,14 +338,20 @@ impl Visual {
         if rotation.is_some() || rotation_axis.is_some() {
             let (angle, orientation) =
                 rotation_to_composition(rotation.unwrap_or(0.0), rotation_axis.unwrap_or(Vector3::UNIT_Z));
-            comp.set_rotation_angle(angle);
-            comp.set_orientation(orientation);
+            if !comp.has_simulation_override(CompositionVisual::SIMULATION_ROTATION) && comp.rotation_angle() != angle {
+                comp.set_rotation_angle(angle);
+            }
+            if comp.orientation() != orientation { comp.set_orientation(orientation); }
         }
         if let Some(scale) = scale {
-            comp.set_scale(scale.into());
+            if !comp.has_simulation_override(CompositionVisual::SIMULATION_SCALE) && comp.scale() != scale.into() {
+                comp.set_scale(scale.into());
+            }
         }
         if let Some(center_point) = center_point {
-            comp.set_center_point(center_point.into());
+            if !comp.has_simulation_override(CompositionVisual::SIMULATION_CENTER) && comp.center_point() != center_point.into() {
+                comp.set_center_point(center_point.into());
+            }
         }
     }
 
@@ -346,7 +373,16 @@ impl Visual {
     /// Deviation (winui-composition.md): the collection replaces implicit animations the
     /// application set on the element's composition visual while a transition is set (WinUI does
     /// not allow a facade transition and an animation of the handoff visual's property together).
+    #[inline]
     pub(super) fn apply_composition_transitions(&self, comp: &Rc<CompositionVisual>, after_writes: bool) {
+        // A visual without facades, the usual one, is answered where it is asked.
+        if self.composition_extras.get().is_none() {
+            return;
+        }
+        self.apply_composition_transitions_of_facades(comp, after_writes);
+    }
+
+    fn apply_composition_transitions_of_facades(&self, comp: &Rc<CompositionVisual>, after_writes: bool) {
         let Some(fresh) = self.read_composition_extras(|extras| {
             extras.facades.fresh_visual.as_ref().is_some_and(|visual| std::ptr::eq(visual.as_ptr(), Rc::as_ptr(comp)))
         }) else {
@@ -389,7 +425,7 @@ impl Visual {
     /// composition visual if they are still there); the next synchronization installs the new
     /// ones before it writes the properties, so a change made with the transition animates.
     fn composition_transitions_changed(&self) {
-        let old = self.with_composition_extras(|extras| extras.facades.transition_animations.take());
+        let old = self.change_composition_extras(|extras| extras.facades.transition_animations.take()).flatten();
         if let (Some(old), Some(comp)) = (old, self.composition_visual()) {
             if comp.implicit_animations().is_some_and(|current| Rc::ptr_eq(&current, &old)) {
                 comp.set_implicit_animations(None);

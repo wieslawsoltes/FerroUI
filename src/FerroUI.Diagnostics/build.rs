@@ -62,8 +62,6 @@ fn main() {
 
     let mut build = Build::from_env()
         .type_system(TypeSystem::Model)
-        // The upstream project is built with compiled bindings as the default of its documents.
-        .default_compile_bindings(true)
         .embed_assets(&["Assets"]);
     for (path, text) in &all {
         // A document that includes another one of the crate (by its absolute URI, or by a path
@@ -73,7 +71,10 @@ fn main() {
         let has_class = text.contains("x:Class=");
         let group = XamlGroup::new(&module_name(path));
         let group = if includes { group.documents(&all) } else { group.documents(&[(*path, *text)]) };
-        let group = if has_class { group.class_document(path) } else { group };
+        // The crate constructs its classes itself (`DevTools` opens the main window, its view
+        // locator makes the pages): what their documents name roots the themes of every
+        // application that links the crate (#1002).
+        let group = if has_class { group.class_document(path).constructed_by_its_crate() } else { group };
         build = build.compile_group(group);
     }
     build.run();

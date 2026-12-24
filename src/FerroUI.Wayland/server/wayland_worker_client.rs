@@ -20,6 +20,8 @@ use super::transient::rendering::i_wayland_framebuffer_surface::WaylandRenderSur
 use super::transient::rendering::wayland_egl_dma_buf_surface::WaylandEglDmaBufSurface;
 use super::transient::rendering::wayland_egl_wsi_surface::WaylandEglWsiSurface;
 use super::transient::rendering::wayland_framebuffer::WaylandFramebuffer;
+use super::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics;
+use super::transient::rendering::wayland_vulkan_surface::WaylandVulkanSurface;
 use super::wayland_dispatch_priority::WaylandDispatchPriority;
 use super::wayland_worker::{with_worker_thread, WaylandWorker, WaylandWorkerThread, WorkerJob, WorkerMarshaller};
 use crate::wayland_surface_create_result::WaylandSurfaceCreateResult;
@@ -65,6 +67,11 @@ impl WaylandWorkerClient {
             None,
         );
         worker.set_server_compositor(compositor.locked_server());
+        if ferroui_base::rendering::FirstFramePipelines::current()
+            == ferroui_base::rendering::FirstFramePipelines::Prewarm
+        {
+            compositor.prepare_render_interface();
+        }
 
         let after_commit = {
             let worker = worker.clone();
@@ -162,27 +169,50 @@ impl WaylandWorkerClient {
         WaylandCursorProxy::new(id, self.marshaller.clone())
     }
 
-    /// The render surfaces of a surface of the worker: the two surfaces of EGL (the window
-    /// system integration of the driver, the dmabuf swapchain), then the framebuffer.
-    fn render_surfaces(&self, id: WSurfaceId) -> Vec<Arc<dyn IPlatformRenderSurface>> {
+    /// The render surfaces of a surface of the worker: Vulkan (`VK_KHR_wayland_surface`),
+    /// the two surfaces of EGL (the window system integration of the driver, the dmabuf
+    /// swapchain), optional Dawn surface, then the software `wl_shm` framebuffer.
+    fn render_surfaces(
+        &self,
+        id: WSurfaceId,
+        metrics: Arc<WaylandVulkanSurfaceMetrics>,
+    ) -> Vec<Arc<dyn IPlatformRenderSurface>> {
         let graphics = self.worker.platform_graphics().clone();
-        vec![
-            Arc::new(super::transient::rendering::wayland_vulkan::WaylandVulkanSurface(id)),
+        let mut surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = vec![
+            Arc::new(WaylandVulkanSurface::new(id, graphics.clone(), metrics)),
             Arc::new(WaylandEglWsiSurface::new(id, graphics.clone())),
-            Arc::new(WaylandEglDmaBufSurface::new(id, graphics)),
-            Arc::new(WaylandFramebuffer::new(WaylandRenderSurfaceTarget::Surface(id))),
-        ]
+            Arc::new(WaylandEglDmaBufSurface::new(id, graphics.clone())),
+        ];
+        #[cfg(feature = "dawn")]
+        surfaces.push(super::transient::rendering::wayland_dawn::WaylandDawnSurface::for_worker_surface(
+            id,
+            graphics,
+        ));
+        surfaces.push(Arc::new(WaylandFramebuffer::new(WaylandRenderSurfaceTarget::Surface(id))));
+        surfaces
     }
 
     /// Creates a new xdg_toplevel surface and returns the bundle of UI-thread
     /// accessors needed to drive it. The underlying top-level
     /// is worker-thread state and is intentionally not exposed.
     pub fn create_top_level_handle(&self, sink: WXdgTopLevelEventSinkProxy) -> WaylandSurfaceCreateResult<WXdgTopLevelProxy> {
-        self.create_window_handle(sink, None)
+        self.create_window_handle(sink, Arc::new(WaylandVulkanSurfaceMetrics::new()), None)
     }
 
-    pub(crate) fn create_window_handle(&self, sink: WXdgTopLevelEventSinkProxy, role: Option<crate::layer_shell::LayerRole>)
-        -> WaylandSurfaceCreateResult<WXdgTopLevelProxy> {
+    pub(crate) fn create_top_level_handle_with_metrics(
+        &self,
+        sink: WXdgTopLevelEventSinkProxy,
+        metrics: Arc<WaylandVulkanSurfaceMetrics>,
+    ) -> WaylandSurfaceCreateResult<WXdgTopLevelProxy> {
+        self.create_window_handle(sink, metrics, None)
+    }
+
+    pub(crate) fn create_window_handle(
+        &self,
+        sink: WXdgTopLevelEventSinkProxy,
+        metrics: Arc<WaylandVulkanSurfaceMetrics>,
+        role: Option<crate::layer_shell::LayerRole>,
+    ) -> WaylandSurfaceCreateResult<WXdgTopLevelProxy> {
         let id = WSurfaceId::new();
         let (basic_init_sender, basic_init_completed) = channel();
         let worker_handle = self.worker.clone();
@@ -193,13 +223,10 @@ impl WaylandWorkerClient {
             worker.register_top_level(window);
         });
 
-        // Render surfaces matching the platform graphics: the surfaces of EGL, of which the
-        // renderer takes the one of the GPU backend the worker has bound (each answers as an
-        // OpenGL surface only for its backend), and the framebuffer surface, always included
-        // as a software fallback. The reference asks the worker's surface for the list on the
-        // thread that renders, where it is made for the bound backend; the surfaces of the
-        // port are handles that name the worker's surface, so the list is made here.
-        let render_surfaces = self.render_surfaces(id);
+        // Render surfaces matching the platform graphics: Vulkan and EGL surfaces (each answers
+        // only when its backend is bound on the worker), and the framebuffer surface, always
+        // included as a software fallback.
+        let render_surfaces = self.render_surfaces(id, metrics);
 
         WaylandSurfaceCreateResult {
             proxy: WXdgTopLevelProxy::new(id, self.marshaller.clone()),
@@ -217,12 +244,21 @@ impl WaylandWorkerClient {
         sink: WXdgPopupEventSinkProxy,
         parent: &WXdgShellSurfaceProxy,
     ) -> WaylandSurfaceCreateResult<WXdgPopupProxy> {
+        self.create_popup_handle_with_metrics(sink, parent, Arc::new(WaylandVulkanSurfaceMetrics::new()))
+    }
+
+    pub(crate) fn create_popup_handle_with_metrics(
+        &self,
+        sink: WXdgPopupEventSinkProxy,
+        parent: &WXdgShellSurfaceProxy,
+        metrics: Arc<WaylandVulkanSurfaceMetrics>,
+    ) -> WaylandSurfaceCreateResult<WXdgPopupProxy> {
         let id = WSurfaceId::new();
         let parent = parent.id();
         let worker_handle = self.worker.clone();
         self.post_oob(move |worker| worker.register_popup(WXdgPopup::new(id, worker_handle, sink, parent)));
 
-        let render_surfaces = self.render_surfaces(id);
+        let render_surfaces = self.render_surfaces(id, metrics);
 
         // Popups don't currently surface a "basic init" task to the UI
         // side: the UI driver waits on the first OnPopupConfigure delivered

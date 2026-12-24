@@ -5,6 +5,7 @@ mod color;
 mod color_tests;
 mod colors;
 mod color_matrix;
+mod convolve_matrix;
 mod drawing_context;
 #[cfg(test)]
 mod drawing_context_tests;
@@ -50,6 +51,7 @@ mod brush_mapping_mode;
 mod brushes;
 mod conic_gradient_brush;
 mod dash_style;
+mod backdrop_effect_cache;
 mod edge_mode;
 mod ellipse_geometry;
 mod fill_rule;
@@ -90,6 +92,7 @@ mod media_collection;
 mod path_figure;
 mod path_geometry;
 mod path_geometry_collections;
+mod path_commands;
 mod path_markup_parser;
 mod path_segment;
 mod pen;
@@ -124,6 +127,7 @@ mod translate_transform;
 
 pub use alignment_x::AlignmentX;
 pub use color_matrix::{ColorMatrix, ColorMatrixAlphaMode, LUMINANCE_WEIGHTS};
+pub use convolve_matrix::ConvolveMatrix;
 pub use alignment_y::AlignmentY;
 pub use arc_segment::ArcSegment;
 pub use bezier_segment::BezierSegment;
@@ -135,6 +139,7 @@ pub use brush_mapping_mode::BrushMappingMode;
 pub use brushes::Brushes;
 pub use conic_gradient_brush::ConicGradientBrush;
 pub use dash_style::DashStyle;
+pub use backdrop_effect_cache::{BackdropEffectCache, BackdropEffectBoundsSource};
 pub use edge_mode::EdgeMode;
 pub use ellipse_geometry::EllipseGeometry;
 pub use fill_rule::FillRule;
@@ -174,6 +179,7 @@ pub use media_collection::{track_item_property_changed, MediaCollection, ResetBe
 pub use path_figure::PathFigure;
 pub use path_geometry::PathGeometry;
 pub use path_geometry_collections::{PathFigures, PathSegments};
+pub use path_commands::PathCommand;
 pub use path_markup_parser::PathMarkupParser;
 pub use path_segment::{PathSegment, PathSegmentImpl, PathSegmentImplExt, PathSegmentVTable};
 pub use pen::{Pen, StrokeDashArray};
@@ -246,7 +252,7 @@ pub(crate) mod xaml_light;
 pub use acrylic_background_source::AcrylicBackgroundSource;
 pub use acrylic_brush::{
     acrylic_effect, acrylic_effect_with_source, AcrylicBrushBackgroundSource, luminosity_color, tint_opacity_modifier, AcrylicBrush, ACRYLIC_BLUR_AMOUNT, ACRYLIC_FALLBACK_CROSS_FADE,
-    ACRYLIC_NOISE_OPACITY,
+    ACRYLIC_NOISE_OPACITY, ACRYLIC_PREWARM_EFFECTS,
 };
 pub use material_policy::{MaterialPolicy, NOISE_ASSET_PNG};
 pub use background_sizing::BackgroundSizing;
@@ -258,18 +264,19 @@ pub use drawing_collection::DrawingCollection;
 pub use drawing_group::DrawingGroup;
 pub use drawing_image::DrawingImage;
 pub use effects::{
-    BlurEffect, DropShadowDirectionEffect, DropShadowEffect, DropShadowEffectBase, Effect, EffectExtensions,
-    IBlurEffect, IDirectionDropShadowEffect, IDropShadowEffect, IEffect, IImmutableEffect, IMutableEffect,
-    ImmutableBlurEffect, ImmutableDropShadowDirectionEffect, ImmutableDropShadowEffect,
-    ImmutableLuminanceToAlphaEffect,
+    BlurEffect, CustomEffect, CustomEffectClass, CustomEffectRegistrationError, CustomEffectRegistry,
+    DropShadowDirectionEffect, DropShadowEffect, DropShadowEffectBase, Effect, EffectExtensions, EffectHostContext,
+    EffectParameterValue, IBlurEffect, IEffectInputHandler, IDirectionDropShadowEffect, IDropShadowEffect, IEffect, IImmutableEffect,
+    IMutableEffect, ImmutableBlurEffect, ImmutableCustomEffect, ImmutableDropShadowDirectionEffect,
+    ImmutableDropShadowEffect, ImmutableLuminanceToAlphaEffect,
 };
 pub use experimental_acrylic_material::ExperimentalAcrylicMaterial;
 pub use geometry_drawing::GeometryDrawing;
 pub use glyph_run_drawing::GlyphRunDrawing;
 pub use geometry_hit_test_result::GeometryHitTestResult;
-pub use i_affects_render::{can_value_affect_render, subscribe_invalidated, IAffectsRender};
+pub use i_affects_render::{affects_render_source, can_value_affect_render, subscribe_invalidated, IAffectsRender};
 pub use i_experimental_acrylic_material::IExperimentalAcrylicMaterial;
-pub use i_image::IImage;
+pub use i_image::{IImage, ImageLoadHandler, ImageLoadResult, ImageScaleVariant, ImageVariantContext};
 pub use i_image_brush::{IImageBrush, IImageBrushSource};
 pub use i_mutable_experimental_acrylic_material::IMutableExperimentalAcrylicMaterial;
 pub use i_scene_brush::{ISceneBrush, ISceneBrushContent, ImmutableSceneBrush};
@@ -315,6 +322,7 @@ mod font_source_identifier;
 mod font_stretch;
 mod font_style;
 mod font_typography;
+mod font_variation_axis;
 mod font_variation_settings;
 mod font_weight;
 mod glyph_bounds;
@@ -326,12 +334,14 @@ mod glyph_metrics;
 mod glyph_run;
 mod glyph_run_metrics;
 mod glyph_typeface;
+mod glyph_typeface_optical_size;
 #[cfg(test)]
 mod glyph_typeface_tests;
 mod i_font_memory;
 mod i_glyph_drawing;
 mod i_immutable_glyph_run_reference;
 mod i_platform_typeface;
+mod i_platform_typeface_simulator;
 mod i_text_shaper_typeface;
 mod normalized_variation_position;
 mod text_alignment;
@@ -366,6 +376,7 @@ pub use font_typography::{
     FontCapitals, FontEastAsianLanguage, FontEastAsianWidths, FontFraction, FontNumeralAlignment, FontNumeralStyle,
     FontVariants,
 };
+pub use font_variation_axis::{FontVariationAxis, FontVariationDesign, FontVariationInstance};
 pub use font_variation_settings::{FontVariation, FontVariationSettings};
 pub use font_weight::FontWeight;
 pub(crate) use glyph_bounds::GlyphBounds;
@@ -379,6 +390,9 @@ pub use i_font_memory::IFontMemory;
 pub use i_glyph_drawing::IGlyphDrawing;
 pub use i_immutable_glyph_run_reference::IImmutableGlyphRunReference;
 pub use i_platform_typeface::IPlatformTypeface;
+pub use i_platform_typeface_simulator::{
+    IPlatformTypefaceSimulator, TypefaceSimulatorOf, register_typeface_simulator, typeface_simulator,
+};
 pub use i_text_shaper_typeface::ITextShaperTypeface;
 #[allow(unused_imports)] // used by the variable font support, which is not ported yet
 pub(crate) use normalized_variation_position::{

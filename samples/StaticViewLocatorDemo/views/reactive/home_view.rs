@@ -2,7 +2,6 @@
 //! (`ReactiveUserControl<HomeViewModel>`), which the generator discovers through `IControlViewFor`.
 
 use crate::class_prelude::*;
-use crate::located_view;
 
 use crate::view_models::reactive::HomeViewModel;
 use crate::view_models::ViewModelBase;

@@ -1,6 +1,8 @@
 name: ProTranslate
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   push:
     branches: [main]
     paths:
@@ -11,14 +13,16 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/protranslate.yml'
+  # A pull request runs it when it changes ProTranslate itself (docs/ci.md); a push to main also
+  # when the binding sources of ferroui-base it depends on change (the Linux job of ci.yml tests
+  # the crates with every change of them).
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/ProTranslate/**'
       - 'samples/ProTranslateDemo/**'
-      - 'src/FerroUI.Base/data/core/multi_binding_expression.rs'
-      - 'src/FerroUI.Base/data/core/expression_nodes/collection_node_base.rs'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
       - '.github/workflows/protranslate.yml'
   workflow_dispatch:
 
@@ -37,7 +41,31 @@ env:
   RUST_BACKTRACE: '1'
 
 jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   services:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Catalogs, globalization and Studio (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -47,6 +75,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           components: clippy
@@ -61,6 +91,8 @@ jobs:
         run: cargo clippy --locked -p ferroui-protranslate-core -p ferroui-protranslate-formats -p ferroui-protranslate-build -p ferroui-protranslate-studio --all-targets --no-deps -- -D warnings
 
   integration:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Native bindings and compiled XAML
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -68,6 +100,8 @@ jobs:
       CARGO_BUILD_JOBS: '2'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           components: rustfmt, clippy
@@ -78,6 +112,9 @@ jobs:
           cache-on-failure: true
       - name: Native development libraries
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev libfreetype6-dev fonts-dejavu-core pkg-config
       - name: Native property system, binding refresh, target lifetime and compiled sample
@@ -94,11 +131,15 @@ jobs:
         run: cargo fmt --check -p ferroui-protranslate-core -p ferroui-protranslate-formats -p ferroui-protranslate-build -p ferroui-protranslate-studio -p ferroui-protranslate -p sample-protranslate-demo
 
   wasm:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Portable services compile for WebAssembly
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           targets: wasm32-unknown-unknown

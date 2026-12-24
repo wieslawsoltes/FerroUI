@@ -455,6 +455,82 @@ fn wrap_selection_should_work() {
     assert_eq!(target.selected_index(), 0);
 }
 
+fn wrap_selection_target(items: &[(&str, bool)]) -> Ref<ComboBox> {
+    let target = ComboBox::new();
+    for (content, enabled) in items {
+        let item = combo_box_item(content);
+        item.set_is_enabled(*enabled);
+        target.items().add(Some(Control::boxed(item)));
+    }
+    target.set_template(get_template());
+    target.set_wrap_selection(true);
+    target
+}
+
+fn focus_for_keys(target: &Ref<ComboBox>) {
+    target.apply_template();
+    target.presenter().unwrap().apply_template();
+    target.focus();
+    assert!(target.is_focused());
+}
+
+#[test]
+fn wrap_selection_with_empty_items_does_not_throw() {
+    let _app = start_app(TestServices::real_focus());
+    let target = wrap_selection_target(&[]);
+    let _root = TestRoot::with_child(&target);
+    focus_for_keys(&target);
+
+    raise_key_down(&target, Key::Down, KeyModifiers::NONE);
+    raise_key_down(&target, Key::Up, KeyModifiers::NONE);
+
+    assert_eq!(target.selected_index(), -1);
+}
+
+#[test]
+fn wrap_selection_with_all_items_disabled_does_not_hang() {
+    let _app = start_app(TestServices::real_focus());
+    let target = wrap_selection_target(&[("a", false), ("b", false), ("c", false)]);
+    let _root = TestRoot::with_child(&target);
+    focus_for_keys(&target);
+
+    raise_key_down(&target, Key::Down, KeyModifiers::NONE);
+
+    assert_eq!(target.selected_index(), -1);
+}
+
+#[test]
+fn wrap_selection_on_single_item_with_nothing_selected_does_not_throw() {
+    let _app = start_app(TestServices::real_focus());
+    let target = wrap_selection_target(&[("only", true)]);
+    let _root = TestRoot::with_child(&target);
+    focus_for_keys(&target);
+
+    raise_key_down(&target, Key::Up, KeyModifiers::NONE);
+
+    assert_eq!(target.selected_index(), 0);
+}
+
+#[test]
+fn losing_pointer_capture_should_clear_pressed_pseudo_class() {
+    use ferroui_base::input::{IPointer, Pointer, PointerCaptureLostEventArgs, PointerType};
+
+    let _scope = start();
+    let helper = MouseTestHelper::new();
+    let target = ComboBox::new();
+    target.set_items_source(Some(ItemsSource::from_strs(["Foo", "Bar"])));
+
+    helper.down(&target);
+    assert!(target.classes().contains(ComboBox::PC_PRESSED));
+
+    // For example a context menu opening takes the pointer, so the release never arrives.
+    let pointer: Rc<dyn IPointer> = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+    target.raise_event(&PointerCaptureLostEventArgs::new(target.clone(), pointer));
+
+    assert!(!target.classes().contains(ComboBox::PC_PRESSED));
+    assert!(!target.is_drop_down_open());
+}
+
 #[test]
 fn focuses_next_item_on_key_down() {
     let _app = start_app(TestServices::real_focus());
@@ -1458,3 +1534,43 @@ fn items_of_font_families_are_laid_out_when_the_font_manager_does_not_have_a_fam
     window.layout_manager().execute_layout_pass();
     window.close();
 }
+
+#[test]
+fn an_editable_box_submits_a_custom_text_once_and_not_an_item() {
+    let _scope = start();
+    let target = ComboBox::new();
+    target.set_display_member_binding(empty_binding());
+    target.set_is_editable(true);
+    target.set_items_source(Some(ItemsSource::from_strs(["Foo"])));
+    target.set_selected_item(None);
+    let submitted = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let seen = submitted.clone();
+    target
+        .text_submitted(move |args| seen.borrow_mut().push(args.text().to_owned()))
+        .detach();
+    let press = |key| {
+        let mut args = KeyEventArgs::new();
+        args.set_routed_event(Some(InputElement::key_down_event()));
+        args.key = key;
+        target.raise_event(&args);
+        args.handled()
+    };
+
+    target.set_text(Some("Foo".to_string()));
+    assert!(press(Key::Enter));
+    assert!(submitted.borrow().is_empty(), "the text of an item is a selection");
+
+    target.set_text(Some("   ".to_string()));
+    press(Key::Enter);
+    assert!(submitted.borrow().is_empty(), "a blank text is not submitted");
+
+    target.set_text(Some("custom".to_string()));
+    assert!(press(Key::Enter));
+    press(Key::Tab);
+    assert_eq!(*submitted.borrow(), ["custom"], "the same text is submitted once");
+
+    target.set_text(Some("other".to_string()));
+    press(Key::Tab);
+    assert_eq!(*submitted.borrow(), ["custom", "other"]);
+}
+

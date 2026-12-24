@@ -94,18 +94,52 @@ counts the compilations sccache passed through to rustc unchanged.
   libraries, and incremental compilations. Build scripts still run: the generated markup of the
   themes and the catalog is produced again, and the crates that include it are cached by their
   content.
-- **Paths are part of the key.** A crate compiled from another directory has a different key, so
-  two worktrees of the repository share the cached crates.io dependencies, but not the workspace
-  crates, unless they are built from the same path.
+- **Paths are part of the key by default.** Without base-directory rewriting, a crate compiled
+  from another worktree has a different key, so two worktrees share crates.io dependencies but not
+  workspace crates.
 
-## Incremental compilation
+## Sharing the cache across git worktrees
 
-sccache cannot cache an incremental compilation, and Cargo compiles the crates of the workspace
-incrementally in the `dev` profile by default; with the wrapper and incremental compilation on,
-the workspace crates are passed through to rustc and only the dependencies come from the cache.
-Turn incremental compilation off (`CARGO_INCREMENTAL=0`, or the repository configuration above)
-when the cache should cover the workspace crates too: rebuilds from scratch and CI. Keep it on,
-without sccache, for a long edit-compile session on a few crates.
+Set `SCCACHE_BASEDIRS` to the workspace and target directories (plus the FerroUI submodule when
+building an application repository), set
+`SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS=CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH` so Cargo manifest env
+vars stay coherent across worktrees, and set `SCCACHE_IGNORE_SERVER_IO_ERROR=1` so a transient
+daemon restart falls back to direct `rustc` instead of aborting a build:
+
+```sh
+export RUSTC_WRAPPER=sccache
+export CARGO_INCREMENTAL=0
+export SCCACHE_BASEDIRS="$PWD:$PWD/target"
+export SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS=CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH
+export SCCACHE_IGNORE_SERVER_IO_ERROR=1
+```
+
+On Windows, join `SCCACHE_BASEDIRS` with `;`. You can let `cargo-ferro` (`src/tools/cargo-ferro`)
+or `python3 scripts/ci/ferro_ci.py sccache-env` compute and export these variables automatically.
+
+## Incremental compilation and split incremental mode
+
+sccache cannot cache an incremental compilation, and Cargo compiles workspace crates incrementally
+in the `dev` and `test` profiles by default. Turning incremental compilation off globally
+(`CARGO_INCREMENTAL=0`) lets sccache cache the entire dependency graph and framework crates, but
+slows down tight edit-compile loops on the single application crate you are actively modifying.
+
+**Split incremental compilation** combines both: disable incremental compilation for the profile
+and re-enable it only for the package(s) you are editing:
+
+```sh
+cargo \
+  --config 'profile.dev.incremental=false' \
+  --config 'profile.test.incremental=false' \
+  --config 'profile.dev.package.my-app.incremental=true' \
+  --config 'profile.test.package.my-app.incremental=true' \
+  test -p my-app
+```
+
+Every FerroUI crate and third-party dependency hits `sccache` across branches and worktrees while
+`my-app` keeps fast rustc incremental compilation. The `cargo-ferro` wrapper (`cargo ferro test`,
+`cargo ferro check`, `cargo ferro run`, `cargo ferro build`) applies worktree-safe `SCCACHE_BASEDIRS`
+and split incremental compilation automatically (`--incremental-pkg <PKG>` or `--no-split-incremental`).
 
 ## Profiles
 
@@ -119,8 +153,11 @@ and `dist` still run their link-time optimisation on every build of an executabl
 
 The [build-performance workflow](../.github/workflows/build-performance.yml) installs sccache
 with `Mozilla-Actions/sccache-action` and measures cache population and replay. The regular CI
-workflow caches the target directory with `Swatinem/rust-cache` instead and does not use
-sccache.
+workflow caches the target directory with `Swatinem/rust-cache` instead.
+
+Application repositories can opt into worktree-safe sccache via `.github/workflows/app.yml`
+(`sccache: true`) or compose `.github/actions/setup-ferro` directly (`sccache: "true"`, optional
+`sccache-dir`, `sccache-uds`, `isolate-target-dir`, and single job-start `min-free-gb` pruning).
 
 ## Troubleshooting
 

@@ -1,5 +1,5 @@
 use super::media_context_clock::MediaContextClock;
-use crate::animation::{IGlobalClock, TimeSpan};
+use crate::animation::{IGlobalClock, SignedDuration};
 use crate::platform::IPlatformRenderInterface;
 use crate::rendering::composition::server::ServerObjectId;
 use crate::rendering::composition::transport::CompositionBatch;
@@ -39,6 +39,9 @@ pub struct MediaContext {
     top_levels: RefCell<HashMap<usize, TopLevelInfo>>,
     clock: Rc<MediaContextClock>,
     time_origin: i64,
+    /// The counters of the UI thread at the last report of them (`report_ui_counters`), when
+    /// the environment asks for the reports (`FERROUI_FRAME_TIMES=1`). Not from the reference.
+    ui_counters_reported: Option<RefCell<Option<crate::diagnostics::perf_counters::PerfCountersSnapshot>>>,
 }
 
 fn same_compositor(a: &Compositor, b: &Compositor) -> bool {
@@ -70,6 +73,9 @@ impl MediaContext {
             top_levels: RefCell::new(HashMap::new()),
             clock: MediaContextClock::new(this.clone()),
             time_origin,
+            ui_counters_reported: std::env::var("FERROUI_FRAME_TIMES")
+                .is_ok_and(|value| value == "1")
+                .then(|| RefCell::new(None)),
         });
         let weak = Rc::downgrade(&context);
         // The subscription lives as long as the timer, which the context
@@ -79,7 +85,7 @@ impl MediaContext {
             if let Some(context) = weak.upgrade() {
                 context.schedule_render(false);
             }
-        });
+        }).detach();
         context
     }
 
@@ -183,12 +189,36 @@ impl MediaContext {
         self.is_rendering.set(true);
         let _finally = Finally(self);
         self.render_core();
+        crate::perf_count!(UiRenderPasses);
+        self.report_ui_counters();
     }
 
-    fn render_core(&self) {
+    /// With the feature `perf-counters` and `FERROUI_FRAME_TIMES=1`: every 300 render passes,
+    /// prints what the UI thread counted since the last report, a pass. The sibling of the
+    /// report of the render thread (`ServerCompositionTarget::report_render_counters`).
+    fn report_ui_counters(&self) {
+        use crate::diagnostics::perf_counters::{self, PerfCounter};
+        let Some(reported) = self.ui_counters_reported.as_ref().filter(|_| perf_counters::ENABLED) else { return };
+        let now = perf_counters::snapshot();
+        let mut last = reported.borrow_mut();
+        let counted = match last.as_ref() {
+            Some(last) => now.since(last),
+            None => now.clone(),
+        };
+        let passes = counted.get(PerfCounter::UiRenderPasses);
+        if passes < 300 {
+            return;
+        }
+        eprintln!("UI thread counters:\n{}", counted.report_per(passes, "pass"));
+        *last = Some(now);
+    }
+
+    /// Pulses the animations, unless they wait for a composition batch, and runs what was
+    /// queued for the next render, layout included.
+    fn pulse_and_fire_invoke_on_render_callbacks(&self) {
         let now = self.elapsed();
         if !self.animations_are_waiting_for_composition.get() {
-            self.clock.pulse(TimeSpan::from(now));
+            self.clock.pulse(SignedDuration::from(now));
         }
 
         // Since new animations could be started during the layout and can
@@ -203,6 +233,10 @@ impl MediaContext {
 
             break;
         }
+    }
+
+    fn render_core(&self) {
+        self.pulse_and_fire_invoke_on_render_callbacks();
 
         if !self.requested_commits.borrow().is_empty() || self.clock.has_subscriptions() {
             self.animations_are_waiting_for_composition.set(self.commit_compositors_with_throttling());
@@ -301,13 +335,13 @@ impl MediaContext {
 
     /// Runs `action` with the frame time on the next pulse of the animation
     /// clock.
-    pub fn request_animation_frame(&self, action: impl FnOnce(TimeSpan) + 'static) {
+    pub fn request_animation_frame(&self, action: impl FnOnce(SignedDuration) + 'static) {
         self.clock.request_animation_frame(action);
     }
 
     // --- compositors --------------------------------------------------------
 
-    /// Whether a committed composition batch has not been processed by its
+    /// Whether a committed composition batch has not been accepted by its
     /// server compositor yet: while one is, the render passes hold the next
     /// commits back. Not in upstream: the session of the headless platform
     /// asks it between two tests of a shared application.
@@ -322,6 +356,11 @@ impl MediaContext {
         // request flag is cleared before committing and can be set again.
         self.requested_commits.borrow_mut().retain(|c| !same_compositor(c, compositor));
         let commit = compositor.commit();
+        self.track_committed_batch(compositor, &commit);
+        commit
+    }
+
+    fn track_committed_batch(&self, compositor: &Rc<Compositor>, commit: &Arc<CompositionBatch>) {
         {
             let mut pending = self.pending_composition_batches.borrow_mut();
             pending.retain(|(c, _)| c.upgrade().is_some_and(|c| !same_compositor(&c, compositor)));
@@ -329,7 +368,12 @@ impl MediaContext {
         }
         let dispatcher = self.dispatcher.clone();
         let sequence_id = commit.sequence_id();
-        commit.processed().on_completed(move || {
+        // Upstream waits until the batch is processed. Here the render
+        // thread accepts a batch when it takes it from the queue: the next
+        // render pass of this thread overlaps with the frame of that batch
+        // instead of following its deserialization (desktop-performance.md,
+        // section 9.33). At most one batch waits in the queue either way.
+        commit.accepted().on_completed(move || {
             dispatcher.post(
                 move || {
                     // Looked up again on the UI thread: the context is
@@ -341,7 +385,6 @@ impl MediaContext {
                 DispatcherPriority::SEND,
             );
         });
-        commit
     }
 
     fn composition_batch_finished(&self, sequence_id: i64) {
@@ -390,8 +433,17 @@ impl MediaContext {
         if FerroLocator::current().get_service::<dyn IPlatformRenderInterface>().is_none() {
             return;
         }
-        let batch = self.commit_compositor(compositor);
-        self.sync_wait_compositor_batch(compositor, &batch, wait_full_render);
+        if !compositor.use_ui_thread_for_synchronous_commits()
+            && compositor.render_loop().runs_in_background()
+            && compositor.renders_on_render_thread()
+        {
+            let batch = self.commit_compositor(compositor);
+            self.sync_wait_compositor_batch(compositor, &batch, wait_full_render);
+        } else {
+            self.requested_commits.borrow_mut().retain(|c| !same_compositor(c, compositor));
+            let batch = compositor.commit_and_render_on_this_thread();
+            self.track_committed_batch(compositor, &batch);
+        }
     }
 
     fn sync_wait_compositor_batch(&self, compositor: &Rc<Compositor>, batch: &Arc<CompositionBatch>, wait_full_render: bool) {
@@ -409,6 +461,10 @@ impl MediaContext {
             // come once this thread is back in its event loop, is asked for
             // one out of turn.
             compositor.render_loop().request_frame_out_of_turn();
+            // A layer that holds the frame of the batch back (section 9.33
+            // of desktop-performance.md) presents it with the tick after:
+            // the server compositor asks for that tick, and reports the
+            // batch as rendered at its end.
             if wait_full_render { batch.rendered() } else { batch.processed() }.wait();
         } else {
             // This thread renders, under the compositor lock: the render
@@ -421,6 +477,47 @@ impl MediaContext {
     /// renders it.
     pub fn immediate_render_requested(&self, compositor: &Rc<Compositor>) {
         self.sync_commit(compositor, true);
+    }
+
+    /// Runs `paint` inside a render pass of its own, for a platform that needs an up-to-date
+    /// frame right now and must not run dispatcher jobs from its paint callback (`updateLayer`
+    /// on macOS: application code at normal priority could show or close a window or start a
+    /// nested loop there, which AppKit does not allow).
+    ///
+    /// The queued render pass is aborted; animations and layout run here with dispatcher
+    /// processing disabled, then `paint` commits. Inside a render or a layout pass, `paint` runs
+    /// on its own.
+    pub fn paint_with_render_pass(&self, paint: impl FnOnce()) {
+        if self.is_rendering.get() || crate::layout::any_layout_pass_running() {
+            paint();
+            return;
+        }
+
+        if let Some(queued) = self.next_render_op.borrow_mut().take() {
+            queued.abort();
+        }
+
+        {
+            struct Finally<'a>(&'a MediaContext);
+            impl Drop for Finally<'_> {
+                fn drop(&mut self) {
+                    self.0.is_rendering.set(false);
+                }
+            }
+
+            let _no_processing = self.dispatcher.disable_processing();
+            self.is_rendering.set(true);
+            let _finally = Finally(self);
+            self.pulse_and_fire_invoke_on_render_callbacks();
+            paint();
+        }
+
+        // `composition_batch_finished` schedules the next pass for what waits on the batch.
+        let waiting = !self.pending_composition_batches.borrow().is_empty();
+        self.animations_are_waiting_for_composition.set(waiting);
+        if !waiting && (!self.requested_commits.borrow().is_empty() || self.clock.has_subscriptions()) {
+            self.schedule_render(false);
+        }
     }
 
     /// Commits the compositor of a composition target right away and asks

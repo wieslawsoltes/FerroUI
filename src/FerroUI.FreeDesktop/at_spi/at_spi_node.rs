@@ -18,13 +18,13 @@ use super::handlers::at_spi_selection_handler::AtSpiSelectionHandler;
 use super::handlers::at_spi_text_handler::AtSpiTextHandler;
 use super::handlers::at_spi_value_handler::AtSpiValueHandler;
 use super::root_at_spi_node::RootAtSpiNode;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::{BoxedValue, Ref};
 use super::dbus::types::AtSpiAttributeSet;
 use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::automation::provider::{
     IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider, IRootProvider, IScrollProvider,
-    ISelectionItemProvider, ISelectionProvider, IToggleProvider, IValueProvider, ToggleState,
+    ISelectionItemProvider, ISelectionProvider, ITextProvider, IToggleProvider, IValueProvider, ToggleState,
 };
 use ferroui_controls::automation::{
     AutomationElementIdentifiers, AutomationProperties, AutomationPropertyChangedEventArgs, ExpandCollapsePatternIdentifiers,
@@ -34,7 +34,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::hash::Hash;
 use std::rc::{Rc, Weak};
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 /// The handlers of a node, one per interface it has.
 #[derive(Clone, Default)]
@@ -62,9 +62,9 @@ pub(crate) struct AtSpiNode {
     peer: Ref<AutomationPeer>,
     server: Weak<AtSpiServer>,
     parent: RefCell<Option<Weak<AtSpiNode>>>,
-    path_registration: RefCell<Option<Rc<dyn IDisposable>>>,
+    path_registration: RefCell<Option<Subscription>>,
     handlers: RefCell<NodeHandlers>,
-    peer_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    peer_subscriptions: RefCell<Vec<Subscription>>,
     /// The part of a node of a window (`RootAtSpiNode`).
     root: Option<RootAtSpiNode>,
 }
@@ -204,15 +204,21 @@ impl AtSpiNode {
             handlers.selection = Some(selection);
         }
 
-        if let (Some(value_provider), false) = (peer.get_provider::<dyn IValueProvider>(), has_range_value) {
+        let text_value = if has_range_value {
+            None
+        } else {
+            peer.get_provider::<dyn IValueProvider>()
+        };
+        if text_value.is_some() || peer.get_provider::<dyn ITextProvider>().is_some() {
             let text = Rc::new(AtSpiTextHandler::new(node.clone()));
+            text.observe_text();
             targets.push(text.clone());
             handlers.text = Some(text);
-            if !value_provider.is_read_only() {
-                let editable_text = Rc::new(AtSpiEditableTextHandler::new(node.clone()));
-                targets.push(editable_text.clone());
-                handlers.editable_text = Some(editable_text);
-            }
+        }
+        if text_value.is_some_and(|provider| !provider.is_read_only()) {
+            let editable_text = Rc::new(AtSpiEditableTextHandler::new(node.clone()));
+            targets.push(editable_text.clone());
+            handlers.editable_text = Some(editable_text);
         }
 
         if peer.get_automation_control_type() == AutomationControlType::Image {
@@ -237,7 +243,7 @@ impl AtSpiNode {
         if let Some(previous) = previous_registration {
             previous.dispose();
         }
-        *self.path_registration.borrow_mut() = Some(connection.register_objects(&self.path, targets));
+        *self.path_registration.borrow_mut() = Some(Subscription::new(connection.register_objects(&self.path, targets)));
     }
 
     pub(crate) fn get_accessible_name(peer: &AutomationPeer) -> String {
@@ -256,7 +262,8 @@ impl AtSpiNode {
 
     /// Builds the AT-SPI object attributes reported for a peer: the attributes shared by
     /// `Accessible.GetAttributes` and Collection matching.
-    pub(crate) fn get_attributes(peer: &Ref<AutomationPeer>) -> AtSpiAttributeSet {
+    pub(crate) fn get_attributes(&self) -> AtSpiAttributeSet {
+        let peer = self.peer();
         let mut attrs = AtSpiAttributeSet::new();
         attrs.insert("toolkit".to_string(), TOOLKIT_NAME.to_string());
 
@@ -294,6 +301,10 @@ impl AtSpiNode {
             }
         }
 
+        if let Some(window_id) = self.as_root().and_then(RootAtSpiNode::x11_window_id) {
+            attrs.insert("ferroui-window-handle".to_string(), window_id.to_string());
+        }
+
         attrs
     }
 
@@ -316,13 +327,13 @@ impl AtSpiNode {
             if let Some(node) = weak.upgrade() {
                 node.on_peer_children_changed();
             }
-        }).detach();
+        });
         let weak = self.weak_self.clone();
         let property_changed = self.peer.property_changed(move |e| {
             if let Some(node) = weak.upgrade() {
                 node.on_peer_property_changed(e);
             }
-        }).detach();
+        });
         *self.peer_subscriptions.borrow_mut() = vec![children_changed, property_changed];
 
         if let Some(connection) = self.server().and_then(|server| server.a11y_connection()) {
@@ -345,31 +356,60 @@ impl AtSpiNode {
         }
     }
 
-    // Present a selection container's realized item containers as its direct
-    // AT-SPI children so SelectChild-by-index and parent lookups work.
+    // Keep a selection container's items addressable by child index. Promote
+    // only branches containing its items, keeping other controls in tree order.
     fn get_child_peers(&self) -> Vec<Ref<AutomationPeer>> {
         let children = self.peer.get_children();
         if self.peer.get_provider::<dyn ISelectionProvider>().is_none() {
             return children.to_vec();
         }
 
-        let mut items = Vec::new();
-        Self::collect_selection_item_peers(&children, &mut items);
-        if items.is_empty() {
-            children.to_vec()
-        } else {
-            items
-        }
+        let mut projected = Vec::new();
+        self.project_selection_children(&children, &mut projected);
+        projected
     }
 
-    fn collect_selection_item_peers(peers: &[Ref<AutomationPeer>], result: &mut Vec<Ref<AutomationPeer>>) {
-        for peer in peers {
-            if peer.get_provider::<dyn ISelectionItemProvider>().is_some() {
-                result.push(peer.clone());
-            } else {
-                Self::collect_selection_item_peers(&peer.get_children(), result);
+    fn project_selection_children(
+        &self,
+        children: &[Ref<AutomationPeer>],
+        projected: &mut Vec<Ref<AutomationPeer>>,
+    ) -> bool {
+        let mut has_items = false;
+        for child in children {
+            if let Some(item) = child.get_provider::<dyn ISelectionItemProvider>() {
+                has_items |= self.owns_selection_item(&*item);
+            } else if child.get_provider::<dyn ISelectionProvider>().is_none() {
+                let start = projected.len();
+                if self.project_selection_children(&child.get_children(), projected) {
+                    has_items = true;
+                    continue;
+                }
+                projected.truncate(start);
             }
+            projected.push(child.clone());
         }
+        has_items
+    }
+
+    pub(crate) fn selection_item(
+        &self,
+        peer: &AutomationPeer,
+    ) -> Option<Rc<dyn ISelectionItemProvider>> {
+        peer.get_provider::<dyn ISelectionItemProvider>()
+            .filter(|item| self.owns_selection_item(&**item))
+    }
+
+    fn owns_selection_item(&self, item: &dyn ISelectionItemProvider) -> bool {
+        Self::selection_item_belongs(item.selection_container_peer().as_ref(), self.peer())
+    }
+
+    /// An item that names no container (a radio button of a group) belongs to the selection
+    /// provider it is under; an item that names one belongs to that container only.
+    pub(crate) fn selection_item_belongs(
+        container: Option<&Ref<AutomationPeer>>,
+        peer: &Ref<AutomationPeer>,
+    ) -> bool {
+        container.is_none_or(|container| container == peer)
     }
 
     pub(crate) fn ensure_children(&self) -> Vec<Rc<AtSpiNode>> {
@@ -513,7 +553,7 @@ impl AtSpiNode {
         }
     }
 
-    fn get_child_variant(server: &AtSpiServer, child: &Rc<AtSpiNode>) -> Value<'static> {
+    fn get_child_variant(server: &AtSpiServer, child: &Rc<AtSpiNode>) -> Variant<'static> {
         server.get_reference(Some(child)).to_dbus_struct()
     }
 
@@ -531,9 +571,7 @@ impl AtSpiNode {
         self.children_dirty.set(true);
         self.attached_children.borrow_mut().clear();
         *self.parent.borrow_mut() = None;
-        for subscription in self.peer_subscriptions.borrow_mut().drain(..) {
-            subscription.dispose();
-        }
+        drop(self.peer_subscriptions.take());
         self.dispose_path_registration();
     }
 
@@ -569,20 +607,20 @@ impl AtSpiNode {
 
         if std::ptr::eq(property, AutomationElementIdentifiers::name_property()) {
             event_handler
-                .emit_property_change_signal("accessible-name", Value::from(Self::get_accessible_name(&self.peer)));
+                .emit_property_change_signal("accessible-name", Variant::from(Self::get_accessible_name(&self.peer)));
         } else if std::ptr::eq(property, AutomationElementIdentifiers::help_text_property()) {
             event_handler
-                .emit_property_change_signal("accessible-description", Value::from(value_to_string(e.new_value())));
+                .emit_property_change_signal("accessible-description", Variant::from(value_to_string(e.new_value())));
         } else if std::ptr::eq(property, TogglePatternIdentifiers::toggle_state_property()) {
             let new_state = e
                 .new_value()
                 .and_then(|value| value.downcast_ref::<ToggleState>().copied())
                 .unwrap_or(ToggleState::Off);
-            event_handler.emit_state_changed_signal("checked", i32::from(new_state == ToggleState::On), Value::from(0i32));
+            event_handler.emit_state_changed_signal("checked", i32::from(new_state == ToggleState::On), Variant::from(0i32));
             event_handler.emit_state_changed_signal(
                 "indeterminate",
                 i32::from(new_state == ToggleState::Indeterminate),
-                Value::from(0i32),
+                Variant::from(0i32),
             );
         } else if std::ptr::eq(property, ExpandCollapsePatternIdentifiers::expand_collapse_state_property()) {
             let new_state = e
@@ -592,15 +630,15 @@ impl AtSpiNode {
             event_handler.emit_state_changed_signal(
                 "expanded",
                 i32::from(new_state == ExpandCollapseState::Expanded),
-                Value::from(0i32),
+                Variant::from(0i32),
             );
             event_handler.emit_state_changed_signal(
                 "collapsed",
                 i32::from(new_state == ExpandCollapseState::Collapsed),
-                Value::from(0i32),
+                Variant::from(0i32),
             );
         } else if std::ptr::eq(property, ValuePatternIdentifiers::value_property()) {
-            event_handler.emit_property_change_signal("accessible-value", Value::from(value_to_string(e.new_value())));
+            event_handler.emit_property_change_signal("accessible-value", Variant::from(value_to_string(e.new_value())));
         } else if std::ptr::eq(property, SelectionPatternIdentifiers::selection_property()) {
             event_handler.emit_selection_changed_signal();
         } else if std::ptr::eq(property, AutomationElementIdentifiers::bounding_rectangle_property()) {

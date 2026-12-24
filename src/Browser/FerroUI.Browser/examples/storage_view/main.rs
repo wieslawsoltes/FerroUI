@@ -189,6 +189,18 @@ async fn scenario(name: String, argument: String) -> Result<String, String> {
             write_bytes(&file, &[b"Hello, ", b"storage"]).await?;
             Ok(format!("saved={}", file.name()))
         }
+        "commit_write" => {
+            let files = pick_file(&provider, false).await?;
+            let file = files.first().ok_or("no file")?;
+            file.write_with_async(Box::new(move |target| {
+                target.write_all(b"committed")?;
+                if argument == "abort" {
+                    return Err(std::io::Error::other("The writer canceled"));
+                }
+                target.flush()
+            })).await.map_err(|error| error.to_string())?;
+            Ok("committed=true".to_string())
+        }
         "large" => {
             // Written in chunks while the module memory grows: every write copies out of the
             // memory as it is at that moment.
@@ -305,8 +317,87 @@ async fn scenario(name: String, argument: String) -> Result<String, String> {
                 .try_get_well_known_folder_async(WellKnownFolder::Documents)
                 .await
                 .ok_or("no well-known folder")?;
-            let by_path = provider.try_get_file_from_path_async(&folder.path()).await.is_none();
+            // The path of an item of the page is relative, so no URL to look up by.
+            let path = folder.path();
+            let by_path = match path.as_url() {
+                Some(url) => provider.try_get_file_from_path_async(url).await.is_none(),
+                None => true,
+            };
             Ok(format!("name={};path_lookup_none={}", folder.name(), by_path))
+        }
+        "worker_grow" => {
+            // Forces shared WebAssembly.Memory growth from a background worker thread, then
+            // immediately exercises wasm-bindgen `HEAP_DATA_VIEW` (Option<f64>, JsValue arrays),
+            // `TextDecoder.decode`, and `FerroExports.heapU8()` on the main thread (#2221).
+            let mb: usize = argument.parse().unwrap_or(64).clamp(4, 128);
+            #[cfg(target_feature = "atomics")]
+            {
+                use std::sync::atomic::{AtomicBool, Ordering};
+                use std::sync::{Arc, Mutex};
+                use std::task::{Poll, Waker};
+
+                struct Done {
+                    ready: AtomicBool,
+                    waker: Mutex<Option<Waker>>,
+                }
+                struct WaitDone(Arc<Done>);
+                impl Future for WaitDone {
+                    type Output = ();
+                    fn poll(self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<()> {
+                        if self.0.ready.load(Ordering::Acquire) {
+                            return Poll::Ready(());
+                        }
+                        *self.0.waker.lock().unwrap() = Some(cx.waker().clone());
+                        if self.0.ready.load(Ordering::Acquire) {
+                            Poll::Ready(())
+                        } else {
+                            Poll::Pending
+                        }
+                    }
+                }
+                let done = Arc::new(Done { ready: AtomicBool::new(false), waker: Mutex::new(None) });
+                let worker_done = done.clone();
+                let dispatcher = Dispatcher::ui_thread();
+                let chunks = (mb / 4).max(1);
+                std::thread::spawn(move || {
+                    let mut ballast = Vec::with_capacity(chunks);
+                    for i in 0..chunks {
+                        ballast.push(vec![(i as u8).wrapping_add(1); 4 * 1024 * 1024]);
+                    }
+                    std::hint::black_box(&ballast);
+                    drop(ballast);
+                    worker_done.ready.store(true, Ordering::Release);
+                    let waker_done = worker_done.clone();
+                    dispatcher.post(
+                        move || {
+                            if let Some(waker) = waker_done.waker.lock().unwrap().take() {
+                                waker.wake();
+                            }
+                        },
+                        ferroui_base::threading::DispatcherPriority::NORMAL,
+                    );
+                });
+                WaitDone(done).await;
+            }
+            #[cfg(not(target_feature = "atomics"))]
+            {
+                let chunks = (mb / 4).max(1);
+                let mut ballast = Vec::with_capacity(chunks);
+                for i in 0..chunks {
+                    ballast.push(vec![(i as u8).wrapping_add(1); 4 * 1024 * 1024]);
+                }
+                std::hint::black_box(&ballast);
+            }
+            // Immediately exercise JsValue arrays, Option<f64> (HEAP_DATA_VIEW), strings and streams.
+            let files = pick_file(&provider, true).await?;
+            let mut contents = Vec::new();
+            let mut sizes = Vec::new();
+            for file in &files {
+                contents.push(read_text(file).await?);
+                let properties = file.get_basic_properties_async().await;
+                sizes.push(format!("{:?}/{}", properties.size(), properties.date_modified().is_some()));
+            }
+            Ok(format!("count={};sizes={};content={}", files.len(), sizes.join(","), contents.join("|")))
         }
         "pick_folder_start_in_documents" => {
             let documents = provider
@@ -324,7 +415,7 @@ async fn scenario(name: String, argument: String) -> Result<String, String> {
 
 fn start(name: String, future: impl Future<Output = Result<String, String>> + 'static) {
     RESULTS.with(|results| results.borrow_mut().remove(&name));
-    Dispatcher::ui_thread().to_task_scheduler().start_local(async move {
+    Dispatcher::ui_thread().start_local(async move {
         let result = match future.await {
             Ok(result) => result,
             Err(error) => format!("error={error}"),

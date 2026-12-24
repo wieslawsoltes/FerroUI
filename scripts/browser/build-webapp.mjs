@@ -16,7 +16,7 @@ const scriptPath = fileURLToPath(import.meta.url);
 const repository = path.resolve(path.dirname(scriptPath), "../..");
 const webapp = path.join(repository, "src/Browser/FerroUI.Browser/webapp");
 const receiptName = ".ferroui-validated-webapp.json";
-const outputs = ["ferroui.js", "ferroui.js.map", "storage.js", "storage.js.map", "ferroui-sw.js", "ferroui-sw.js.map"];
+const outputs = ["ferroui.js", "ferroui.js.map", "storage.js", "storage.js.map", "ferroui-sw.js", "ferroui-sw.js.map", "qr-worker.js", "qr-worker.js.map", "qr-worker.LICENSE.txt", "image-decode-worker.js", "image-decode-worker.js.map"];
 const schema = 2;
 
 // A receipt is deliberately narrower than running the tools. An inherited executable config
@@ -380,7 +380,9 @@ function runNpm(args, directory) {
     if (result.status !== 0) throw new Error(`npm ${args.join(" ")} failed (${result.signal ?? result.status})`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+// Node canonicalizes import.meta.url. macOS temporary directories (and linked
+// workspaces) can name the same entry point through a symlink in argv[1].
+if (process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fs.realpathSync(scriptPath)) {
     try {
         if (process.argv.length !== 3 || !["build", "verify"].includes(process.argv[2])) {
             throw new Error("usage: node scripts/browser/build-webapp.mjs <build|verify>");

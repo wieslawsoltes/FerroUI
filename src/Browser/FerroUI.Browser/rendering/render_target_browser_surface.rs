@@ -4,7 +4,7 @@ use super::{
     RenderWorker,
 };
 use crate::browser_app_builder::BrowserRenderingMode;
-use crate::interop::canvas_helper::CanvasSurface;
+use crate::interop::canvas_helper::{add_render_target_registered, CanvasSurface};
 use crate::interop::{thread_proxy, JsObject};
 use ferroui_base::media::MediaContext;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
@@ -18,6 +18,7 @@ use ferroui_base::{PixelSize, Size};
 use std::any::{Any, TypeId};
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 /// The surface of a view that is rendered through a render target of the
@@ -35,28 +36,19 @@ pub struct RenderTargetBrowserSurface {
     render_surface: Arc<BrowserRenderSurface>,
     /// Whether [`dispose`](Self::dispose) has run.
     disposed: Cell<bool>,
+    /// Whether a render-worker GPU release from [`detach`](Self::detach) is in flight,
+    /// so the next [`attach`](Self::attach) must register its new target behind it in
+    /// the worker queue.
+    pending_worker_detach: Cell<bool>,
+    /// Monotonic generation bumped on every detach/attach/dispose so superseded queued
+    /// worker re-attachments release their target instead of registering stale state.
+    attach_generation: Arc<AtomicU64>,
 }
 
 impl RenderTargetBrowserSurface {
-    /// `thread_id` is what the canvas was created with: 0 when this thread
-    /// kept the canvas and has its render target.
-    fn new(js_surface: CanvasSurface, thread_id: i32) -> Rc<Self> {
-        let target_id = js_surface.target_id();
-        let shared = BrowserSurfaceShared::new();
-        // Known to every thread by the id from here on: the worker of a
-        // render thread reports the target under it, and may already have.
-        shared.register(target_id);
-        if thread_id == 0 {
-            // This thread owns the target, and its script created it with
-            // the canvas: it publishes that the target exists and its kind.
-            // Upstream asks its registry for the target at each frame; here
-            // the answer has to be where a second thread can read it.
-            if let Some(target) = get_render_target(target_id) {
-                shared.set_target_kind(target.kind());
-            }
-        }
+    fn create_compositor(shared: &Arc<BrowserSurfaceShared>, render_on_worker: bool) -> Rc<Compositor> {
         let gpu: Arc<dyn IPlatformGraphics> = Arc::new(BrowserPlatformGraphics { shared: shared.clone() });
-        let compositor = if thread_id == 0 {
+        if !render_on_worker {
             Compositor::with_scheduler(
                 BrowserSharedRenderLoop::render_loop(),
                 Some(gpu),
@@ -83,7 +75,40 @@ impl RenderTargetBrowserSurface {
                 None,
                 None,
             )
-        };
+        }
+    }
+
+    /// Ensures the calling thread receives asynchronous `OnRenderTargetRegistered` callbacks
+    /// (used when `DawnWebGPU` acquires its adapter/device asynchronously on the page thread).
+    fn ensure_async_target_registration_listener() {
+        ferroui_base::ferro_thread_local! {
+            static LISTENER_INSTALLED: Cell<bool> = const { Cell::new(false) };
+        }
+        if !LISTENER_INSTALLED.with(|installed| installed.replace(true)) {
+            add_render_target_registered(Rc::new(RenderWorker::on_render_target_registered));
+        }
+    }
+
+    /// `thread_id` is what the canvas was created with: 0 when this thread
+    /// kept the canvas and has its render target.
+    fn new(js_surface: CanvasSurface, thread_id: i32) -> Rc<Self> {
+        let target_id = js_surface.target_id();
+        let shared = BrowserSurfaceShared::new();
+        // Known to every thread by the id from here on: the worker of a
+        // render thread reports the target under it, and may already have.
+        shared.register(target_id);
+        if thread_id == 0 {
+            Self::ensure_async_target_registration_listener();
+            // This thread owns the target, and its script created it with
+            // the canvas: it publishes that the target exists and its kind.
+            // For asynchronous targets (such as Skia Dawn WebGPU), the target
+            // is published once JS resolves adapter/device creation via
+            // `CanvasHelper_OnRenderTargetRegistered`.
+            if let Some(target) = get_render_target(target_id) {
+                shared.set_target_kind(target.kind());
+            }
+        }
+        let compositor = Self::create_compositor(&shared, thread_id != 0);
 
         let render_surface = BrowserRenderSurface::new(shared.clone());
         let this = Rc::new(Self {
@@ -91,11 +116,30 @@ impl RenderTargetBrowserSurface {
             shared,
             render_surface,
             disposed: Cell::new(false),
+            pending_worker_detach: Cell::new(false),
+            attach_generation: Arc::new(AtomicU64::new(0)),
         });
         if let Some((w, h, s)) = this.base.initial_size() {
             this.on_size_changed(w, h, s);
         }
         this
+    }
+
+    /// Creates a surface with a live compositor whose canvas will be attached
+    /// when a window is shown ([`attach`](Self::attach)). Until then,
+    /// `shared().is_ready()` is `false` so rendering safely waits for the canvas.
+    pub fn new_deferred() -> Rc<Self> {
+        let shared = BrowserSurfaceShared::new();
+        let compositor = Self::create_compositor(&shared, BrowserSharedRenderLoop::renders_on_render_thread());
+        let render_surface = BrowserRenderSurface::new(shared.clone());
+        Rc::new(Self {
+            base: BrowserSurface::new_deferred(compositor),
+            shared,
+            render_surface,
+            disposed: Cell::new(false),
+            pending_worker_detach: Cell::new(false),
+            attach_generation: Arc::new(AtomicU64::new(0)),
+        })
     }
 
     /// Creates a canvas in `container` with a render target of the first of
@@ -112,6 +156,87 @@ impl RenderTargetBrowserSurface {
             if BrowserSharedRenderLoop::renders_on_render_thread() { RenderWorker::canvas_thread_id() } else { 0 };
         let js = CanvasSurface::create_render_target_surface(container, &modes, top_level_id, thread_id);
         Self::new(js, thread_id)
+    }
+
+    /// Attaches a canvas in `container` to a deferred or previously detached
+    /// surface, reusing its compositor and shared state.
+    pub fn attach(&self, container: &JsObject, modes: &[BrowserRenderingMode], top_level_id: i32) {
+        if self.disposed.get() {
+            return;
+        }
+        if self.shared.target_id() != 0 {
+            self.detach();
+        }
+        let my_gen = self.attach_generation.fetch_add(1, Ordering::SeqCst) + 1;
+        let modes: Vec<i32> = modes.iter().map(|m| *m as i32).collect();
+        let confined = self.base.compositor().is_confined_to_render_thread();
+        let thread_id = if confined { RenderWorker::canvas_thread_id() } else { 0 };
+        let js = CanvasSurface::create_render_target_surface(container, &modes, top_level_id, thread_id);
+        let target_id = js.target_id();
+        self.base.attach_js_surface(js);
+
+        if confined && self.pending_worker_detach.replace(false) {
+            // Queue registration on the render worker strictly AFTER the in-flight
+            // `release_gpu_resources` + `release_detached_target` from `detach()`, so
+            // the worker cannot render the new target before tearing down the old one.
+            let shared = self.shared.clone();
+            let generation = self.attach_generation.clone();
+            let page_thread = thread_proxy::current_thread();
+            let posted = RenderWorker::post(move || {
+                if shared.is_disposed() || generation.load(Ordering::SeqCst) != my_gen {
+                    release_detached_target(target_id, page_thread);
+                } else {
+                    shared.register(target_id);
+                }
+            });
+            if !posted && !self.shared.is_disposed() {
+                self.shared.register(target_id);
+            }
+        } else {
+            self.shared.register(target_id);
+            if thread_id == 0 {
+                Self::ensure_async_target_registration_listener();
+                if let Some(target) = get_render_target(target_id) {
+                    self.shared.set_target_kind(target.kind());
+                }
+            }
+        }
+        if let Some((w, h, s)) = self.base.initial_size() {
+            self.on_size_changed(w, h, s);
+        }
+    }
+
+    /// Detaches the current canvas and releases its GPU target while keeping
+    /// the compositor alive so a new canvas can be attached later (e.g., when
+    /// promoting an in-page fallback window to a real browser popup window).
+    pub fn detach(&self) {
+        self.attach_generation.fetch_add(1, Ordering::SeqCst);
+        let target_id = self.shared.target_id();
+        if target_id == 0 {
+            self.base.detach_js_surface();
+            return;
+        }
+        self.shared.forget_first_frame();
+        self.shared.unregister();
+        self.shared.reset_for_reattach();
+        let page_thread = thread_proxy::current_thread();
+        let compositor = self.base.compositor();
+        if compositor.is_confined_to_render_thread() {
+            let server = compositor.locked_server();
+            let posted = RenderWorker::post(move || {
+                let _ = server.try_with(|server| server.release_gpu_resources());
+                release_detached_target(target_id, page_thread);
+            });
+            if posted {
+                self.pending_worker_detach.set(true);
+            } else if RenderWorker::thread_id() == 0 {
+                release_detached_target(target_id, page_thread);
+            }
+        } else {
+            compositor.with_server(|server| server.release_gpu_resources());
+            release_detached_target(target_id, page_thread);
+        }
+        self.base.detach_js_surface();
     }
 
     /// The compositor that renders to the surface.
@@ -208,14 +333,29 @@ impl RenderTargetBrowserSurface {
         if self.disposed.replace(true) {
             return;
         }
+        self.attach_generation.fetch_add(1, Ordering::SeqCst);
         // Nothing waits for the first frame of a closed view.
         self.shared.forget_first_frame();
         // A target reported under the id from here on belongs to no canvas.
         self.shared.unregister();
+        let has_target = self.shared.target_id() != 0;
         let shared = self.shared.clone();
         // This thread created the canvas, and its script is the one to tell.
         let page_thread = thread_proxy::current_thread();
         let compositor = self.base.compositor();
+        if !has_target {
+            shared.dispose();
+            if compositor.is_confined_to_render_thread() {
+                let server = compositor.locked_server();
+                let _ = RenderWorker::post(move || {
+                    let _ = server.try_with(|server| server.stop_rendering());
+                });
+            } else {
+                compositor.with_server(|server| server.stop_rendering());
+            }
+            self.base.dispose();
+            return;
+        }
         if compositor.is_confined_to_render_thread() {
             let server = compositor.locked_server();
             let posted = RenderWorker::post({
@@ -250,6 +390,16 @@ impl Drop for RenderTargetBrowserSurface {
         if !std::thread::panicking() {
             self.dispose();
         }
+    }
+}
+
+fn release_detached_target(target_id: i32, page_thread: usize) {
+    remove_render_target(target_id);
+    RenderStatistics::canvas_released();
+    if thread_proxy::current_thread() == page_thread {
+        unregister_canvas(target_id);
+    } else {
+        thread_proxy::run_on_thread(page_thread, Box::new(move || unregister_canvas(target_id)));
     }
 }
 
@@ -507,5 +657,28 @@ mod tests {
         let graphics = BrowserPlatformGraphics { shared: BrowserSurfaceShared::new() };
 
         graphics.create_context();
+    }
+
+    #[test]
+    fn dawn_webgpu_graphics_uses_contexts_and_becomes_ready_on_async_report() {
+        use crate::interop::canvas_helper::{
+            on_render_target_registered, RENDER_TARGET_KIND_DAWN_WEB_GPU,
+        };
+
+        RenderTargetBrowserSurface::ensure_async_target_registration_listener();
+        let shared = BrowserSurfaceShared::new();
+        shared.register(9851);
+        shared.on_size_changed(640.0, 360.0, 1.0);
+        let graphics = BrowserPlatformGraphics { shared: shared.clone() };
+        let feature = ready_state(&graphics);
+
+        // Before the async WebGPU promise resolves, the surface is not ready yet.
+        assert!(!feature.is_ready());
+
+        // JS reports target kind 4 (Skia Dawn WebGPU) once device import completes.
+        on_render_target_registered(9851, RENDER_TARGET_KIND_DAWN_WEB_GPU);
+        assert!(feature.is_ready());
+        assert!(feature.uses_contexts());
+        assert!(graphics.uses_shared_context());
     }
 }

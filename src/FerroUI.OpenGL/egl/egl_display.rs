@@ -24,6 +24,40 @@ pub struct EglDisplay {
     is_lost: Cell<bool>,
     supports_sharing: bool,
     contexts: RefCell<Vec<Rc<EglContext>>>,
+    partial_presentation_support: EglPartialPresentationSupport,
+}
+
+/// What the display offers for partial presentation (upstream 070c3be990): the extensions,
+/// with the entry points they need.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EglPartialPresentationSupport {
+    /// `EGL_EXT_buffer_age`.
+    pub buffer_age: bool,
+    /// `EGL_KHR_partial_update` with `eglSetDamageRegionKHR`.
+    pub partial_update: bool,
+    /// `EGL_KHR_swap_buffers_with_damage` with its entry point.
+    pub swap_buffers_with_damage_khr: bool,
+    /// `EGL_EXT_swap_buffers_with_damage` with its entry point.
+    pub swap_buffers_with_damage_ext: bool,
+}
+
+impl EglPartialPresentationSupport {
+    /// The support of the extension string of a display (names separated by spaces) with the
+    /// entry points the library has.
+    pub fn from_extensions(
+        extensions: &str,
+        has_set_damage_region: bool,
+        has_swap_with_damage_khr: bool,
+        has_swap_with_damage_ext: bool,
+    ) -> Self {
+        let has = |name: &str| extensions.split_ascii_whitespace().any(|extension| extension == name);
+        Self {
+            buffer_age: has("EGL_EXT_buffer_age"),
+            partial_update: has("EGL_KHR_partial_update") && has_set_damage_region,
+            swap_buffers_with_damage_khr: has("EGL_KHR_swap_buffers_with_damage") && has_swap_with_damage_khr,
+            swap_buffers_with_damage_ext: has("EGL_EXT_swap_buffers_with_damage") && has_swap_with_damage_ext,
+        }
+    }
 }
 
 impl EglDisplay {
@@ -62,6 +96,13 @@ impl EglDisplay {
             options.allow_pbuffer_only_configs,
         )?;
 
+        let partial_presentation_support = EglPartialPresentationSupport::from_extensions(
+            &egl.query_string(display, EGL_EXTENSIONS).unwrap_or_default(),
+            egl.is_set_damage_region_khr_available(),
+            egl.is_swap_buffers_with_damage_khr_available(),
+            egl.is_swap_buffers_with_damage_ext_available(),
+        );
+
         Ok(Rc::new_cyclic(|this| Self {
             this: this.clone(),
             egl,
@@ -71,7 +112,13 @@ impl EglDisplay {
             is_lost: Cell::new(false),
             supports_sharing,
             contexts: RefCell::new(Vec::new()),
+            partial_presentation_support,
         }))
+    }
+
+    /// What the display offers for partial presentation.
+    pub fn partial_presentation_support(&self) -> EglPartialPresentationSupport {
+        self.partial_presentation_support
     }
 
     fn this(&self) -> Rc<EglDisplay> {
@@ -124,9 +171,11 @@ impl EglDisplay {
             // Check if eglMakeCurrent can work with EGL_NONE as read-write surfaces
             let extensions = self.egl.query_string(self.handle(), EGL_EXTENSIONS);
             if !extensions.is_some_and(|extensions| extensions.contains("EGL_KHR_surfaceless_context")) {
-                // Attempt to create a PBuffer as a surface for offscreen rendering
-                // (As in the original the test combines the bits with `|`, so it never fails.)
-                if (self.config.surface_type() | EGL_PBUFFER_BIT) == 0 {
+                // Attempt to create a PBuffer as a surface for offscreen rendering. Deviation: the
+                // original combines the bits with `|`, a test that never fails; the bit is tested
+                // with `&`, so a config without PBUFFER surfaces gets this error before the
+                // creation below fails with a less clear one.
+                if (self.config.surface_type() & EGL_PBUFFER_BIT) == 0 {
                     return Err(OpenGlError::new(
                         "Platform doesn't support EGL_KHR_surfaceless_context and PBUFFER surfaces",
                     ));
@@ -169,13 +218,26 @@ impl EglDisplay {
             self.egl.clone(),
             share,
             ctx,
-            offscreen_surface,
+            offscreen_surface.clone(),
             self.config.version(),
             self.config.sample_count(),
             self.config.stencil_size(),
             options.dispose_callback,
             options.extra_features.unwrap_or_default(),
-        )?;
+        );
+        let rv = match rv {
+            Ok(context) => context,
+            Err(error) => {
+                // The context has not entered the display's owned list yet.
+                // In particular, another wrapper may keep the native display
+                // alive, so eglTerminate cannot be relied on for this cleanup.
+                self.egl.destroy_context(self.handle(), ctx);
+                if let Some(surface) = &offscreen_surface {
+                    surface.dispose();
+                }
+                return Err(error);
+            }
+        };
         self.contexts.borrow_mut().push(rv.clone());
         Ok(rv)
     }
@@ -252,7 +314,11 @@ impl IDisposable for EglDisplay {
         }
         self.contexts.borrow_mut().clear();
         if self.display.get() != 0 {
-            self.egl.terminate(self.display.get());
+            if let Some(lifetime) = &self.options.native_lifetime {
+                lifetime.dispose();
+            } else {
+                self.egl.terminate(self.display.get());
+            }
         }
         self.display.set(0);
         if let Some(dispose_callback) = &self.options.dispose_callback {
@@ -271,6 +337,8 @@ mod tests {
     ferroui_base::ferro_thread_local! {
         static TERMINATED: Cell<i32> = const { Cell::new(0) };
         static DESTROYED_SURFACES: Cell<i32> = const { Cell::new(0) };
+        static DESTROYED_CONTEXTS: Cell<i32> = const { Cell::new(0) };
+        static CURRENT_CONTEXT: Cell<isize> = const { Cell::new(0) };
     }
 
     unsafe extern "system" fn get_error() -> i32 {
@@ -300,10 +368,14 @@ mod tests {
         // SAFETY: the interface passes a valid count pointer and a buffer of `config_size`
         // configurations or null.
         unsafe {
-            *num_configs = 2;
-            if !configs.is_null() && config_size >= 2 {
+            if !configs.is_null() && config_size >= 1 {
                 *configs = 11;
-                *configs.add(1) = 22;
+                if config_size >= 2 {
+                    *configs.add(1) = 22;
+                }
+                *num_configs = config_size.min(2);
+            } else {
+                *num_configs = 2;
             }
         }
         1
@@ -341,6 +413,22 @@ mod tests {
 
     unsafe extern "system" fn other() {}
 
+    unsafe extern "system" fn query_api() -> i32 { EGL_NONE }
+    unsafe extern "system" fn current_display() -> isize { if CURRENT_CONTEXT.with(Cell::get) == 0 { 0 } else { 5 } }
+    unsafe extern "system" fn current_context() -> isize { CURRENT_CONTEXT.with(Cell::get) }
+    unsafe extern "system" fn current_surface(_: i32) -> isize { 77 }
+    unsafe extern "system" fn query_string(_: isize, _: i32) -> *const std::ffi::c_char { std::ptr::null() }
+    unsafe extern "system" fn create_context(_: isize, _: isize, _: isize, _: *const i32) -> isize { 88 }
+    unsafe extern "system" fn create_pbuffer(_: isize, _: isize, _: *const i32) -> isize { 77 }
+    unsafe extern "system" fn make_current(_: isize, _: isize, _: isize, context: isize) -> u32 {
+        if context == 88 { return 0; }
+        CURRENT_CONTEXT.with(|c| c.set(context));
+        1
+    }
+    unsafe extern "system" fn destroy_context(_: isize, _: isize) {
+        DESTROYED_CONTEXTS.with(|n| n.set(n.get() + 1));
+    }
+
     fn egl() -> Rc<EglInterface> {
         let loader: GetProcAddress = Rc::new(|name: &str| match name {
             "eglGetError" => get_error as *const c_void,
@@ -351,6 +439,15 @@ mod tests {
             "eglTerminate" => terminate as *const c_void,
             "eglCreateWindowSurface" => create_window_surface as *const c_void,
             "eglDestroySurface" => destroy_surface as *const c_void,
+            "eglQueryAPI" => query_api as *const c_void,
+            "eglQueryString" => query_string as *const c_void,
+            "eglGetCurrentDisplay" => current_display as *const c_void,
+            "eglGetCurrentContext" => current_context as *const c_void,
+            "eglGetCurrentSurface" => current_surface as *const c_void,
+            "eglCreateContext" => create_context as *const c_void,
+            "eglCreatePbufferSurface" => create_pbuffer as *const c_void,
+            "eglMakeCurrent" => make_current as *const c_void,
+            "eglDestroyContext" => destroy_context as *const c_void,
             name if name.ends_with("EXT") || name.ends_with("KHR") => std::ptr::null(),
             _ => other as *const c_void,
         });
@@ -363,6 +460,69 @@ mod tests {
         EglDisplayOptions { egl: Some(egl()), ..Default::default() }
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn partial_presentation_needs_the_extension_and_its_entry_point() {
+        let extensions = "EGL_KHR_image_base EGL_EXT_buffer_age EGL_KHR_partial_update EGL_EXT_swap_buffers_with_damage";
+        let support = EglPartialPresentationSupport::from_extensions(extensions, true, true, false);
+        assert!(support.buffer_age);
+        assert!(support.partial_update);
+        // The extension of the other vendor is not named; the one named has no entry point.
+        assert!(!support.swap_buffers_with_damage_khr);
+        assert!(!support.swap_buffers_with_damage_ext);
+        assert_eq!(EglPartialPresentationSupport::from_extensions("", true, true, true), Default::default());
+        // A name is matched whole.
+        assert!(!EglPartialPresentationSupport::from_extensions("EGL_EXT_buffer_age2", true, true, true).buffer_age);
+    }
+
+    #[test]
+    #[ignore = "requires a native EGL/GLES display"]
+    fn native_current_context_is_unbound_on_disposal() {
+        let display = EglDisplay::new_default().expect("native EGL display");
+        let context = display.create_context(None).expect("native GLES context");
+        let current = context.make_current_with_surface(None).unwrap();
+        assert_eq!(display.egl_interface().get_current_context(), context.context());
+        eprintln!("NATIVE_EGL_RENDERER {:?}", crate::IGlContext::gl_interface(&*context).renderer());
+        context.dispose();
+        assert_eq!(display.egl_interface().get_current_context(), 0);
+        current.dispose();
+        display.dispose();
+        eprintln!("NATIVE_EGL_DISPOSAL_PASS current_context=unbound");
+    }
+
+    #[test]
+    fn failed_context_initialization_releases_native_context_without_terminating_display() {
+        let display = EglDisplay::new(5, options()).unwrap();
+        let contexts = DESTROYED_CONTEXTS.with(Cell::get);
+        let surfaces = DESTROYED_SURFACES.with(Cell::get);
+        let terminated = TERMINATED.with(Cell::get);
+        CURRENT_CONTEXT.with(|c| c.set(42));
+        // eglCreateContext succeeds; its first eglMakeCurrent fails. No context
+        // entered the display's owned list, and another wrapper could be active.
+        assert!(display.create_context(None).is_err());
+        assert_eq!(DESTROYED_CONTEXTS.with(Cell::get), contexts + 1);
+        assert_eq!(DESTROYED_SURFACES.with(Cell::get), surfaces + 1);
+        assert_eq!(CURRENT_CONTEXT.with(Cell::get), 42);
+        assert_eq!(TERMINATED.with(Cell::get), terminated);
+        display.dispose();
+        assert_eq!(DESTROYED_CONTEXTS.with(Cell::get), contexts + 1);
+        assert_eq!(DESTROYED_SURFACES.with(Cell::get), surfaces + 1);
+        CURRENT_CONTEXT.with(|c| c.set(0));
+    }
+
+    #[test]
+    fn externally_leased_display_does_not_terminate_another_wrappers_native_display() {
+        let released = Rc::new(Cell::new(0));
+        let r = released.clone();
+        let display = EglDisplay::new(5, EglDisplayOptions {
+            native_lifetime: Some(Disposable::create(move || r.set(r.get() + 1))), ..options()
+        }).unwrap();
+        let terminated = TERMINATED.with(Cell::get);
+        display.dispose();
+        display.dispose();
+        assert_eq!(TERMINATED.with(Cell::get), terminated);
+        assert_eq!(released.get(), 1);
+    }
     #[test]
     fn the_first_matching_configuration_is_chosen_without_a_probe() {
         let display = EglDisplay::new(5, options()).expect("a display");

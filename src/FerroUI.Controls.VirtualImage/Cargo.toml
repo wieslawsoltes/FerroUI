@@ -1,0 +1,55 @@
+[package]
+name = "ferroui-controls-virtual-image"
+description = "Memory-bounded, virtualization-aware asynchronous image loading pipeline, caches, prefetcher, and VirtualImage control for FerroUI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+links = "ferroui_controls_virtual_image_xaml"
+
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+# Images over `https:` (and opt-in `http:`) on desktop and mobile via `ureq`.
+# Off by default so applications that load only assets, files, or custom sources pay zero TLS cost.
+http = ["dep:ureq"]
+# Images over the network in the browser via `fetch()` with streaming size limits and abort.
+browser = ["dep:wasm-bindgen", "dep:js-sys"]
+# Vector SVG decoding via `ferroui-svg` (produces sharp vector `DrawingImage` values).
+svg = ["dep:ferroui-svg"]
+
+[dependencies]
+ferroui-base = { workspace = true, features = ["markup-functions"] }
+ferroui-controls = { workspace = true }
+ferroui-system = { workspace = true }
+rustc-hash = { workspace = true }
+url = { workspace = true }
+ferroui-svg = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+js-sys = { workspace = true, optional = true }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+ureq = { version = "2.12.1", default-features = false, features = ["tls"], optional = true }
+
+[build-dependencies]
+ferroui-build-scan = { workspace = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing", "type-tables"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

@@ -7,18 +7,21 @@ use crate::shapes::Rectangle;
 use crate::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions, IControlTemplate};
 use crate::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
 use crate::{
-    Border, Button, Control, DataValidationErrors, Grid, GridLength, Panel, RowDefinition, ScrollViewer, StackPanel,
-    TextBlock, Window,
+    Border, Button, Control, DataValidationErrors, Grid, GridLength, ListBoxItem, Panel, RowDefinition, ScrollViewer,
+    StackPanel, TextBlock, Window,
 };
-use ferroui_base::animation::TimeSpan;
+use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::{BindingError, BindingErrorType, BindingNotification, BindingPriority};
+use ferroui_base::input::{
+    InputElement, Key, KeyEventArgs, PlatformScrolling, ScrollGestureEndedEventArgs, ScrollGestureEventArgs,
+};
 use ferroui_base::layout::{ILayoutManager, VerticalAlignment};
 use ferroui_base::media::text_formatting::testing::TextTestScope;
-use ferroui_base::reactive::Observable;
+use ferroui_base::reactive::{Observable, Subscription};
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::utilities::{CultureInfo, DateTimeFormatInfo, TestCultureDataProvider};
-use ferroui_base::{AnyValue, BoxedValue, Ref, Size, Visual};
-use std::cell::Cell;
+use ferroui_base::utilities::{current_ui_locale, set_current_ui_locale, CultureInfo, DateTimeFormatInfo, Locale, TestCultureDataProvider};
+use ferroui_base::{AnyValue, BoxedValue, Ref, Size, Vector, Visual};
+use std::cell::{Cell, RefCell};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
@@ -40,18 +43,18 @@ fn start_with(services: TestServices) -> AppScope {
 }
 
 /// Restores the current cultures when dropped.
-struct CultureScope(CultureInfo, CultureInfo);
+struct CultureScope(CultureInfo, Locale);
 
 impl CultureScope {
     fn new() -> Self {
-        Self(CultureInfo::current_culture(), CultureInfo::current_ui_culture())
+        Self(CultureInfo::current_formatting(), current_ui_locale())
     }
 }
 
 impl Drop for CultureScope {
     fn drop(&mut self) {
-        CultureInfo::set_current_culture(self.0.clone());
-        CultureInfo::set_current_ui_culture(self.1.clone());
+        CultureInfo::set_current_formatting(self.0.clone());
+        set_current_ui_locale(self.1.clone());
     }
 }
 
@@ -63,8 +66,8 @@ fn use_empty_designator_culture() -> CultureScope {
     date_time_format.set_am_designator("");
     date_time_format.set_pm_designator("");
     let culture = CultureInfo::invariant_culture().with_date_time_format(date_time_format);
-    CultureInfo::set_current_culture(culture.clone());
-    CultureInfo::set_current_ui_culture(culture);
+    CultureInfo::set_current_formatting(culture);
+    set_current_ui_locale(Locale::UNKNOWN);
     scope
 }
 
@@ -223,7 +226,7 @@ fn selected_time_changed_should_fire_when_selected_time_set() {
     let time_picker = TimePicker::new();
     let flag = handled.clone();
     time_picker.selected_time_changed(move |_| flag.set(true)).detach();
-    let value = TimeSpan::from_hours(10.0);
+    let value = SignedDuration::from_hours(10.0);
     time_picker.set_selected_time(Some(value));
     Dispatcher::ui_thread().run_jobs(None);
     assert!(handled.get());
@@ -323,7 +326,7 @@ fn selected_time_null_should_use_placeholders() {
     let minute_text = text_of(&host_at(&container, 2));
     let second_text = text_of(&host_at(&container, 4));
 
-    let ts = TimeSpan::from_hours(10.0);
+    let ts = SignedDuration::from_hours(10.0);
     time_picker.set_selected_time(Some(ts));
     assert!(hour_text.text().is_some());
     assert!(minute_text.text().is_some());
@@ -348,7 +351,7 @@ fn using_12_hour_clock_on_culture_with_empty_period_should_show_period() {
 
     let period_text = text_of(&host_at(&container, 6));
 
-    let ts = TimeSpan::from_hours(10.0);
+    let ts = SignedDuration::from_hours(10.0);
     time_picker.set_selected_time(Some(ts));
     assert!(!period_text.text().unwrap_or_default().is_empty());
 
@@ -404,8 +407,8 @@ fn selected_time_enable_data_validation() {
 
     let flag = handled.clone();
     time_picker.selected_time_changed(move |e| {
-        let min_time = TimeSpan::from_hms(10, 0, 0);
-        let max_time = TimeSpan::from_hms(15, 0, 0);
+        let min_time = SignedDuration::from_hms(10, 0, 0);
+        let max_time = SignedDuration::from_hms(15, 0, 0);
 
         if e.new_time().is_some_and(|new_time| new_time < min_time) {
             std::panic::panic_any(ThrownDataValidationError { message: format!("time is less than {max_time}") });
@@ -420,12 +423,12 @@ fn selected_time_enable_data_validation() {
 
     // time is less than
     let exception =
-        assert_throws_data_validation_exception(|| time_picker.set_selected_time(Some(TimeSpan::from_hms(1, 2, 3))));
+        assert_throws_data_validation_exception(|| time_picker.set_selected_time(Some(SignedDuration::from_hms(1, 2, 3))));
     assert!(exception.message.starts_with("time is less than"));
 
     // time is over
     let exception =
-        assert_throws_data_validation_exception(|| time_picker.set_selected_time(Some(TimeSpan::from_hms(21, 22, 23))));
+        assert_throws_data_validation_exception(|| time_picker.set_selected_time(Some(SignedDuration::from_hms(21, 22, 23))));
     assert!(exception.message.starts_with("time is over"));
 
     let exception = BindingError::message("failed validation");
@@ -445,7 +448,7 @@ fn selected_time_enable_data_validation() {
     assert_errors_are(&time_picker, &exception);
 
     Dispatcher::ui_thread().run_jobs(None);
-    time_picker.set_selected_time(Some(TimeSpan::from_hms(11, 12, 13)));
+    time_picker.set_selected_time(Some(SignedDuration::from_hms(11, 12, 13)));
     assert!(handled.get());
 }
 
@@ -513,7 +516,7 @@ fn clock_identifier_follows_the_culture() {
     // The invariant pattern is `HH:mm`.
     assert_eq!("24HourClock", TimePicker::new().clock_identifier());
 
-    CultureInfo::set_current_culture(CultureInfo::get_culture_info("en-US"));
+    CultureInfo::set_current_formatting(CultureInfo::get_culture_info("en-US"));
     let time_picker = TimePicker::new();
     assert_eq!("12HourClock", time_picker.clock_identifier());
 
@@ -521,16 +524,16 @@ fn clock_identifier_follows_the_culture() {
     time_picker.set_template(Some(create_template(false)));
     time_picker.apply_template();
     let container = button_content_grid(&time_picker);
-    time_picker.set_selected_time(Some(TimeSpan::from_hms(15, 4, 5)));
+    time_picker.set_selected_time(Some(SignedDuration::from_hms(15, 4, 5)));
     assert_eq!(Some("3"), text_of(&host_at(&container, 0)).text().as_deref());
     assert_eq!(Some("04"), text_of(&host_at(&container, 2)).text().as_deref());
     assert_eq!(Some("05"), text_of(&host_at(&container, 4)).text().as_deref());
     assert_eq!(Some("PM"), text_of(&host_at(&container, 6)).text().as_deref());
     assert_eq!(7, container.column_definitions().count());
 
-    CultureInfo::set_current_culture(CultureInfo::get_culture_info("en-GB"));
+    CultureInfo::set_current_formatting(CultureInfo::get_culture_info("en-GB"));
     assert_eq!("24HourClock", TimePicker::new().clock_identifier());
-    time_picker.set_selected_time(Some(TimeSpan::from_hms(9, 4, 5)));
+    time_picker.set_selected_time(Some(SignedDuration::from_hms(9, 4, 5)));
     assert_eq!(Some("am"), text_of(&host_at(&container, 6)).text().as_deref());
 }
 
@@ -543,6 +546,187 @@ fn scroll_viewer_template() -> Rc<dyn IControlTemplate> {
         panel.children().add(presenter.register_in_name_scope(&**scope));
         panel.upcast()
     })
+}
+
+/// A real logical-scrolling child and its two-way ScrollViewer template. The
+/// selection observer is attached before the first layout so even a transient
+/// offset fed back during viewport/extent synchronization is observable.
+struct BoundedWheel {
+    window: Ref<Window>,
+    panel: Ref<DateTimePickerPanel>,
+    viewer: Ref<ScrollViewer>,
+    presenter: Ref<ScrollContentPresenter>,
+    changes: Rc<RefCell<Vec<i32>>>,
+    _selection: Subscription,
+}
+
+impl BoundedWheel {
+    fn show(kind: DateTimePickerPanelType, minimum: i32, maximum: i32) -> Self {
+        let panel = DateTimePickerPanel::new();
+        panel.set_panel_type(kind);
+        panel.set_should_loop(false);
+        panel.set_maximum_value(maximum);
+        panel.set_minimum_value(minimum);
+        panel.set_item_height(40.0);
+        panel.set_selected_value(maximum);
+
+        let changes = Rc::new(RefCell::new(Vec::new()));
+        let observed = changes.clone();
+        let weak = panel.downgrade();
+        let selection = panel.selection_changed(move || {
+            observed.borrow_mut().push(weak.upgrade().unwrap().selected_value());
+        });
+
+        let viewer = ScrollViewer::new();
+        viewer.set_template(Some(scroll_viewer_template()));
+        viewer.set_horizontal_scroll_bar_visibility(ScrollBarVisibility::Disabled);
+        viewer.set_vertical_scroll_bar_visibility(ScrollBarVisibility::Hidden);
+        viewer.set_width(120.0);
+        viewer.set_height(200.0);
+        viewer.set_content(Some(Control::boxed(panel.clone())));
+
+        let window = Window::new();
+        window.set_width(320.0);
+        window.set_height(800.0);
+        window.set_content(Some(Control::boxed(viewer.clone())));
+        window.show();
+        window.layout_manager().execute_initial_layout_pass();
+        let presenter = viewer.presenter().unwrap().cast::<ScrollContentPresenter>().unwrap();
+        assert!(Ref::ptr_eq(&panel.get_visual_parent().unwrap().cast::<ScrollContentPresenter>().unwrap(), &presenter));
+        Self { window, panel, viewer, presenter, changes, _selection: selection }
+    }
+
+    fn layout(&self) {
+        Dispatcher::ui_thread().run_jobs(None);
+        self.window.layout_manager().execute_layout_pass();
+        assert!(self.panel.is_measure_valid() && self.panel.is_arrange_valid());
+    }
+
+    fn assert_selected_cell(&self, expected: i32) {
+        assert_eq!(expected, self.panel.selected_value());
+        let selected: Vec<_> = self
+            .panel
+            .children()
+            .snapshot()
+            .iter()
+            .filter_map(|child| child.cast::<ListBoxItem>())
+            .filter(|item| item.is_selected())
+            .collect();
+        assert_eq!(1, selected.len(), "exactly one realized cell is selected");
+        let item = &selected[0];
+        let tag = item.tag().unwrap();
+        assert_eq!(Some(&expected), (&*tag as &dyn AnyValue).downcast_ref::<i32>());
+        let bounds = item.bounds();
+        assert!(
+            (bounds.y + bounds.height / 2.0 - self.panel.bounds().height / 2.0).abs() < 0.001,
+            "selected cell stays centered, including when the viewport clips it: {bounds:?}"
+        );
+        assert_eq!(self.panel.offset(), self.presenter.offset());
+        assert_eq!(self.panel.offset(), self.viewer.offset());
+        assert_eq!(self.panel.bounds().size(), self.viewer.viewport());
+        let last_offset = self.viewer.extent().height - self.viewer.viewport().height;
+        assert!(last_offset.is_finite() && last_offset >= 0.0);
+        assert!((0.0..=last_offset).contains(&self.viewer.offset().y));
+        if expected == self.panel.maximum_value() {
+            assert_eq!(last_offset, self.viewer.offset().y, "the last value is the finite scroll boundary");
+        }
+        if expected == self.panel.minimum_value() {
+            assert_eq!(0.0, self.viewer.offset().y);
+        }
+    }
+
+    fn key(&self, key: Key) {
+        let mut event = KeyEventArgs::new();
+        event.set_routed_event(Some(InputElement::key_down_event()));
+        event.key = key;
+        self.panel.raise_event(&event);
+        assert!(event.handled());
+        self.layout();
+    }
+}
+
+impl Drop for BoundedWheel {
+    fn drop(&mut self) {
+        self.window.close();
+    }
+}
+
+#[test]
+fn bounded_picker_keeps_pm_and_last_year_through_layout_changes_without_selection_events() {
+    let _app = start_with(TestServices::styled_window());
+    for (kind, minimum, maximum) in
+        [(DateTimePickerPanelType::TimePeriod, 0, 1), (DateTimePickerPanelType::Year, 2020, 2024)]
+    {
+        let wheel = BoundedWheel::show(kind, minimum, maximum);
+        wheel.layout();
+        wheel.assert_selected_cell(maximum);
+        assert!(wheel.changes.borrow().is_empty(), "initial layout must not restage a selection");
+
+        // Grow, shrink, clip below one item, then change the pitch in both
+        // directions. All changes use the mounted layout/scroll feedback path.
+        for (height, pitch) in [(480.0, 40.0), (120.0, 40.0), (32.0, 40.0), (32.0, 64.0), (32.0, 48.0), (200.0, 48.0)] {
+            wheel.viewer.set_height(height);
+            wheel.panel.set_item_height(pitch);
+            wheel.layout();
+            assert_eq!(height, wheel.viewer.viewport().height);
+            wheel.assert_selected_cell(maximum);
+            assert!(
+                wheel.changes.borrow().is_empty(),
+                "geometry alone must not publish selection changes: {:?}",
+                wheel.changes.borrow()
+            );
+        }
+    }
+}
+
+#[test]
+fn bounded_picker_keyboard_and_scroll_gestures_stop_at_the_first_and_last_cells() {
+    let _app = start_with(TestServices::styled_window());
+    // The scrolling of the desktop systems on any host: the gestures below pull far past the
+    // edges and run no frames, so an edge effect (macOS's rubber band) would still be returning
+    // when the next gesture comes and would take it back first.
+    let _standard = PlatformScrolling::enter_scope(PlatformScrolling::STANDARD);
+    for (kind, minimum, maximum) in
+        [(DateTimePickerPanelType::TimePeriod, 0, 1), (DateTimePickerPanelType::Year, 2020, 2024)]
+    {
+        let wheel = BoundedWheel::show(kind, minimum, maximum);
+        wheel.layout();
+        for (key, expected) in [
+            (Key::Down, maximum),
+            (Key::PageDown, maximum),
+            (Key::Up, maximum - 1),
+            (Key::PageUp, minimum),
+            (Key::Up, minimum),
+            (Key::Down, minimum + 1),
+            (Key::PageDown, maximum),
+        ] {
+            wheel.key(key);
+            wheel.assert_selected_cell(expected);
+        }
+
+        // These are the recognizer's routed events, delivered to the real
+        // presenter; no test calls the panel's offset setter to simulate drag.
+        let id = ScrollGestureEventArgs::get_next_free_id();
+        let last_offset = wheel.viewer.offset().y;
+        let movement = ScrollGestureEventArgs::new(id, Vector::new(0.0, -10.0));
+        wheel.panel.raise_event(&movement);
+        assert!(movement.handled());
+        wheel.layout();
+        assert_eq!(last_offset - 10.0, wheel.viewer.offset().y);
+        assert_eq!(maximum - 1, wheel.panel.selected_value());
+        wheel.panel.raise_event(&ScrollGestureEndedEventArgs::new(id));
+        wheel.layout();
+        wheel.assert_selected_cell(maximum);
+
+        for (delta, expected) in [(-10000.0, minimum), (-10000.0, minimum), (10000.0, maximum), (10000.0, maximum)] {
+            let id = ScrollGestureEventArgs::get_next_free_id();
+            wheel.panel.raise_event(&ScrollGestureEventArgs::new(id, Vector::new(0.0, delta)));
+            wheel.panel.raise_event(&ScrollGestureEndedEventArgs::new(id));
+            wheel.layout();
+            wheel.assert_selected_cell(expected);
+        }
+        assert!(wheel.changes.borrow().iter().all(|value| (minimum..=maximum).contains(value)));
+    }
 }
 
 /// The picker template of the window tests: the hosts are in the picker
@@ -608,7 +792,7 @@ struct WindowTarget {
 impl WindowTarget {
     /// Shows a window with a 24 hour time picker with seconds whose
     /// selected time is `selected`.
-    fn show(selected: TimeSpan) -> Self {
+    fn show(selected: SignedDuration) -> Self {
         let time_picker = TimePicker::new();
         time_picker.set_clock_identifier("24HourClock");
         time_picker.set_use_seconds(true);
@@ -651,7 +835,7 @@ impl WindowTarget {
 #[test]
 fn window_popup_accept_updates_selected_time_and_closes() {
     let _app = start_with(TestServices::styled_window());
-    let selected = TimeSpan::from_hms(10, 20, 30);
+    let selected = SignedDuration::from_hms(10, 20, 30);
     let target = WindowTarget::show(selected);
     let changes = Rc::new(Cell::new(0));
     let counter = changes.clone();
@@ -691,20 +875,20 @@ fn window_popup_accept_updates_selected_time_and_closes() {
     target.part::<Button>("PART_AcceptButton").perform_click();
     Dispatcher::ui_thread().run_jobs(None);
 
-    assert_eq!(Some(TimeSpan::from_hms(9, 21, 30)), target.time_picker.selected_time());
-    assert_eq!(TimeSpan::from_hms(9, 21, 30), target.presenter.time());
+    assert_eq!(Some(SignedDuration::from_hms(9, 21, 30)), target.time_picker.selected_time());
+    assert_eq!(SignedDuration::from_hms(9, 21, 30), target.presenter.time());
     assert_eq!(1, changes.get());
     assert!(!target.popup.is_open());
     assert!(target.popup.host().is_none());
 }
 
-/// Additional test (not a port): in a window, dismissing the presenter
-/// after selecting other values leaves the selected time unchanged and
-/// closes the popup.
+/// Additional test (not a port): canceling and reopening the same presenter
+/// restores every native selector. Accepting without another edit keeps the
+/// committed time rather than publishing the dismissed selection.
 #[test]
 fn window_popup_dismiss_leaves_selected_time_unchanged() {
     let _app = start_with(TestServices::styled_window());
-    let selected = TimeSpan::from_hms(10, 20, 30);
+    let selected = SignedDuration::from_hms(10, 20, 30);
     let target = WindowTarget::show(selected);
     let changes = Rc::new(Cell::new(0));
     let counter = changes.clone();
@@ -714,9 +898,16 @@ fn window_popup_dismiss_leaves_selected_time_unchanged() {
     Dispatcher::ui_thread().run_jobs(None);
     assert!(target.popup.is_open());
 
+    let hour_selector = target.part::<DateTimePickerPanel>("PART_HourSelector");
+    let minute_selector = target.part::<DateTimePickerPanel>("PART_MinuteSelector");
     let second_selector = target.part::<DateTimePickerPanel>("PART_SecondSelector");
+    hour_selector.scroll_down(2);
+    minute_selector.scroll_up(3);
     second_selector.scroll_down(4);
-    assert_eq!(34, second_selector.selected_value());
+    assert_eq!(
+        (12, 17, 34),
+        (hour_selector.selected_value(), minute_selector.selected_value(), second_selector.selected_value())
+    );
 
     target.part::<Button>("PART_DismissButton").perform_click();
     Dispatcher::ui_thread().run_jobs(None);
@@ -724,6 +915,34 @@ fn window_popup_dismiss_leaves_selected_time_unchanged() {
     assert_eq!(Some(selected), target.time_picker.selected_time());
     assert_eq!(selected, target.presenter.time());
     assert_eq!(0, changes.get());
+    assert!(!target.popup.is_open());
+    assert!(target.popup.host().is_none());
+
+    target.flyout_button.perform_click();
+    Dispatcher::ui_thread().run_jobs(None);
+    assert!(target.popup.is_open());
+    let reopened = target.popup.child().and_then(|child| child.cast::<TimePickerPresenter>()).unwrap();
+    assert!(Ref::ptr_eq(&target.presenter, &reopened), "reopening retains the native presenter");
+    for (name, panel) in [
+        ("PART_HourSelector", &hour_selector),
+        ("PART_MinuteSelector", &minute_selector),
+        ("PART_SecondSelector", &second_selector),
+    ] {
+        assert!(Ref::ptr_eq(panel, &target.part::<DateTimePickerPanel>(name)), "reopening retains {name}");
+    }
+    assert_eq!(
+        (10, 20, 30),
+        (hour_selector.selected_value(), minute_selector.selected_value(), second_selector.selected_value())
+    );
+    assert_eq!(Some(selected), target.time_picker.selected_time());
+    assert_eq!(selected, target.presenter.time());
+    assert_eq!(0, changes.get(), "reinitializing a transaction does not commit a value");
+
+    target.part::<Button>("PART_AcceptButton").perform_click();
+    Dispatcher::ui_thread().run_jobs(None);
+    assert_eq!(Some(selected), target.time_picker.selected_time());
+    assert_eq!(selected, target.presenter.time());
+    assert_eq!(0, changes.get(), "accepting an unchanged transaction does not publish a different time");
     assert!(!target.popup.is_open());
     assert!(target.popup.host().is_none());
 }

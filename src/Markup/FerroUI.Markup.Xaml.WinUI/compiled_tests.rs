@@ -1,7 +1,9 @@
 //! The WinUI migration output is a common input to the interpreter and Rust emitter.
 //!
 //! The checked-in generated file is compiled by rustc, then the same lifecycle and live
-//! source/target updates are exercised through both backends. Regenerate only this fixture:
+//! source/target updates are exercised through both backends. The x:Bind of the WinUI
+//! documents is kept as written and compiled by the x:Bind core of the XAML compiler
+//! (`XBindExtension`, `XBindings`; docs/porting/x-bind.md, X6). Regenerate only this fixture:
 //! `cargo test -p ferroui-markup-xaml-winui --lib
 //! compiled_tests::regenerate_winui_binding_fixture -- --ignored --exact`
 
@@ -17,8 +19,8 @@ use ferroui_controls::templates::IDataTemplate;
 use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
 use ferroui_controls::{
     Frame, NavigationView, NavigationViewBackButtonVisible, NavigationViewItem,
-    NavigationViewItemHeader, NavigationViewItemSeparator, NavigationViewPaneDisplayMode, Symbol,
-    SymbolIcon,
+    NavigationViewItemHeader, NavigationViewItemSeparator, NavigationViewPaneDisplayMode, PageType,
+    Symbol, SymbolIcon, TabView, TabViewCloseButtonOverlayMode, TabViewItem, TabViewWidthMode,
 };
 use ferroui_controls::{
     AutoSuggestBox, Button, ContentControl, ContentPage, Control, FontIcon, FontIconSource,
@@ -26,7 +28,7 @@ use ferroui_controls::{
     Page, PathIconSource, ProgressRing, RadioButtons, RatingControl, RatingItemFontInfo,
     RatingItemImageInfo, RatingItemInfo, StackPanel, SymbolIconSource, TextBlock, TextBox,
 };
-use crate::WinUIBindings;
+use ferroui_markup_xaml::markup_extensions::XBindings;
 use ferroui_markup_xaml::xaml_il::runtime::XamlIlRuntimeHelpers;
 use ferroui_markup_xaml::RuntimeXamlLoaderConfiguration;
 use ferroui_markup_xaml_loader::rust_emitter::generate_file;
@@ -43,10 +45,11 @@ const ROOT: &str = include_str!("fixtures/winui_root.xaml");
 const TEMPLATE: &str = include_str!("fixtures/winui_template.xaml");
 const NAVIGATION: &str = include_str!("fixtures/winui_navigation.xaml");
 const NATIVE_CONTROLS: &str = include_str!("fixtures/native_controls.xaml");
+const TAB_VIEW: &str = include_str!("fixtures/tab_view.xaml");
 
 fn options() -> WinUIXamlOptions {
     WinUIXamlOptions {
-        x_bind: WinUIXBindPolicy::PropertyPathsWithExplicitLifecycle,
+        x_bind: WinUIXBindPolicy::Compile,
         ..Default::default()
     }
 }
@@ -61,8 +64,8 @@ fn start() -> UnitTestApplicationScope {
 }
 
 fn parts(root: &Control) -> (Ref<TextBlock>, Ref<TextBox>, Ref<TextBlock>) {
-    // IDataTemplate::build returns the control; its separate template name scope is
-    // consumed by the presenter rather than attached to that control automatically.
+    // The children are found by position: the same helper reads a document root and a
+    // template instance, whose name scope is the template's.
     let panel = root.to_ref().cast::<StackPanel>().unwrap();
     let children = panel.children();
     let initial = children.get(0).cast::<TextBlock>().unwrap();
@@ -80,7 +83,10 @@ fn assert_root_behavior(root: Ref<StackPanel>) {
     assert_eq!(scope.find_as::<TextBlock>("initial"), Some(initial.clone()));
     assert_eq!(scope.find_as::<TextBox>("editor"), Some(editor.clone()));
     assert_eq!(scope.find_as::<TextBlock>("mirror"), Some(mirror.clone()));
-    let bindings = WinUIBindings::get_for_root(&root).unwrap();
+    let bindings = XBindings::get_for_root(&root).expect("the first x:Bind of the document creates the bindings of its root");
+    assert!(!bindings.is_template());
+    assert_eq!(bindings.binding_count(), 3);
+    // The root is not attached to a visual tree: nothing is read before `initialize`.
     assert!(!bindings.is_initialized());
     assert_eq!(initial.text(), None);
     assert_eq!(editor.text(), None);
@@ -110,7 +116,16 @@ fn assert_root_behavior(root: Ref<StackPanel>) {
     );
     assert_eq!(mirror.text().as_deref(), Some("user draft"));
 
+    // Update reads every binding again, OneTime included.
+    assert_eq!(
+        initial.text().as_deref(),
+        Some("assigned after construction")
+    );
+    bindings.update().unwrap();
+    assert_eq!(initial.text().as_deref(), Some("user draft"));
+
     bindings.stop_tracking();
+    assert!(!bindings.is_initialized());
     root.set_tag(Some(Rc::new("while stopped".to_string())));
     assert_eq!(mirror.text().as_deref(), Some("user draft"));
     editor.set_current_value(TextBox::text_property(), Some("blocked write".into()));
@@ -123,6 +138,7 @@ fn assert_root_behavior(root: Ref<StackPanel>) {
     assert_eq!(initial.text().as_deref(), Some("while stopped"));
     assert_eq!(editor.text(), initial.text());
     assert_eq!(mirror.text(), initial.text());
+    assert!(bindings.diagnostics().is_empty());
 }
 
 fn item(text: &str) -> Ref<Button> {
@@ -136,20 +152,23 @@ fn assert_template_behavior(template: Rc<dyn IDataTemplate>) {
     let second = template.build(&None).unwrap();
     let (initial, editor, mirror) = parts(&first);
     let (second_initial, second_editor, second_mirror) = parts(&second);
+    let first_bindings = XBindings::get_for_root(&first).expect("each template instance has the bindings of its root");
+    let second_bindings = XBindings::get_for_root(&second).unwrap();
+    assert!(!Rc::ptr_eq(&first_bindings, &second_bindings));
+    assert!(first_bindings.is_template());
+    // An instance reads its item when its data context changes to it, as WinUI's generated
+    // DataContextChanged handler: there is no explicit Initialize.
+    assert!(!first_bindings.is_initialized());
+    assert_eq!(initial.text(), None);
     let first_item = item("first");
     let second_item = item("second");
     first.set_data_context(Some(Rc::new(first_item.clone())));
-    second.set_data_context(Some(Rc::new(second_item.clone())));
-    let first_bindings = WinUIBindings::get_for_root(&first).unwrap();
-    let second_bindings = WinUIBindings::get_for_root(&second).unwrap();
-    assert!(!Rc::ptr_eq(&first_bindings, &second_bindings));
-    assert_eq!(initial.text(), None);
-    first_bindings.initialize().unwrap();
+    assert!(first_bindings.is_initialized());
     assert_eq!(initial.text().as_deref(), Some("first"));
     assert_eq!(editor.text(), initial.text());
     assert_eq!(mirror.text(), initial.text());
     assert_eq!(second_initial.text(), None);
-    second_bindings.initialize().unwrap();
+    second.set_data_context(Some(Rc::new(second_item.clone())));
     assert_eq!(second_initial.text().as_deref(), Some("second"));
 
     first_item.set_content(Some(Rc::new("changed source".to_string())));
@@ -336,7 +355,7 @@ fn assert_native_controls(root: Ref<StackPanel>) {
     let page = scope.find_as::<FramePage>("NativePage").unwrap();
     assert_eq!(page.navigation_cache_mode(), NavigationCacheMode::Required);
     let frame = scope.find_as::<Frame>("NativeFrame").unwrap();
-    assert_eq!(frame.current_source_page_type(), Some(FramePage::TYPE));
+    assert_eq!(frame.current_source_page_type(), Some(PageType::of::<FramePage>()));
     let number = scope.find_as::<NumberBox>("Number").unwrap();
     assert_eq!(number.value(), 12.0);
     assert_eq!(number.spin_button_placement_mode(), NumberBoxSpinButtonPlacementMode::Inline);
@@ -386,6 +405,49 @@ fn compiled_native_presentation_namespace_constructs_the_same_controls() {
     assert_native_controls(generated::build_native_controls_xaml(Some(provider)).unwrap());
 }
 
+/// The TabView document (#418): its tabs come from the content (TabItems), with their headers,
+/// icons and close button state, and the strip header, width mode and selection are set.
+fn assert_tab_view(build: impl Fn() -> Ref<TabView>) {
+    let weak = {
+        let view = build();
+        let scope = NameScope::get_name_scope(&view).expect("tab view name scope");
+        let first = scope.find_as::<TabViewItem>("First").unwrap();
+        let second = scope.find_as::<TabViewItem>("Second").unwrap();
+        assert_eq!(view.tab_items().count(), 2);
+        assert!(Control::from_boxed(&view.tab_items().get_at(0).unwrap()).unwrap().ptr_eq(&first));
+        assert_eq!(view.tab_width_mode(), TabViewWidthMode::SizeToContent);
+        assert_eq!(view.close_button_overlay_mode(), TabViewCloseButtonOverlayMode::OnPointerOver);
+        assert!(!view.is_add_tab_button_visible());
+        assert_eq!(view.selected_index(), 1);
+        assert!(Control::from_boxed(&view.tab_strip_header().unwrap()).unwrap().cast::<TextBlock>().is_some());
+        assert_eq!(first.header().and_then(|header| header.downcast_ref::<String>().cloned()).as_deref(), Some("Notes"));
+        assert!(first.is_closable());
+        assert!(!second.is_closable());
+        let icon = first.icon_source().unwrap().cast::<SymbolIconSource>().unwrap();
+        assert_eq!(icon.symbol(), Symbol::Document);
+        assert!(first.tab_view_template_settings().icon_element().is_some(), "the icon element of the icon source");
+        let content = Control::from_boxed(&second.content().unwrap()).unwrap();
+        assert!(content.ptr_eq(&scope.find_as::<TextBlock>("DraftsContent").unwrap()));
+        view.downgrade()
+    };
+    assert!(weak.upgrade().is_none(), "markup and tab subscriptions release the tab view");
+}
+
+#[test]
+fn interpreted_tab_view_has_its_tabs_icons_and_options() {
+    let _app = start();
+    assert_tab_view(|| crate::parse_winui_as(TAB_VIEW, None, &options()).unwrap());
+}
+
+#[test]
+fn compiled_tab_view_has_the_same_tabs_icons_and_options() {
+    let _app = start();
+    assert_tab_view(|| {
+        let provider = XamlIlRuntimeHelpers::create_root_service_provider_v3(None);
+        generated::build_tab_view_xaml(Some(provider)).unwrap()
+    });
+}
+
 #[test]
 fn generated_winui_binding_fixture_matches_the_current_compiler() {
     assert_eq!(
@@ -401,6 +463,7 @@ fn emitted_fixture() -> String {
         ("root.xaml", ROOT),
         ("template.xaml", TEMPLATE),
         ("navigation.xaml", NAVIGATION),
+        ("tab_view.xaml", TAB_VIEW),
     ]
     .into_iter()
     .map(|(name, source)| {

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);XUNIT</DefineConstants>
+    <NoWarn>$(NoWarn);CS0618;CS0612;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8619;CS8620;CS8625;CS0067;CS0169;CS0414;CS0108;CS0219;CS1998;xUnit1026;xUnit1031;xUnit1051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Avalonia.Headless.XUnit" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="3.2.2" />
+    <PackageReference Include="Moq" Version="4.20.72" />
+    <PackageReference Include="System.Reactive" Version="6.1.0" />
+    <PackageReference Include="Microsoft.Reactive.Testing" Version="6.1.0" />
+    <ProjectReference Include="../FerroUI.Avalonia.UpstreamTests.Harness/FerroUI.Avalonia.UpstreamTests.Harness.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('../../../../../third_party/Avalonia/tests/Avalonia.Headless.UnitTests')">
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.Headless.UnitTests/**/*.cs" Link="Upstream/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

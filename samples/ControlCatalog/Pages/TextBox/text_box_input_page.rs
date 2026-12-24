@@ -30,7 +30,7 @@ impl TextBoxInputPage {
             if let Some(this) = weak.upgrade() {
                 this.on_length_box_property_changed(e);
             }
-        });
+        }).detach();
         let weak = this.downgrade();
         this.password_char_combo().selection_changed(move |sender, e| {
             if let Some(this) = weak.upgrade() {

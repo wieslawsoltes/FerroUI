@@ -94,6 +94,9 @@ pub(crate) fn render_catching<R>(
         frames.len()
     });
     let scope = crate::reactive::Scope::save();
+    // Boundary (#567): the error boundary of a component: a panic of the function of the
+    // component, application code, is reported to the nearest boundary, which shows its
+    // fallback. With `panic = "abort"` the panic aborts and no fallback is shown.
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(render));
     // A panic leaves the frames of the runs it went through.
     let frame = FRAMES.with(|frames| {
@@ -240,7 +243,7 @@ pub fn use_parent_control() -> Option<Ref<Control>> {
 /// it is now; the component runs again when it changes. For an inherited
 /// property (`DataContext`, `ActualThemeVariant`, `FlowDirection`) it is the
 /// value the control inherits. `None` at the root of a tree.
-pub fn use_parent_property<T: ferroui_base::PropertyValue>(
+pub fn use_parent_property<T: ferroui_base::StyledValue>(
     property: &'static ferroui_base::StyledProperty<T>,
 ) -> Option<T> {
     let parent = use_parent_control();
@@ -256,7 +259,7 @@ pub fn use_parent_property<T: ferroui_base::PropertyValue>(
                         }
                     }
                 }
-            });
+            }).detach();
             on_cleanup(move || subscription.dispose());
         }
         value
@@ -302,6 +305,13 @@ pub fn use_resource(key: &str) -> Option<BoxedValue> {
         value
     });
     value.get()
+}
+
+/// The resource of a typed key of a theme (`keys::ButtonBackground`) as the type of the key (see
+/// [`use_resource`]): the component runs again when it changes. A property that only shows a
+/// resource follows it with [`dynamic_resource`](crate::El::dynamic_resource), with no run.
+pub fn use_theme_resource<T: Clone + 'static>(key: ferroui_base::controls::ThemeResourceKey<T>) -> Option<T> {
+    use_resource_as::<T>(key.name())
 }
 
 /// The `DataContext` of the control the component is mounted in, when it

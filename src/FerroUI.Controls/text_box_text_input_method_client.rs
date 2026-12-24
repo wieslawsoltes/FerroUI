@@ -3,7 +3,7 @@ use crate::TextBox;
 use ferroui_base::media::text_formatting::TextParagraphStyles;
 use ferroui_base::utilities::ReadOnlyMemory;
 use ferroui_base::input::text_input::{
-    ContextMenuAction, TextInputMethodClient, TextInputMethodClientEvents, TextSelection,
+    masked_surrounding_text, ContextMenuAction, TextInputMethodClient, TextInputMethodClientEvents, TextSelection,
 };
 use ferroui_base::input::{InputElement, TappedEventArgs};
 use ferroui_base::interactivity::RoutedEventHandlerToken;
@@ -105,6 +105,35 @@ impl TextInputMethodClient for TextBoxTextInputMethodClient {
         self.presenter().map(Ref::upcast)
     }
 
+    fn input_options(
+        &self,
+        focused_element: &Ref<InputElement>,
+        mut options: ferroui_base::input::text_input::TextInputOptions,
+    ) -> ferroui_base::input::text_input::TextInputOptions {
+        use ferroui_base::input::text_input::TextInputContentType;
+        let parent = focused_element.cast::<TextBox>().or_else(|| self.parent());
+        if parent.as_ref().is_some_and(|parent| parent.password_char() != '\0') {
+            // A password kind stays (a new password is one to the platform's password service,
+            // #1817); any other kind becomes the password of its keyboard.
+            options.content_type = match options.content_type {
+                content if content.is_password() => content,
+                content => match content.keyboard_content_type() {
+                    TextInputContentType::Digits | TextInputContentType::Number | TextInputContentType::Pin => {
+                        TextInputContentType::Pin
+                    }
+                    _ => TextInputContentType::Password,
+                },
+            };
+            options.is_sensitive = true;
+            options.multiline = false;
+            options.show_suggestions = Some(false);
+            options.uppercase = false;
+            options.lowercase = false;
+            options.auto_capitalization = false;
+        }
+        options
+    }
+
     fn surrounding_text(&self) -> String {
         let Some(parent) = self.parent() else {
             return String::new();
@@ -128,7 +157,11 @@ impl TextInputMethodClient for TextBoxTextInputMethodClient {
             }
         }
 
-        text.unwrap_or_default()
+        // Deviation (DEVIATIONS.md, Input): upstream gives the input method the real text.
+        match text {
+            Some(text) if parent.password_char() != '\0' => masked_surrounding_text(&text),
+            text => text.unwrap_or_default(),
+        }
     }
 
     fn cursor_rectangle(&self) -> Rect {
@@ -489,7 +522,7 @@ impl TextBoxTextInputMethodClient {
                 if let Some(this) = weak.upgrade() {
                     this.on_parent_property_changed(e);
                 }
-            });
+            }).detach();
             *self.parent_property_changed.borrow_mut() = Some(Subscription::new(property_changed));
 
             let weak = self.this.clone();
@@ -547,14 +580,15 @@ impl TextBoxTextInputMethodClient {
             self.raise_surrounding_text_changed();
         }
 
-        if property == TextBox::selection_start_property().as_property()
-            || property == TextBox::selection_end_property().as_property()
-        {
-            if self.is_in_change.get() {
-                self.selection_changed.set(true);
-            } else {
-                self.raise_selection_changed();
-            }
+    }
+
+    // Selection belongs to the owning control, not to the active platform text
+    // view. Keep the existing change-scope batching for both control and IME users.
+    pub(crate) fn on_selection_changed(&self) {
+        if self.is_in_change.get() {
+            self.selection_changed.set(true);
+        } else {
+            self.raise_selection_changed();
         }
     }
 

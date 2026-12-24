@@ -71,7 +71,7 @@ impl IInputRoot for PresentationSource {
                         source.set_cursor(element.upgrade().and_then(|element| element.cursor()));
                     }
                 }
-            });
+            }).detach();
             *self.cursor_element_subscription.borrow_mut() = Some(Subscription::new(subscription));
         }
         self.set_cursor(value.and_then(|element| element.cursor()));

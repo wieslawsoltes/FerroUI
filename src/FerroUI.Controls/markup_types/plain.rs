@@ -9,7 +9,11 @@ use crate::primitives::popup_positioning::{
 };
 use crate::primitives::CustomPopupPlacementCallbackValue;
 use crate::templates::{DataTemplates, IDataTemplate};
-use crate::{ItemsSourceView, NativeMenuItemBase, Page, StateTriggerBase, TableViewColumn, VisualState, VisualStateGroup};
+use crate::animation::{ColorKeyFrame, DoubleKeyFrame, ObjectKeyFrame, PointKeyFrame, Timeline};
+use crate::{
+    ItemsSourceView, KeyboardAccelerator, NativeMenuItemBase, Page, StateTriggerBase, SwipeItem, TableViewColumn,
+    VisualState, VisualStateGroup, VisualTransition,
+};
 use ferroui_base::collections::FerroList;
 use crate::{
     ColumnDefinition, ColumnDefinitions, Control, Controls, ItemCollection, RowDefinition, RowDefinitions, TrayIcon,
@@ -19,7 +23,7 @@ use super::classes::RoutedEventOf;
 use crate::ScrollChangedEventArgs;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent};
-use ferroui_base::animation::TimeSpan;
+use ferroui_base::animation::SignedDuration;
 use ferroui_base::Vector;
 use ferroui_base::ferro_markup_type;
 use ferroui_base::metadata::{MarkupDelegate, MarkupType, MarkupTyped};
@@ -163,7 +167,7 @@ ferro_markup_type!(class ItemsSourceView {
 /// delay is upstream when the notification is shown.
 fn set_notification_expiration(
     notification: &Rc<crate::notifications::Notification>,
-    value: TimeSpan,
+    value: SignedDuration,
 ) -> Result<(), &'static str> {
     match value.to_duration() {
         Some(expiration) => Ok(notification.set_expiration(expiration)),
@@ -197,8 +201,8 @@ ferro_markup_type!(class crate::notifications::Notification as "Notification" {
             get: |n: &Rc<crate::notifications::Notification>| n.type_(),
             set: |n: &Rc<crate::notifications::Notification>, value: crate::notifications::NotificationType| n.set_type(value)
         },
-        Expiration: TimeSpan {
-            get: |n: &Rc<crate::notifications::Notification>| TimeSpan::from(n.expiration()),
+        Expiration: SignedDuration {
+            get: |n: &Rc<crate::notifications::Notification>| SignedDuration::from(n.expiration()),
             try_set: set_notification_expiration
         },
     ],
@@ -486,6 +490,38 @@ ferro_markup_type!(class FerroListOf<Ref<VisualState>> as "FerroList`1" {
     methods: [fn Add(Ref<VisualState>) => |list: &FerroList<Ref<VisualState>>, item: Ref<VisualState>| list.add(item)],
 });
 
+// The items of a swipe control side (`SwipeItems`).
+ferro_markup_type!(class FerroListOf<Ref<SwipeItem>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<SwipeItem>>, Option<FerroList<Ref<SwipeItem>>>],
+    this: FerroList<Ref<SwipeItem>>,
+    generic: "FerroList`1" [Ref<SwipeItem>],
+    constructors: [() => FerroList::<Ref<SwipeItem>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<SwipeItem>>| list.count() as i32 },
+    ],
+    methods: [fn Add(Ref<SwipeItem>) => |list: &FerroList<Ref<SwipeItem>>, item: Ref<SwipeItem>| list.add(item)],
+});
+
+// The keyboard accelerators of a command (`XamlUICommand.KeyboardAccelerators`).
+ferro_markup_type!(class FerroListOf<Ref<KeyboardAccelerator>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<KeyboardAccelerator>>, Option<FerroList<Ref<KeyboardAccelerator>>>],
+    this: FerroList<Ref<KeyboardAccelerator>>,
+    generic: "FerroList`1" [Ref<KeyboardAccelerator>],
+    constructors: [() => FerroList::<Ref<KeyboardAccelerator>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<KeyboardAccelerator>>| list.count() as i32 },
+    ],
+    methods: [
+        fn Add(Ref<KeyboardAccelerator>) => |list: &FerroList<Ref<KeyboardAccelerator>>, item: Ref<KeyboardAccelerator>| {
+            list.add(item)
+        },
+    ],
+});
+
 // The triggers of a visual state (`VisualState.StateTriggers`).
 ferro_markup_type!(class FerroListOf<Ref<StateTriggerBase>> as "FerroList`1" {
     namespace: "FerroUI.Collections",
@@ -498,6 +534,108 @@ ferro_markup_type!(class FerroListOf<Ref<StateTriggerBase>> as "FerroList`1" {
         Count: i32 { get: |list: &FerroList<Ref<StateTriggerBase>>| list.count() as i32 },
     ],
     methods: [fn Add(Ref<StateTriggerBase>) => |list: &FerroList<Ref<StateTriggerBase>>, item: Ref<StateTriggerBase>| list.add(item)],
+});
+
+// The transitions of a visual state group (`VisualStateGroup.Transitions`).
+ferro_markup_type!(class FerroListOf<Ref<VisualTransition>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<VisualTransition>>, Option<FerroList<Ref<VisualTransition>>>],
+    this: FerroList<Ref<VisualTransition>>,
+    generic: "FerroList`1" [Ref<VisualTransition>],
+    constructors: [() => FerroList::<Ref<VisualTransition>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<VisualTransition>>| list.count() as i32 },
+    ],
+    methods: [fn Add(Ref<VisualTransition>) => |list: &FerroList<Ref<VisualTransition>>, item: Ref<VisualTransition>| list.add(item)],
+});
+
+// The timelines of a storyboard (`Storyboard.Children`).
+ferro_markup_type!(class FerroListOf<Ref<Timeline>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<Timeline>>, Option<FerroList<Ref<Timeline>>>],
+    this: FerroList<Ref<Timeline>>,
+    generic: "FerroList`1" [Ref<Timeline>],
+    constructors: [() => FerroList::<Ref<Timeline>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<Timeline>>| list.count() as i32 },
+    ],
+    methods: [fn Add(Ref<Timeline>) => |list: &FerroList<Ref<Timeline>>, item: Ref<Timeline>| list.add(item)],
+});
+
+// The group styles of a list view (`ListViewBase.GroupStyle`, #1258).
+ferro_markup_type!(class FerroListOf<Ref<crate::GroupStyle>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<crate::GroupStyle>>, Option<FerroList<Ref<crate::GroupStyle>>>],
+    this: FerroList<Ref<crate::GroupStyle>>,
+    generic: "FerroList`1" [Ref<crate::GroupStyle>],
+    constructors: [() => FerroList::<Ref<crate::GroupStyle>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<crate::GroupStyle>>| list.count() as i32 },
+    ],
+    methods: [
+        fn Add(Ref<crate::GroupStyle>) => |list: &FerroList<Ref<crate::GroupStyle>>, item: Ref<crate::GroupStyle>| {
+            list.add(item)
+        }
+    ],
+});
+
+// The key frames of a `DoubleAnimationUsingKeyFrames`.
+ferro_markup_type!(class FerroListOf<Ref<DoubleKeyFrame>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<DoubleKeyFrame>>, Option<FerroList<Ref<DoubleKeyFrame>>>],
+    this: FerroList<Ref<DoubleKeyFrame>>,
+    generic: "FerroList`1" [Ref<DoubleKeyFrame>],
+    constructors: [() => FerroList::<Ref<DoubleKeyFrame>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<DoubleKeyFrame>>| list.count() as i32 },
+    ],
+    methods: [fn Add(Ref<DoubleKeyFrame>) => |list: &FerroList<Ref<DoubleKeyFrame>>, item: Ref<DoubleKeyFrame>| list.add(item)],
+});
+
+// The key frames of a `ColorAnimationUsingKeyFrames`.
+ferro_markup_type!(class FerroListOf<Ref<ColorKeyFrame>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<ColorKeyFrame>>, Option<FerroList<Ref<ColorKeyFrame>>>],
+    this: FerroList<Ref<ColorKeyFrame>>,
+    generic: "FerroList`1" [Ref<ColorKeyFrame>],
+    constructors: [() => FerroList::<Ref<ColorKeyFrame>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<ColorKeyFrame>>| list.count() as i32 },
+    ],
+    methods: [fn Add(Ref<ColorKeyFrame>) => |list: &FerroList<Ref<ColorKeyFrame>>, item: Ref<ColorKeyFrame>| list.add(item)],
+});
+
+// The key frames of a `PointAnimationUsingKeyFrames`.
+ferro_markup_type!(class FerroListOf<Ref<PointKeyFrame>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<PointKeyFrame>>, Option<FerroList<Ref<PointKeyFrame>>>],
+    this: FerroList<Ref<PointKeyFrame>>,
+    generic: "FerroList`1" [Ref<PointKeyFrame>],
+    constructors: [() => FerroList::<Ref<PointKeyFrame>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<PointKeyFrame>>| list.count() as i32 },
+    ],
+    methods: [fn Add(Ref<PointKeyFrame>) => |list: &FerroList<Ref<PointKeyFrame>>, item: Ref<PointKeyFrame>| list.add(item)],
+});
+
+// The key frames of an `ObjectAnimationUsingKeyFrames`.
+ferro_markup_type!(class FerroListOf<Ref<ObjectKeyFrame>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<ObjectKeyFrame>>, Option<FerroList<Ref<ObjectKeyFrame>>>],
+    this: FerroList<Ref<ObjectKeyFrame>>,
+    generic: "FerroList`1" [Ref<ObjectKeyFrame>],
+    constructors: [() => FerroList::<Ref<ObjectKeyFrame>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<ObjectKeyFrame>>| list.count() as i32 },
+    ],
+    methods: [fn Add(Ref<ObjectKeyFrame>) => |list: &FerroList<Ref<ObjectKeyFrame>>, item: Ref<ObjectKeyFrame>| list.add(item)],
 });
 
 // The arguments of `ScrollViewer.ScrollChanged` and the type of its routed event. `classes.rs`
@@ -574,20 +712,25 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <FerroListOf<Ref<VisualStateGroup>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<VisualState>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<StateTriggerBase>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<SwipeItem>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<KeyboardAccelerator>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<VisualTransition>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<Timeline>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<crate::GroupStyle>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<DoubleKeyFrame>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<ColorKeyFrame>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<PointKeyFrame>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<ObjectKeyFrame>> as MarkupTyped>::MARKUP,
 ];
 
-/// Registers the nullable forms of the types that can be held in untyped
-/// values with the untyped value conversions of the current thread.
+/// Registers what the untyped value conversions need of the types of this file that
+/// no first use shows: the nullable forms and the casts of the types that members of
+/// markup types hold (compiled markup converts a value for such a member before it
+/// sets it, and setting it registers nothing). Every other type registers when it is
+/// first used ([`ValueTypeRegistration`](ferroui_base::data::core::ValueTypeRegistration)).
 pub(super) fn register_value_types() {
     ValueTypes::register_cast::<RoutedEvent<ScrollChangedEventArgs>, RoutedEvent>(|event| event.as_routed_event());
-    ValueTypes::register_nullable::<Rc<dyn crate::ICommandBarElement>>();
     ValueTypes::register_nullable::<FerroList<Rc<dyn crate::ICommandBarElement>>>();
-    ValueTypes::register_nullable::<Controls>();
-    ValueTypes::register_nullable::<RowDefinitions>();
-    ValueTypes::register_nullable::<ColumnDefinitions>();
-    ValueTypes::register_nullable::<ItemCollection>();
-    ValueTypes::register_nullable::<InlineCollection>();
-    ValueTypes::register_nullable::<DataTemplates>();
     ValueTypes::register_nullable::<FerroList<Ref<Control>>>();
     ValueTypes::register_nullable::<FerroList<Ref<Inline>>>();
     ValueTypes::register_nullable::<FerroList<Rc<dyn IDataTemplate>>>();
@@ -599,18 +742,20 @@ pub(super) fn register_value_types() {
     ValueTypes::register_nullable::<FerroList<Ref<VisualStateGroup>>>();
     ValueTypes::register_nullable::<FerroList<Ref<VisualState>>>();
     ValueTypes::register_nullable::<FerroList<Ref<StateTriggerBase>>>();
-    ValueTypes::register_nullable::<Rc<WindowIcon>>();
+    ValueTypes::register_nullable::<FerroList<Ref<SwipeItem>>>();
+    ValueTypes::register_nullable::<FerroList<Ref<VisualTransition>>>();
+    ValueTypes::register_nullable::<FerroList<Ref<Timeline>>>();
+    ValueTypes::register_nullable::<FerroList<Ref<crate::GroupStyle>>>();
+    ValueTypes::register_nullable::<FerroList<Ref<DoubleKeyFrame>>>();
+    ValueTypes::register_nullable::<FerroList<Ref<ColorKeyFrame>>>();
+    ValueTypes::register_nullable::<FerroList<Ref<PointKeyFrame>>>();
+    ValueTypes::register_nullable::<FerroList<Ref<ObjectKeyFrame>>>();
     ValueTypes::register_nullable::<Rc<RefCell<CustomPopupPlacement>>>();
-    ValueTypes::register_nullable::<CustomPopupPlacementCallbackValue>();
-    // The delegate of a method named in markup is a callback: the value of a
-    // `CustomPopupPlacementCallback` property.
-    ValueTypes::register_cast::<MarkupDelegate, CustomPopupPlacementCallbackValue>(custom_popup_placement_callback);
     // A named collection is the list it derives from: the same list, so that the members
     // of the list (`Capacity`) are reached through the collection.
     // The collection handles of items controls: a property that holds one takes the handle
     // (and null) from an untyped value, and a binding delivers a handle to it.
     ValueTypes::register_nullable::<crate::ItemsSource>();
-    ValueTypes::register_nullable::<crate::primitives::SelectedItemsList>();
     // A notification is a reference type, boxed as itself, and a notification of the contract.
     crate::notifications::Notification::ensure_registered();
     crate::ItemsSource::register_binding_conversion::<crate::ItemsSource>();
@@ -658,19 +803,106 @@ pub(super) fn register_value_types() {
     ValueTypes::register_conversion::<Rc<ItemsSourceView>, Option<crate::ItemsSource>>(|view| {
         Some(Some(crate::ItemsSource::from(view.clone())))
     });
-    ValueTypes::register_nullable::<Rc<TrayIcons>>();
     ValueTypes::register_nullable::<FerroList<Ref<TrayIcon>>>();
-    ValueTypes::register_cast::<Rc<TrayIcons>, FerroList<Ref<TrayIcon>>>(|c| (***c).clone());
-    ValueTypes::register_cast::<Controls, FerroList<Ref<Control>>>(|c| (**c).clone());
-    ValueTypes::register_cast::<InlineCollection, FerroList<Ref<Inline>>>(|c| (**c).clone());
-    ValueTypes::register_cast::<DataTemplates, FerroList<Rc<dyn IDataTemplate>>>(|c| (**c).clone());
-    ValueTypes::register_cast::<RowDefinitions, FerroList<Ref<RowDefinition>>>(|c| (***c).clone());
-    ValueTypes::register_cast::<ColumnDefinitions, FerroList<Ref<ColumnDefinition>>>(|c| (***c).clone());
-    // The named collections whose Rust type dereferences to the list: generated code
-    // passes a reference to such a collection where a member of the list takes the list.
-    ValueTypes::register_deref::<Controls, FerroList<Ref<Control>>>(|c| c);
-    ValueTypes::register_deref::<InlineCollection, FerroList<Ref<Inline>>>(|c| c);
-    ValueTypes::register_deref::<DataTemplates, FerroList<Rc<dyn IDataTemplate>>>(|c| c);
-    ValueTypes::register_deref::<RowDefinitions, FerroList<Ref<RowDefinition>>>(|c| c);
-    ValueTypes::register_deref::<ColumnDefinitions, FerroList<Ref<ColumnDefinition>>>(|c| c);
 }
+
+/// Registers every type of this file that registers when it is first used: what the
+/// tables of types (`full-reflection`) register at start-up.
+pub(super) fn register_value_type_table() {
+    // Registered with the first command otherwise (`commanding_helpers::install`).
+    ValueTypes::register_global(crate::ui_command::register_accelerator_list);
+    ValueTypes::register_used::<dyn crate::ICommandBarElement>();
+    ValueTypes::register_used::<Controls>();
+    ValueTypes::register_used::<RowDefinitions>();
+    ValueTypes::register_used::<ColumnDefinitions>();
+    ValueTypes::register_used::<ItemCollection>();
+    ValueTypes::register_used::<InlineCollection>();
+    ValueTypes::register_used::<DataTemplates>();
+    ValueTypes::register_used::<WindowIcon>();
+    ValueTypes::register_used::<CustomPopupPlacementCallbackValue>();
+    ValueTypes::register_used::<crate::primitives::SelectedItemsList>();
+    ValueTypes::register_used::<TrayIcons>();
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn crate::ICommandBarElement {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<dyn crate::ICommandBarElement>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for Controls {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Controls>();
+        ValueTypes::register_cast::<Controls, FerroList<Ref<Control>>>(|c| (**c).clone());
+        // The named collections whose Rust type dereferences to the list: generated code
+        // passes a reference to such a collection where a member of the list takes the list.
+        ValueTypes::register_deref::<Controls, FerroList<Ref<Control>>>(|c| c);
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for RowDefinitions {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<RowDefinitions>();
+        ValueTypes::register_cast::<RowDefinitions, FerroList<Ref<RowDefinition>>>(|c| (***c).clone());
+        ValueTypes::register_deref::<RowDefinitions, FerroList<Ref<RowDefinition>>>(|c| c);
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for ColumnDefinitions {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<ColumnDefinitions>();
+        ValueTypes::register_cast::<ColumnDefinitions, FerroList<Ref<ColumnDefinition>>>(|c| (***c).clone());
+        ValueTypes::register_deref::<ColumnDefinitions, FerroList<Ref<ColumnDefinition>>>(|c| c);
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for ItemCollection {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<ItemCollection>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for InlineCollection {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<InlineCollection>();
+        ValueTypes::register_cast::<InlineCollection, FerroList<Ref<Inline>>>(|c| (**c).clone());
+        ValueTypes::register_deref::<InlineCollection, FerroList<Ref<Inline>>>(|c| c);
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for DataTemplates {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<DataTemplates>();
+        ValueTypes::register_cast::<DataTemplates, FerroList<Rc<dyn IDataTemplate>>>(|c| (**c).clone());
+        ValueTypes::register_deref::<DataTemplates, FerroList<Rc<dyn IDataTemplate>>>(|c| c);
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for WindowIcon {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<WindowIcon>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for CustomPopupPlacementCallbackValue {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<CustomPopupPlacementCallbackValue>();
+        // The delegate of a method named in markup is a callback: the value of a
+        // `CustomPopupPlacementCallback` property.
+        ValueTypes::register_cast::<MarkupDelegate, CustomPopupPlacementCallbackValue>(custom_popup_placement_callback);
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::primitives::SelectedItemsList {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::primitives::SelectedItemsList>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for TrayIcons {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<TrayIcons>>();
+        ValueTypes::register_cast::<Rc<TrayIcons>, FerroList<Ref<TrayIcon>>>(|c| (***c).clone());
+    }
+}
+

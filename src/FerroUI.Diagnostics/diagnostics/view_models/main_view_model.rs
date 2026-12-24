@@ -88,6 +88,8 @@ enum MainContent {
     Tree(Rc<TreePageViewModel>),
     Events(Rc<EventsPageViewModel>),
     HotKeys(Rc<HotKeyPageViewModel>),
+    /// Addition of the port (#1909): the view of the Memory page.
+    Memory(Ref<Control>),
     /// Addition of the port: the view of the extension page at an index.
     Page(usize, Ref<Control>),
 }
@@ -99,6 +101,7 @@ impl PartialEq for MainContent {
             (MainContent::Tree(x), MainContent::Tree(y)) => Rc::ptr_eq(x, y),
             (MainContent::Events(x), MainContent::Events(y)) => Rc::ptr_eq(x, y),
             (MainContent::HotKeys(x), MainContent::HotKeys(y)) => Rc::ptr_eq(x, y),
+            (MainContent::Memory(_), MainContent::Memory(_)) => true,
             (MainContent::Page(x, _), MainContent::Page(y, _)) => x == y,
             _ => false,
         }
@@ -113,6 +116,7 @@ impl MainContent {
             MainContent::Tree(tree) => into_markup_value(tree.clone()),
             MainContent::Events(events) => into_markup_value(events.clone()),
             MainContent::HotKeys(hot_keys) => into_markup_value(hot_keys.clone()),
+            MainContent::Memory(view) => Some(Control::boxed(view.clone())),
             MainContent::Page(_, view) => Some(Control::boxed(view.clone())),
         }
     }
@@ -140,7 +144,7 @@ pub struct MainViewModel {
     visual_tree: OnceCell<Rc<TreePageViewModel>>,
     events: Rc<EventsPageViewModel>,
     hot_keys: Rc<HotKeyPageViewModel>,
-    pointer_over_subscription: RefCell<Option<Rc<dyn IDisposable>>>,
+    pointer_over_subscription: RefCell<Option<Subscription>>,
     keyboard_property_changed_subscription: RefCell<Option<Subscription>>,
     content: RefCell<Option<MainContent>>,
     selected_tab: Cell<i32>,
@@ -161,11 +165,13 @@ pub struct MainViewModel {
     show_implemented_interfaces: Cell<bool>,
     pinned_properties: Rc<RefCell<HashSet<String>>>,
     focus_highlighter: RefCell<Option<Rc<dyn IBrush>>>,
-    current_focus_highlight_adorner: RefCell<Option<Rc<dyn IDisposable>>>,
+    current_focus_highlight_adorner: RefCell<Option<Subscription>>,
     startup_screen_index: Cell<Option<i32>>,
     /// Addition of the port: the pages registered when the window was
     /// created.
     extension_pages: Vec<ExtensionPage>,
+    /// Addition of the port (#1909): the Memory page, created when its tab is first selected.
+    memory_page: OnceCell<Rc<crate::diagnostics::views::MemoryPage>>,
 }
 
 /// Reference equality, as the class of the original.
@@ -192,9 +198,11 @@ impl MainViewModel {
     pub const EVENTS_TAB: i32 = 3;
     /// The tab of the hot keys (hidden; the View menu selects it).
     pub const HOT_KEYS_TAB: i32 = 4;
+    /// Addition of the port (#1909): the tab of the memory counters.
+    pub const MEMORY_TAB: i32 = 5;
     /// Addition of the port: the index of the tab of the first extension
-    /// page ([`DevToolsPage`]), after the five tabs of the tools.
-    pub const FIRST_EXTENSION_TAB: i32 = 5;
+    /// page ([`DevToolsPage`]), after the six tabs of the tools.
+    pub const FIRST_EXTENSION_TAB: i32 = 6;
 
     /// C# `new MainViewModel(FerroObject root)`: the developer tools of
     /// `root`, a top level or the application the tools are attached to.
@@ -233,6 +241,7 @@ impl MainViewModel {
             current_focus_highlight_adorner: RefCell::new(None),
             startup_screen_index: Cell::new(None),
             extension_pages,
+            memory_page: OnceCell::new(),
         });
 
         let combined_tree =
@@ -304,7 +313,7 @@ impl MainViewModel {
                 None => Disposable::empty(),
             }
         };
-        *this.pointer_over_subscription.borrow_mut() = Some(pointer_over_subscription);
+        *this.pointer_over_subscription.borrow_mut() = Some(Subscription::new(pointer_over_subscription));
 
         this
     }
@@ -519,7 +528,8 @@ impl MainViewModel {
 
     /// The index of the selected tab: 0 the combined tree (an addition of the
     /// port), 1 the logical tree, 2 the visual tree, 3 the events, 4 the hot
-    /// keys (upstream: 0 to 3, from the logical tree); from
+    /// keys (upstream: 0 to 3, from the logical tree), 5 the memory counters
+    /// (an addition of the port, #1909); from
     /// [`FIRST_EXTENSION_TAB`](Self::FIRST_EXTENSION_TAB) on, the extension
     /// pages (an addition of the port). Any other index selects the combined
     /// tree.
@@ -535,6 +545,12 @@ impl MainViewModel {
             Self::VISUAL_TREE_TAB => self.set_content(MainContent::Tree(self.visual_tree())),
             Self::EVENTS_TAB => self.set_content(MainContent::Events(self.events.clone())),
             Self::HOT_KEYS_TAB => self.set_content(MainContent::HotKeys(self.hot_keys.clone())),
+            Self::MEMORY_TAB => {
+                let page = self.memory_page();
+                // The counters as they are when the page is shown.
+                page.refresh();
+                self.set_content(MainContent::Memory(page.view()));
+            }
             _ => match self.extension_page_view(value) {
                 Some((index, view)) => self.set_content(MainContent::Page(index, view)),
                 None => self.set_content(MainContent::Tree(self.combined_tree())),
@@ -616,17 +632,11 @@ impl MainViewModel {
         if let Some(subscription) = self.keyboard_property_changed_subscription.borrow_mut().take() {
             subscription.dispose();
         }
-        let pointer_over_subscription = self.pointer_over_subscription.borrow().clone();
-        if let Some(pointer_over_subscription) = pointer_over_subscription {
-            pointer_over_subscription.dispose();
-        }
+        drop(self.pointer_over_subscription.take());
         self.combined_tree().dispose();
         self.logical_tree().dispose();
         self.visual_tree().dispose();
-        let current_focus_highlight_adorner = self.current_focus_highlight_adorner.borrow().clone();
-        if let Some(current_focus_highlight_adorner) = current_focus_highlight_adorner {
-            current_focus_highlight_adorner.dispose();
-        }
+        drop(self.current_focus_highlight_adorner.take());
         if let Some(renderer) = self.try_get_renderer() {
             renderer.diagnostics().set_debug_overlays(RendererDebugOverlays::NONE);
         }
@@ -642,7 +652,7 @@ impl MainViewModel {
         if let (Some(brush), Some(input)) = (self.focus_highlighter(), element) {
             if !DevTools::does_belong_to_dev_tool(&input) {
                 let adorner = ControlHighlightAdorner::add(&input, brush);
-                *self.current_focus_highlight_adorner.borrow_mut() = adorner;
+                *self.current_focus_highlight_adorner.borrow_mut() = adorner.map(Subscription::new);
             }
         }
     }
@@ -694,15 +704,18 @@ impl MainViewModel {
             // `async void`: the screenshot is taken on the dispatcher; a failure is written to
             // the debug output.
             let take = screenshot_handler.take(&control);
-            let _ = Dispatcher::ui_thread().invoke_async_task_local(move || async move {
-                if let Err(ex) = take.await {
-                    if cfg!(debug_assertions) {
-                        // `Debug.WriteLine` of upstream: written in debug builds only.
-                        eprintln!("{ex}");
+            let _ = Dispatcher::ui_thread().spawn_local_with_priority(
+                async move {
+                    if let Err(ex) = take.await {
+                        if cfg!(debug_assertions) {
+                            // `Debug.WriteLine` of upstream: written in debug builds only.
+                            eprintln!("{ex}");
+                        }
+                        //TODO: Notify error
                     }
-                    //TODO: Notify error
-                }
-            });
+                },
+                DispatcherPriority::DEFAULT,
+            );
         }
     }
 
@@ -792,6 +805,12 @@ impl MainViewModel {
     /// registrations.
     pub fn registered_pages() -> Vec<DevToolsPage> {
         REGISTERED_PAGES.with(|pages| pages.borrow().iter().map(|(_, page)| page.clone()).collect())
+    }
+
+    /// Addition of the port (#1909): the Memory page of this window: the labelled memory counters
+    /// and the visual tree of the inspected root.
+    pub fn memory_page(&self) -> Rc<crate::diagnostics::views::MemoryPage> {
+        self.memory_page.get_or_init(|| crate::diagnostics::views::MemoryPage::new(self.root.clone())).clone()
     }
 
     /// The extension pages of this window, in the order of their tabs: the

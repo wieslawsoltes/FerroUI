@@ -2,10 +2,8 @@
 
 use ferroui_base::input::ICommand;
 use ferroui_base::metadata::from_markup_value;
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::threading::{
-    Dispatcher, DispatcherPriority, DispatcherTask, DispatcherTimer, FerroSynchronizationContext,
-};
+use ferroui_base::reactive::{Disposable, Subscription};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer, JoinError, JoinHandle};
 use ferroui_base::BoxedValue;
 use std::cell::{Cell, RefCell};
 use std::future::Future;
@@ -17,17 +15,28 @@ use std::time::Duration;
 /// Starts `future` the way calling an asynchronous method does:
 /// synchronously up to its first pending await, then resumed through the
 /// synchronization context of the calling thread (the dispatcher's context
-/// when the thread has none). The returned task is the `Task` of the
-/// method; dropping it does not cancel the future (`_ = FooAsync()`,
-/// `async void`).
+/// when the thread has none). The handle of the task is the `Task` of the
+/// method: awaited, it gives the output, or a `JoinError` (a panic of the
+/// future is `JoinError::Panicked`, a value); dropping it does not cancel
+/// the future (`_ = FooAsync()`, `async void`).
 ///
 /// # Panics
 /// Panics when called from a thread other than the dispatcher thread.
-pub fn start_async<T: 'static>(future: impl Future<Output = T> + 'static) -> DispatcherTask<T> {
-    let context = FerroSynchronizationContext::current().unwrap_or_else(|| {
-        FerroSynchronizationContext::with_dispatcher(&Dispatcher::current_dispatcher(), DispatcherPriority::NORMAL)
-    });
-    context.to_task_scheduler().start_local(future)
+pub fn start_async<T: 'static>(future: impl Future<Output = T> + 'static) -> JoinHandle<T> {
+    let priority = Dispatcher::current_priority().unwrap_or(DispatcherPriority::NORMAL);
+    Dispatcher::current_dispatcher().start_local_with_priority(future, priority)
+}
+
+/// [`start_async`] for a future whose failure is a value: an `Err` of the
+/// future fails the handle with that `JoinError`, as a panic of the future
+/// does with [`start_async`], but without unwinding, so the task fails the
+/// same way in a build that aborts on panic.
+///
+/// # Panics
+/// Panics when called from a thread other than the dispatcher thread.
+pub fn start_async_on_result<T: 'static>(future: impl Future<Output = Result<T, JoinError>> + 'static) -> JoinHandle<T> {
+    let priority = Dispatcher::current_priority().unwrap_or(DispatcherPriority::NORMAL);
+    Dispatcher::current_dispatcher().start_local_on_result_with_priority(future, priority)
 }
 
 /// The state of a [`Delay`]: whether its time has passed, and who waits.
@@ -201,16 +210,16 @@ impl ICommand for MiniCommand {
         drop(scope);
     }
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let token = self.next_token.get();
         self.next_token.set(token + 1);
         self.can_execute_changed.borrow_mut().push((token, handler));
         let this = self.this.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(this) = this.upgrade() {
                 this.can_execute_changed.borrow_mut().retain(|(t, _)| *t != token);
             }
-        })
+        }))
     }
 }
 

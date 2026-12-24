@@ -14,22 +14,30 @@ mod enums;
 mod palettes;
 
 /// The lists of the types declared in this module, by area.
-const TYPE_LISTS: &[&[&MarkupType]] = &[enums::TYPES, classes::TYPES, converters::TYPES, palettes::TYPES];
+const TYPE_LISTS: &[&[&MarkupType]] = &[
+    enums::TYPES,
+    crate::color_picker::color_picker_display_mode::TYPES,
+    classes::TYPES,
+    converters::TYPES,
+    palettes::TYPES,
+];
 
 /// Adds the types declared in this module to the process-wide table of
 /// types with markup metadata. Called once by `register_types()`.
 pub(crate) fn register() {
     for types in TYPE_LISTS {
-        MarkupType::register_all(types);
+        MarkupType::register_table(types);
     }
     ValueTypes::register_global(register_value_types);
+    ValueTypes::register_table(enums::register_value_type_table);
+    ValueTypes::register_table(crate::color_picker::color_picker_display_mode::register_value_type_table);
     palettes::PaletteColorList::register();
 }
 
 /// Registers what the untyped value conversions need to know about the
-/// types declared in this module.
+/// types declared in this module. The enumerations register when they are first used
+/// (`enums.rs`, #566); with the tables of types, all of them at start-up.
 fn register_value_types() {
-    enums::register_value_types();
     classes::register_value_types();
     converters::register_value_types();
     palettes::register_value_types();

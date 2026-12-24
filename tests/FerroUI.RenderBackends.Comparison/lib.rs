@@ -16,9 +16,11 @@
 //!
 //! This is the one crate that links both backends; an application has one.
 
+pub mod custom_effect_scenes;
 pub mod effect_scenes;
 pub mod geometries;
 pub mod modes;
+pub mod scene3d_scenes;
 pub mod scenes;
 pub mod text;
 
@@ -64,6 +66,18 @@ impl Backend {
             .into_iter()
             .filter(|mode| ferroui_vello::scene::try_create_scene_sink(*mode, 1, 1).is_ok())
             .collect()
+    }
+
+    /// The ProGPU (C++ native engine) render backend.
+    #[cfg(feature = "progpu")]
+    pub fn progpu() -> Self {
+        Self { name: "ProGPU", interface: Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new()) }
+    }
+
+    /// The ProGPU.Rust (pure-Rust wgpu 31) render backend.
+    #[cfg(feature = "progpu-rust")]
+    pub fn progpu_rust() -> Self {
+        Self { name: "ProGPU.Rust", interface: Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new()) }
     }
 }
 
@@ -210,7 +224,17 @@ mod application_tests;
 #[cfg(test)]
 mod codec_tests;
 #[cfg(test)]
+mod custom_effect_tests;
+#[cfg(test)]
 mod effect_tests;
+#[cfg(all(test, target_os = "macos"))]
+mod printing_tests;
+#[cfg(all(test, any(feature = "progpu", feature = "progpu-rust")))]
+mod progpu_tests;
+#[cfg(test)]
+mod svg_tests;
+#[cfg(test)]
+mod scene3d_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

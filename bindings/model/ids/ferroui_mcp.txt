@@ -1,0 +1,12 @@
+# The stable IDs of the generated items of `ferroui_mcp` (append-only; written by ferroui-capi-gen).
+1	enum ferroui_mcp::Transport
+2	struct ferroui_mcp::Options
+3	struct ferroui_mcp::ServerHandle
+4	struct ferroui_mcp::UiServerHandle
+5	trait ferroui_mcp::UiToolProvider
+6	struct ferroui_mcp::RequestContext
+7	trait ferroui_mcp::ServiceToolProvider
+8	method ferroui_mcp::ServerHandle::is_running
+9	method ferroui_mcp::RequestContext::is_cancelled
+10	method ferroui_mcp::RequestContext::check_cancelled
+11	method ferroui_mcp::RequestContext::remaining

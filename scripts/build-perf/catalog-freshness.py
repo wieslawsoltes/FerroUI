@@ -45,6 +45,10 @@ import time
 PACKAGE = "control-catalog"
 PROBE_MAGIC = b"FerroUI catalog asset tables v1\0"
 TIMING_DIAGNOSTIC = "xamlmeta-scan.txt"
+# Crates that augment scanner metadata (for example FerroDock.Model.Ferro, FerroBoard.Core.Ferro,
+# and FerroBoard.Controls) run `Export::new` into `OUT_DIR/scanned` before writing their final
+# `OUT_DIR/<crate>.xamlmeta`, producing `OUT_DIR/scanned/xamlmeta-scan.txt`.
+TIMING_DIAGNOSTICS = frozenset({TIMING_DIAGNOSTIC, f"scanned/{TIMING_DIAGNOSTIC}"})
 WRAPPERS = ("RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "CARGO_BUILD_RUSTC_WRAPPER", "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER")
 
 
@@ -138,9 +142,27 @@ def external_configurations(source: Path, env: dict) -> dict:
             if (path := directory / name).is_file()}
 
 
-def definitions(record: dict) -> list[dict]:
-    return sorted(({key: value for key, value in unit.items() if key != "fresh"}
+def definitions(record: dict, features: bool = True) -> list[dict]:
+    """The units of a build without their freshness (and without their features when `features` is false)."""
+    return sorted(({key: value for key, value in unit.items() if key != "fresh" and (features or key != "features")}
                    for unit in record["units"]), key=lambda value: json.dumps(value, sort_keys=True))
+
+
+def unit_key(unit: dict) -> str:
+    """What names a unit in the reports: its package, target and kind."""
+    return f"{unit.get('package')} {unit.get('name')} {','.join(unit.get('kind', []))}"
+
+
+def common_definitions(record: dict, other: dict) -> list[dict]:
+    """The units of a build that another build has too, without their freshness and features."""
+    keys = {unit_key(unit) for unit in other["units"]}
+    return definitions({"units": [unit for unit in record["units"] if unit_key(unit) in keys]}, features=False)
+
+
+def unit_changes(baseline: dict, candidate: dict) -> dict:
+    """The units only one of two builds has: those the candidate adds and those it no longer builds."""
+    before, after = {unit_key(unit) for unit in baseline["units"]}, {unit_key(unit) for unit in candidate["units"]}
+    return {"added": sorted(after - before), "removed": sorted(before - after)}
 
 
 def catalog_library(record: dict, package_id: str) -> dict:
@@ -154,8 +176,8 @@ def catalog_library(record: dict, package_id: str) -> dict:
 def freshness_checks(record: dict, package_id: str, label: str, phase: str,
                      require_baseline_self_input: bool = False) -> dict:
     catalog = catalog_library(record, package_id)
-    if "placeholder-branding" not in catalog["features"] or "runtime-markup" in catalog["features"]:
-        raise RuntimeError("benchmark must use the real compiled catalog with default placeholder branding")
+    if "runtime-markup" in catalog["features"]:
+        raise RuntimeError("benchmark must use the real compiled catalog with its default features")
     other_dirty = [unit for unit in record["units"] if unit["package"] != package_id and not unit["fresh"]]
     result = {"catalog_library_fresh": catalog["fresh"],
               "all_artifacts_fresh": bool(record["units"]) and all(unit["fresh"] for unit in record["units"]),
@@ -222,7 +244,7 @@ def normalize_locations(content: bytes, locations: list[tuple[bytes, bytes]]) ->
 
 
 def file_role(package_id: str, catalog_id: str, relative: str) -> str:
-    if relative == TIMING_DIAGNOSTIC:
+    if relative in TIMING_DIAGNOSTICS:
         return "timing-diagnostic"
     if package_id == catalog_id and relative == "assets.rs":
         return "catalog-assets-representation-checked-by-probe"
@@ -286,8 +308,6 @@ def snapshot_outputs(messages: list[dict], source: Path, target: Path, destinati
     if catalog_directory is None:
         raise RuntimeError("Cargo provided no catalog OUT_DIR")
     catalog_manifest = [entry for entry in manifest if entry["package"] == catalog_id]
-    if not any(entry["relative_path"] == "placeholder/App.xaml" for entry in catalog_manifest):
-        raise RuntimeError("default catalog generated no placeholder/App.xaml evidence")
     if not any(entry["relative_path"].endswith(".xamlmeta") for entry in catalog_manifest):
         raise RuntimeError("compiled catalog generated no .xamlmeta evidence")
     result = {"generated_rust_and_metadata": generated,
@@ -411,9 +431,20 @@ def compare_evidence(reference: dict, candidate: dict, outputs_reference: dict |
     """The equivalence of a pair to the first pair: the graph always, the outputs to `outputs_reference`
     (the first pair of the same revision when output changes are acknowledged), else to `reference`."""
     outputs = outputs_reference or reference
+    phases = ("population", "repeat")
+    if outputs_reference is None:
+        same_units = all(definitions(candidate[phase]) == definitions(reference["population"]) for phase in phases)
+    else:
+        # An acknowledged change (label build-output-changes) may build units with other features, as
+        # a pull request that adds or removes a feature of the catalog does, and other units, as one
+        # that gives the catalog a dependency does: the units of both revisions keep their profiles,
+        # and each revision repeats its own graph.
+        same_units = all(common_definitions(candidate[phase], reference["population"])
+                         == common_definitions(reference["population"], candidate[phase])
+                         and definitions(candidate[phase]) == definitions(outputs_reference["population"])
+                         for phase in phases)
     result = {
-        "same_units_features_profiles": all(definitions(candidate[phase]) == definitions(reference["population"])
-                                            for phase in ("population", "repeat")),
+        "same_units_features_profiles": same_units,
         "same_generated_rust_and_metadata": candidate["outputs"]["generated_rust_and_metadata"] == outputs["outputs"]["generated_rust_and_metadata"],
         "same_first_party_semantic_files": candidate["outputs"]["first_party_semantic_files"] == outputs["outputs"]["first_party_semantic_files"],
         "same_asset_table_bytes": filecmp.cmp(outputs["asset_probe"]["binary_file"], candidate["asset_probe"]["binary_file"], shallow=False),
@@ -447,6 +478,7 @@ def summarize(records: list[dict], accept_output_changes: bool = False) -> dict:
                    for row in records]
     return {"output_changes_acknowledged": accept_output_changes,
             "output_changes": output_changes(baseline[0], candidate[0]),
+            "unit_changes": unit_changes(baseline[0]["population"], candidate[0]["population"]),
             "baseline_repeat_seconds": base_times, "candidate_repeat_seconds": candidate_times,
             "baseline_repeat_median_seconds": statistics.median(base_times),
             "candidate_repeat_median_seconds": statistics.median(candidate_times),
@@ -479,7 +511,9 @@ def acknowledged_changes(summary: dict) -> str:
             "the graph is compared across revisions. Against the baseline the candidate changes "
             f"{len(generated)} generated Rust/metadata entries and {len(semantic)} first-party semantic entries; "
             f"asset table bytes differ: **{changes['asset_table_bytes_differ']}**.\n\n")
-    for title, names in (("Generated Rust/metadata", generated), ("First-party semantic files", semantic)):
+    for title, names in (("Generated Rust/metadata", generated), ("First-party semantic files", semantic),
+                         ("Units the candidate adds", summary["unit_changes"]["added"]),
+                         ("Units the candidate no longer builds", summary["unit_changes"]["removed"])):
         if names:
             text += f"{title}:\n\n" + "".join(f"- `{name}`\n" for name in names[:50])
             text += f"- ... {len(names) - 50} more\n\n" if len(names) > 50 else "\n"
@@ -538,7 +572,7 @@ def main() -> int:
               "sources": {}, "records": [],
               "normalization": "Only actual checkout, target, and Cargo-reported OUT_DIR locations; no asset table normalization.",
               "exceptions": {"control-catalog/assets.rs": "Exact representation change; complete ASSETS, DOCUMENT_ASSETS, DOCUMENTS, EXCLUDED bytes compared by Rust probe.",
-                             "*/OUT_DIR/xamlmeta-scan.txt": "Exact root-level build-scanner timing diagnostic; bytes preserved and inventoried."}}
+                             "*/OUT_DIR/{,scanned/}xamlmeta-scan.txt": "Exact build-scanner timing diagnostic (root or two-stage scanned/); bytes preserved and inventoried."}}
     temporary = None
     success = False
 
@@ -565,7 +599,20 @@ def main() -> int:
         report["baseline_original_self_input_form"] = original_self_input_form(
             (sources["baseline"] / "samples/ControlCatalog/build.rs").read_text(encoding="utf-8"))
         if source_configuration(report["sources"]["baseline"]["files"]) != source_configuration(report["sources"]["candidate"]["files"]):
-            raise RuntimeError("Cargo manifests, lockfile or checked-in build/toolchain configuration differ")
+            # Different manifests, lockfile or build configuration build different workloads: there
+            # is no first-repeat comparison to make (a change of the workspace itself, such as a new
+            # member or submodule). The run is recorded as not comparable, not as a regression.
+            report["comparable"] = False
+            report["not_comparable_reason"] = "Cargo manifests, lockfile or checked-in build/toolchain configuration differ"
+            save()
+            message = "Catalog first-repeat comparison skipped: " + report["not_comparable_reason"]
+            print(f"::warning::{message}", flush=True)
+            if os.environ.get("GITHUB_STEP_SUMMARY"):
+                with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
+                    stream.write(message + "\n")
+            success = True
+            return 0
+        report["comparable"] = True
         catalog_inputs = {label: {name: entry for name, entry in report["sources"][label]["files"].items()
                                   if name.startswith("samples/ControlCatalog/") and name != "samples/ControlCatalog/build.rs"}
                           for label in sources}

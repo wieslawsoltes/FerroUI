@@ -96,8 +96,9 @@
 ///   — static PROPERTIES (`static T Name { get; set; }`): `get` is called
 ///   with `()`, `set` with `(value: T)`; `try_get:` / `try_set:` as for
 ///   instance properties.
-/// * `events: [Name(A, B) => callable, ..]` — the callable subscribes a
-///   handler: it is called with `(&this, MarkupDelegate)`. The listed types
+/// * `events: [Name(A, B) => callable, static Name(A, B) => callable, ..]` — the callable subscribes a
+///   handler: it is called with `(&this, MarkupDelegate)` for an instance
+///   event and `(MarkupDelegate)` for a `static` event. The listed types
 ///   are the parameters of the handler as the managed original declares
 ///   them and the delegate is invoked with exactly that many untyped
 ///   values: `Name(Option<BoxedValue>, EventArgs)` for an
@@ -137,12 +138,40 @@ macro_rules! ferro_markup_type {
         $crate::ferro_markup_type!(@impl $kind $type_, $name, implied, { $($body)* });
     };
 
-    (@nullable struct $m:ident, $type_:ty) => {
-        $m.nullable = ::std::option::Option::Some(|| {
-            $crate::data::core::ValueType::of::<::std::option::Option<$type_>>()
-        });
+    // Match the value selected by @fns: explicit `this`, then the first
+    // handle, then the declared type. The declaration can be a marker.
+    (@nullable struct $m:ident, $this:ty, explicit, { $($body:tt)* }) => {
+        $crate::ferro_markup_type!(@nullable_value $m, $this);
     };
-    (@nullable $kind:ident $m:ident, $type_:ty) => {};
+    (@nullable struct $m:ident, $this:ty, $form:ident, { $($body:tt)* }) => {
+        $crate::ferro_markup_type!(@nullable_handle $m, $this; $($body)*);
+    };
+    (@nullable $kind:ident $m:ident, $this:ty, $form:ident, { $($body:tt)* }) => {};
+    (@nullable_handle $m:ident, $this:ty; handles: [$first:ty $(, $more:ty)* $(,)?] $($rest:tt)*) => {
+        $crate::ferro_markup_type!(@nullable_value $m, $first);
+    };
+    (@nullable_handle $m:ident, $this:ty; $next:tt $($rest:tt)*) => {
+        $crate::ferro_markup_type!(@nullable_handle $m, $this; $($rest)*);
+    };
+    (@nullable_handle $m:ident, $this:ty;) => {
+        $crate::ferro_markup_type!(@nullable_value $m, $this);
+    };
+    (@nullable_value $m:ident, $type_:ty) => {
+        $m.nullable = ::std::option::Option::Some($crate::data::core::ValueType::of::<::std::option::Option<$type_>>);
+    };
+
+    // The parts, with the typed path hooks of the properties where the instance
+    // type may be a shared handle: not for a value type (a `struct` whose
+    // members receive the type itself) or a contract (`dyn Trait`).
+    (@items struct implied $m:ident, $this:ty; $($body:tt)*) => {
+        $crate::__ferro_markup_items!($m, $this, untyped; $($body)*);
+    };
+    (@items $kind:ident implied_dyn $m:ident, $this:ty; $($body:tt)*) => {
+        $crate::__ferro_markup_items!($m, $this, untyped; $($body)*);
+    };
+    (@items $kind:ident $form:ident $m:ident, $this:ty; $($body:tt)*) => {
+        $crate::__ferro_markup_items!($m, $this, typed; $($body)*);
+    };
 
     (@kind class) => { $crate::metadata::MarkupTypeKind::Class };
     (@kind struct) => { $crate::metadata::MarkupTypeKind::Struct };
@@ -151,7 +180,7 @@ macro_rules! ferro_markup_type {
 
     (@this $kind:ident implied_dyn $m:ident, $this:ty) => {};
     (@this $kind:ident $form:ident $m:ident, $this:ty) => {
-        $m.this = ::std::option::Option::Some(|| $crate::data::core::ValueType::of::<$this>());
+        $m.this = ::std::option::Option::Some($crate::data::core::ValueType::of::<$this>);
     };
 
     // The typed functions of the members, as associated functions of the type, and
@@ -181,7 +210,7 @@ macro_rules! ferro_markup_type {
         impl $type_ {
             /// The value type of the type (`MarkupType::value`).
             #[doc(hidden)]
-            pub const __MARKUP_VALUE: $crate::metadata::TypeOf = || $crate::data::core::ValueType::of::<$value>();
+            pub const __MARKUP_VALUE: $crate::metadata::TypeOf = $crate::data::core::ValueType::of::<$value>;
 
             $crate::__ferro_markup_fns!($this, $value; $($body)*);
         }
@@ -199,17 +228,26 @@ macro_rules! ferro_markup_type {
                         $crate::ferro_markup_type!(@kind $kind),
                         ::std::module_path!(),
                     );
-                    $crate::ferro_markup_type!(@nullable $kind markup, $type_);
+                    $crate::ferro_markup_type!(@nullable $kind markup, $this, $form, { $($body)* });
+                    markup.value_types = $crate::__ferro_value_types!($type_);
                     $crate::__ferro_compiler_metadata!(
                         $crate::ferro_markup_type!(@this $kind $form markup, $this);
                         markup.value = ::std::option::Option::Some(<$type_>::__MARKUP_VALUE);
                         markup.owner_rust_name = ::std::option::Option::Some(|| ::std::any::type_name::<$type_>());
                     );
-                    $crate::__ferro_markup_items!(markup, $this; $($body)*);
+                    $crate::ferro_markup_type!(@items $kind $form markup, $this; $($body)*);
                     markup
                 };
                 &MARKUP
             };
+
+            // Compiled in the crate that declares the type, which is where the static above
+            // is: a crate that asks for the metadata calls this function and does not name
+            // the static of another crate (`MarkupTyped::__markup`).
+            #[inline(never)]
+            fn __markup() -> &'static $crate::metadata::MarkupType {
+                <Self as $crate::metadata::MarkupTyped>::MARKUP
+            }
         }
     };
     // Finds the `this:` part, wherever it is written; the declared type is
@@ -228,6 +266,24 @@ macro_rules! ferro_markup_type {
     };
     (@impl $kind:ident $type_:ty, $name:expr, $default:ident, { $($body:tt)* }) => {
         $crate::ferro_markup_type!(@scan $kind $type_, $name, $default, [] $($body)*);
+    };
+}
+
+/// The [`MarkupType::value_types`](crate::metadata::MarkupType::value_types) of a declared
+/// type: a function that makes the type a used type of the untyped value conversions
+/// ([`ValueTypes::register_used`](crate::data::core::ValueTypes::register_used)) when it has
+/// registrations ([`ValueTypeRegistration`](crate::data::core::ValueTypeRegistration)), and does
+/// nothing otherwise. The choice is made where the type is declared, by the method a reference
+/// to a reference to the probe resolves to.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_value_types {
+    ($type_:ty) => {
+        ::std::option::Option::Some(|| {
+            #[allow(unused_imports)]
+            use $crate::data::core::{__NoValueTypeRegistration as _, __ValueTypeRegistrationOf as _};
+            (&&$crate::data::core::__ValueTypeProbe::<$type_>::NEW).__register_value_type();
+        })
     };
 }
 
@@ -253,10 +309,23 @@ macro_rules! ferro_markup_type {
 /// The members of a plain enumeration are its variants (their numeric value
 /// is the discriminant); the members of a flags type are constants with a
 /// `bits()` method. The untyped form of a member is a value of the type
-/// itself. Implements [`MarkupTyped`](super::MarkupTyped).
+/// itself. Implements [`MarkupTyped`](super::MarkupTyped) and
+/// [`StyledValue`](crate::StyledValue): the property store keeps a member of a plain enumeration
+/// as an [`EnumValue`](crate::EnumValue) (the members are then listed exhaustively) and a set of
+/// flags as it is.
+///
+/// A plain enumeration is a table of data and no code of its own: the members are static values
+/// of the type in one table, a static of the declaring crate ([`EnumMembers`](crate::EnumMembers)),
+/// and the conversions between a member, its name and its numeric value are code that every
+/// enumeration shares ([`MarkupEnumValues::Members`](super::MarkupEnumValues::Members)). The type
+/// is an enumeration without fields whose representation is its discriminant, at most 64 bits
+/// wide (the table checks it at compile time).
 #[macro_export]
 macro_rules! ferro_markup_enum {
     ($type_:ident { $($member:ident $(= $variant:ident)?),* $(,)? } $(, { $($body:tt)* })?) => {
+        // The property store keeps the members of every enumeration in one form.
+        $crate::__styled_enum!($type_ { $($member $(= $variant)?),* });
+
         impl $crate::metadata::MarkupTyped for $type_ {
             const MARKUP: &'static $crate::metadata::MarkupType = {
                 static MARKUP: $crate::metadata::MarkupType = {
@@ -266,41 +335,45 @@ macro_rules! ferro_markup_enum {
                         $crate::metadata::MarkupTypeKind::Enum,
                         ::std::module_path!(),
                     );
-                    markup.handles = &[|| $crate::data::core::ValueType::of::<$type_>()];
-                    markup.nullable = ::std::option::Option::Some(|| {
-                        $crate::data::core::ValueType::of::<::std::option::Option<$type_>>()
-                    });
+                    markup.handles = &[$crate::data::core::ValueType::of::<$type_>];
+                    markup.nullable = ::std::option::Option::Some($crate::data::core::ValueType::of::<::std::option::Option<$type_>>);
+                    markup.value_types = $crate::__ferro_value_types!($type_);
                     markup.enum_members = &[
                         $($crate::metadata::MarkupEnumMember {
                             name: ::std::stringify!($member),
                             value: $crate::__ferro_markup_enum_variant!($type_, $member $(, $variant)?) as i64,
-                            get: || ::std::rc::Rc::new($crate::__ferro_markup_enum_variant!($type_, $member $(, $variant)?)),
                             rust_variant: ::std::option::Option::Some(
                                 $crate::__ferro_markup_enum_variant_name!($member $(, $variant)?),
                             ),
                         },)*
                     ];
-                    markup.enum_from_value = ::std::option::Option::Some(|value| {
-                        $(
-                            if value == $crate::__ferro_markup_enum_variant!($type_, $member $(, $variant)?) as i64 {
-                                return ::std::option::Option::Some(::std::rc::Rc::new(
-                                    $crate::__ferro_markup_enum_variant!($type_, $member $(, $variant)?),
-                                ) as $crate::BoxedValue);
-                            }
-                        )*
-                        ::std::option::Option::None
-                    });
-                    markup.enum_to_value = ::std::option::Option::Some(|value| {
-                        value.downcast_ref::<$type_>().map(|value| ::std::clone::Clone::clone(value) as i64)
-                    });
-                    $($crate::__ferro_markup_items!(markup, $type_; $($body)*);)?
+                    // The values of the type are its members in the table of the type (a static
+                    // of this crate, `StyledValue::MEMBERS`): the conversions between a member
+                    // and its numeric value are code every enumeration shares, and the type has
+                    // none of its own (`MarkupEnumMember::get`).
+                    markup.enum_values = ::std::option::Option::Some(&$crate::metadata::MarkupEnumValues::Members(
+                        ::std::option::Option::unwrap(<$type_ as $crate::StyledValue>::MEMBERS),
+                    ));
+                    $($crate::__ferro_markup_items!(markup, $type_, untyped; $($body)*);)?
                     markup
                 };
                 &MARKUP
             };
+
+            // Compiled in the crate that declares the type, which is where the static above
+            // is: a crate that asks for the metadata calls this function and does not name
+            // the static of another crate (`MarkupTyped::__markup`).
+            #[inline(never)]
+            fn __markup() -> &'static $crate::metadata::MarkupType {
+                <Self as $crate::metadata::MarkupTyped>::MARKUP
+            }
         }
     };
     (flags $type_:ident { $($member:ident = $value:expr),* $(,)? } $(, { $($body:tt)* })?) => {
+        // A set of flags is kept as it is: a value may hold bits no member names, which only the
+        // type itself keeps.
+        $crate::styled_value!($type_);
+
         impl $crate::metadata::MarkupTyped for $type_ {
             const MARKUP: &'static $crate::metadata::MarkupType = {
                 static MARKUP: $crate::metadata::MarkupType = {
@@ -311,45 +384,53 @@ macro_rules! ferro_markup_enum {
                         ::std::module_path!(),
                     );
                     markup.is_flags = true;
-                    markup.handles = &[|| $crate::data::core::ValueType::of::<$type_>()];
-                    markup.nullable = ::std::option::Option::Some(|| {
-                        $crate::data::core::ValueType::of::<::std::option::Option<$type_>>()
-                    });
+                    markup.handles = &[$crate::data::core::ValueType::of::<$type_>];
+                    markup.nullable = ::std::option::Option::Some($crate::data::core::ValueType::of::<::std::option::Option<$type_>>);
+                    markup.value_types = $crate::__ferro_value_types!($type_);
                     markup.enum_members = &[
                         $($crate::metadata::MarkupEnumMember {
                             name: ::std::stringify!($member),
                             value: $value.bits() as i64,
-                            get: || ::std::rc::Rc::new($value),
                             rust_variant: ::std::option::Option::None,
                         },)*
                     ];
-                    markup.enum_from_value = ::std::option::Option::Some(|value| {
-                        #[allow(unused_mut)]
-                        let mut result = $type_::empty();
-                        #[allow(unused_mut)]
-                        let mut rest = value;
-                        $(
-                            {
-                                let bits = $value.bits() as i64;
-                                if value & bits == bits {
-                                    result = result | $value;
-                                    rest &= !bits;
+                    // A value of a set of flags combines members: it is no static member, and
+                    // the conversions are the type's own.
+                    markup.enum_values = ::std::option::Option::Some(&$crate::metadata::MarkupEnumValues::Functions {
+                        from_value: |value| {
+                            #[allow(unused_mut)]
+                            let mut result = $type_::empty();
+                            #[allow(unused_mut)]
+                            let mut rest = value;
+                            $(
+                                {
+                                    let bits = $value.bits() as i64;
+                                    if value & bits == bits {
+                                        result = result | $value;
+                                        rest &= !bits;
+                                    }
                                 }
+                            )*
+                            if rest != 0 {
+                                return ::std::option::Option::None;
                             }
-                        )*
-                        if rest != 0 {
-                            return ::std::option::Option::None;
-                        }
-                        ::std::option::Option::Some(::std::rc::Rc::new(result) as $crate::BoxedValue)
+                            ::std::option::Option::Some(::std::rc::Rc::new(result) as $crate::BoxedValue)
+                        },
+                        to_value: |value| value.downcast_ref::<$type_>().map(|value| value.bits() as i64),
                     });
-                    markup.enum_to_value = ::std::option::Option::Some(|value| {
-                        value.downcast_ref::<$type_>().map(|value| value.bits() as i64)
-                    });
-                    $($crate::__ferro_markup_items!(markup, $type_; $($body)*);)?
+                    $($crate::__ferro_markup_items!(markup, $type_, untyped; $($body)*);)?
                     markup
                 };
                 &MARKUP
             };
+
+            // Compiled in the crate that declares the type, which is where the static above
+            // is: a crate that asks for the metadata calls this function and does not name
+            // the static of another crate (`MarkupTyped::__markup`).
+            #[inline(never)]
+            fn __markup() -> &'static $crate::metadata::MarkupType {
+                <Self as $crate::metadata::MarkupTyped>::MARKUP
+            }
         }
 
         $crate::__ferro_markup_functions!(impl $type_ {
@@ -376,56 +457,61 @@ macro_rules! ferro_markup_enum {
 }
 
 /// The parts of a metadata declaration, as assignments to the fields of the
-/// `MarkupType` under construction.
+/// `MarkupType` under construction: `markup, this, paths; parts..`. `paths`
+/// is `typed` when the instance type may be a shared handle (`Rc<S>`), whose
+/// properties then have the typed path hook (`metadata::typed_path`), and
+/// `untyped` when it cannot be one (a handle of a class of the object model,
+/// a value type, a contract): their properties have no hook and no code for
+/// one.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __ferro_markup_items {
-    ($m:ident, $this:ty; ) => {};
+    ($m:ident, $this:ty, $paths:ident; ) => {};
 
-    ($m:ident, $this:ty; namespace: $namespace:literal $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; namespace: $namespace:literal $(, $($rest:tt)*)?) => {
         $m.explicit_namespace = ::std::option::Option::Some($namespace);
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; handles: [$($handle:ty),* $(,)?] $(, $($rest:tt)*)?) => {
-        $m.handles = &[$(|| $crate::data::core::ValueType::of::<$handle>()),*];
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+    ($m:ident, $this:ty, $paths:ident; handles: [$($handle:ty),* $(,)?] $(, $($rest:tt)*)?) => {
+        $m.handles = &[$($crate::data::core::ValueType::of::<$handle>),*];
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; base: $base:ty $(, $($rest:tt)*)?) => {
-        $m.base = ::std::option::Option::Some(|| $crate::data::core::ValueType::of::<$base>());
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+    ($m:ident, $this:ty, $paths:ident; base: $base:ty $(, $($rest:tt)*)?) => {
+        $m.base = ::std::option::Option::Some($crate::data::core::ValueType::of::<$base>);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; interfaces: [$($interface:ty),* $(,)?] $(, $($rest:tt)*)?) => {
-        $m.interfaces = &[$(|| $crate::data::core::ValueType::of::<$interface>()),*];
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+    ($m:ident, $this:ty, $paths:ident; interfaces: [$($interface:ty),* $(,)?] $(, $($rest:tt)*)?) => {
+        $m.interfaces = &[$($crate::data::core::ValueType::of::<$interface>),*];
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; generic: $definition:literal [$($argument:ty),* $(,)?] $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; generic: $definition:literal [$($argument:ty),* $(,)?] $(, $($rest:tt)*)?) => {
         $m.generic = ::std::option::Option::Some($crate::metadata::MarkupGeneric {
             definition: $definition,
-            arguments: &[$(|| $crate::data::core::ValueType::of::<$argument>()),*],
+            arguments: &[$($crate::data::core::ValueType::of::<$argument>),*],
         });
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; content: $content:ident $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; content: $content:ident $(, $($rest:tt)*)?) => {
         $m.content_property = ::std::option::Option::Some(::std::stringify!($content));
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; attributes: [$($attributes:tt)*] $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; attributes: [$($attributes:tt)*] $(, $($rest:tt)*)?) => {
         $m.attributes = $crate::__ferro_markup_attributes!([] $($attributes)*);
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; constructors: [$($constructors:tt)*] $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; constructors: [$($constructors:tt)*] $(, $($rest:tt)*)?) => {
         $m.constructors = $crate::__ferro_markup_pool!(constructors { [] $($constructors)* });
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; parse: $parse:expr $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; parse: $parse:expr $(, $($rest:tt)*)?) => {
         $m.parse = ::std::option::Option::Some(|arguments| {
             let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
             let text = arguments.next::<::std::string::String>()?;
@@ -438,44 +524,45 @@ macro_rules! __ferro_markup_items {
                 ),
             }
         });
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; properties: [
+    ($m:ident, $this:ty, $paths:ident; properties: [
         $($name:ident : $type_:ty { $($accessors:tt)* } $([$($attributes:tt)*])?),* $(,)?
     ] $(, $($rest:tt)*)?) => {
         $m.properties = &[
             $($crate::metadata::MarkupProperty {
                 name: ::std::stringify!($name),
-                type_: || $crate::data::core::ValueType::of::<$type_>(),
+                type_: $crate::data::core::ValueType::of::<$type_>,
                 get: $crate::__ferro_markup_getter!($this, $type_; $($accessors)*),
                 set: $crate::__ferro_markup_setter!($this, $type_; $($accessors)*),
                 attributes: $crate::__ferro_markup_attributes!([] $($($attributes)*)?),
-                typed_path_element: $crate::__ferro_markup_typed_path!(
+                typed_path_element: $crate::__ferro_markup_typed_path!($paths;
                     $this, $type_, ::std::stringify!($name); [] [] $($accessors)*
                 ),
                 emit_get: $crate::__ferro_compiler_metadata!(@value $crate::__ferro_markup_emit_accessor!(get $name; $($accessors)*)),
                 emit_set: $crate::__ferro_compiler_metadata!(@value $crate::__ferro_markup_emit_accessor!(set $name; $($accessors)*)),
+                value_markup: $crate::__ferro_value_markup!($type_),
             },)*
         ];
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; indexers: [$($indexers:tt)*] $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; indexers: [$($indexers:tt)*] $(, $($rest:tt)*)?) => {
         $m.indexers = $crate::__ferro_markup_indexers!($this; [] $($indexers)*);
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; property_attributes: [
+    ($m:ident, $this:ty, $paths:ident; property_attributes: [
         $($name:ident : [$($attributes:tt)*]),* $(,)?
     ] $(, $($rest:tt)*)?) => {
         $m.property_attributes = &[
             $((::std::stringify!($name), $crate::__ferro_markup_attributes!([] $($attributes)*)),)*
         ];
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; notify_property_changed: $object:ty $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; notify_property_changed: $object:ty $(, $($rest:tt)*)?) => {
         $m.notify_property_changed = ::std::option::Option::Some(|value| {
             // The object itself (the box is the shared object) or its handle.
             match value.downcast_ref::<$object>() {
@@ -487,24 +574,24 @@ macro_rules! __ferro_markup_items {
                     .map(|object| &**object as &dyn $crate::data::model::INotifyPropertyChanged),
             }
         });
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; type_info: $type_info:ty $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; type_info: $type_info:ty $(, $($rest:tt)*)?) => {
         $m.type_info = ::std::option::Option::Some(|| <$type_info as $crate::StaticType>::TYPE);
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; methods: [$($methods:tt)*] $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; methods: [$($methods:tt)*] $(, $($rest:tt)*)?) => {
         $m.methods = $crate::__ferro_markup_pool!(methods { $this; [] $($methods)* });
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; fields: [$($name:ident : $type_:ty => $get:expr),* $(,)?] $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; fields: [$($name:ident : $type_:ty => $get:expr),* $(,)?] $(, $($rest:tt)*)?) => {
         $m.fields = &[
             $($crate::metadata::MarkupField {
                 name: ::std::stringify!($name),
-                type_: || $crate::data::core::ValueType::of::<$type_>(),
+                type_: $crate::data::core::ValueType::of::<$type_>,
                 get: || $crate::metadata::into_markup_value::<$type_>(($get)()),
                 attributes: &[],
                 emit: $crate::__ferro_compiler_metadata!(@value ::std::option::Option::Some($crate::metadata::MarkupEmit {
@@ -513,66 +600,182 @@ macro_rules! __ferro_markup_items {
                 })),
             },)*
         ];
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; static_properties: [
+    ($m:ident, $this:ty, $paths:ident; static_properties: [
         $($name:ident : $type_:ty { $($accessors:tt)* } $([$($attributes:tt)*])?),* $(,)?
     ] $(, $($rest:tt)*)?) => {
         $m.static_properties = &[
             $($crate::metadata::MarkupProperty {
                 name: ::std::stringify!($name),
-                type_: || $crate::data::core::ValueType::of::<$type_>(),
+                type_: $crate::data::core::ValueType::of::<$type_>,
                 get: $crate::__ferro_markup_static_getter!($type_; $($accessors)*),
                 set: $crate::__ferro_markup_static_setter!($type_; $($accessors)*),
                 attributes: $crate::__ferro_markup_attributes!([] $($($attributes)*)?),
                 typed_path_element: ::std::option::Option::None,
                 emit_get: $crate::__ferro_compiler_metadata!(@value $crate::__ferro_markup_emit_accessor!(static_get $name; $($accessors)*)),
                 emit_set: $crate::__ferro_compiler_metadata!(@value $crate::__ferro_markup_emit_accessor!(static_set $name; $($accessors)*)),
+                value_markup: $crate::__ferro_value_markup!($type_),
             },)*
         ];
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
-    ($m:ident, $this:ty; events: [$($events:tt)*] $(, $($rest:tt)*)?) => {
+    ($m:ident, $this:ty, $paths:ident; events: [$($events:tt)*] $(, $($rest:tt)*)?) => {
         $m.events = $crate::__ferro_markup_events!($this; [] $($events)*);
-        $crate::__ferro_markup_items!($m, $this; $($($rest)*)?);
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 }
 
-/// `[Name(A, B) => callable, try Name() => callable, ..]` as a constant slice
+/// `[Name(A, B) => callable, static Name() => callable, static try Name() => callable, ..]` as a constant slice
 /// of `MarkupEvent`.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __ferro_markup_events {
+    ($this:ty; [$($done:expr,)*] static $name:ident ($($argument:ty),* $(,)?) {
+        $add_kind:ident: $add:expr, $remove_kind:ident: $remove:expr $(,)?
+    } $(, $($rest:tt)*)?) => {
+        $crate::__ferro_markup_events!($this; [$($done,)*
+            $crate::__ferro_markup_paired_event!($this; true, static, $name; [$($argument),*]; $add_kind: $add, $remove_kind: $remove),
+        ] $($($rest)*)?)
+    };
+    ($this:ty; [$($done:expr,)*] $name:ident ($($argument:ty),* $(,)?) {
+        $add_kind:ident: $add:expr, $remove_kind:ident: $remove:expr $(,)?
+    } $(, $($rest:tt)*)?) => {
+        $crate::__ferro_markup_events!($this; [$($done,)*
+            $crate::__ferro_markup_paired_event!($this; false, instance, $name; [$($argument),*]; $add_kind: $add, $remove_kind: $remove),
+        ] $($($rest)*)?)
+    };
     ($this:ty; [$($done:expr,)*]) => {
         &[$($done),*]
     };
-    ($this:ty; [$($done:expr,)*] $name:ident ($($argument:ty),* $(,)?) => $add:expr $(, $($rest:tt)*)?) => {
+    ($this:ty; [$($done:expr,)*] static $name:ident ($($argument:ty),* $(,)?) => $add:expr $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_events!($this; [$($done,)* $crate::metadata::MarkupEvent {
+            remove: ::std::option::Option::None, handler_nullable: false, accessor_methods: &[],
+            is_static: true,
             name: ::std::stringify!($name),
             arguments: &[$(|| $crate::data::core::ValueType::of::<$argument>()),*],
             add: |arguments| {
-                let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 2)?;
-                let this = arguments.next::<$this>()?;
+                let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
                 let handler = arguments.next::<$crate::metadata::MarkupDelegate>()?;
-                ::std::result::Result::Ok($crate::metadata::MarkupEvent::subscription_value(($add)(&this, handler)))
+                let _ = ($add)(handler);
+                ::std::result::Result::Ok(::std::option::Option::None)
+            },
+        },] $($($rest)*)?)
+    };
+    ($this:ty; [$($done:expr,)*] static try $name:ident ($($argument:ty),* $(,)?) => $add:expr $(, $($rest:tt)*)?) => {
+        $crate::__ferro_markup_events!($this; [$($done,)* $crate::metadata::MarkupEvent {
+            remove: ::std::option::Option::None, handler_nullable: false, accessor_methods: &[],
+            is_static: true,
+            name: ::std::stringify!($name),
+            arguments: &[$(|| $crate::data::core::ValueType::of::<$argument>()),*],
+            add: |arguments| {
+                let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
+                let handler = arguments.next::<$crate::metadata::MarkupDelegate>()?;
+                let _ = $crate::metadata::markup_result(($add)(handler))?;
+                ::std::result::Result::Ok(::std::option::Option::None)
+            },
+        },] $($($rest)*)?)
+    };
+    ($this:ty; [$($done:expr,)*] $name:ident ($($argument:ty),* $(,)?) => $add:expr $(, $($rest:tt)*)?) => {
+        $crate::__ferro_markup_events!($this; [$($done,)* $crate::metadata::MarkupEvent {
+            remove: ::std::option::Option::None, handler_nullable: false, accessor_methods: &[],
+            is_static: false,
+            name: ::std::stringify!($name),
+            arguments: &[$($crate::data::core::ValueType::of::<$argument>),*],
+            add: |arguments| {
+                let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 2)?;
+                let this = $crate::__ferro_markup_receiver!($this, arguments)?;
+                let this: &$this = &this;
+                let handler = arguments.next::<$crate::metadata::MarkupDelegate>()?;
+                ::std::result::Result::Ok($crate::metadata::MarkupEvent::subscription_value(($add)(this, handler)))
             },
         },] $($($rest)*)?)
     };
     ($this:ty; [$($done:expr,)*] try $name:ident ($($argument:ty),* $(,)?) => $add:expr $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_events!($this; [$($done,)* $crate::metadata::MarkupEvent {
+            remove: ::std::option::Option::None, handler_nullable: false, accessor_methods: &[],
+            is_static: false,
             name: ::std::stringify!($name),
-            arguments: &[$(|| $crate::data::core::ValueType::of::<$argument>()),*],
+            arguments: &[$($crate::data::core::ValueType::of::<$argument>),*],
             add: |arguments| {
                 let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 2)?;
-                let this = arguments.next::<$this>()?;
+                let this = $crate::__ferro_markup_receiver!($this, arguments)?;
+                let this: &$this = &this;
                 let handler = arguments.next::<$crate::metadata::MarkupDelegate>()?;
-                let subscription = $crate::metadata::markup_result(($add)(&this, handler))?;
+                let subscription = $crate::metadata::markup_result(($add)(this, handler))?;
                 ::std::result::Result::Ok($crate::metadata::MarkupEvent::subscription_value(subscription))
             },
         },] $($($rest)*)?)
     };
+}
+
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_markup_event_result {
+    (add, $call:expr) => {{ let _ = $call; ::std::result::Result::Ok(::std::option::Option::None) }};
+    (remove, $call:expr) => {{ let _ = $call; ::std::result::Result::Ok(::std::option::Option::None) }};
+    (try_add, $call:expr) => {{ let _ = $crate::metadata::markup_result($call)?; ::std::result::Result::Ok(::std::option::Option::None) }};
+    (try_remove, $call:expr) => {{ let _ = $crate::metadata::markup_result($call)?; ::std::result::Result::Ok(::std::option::Option::None) }};
+}
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_markup_event_invoke {
+    ($this:ty; static; $kind:ident: $call:expr) => {
+        |values| {
+            let mut values = $crate::metadata::MarkupArguments::new(values, 1)?;
+            let handler = values.next::<::std::option::Option<$crate::metadata::MarkupDelegate>>()?;
+            $crate::__ferro_markup_event_result!($kind, ($call)(handler))
+        }
+    };
+    ($this:ty; instance; $kind:ident: $call:expr) => {
+        |values| {
+            let mut values = $crate::metadata::MarkupArguments::new(values, 2)?;
+            let this = values.next::<$this>()?;
+            let handler = values.next::<::std::option::Option<$crate::metadata::MarkupDelegate>>()?;
+            $crate::__ferro_markup_event_result!($kind, ($call)(&this, handler))
+        }
+    };
+}
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_markup_event_kind {
+    (add; add) => {};
+    (add; try_add) => {};
+    (remove; remove) => {};
+    (remove; try_remove) => {};
+    ($expected:ident; $actual:ident) => { ::std::compile_error!("Paired events require add/try_add followed by remove/try_remove"); };
+}
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_markup_paired_event {
+    ($this:ty; $static:literal, $receiver:ident, $name:ident; [$($argument:ty),*]; $add_kind:ident: $add:expr, $remove_kind:ident: $remove:expr) => {{
+        $crate::__ferro_markup_event_kind!(add; $add_kind);
+        $crate::__ferro_markup_event_kind!(remove; $remove_kind);
+        $crate::metadata::MarkupEvent {
+            is_static: $static, name: ::std::stringify!($name), handler_nullable: true,
+            arguments: &[$(|| $crate::data::core::ValueType::of::<$argument>()),*],
+            add: $crate::__ferro_markup_event_invoke!($this; $receiver; $add_kind: $add),
+            remove: ::std::option::Option::Some($crate::__ferro_markup_event_invoke!($this; $receiver; $remove_kind: $remove)),
+            accessor_methods: &[
+                $crate::metadata::MarkupMethod {
+                    name: ::std::concat!("add_", ::std::stringify!($name)), is_static: $static,
+                    parameters: &[|| $crate::data::core::ValueType::of::<::std::option::Option<$crate::metadata::MarkupDelegate>>()],
+                    return_type: ::std::option::Option::None,
+                    invoke: $crate::__ferro_markup_event_invoke!($this; $receiver; $add_kind: $add),
+                    attributes: &[], emit: $crate::metadata::not_recorded(),
+                },
+                $crate::metadata::MarkupMethod {
+                    name: ::std::concat!("remove_", ::std::stringify!($name)), is_static: $static,
+                    parameters: &[|| $crate::data::core::ValueType::of::<::std::option::Option<$crate::metadata::MarkupDelegate>>()],
+                    return_type: ::std::option::Option::None,
+                    invoke: $crate::__ferro_markup_event_invoke!($this; $receiver; $remove_kind: $remove),
+                    attributes: &[], emit: $crate::metadata::not_recorded(),
+                },
+            ],
+        }
+    }};
 }
 
 /// `[(A, B) => callable, try (A) => callable, (name: A [Attribute(..)], b: B) => callable, ..]`
@@ -604,7 +807,7 @@ macro_rules! __ferro_markup_constructors {
 macro_rules! __ferro_markup_constructor {
     ($index:ident $try_:tt ($new:expr) [$($parameter:ty,)*] [$($info:expr,)*]) => {
         $crate::metadata::MarkupConstructor {
-            parameters: &[$(|| $crate::data::core::ValueType::of::<$parameter>()),*],
+            parameters: &[$($crate::data::core::ValueType::of::<$parameter>),*],
             parameter_info: &[$($info),*],
             invoke: |arguments| {
                 #[allow(unused_mut, unused_variables)]
@@ -694,23 +897,54 @@ macro_rules! __ferro_markup_unit {
 
 #[doc(hidden)]
 #[macro_export]
+macro_rules! __ferro_markup_receiver {
+    ($this:ty, $arguments:ident) => {{
+        #[allow(unused_imports)]
+        use $crate::metadata::receiver::{OwnedMarkupReceiverFallback as _, SharedMarkupReceiver as _};
+        let probe = &&$crate::metadata::receiver::MarkupReceiverProbe::<$this>::new();
+        probe.markup_receiver(&mut $arguments)
+    }};
+}
+
+// Select the existing receiver policy at the concrete declaration. Getter
+// preparation returns its receiver to the original thunk's local scope;
+// setter callbacks retain their complete original expression statement.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_markup_accessor {
+    ($this:ty, $operation:ident, $arguments:ident) => {{
+        #[allow(unused_imports)]
+        use $crate::metadata::accessor::{OwnedMarkupAccessorFallback as _, SharedMarkupAccessor as _};
+        let probe = &&$crate::metadata::receiver::MarkupReceiverProbe::<$this>::new();
+        probe.$operation($arguments)
+    }};
+    ($this:ty, $value:ty, $operation:ident, $arguments:ident, $call:expr) => {{
+        #[allow(unused_imports)]
+        use $crate::metadata::accessor::{OwnedMarkupAccessorFallback as _, SharedMarkupAccessor as _};
+        let probe = &&$crate::metadata::receiver::MarkupReceiverProbe::<$this>::new();
+        probe.$operation::<$value>($arguments, $call)
+    }};
+}
+
+#[doc(hidden)]
+#[macro_export]
 macro_rules! __ferro_markup_getter {
     ($this:ty, $type_:ty;) => {
         ::std::option::Option::None
     };
     ($this:ty, $type_:ty; get: $get:expr $(, $($rest:tt)*)?) => {
         ::std::option::Option::Some(|arguments| {
-            let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
-            let this = arguments.next::<$this>()?;
-            ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(($get)(&this)))
+            let this = $crate::__ferro_markup_accessor!($this, prepare_getter, arguments)?;
+            let this: &$this = &this;
+            ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(($get)(this)))
         })
     };
     ($this:ty, $type_:ty; try_get: $get:expr $(, $($rest:tt)*)?) => {
         ::std::option::Option::Some(|arguments| {
-            let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 1)?;
-            let this = arguments.next::<$this>()?;
+            let this = $crate::__ferro_markup_accessor!($this, prepare_getter, arguments)?;
+            let this: &$this = &this;
             ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(
-                $crate::metadata::markup_result(($get)(&this))?,
+                $crate::metadata::markup_result(($get)(this))?,
             ))
         })
     };
@@ -730,20 +964,21 @@ macro_rules! __ferro_markup_setter {
     };
     ($this:ty, $type_:ty; set: $set:expr $(, $($rest:tt)*)?) => {
         ::std::option::Option::Some(|arguments| {
-            let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 2)?;
-            let this = arguments.next::<$this>()?;
-            let value = arguments.next::<$type_>()?;
-            let _ = ($set)(&this, value);
-            ::std::result::Result::Ok(::std::option::Option::None)
+            $crate::__ferro_markup_accessor!(
+                $this, $type_, invoke_setter, arguments,
+                |this, value| { let _ = ($set)(this, value); }
+            )
         })
     };
     ($this:ty, $type_:ty; try_set: $set:expr $(, $($rest:tt)*)?) => {
         ::std::option::Option::Some(|arguments| {
-            let mut arguments = $crate::metadata::MarkupArguments::new(arguments, 2)?;
-            let this = arguments.next::<$this>()?;
-            let value = arguments.next::<$type_>()?;
-            let _ = $crate::metadata::markup_result(($set)(&this, value))?;
-            ::std::result::Result::Ok(::std::option::Option::None)
+            $crate::__ferro_markup_accessor!(
+                $this, $type_, invoke_try_setter, arguments,
+                |this, value| {
+                    let _ = $crate::metadata::markup_result(($set)(this, value))?;
+                    ::std::result::Result::Ok(())
+                }
+            )
         })
     };
     ($this:ty, $type_:ty; get: $get:expr $(, $($rest:tt)*)?) => {
@@ -760,6 +995,14 @@ macro_rules! __ferro_markup_setter {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __ferro_markup_typed_path {
+    // A declaration whose instances cannot be shared handles: no typed form,
+    // which the probe below would select at run time.
+    (untyped; $($rest:tt)*) => {
+        ::std::option::Option::None
+    };
+    (typed; $($rest:tt)*) => {
+        $crate::__ferro_markup_typed_path!($($rest)*)
+    };
     ($this:ty, $type_:ty, $name:expr; [$($get:tt)*] [$($set:tt)*]) => {
         ::std::option::Option::Some(|builder, accepts_null| {
             #[allow(unused_imports)]
@@ -827,16 +1070,18 @@ macro_rules! __ferro_markup_static_getter {
     };
     ($type_:ty; get: $get:expr $(, $($rest:tt)*)?) => {
         ::std::option::Option::Some(|arguments| {
-            $crate::metadata::MarkupArguments::new(arguments, 0)?;
-            ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(($get)()))
+            $crate::metadata::accessor::invoke_static_getter(arguments, || {
+                ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(($get)()))
+            })
         })
     };
     ($type_:ty; try_get: $get:expr $(, $($rest:tt)*)?) => {
         ::std::option::Option::Some(|arguments| {
-            $crate::metadata::MarkupArguments::new(arguments, 0)?;
-            ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(
-                $crate::metadata::markup_result(($get)())?,
-            ))
+            $crate::metadata::accessor::invoke_static_getter(arguments, || {
+                ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(
+                    $crate::metadata::markup_result(($get)())?,
+                ))
+            })
         })
     };
     ($type_:ty; set: $set:expr $(, $($rest:tt)*)?) => {
@@ -1514,16 +1759,17 @@ macro_rules! __ferro_markup_method {
         $crate::metadata::MarkupMethod {
             name: ::std::stringify!($name),
             is_static: false,
-            parameters: &[$(|| $crate::data::core::ValueType::of::<$parameter>()),*],
+            parameters: &[$($crate::data::core::ValueType::of::<$parameter>),*],
             return_type: $crate::__ferro_markup_return_type!($($return_)?),
             invoke: |arguments| {
                 let mut arguments = $crate::metadata::MarkupArguments::new(
                     arguments,
                     1 + <[()]>::len(&[$($crate::__ferro_markup_unit!($parameter)),*]),
                 )?;
-                let this = arguments.next::<$this>()?;
+                let this = $crate::__ferro_markup_receiver!($this, arguments)?;
+                let this: &$this = &this;
                 $crate::__ferro_markup_method_result!(
-                    $try_ ($($return_)?) ($call)(&this $(, arguments.next::<$parameter>()?)*)
+                    $try_ ($($return_)?) ($call)(this $(, arguments.next::<$parameter>()?)*)
                 )
             },
             attributes: $crate::__ferro_markup_attributes!([] $($attributes)*),
@@ -1537,7 +1783,7 @@ macro_rules! __ferro_markup_method {
         $crate::metadata::MarkupMethod {
             name: ::std::stringify!($name),
             is_static: true,
-            parameters: &[$(|| $crate::data::core::ValueType::of::<$parameter>()),*],
+            parameters: &[$($crate::data::core::ValueType::of::<$parameter>),*],
             return_type: $crate::__ferro_markup_return_type!($($return_)?),
             invoke: |arguments| {
                 #[allow(unused_mut, unused_variables)]
@@ -1565,7 +1811,7 @@ macro_rules! __ferro_markup_return_type {
         ::std::option::Option::None
     };
     ($return_:ty) => {
-        ::std::option::Option::Some(|| $crate::data::core::ValueType::of::<$return_>())
+        ::std::option::Option::Some($crate::data::core::ValueType::of::<$return_>)
     };
 }
 
@@ -1603,8 +1849,8 @@ macro_rules! __ferro_markup_indexers {
         ($($parameter:ty),* $(,)?) -> $type_:ty { $($accessors:tt)* } $([$($attributes:tt)*])? $(, $($rest:tt)*)?
     ) => {
         $crate::__ferro_markup_indexers!($this; [$($done,)* $crate::metadata::MarkupIndexer {
-            parameters: &[$(|| $crate::data::core::ValueType::of::<$parameter>()),*],
-            type_: || $crate::data::core::ValueType::of::<$type_>(),
+            parameters: &[$($crate::data::core::ValueType::of::<$parameter>),*],
+            type_: $crate::data::core::ValueType::of::<$type_>,
             get: $crate::__ferro_markup_indexer_getter!($this, ($($parameter),*), $type_; $($accessors)*),
             set: $crate::__ferro_markup_indexer_setter!($this, ($($parameter),*), $type_; $($accessors)*),
             attributes: $crate::__ferro_markup_attributes!([] $($($attributes)*)?),
@@ -1624,9 +1870,10 @@ macro_rules! __ferro_markup_indexer_getter {
                 arguments,
                 1 + <[()]>::len(&[$($crate::__ferro_markup_unit!($parameter)),*]),
             )?;
-            let this = arguments.next::<$this>()?;
+            let this = $crate::__ferro_markup_receiver!($this, arguments)?;
+            let this: &$this = &this;
             ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(
-                ($get)(&this $(, arguments.next::<$parameter>()?)*),
+                ($get)(this $(, arguments.next::<$parameter>()?)*),
             ))
         })
     };
@@ -1636,9 +1883,10 @@ macro_rules! __ferro_markup_indexer_getter {
                 arguments,
                 1 + <[()]>::len(&[$($crate::__ferro_markup_unit!($parameter)),*]),
             )?;
-            let this = arguments.next::<$this>()?;
+            let this = $crate::__ferro_markup_receiver!($this, arguments)?;
+            let this: &$this = &this;
             ::std::result::Result::Ok($crate::metadata::into_markup_value::<$type_>(
-                $crate::metadata::markup_result(($get)(&this $(, arguments.next::<$parameter>()?)*))?,
+                $crate::metadata::markup_result(($get)(this $(, arguments.next::<$parameter>()?)*))?,
             ))
         })
     };
@@ -1662,8 +1910,9 @@ macro_rules! __ferro_markup_indexer_setter {
                 arguments,
                 2 + <[()]>::len(&[$($crate::__ferro_markup_unit!($parameter)),*]),
             )?;
-            let this = arguments.next::<$this>()?;
-            let _ = ($set)(&this $(, arguments.next::<$parameter>()?)*, arguments.next::<$type_>()?);
+            let this = $crate::__ferro_markup_receiver!($this, arguments)?;
+            let this: &$this = &this;
+            let _ = ($set)(this $(, arguments.next::<$parameter>()?)*, arguments.next::<$type_>()?);
             ::std::result::Result::Ok(::std::option::Option::None)
         })
     };
@@ -1673,9 +1922,10 @@ macro_rules! __ferro_markup_indexer_setter {
                 arguments,
                 2 + <[()]>::len(&[$($crate::__ferro_markup_unit!($parameter)),*]),
             )?;
-            let this = arguments.next::<$this>()?;
+            let this = $crate::__ferro_markup_receiver!($this, arguments)?;
+            let this: &$this = &this;
             let _ = $crate::metadata::markup_result(
-                ($set)(&this $(, arguments.next::<$parameter>()?)*, arguments.next::<$type_>()?),
+                ($set)(this $(, arguments.next::<$parameter>()?)*, arguments.next::<$type_>()?),
             )?;
             ::std::result::Result::Ok(::std::option::Option::None)
         })
@@ -1741,7 +1991,7 @@ macro_rules! __ferro_markup_attribute_arguments {
     };
     ([$($done:expr,)*] type($type_:ty) $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_attribute_arguments!([$($done,)*
-            $crate::metadata::MarkupAttributeValue::Type(|| $crate::data::core::ValueType::of::<$type_>()),
+            $crate::metadata::MarkupAttributeValue::Type($crate::data::core::ValueType::of::<$type_>),
         ] $($($rest)*)?)
     };
     ([$($done:expr,)*] null $(, $($rest:tt)*)?) => {
@@ -1766,7 +2016,7 @@ macro_rules! __ferro_markup_attribute_properties {
     ([$($done:expr,)*] $key:ident = type($type_:ty) $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_attribute_properties!([$($done,)* (
             ::std::stringify!($key),
-            $crate::metadata::MarkupAttributeValue::Type(|| $crate::data::core::ValueType::of::<$type_>()),
+            $crate::metadata::MarkupAttributeValue::Type($crate::data::core::ValueType::of::<$type_>),
         ),] $($($rest)*)?)
     };
     ([$($done:expr,)*] $key:ident = null $(, $($rest:tt)*)?) => {
@@ -1948,4 +2198,30 @@ macro_rules! __ferro_compiler_metadata {
         $crate::metadata::NotRecorded::new()
     };
     ($($tokens:tt)*) => {};
+}
+
+/// The `value_markup` of a declared property ([`MarkupProperty::value_markup`](crate::metadata::MarkupProperty::value_markup)):
+/// with the tables of types trimmed, the function that finds the metadata of the value type;
+/// otherwise none, as the tables hold every type (and the function would only link more). The
+/// definition is chosen by the features of this crate, wherever the declaration is.
+#[doc(hidden)]
+#[macro_export]
+#[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
+macro_rules! __ferro_value_markup {
+    ($type_:ty) => {
+        || {
+            #[allow(unused_imports)]
+            use $crate::metadata::{__NoTypeMarkup as _, __TypeMarkup as _};
+            (&&$crate::metadata::__TypeMarkupProbe::<$type_>::NEW).__type_markup()
+        }
+    };
+}
+
+#[doc(hidden)]
+#[macro_export]
+#[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+macro_rules! __ferro_value_markup {
+    ($type_:ty) => {
+        || ::std::option::Option::None
+    };
 }

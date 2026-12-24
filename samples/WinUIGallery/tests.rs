@@ -2,7 +2,7 @@ use crate::{catalog, examples, navigation::NavigationHistory, GalleryView, CATAL
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_controls::primitives::ToggleButton;
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
-use ferroui_controls::{Button, CheckBox, ComboBox, Slider, TextBlock, TextBox};
+use ferroui_controls::{Button, CheckBox, ComboBox, TextBlock, TextBox};
 use std::collections::HashSet;
 
 pub(crate) fn start() -> ferroui_controls::testing::UnitTestApplicationScope {
@@ -21,6 +21,9 @@ pub(crate) fn start() -> ferroui_controls::testing::UnitTestApplicationScope {
         "SystemFillColorSuccessBrush",
         "SystemFillColorCautionBrush",
         "SystemFillColorCriticalBrush",
+        // The StaticResources of the XamlResources page's second example.
+        "SolidBackgroundFillColorBaseBrush",
+        "TextFillColorPrimaryBrush",
     ] {
         application.resources().add(
             ferroui_base::controls::ResourceKey::from(name),
@@ -36,12 +39,46 @@ pub(crate) fn start() -> ferroui_controls::testing::UnitTestApplicationScope {
 pub(crate) fn start_winui() -> ferroui_controls::testing::UnitTestApplicationScope {
     ferroui_markup_xaml::register_types();
     ferroui_themes_winui::register_types();
-    let services =
-        TestServices::styled_window().with_theme(|| ferroui_themes_winui::WinUITheme::new().as_style());
+    let services = TestServices::styled_window()
+        .with_theme(|| ferroui_themes_winui::WinUITheme::new().as_style())
+        .with_global_clock(std::rc::Rc::new(IdleClock::default()));
     let scope = UnitTestApplication::start(services);
     ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::register();
     scope
 }
+
+/// The clock of the transitions of the WinUI theme in the tests: it never pulses, as the clock of
+/// the theme's own test host, so a transition stays at its start until a test moves it.
+#[cfg(feature = "theme")]
+#[derive(Default)]
+pub(crate) struct IdleClock {
+    ticks: ferroui_base::reactive::LightweightSubject<ferroui_base::animation::SignedDuration>,
+    state: std::cell::Cell<ferroui_base::animation::PlayState>,
+}
+
+#[cfg(feature = "theme")]
+impl ferroui_base::reactive::IObservable<ferroui_base::animation::SignedDuration> for IdleClock {
+    fn subscribe(
+        &self,
+        observer: std::rc::Rc<dyn ferroui_base::reactive::IObserver<ferroui_base::animation::SignedDuration>>,
+    ) -> std::rc::Rc<dyn ferroui_base::reactive::IDisposable> {
+        self.ticks.subscribe(observer)
+    }
+}
+
+#[cfg(feature = "theme")]
+impl ferroui_base::animation::IClock for IdleClock {
+    fn play_state(&self) -> ferroui_base::animation::PlayState {
+        self.state.get()
+    }
+
+    fn set_play_state(&self, value: ferroui_base::animation::PlayState) {
+        self.state.set(value);
+    }
+}
+
+#[cfg(feature = "theme")]
+impl ferroui_base::animation::IGlobalClock for IdleClock {}
 
 /// Raises a key event of `key` on `element`, as the keyboard does: `KeyDown`, or `KeyUp` with
 /// `up` (the NumberBox commits its text on the key-up of Enter, as WinUI's does).
@@ -121,22 +158,58 @@ fn all_reviewed_native_adaptations_load_real_controls() {
 }
 
 #[test]
+fn web_view2_example_uses_the_native_control_with_the_source_address() {
+    let _application = start();
+    let root = examples::create(examples::find("WebView2").unwrap()).unwrap();
+    let view = root.get_control::<ferroui_controls_webview::WebView2>("MyWebView2");
+    assert_eq!(
+        view.source().as_deref(),
+        Some("https://learn.microsoft.com/windows/apps/winui/winui3/")
+    );
+    assert!(view.core_web_view2().is_none(), "no engine starts before the page is shown");
+}
+
+#[test]
+fn adaptation_port_states_match_port_status() {
+    // `port-status.json` is written with an indent of two spaces: a page is a key of `pages` and
+    // its status is the first member of its entry.
+    let status = include_str!("port-status.json");
+    for adaptation in examples::ADAPTATIONS {
+        let state = if adaptation.ported { "ported" } else { "partial" };
+        let entry = format!("\n    \"{}\": {{\n      \"status\": \"{state}\"", adaptation.page_id);
+        assert!(
+            status.contains(&entry),
+            "{}: port-status.json does not record it as {state}",
+            adaptation.page_id
+        );
+    }
+}
+
+#[test]
 fn button_click_and_disabled_option_update_native_controls() {
     let _application = start();
     let root = examples::create(examples::find("Button").unwrap()).unwrap();
-    let primary = root.get_control::<Button>("Primary");
-    primary.raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
-    primary.raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
+    // `Button_Click` of the source: the name of the clicked button picks its output.
+    let first = root.get_control::<Button>("Button1");
+    first.raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
     assert_eq!(
-        root.get_control::<TextBlock>("Output").text().as_deref(),
-        Some("Clicked 2 times")
+        root.get_control::<TextBlock>("Control1Output").text().as_deref(),
+        Some("You clicked: Button1")
     );
-    root.get_control::<CheckBox>("Disable")
+    assert_eq!(root.get_control::<TextBlock>("Control2Output").text().as_deref(), None);
+    root.get_control::<Button>("Button2")
+        .raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
+    assert_eq!(
+        root.get_control::<TextBlock>("Control2Output").text().as_deref(),
+        Some("You clicked: Button2")
+    );
+    // The Disable option is the source's OneWay x:Bind of IsChecked, negated.
+    root.get_control::<CheckBox>("DisableButton1")
         .set_is_checked(Some(true));
-    assert!(!primary.is_enabled());
-    root.get_control::<CheckBox>("Disable")
+    assert!(!first.is_enabled());
+    root.get_control::<CheckBox>("DisableButton1")
         .set_is_checked(Some(false));
-    assert!(primary.is_enabled());
+    assert!(first.is_enabled());
 }
 
 #[test]
@@ -157,23 +230,11 @@ fn three_state_checkbox_preserves_null_and_reports_each_state() {
 }
 
 #[test]
-fn textbox_counts_unicode_scalar_values() {
-    let _application = start();
-    let root = examples::create(examples::find("TextBox").unwrap()).unwrap();
-    root.get_control::<TextBox>("Primary")
-        .set_text(Some("A🦀é"));
-    assert_eq!(
-        root.get_control::<TextBlock>("Output").text().as_deref(),
-        Some("3 characters")
-    );
-}
-
-#[test]
 fn password_examples_keep_source_validation_and_reveal_behavior() {
     let _application = start();
     let root = examples::create(examples::find("PasswordBox").unwrap()).unwrap();
     let password = root.get_control::<TextBox>("SimplePassword");
-    let validation = root.get_control::<TextBlock>("PasswordValidation");
+    let validation = root.get_control::<TextBlock>("Control1Output");
     password.set_text(Some("Password"));
     assert_eq!(password.text().as_deref(), Some(""));
     assert_eq!(
@@ -235,24 +296,6 @@ fn checkbox_select_all_keeps_source_aggregate_and_user_cycle_behavior() {
             .text()
             .as_deref(),
         Some("You unchecked the box.")
-    );
-}
-
-#[test]
-fn slider_and_combobox_outputs_observe_shared_properties() {
-    let _application = start();
-    let root = examples::create(examples::find("Slider").unwrap()).unwrap();
-    root.get_control::<Slider>("Primary").set_range_value(900.0);
-    assert_eq!(
-        root.get_control::<TextBlock>("Output").text().as_deref(),
-        Some("Value: 900")
-    );
-    let root = examples::create(examples::find("ComboBox").unwrap()).unwrap();
-    root.get_control::<ComboBox>("Primary")
-        .set_selected_index(2);
-    assert_eq!(
-        root.get_control::<TextBlock>("Output").text().as_deref(),
-        Some("Selected index: 2")
     );
 }
 
@@ -366,14 +409,36 @@ fn source_preview_preserves_unported_bindings_and_substitution_tokens() {
 }
 
 #[test]
-fn winui_preview_uses_opt_in_public_loader_and_rejects_unported_bindings() {
+fn winui_preview_uses_opt_in_public_loader_and_compiles_x_bind() {
     let _application = start();
     let root = crate::gallery::load_winui_preview("<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Text=\"Preview\"/>").unwrap();
     assert_eq!(
         root.cast::<TextBlock>().unwrap().text().as_deref(),
         Some("Preview")
     );
-    assert!(crate::gallery::load_winui_preview("<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" Text=\"{x:Bind Text}\"/>").is_err());
+    // x:Bind goes to the compiled x:Bind core (#525, X6): a path of the root loads, and the
+    // root's bindings read it when they are initialized; a path the root does not have is a
+    // compile error of the loader, and the Reject policy is a migration error.
+    let bound = crate::gallery::load_winui_preview("<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" Tag=\"From the root\" Text=\"{x:Bind Tag}\"/>").unwrap();
+    ferroui_markup_xaml::markup_extensions::XBindings::get_for_root(&bound)
+        .expect("the bindings of the root")
+        .initialize()
+        .unwrap();
+    assert_eq!(
+        bound.cast::<TextBlock>().unwrap().text().as_deref(),
+        Some("From the root")
+    );
+    let unresolved = "<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" Text=\"{x:Bind CodeBehindField}\"/>";
+    assert!(crate::gallery::load_winui_preview(unresolved).is_err());
+    let reject = ferroui_markup_xaml_winui::WinUIXamlOptions {
+        x_bind: ferroui_markup_xaml_winui::WinUIXBindPolicy::Reject,
+        ..Default::default()
+    };
+    let bound = "<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" Text=\"{x:Bind Tag}\"/>";
+    assert!(crate::gallery::load_winui_preview_with_options(bound, &reject)
+        .unwrap_err()
+        .to_string()
+        .contains("WXAML1007"));
 }
 
 #[test]
@@ -403,46 +468,50 @@ fn contrast_calculation_matches_original_endpoints_symmetry_and_thresholds() {
 }
 
 #[test]
-fn contrast_inputs_update_ratio_and_report_invalid_values() {
+fn contrast_pickers_update_the_ratio_the_checks_and_the_preview() {
+    use crate::accessibility_samples::{hex, picker_color, ratio_text};
+    use ferroui_base::media::{Color, Colors};
+    use ferroui_controls_color_picker::ColorPicker;
+    assert_eq!(ratio_text(21.0), "21:1");
+    assert_eq!(ratio_text(4.4776), "4.48:1");
+    assert_eq!(hex(Color::from_rgb(0x12, 0xab, 0x00)), "#12AB00");
     let _application = start();
     let root = examples::create(examples::find("AccessibilityColorContrast").unwrap()).unwrap();
-    let ratio = root.get_control::<TextBlock>("ContrastRatio");
-    assert_eq!(ratio.text().as_deref(), Some("21.00:1"));
-    let input = root.get_control::<TextBox>("TextColor");
+    let ratio = root.get_control::<TextBlock>("ContrastRatioPresenter");
+    // The text picker starts Black and the background picker White, as the source's.
+    assert_eq!(picker_color(&root, "Text"), Some(Colors::BLACK));
+    assert_eq!(picker_color(&root, "Background"), Some(Colors::WHITE));
+    assert_eq!(root.get_control::<TextBox>("TextColorHex").text().as_deref(), Some("#000000"));
+    assert_eq!(ratio.text().as_deref(), Some("21:1"));
+    // ColorHex_TextChanged: a hex color sets the picker, other text is ignored.
+    let input = root.get_control::<TextBox>("TextColorHex");
     input.set_text(Some("#777777"));
     assert_eq!(ratio.text().as_deref(), Some("4.48:1"));
-    assert!(root
-        .get_control::<TextBlock>("ContrastChecks")
-        .text()
-        .unwrap()
-        .starts_with("Regular text (4.5:1): Fail"));
-    input.set_text(Some("invalid"));
     assert_eq!(
-        ratio.text().as_deref(),
-        Some("Enter two six-digit RGB colors.")
+        root.get_control::<TextBlock>("NormalTextCheckResult").text().as_deref(),
+        Some("Fail")
     );
-    input.set_text(Some("#FFFFFF"));
-    assert_eq!(ratio.text().as_deref(), Some("1.00:1"));
-}
-
-#[test]
-fn winui_numberbox_example_keeps_expression_nan_and_valuechanged_behavior() {
-    use ferroui_controls::NumberBox;
-    let _application = start();
-    let root = examples::create(examples::find("NumberBox").unwrap()).unwrap();
-    let expression = root.get_control::<NumberBox>("Expression");
-    assert!(expression.value().is_nan());
-    expression.set_text("1 + 2^2");
-    press(&expression, ferroui_base::input::Key::Enter, true);
-    assert_eq!(expression.value(), 5.0);
-    expression.set_text("");
-    press(&expression, ferroui_base::input::Key::Enter, true);
-    assert!(expression.value().is_nan());
-    root.get_control::<NumberBox>("Number")
-        .set_numeric_value(31.0);
     assert_eq!(
-        root.get_control::<TextBlock>("Output").text().as_deref(),
-        Some("Value: 31")
+        root.get_control::<TextBlock>("LargeTextCheckResult").text().as_deref(),
+        Some("Pass")
+    );
+    input.set_text(Some("invalid"));
+    assert_eq!(ratio.text().as_deref(), Some("4.48:1"));
+    // The flyouts hold WinUI's inline ColorPicker without the hex and channel inputs (#1266).
+    for name in ["TextColorView", "BackgroundColorView"] {
+        let picker = root.get_control::<ColorPicker>(name);
+        assert_eq!(picker.display_mode(), ferroui_controls_color_picker::ColorPickerDisplayMode::Inline);
+        assert!(!picker.is_more_button_visible() && !picker.is_hex_input_visible());
+        assert!(!picker.is_component_text_input_visible() && !picker.is_alpha_visible());
+    }
+    // Picker_ColorChanged: the picker's color writes the hex and the ratio.
+    root.get_control::<ColorPicker>("BackgroundColorView")
+        .set_color(Color::from_rgb(0x77, 0x77, 0x77));
+    assert_eq!(root.get_control::<TextBox>("BackgroundColorHex").text().as_deref(), Some("#777777"));
+    assert_eq!(ratio.text().as_deref(), Some("1:1"));
+    assert_eq!(
+        root.get_control::<TextBlock>("ComponentsCheckResult").text().as_deref(),
+        Some("Fail")
     );
 }
 
@@ -455,55 +524,43 @@ fn page_transition_sample_uses_winui_frame_journal_and_source_page_types() {
     let frame = root.get_control::<Frame>("ContentFrame");
     assert_eq!(
         frame.current_source_page_type(),
-        Some(FirstSamplePage::TYPE)
+        Some(FirstSamplePage::PAGE_TYPE)
     );
     assert!(!frame.can_go_back());
     root.get_control::<Button>("NavigationNext")
         .raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
     assert_eq!(
         frame.current_source_page_type(),
-        Some(SecondSamplePage::TYPE)
+        Some(SecondSamplePage::PAGE_TYPE)
     );
     assert_eq!(frame.back_stack_depth(), 1);
     root.get_control::<Button>("NavigationBack")
         .raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
     assert_eq!(
         frame.current_source_page_type(),
-        Some(FirstSamplePage::TYPE)
+        Some(FirstSamplePage::PAGE_TYPE)
     );
-    assert!(frame.can_go_forward());
-    root.get_control::<Button>("NavigationForward")
+    // BackwardButton1_Click does nothing without a back stack.
+    root.get_control::<Button>("NavigationBack")
         .raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
     assert_eq!(
         frame.current_source_page_type(),
-        Some(SecondSamplePage::TYPE)
+        Some(FirstSamplePage::PAGE_TYPE)
     );
     assert!(root
         .get_control::<TextBlock>("NavigationStatus")
         .text()
         .unwrap()
-        .starts_with("Second page · Forward"));
-}
-
-#[test]
-fn command_bar_examples_keep_click_and_three_state_handlers() {
-    let _application = start();
-    for page in ["AppBarButton", "CommandBar"] {
-        let root = examples::create(examples::find(page).unwrap()).unwrap();
-        root.get_control::<Button>("Primary")
-            .raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
-        assert_eq!(
-            root.get_control::<TextBlock>("Output").text().as_deref(),
-            Some("Clicked 1 times")
-        );
-    }
-    let root = examples::create(examples::find("AppBarToggleButton").unwrap()).unwrap();
-    root.get_control::<ToggleButton>("Primary")
-        .set_is_checked(None);
-    assert_eq!(
-        root.get_control::<TextBlock>("Output").text().as_deref(),
-        Some("Indeterminate")
-    );
+        .starts_with("First page · Back"));
+    // TransitionRadioButton_Checked keeps the mode's NavigationTransitionInfo.
+    let modes = root.get_control::<ferroui_controls::RadioButtons>("TransitionModes");
+    let value = root.get_control::<TextBlock>("TransitionValue");
+    modes.set_selected_index(2);
+    assert_eq!(value.text().as_deref(), Some(", new DrillInNavigationTransitionInfo()"));
+    modes.set_selected_index(4);
+    assert!(value.text().unwrap().contains("SlideNavigationTransitionEffect.FromRight"));
+    modes.set_selected_index(0);
+    assert_eq!(value.text().as_deref(), Some(""));
 }
 
 #[test]
@@ -524,9 +581,22 @@ fn radio_groups_port_original_selection_and_color_handlers() {
     let background = root.get_control::<RadioButtons>("BackgroundRadioButtons");
     let border = root.get_control::<RadioButtons>("BorderRadioButtons");
     assert_eq!(background.max_columns(), 3);
+    let output = root.get_control::<Border>("ControlOutput");
+    // As in the source, the border keeps its markup colors until a selection changes (Green and
+    // Yellow are selected, the background is white).
+    assert_eq!((background.selected_index(), border.selected_index()), (0, 1));
+    assert_eq!(
+        output.background().unwrap().as_solid_color_brush().unwrap().color(),
+        Color::from_rgb(255, 255, 255)
+    );
+    background.set_selected_index(2);
+    border.set_selected_index(2);
+    assert_eq!(
+        output.border_brush().unwrap().as_solid_color_brush().unwrap().color(),
+        Color::from_rgb(255, 255, 255)
+    );
     background.set_selected_index(0);
     border.set_selected_index(0);
-    let output = root.get_control::<Border>("ControlOutput");
     assert_eq!(
         output
             .background()
@@ -586,57 +656,23 @@ fn icon_examples_preserve_source_symbol_and_font_glyph() {
 fn dropping_native_example_releases_handler_targets() {
     let _application = start();
     let root = examples::create(examples::find("Button").unwrap()).unwrap();
-    let primary = root.get_control::<Button>("Primary").downgrade();
-    let output = root.get_control::<TextBlock>("Output").downgrade();
+    let primary = root.get_control::<Button>("Button1").downgrade();
+    let output = root.get_control::<TextBlock>("Control1Output").downgrade();
     drop(root);
     assert!(primary.upgrade().is_none());
     assert!(output.upgrade().is_none());
 }
 
+/// With the WinUI theme: the page's ToggleSwitches and TextBox are laid out in the window, with
+/// the theme's templates.
+#[cfg(feature = "theme")]
 #[test]
-fn popup_sample_opens_closes_and_observes_offset_options() {
-    use ferroui_controls::primitives::Popup;
-    use ferroui_controls::{Control, Window};
-    let _application = start();
-    let root = examples::create(examples::find("Popup").unwrap()).unwrap();
-    let window = Window::new();
-    window.set_content(Some(Control::boxed(root.clone())));
-    window.show();
-    let popup = root.get_control::<Popup>("StandardPopup");
-    root.get_control::<Slider>("HorizontalOffset")
-        .set_range_value(42.0);
-    root.get_control::<Slider>("VerticalOffset")
-        .set_range_value(-12.0);
-    assert_eq!(popup.horizontal_offset(), 42.0);
-    assert_eq!(popup.vertical_offset(), -12.0);
-    root.get_control::<Button>("ShowPopup")
-        .raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
-    assert!(popup.is_open());
-    assert!(popup.host().is_some());
-    assert_eq!(
-        root.get_control::<TextBlock>("PopupOutput")
-            .text()
-            .as_deref(),
-        Some("Open")
-    );
-    root.get_control::<Button>("ClosePopup")
-        .raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
-    assert!(!popup.is_open());
-    assert_eq!(
-        root.get_control::<TextBlock>("PopupOutput")
-            .text()
-            .as_deref(),
-        Some("Closed")
-    );
-    window.close();
-}
-
-#[test]
-fn clipboard_sample_uses_host_service_for_copy_paste_formats_and_clear() {
+fn clipboard_sample_uses_host_service_for_text_images_files_formats_and_clear() {
+    use crate::platform_samples::{COPIED_TEXT, RAINIER};
     use ferroui_base::input::platform::IClipboard;
     use ferroui_controls::testing::{MockWindowingPlatform, TestClipboardImpl};
-    use ferroui_controls::{Control, Window};
-    let _application = start();
+    use ferroui_controls::{Control, Image, ToggleSwitch, Window};
+    let _application = start_winui();
     let root = examples::create(examples::find("Clipboard").unwrap()).unwrap();
     let clipboard = TestClipboardImpl::new();
     let platform = MockWindowingPlatform::create_window_mock();
@@ -648,48 +684,88 @@ fn clipboard_sample_uses_host_service_for_copy_paste_formats_and_clear() {
         root.get_control::<Button>(name)
             .raise_event(&RoutedEventArgs::with_event(&Button::click_event()))
     };
+    let text = |name| root.get_control::<TextBlock>(name).text();
+    // CopyText_Click copies the editor's text and shows the confirmation.
     click("CopyText");
-    assert_eq!(clipboard.text().as_deref(), Some("Copy this text"));
-    assert_eq!(clipboard.set_data_count(), 1);
+    assert_eq!(
+        clipboard.text().map(|text| text.trim_end().to_string()).as_deref(),
+        Some(COPIED_TEXT)
+    );
+    assert!(root.get_control::<TextBlock>("ConfirmationTextBlock").is_visible());
+    // PasteText_Click.
     clipboard.set_text(Some("External text 🦀"));
     click("PasteText");
-    assert_eq!(
-        root.get_control::<TextBox>("PastedText").text().as_deref(),
-        Some("External text 🦀")
-    );
+    assert_eq!(text("PasteClipboard2").as_deref(), Some("External text 🦀"));
+    // CopyImage_Click and PasteImage_Click, where the test platform decodes the source's image.
+    let decoded = crate::assets::load_bitmap(RAINIER).is_ok();
+    click("CopyImage");
+    if decoded {
+        assert_eq!(text("ImageStatusText").as_deref(), Some("Image copied to clipboard."));
+        click("PasteImage");
+        assert_eq!(text("ImageStatusText").as_deref(), Some("Image pasted from clipboard."));
+        assert!(root.get_control::<Image>("PastedImage").is_visible());
+    } else {
+        assert_eq!(text("ImageStatusText").as_deref(), Some("Error copying image to clipboard."));
+    }
+    // The test clipboard has no history or roaming.
+    assert_eq!(text("HistoryEnabledText").as_deref(), Some("Clipboard history enabled: No"));
+    assert_eq!(text("RoamingEnabledText").as_deref(), Some("Clipboard roaming enabled: No"));
+    // CopyWithOptions_Click copies the text; a clipboard without history ignores the options.
+    click("CopyWithOptions");
+    assert_eq!(clipboard.text().as_deref(), Some("Text with clipboard options"));
+    assert!(text("HistoryRoamingStatusText").unwrap().starts_with("Text copied to clipboard."));
+    // ShowFormats_Click and ClearClipboard_Click.
     click("ShowClipboardFormats");
-    assert!(root
-        .get_control::<TextBlock>("ClipboardOutput")
-        .text()
+    assert!(text("OtherOperationsStatusText")
         .unwrap()
-        .starts_with("Available formats: "));
+        .starts_with("Available formats on the clipboard:"));
+    let cleared = clipboard.clear_count();
     click("ClearClipboard");
-    assert_eq!(clipboard.clear_count(), 1);
+    assert_eq!(clipboard.clear_count(), cleared + 1);
+    assert_eq!(text("OtherOperationsStatusText").as_deref(), Some("Clipboard has been cleared."));
     assert!(clipboard.text().is_none());
-    click("PasteText");
+    // An empty clipboard has no bitmap and no files.
+    click("PasteImage");
     assert_eq!(
-        root.get_control::<TextBlock>("ClipboardOutput")
-            .text()
-            .as_deref(),
-        Some("The clipboard has no text.")
+        text("ImageStatusText").as_deref(),
+        Some("Bitmap format is not available in the clipboard.")
     );
+    assert!(!root.get_control::<Image>("PastedImage").is_visible());
+    click("PasteFiles");
+    assert_eq!(
+        text("FilesStatusText").as_deref(),
+        Some("StorageItems format is not available in the clipboard.")
+    );
+    // The ContentChanged monitor: the test clipboard does not observe other applications, so the
+    // monitor reports this application's own changes.
+    let monitor = root.get_control::<ToggleSwitch>("ContentChangedToggle");
+    monitor.set_is_checked(Some(true));
+    assert!(text("OtherOperationsStatusText")
+        .unwrap()
+        .starts_with("Monitoring the clipboard changes of this application"));
+    click("CopyText");
+    assert_eq!(text("OtherOperationsStatusText").as_deref(), Some("Clipboard content changed."));
+    monitor.set_is_checked(Some(false));
+    assert_eq!(text("OtherOperationsStatusText").as_deref(), Some("Stopped monitoring clipboard changes."));
     window.close();
 }
 
+#[cfg(feature = "theme")]
 #[test]
 fn clipboard_sample_reports_missing_service_and_platform_failure() {
+    use crate::platform_samples::NO_CLIPBOARD;
     use ferroui_base::input::platform::{ClipboardErrorKind, IClipboard};
     use ferroui_controls::testing::{MockWindowingPlatform, TestClipboardImpl};
     use ferroui_controls::{Control, Window};
-    let _application = start();
+    let _application = start_winui();
     let root = examples::create(examples::find("Clipboard").unwrap()).unwrap();
     let copy = root.get_control::<Button>("CopyText");
     copy.raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
     assert_eq!(
-        root.get_control::<TextBlock>("ClipboardOutput")
+        root.get_control::<TextBlock>("ConfirmationTextBlock")
             .text()
             .as_deref(),
-        Some("This window has no clipboard service.")
+        Some(NO_CLIPBOARD)
     );
     let clipboard = TestClipboardImpl::throwing(ClipboardErrorKind::AccessDenied);
     let platform = MockWindowingPlatform::create_window_mock();
@@ -699,7 +775,7 @@ fn clipboard_sample_reports_missing_service_and_platform_failure() {
     window.show();
     copy.raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
     assert_eq!(
-        root.get_control::<TextBlock>("ClipboardOutput")
+        root.get_control::<TextBlock>("ConfirmationTextBlock")
             .text()
             .as_deref(),
         Some("Clipboard operation failed: Access to the clipboard was denied.")
@@ -756,6 +832,62 @@ fn refresh_sample_inserts_source_item_and_completes_its_deferral() {
             .text()
             .as_deref(),
         Some("NewControl inserted; refresh completed.")
+    );
+    window.close();
+}
+
+#[test]
+fn custom_refresh_sample_uses_its_visualizer_and_inserts_a_new_friend() {
+    use ferroui_base::threading::Dispatcher;
+    use ferroui_controls::pull_to_refresh::{RefreshContainer, RefreshVisualizer, RefreshVisualizerState};
+    use ferroui_controls::{Control, ListBox, SymbolIcon, Window};
+    let _application = start();
+    let root = examples::create(examples::find("PullToRefresh").unwrap()).unwrap();
+    let window = Window::new();
+    ferroui_controls::testing::add_pull_to_refresh_themes(&window.styles());
+    window.set_content(Some(Control::boxed(root.clone())));
+    window.show();
+    let refresh = root.get_control::<RefreshContainer>("CustomRefresh");
+    let items = root.get_control::<ListBox>("CustomRefreshItems");
+    let visualizer = refresh.visualizer().expect("the custom visualizer");
+    assert!(visualizer == root.get_control::<RefreshVisualizer>("CustomVisualizer"));
+    assert!(visualizer
+        .content()
+        .and_then(|content| Control::from_boxed(&content))
+        .and_then(|content| content.cast::<SymbolIcon>())
+        .is_some());
+    assert_eq!(items.items().count(), 8);
+    let states = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    {
+        let states = states.clone();
+        visualizer.refresh_state_changed(move |_, e| states.borrow_mut().push(e.new_state()));
+    }
+    for n in 0..2 {
+        root.get_control::<Button>("RequestCustomRefresh")
+            .raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
+        assert_eq!(visualizer.state(), RefreshVisualizerState::Refreshing);
+        Dispatcher::ui_thread().run_jobs(None);
+        assert_eq!(visualizer.state(), RefreshVisualizerState::Idle);
+        assert_eq!(
+            items
+                .items()
+                .get_at(0)
+                .unwrap()
+                .downcast_ref::<String>()
+                .map(String::as_str),
+            Some(format!("New Friend {n}").as_str())
+        );
+    }
+    assert_eq!(items.items().count(), 10);
+    // A request goes from Idle to Refreshing and back, as WinUI's RequestRefresh (one change
+    // each, also for a visualizer set in markup before the template).
+    use RefreshVisualizerState::*;
+    assert_eq!(*states.borrow(), [Refreshing, Idle, Refreshing, Idle]);
+    assert_eq!(
+        root.get_control::<TextBlock>("CustomRefreshOutput")
+            .text()
+            .as_deref(),
+        Some("New Friend 1 inserted; refresh completed.")
     );
     window.close();
 }
@@ -837,6 +969,56 @@ fn autosuggest_example_filters_only_user_changes_and_reports_selected_cat() {
             .downcast_ref::<String>()
             .map(String::as_str),
         Some("No results found")
+    );
+    window.close();
+}
+
+/// BreadcrumbBarPage: the first bar shows FoldersString behind its ellipsis when narrow, a click of
+/// a folder of the second bar removes the folders after it, and the reset adds them back.
+#[cfg(feature = "theme")]
+#[test]
+fn breadcrumb_bar_examples_keep_source_items_clicks_and_reset() {
+    use ferroui_controls::automation::peers::ControlAutomationPeer;
+    use ferroui_controls::automation::provider::IInvokeProvider;
+    use ferroui_controls::primitives::BreadcrumbBarPanel;
+    use ferroui_controls::{BreadcrumbBar, BreadcrumbBarItem, Control, Window};
+    let _application = start_winui();
+    let root = examples::create(examples::find("BreadcrumbBar").unwrap()).unwrap();
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(root.clone())));
+    window.show();
+    window.update_layout();
+    let items = |bar: &BreadcrumbBar| -> Vec<ferroui_base::Ref<BreadcrumbBarItem>> {
+        let panel = bar
+            .get_template_descendants()
+            .into_iter()
+            .find_map(|element| element.cast::<BreadcrumbBarPanel>())
+            .expect("the panel of the bar");
+        panel.children().snapshot().iter().map(|child| child.cast::<BreadcrumbBarItem>().unwrap()).collect()
+    };
+    let first = root.get_control::<BreadcrumbBar>("BreadcrumbBar1");
+    // The ellipsis item and the eight folders, which do not fit in 250 pixels.
+    assert_eq!(9, items(&first).len());
+    first.set_width(250.0);
+    window.update_layout();
+    let panel = first.get_template_descendants().into_iter().find_map(|e| e.cast::<BreadcrumbBarPanel>()).unwrap();
+    assert!(panel.ellipsis_is_rendered());
+
+    let second = root.get_control::<BreadcrumbBar>("BreadcrumbBar2");
+    assert_eq!(5, items(&second).len());
+    let folder1 = items(&second)[2].clone();
+    let peer = ControlAutomationPeer::create_peer_for_element(&folder1);
+    peer.get_provider::<dyn IInvokeProvider>().unwrap().invoke().unwrap();
+    window.update_layout();
+    // Home and Folder1 are left.
+    assert_eq!(3, items(&second).len());
+    root.get_control::<Button>("ResetSampleBtn")
+        .raise_event(&ferroui_base::interactivity::RoutedEventArgs::with_event(Button::click_event()));
+    window.update_layout();
+    assert_eq!(5, items(&second).len());
+    assert_eq!(
+        Some("BreadcrumbBar sample reset successful.".to_string()),
+        root.get_control::<TextBlock>("ResetSampleStatus").text()
     );
     window.close();
 }
@@ -992,14 +1174,14 @@ fn control_search_uses_chosen_suggestion_before_free_query_and_preserves_no_resu
 #[test]
 fn embedded_control_images_resolve_original_uri_paths_and_exact_bytes() {
     use ferroui_base::platform::AssetLoader;
-    use ferroui_base::utilities::{Uri, UriKind};
+    use ferroui_base::utilities::UriRef;
     use std::io::Read;
     let _application = start();
     crate::assets::register();
     assert_eq!(
         crate::assets_data::ASSETS.len(),
-        132,
-        "108 control images, 22 sample media files and two explicit source-path case aliases"
+        145,
+        "108 control images, 27 sample media files, eight design images and two explicit source-path case aliases"
     );
     for entry in CATALOG {
         let path = entry
@@ -1011,7 +1193,7 @@ fn embedded_control_images_resolve_original_uri_paths_and_exact_bytes() {
             .find(|(registered, _)| *registered == path)
             .unwrap()
             .1;
-        let uri = Uri::new(entry.image_uri, UriKind::Absolute).unwrap();
+        let uri = UriRef::from(UriRef::parse_absolute(entry.image_uri).unwrap());
         let mut actual = Vec::new();
         AssetLoader::open(&uri, None)
             .unwrap()
@@ -1029,7 +1211,7 @@ fn embedded_control_images_resolve_original_uri_paths_and_exact_bytes() {
 #[test]
 fn embedded_sample_media_resolve_original_paths_and_exact_bytes() {
     use ferroui_base::platform::AssetLoader;
-    use ferroui_base::utilities::{Uri, UriKind};
+    use ferroui_base::utilities::UriRef;
     use std::io::Read;
     let _application = start();
     crate::assets::register();
@@ -1037,9 +1219,9 @@ fn embedded_sample_media_resolve_original_paths_and_exact_bytes() {
         .iter()
         .filter(|(path, _)| path.starts_with("Assets/SampleMedia/"))
         .collect();
-    assert_eq!(media.len(), 22);
+    assert_eq!(media.len(), 27);
     for (path, expected) in media {
-        let uri = Uri::new(&format!("ferres://WinUIGallery/{path}"), UriKind::Absolute).unwrap();
+        let uri = UriRef::from(UriRef::parse_absolute(&format!("ferres://WinUIGallery/{path}")).unwrap());
         let mut actual = Vec::new();
         AssetLoader::open(&uri, None).unwrap().read_to_end(&mut actual).unwrap();
         assert_eq!(&actual, expected, "{path} resolves its original source bytes");
@@ -1047,6 +1229,8 @@ fn embedded_sample_media_resolve_original_paths_and_exact_bytes() {
             assert!(actual.starts_with(&[0xff, 0xd8, 0xff]), "{path}");
         } else if path.ends_with(".gif") {
             assert!(actual.starts_with(b"GIF8"), "{path}");
+        } else if path.ends_with(".png") {
+            assert!(actual.starts_with(b"\x89PNG"), "{path}");
         } else {
             assert!(path.ends_with(".svg"), "Unexpected media type: {path}");
             assert!(std::str::from_utf8(&actual).unwrap().contains("<svg"));

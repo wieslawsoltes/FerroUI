@@ -1,10 +1,10 @@
 //! Port of `Pages/Transitions/WaveRevealPageTransition.cs`.
 
 use ferroui_base::animation::easings::{CubicEaseOut, Easing};
-use ferroui_base::animation::{IPageTransition, IProgressPageTransition, PageSlide, PageTransitionItem, SlideAxis, TimeSpan};
+use ferroui_base::animation::{IPageTransition, IProgressPageTransition, PageSlide, PageTransitionItem, SlideAxis, SignedDuration};
 use ferroui_base::media::{Geometry, RectangleGeometry, StreamGeometry};
 use ferroui_base::platform::IGeometryContext;
-use ferroui_base::threading::{CancellationToken, DispatcherTask};
+use ferroui_base::threading::{CancellationToken, JoinHandle};
 use ferroui_base::{Point, Rect, Ref, Size, Visual};
 use mini_mvvm::{delay, start_async};
 use std::cell::{Cell, RefCell};
@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 /// Transitions between two pages using a wave clip that reveals the next page.
 ///
 /// The class of the original derives from `PageSlide`; here the slide is the field `base`,
-/// which [`page_slide`](Self::page_slide) gives access to.
+/// which [`as_page_slide`](IPageTransition::as_page_slide) gives access to.
 pub struct WaveRevealPageTransition {
     base: PageSlide,
     max_bulge: Cell<f64>,
@@ -161,7 +161,7 @@ impl WaveRevealPageTransition {
 
     /// `new WaveRevealPageTransition(duration, orientation)`: `duration` is the duration of
     /// the animation and `orientation` the axis on which the animation occurs.
-    pub fn with_duration(duration: TimeSpan, orientation: SlideAxis) -> Self {
+    pub fn with_duration(duration: SignedDuration, orientation: SlideAxis) -> Self {
         Self::from_slide(PageSlide::with_duration(duration, orientation))
     }
 
@@ -178,19 +178,9 @@ impl WaveRevealPageTransition {
         }
     }
 
-    /// The slide this transition derives from: its duration, orientation, easings and fill
-    /// mode.
-    pub fn page_slide(&self) -> &PageSlide {
-        &self.base
-    }
-
     /// The maximum wave bulge (pixels) along the movement axis.
     pub fn max_bulge(&self) -> f64 {
         self.max_bulge.get()
-    }
-
-    pub fn set_max_bulge(&self, value: f64) {
-        self.max_bulge.set(value)
     }
 
     /// The bulge factor along the movement axis (0-1).
@@ -198,17 +188,9 @@ impl WaveRevealPageTransition {
         self.bulge_factor.get()
     }
 
-    pub fn set_bulge_factor(&self, value: f64) {
-        self.bulge_factor.set(value)
-    }
-
     /// The bulge factor along the cross axis (0-1).
     pub fn cross_bulge_factor(&self) -> f64 {
         self.cross_bulge_factor.get()
-    }
-
-    pub fn set_cross_bulge_factor(&self, value: f64) {
-        self.cross_bulge_factor.set(value)
     }
 
     /// A cross-axis offset (pixels) to shift the wave center.
@@ -216,17 +198,9 @@ impl WaveRevealPageTransition {
         self.wave_center_offset.get()
     }
 
-    pub fn set_wave_center_offset(&self, value: f64) {
-        self.wave_center_offset.set(value)
-    }
-
     /// How strongly the wave center follows the provided offset.
     pub fn center_sensitivity(&self) -> f64 {
         self.center_sensitivity.get()
-    }
-
-    pub fn set_center_sensitivity(&self, value: f64) {
-        self.center_sensitivity.set(value)
     }
 
     /// The bulge exponent used to shape the wave (1.0 = linear). Higher values tighten the
@@ -235,17 +209,9 @@ impl WaveRevealPageTransition {
         self.bulge_exponent.get()
     }
 
-    pub fn set_bulge_exponent(&self, value: f64) {
-        self.bulge_exponent.set(value)
-    }
-
     /// The easing applied to the wave progress.
     pub fn wave_easing(&self) -> Easing {
         self.wave_easing.borrow().clone()
-    }
-
-    pub fn set_wave_easing(&self, value: impl Into<Easing>) {
-        *self.wave_easing.borrow_mut() = value.into();
     }
 
     fn wave(&self) -> Wave {
@@ -281,7 +247,7 @@ impl WaveRevealPageTransition {
     #[allow(clippy::too_many_arguments)]
     async fn animate_progress(
         wave: Wave,
-        duration: TimeSpan,
+        duration: SignedDuration,
         slide_in_easing: Easing,
         from: f64,
         to: f64,
@@ -296,7 +262,7 @@ impl WaveRevealPageTransition {
         let duration_ms = (duration.total_milliseconds() * (to - from).abs()).max(50.0);
         let start = Instant::now();
 
-        while !cancellation_token.is_cancellation_requested() {
+        while !cancellation_token.is_cancelled() {
             let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
             let t = (elapsed_ms / duration_ms).clamp(0.0, 1.0);
             let eased = slide_in_easing.ease(t);
@@ -311,7 +277,7 @@ impl WaveRevealPageTransition {
             delay(Duration::from_millis(16)).await;
         }
 
-        if !cancellation_token.is_cancellation_requested() {
+        if !cancellation_token.is_cancelled() {
             wave.update(to, from_visual.as_ref(), to_visual.as_ref(), forward, page_length, &[]);
         }
     }
@@ -324,7 +290,7 @@ impl IPageTransition for WaveRevealPageTransition {
         to: Option<&Ref<Visual>>,
         forward: bool,
         cancellation_token: CancellationToken,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         let wave = self.wave();
         let duration = self.base.duration();
         let slide_in_easing = self.base.slide_in_easing();
@@ -332,7 +298,7 @@ impl IPageTransition for WaveRevealPageTransition {
         let to = to.cloned();
 
         start_async(async move {
-            if cancellation_token.is_cancellation_requested() {
+            if cancellation_token.is_cancelled() {
                 return;
             }
 
@@ -359,13 +325,13 @@ impl IPageTransition for WaveRevealPageTransition {
             .await;
 
             if let Some(to) = &to {
-                if !cancellation_token.is_cancellation_requested() {
+                if !cancellation_token.is_cancelled() {
                     to.set_clip(None);
                 }
             }
 
             if let Some(from) = &from {
-                if !cancellation_token.is_cancellation_requested() {
+                if !cancellation_token.is_cancelled() {
                     from.set_is_visible(false);
                 }
             }
@@ -548,9 +514,9 @@ mod tests {
         assert_eq!(1.0, transition.center_sensitivity());
         assert_eq!(1.0, transition.bulge_exponent());
 
-        let transition = WaveRevealPageTransition::with_duration(TimeSpan::from_seconds(0.8), SlideAxis::Vertical);
-        assert_eq!(TimeSpan::from_seconds(0.8), transition.page_slide().duration());
-        assert_eq!(SlideAxis::Vertical, transition.page_slide().orientation());
+        let transition = WaveRevealPageTransition::with_duration(SignedDuration::from_seconds(0.8), SlideAxis::Vertical);
+        assert_eq!(SignedDuration::from_seconds(0.8), transition.base.duration());
+        assert_eq!(SlideAxis::Vertical, transition.base.orientation());
     }
 
     #[test]

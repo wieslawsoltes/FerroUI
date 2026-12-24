@@ -19,6 +19,7 @@ use std::sync::Arc;
 /// give the type back, so the manager remembers it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Win32PlatformGraphicsKind {
+    NativeDirect3D11,
     /// ANGLE on Direct3D 11: a window is rendered through an EGL window
     /// surface.
     AngleD3D11,
@@ -28,6 +29,8 @@ pub(crate) enum Win32PlatformGraphicsKind {
     /// Vulkan: a window is rendered through a swap chain on a surface of
     /// its handle, and has no surface of the platform graphics.
     Vulkan,
+    /// Dawn (WebGPU): D3D12 -> D3D11 -> Vulkan via `ferroui-dawn` (#2417).
+    Dawn,
 }
 
 /// The platform graphics the loop over the rendering modes chose.
@@ -35,6 +38,8 @@ pub(crate) enum Win32PlatformGraphics {
     Angle(D3D11AngleWin32PlatformGraphics),
     Wgl(WglPlatformOpenGlInterface),
     Vulkan(Arc<VulkanPlatformGraphics>),
+    #[cfg(feature = "dawn")]
+    Dawn(Arc<crate::dawn::Win32DawnPlatformGraphics>),
 }
 
 impl std::fmt::Debug for Win32PlatformGraphics {
@@ -43,6 +48,8 @@ impl std::fmt::Debug for Win32PlatformGraphics {
             Self::Angle(angle) => f.debug_tuple("Angle").field(angle).finish(),
             Self::Wgl(wgl) => f.debug_tuple("Wgl").field(wgl).finish(),
             Self::Vulkan(_) => f.write_str("Vulkan"),
+            #[cfg(feature = "dawn")]
+            Self::Dawn(_) => f.write_str("Dawn"),
         }
     }
 }
@@ -62,15 +69,52 @@ impl Win32GlManager {
     /// empty or none of its modes could be applied, and likewise for the
     /// composition modes once ANGLE is chosen.
     pub fn initialize(opts: &Win32PlatformOptions) -> Option<Arc<dyn IPlatformGraphics>> {
+        // Render backends that manage their own GPU device over the native HWND (such as ProGPU)
+        // support none of the platform's OpenGL/Vulkan/Dawn graphics providers; skipping them
+        // avoids attaching an unused WinUI/DirectComposition visual tree to the HWND.
+        // Each rendering mode is gated on its own capability so pure Graphite-Vulkan or Dawn
+        // builds initialize without OpenGL (#2403, #2417).
+        let supports_open_gl = ferroui_base::platform::render_interface_supports_open_gl();
+        let supports_vulkan = ferroui_base::platform::render_interface_supports_vulkan();
+        let supports_dawn = ferroui_base::platform::render_interface_supports_dawn();
+        if !supports_open_gl
+            && !supports_vulkan
+            && !supports_dawn
+            && !opts.rendering_mode.contains(&Win32RenderingMode::Direct3D11)
+        {
+            KIND.with(|kind| kind.set(None));
+            return None;
+        }
         let locator = FerroLocator::current();
         let angle_options = locator.get_service::<AngleOptions>().map_or_else(AngleOptions::default, |options| (*options).clone());
         let selection_callback = opts.graphics_adapter_selection_callback.clone();
 
         let gl = Self::initialize_core(
             opts,
-            &mut || AngleWin32PlatformGraphicsFactory::try_create(Some(&angle_options), selection_callback.clone()),
-            &mut Self::try_create_wgl,
-            &mut Self::try_create_vulkan,
+            &mut || {
+                if !supports_open_gl {
+                    return None;
+                }
+                AngleWin32PlatformGraphicsFactory::try_create(Some(&angle_options), selection_callback.clone())
+            },
+            &mut || {
+                if !supports_open_gl {
+                    return None;
+                }
+                Self::try_create_wgl()
+            },
+            &mut || {
+                if !supports_vulkan {
+                    return None;
+                }
+                Self::try_create_vulkan()
+            },
+            &mut || {
+                if !supports_dawn {
+                    return None;
+                }
+                Self::try_create_dawn(opts)
+            },
             &mut Self::try_create_and_register_composition,
         )?;
 
@@ -101,6 +145,13 @@ impl Win32GlManager {
             Win32PlatformGraphics::Vulkan(vulkan) => {
                 KIND.with(|kind| kind.set(Some(Win32PlatformGraphicsKind::Vulkan)));
                 let gl: Arc<dyn IPlatformGraphics> = vulkan;
+                FerroLocator::current_mutable().bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(gl.clone()));
+                Some(gl)
+            }
+            #[cfg(feature = "dawn")]
+            Win32PlatformGraphics::Dawn(dawn) => {
+                KIND.with(|kind| kind.set(Some(Win32PlatformGraphicsKind::Dawn)));
+                let gl: Arc<dyn IPlatformGraphics> = dawn;
                 FerroLocator::current_mutable().bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(gl.clone()));
                 Some(gl)
             }
@@ -152,6 +203,27 @@ impl Win32GlManager {
         None
     }
 
+    #[cfg(feature = "dawn")]
+    fn try_create_dawn(opts: &Win32PlatformOptions) -> Option<Arc<crate::dawn::Win32DawnPlatformGraphics>> {
+        if !ferroui_base::platform::render_interface_supports_dawn() {
+            return None;
+        }
+        crate::dawn::Win32DawnSupport::try_initialize(opts, None, None)
+    }
+
+    #[cfg(not(feature = "dawn"))]
+    fn try_create_dawn(_opts: &Win32PlatformOptions) -> Option<()> {
+        use ferroui_base::logging::{LogEventLevel, Logger};
+
+        if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "Dawn") {
+            logger.log(
+                None,
+                "The Dawn rendering mode needs the feature `dawn` of ferroui-win32; the mode is passed over",
+            );
+        }
+        None
+    }
+
     /// What the registered platform graphics are; `None` without platform
     /// graphics of this backend (the software mode, custom graphics).
     pub fn platform_graphics_kind() -> Option<Win32PlatformGraphicsKind> {
@@ -192,13 +264,16 @@ impl Win32GlManager {
     ///
     /// `try_create_wgl` creates the platform graphics of the OpenGL of the
     /// system, `try_create_vulkan` those of Vulkan.
+    #[cfg(feature = "dawn")]
     pub(crate) fn initialize_core(
         opts: &Win32PlatformOptions,
         try_create_angle: &mut dyn FnMut() -> Option<AnglePlatformGraphics>,
         try_create_wgl: &mut dyn FnMut() -> Option<WglPlatformOpenGlInterface>,
         try_create_vulkan: &mut dyn FnMut() -> Option<Arc<VulkanPlatformGraphics>>,
+        try_create_dawn: &mut dyn FnMut() -> Option<Arc<crate::dawn::Win32DawnPlatformGraphics>>,
         try_register_composition: &mut dyn FnMut(Win32CompositionMode) -> bool,
     ) -> Option<Win32PlatformGraphics> {
+        KIND.with(|kind| kind.set(None));
         if opts.rendering_mode.is_empty() {
             panic!("Win32PlatformOptions.rendering_mode must not be empty or null");
         }
@@ -206,6 +281,12 @@ impl Win32GlManager {
         for rendering_mode in &opts.rendering_mode {
             match rendering_mode {
                 Win32RenderingMode::Software => return None,
+                // The renderer consumes the existing HWND surface directly and creates
+                // a hardware device. No EGL/OpenGL provider is registered for this mode.
+                Win32RenderingMode::Direct3D11 => {
+                    KIND.with(|kind| kind.set(Some(Win32PlatformGraphicsKind::NativeDirect3D11)));
+                    return None;
+                }
                 Win32RenderingMode::AngleEgl => match try_create_angle() {
                     Some(AnglePlatformGraphics::D3D11(egl)) => {
                         Self::try_register_composition(opts, try_register_composition);
@@ -226,6 +307,62 @@ impl Win32GlManager {
                     if let Some(vulkan) = try_create_vulkan() {
                         return Some(Win32PlatformGraphics::Vulkan(vulkan));
                     }
+                }
+                Win32RenderingMode::Dawn => {
+                    if let Some(dawn) = try_create_dawn() {
+                        return Some(Win32PlatformGraphics::Dawn(dawn));
+                    }
+                }
+            }
+        }
+
+        panic!(
+            "Win32PlatformOptions.rendering_mode has a value of \"{}\", but no options were applied.",
+            opts.rendering_mode.iter().map(|mode| format!("{mode:?}")).collect::<Vec<_>>().join(", ")
+        );
+    }
+
+    #[cfg(not(feature = "dawn"))]
+    pub(crate) fn initialize_core(
+        opts: &Win32PlatformOptions,
+        try_create_angle: &mut dyn FnMut() -> Option<AnglePlatformGraphics>,
+        try_create_wgl: &mut dyn FnMut() -> Option<WglPlatformOpenGlInterface>,
+        try_create_vulkan: &mut dyn FnMut() -> Option<Arc<VulkanPlatformGraphics>>,
+        try_create_dawn: &mut dyn FnMut() -> Option<()>,
+        try_register_composition: &mut dyn FnMut(Win32CompositionMode) -> bool,
+    ) -> Option<Win32PlatformGraphics> {
+        KIND.with(|kind| kind.set(None));
+        if opts.rendering_mode.is_empty() {
+            panic!("Win32PlatformOptions.rendering_mode must not be empty or null");
+        }
+
+        for rendering_mode in &opts.rendering_mode {
+            match rendering_mode {
+                Win32RenderingMode::Software => return None,
+                Win32RenderingMode::Direct3D11 => {
+                    KIND.with(|kind| kind.set(Some(Win32PlatformGraphicsKind::NativeDirect3D11)));
+                    return None;
+                }
+                Win32RenderingMode::AngleEgl => match try_create_angle() {
+                    Some(AnglePlatformGraphics::D3D11(egl)) => {
+                        Self::try_register_composition(opts, try_register_composition);
+                        return Some(Win32PlatformGraphics::Angle(egl));
+                    }
+                    Some(AnglePlatformGraphics::D3D9(d3d9)) => d3d9.dispose(),
+                    None => {}
+                },
+                Win32RenderingMode::Wgl => {
+                    if let Some(wgl) = try_create_wgl() {
+                        return Some(Win32PlatformGraphics::Wgl(wgl));
+                    }
+                }
+                Win32RenderingMode::Vulkan => {
+                    if let Some(vulkan) = try_create_vulkan() {
+                        return Some(Win32PlatformGraphics::Vulkan(vulkan));
+                    }
+                }
+                Win32RenderingMode::Dawn => {
+                    let _ = try_create_dawn();
                 }
             }
         }
@@ -279,10 +416,19 @@ mod tests {
         try_create_angle: &mut dyn FnMut() -> Option<AnglePlatformGraphics>,
         try_register_composition: &mut dyn FnMut(Win32CompositionMode) -> bool,
     ) -> Option<D3D11AngleWin32PlatformGraphics> {
-        match Win32GlManager::initialize_core(opts, try_create_angle, &mut || None, &mut || None, try_register_composition) {
+        match Win32GlManager::initialize_core(
+            opts,
+            try_create_angle,
+            &mut || None,
+            &mut || None,
+            &mut || None,
+            try_register_composition,
+        ) {
             Some(Win32PlatformGraphics::Angle(gl)) => Some(gl),
             Some(Win32PlatformGraphics::Wgl(_)) => panic!("no graphics of WGL were offered"),
             Some(Win32PlatformGraphics::Vulkan(_)) => panic!("no graphics of Vulkan were offered"),
+            #[cfg(feature = "dawn")]
+            Some(Win32PlatformGraphics::Dawn(_)) => panic!("no graphics of Dawn were offered"),
             None => None,
         }
     }
@@ -429,6 +575,7 @@ mod tests {
                 wgl()
             },
             &mut || panic!("Vulkan is not in the list"),
+            &mut || panic!("Dawn is not in the list"),
             &mut |_| panic!("no composition without ANGLE"),
         );
 
@@ -452,6 +599,7 @@ mod tests {
                 None
             },
             &mut || panic!("Vulkan is not in the list"),
+            &mut || panic!("Dawn is not in the list"),
             &mut |_| panic!("no composition without ANGLE"),
         );
 
@@ -473,6 +621,7 @@ mod tests {
                 wgl()
             },
             &mut || panic!("Vulkan is not in the list"),
+            &mut || panic!("Dawn is not in the list"),
             &mut |_| false,
         );
 
@@ -485,6 +634,7 @@ mod tests {
     fn wgl_alone_on_a_system_without_a_driver_is_an_error() {
         Win32GlManager::initialize_core(
             &options(vec![Win32RenderingMode::Wgl]),
+            &mut || None,
             &mut || None,
             &mut || None,
             &mut || None,
@@ -533,6 +683,7 @@ mod tests {
                 order.borrow_mut().push("vulkan");
                 vulkan()
             },
+            &mut || panic!("Dawn is not in the list"),
             &mut |_| panic!("no composition without ANGLE"),
         );
 
@@ -554,6 +705,7 @@ mod tests {
                 order.borrow_mut().push("vulkan");
                 None
             },
+            &mut || panic!("Dawn is not in the list"),
             &mut |_| panic!("no composition without ANGLE"),
         );
 
@@ -568,9 +720,134 @@ mod tests {
             &mut || None,
             &mut || None,
             &mut || panic!("Vulkan is only used when an application names it"),
+            &mut || panic!("Dawn is only used when an application names it"),
             &mut |_| false,
         );
 
         assert!(gl.is_none());
+    }
+
+    #[test]
+    fn pure_vulkan_initializes_without_open_gl_capability() {
+        let supports_open_gl = false;
+        let supports_vulkan = true;
+        let order = std::cell::RefCell::new(Vec::new());
+        let gl = Win32GlManager::initialize_core(
+            &options(vec![
+                Win32RenderingMode::AngleEgl,
+                Win32RenderingMode::Wgl,
+                Win32RenderingMode::Vulkan,
+                Win32RenderingMode::Software,
+            ]),
+            &mut || {
+                if !supports_open_gl {
+                    return None;
+                }
+                order.borrow_mut().push("angle");
+                d3d11()
+            },
+            &mut || {
+                if !supports_open_gl {
+                    return None;
+                }
+                order.borrow_mut().push("wgl");
+                wgl()
+            },
+            &mut || {
+                if !supports_vulkan {
+                    return None;
+                }
+                order.borrow_mut().push("vulkan");
+                vulkan()
+            },
+            &mut || panic!("Dawn is not in the list"),
+            &mut |_| panic!("no composition without ANGLE"),
+        );
+
+        assert!(matches!(gl, Some(Win32PlatformGraphics::Vulkan(_))));
+        assert_eq!(vec!["vulkan"], *order.borrow());
+    }
+
+    #[test]
+    fn dawn_falls_back_to_angle_and_software_when_unavailable() {
+        let order = std::cell::RefCell::new(Vec::new());
+        let gl = Win32GlManager::initialize_core(
+            &options(vec![Win32RenderingMode::Dawn, Win32RenderingMode::AngleEgl, Win32RenderingMode::Software]),
+            &mut || {
+                order.borrow_mut().push("angle");
+                None
+            },
+            &mut || panic!("WGL is not in the list"),
+            &mut || panic!("Vulkan is not in the list"),
+            &mut || {
+                order.borrow_mut().push("dawn");
+                None
+            },
+            &mut |_| false,
+        );
+
+        assert!(gl.is_none());
+        assert_eq!(vec!["dawn", "angle"], *order.borrow());
+    }
+
+    #[cfg(feature = "dawn")]
+    #[test]
+    fn dawn_is_selected_first_when_available() {
+        use ferroui_dawn::{DawnBackendType, DawnError, DawnOptions, DawnPlatformGraphics, DawnPlatformSpecificOptions, IDawnDevice, IDawnDeviceFactory};
+        use ferroui_base::platform::IOptionalFeatureProvider;
+        use ferroui_base::reactive::{Disposable, IDisposable};
+        use std::any::{Any, TypeId};
+        use std::ffi::c_void;
+
+        struct NoOpDevice;
+        impl IOptionalFeatureProvider for NoOpDevice {
+            fn try_get_feature(&self, _: TypeId) -> Option<Rc<dyn Any>> { None }
+        }
+        impl IDawnDevice for NoOpDevice {
+            fn instance_handle(&self) -> *mut c_void { 0x1 as *mut c_void }
+            fn adapter_handle(&self) -> *mut c_void { 0x2 as *mut c_void }
+            fn device_handle(&self) -> *mut c_void { 0x3 as *mut c_void }
+            fn queue_handle(&self) -> *mut c_void { 0x4 as *mut c_void }
+            fn backend_type(&self) -> DawnBackendType { DawnBackendType::D3D12 }
+            fn is_lost(&self) -> bool { false }
+            fn lock(&self) -> Rc<dyn IDisposable> { Disposable::empty() }
+            fn dispose(&self) {}
+        }
+        struct NoOpFactory;
+        impl IDawnDeviceFactory for NoOpFactory {
+            fn uses_shared_device(&self) -> bool { true }
+            fn get_shared_device(&self, _: &DawnPlatformSpecificOptions) -> Arc<dyn IDawnDevice> { Arc::new(NoOpDevice) }
+            fn create_device(&self, _: &DawnPlatformSpecificOptions) -> Result<Arc<dyn IDawnDevice>, DawnError> {
+                Ok(Arc::new(NoOpDevice))
+            }
+        }
+
+        let order = std::cell::RefCell::new(Vec::new());
+        let gl = Win32GlManager::initialize_core(
+            &options(vec![Win32RenderingMode::Dawn, Win32RenderingMode::AngleEgl, Win32RenderingMode::Software]),
+            &mut || {
+                order.borrow_mut().push("angle");
+                d3d11()
+            },
+            &mut || panic!("WGL is not in the list"),
+            &mut || panic!("Vulkan is not in the list"),
+            &mut || {
+                order.borrow_mut().push("dawn");
+                let inner = DawnPlatformGraphics::try_create(
+                    &DawnOptions::default(),
+                    DawnPlatformSpecificOptions::default(),
+                    Some(Arc::new(NoOpFactory)),
+                )?;
+                Some(Arc::new(crate::dawn::Win32DawnPlatformGraphics::new(
+                    inner,
+                    DawnOptions::default(),
+                    Win32CompositionMode::WinUIComposition,
+                )))
+            },
+            &mut |_| false,
+        );
+
+        assert!(matches!(gl, Some(Win32PlatformGraphics::Dawn(_))));
+        assert_eq!(vec!["dawn"], *order.borrow());
     }
 }

@@ -310,6 +310,14 @@ pub trait IVelloSceneSink {
         None
     }
 
+    /// The exact rectangles of pixels the last
+    /// [`render_to_pixels`](Self::render_to_pixels) may have changed, or
+    /// `None` when the whole target (or [`rendered_rect`](Self::rendered_rect))
+    /// should be treated as changed.
+    fn rendered_rects(&self) -> Option<&[VelloScenePixelRect]> {
+        None
+    }
+
     /// Renders the scene into premultiplied RGBA pixels, `width() * 4` bytes
     /// a row without padding, replacing what they held. Pixels nothing was
     /// drawn to are transparent.
@@ -359,6 +367,23 @@ pub trait IVelloSceneSink {
         panic!("The {:?} rendering mode of the Vello backend replaces what its target holds", self.rendering_mode());
     }
 
+    /// Size `(width, height)` of the previous frame's pixel target if
+    /// `render_to_pixels` retains it in place (directly in memory for CPU, or
+    /// in a persistent GPU target texture for a recycled Hybrid sink), allowing
+    /// `DrawingContextImpl` to use `retain_target` instead of copying and
+    /// re-uploading the full framebuffer.
+    #[doc(hidden)]
+    fn retained_pixel_target_size(&self) -> Option<(u32, u32)> {
+        (self.rendering_mode() == VelloRenderingMode::Cpu).then(|| (u32::from(self.width()), u32::from(self.height())))
+    }
+
+    /// Draws the sink's retained previous-frame GPU texture directly as the
+    /// scene backdrop when available (e.g. WebGL2 retained canvas target),
+    /// returning `true` if handled so the caller skips CPU pixel fallback.
+    fn draw_retained_backdrop(&mut self) -> bool {
+        false
+    }
+
     /// Renders the scene into the drawing buffer of the canvas this sink
     /// was made for, replacing what it held. Fails for a sink that does not
     /// belong to a canvas, and when the context could not draw the scene.
@@ -366,6 +391,83 @@ pub trait IVelloSceneSink {
     /// Every clip and layer has to be ended first.
     #[cfg(feature = "hybrid-webgl")]
     fn render_to_canvas(&mut self) -> Result<(), String> {
+        Err(format!("The {:?} rendering mode of the Vello backend renders into memory", self.rendering_mode()))
+    }
+
+    /// The WebGL2 context of the canvas this sink was made for, for a sink that belongs to one:
+    /// where a layer with an effect is drawn on the context (step 3 of the GPU route, #623).
+    #[cfg(feature = "hybrid-webgl")]
+    fn web_gl_gpu(&self) -> Option<std::rc::Rc<crate::web_gl::VelloWebGlGpu>> {
+        None
+    }
+
+    /// Fills `path` under `transform` with a texture of the WebGL2 context of the sink, whose
+    /// pixels `(0, 0)` to `size` are placed by `texture_transform` (from the pixels of the texture
+    /// to the space of the path), with the opacity `alpha`, composed with `blend_mode`, sampled
+    /// with `quality` and without anti-aliasing.
+    ///
+    /// # Panics
+    /// Panics in a sink that does not belong to a WebGL2 context
+    /// ([`web_gl_gpu`](Self::web_gl_gpu) is `None`).
+    #[cfg(feature = "hybrid-webgl")]
+    #[allow(clippy::too_many_arguments)]
+    fn fill_with_web_gl_texture(
+        &mut self,
+        path: &BezPath,
+        transform: Affine,
+        texture: &std::rc::Rc<crate::web_gl::VelloWebGlTexture>,
+        size: (u32, u32),
+        texture_transform: Affine,
+        alpha: f32,
+        blend_mode: BlendMode,
+        quality: peniko::ImageQuality,
+    ) {
+        let _ = (path, transform, texture, size, texture_transform, alpha, blend_mode, quality);
+        panic!(
+            "The {:?} rendering mode of the Vello backend paints with no texture of a WebGL context",
+            self.rendering_mode()
+        );
+    }
+
+    /// Fills `rect` under `transform` with a WebGL2 texture, taking the sink's
+    /// axis-aligned rectangle fast path when possible.
+    #[cfg(feature = "hybrid-webgl")]
+    #[allow(clippy::too_many_arguments)]
+    fn fill_rect_with_web_gl_texture(
+        &mut self,
+        rect: kurbo::Rect,
+        transform: Affine,
+        texture: &std::rc::Rc<crate::web_gl::VelloWebGlTexture>,
+        size: (u32, u32),
+        texture_transform: Affine,
+        alpha: f32,
+        blend_mode: BlendMode,
+        quality: peniko::ImageQuality,
+    ) {
+        self.fill_with_web_gl_texture(
+            &rect.to_path(0.1),
+            transform,
+            texture,
+            size,
+            texture_transform,
+            alpha,
+            blend_mode,
+            quality,
+        );
+    }
+
+    /// Renders the scene, which has the size of the drawing buffer of the canvas of the sink,
+    /// and copies the pixels of `area` (`x`, `y`, `width`, `height`) into a texture of the pool of
+    /// the context, its first row the bottom one of the area. Fails for a sink that does not
+    /// belong to a WebGL2 context.
+    ///
+    /// Every clip and layer has to be ended first.
+    #[cfg(feature = "hybrid-webgl")]
+    fn render_to_web_gl_texture(
+        &mut self,
+        area: (u32, u32, u32, u32),
+    ) -> Result<std::rc::Rc<crate::web_gl::VelloWebGlTexture>, String> {
+        let _ = area;
         Err(format!("The {:?} rendering mode of the Vello backend renders into memory", self.rendering_mode()))
     }
 

@@ -22,7 +22,7 @@ Build the browser backend as `src/Browser/FerroUI.Browser`, a single-threaded ba
 | Render timer | A perpetual `requestAnimationFrame` loop. One shared render loop and one compositor per surface, running on the UI thread. |
 | Threads | Optional (`WasmEnableThreads`): UI thread on a worker with the managed blocking dispatcher, a separate render worker with `OffscreenCanvas`, raw input grouped and queued across threads. |
 | Input | Pointer events on the host element, `wheel`, key events, composition events on the hidden input, drag events, `navigator.virtualKeyboard` geometry. |
-| Services | Clipboard (async Clipboard API with a paste-event fallback), storage provider (File System Access API or polyfill, bookmarks in IndexedDB), launcher (`window.open`), screens (`window.screen`, `getScreenDetails`), insets (CSS `env(safe-area-inset-*)`, fullscreen), platform settings (`prefers-color-scheme`, `prefers-contrast`, `navigator.language`), activation (`visibilitychange`), back navigation (`history.pushState`/`popstate`), CSS cursors, DOM native control host. |
+| Services | Clipboard (async Clipboard API with a paste-event fallback), storage provider (File System Access API or polyfill, bookmarks in IndexedDB), launcher (`window.open`), screens (`window.screen`, `getScreenDetails`), insets (CSS `env(safe-area-inset-*)`, fullscreen), platform settings (`prefers-color-scheme`, `prefers-contrast`, `forced-colors` with the CSS system colours of the page while it is active (#560), `navigator.language`), activation (`visibilitychange`), back navigation (`history.pushState`/`popstate`), CSS cursors, DOM native control host. |
 | Not present | No `Avalonia.Browser.Blazor` project in this checkout. No accessibility bridge. No window icon (stub loader). |
 
 ## 3. Target triple (question 1)
@@ -53,7 +53,7 @@ Pinned toolchain **[M]**: Emscripten 6.0.10, Rust 1.99.0 with the `wasm32-unknow
 
 ### Exception handling (2026-10-06)
 
-The browser build unwinds with **WebAssembly exception handling**, not with JavaScript exceptions. With Rust 1.90.0 every call that may unwind went through an `invoke_*` function in JavaScript and back into the module through the function table (sections 18 to 20); that is gone.
+The browser build unwinds with **WebAssembly exception handling**, not with JavaScript exceptions. Since #567 the `browser` profile aborts on panic, as `release` and `dist` do: a panic runs the panic hook and the module traps; Rust unwinding applies to `--debug` builds. Skia's decoders keep failing cleanly through `longjmp` on WebAssembly exceptions (`emscripten_sjlj.cpp`), which the damaged-image check of `themed_view.test.mjs` covers in both. With Rust 1.90.0 every call that may unwind went through an `invoke_*` function in JavaScript and back into the module through the function table (sections 18 to 20); that is gone.
 
 What the toolchain does **[V]**:
 
@@ -150,7 +150,7 @@ Rules:
 
 | Contract | Browser mapping | Notes |
 |---|---|---|
-| `IDispatcherImpl.Signal` | Post one task: `scheduler.postTask(cb, {priority: "user-blocking"})`, else `MessageChannel`, else `setTimeout(0)`; coalesced with a flag | Not a microtask: the browser must be able to paint and deliver input between jobs |
+| `IDispatcherImpl.Signal` | Post one task: `scheduler.postTask(cb, {priority: "user-blocking"})` (measured against "user-visible": section 6, "The priority of the dispatcher's signal"), else `MessageChannel`, else `setTimeout(0)`; coalesced with a flag | Not a microtask: the browser must be able to paint and deliver input between jobs |
 | `IDispatcherImplWithExplicitBackgroundProcessing` | Same mechanism at "user-visible" | Upstream deliberately does not use `isInputPending`; it starved low-priority jobs |
 | `IDispatcherImpl.UpdateTimer` | One `setTimeout`, cleared and re-armed | All dispatcher timers multiplex onto it |
 | `IDispatcherImpl.Now` | `performance.now()` | Never `std::time::Instant` on shared paths |
@@ -167,13 +167,28 @@ What the core must provide:
 
 Threads: upstream's multithreaded mode moves the UI to a worker with a blocking dispatcher loop and renders on another worker through `OffscreenCanvas`. It requires `SharedArrayBuffer`, hence cross-origin isolation (`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` or `credentialless`), which static hosts often cannot set and which breaks third-party iframes and uncredentialed cross-origin resources. On the Rust side it needs a rebuilt standard library with atomics. FerroUI's `Rc`-based, UI-thread-affine object model gains nothing from it. Do not port `RenderWorker`, the worker branch of `WebRenderTargetRegistry`, or the event-grouper queue.
 
+### The priority of the dispatcher's signal (2026-12-11, #2216)
+
+The signal wakes the dispatcher for its foreground jobs, those above `Input`: the UI-thread render pass of the media context (`Render`), data binding, `Loaded` and the continuations of spawned futures and `invoke_async` (`Default`, `Normal`). Jobs at `Input` and below go through the background request at "user-visible", and pointer and key events do not go through the dispatcher at all: the page calls the input exports from its DOM handlers. A signal task runs every foreground job that is queued, so a long burst is one long task whatever its priority; the priority only orders the tasks among the browser's own. "user-blocking" keeps the render passes and continuations ahead of the page's ordinary tasks (timers, network and message callbacks, the protocol of an automation client); "user-visible" puts them level with them.
+
+Measured on one runner of the browser workflow, the same ControlCatalog site (WebGPU on SwiftShader) for both, three alternating runs of the page-switch route of `scripts/browser/navigation-cost.mjs` each (9 switches a run; 6 with the processor slowed down four times), medians of the run medians:
+
+| Signal priority | Shown / ended ms | Worst ended ms | Slowed 4x: shown / ended ms | Slowed 4x: worst ended ms |
+|---|---|---|---|---|
+| user-blocking (default) | 50 / 56 | 1745 | 227 / 297.5 | 1943 |
+| user-visible | 57 / 64 | 875 | 265.5 / 343.5 | 2161 |
+
+The time to the first painted frame (read back through a canvas) varied by seconds between runs of the same priority on SwiftShader and is not compared. No measurement shows a benefit of "user-visible": the median switch was later with it in both conditions, and the worst switches were within the spread of the runs on either side. The default stays "user-blocking". A split by kind of signal would need the dispatcher to tell the page what its queue holds (the signal is raised under the dispatcher's lock, with the highest priority of the queue only), and there is nothing it would fix that was measured. The report of a renderer that stopped answering an automation client did not reproduce here.
+
+To measure again: `node scripts/browser/navigation-cost.mjs <site> --signal-priority user-visible` (or `background`) sets the priority of the signal for that page (`__ferroDispatcherSignalPriority`, read once when `singleThreadedDispatcher.ts` loads), and the run without the option is the default.
+
 ## 7. Windowing model (question 5)
 
 - **Lifetime**: `BrowserSingleViewLifetime` implementing the single-view and single-top-level lifetime contracts. `main_view` set and get forward to the view.
 - **Top-level**: `FerroView` (upstream `AvaloniaView`) owns an embeddable control root over `BrowserTopLevelImpl`. One per host element; constructing more views on other elements is allowed after `setup_browser_app`. A process-wide id-to-weak-top-level map routes JS callbacks.
 - **No windows**: the windowing platform's `create_window` panics, as the upstream method throws. Anything in `FerroUI.Controls` that assumes a `Window` (dialogs, message boxes, window-hosted popups, menus that open native windows) needs an overlay-based path.
 - **Popups**: `create_popup()` returns `None`; the overlay popup host and overlay layer in the top-level are used, positioned by the managed popup positioner. Popups are clipped to the canvas. The overlay popup host and the managed positioner must therefore be part of the first usable `FerroUI.Controls`, not a later addition.
-- **Size and DPI**: `ResizeObserver` reports device pixels and `devicePixelRatio`; client size is `pixels / dpr`; `render_scaling` and `desktop_scaling` are both the device pixel ratio. The canvas backing size is set at the start of each draw from the last observed size. Zoom and monitor changes arrive as a scaling change.
+- **Size and DPI**: the surface synchronously measures the canvas's CSS content box and device pixel ratio before the top-level's initial layout; `ResizeObserver` then supplies exact device pixels and `devicePixelRatio`. Client size is `pixels / dpr`; `render_scaling` and `desktop_scaling` are both the device pixel ratio. Scaling notifications precede resize notifications, because a resize lays out and immediately paints/commits the view. Starting at `1x1` with scale `1`, or painting before the renderer receives the real scale, exposes an initial tiny or half-size frame on a 2x display. The canvas backing size is set at the start of each draw. `scripts/browser/tests/canvas_size.test.mjs` checks initial sizing against the observer; `startup_size.test.mjs` checks the first frame's size and far-corner coverage on navigation and refresh at 1x, 1.25x and 2x. Zoom and monitor changes arrive as a scaling change.
 - **Coordinates**: `point_to_screen` and `point_to_client` are identity upstream. Keep it for the MVP; correct it with `getBoundingClientRect` when screens are ported.
 - **Focus**: the host `<div>` is focusable. When the top-level gets focus inside the framework, focus the host; while a text input client is active, focus the hidden input instead and return focus to the host when it is cleared. `lost_focus` is not raised upstream; wire `blur` on the host to it.
 - **Activation**: `visibilitychange` maps to activated/deactivated (background kind).
@@ -188,11 +203,41 @@ Threads: upstream's multithreaded mode moves the UI to a worker with a blocking 
 | Wheel | `wheel` event, delta scaled to lines. Upstream divides by 50 and ignores `deltaMode`; honour `deltaMode` | 2 |
 | Keyboard | `keydown`/`keyup` on the host; DOM `code` maps to physical key, DOM `key` to key and key symbol (port the `KeyInterop` tables). Unhandled `keydown` with a one-character `key` becomes a text-input event | 2 |
 | Text input and IME | Hidden `<input>` positioned at the caret. `set_client` shows and focuses it and mirrors surrounding text and selection; `compositionstart/update/end` drive pre-edit text and commit; `beforeinput` supplies deletion ranges; `set_cursor_rect` moves the element using the caret helper Not in the original: a client of the exact-edit connection (today RichEditBox) gets a second hidden element, a `<textarea>`, with a protocol of its own (section 14); every other client keeps the `<input>` | 2 |
-| On-screen keyboard | `navigator.virtualKeyboard` `geometrychange` feeds the input pane | 3 |
+| On-screen keyboard | `navigator.virtualKeyboard` `geometrychange` feeds the input pane. Not in the original: without that API (Safari on iOS, Firefox on Android) the visual viewport does, as the strip of the view below its visible part, when it is at least 80 CSS pixels high (lower is the browser's toolbars) and the page is not pinch-zoomed (`inputPaneGeometry.ts`, `webapp/tests/input-pane.test.mjs`) | 3 |
 | Clipboard | Async Clipboard API (`read`/`write` with `ClipboardItem`, `readText` fallback, paste-event fallback for old browsers). Formats: `text/plain`, `text/html`, `image/png`, custom as `application/<prefix>.<name>`. Needs the completion-based clipboard contract | 2 (text), 3 (rest) |
 | Drag and drop | Incoming only: `dragenter/over/leave/drop` on the host, items wrapped as a data transfer, files as storage items. Drag-out is not implemented upstream | 3 |
 | Cursors | Cursor factory producing CSS cursor strings; custom cursors as `url(data:...) x y, fallback`. Set on the host style | 2 |
 | Context menu, browser gestures | `oncontextmenu` returns false; `touch-action: none` | 1 |
+
+**Text menu.** The text controls show the menus of the port in every browser: no browser lets a
+page open its own context menu or its touch selection menu for text drawn on a canvas, and the
+selection mirrored into the hidden element neither shows the handles of Chrome on Android (a
+selection set by script has none) nor the edit menu of Safari on iOS (shown after a tap on the
+focused element itself). Putting the hidden element under the finger would hand the text box's
+pointer to the browser's own layout of the hidden text, and EditContext (Chromium only) gives a
+canvas no selection of the browser to anchor a menu to. Paste from the port's menus goes through
+the Async Clipboard API, which shows Safari's own Paste callout. The investigation, its sources and
+the checks still to run on devices are in `native-text-services.md`, section 9 (#1799).
+
+**Pointer positions.** Not as upstream, which passes `offsetX` and `offsetY` of each event and
+takes them for logical units. Those are relative to the padding corner of the target of the event,
+which is the canvas while the pointer is free and the element of the view while it is captured,
+and they are in CSS pixels, while the view is laid out in `pixels / dpr` units over the canvas.
+Every position (pointer down, move, up and cancel, the coalesced points of a move, the wheel and
+the drag events) is computed by one helper, `pointerPosition.ts`: the client coordinates of the
+event, less the bounding rectangle of the canvas, divided by the scale of a transform or `zoom`
+of an ancestor (rectangle size over border-box size), less the canvas's border and padding, times
+the logical units per CSS pixel of the content box (backing width over the scaling, over the CSS
+content width; per axis). The backing size and the scaling are the ones the framework last got
+from the resize observer, so the position follows what is drawn even where the browser's
+`devicePixelRatio` and its device-pixel box of the canvas disagree, and it never depends on which
+element the browser hit. The rectangle and the style are read at each event, not cached. Where
+the two agree, the result equals `offsetX` on the canvas to within the rounding of the backing
+size (less than a device pixel across the view). Written for issue #534 (an offset between the
+pointer and the view in Firefox under Wayland with fractional scaling), which was not reproduced
+on that system; `webapp/tests/pointer-position.test.mjs` checks the conversion at 1x, 1.25x,
+1.5x, 1.75x and 2x, at fractional corners, with a border and padding, `border-box`, a transform,
+and a scaling that differs from the ratio of the backing size.
 
 ## 9. Fonts and text (question 7)
 
@@ -221,6 +266,12 @@ Decisions:
 | Accessibility | None. The canvas is opaque to assistive technology | Later, and not a port: it needs a design (an ARIA mirror tree built from automation peers). Keep the automation-peer layer platform-neutral so this stays possible |
 | Tray icon, window icon, z-order | Unsupported or stubbed | Stubs in Phase 1 |
 
+### Browser Back and Forward
+
+Opt in with `ferroui_browser::BrowserNavigationHistory::new(initial_route, on_traversed)` on the page's main thread. Keep the handle with the app's router and call `push(route)` when opening a new route. In the traversal callback, render the destination route directly. The callback receives the signed distance traveled in the app's history, including when the user jumps several entries at once. Navigating to a new route after Back clears the previous Forward entries.
+
+The browser holds route identifiers in `history.state` for this router instance, and the address bar keeps the document URL. The router takes ownership of the current entry's state when initialized. When that entry already holds a route of the page (the page was reloaded on it, or a router was dropped and created again), the app history goes on from it: Back and Forward still reach the routes around it, and the initial route replaces the route of the current entry. Entries outside its history follow normal browser navigation. Choose one history owner for the page. Apps using `BrowserNavigationHistory` opt out of the legacy `add_back_handler` bridge to `TopLevel::BackRequested`: while a router is active `add_back_handler` has no effect, and a router cannot be created once that bridge is installed. The bridge is installed once; a second call has no effect.
+
 ## 11. Layout, tooling and phases (question 9)
 
 ```
@@ -248,7 +299,7 @@ Tooling:
 - **Emscripten configuration**: plain `cargo build --target wasm32-unknown-emscripten` plus a repository script (`scripts/build-browser.sh` or an `xtask`) that runs esbuild, builds, and assembles `wwwroot` + `.js` + `.wasm` into a `dist` directory served by any static server. No trunk and no wasm-pack (wasm-pack has an open request for this target; trunk support **[U]**).
 - Link settings (in `.cargo/config.toml` for the target) **[M]**: `linker = "em++"` (Skia needs the C++ runtime), `-sWASM_BINDGEN`, `-sMODULARIZE`, `-sEXPORT_ES6`, `-sENVIRONMENT=web` (the script of the module leaves out Node.js and worker support), `-sMAX_WEBGL_VERSION=2`, `-sALLOW_MEMORY_GROWTH=1`, `-sEXPORTED_RUNTIME_METHODS=GL,HEAPU8` (the JS side must reach Emscripten's `GL` object and the module memory), `-sINVOKE_RUN=0` (the host page starts the application; without it `main` also runs twice), `-sSTACK_SIZE=8MB` (the default stack of 64 KB is too small for layout and markup loading), `-sGL_ENABLE_GET_PROC_ADDRESS=1` (the OpenGL entry points of a context are resolved by name), and `EMCC_CFLAGS="-s ERROR_ON_UNDEFINED_SYMBOLS=0"` as rust-skia requires. No `-Cpanic=abort` and no `-Crelocation-model=static`. The backend imports its script module by a relative specifier, so there are no `wasm-bindgen` snippets to copy: `scripts/build-browser.sh <application>` assembles the site from the host page, `ferroui.js` and the `.js`/`.wasm` pair of the application: an example of the browser crate (`target/wasm32-unknown-emscripten/<profile>/examples/`) or a binary package of the workspace with its host page in the `wwwroot/` of the package (`target/wasm32-unknown-emscripten/<profile>/`, where the module of a binary is named after the target with `-` replaced by `_`), built with the `browser` profile of the workspace (section 18), plus the files that build scripts of the application leave in `$OUT_DIR/browser-site/` (asset bundles).
 - **Browser scripts** (`scripts/browser/`): `setup.sh` installs the pinned toolchain (locally and, through the composite action `.github/actions/browser-toolchain`, in CI); `harness.mjs` serves a site and drives headless Chrome over the DevTools protocol (real pointer, wheel and key events, resize, screenshots, the console and the error log); the tests under `tests/` use it: `themed_view.test.mjs` (the input matrix and the services of the backend), `storage_view.test.mjs` (the storage provider) and `control_catalog.test.mjs` (the ControlCatalog site: start-up, WebGL2 and 2D-canvas rendering, resize, console errors, no upstream brand asset, and the drawer, navigation, a button click and typing into a text box driven with real events, and at the viewport of a phone a touch drag, a touch flick and a text box focused by touch at scale 1; run by the `browser` job of CI and before every Pages deployment); `capture.mjs` takes a screenshot of a site; `capture-catalog.mjs` captures a tour of pages of the ControlCatalog built with threads on the render thread and on one thread and reports the pixels that differ per page, and `catalog-pages.mjs` holds the tour and the functions that drive the catalog through the exports of its host (`browser-render-worker.md`, "B2.7"); `first-frame.mjs` measures the time from navigation to the first frame of a site (module downloaded, first draw, frame on screen, splash screen closed) over several loads with a fresh profile each, can write a CPU profile, emulate a network (`--throttle <Mbit/s>,<ms>`) and report the phases of a load (`--phases`: every file downloaded, module compiled and instantiated, the performance marks of the page; section 19); `scroll-profile.mjs` opens a page of the ControlCatalog site, scrolls it with wheel events and reports the processor time of the scrolling, with a CPU profile (section 18, "Run-time speed of the framework crates"); `wasm-size-report.py` attributes the bytes of a WebAssembly module to sections, embedded files, crates and generic families (section 18); `module-sizes.mjs` prints the raw, gzip and brotli sizes of the files of a site (and, with `--github-output`, the sizes of its WebAssembly module as step outputs); `combine-site.mjs` composes the site with both modules, the one built without threads and the one built with them, that `scripts/build-browser.sh <application> --both` builds, and `tests/site_loader.test.mjs` tests which module the page of such a site loads (section 21, "The site with both modules"); `render-placeholder-assets.mjs` draws the placeholder artwork of the published catalog.
-- **Publication**: `.github/workflows/pages.yml` builds the ControlCatalog site, tests it and deploys it to GitHub Pages on pushes to `main` and on manual runs. Since B2.8 of `browser-render-worker.md` the site is the one with both modules (`scripts/build-browser.sh control-catalog-browser --both`): the workflow tests the module without threads, the module with threads and the page that chooses between them, and the budget below is applied to each of the two modules, of which a visitor downloads one. It deploys only while the WebAssembly module stays within the gzip budget `PUBLISHED_MODULE_GZIP_BUDGET_MB` of the workflow (14 MB: raised from 12 MB when the themes moved to compiled markup, stage E4 of the XAML compiler, which brought the catalog module to 11.42 MB with gzip; the budget is that size with about 15 % headroom, rounded up); above it the size budget step of the deploy job fails before the deployment, and the raw and gzip sizes are in the summaries of the run. Only `main` is deployed (a manual run from another branch builds and tests only), and only the deploy job has `pages: write` and `id-token: write`. Every action of the workflows is pinned to a commit. The toolchain steps are shared with CI through the composite action `.github/actions/browser-toolchain`. GitHub Pages compresses responses itself (gzip, including `application/wasm`; no brotli was offered for `Accept-Encoding: br, gzip` when measured on 2026-10-05) and does not serve precompressed files, so the site carries none.
+- **Publication**: `.github/workflows/pages.yml` builds the ControlCatalog site, tests it and deploys it to GitHub Pages on pushes to `main` and on manual runs. Since B2.8 of `browser-render-worker.md` the site is the one with both modules (`scripts/build-browser.sh control-catalog-browser --both`): the workflow tests the module without threads, the module with threads and the page that chooses between them, and the budget below is applied to each of the two modules, of which a visitor downloads one. It deploys only while the WebAssembly module stays within the gzip budget `PUBLISHED_MODULE_GZIP_BUDGET_MB` of the workflow (16 MB; its history is in section 18: 12 MB, 14 MB from stage E4 of the XAML compiler, 16 MB from the WinUI 3 theme, 17 MB from the rich text controls, 16 MB again since 2026-11-18; each budget is the size of the module then with about 15 % headroom, rounded up); above it the size budget step of the deploy job fails before the deployment, and the raw and gzip sizes are in the summaries of the run. Only `main` is deployed (a manual run from another branch builds and tests only), and only the deploy job has `pages: write` and `id-token: write`. Every action of the workflows is pinned to a commit. The toolchain steps are shared with CI through the composite action `.github/actions/browser-toolchain`. GitHub Pages compresses responses itself (gzip, including `application/wasm`; no brotli was offered for `Accept-Encoding: br, gzip` when measured on 2026-10-05) and does not serve precompressed files, so the site carries none.
 - **`wasm32-unknown-unknown` configuration**: trunk, with the same `webapp` bundle.
 - TypeScript: keep upstream's esbuild script and ESLint configuration; three bundles as upstream. Asset fingerprinting and import maps are not needed initially.
 
@@ -334,6 +385,7 @@ Reported from a phone: a swipe moved the content only a little. Reproduced in he
 - What default typeface, if any, the SkiaSharp WASM binary embeds, and how upstream apps get text without registering a font.
 - trunk support for `wasm32-unknown-emscripten`.
 - Rust standard-library requirements for WASM threads on either target (not investigated further because threads are rejected).
+- The text menu on phone browsers (#1799, `native-text-services.md` section 9): no browser quick menu, handles or UIKit selection at the hidden input while a text box is selected, in Chrome on Android and Safari on iOS; Safari's Paste callout for Paste from the port's menu.
 - The textarea of a connection client (section 14, R10 of #243) with real input methods and on-screen keyboards: Japanese, Chinese and Korean IMEs on desktop browsers, autocorrect and the `inputmode` keyboards of Chrome on Android and Safari on iOS. Its protocol is tested with node doubles and a RichEditBox in a test application; the headless Chrome job does not type into a RichEditBox.
 
 ## 14. Upstream quirks: do not copy as is
@@ -374,10 +426,12 @@ Reported from a phone: a swipe moved the content only a little. Reproduced in he
 | `NativeControlHost` (core, not the backend) | Moves the native control when the bounds or the visibility of an ancestor change, not when a render transform does. A page that a navigation page slides in (`PageSlide` animates a `TranslateTransform`) places its native controls at the start of the slide, a page width to the right, and they stay there until a bound changes (seen on the Native Embed page of the catalog) | Kept, as the core control is ported as is; `control_catalog.test.mjs` resizes the view after the navigation |
 | `input.ts` pointer events over native controls | The pointer and wheel handlers of the view also take the events whose target is a native control (an element inside the native host): the coordinates (`offsetX`, `offsetY`) are then relative to that element, and a press is captured implicitly by the framework, so the release and the `click` go to the element of the view and the native control never gets its click (seen with the button of `embed.js`) | Fixed: an event whose target is inside a native control is left to it. While the view captures the pointer the target is the element of the view, so a drag started on the view continues over native controls. Keyboard and focus events are unchanged. A pointer that moves from the view onto a native control without capture gives the view no move or leave, so the pointer-over state of the control under it stays until the pointer comes back (upstream sent those moves, with coordinates relative to the native element) |
 | `dom.ts` `createAvaloniaHost`, the input element of the text input method | The hidden input element has the default font of an input, 13.33 CSS pixels. A mobile browser zooms the page into a focused input whose text is smaller than 16 pixels (Safari on iOS always, Chrome on Android to a legible size); the view takes every touch (`touch-action: none`), so the page cannot be pinched back, and once the keyboard hides it stays zoomed in (reported on a phone with the ControlCatalog) | The element has text of 16 pixels; its text is transparent, so nothing shows. `control_catalog.test.mjs` checks at the viewport of a phone that the input element a touched text box focuses has text of at least 16 pixels and that the page stays at scale 1 (headless Chrome shows no keyboard and does not zoom by itself, so the check is the condition the browsers zoom on) |
-| `dom.ts` `createAvaloniaHost`, the textarea of a connection client (not in the original; R10 of #243, `docs/porting/winui-rich-text.md`) | The view has one hidden `<input type=text>`, whose `onpaste` returns false. An input of type text has no newlines (its value drops them), so the UTF-16 offsets of a multi-line document cannot be mirrored into it | A second hidden element, `<textarea rows=1 wrap=off>` (`ferroui-text-input-element`), is created beside the input and is the element of a client whose `input_method_connection()` is `Some` (decision D5): `BrowserTextInputMethod` switches the element it shows, focuses and positions when the client changes. The textarea keeps the document's text with LF line ends (CR and CRLF of the model are mapped, `browser_text_input_projection.rs`) and its directed selection in UTF-16 units; it is never replaced, so a running composition survives a change of options. Its paste is not blocked: a paste the framework does not take in its keydown (a context menu, a virtual keyboard) arrives as a checked edit, and a clipboard read through the paste event (`ClipboardState.Pending`) still takes the event. Copy and cut stay blocked, as on the input. Every other client, so every TextBox, keeps the `<input>`, its blocked paste and its events exactly as before; the listeners of the input ignore events of the textarea (`webapp/tests/text-input.test.mjs`) |
+| `dom.ts`, the host the view creates (the row above), the textarea of a connection client (not in the original; R10 of #243, `docs/porting/winui-rich-text.md`) | The view has one hidden `<input type=text>`, whose `onpaste` returns false. An input of type text has no newlines (its value drops them), so the UTF-16 offsets of a multi-line document cannot be mirrored into it | A second hidden element, `<textarea rows=1 wrap=off>` (`ferroui-text-input-element`), is created beside the input and is the element of a client whose `input_method_connection()` is `Some` (decision D5): `BrowserTextInputMethod` switches the element it shows, focuses and positions when the client changes. The textarea keeps the document's text with LF line ends (CR and CRLF of the model are mapped, `browser_text_input_projection.rs`) and its directed selection in UTF-16 units; it is never replaced, so a running composition survives a change of options. Its paste is not blocked: a paste the framework does not take in its keydown (a context menu, a virtual keyboard) arrives as a checked edit, and a clipboard read awaiting the paste for that input still takes the event. Copy and cut stay blocked, as on the input. Other clients, including TextBox and FerroEdit, use the single-line `<input>` with its own event handlers and blocked native paste (`webapp/tests/text-input.test.mjs`) |
 | `input.ts` text events of a connection client (not in the original; R10 of #243) | `beforeinput` reports a deletion range, composition events set the preedit text and commit through a raw text event | For the textarea only (`textInput.ts`, `browser_text_input_dom.rs`): every mirror of the client is a snapshot with an opaque revision. A `beforeinput` against the current revision gets a token, or is prevented; the `input` that follows is turned into one exact edit of that snapshot (`browser_text_input_edit.rs`, anchored on the selection `beforeinput` saw) and applied through `TextInputMethodConnection::apply_edit`, or rejected, and the textarea restored to the last snapshot. A composition gets a token of its own: its updates replace the composed range of the connection's composition session, its end commits (or cancels on Escape, or deletes on an empty accepted end); events with an old token (after a focus change or reset) are dropped. Exact edits outside a composition at a collapsed caret are typing and merge into one undo unit (#243 review M6; `browser_dom_input_one_character_edits_merge_into_one_undo_unit`). Tests: `browser_text_input_dom_tests.rs` (a RichEditBox in a test application), `webapp/tests/text-input-connection.test.mjs` |
-| `BrowserTextInputMethod.SetOptions` | Does nothing: the input element gets no hints | Unchanged for every client without the connection. For a connection client the options become attributes of the textarea (`inputOptions.ts`, `browser_text_input_options.rs`): `inputmode` from the first input scope of the owner, read through the connection (decision D8), or else from the content type; `enterkeyhint`, `autocapitalize`, `lang`; `spellcheck`, `autocorrect` and `writingsuggestions` only when suggestions are asked for, the input is not sensitive and the client takes exact edits; `autocomplete=off` always. Only changed attributes are written; the element, its value, selection and composition are kept |
+| `BrowserTextInputMethod.SetOptions` | Does nothing: the input element gets no hints | A client without the connection (TextBox) gets the keyboard hints of its options as attributes of the input element, written before the element is shown and focused: `inputmode` from the content type, `enterkeyhint`, `autocapitalize` (left to the mask while the input is a password input) and `lang`; never `spellcheck`, `autocorrect` or `writingsuggestions`, since that element has no checked edits for a browser correction (`applyInputElementOptions`). For a connection client the options become attributes of the textarea (`inputOptions.ts`, `browser_text_input_options.rs`): `inputmode` from the first input scope of the owner, read through the connection (decision D8), or else from the content type; `enterkeyhint`, `autocapitalize`, `lang`; `spellcheck`, `autocorrect` and `writingsuggestions` only when suggestions are asked for, the input is not sensitive and the client takes exact edits; `autocomplete=off` always. Only changed attributes are written; the element, its value, selection and composition are kept |
 | `BrowserInputHandler.OnKeyDown` while composing | An unhandled key whose `key` is one character is raised as text also while the input method composes; an IME that reports the literal key during a composition then inserts it besides the composed text | Fixed for every client: no text from a key down while the text input method composes (before or after the key event); the composition's end commits the text. Test: `browser_text_input_composing_character_key_does_not_dispatch_an_extra_raw_text_commit`. Recorded in `DEVIATIONS.md` (browser backend) |
+| `input.ts` key handlers while composing | The `key` of the event is passed as it is; browsers that report the literal key during a composition (Chrome and Firefox on macOS) raise `KeyDown` of Enter, Space or an arrow for the key that picks or moves through candidates, so a shortcut of the application on Enter runs while a candidate is picked | Fixed: a key event with `isComposing` reaches the framework as `Process` (`Key::ImeProcessed`, the key of the input method; the physical key stays in `code`), on key down and key up. Its default action stays the browser's. Test: `webapp/tests/text-input.test.mjs`, "a key of a running composition reaches the framework as an input method key" |
+| `input.ts` pointer events: Safari's trackpad pinch | Not handled: Safari on macOS reports a pinch of the trackpad as WebKit gesture events, not as the wheel events with Control of other browsers; the view does not see it and Safari zooms the page | Fixed: the gesture events of the view are prevented and each change of scale is raised as a wheel event with Control, `deltaY = -100 * ln(scale / previous scale)` pixels (Chromium's step), at the gesture's position. A pinch while touches are down (Safari on iOS) is left to the touch pointers; a change within 100 ms of a Control wheel event is not raised. Test: `webapp/tests/gesture-pinch.test.mjs` |
 | `dom.ts` `initGlobalDomEvents`, the document after the on-screen keyboard | Nothing: a mobile browser scrolls the document to bring the focused input element into what the keyboard leaves (Safari on iOS even when the page cannot scroll) and does not always scroll it back when the keyboard hides, which leaves the view shifted | Added: when the visual viewport grows back to the height of the layout viewport and the document has nothing to scroll, an offset it is left at is undone (`scrollTo(0, 0)`); a document that scrolls is left alone. Not verified on a device: headless Chrome has no keyboard to show |
 | ControlCatalog host page, the viewport element (host-level difference; also the pages of the examples of `FerroUI.Browser`) | `width=device-width, initial-scale=1.0`: Chrome on Android shows the keyboard over the page (`interactive-widget=resizes-visual`, the default), so the view keeps its size and the part under the keyboard is hidden | `interactive-widget=resizes-content`: Chrome on Android makes the layout viewport smaller while the keyboard is shown, the host element follows it and the view is laid out in what the keyboard leaves (Safari ignores the key) |
 | `BrowserStorageProvider.cs` storage items of a data transfer | The import of the storage module started with a drag event is not awaited (`_ = AvaloniaModule.ImportStorage()`), and `JSStorageFile.OpenReadAsync` does not import it, so reading a dropped file right away can call into a module that is not loaded yet (`StorageItem` undefined) | Fixed: every operation of a storage item awaits the import (a no-op once the module is loaded) |
@@ -528,11 +582,17 @@ The opt-in threaded build (`setup.sh --threads`, `build-browser.sh <application>
 
 Rules that keep the boundary sound (section 5): imports by `raw_module = "./ferroui.js"` with `js_namespace`/`js_name`, typed getters on `extern` types, flat exports `<Class>_<Method>` listed in `ferroExports.ts` (every name on both sides), no `js-sys`/`web-sys`/closures, synchronous answers. Before building for a new target or feature set run `cargo tree -e features` on `ferroui-skia`: an unpublished Skia feature combination silently starts a source build.
 
+### Debug a browser build
+
+An ordinary `--debug` build uses Cargo’s development profile and preserves function names for WebAssembly stack traces. The link omits DWARF from the served module to reduce the size of each development update. [Emscripten debugging levels](https://emscripten.org/docs/porting/Debugging.html#fast-edit-compile-with-minimal-debug-information)
+
+Use `scripts/build-browser.sh <application> --debug-symbols` to build in Cargo's development profile and retain DWARF in the app's WebAssembly file. The selected binary or example gets full debug information. Its dependencies use the existing development build. Serve the site and attach VS Code with Microsoft's WebAssembly DWARF Debugging extension installed. The same option is available as `build.debugSymbols` in a managed FerroUI browser profile. [Run and Debug Browser App](../designer/vscode/runtime.md#debug-rust-code-in-a-browser-app) · [Emscripten debug symbols](https://emscripten.org/docs/porting/Debugging.html)
+
 ### Remaining stages
 
 | Stage | Upstream files | What is known |
 |---|---|---|
-| B4 services (done) | `ClipboardImpl.cs`, `BrowserClipboardDataTransfer*.cs`, `BrowserDragDataTransfer*.cs`, `BrowserDataFormatHelper.cs`, `BrowserDataTransferHelper.cs`, `BrowserInsetsManager.cs`, `BrowserScreens.cs`, `BrowserSystemNavigationManager.cs`, `Storage/BrowserLauncher.cs`, `Interop/NavigationHelper.cs`, `Interop/ScreenHelper.cs`; `screens.ts`, `navigationHelper.ts`, the clipboard and drag functions of `input.ts` | Asynchronous calls complete through `interop/completion_helper.rs` and `completionHelper.ts` (section 14). The top-level offers the clipboard, the insets manager and the launcher; the platform registers the screens (`DomHelper_ScreensChanged` is back) and the system navigation manager. The paste-event fallback of `initializeBackgroundHandlers` is in place. The file data format and the storage files of a drop or paste came with B5 (see its row). The application prefix of custom formats is `application/frn-fmt.`. `scripts/browser/tests/themed_view.test.mjs` drives copy, cut and paste through a text box (also through the paste event), a denied read, a drop of text, the screen and the safe area, the detailed screens, the launcher and the back navigation |
+| B4 services (done) | `ClipboardImpl.cs`, `BrowserClipboardDataTransfer*.cs`, `BrowserDragDataTransfer*.cs`, `BrowserDataFormatHelper.cs`, `BrowserDataTransferHelper.cs`, `BrowserInsetsManager.cs`, `BrowserScreens.cs`, `BrowserSystemNavigationManager.cs`, `Storage/BrowserLauncher.cs`, `Interop/NavigationHelper.cs`, `Interop/ScreenHelper.cs`; `screens.ts`, `navigationHelper.ts`, the clipboard and drag functions of `input.ts` | Asynchronous calls complete through `interop/completion_helper.rs` and `completionHelper.ts` (section 14). The top-level offers the clipboard, the insets manager and the launcher; the platform registers the screens (`DomHelper_ScreensChanged` is back) and the system navigation manager. The paste-event fallback binds a read to the active keyboard paste and the original DOM input. Reads without a paste gesture or with a missing event settle as access denied. String payloads are captured during the event. The file data format and the storage files of a drop or paste came with B5 (see its row). The application prefix of custom formats is `application/frn-fmt.`. `scripts/browser/tests/themed_view.test.mjs` drives copy, cut and paste through a text box (also through the paste event), a denied read, a drop of text, the screen and the safe area, the detailed screens, the launcher and the back navigation |
 | B5 storage (done) | `Storage/BrowserStorageProvider.cs`, `BlobReadableStream.cs`, `WriteableStream.cs`, `Interop/StorageHelper.cs`, `Interop/StreamHelper.cs`; `storage.ts`, `storage/*.ts`, `stream.ts` | Done (merged). `storage.js` is a second esbuild entry, imported on first use by `importStorage` of `ferroui.ts` and reached from Rust through `StorageModule.module`; the polyfill is pinned to `d43ad84` (NOTICE). Asynchronous imports return their promise, awaited with `await_promise` of `interop/completion_helper.rs` (B4), the one completion mechanism of the boundary. The sync `Read`/`Write` of the contracts are bridged as section 14 says; `StorageItem.isSameEntry` (not upstream) matches a pending close to its file. `IStorageItem::as_any` lets the provider recognise its items (start locations, move). `scripts/browser/tests/storage_view.test.mjs` (16 checks) stubs the pickers with origin-private handles, drops a file on the view and drives the polyfill's file input and download. The file seams of B4 are closed: the core has the file data format (`DataFormat::file`, `try_get_file(s)` of the data transfers), the page format `Files` maps to it, `input.ts` wraps a `File` into a storage item and a file value is a `JsStorageFile`, and the drag handler imports the storage module. The service worker for polyfill saves came with B6 (see its row). Errors of operations whose contract has no error channel become `None` or `()` (section 14) |
 | B6 native control host, service worker (done) | `BrowserNativeControlHost.cs`, `Interop/NativeControlHostHelper.cs`, `nativeControlHost.ts`, `avalonia-sw.ts` with its registration (`Interop/AvaloniaModule.cs`, `registerServiceWorker` of `avalonia.ts`, `WindowingPlatform.Register`), `EmbedSample.Browser.cs` and `wwwroot/embed.js` | `browser_native_control_host.rs` and `interop/native_control_host_helper.rs` over `ferroui/nativeControlHost.ts` (1:1); the top-level offers the host as its `INativeControlHostImpl` feature, over the `nativeHost` element of `createFerroHost`. The service worker is `webapp/modules/ferroui-sw.ts` (1:1), a third esbuild entry, copied by `scripts/build-browser.sh` to the root of the site and registered by `BrowserWindowingPlatform::register` when `register_ferro_service_worker` is set (scope `ferro_service_worker_scope`). The catalog host sets `EmbedSampleWeb` (`samples/ControlCatalog.Browser/embed_sample_browser.rs`) as the implementation of `EmbedSample` after setup, as `Program.cs` does. Tests: `themed_view.test.mjs` attaches, resizes, moves, hides, shows, detaches and re-attaches a native control through `themedViewNativeHost` and reads the element in the DOM; `storage_view.test.mjs` checks that no worker is registered by default (the polyfill saves through a blob link) and that with `?RegisterServiceWorker=true` the worker is active at the root and serves the polyfill's download; `control_catalog.test.mjs` opens the Native Embed page, clicks the button of `embed.js` with real pointer events and hides a sample with its check box. Two upstream defects were fixed on the way (section 14): the service worker never asked for the first chunk, so a save through it never started, and the pointer handlers of the view took the events of native controls, so a native button never got its click. Not done: keyboard events of a focused native control still reach the handlers of the view, as upstream |
 | B9b cross-browser | - | Only Chrome 154 (headless, ANGLE on Metal) has run anything. Unverified: Firefox, Safari/WebKit, mobile, WebGL1, the `failIfMajorPerformanceCaveat` fallback to the software path, `ResizeObserver` without `devicePixelContentBoxSize` (Safari), `scheduler.postTask` fallbacks, IME on real input methods, touch and pen hardware. The harness speaks the Chrome DevTools protocol only |
@@ -553,7 +613,7 @@ Known gaps inside the finished stages are listed in the stage READMEs of the del
 
 ## 18. Module size (2026-10-05, measured again 2026-10-06)
 
-The ControlCatalog site is published only while its WebAssembly module is within a gzip budget, 12 MB when this section was written, 14 MB since the themes load from compiled markup (stage E4 of the XAML compiler: the catalog module is then 43.85 MB raw and 11.42 MB with gzip, against 31.87 MB and 9.45 MB below), and 16 MB since the catalog carries the WinUI 3 theme as its first theme (2026-10-17: the module without threads 14.94 MB with gzip, the one with threads 14.90 MB; every deploy from the merge of the theme on was refused at 14 MB, so the published site stayed at the build before it). This section records what the modules are made of, what was changed to bring them down, and what each change saved. Everything here is **[M]**: measured on Linux with Rust 1.90.0, Emscripten 6.0.10 and wasm-bindgen 0.2.129. Sizes are in MB of 1,000,000 bytes; gzip is level 9 of Node's zlib, as `scripts/browser/module-sizes.mjs` of the Pages budget computes it (GitHub Pages compresses with gzip); the attribution tables use Python's zlib, which differs by less than 1 %. How it was measured: sizes of the files of a site with `scripts/browser/module-sizes.mjs`; the attribution with `scripts/browser/wasm-size-report.py`; start-up with `scripts/browser/first-frame.mjs` (headless Chromium 141 with WebGL on SwiftShader, local server, 4-core container, five loads per rendering mode with a fresh browser profile each; the figure is the time from navigation to the first frame on screen, WebGL2 / Software2D); behaviour with the tests of `scripts/browser/tests/`, which drive the page through `scripts/browser/harness.mjs`. The step-by-step measurements of 2026-10-05 were taken with the end-to-end test of the catalog host as it was then (the time from navigation until the splash screen closed and the view had its canvas, two loads per mode) and with a first-frame CPU profile; they are comparable with each other, not with the figures of 2026-10-06, which come from a different container.
+The ControlCatalog site is published only while its WebAssembly module is within a gzip budget, 12 MB when this section was written, 14 MB since the themes load from compiled markup (stage E4 of the XAML compiler: the catalog module is then 43.85 MB raw and 11.42 MB with gzip, against 31.87 MB and 9.45 MB below), and 16 MB since the catalog carries the WinUI 3 theme as its first theme (2026-10-17: the module without threads 14.94 MB with gzip, the one with threads 14.90 MB; every deploy from the merge of the theme on was refused at 14 MB, so the published site stayed at the build before it), 17 MB from 2026-10-31 (the rich text controls took the module without threads to about 16.3 MB; 16.81 MB at its largest, on 2026-11-03), and 16 MB again since 2026-11-18, when the size work of 0.5 had brought the modules to 13.87 MB and 13.81 MB with gzip (#441; "Size since the WinUI theme" below). This section records what the modules are made of, what was changed to bring them down, and what each change saved. Everything here is **[M]**: measured on Linux with Rust 1.90.0, Emscripten 6.0.10 and wasm-bindgen 0.2.129. Sizes are in MB of 1,000,000 bytes; gzip is level 9 of Node's zlib, as `scripts/browser/module-sizes.mjs` of the Pages budget computes it (GitHub Pages compresses with gzip); the attribution tables use Python's zlib, which differs by less than 1 %. How it was measured: sizes of the files of a site with `scripts/browser/module-sizes.mjs`; the attribution with `scripts/browser/wasm-size-report.py`; start-up with `scripts/browser/first-frame.mjs` (headless Chromium 141 with WebGL on SwiftShader, local server, 4-core container, five loads per rendering mode with a fresh browser profile each; the figure is the time from navigation to the first frame on screen, WebGL2 / Software2D); behaviour with the tests of `scripts/browser/tests/`, which drive the page through `scripts/browser/harness.mjs`. The step-by-step measurements of 2026-10-05 were taken with the end-to-end test of the catalog host as it was then (the time from navigation until the splash screen closed and the view had its canvas, two loads per mode) and with a first-frame CPU profile; they are comparable with each other, not with the figures of 2026-10-06, which come from a different container.
 
 ### What the module is made of
 
@@ -699,6 +759,93 @@ Scrolling is `scripts/browser/scroll-profile.mjs`: 60 wheel events of 120 pixels
 
 Level "s" for the two crates is what the profile has now: most of what level 3 gives for a third of its growth with gzip. Level 3 everywhere is the upper bound of what the build settings can give, about a quarter; what is left is the cost of the work itself.
 
+### Size since the WinUI theme (2026-11-18, #441)
+
+The module of the catalog without threads, as the Pages workflow measured it before each deploy
+(`module-sizes.mjs`, gzip -9 of Node's zlib; the run of `pages.yml` in parentheses). The budget
+went to 17 MB on 2026-10-31 and back to 16 MB with #441.
+
+| `main` at | Raw | gzip | Brotli | What changed |
+|---|---:|---:|---:|---|
+| 7cb3eea09, 2026-10-30 (41071664115) | | 15.86 MB | | the last deploy within 16 MB (figure of #441) |
+| 6a5cd95bf, 2026-11-01 (41303798376) | 58.38 MB | 16.55 MB | 10.17 MB | the rich text controls, LiveCharts2 |
+| 00ce74acc, 2026-11-03 (41600286347) | 59.26 MB | 16.81 MB | 10.33 MB | the largest module |
+| 53c16bf13, 2026-11-06 (42175089252) | 53.86 MB | 16.65 MB | 10.39 MB | property core (#571) and the merges before it |
+| 5779caf32, 2026-11-06 (42293399787) | 51.34 MB | 16.23 MB | 10.24 MB | handle conversions derived, class vtables constant (#584, #587) |
+| 0c0ea2a72, 2026-11-07 (42408421940) | 47.92 MB | 15.98 MB | 10.51 MB | theme trimming and its roots (#596 to #616), after a spike to 29.51 MB on be6f642af |
+| acadf51ed, 2026-11-08 (42433989501) | 39.46 MB | 13.78 MB | 9.17 MB | `panic = "abort"` in `release` and so in `browser` (#627) |
+| 6e8907d00, 2026-11-08 (42463195794) | 39.15 MB | 13.69 MB | 9.12 MB | registrations rooted on demand (#635) |
+| 87c21343c, 2026-11-18 (44297405816) | 39.63 MB | 13.87 MB | 9.25 MB | ten days of features: +0.48 MB raw, +0.18 MB gzip |
+
+The module with threads follows within 0.1 MB (13.81 MB on 87c21343c). The step that took most
+off the transfer is the end of unwinding: without landing pads and their cleanup code the module
+lost 8.5 MB raw and 2.2 MB with gzip. What the module is made of now is in the next section.
+
+### What the module is made of (2026-11-18, #441)
+
+Run 44320313956 of `browser.yml` with the input `size-report`, on `main` at eb4bfd6b5 with the
+tooling of #441: the published module is 39.65 MB raw, 13.88 MB with gzip -9 and 9.26 MB with
+Brotli -11 (`module-sizes.mjs` on the site of the run). The attribution is of the same build
+linked again with its function names (`--profiling-funcs`, no change of code) and the link map of
+wasm-ld, by `wasm-size-report.py --map` on the artifact of the run; its gzip columns are Python's
+zlib, and "saved" is how much smaller the gzip of the whole code section is without the row.
+
+| Section of the module | MB | MB gzip |
+|---|---:|---:|
+| code | 30.70 | 9.24 |
+| data (constants and embedded files) | 8.50 | 3.43 |
+| function table (element section) | 0.30 | 0.24 |
+
+Code by origin (the crate of the name of a function; a generic function instantiated for a type of
+another crate counts for the crate that defines it):
+
+| Origin | MB | MB gzip (alone) | MB gzip saved |
+|---|---:|---:|---:|
+| `ferroui_base` | 9.63 | 2.51 | 2.52 |
+| `control_catalog` (the compiled pages and the code of the sample) | 4.56 | 1.15 | 1.15 |
+| Skia with FreeType (C++) | 3.37 | 1.27 | 1.28 |
+| `ferroui_controls` | 3.08 | 1.11 | 1.13 |
+| `ferroui_themes_winui` | 1.28 | 0.31 | 0.31 |
+| `core`, `alloc`, `std`, `hashbrown` | 1.46 | 0.45 | 0.48 |
+| `ferroui_treedatagrid_core`, `ferroui_controls_treedatagrid`, `treedatagrid_demo` | 1.25 | 0.31 | 0.32 |
+| `ferroui_markup_xaml` (the runtime library of compiled markup) | 0.55 | 0.13 | 0.15 |
+| `ferroboard_core`, `ferroboard_core_ferro`, `ferroboard_controls` | 0.83 | 0.27 | 0.28 |
+| `ferroui_controls_color_picker` | 0.37 | 0.09 | 0.09 |
+| HarfBuzz, the image codecs of Skia and zlib, the C and C++ runtime | 0.79 | 0.27 | 0.28 |
+
+The largest mechanisms: closures (`FnOnce::call_once`, 14,424 functions, 5.60 MB, 1.45 MB saved
+with gzip), of which the 203 build closures of the compiled pages of the catalog are 3.29 MB
+(0.79 MB with gzip alone), the type and markup metadata closures 0.49 MB and the class vtables
+0.29 MB; the deferred control themes of the WinUI theme 1.03 MB; drop glue 0.45 MB; the property
+code per value type (`set_and_raise_core`, `update_source`, the routes of `StyledProperty<T>`,
+`any_value_*`) a few tenths of a MB per family, as in `binary-size.md`, section 5.5.
+
+Constant data by crate, from the link map (8.90 MB, sizes of the link before wasm-opt):
+
+| Origin | MB | What |
+|---|---:|---|
+| `ferroui_fonts_inter` | 1.88 | the six Inter fonts (0.93 MB with gzip), the default family of the browser |
+| `ferroboard_core` | 1.51 | the 206 resources of the keyboard: JSON layouts (0.60 MB, 0.05 MB with gzip) and gzip files, the English dictionary and the emoji lists of seven languages (0.63 MB, incompressible) |
+| `control_catalog` | 0.84 | strings and tables of the pages |
+| `ferroui_base` | 0.78 | the Unicode tries of text formatting (0.29 MB), strings, tables |
+| `ferroui_themes_winui` | 0.75 | the rows of the compiled theme |
+| `ferroui_controls` | 0.65 | strings and tables |
+| `ferroui_livecharts`, `ferroui_dialogs` | 0.37 | the world map of the GeoMap page (0.18 MB) and the font of the About dialog (0.17 MB) |
+
+What else the attribution found, each measured as the gzip of the code section without it:
+
+| Candidate | MB raw | MB gzip saved | Why it is not changed here |
+|---|---:|---:|---|
+| The Inter fonts as files of the site, fetched with the start-up files as the catalog's own fonts are | 1.88 | 0.93 | Moves bytes out of the module without making the site smaller; needs a start-up file list in the script of the platform for a crate other than the application |
+| The gzip resources of the keyboard fetched on demand | 0.63 | 0.63 | A change of how FerroBoard loads its resources |
+| The Simple theme of the colour picker (`ferroui_controls_color_picker::compiled_xaml::*simple*`), which the catalog does not use | 0.16 | 0.04 | Its document is public, and the loader table of the crate answers its URI, which keeps it linked (`xaml-themes.md`, section 4.1); a document loaded at run time can include it by URI (the tests of the catalog do) |
+| `image`, `png`, `fdeflate` and `miniz_oxide` 0.8, a second PNG decoder for the bundled QR image of the QR page | 0.08 | 0.04 | Small; the framework's decoder needs the render interface on the thread of the page and in the unit test of the sample |
+| `ferroui-markup-xaml` at `opt-level = "s"` instead of 3 | at most 0.55 | at most 0.15 for the whole crate | It runs at the construction of the theme and of every page |
+| `unicode-normalization` replaced by the NFKD of `icu_normalizer`, which `url` already links | 0.10 | less than 0.05 | Small; the NFKD data of ICU would be added |
+
+The `browser` profile already has every cold crate at `opt-level = "z"`: only the property system
+and the controls (`"s"`, scrolling) and the markup crates (3, start-up) are faster.
+
 ### Not done, and why
 
 - `panic = "abort"`: the framework relies on unwinding (`catch_unwind` in the render loop and the dispatcher, panics of dispatcher operations re-raised in their awaiters; see `desktop-performance.md`, P2 item 6), and the pinned toolchain builds the target only with `unwind` (section 3).
@@ -809,7 +956,7 @@ The catalog's browser host fetches the asset files of a page before the catalog 
 | no page (the demos of `NavigationDemoPage`, whose class is not ported; prefetched last) | 46 | 13.20 MB | 12.87 MB |
 | all | 94 | 23.53 MB | 20.19 MB |
 
-56 of the 74 pages of the list need no file beyond the start-up files. The build reports the assets no source names, which are kept with the start-up files: `/Pages/teapot.bin`. `/Assets/CurvedHeader/avatar.jpg` was one of them until the curved header page of the NavigationPage samples, whose code names it, was ported; it is no start-up file any more.
+56 of the 74 pages of the list need no file beyond the start-up files. The build reports the assets no source names, which are kept with the start-up files: `/Pages/teapot.bin`. `/Assets/CurvedHeader/avatar.jpg` was one of them until the curved header page of the NavigationPage samples, whose code names it, was ported; it is no start-up file any more. (Since the catalog shows controls only, that page draws no photograph and the folder `Assets/CurvedHeader` is gone, with the other photographs of the sample applications of the NavigationPage, CarouselPage and DrawerPage galleries.)
 
 Bundles against plain files, both built from `main` at `b3de801` with the toolchain of `scripts/browser/setup.sh` (Rust 1.99.0, Emscripten 6.0.10, `wasm-bindgen` of the workspace); before is `main`, after is this change.
 
@@ -1293,6 +1440,109 @@ The fixed 512 MB is 1.77 times the peak of one pass, and a page that is visited 
 - **Memory outside the module**, above.
 - **The Home page in WebGL2 under the software rasteriser on a quiet machine**: the load rose during that series.
 - **Why** the software rasteriser withholds animation frames, and what the GPU process does during the 2 s of the first frame: only that the threads of the page wait.
+
+## 23. What a page switch uploads, and its gate (2026-11-13)
+
+The WebGL surface is drawn with Skia's Ganesh, and Ganesh pays for a clip that is not a rectangle with every draw under it: the clip becomes a path, its coverage is rasterised on the processor into a mask of one channel, and the mask is uploaded as a texture. When the dirty area of a frame became the rectangles that changed instead of the window (`desktop-performance.md`, sections 9.53 and 9.54), a switch between pages of the catalog was drawn under a clip of a region and uploaded a mask for nearly every draw: 190 on the first visit of the Buttons page where the site before uploaded 34, with twenty times the pixels. The desktop, drawn with Graphite, showed nothing of it, and the published site was slower to show every page.
+
+A render target now says whether its backend clips a region for every draw (`IRenderTarget::clips_regions_per_draw`; a Ganesh context does), and the frames of such a target are drawn one dirty rectangle at a time, each under a clip that is its rectangle (section 9.56 of `desktop-performance.md`, with the numbers).
+
+The gate counts instead of timing, because the time of a switch in headless Chrome does not tell the two apart on a fast processor:
+
+| File | What it does |
+|---|---|
+| `scripts/browser/gl-work.mjs` | An init script that counts the WebGL calls of the thread of the page: programs linked, draw calls, textures and their pixels, those of one channel (the masks), framebuffer binds and clears. |
+| `scripts/browser/navigation-cost.mjs <folder or address>` | Walks Buttons, CheckBox and Home of the catalog three times and prints what each switch cost, first visit and shown again; `--gate` fails over the budget of a page (`BUDGET`), `--json` is what `scripts/perf/gate.py --only browser` reads. |
+| `scripts/browser/tests/navigation_cost.test.mjs [folder or address]` | The regression test: every switch within the budget of its page, the frames drawn with WebGL on the thread of the page, a page shown again links no program (on WebGPU: no switch links a pipeline again; those linked for the first time are printed). |
+
+The test runs in the browser job of every pull request (`ci.yml`), for both modules in `browser.yml`, and in `pages.yml` before the site is published: a site over its budget is not deployed. A module built with threads is measured with its frames drawn on the thread of the page (`RenderThread=false`), since the probe does not see the context of a worker. After a deployment the published site is checked with the same test and its address (`...?Threads=false`).
+
+## 24. Brotli sites on gzip-only hosts (2026-12-02, #1550)
+
+GitHub Pages compresses every response with gzip and never with brotli (section 19, "What GitHub Pages serves"). Brotli at quality 11 is about a third smaller than gzip for a WebAssembly module. `scripts/build-browser.sh --brotli` (opt-in) therefore lets the site carry the brotli file itself, and the page decodes it. A host that negotiates `Content-Encoding: br` itself (Cloudflare Pages, Netlify, most CDNs) gets the same bytes on the wire from the plain `.wasm` without any of this, and keeps the browser's own caching: such a site should be built without the option (docs/apps.md, section 6).
+
+### How a brotli site works
+
+| Piece | What it does |
+|---|---|
+| `src/Browser/FerroUI.Browser.Brotli` (`ferroui-browser-brotli`, not published) | The decoder: `brotli-decompressor` 5.0.3 (BSD-3-Clause or MIT) behind seven C functions, built for `wasm32-unknown-unknown` with the `browser` profile and symbols stripped. 196.9 kB, 89.7 kB with gzip, no imports. Its interface is a stream: chunks in, chunks out, the result codes `NeedsMoreInput`, `NeedsMoreOutput`, `ResultSuccess` and `ResultFailure`. |
+| `ferroui-brotli.js` (next to the crate) | Wraps the module: `BrotliDecStream.dec(input, outputSize)`, one instance per stream (its memory goes with it), a `TransformStream` with 256 kB output chunks, a whole-buffer `decompress`, and `decodeStream`, which uses the browser's brotli `DecompressionStream` where `new DecompressionStream("brotli")` works (detected at run time; Node.js 24 has it, Chrome 158 does not). Errors name what failed: not brotli, bytes after the end, a truncated stream. |
+| `scripts/browser/brotli-decoder.mjs <dir>` | Builds the decoder (`scripts/browser/setup.sh` adds the target) and writes `ferroui-brotli.wasm`, `ferroui-brotli.js` and `ferroui-brotli.LICENSE.txt` (the notice of the decoding library) into a directory. |
+| `scripts/browser/brotli-site.mjs <site>` | The packaging that `--brotli` runs: each module becomes `<module>.wasm.br` (Node's zlib, quality 11, a 16 MB window), checked by decoding it again; the plain `.wasm` is removed unless `--keep-raw-wasm`; the decoder is added; the host page gets `<meta name="ferroui-wasm-encoding" content='{"encoding":"br","modules":{"<name>.wasm":{"hash":"...","bytes":N,"raw":false}}}'>` (the hash is the first 16 hex digits of the SHA-256 of the module) and its preload of the module is rewritten to the `.wasm.br` file. With `--both` the composed site is packaged (`combine-site.mjs` refuses packaged sites). It refuses a site whose host page does not load its module through `ferroui-loader.js`. |
+| `ferroui-loader.js` | Reads the marker. `loadModule` starts the download of the `.wasm.br` file and the decoder together with the import of the script of the module, and `createRuntime` gives Emscripten an `instantiateWasm` that feeds the decoded stream to `WebAssembly.instantiateStreaming`, so compiling overlaps the download and the decode (the whole buffer where fetch has no streams). The compiled module goes to Emscripten with the instance and from there to the web workers of a module with threads: nothing is downloaded or decoded twice. A failure rejects `createRuntime` with an error that names the file; a site that kept the plain `.wasm` falls back to it with a warning. `withSiteModule(createRuntime, script)` does the same for a page that imports its module script itself (`thread_spawn`, `render_worker_clear`). `globalThis.ferrouiModule.wasm` says what was done (`encoding`, `decoder`, `source`, `via`), and `kept` whether the decoded module was written to Cache Storage for the next visit (set when that write ends, after the compile). |
+| Cache Storage and `ferroui-sw.js` | A module compiled from a response the page builds is compiled again at every visit, and the `.wasm.br` would be decoded again. The loader keeps the decoded module in the cache `ferroui-modules` under the address of the `.wasm` file, with the hash in `x-ferroui-module-hash`, written from a second branch of the decoded stream while it compiles. A later visit with the same hash compiles the kept module: nothing is downloaded or decoded. Where the service worker of the site controls the page (every threaded site on a host without headers), the module is fetched through it and it answers from the cache with the response as it is, so the browser's code cache applies. A new build has another hash and replaces the entry. |
+| `scripts/browser/module-sizes.mjs` | Decodes a `.wasm.br` to measure the module and ends with the bytes on the wire of each module (`wasm_wire_bytes`, `wasm_wire_max_bytes`); the Pages budget checks the larger module of the published site on the wire. |
+
+Tests: the unit tests of the crate; `scripts/browser/tests/brotli_decoder.test.mjs` (byte for byte on the catalog module, sizes, throughput, failures, the native path); `build_tooling.test.mjs` (packaging); `scripts/browser/tests/brotli_site.test.mjs` (decoded in the page, the decoder module forced, no `TransformStream`, a second visit, a new build, a truncated file, the fallback to a kept plain file); and `control_catalog.test.mjs`, `site_loader.test.mjs`, `thread_spawn.test.mjs` and the smoke run on brotli copies of the sites in `browser.yml`.
+
+### Sizes
+
+| ControlCatalog module (a local build of main, 2026-11-30) | MB |
+|---|---:|
+| raw | 44.32 |
+| gzip -9 | 15.79 |
+| brotli 11, 4 MB window (Node's default) | 10.57 |
+| brotli 11, 16 MB window (what `--brotli` writes) | **10.16** |
+| decoder module and script with gzip (only without a native brotli `DecompressionStream`) | 0.09 |
+
+The catalog module of the measurement run below (CI, the head of this work) is 42.51 MB raw, 14.82 MB with gzip -9 and 9.68 MB packaged (34.6 % less).
+
+Decoding the 10.16 MB in 64 kB chunks takes 215 ms with the decoder module in Node.js 24 on an Apple silicon Mac (206 MB/s) and 155 ms with Node's native `DecompressionStream` (285 MB/s).
+
+### Measurements
+
+Method (#1551): `scripts/browser/brotli-measure.mjs`, which runs `scripts/browser/first-frame.mjs --pages` (every file compressed with gzip on the fly and `cache-control: max-age=600` with an ETag, as GitHub Pages serves it) on the site as it is and on the same site packaged with `brotli-site.mjs`, at 10, 50 and 200 Mbit/s with 20 ms of latency (Chrome's network emulation) and unthrottled on the local connection. A first visit is a fresh browser profile; a second visit is the same profile after a first visit and five seconds for the caches to be written, in a new session. Median of three loads per cell; the first frame is the one the module reports; MB is what the server sent up to it, the document included (for the site with threads, both loads of the page that isolates itself through its service worker). Browser workflow run 46775511548 (input `brotli-measurement`, the ControlCatalog of main of 2026-12-01 with this work), GitHub `ubuntu-latest` (4 vCPU), headless Chrome 158 with WebGL on SwiftShader, no native brotli `DecompressionStream` in that Chrome, so the decoder module decoded. The module: 42.51 MB raw, 14.82 MB with gzip -9, 9.68 MB as `.wasm.br`; on the runner the decoder module decodes it at 102 MB/s in Node.js (418 ms) and Node's native decoder at 142 MB/s.
+
+Without threads (the module on the thread of the page):
+
+| Network | Visit | gzip: MB | gzip: first frame | brotli: MB | brotli: first frame | brotli - gzip |
+|---|---|---:|---:|---:|---:|---:|
+| 10 Mbit/s | first | 16.62 | 13,858 ms | 11.55 | 9,817 ms | **-4,041 ms** |
+| 50 Mbit/s | first | 16.67 | 3,854 ms | 11.55 | 2,821 ms | **-1,033 ms** |
+| 200 Mbit/s | first | 16.62 | 1,977 ms | 11.55 | 1,400 ms | **-577 ms** |
+| unthrottled | first | 16.62 | 690 ms | 11.55 | 860 ms | +171 ms |
+| 10 Mbit/s | second | 0 | 833 ms | 0 | 583 ms | -250 ms |
+| 50 Mbit/s | second | 0 | 624 ms | 0 | 592 ms | -32 ms |
+| 200 Mbit/s | second | 0 | 619 ms | 0 | 662 ms | +43 ms |
+| unthrottled | second | 0 | 669 ms | 0 | 625 ms | -44 ms |
+
+With threads (the render thread draws; the site isolates itself through its service worker, as on Pages):
+
+| Network | Visit | gzip: MB | gzip: first frame | brotli: MB | brotli: first frame | brotli - gzip |
+|---|---|---:|---:|---:|---:|---:|
+| 10 Mbit/s | first | 16.63 | 13,960 ms | 11.67 | 9,957 ms | **-4,003 ms** |
+| 50 Mbit/s | first | 16.68 | 4,128 ms | 11.61 | 3,027 ms | **-1,101 ms** |
+| 200 Mbit/s | first | 16.58 | 2,327 ms | 11.61 | 1,780 ms | **-547 ms** |
+| unthrottled | first | 16.68 | 1,209 ms | 11.61 | 1,408 ms | +199 ms |
+| 10 Mbit/s | second | 0 | 1,116 ms | 0 | 816 ms | -300 ms |
+| 50 Mbit/s | second | 0 | 924 ms | 0 | 831 ms | -93 ms |
+| 200 Mbit/s | second | 0 | 915 ms | 0 | 814 ms | -101 ms |
+| unthrottled | second | 0 | 854 ms | 0 | 801 ms | -53 ms |
+
+What the numbers say:
+
+- **First visit.** Brotli sends 5.07 MB less (30.5 %) and gives the earlier first frame at every throttled speed: about 4 s earlier at 10 Mbit/s, 1 s at 50 Mbit/s and 0.55 s at 200 Mbit/s, without and with threads. The decode runs while the bytes arrive and the compiler takes the decoded chunks as they come, so its cost hides behind the download until the network is faster than the decoder.
+- **The crossover.** On an unthrottled local connection, where the download takes no time, the decode is the cost: 171 ms (without threads) and 199 ms (with threads) later on the 4-vCPU runner. The crossover is above 200 Mbit/s, on a connection that delivers the module faster than the decoder decodes it (about 100 MB/s, 800 Mbit/s of decoded bytes, on the runner). On an Apple silicon Mac, where the decoder is twice as fast, brotli stayed ahead at 400 Mbit/s (-43 ms) and 1,000 Mbit/s (-84 ms) and was even unthrottled (-11 ms), median of three loads each.
+- **Second visit.** The kept module (#1555) makes a second visit as fast or faster than the gzip site, which compiles from the HTTP cache with the code cache: 30 to 300 ms earlier, except one cell within the spread of its loads (+43 ms at 200 Mbit/s without threads: 875, 662 and 649 ms). Before the module was kept, a second visit decoded it again and was about 140 ms later than gzip (local measurement of #1554).
+
+Decision (#1556): FerroUI's own Pages site, the ControlCatalog with both modules, is published packaged with brotli (`pages.yml`: `build-browser.sh control-catalog-browser --both --brotli`). The gain on any connection a visitor is likely to have outweighs the 0.2 s it costs on a connection faster than about 200 Mbit/s on a slow processor. Applications keep brotli off by default (`browser-brotli` of `app.yml`, docs/apps.md); the application sites of the organization with a module of several megabytes gain in the same way and can turn it on once their FerroUI submodule has this work.
+
+### Not done
+
+- Brotli packaging of the asset files of a site (fonts, images): they are a small part of a catalog visit (section 19) and are fetched on demand.
+- A service worker for a site without threads only to get the code cache of a kept module: the kept module is compiled from the response of the page there.
+
+## 21. Real multi-window browser support, app state, and navigation
+
+FerroUI extends upstream `Avalonia.Browser` (which rejected `IWindowingPlatform::create_window()`) with **real multi-window browser support enabled by default** (`BrowserPlatformOptions::enable_browser_windows = true`), while maintaining full backward compatibility with `BrowserSingleViewLifetime`, `FerroView`, and `start_browser_app`.
+
+- **Real OS browser windows (`BrowserWindowImpl` + `BrowserWindowManager`):** `Window::show()` opens separate same-origin browser windows via `window.open("about:blank", "_blank", "popup=yes,...")` (with automatic `InPageOverlay` fallback + one-click promotion when popup-blocked, and lightweight in-page overlay hosting for frameless non-activatable transient windows like FerroDock's drag previews and adorner windows).
+- **Desktop lifetime in the browser:** `AppBuilder::start_browser_app_with_classic_desktop_lifetime` (and `_and_shutdown_mode` / `setup_browser_app_with_classic_desktop_lifetime`) mounts `MainWindow` in `#out` and opens secondary/floating windows as real browser popups.
+- **All renderers & cross-realm safety:** Shared `modules/ferroui/realm.ts` removes opener-realm `instanceof` hazards across DOM, input, ResizeObserver, TimerHelper (visible-window rAF migration), Skia WebGL/Software2D, Vello WebGL2/CPU, RenderWorker, and **ProGPU WebGPU** (direct cross-window `GPUCanvasContext` when supported, automatic opener-realm `OffscreenCanvas` WebGPU + 2D blit proxy fallback otherwise).
+- **App state & lifecycle (`BrowserAppState`, `BrowserActivatableLifetime`, `BrowserPlatformLifetimeEvents`):** Aggregates visibility across all open windows, wires `beforeunload`/`pagehide` to shutdown events and child popup cleanup, provides safe Web Storage wrappers, and persists open window snapshots for gesture-safe post-reload restoration.
+- **Full SPA navigation (`BrowserNavigationHistory`):** Supports `StateOnly` (backward-compatible default), `Hash` (`#/route` + `hashchange`), and `Path` (with `base_path` and `SecurityError` fallback) while preserving open child browser windows and intercepting child-window Back keys.
+
+See [`docs/porting/browser-windows.md`](browser-windows.md) for the complete architecture, browser support matrix (Chrome/Edge, Firefox, Safari), and verification details.
 
 ## Owner decision (2026-10-04)
 

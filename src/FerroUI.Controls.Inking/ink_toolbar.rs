@@ -8,8 +8,9 @@ use ferroui_controls::{
     PlacementMode, StackPanel, StackPanelImpl,
 };
 use ferroui_base::collections::{NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
+use ferroui_base::input::navigation::{XYFocus, XYFocusHelpers};
 use ferroui_base::input::{
-    InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyboardNavigation,
+    InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers, KeyboardNavigation,
     KeyboardNavigationMode, NavigationMethod,
 };
 use ferroui_base::interactivity::InteractiveImpl;
@@ -19,7 +20,7 @@ use ferroui_base::layout::{
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::media::{BackgroundSizing, BoxShadows, DrawingContext, IBrush};
 use ferroui_base::metadata::{into_markup_value, MarkupDelegate};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::{EventArgs, HandlerList};
 use ferroui_base::BoxedValue;
 use ferroui_base::{
@@ -49,7 +50,7 @@ pub struct InkToolbar {
     selection_sync: Cell<bool>,
     recent_tool: RefCell<Option<WeakRef<InkToolbarToolButton>>>,
     current_presenter: RefCell<Option<Rc<InkPresenter>>>,
-    presenter_subscription: RefCell<Option<Rc<dyn IDisposable>>>,
+    presenter_subscription: RefCell<Option<Subscription>>,
     drawing_attributes: Cell<Option<InkDrawingAttributes>>,
     active_tool_changed: ToolbarHandlers,
     ink_drawing_attributes_changed: ToolbarHandlers,
@@ -142,6 +143,11 @@ impl InputElementImpl for InkToolbar {
     fn on_key_down(this: &Self, event: &KeyEventArgs) {
         Self::parent_on_key_down(this, event);
         if event.handled() {
+            return;
+        }
+        if XYFocusHelpers::should_use_focus_engagement(this, event.key_device_type)
+            && !XYFocus::get_is_focus_engaged(this)
+        {
             return;
         }
         let backward = match event.key {
@@ -283,9 +289,19 @@ ferro_properties! {impl InkToolbar{
 impl InkToolbar {
     fn static_constructor() {
         StackPanel::spacing_property().override_default_value::<InkToolbar>(4.0);
+        InputElement::focusable_property().override_default_value::<InkToolbar>(true);
         KeyboardNavigation::tab_navigation_property()
             .override_default_value::<InkToolbar>(KeyboardNavigationMode::Once);
         InputElement::is_tab_stop_property().override_default_value::<InkToolbar>(false);
+        XYFocus::is_focus_engagement_enabled_property().override_default_value::<InkToolbar>(true);
+        XYFocus::is_focus_engaged_property()
+            .changed()
+            .add_class_handler::<InkToolbar>(|this, e| {
+                if e.get_new_value::<bool>() {
+                    this.focus_initial_toolbar_child();
+                }
+            })
+            .detach();
         Visual::affects_render::<InkToolbar>(&[
             Self::border_brush_property().as_property(),
             Self::border_thickness_property().as_property(),
@@ -297,6 +313,29 @@ impl InkToolbar {
             Self::border_thickness_property().as_property(),
         ]);
     }
+    fn focus_initial_toolbar_child(&self) {
+        let children = self.registered_children().snapshot();
+        if let Some(active) = self.active_tool() {
+            let active_control: Ref<Control> = active.upcast();
+            if active_control.is_visible()
+                && active_control.is_effectively_enabled()
+                && active_control.focus_with(NavigationMethod::Directional, KeyModifiers::NONE)
+            {
+                KeyboardNavigation::set_tab_once_active_element(self, Some(active_control.upcast::<InputElement>()));
+                return;
+            }
+        }
+        for child in children.iter() {
+            if child.is_visible()
+                && child.is_effectively_enabled()
+                && child.focus_with(NavigationMethod::Directional, KeyModifiers::NONE)
+            {
+                KeyboardNavigation::set_tab_once_active_element(self, Some(child.clone().upcast::<InputElement>()));
+                return;
+            }
+        }
+    }
+
     pub fn construct() -> Self {
         Self {
             base: StackPanel::construct(),
@@ -692,7 +731,7 @@ impl InkToolbar {
                     toolbar.set_is_ruler_button_checked(toggle.is_checked() == Some(true));
                 }
             }
-        });
+        }).detach();
         self.subscriptions
             .borrow_mut()
             .push((child.downgrade(), subscription));
@@ -855,7 +894,7 @@ impl InkToolbar {
                         }
                     }
                 });
-                *self.presenter_subscription.borrow_mut() = Some(subscription);
+                *self.presenter_subscription.borrow_mut() = Some(Subscription::new(subscription));
             }
         }
         self.refresh_pen_palettes();

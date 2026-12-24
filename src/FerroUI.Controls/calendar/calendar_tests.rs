@@ -502,7 +502,7 @@ fn week_number_rule_defaults_to_culture_calendar_week_rule() {
     let _scope = test_scope();
     let calendar = Calendar::new();
     let rule: CalendarWeekRule = calendar.week_number_rule();
-    assert_eq!(CultureInfo::current_culture().date_time_format().calendar_week_rule(), rule);
+    assert_eq!(CultureInfo::current_formatting().date_time_format().calendar_week_rule(), rule);
 }
 
 #[test]
@@ -708,28 +708,29 @@ fn create_test_calendar() -> Ref<Calendar> {
 // ============================================================================
 mod additional {
     use super::super::calendar_item::date_of;
+    use super::super::{CalendarIdentifiers, CalendarSystem};
     use super::*;
     use crate::Button;
     use ferroui_base::input::{
         InputElement, IPointer, Key, KeyEventArgs, MouseButton, PointerReleasedEventArgs, PointerWheelEventArgs,
     };
     use ferroui_base::reactive::IDisposable;
-    use ferroui_base::utilities::TestCultureDataProvider;
+    use ferroui_base::utilities::{current_ui_locale, locale, set_current_ui_locale, Locale, TestCultureDataProvider};
     use ferroui_base::{FerroLocator, Vector};
 
     /// The scope of an additional test: a dispatcher, and `en-US` as the
     /// current culture (restored when dropped).
     struct Scope {
         culture: CultureInfo,
-        ui_culture: CultureInfo,
+        ui_culture: Locale,
         locator: Rc<dyn IDisposable>,
         _test: crate::test_support::TestScope,
     }
 
     impl Drop for Scope {
         fn drop(&mut self) {
-            CultureInfo::set_current_culture(self.culture.clone());
-            CultureInfo::set_current_ui_culture(self.ui_culture.clone());
+            CultureInfo::set_current_formatting(self.culture.clone());
+            set_current_ui_locale(self.ui_culture.clone());
             self.locator.dispose();
         }
     }
@@ -738,15 +739,14 @@ mod additional {
         let test = test_scope();
         let locator = FerroLocator::enter_scope();
         let scope = Scope {
-            culture: CultureInfo::current_culture(),
-            ui_culture: CultureInfo::current_ui_culture(),
+            culture: CultureInfo::current_formatting(),
+            ui_culture: current_ui_locale(),
             locator,
             _test: test,
         };
         TestCultureDataProvider::register();
-        let culture = CultureInfo::get_culture_info("en-US");
-        CultureInfo::set_current_culture(culture.clone());
-        CultureInfo::set_current_ui_culture(culture);
+        CultureInfo::set_current_formatting(CultureInfo::get_culture_info("en-US"));
+        set_current_ui_locale(locale!("en-US"));
         scope
     }
 
@@ -757,10 +757,15 @@ mod additional {
     /// A calendar whose template has every part of the calendar item: the
     /// three buttons of the header, the month view and the year view.
     fn create_calendar(display_date: DateTime) -> (Ref<Calendar>, Ref<CalendarItem>) {
+        create_calendar_in_mode(display_date, CalendarMode::Month)
+    }
+
+    fn create_calendar_in_mode(display_date: DateTime, mode: CalendarMode) -> (Ref<Calendar>, Ref<CalendarItem>) {
         let cal = Calendar::new();
         // The default is the one of the culture at class initialisation.
         cal.set_first_day_of_week(DayOfWeek::Sunday);
         cal.set_display_date(display_date);
+        cal.set_display_mode(mode);
         let template = FuncControlTemplate::for_type::<Calendar>(|c, scope| {
             let calendar_item = CalendarItem::new();
             calendar_item.set_name(Some("PART_CalendarItem".to_string()));
@@ -818,6 +823,10 @@ mod additional {
     }
 
     fn wheel(calendar: &Ref<Calendar>, delta_y: f64, modifiers: KeyModifiers) -> bool {
+        wheel_by(calendar, Vector::new(0.0, delta_y), modifiers)
+    }
+
+    fn wheel_by(calendar: &Ref<Calendar>, delta: Vector, modifiers: KeyModifiers) -> bool {
         let pointer: Rc<dyn IPointer> = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
         let e = PointerWheelEventArgs::new(
             calendar.clone(),
@@ -827,10 +836,59 @@ mod additional {
             0,
             PointerPointProperties::new(RawInputModifiers::NONE, PointerUpdateKind::Other),
             modifiers,
-            Vector::new(0.0, delta_y),
+            delta,
         );
         calendar.raise_event(&e);
         e.handled()
+    }
+
+    #[test]
+    fn wheel_notch_up_should_show_previous_month() {
+        let _scope = test_scope();
+        let calendar = Calendar::new();
+        calendar.set_display_date(DateTime::new(2026, 7, 15));
+
+        wheel(&calendar, 1.0, KeyModifiers::NONE);
+
+        assert_eq!(DateTime::new(2026, 6, 1), calendar.display_date());
+    }
+
+    #[test]
+    fn fractional_wheel_deltas_below_a_notch_should_not_change_display_date() {
+        let _scope = test_scope();
+        let calendar = Calendar::new();
+        calendar.set_display_date(DateTime::new(2026, 7, 15));
+
+        // Forty deltas from a short touchpad gesture add up to less than one notch.
+        for _ in 0..40 {
+            wheel(&calendar, -0.02, KeyModifiers::NONE);
+        }
+
+        assert_eq!(DateTime::new(2026, 7, 15), calendar.display_date());
+    }
+
+    #[test]
+    fn fractional_wheel_deltas_adding_up_to_a_notch_should_show_next_month() {
+        let _scope = test_scope();
+        let calendar = Calendar::new();
+        calendar.set_display_date(DateTime::new(2026, 7, 15));
+
+        for _ in 0..4 {
+            wheel(&calendar, -0.25, KeyModifiers::NONE);
+        }
+
+        assert_eq!(DateTime::new(2026, 8, 1), calendar.display_date());
+    }
+
+    #[test]
+    fn horizontal_wheel_should_not_change_display_date() {
+        let _scope = test_scope();
+        let calendar = Calendar::new();
+        calendar.set_display_date(DateTime::new(2026, 7, 15));
+
+        wheel_by(&calendar, Vector::new(1.0, 0.0), KeyModifiers::NONE);
+
+        assert_eq!(DateTime::new(2026, 7, 15), calendar.display_date());
     }
 
     fn text_of(content: Option<BoxedValue>) -> String {
@@ -908,15 +966,57 @@ mod additional {
     // --- population of the views ---------------------------------------------
 
     #[test]
+    fn calendar_can_start_in_year_or_decade_mode() {
+        let _scope = start();
+        for mode in [CalendarMode::Year, CalendarMode::Decade] {
+            let (calendar, item) = create_calendar_in_mode(date(2024, 2, 15), mode);
+            assert_eq!(mode, calendar.display_mode());
+            assert_eq!(49, item.month_view().unwrap().children().count());
+            assert_eq!(13, item.year_view().unwrap().children().count());
+            assert!(item.year_view().unwrap().is_visible());
+            assert!(!item.month_view().unwrap().is_visible());
+            assert!(date_of(&year_button(&item, 0)).is_some());
+            calendar.set_display_mode(CalendarMode::Month);
+            assert!(item.month_view().unwrap().is_visible());
+            assert_eq!(49, item.month_view().unwrap().children().count());
+        }
+    }
+
+    #[test]
+    fn alternate_view_cells_are_created_once_and_reused_across_modes() {
+        let _scope = start();
+        let (calendar, item) = create_calendar(date(2024, 2, 15));
+        let year_view = item.year_view().unwrap();
+        assert_eq!(0, year_view.children().count());
+
+        calendar.set_display_mode(CalendarMode::Year);
+        assert_eq!(13, year_view.children().count());
+        let first = year_view.children().get(0);
+        assert_eq!("Jan", text_of(year_button(&item, 0).content()));
+
+        calendar.set_display_mode(CalendarMode::Decade);
+        assert_eq!(13, year_view.children().count());
+        assert!(first.ptr_eq(&year_view.children().get(0)));
+        assert_eq!("2019", text_of(year_button(&item, 0).content()));
+
+        calendar.set_display_mode(CalendarMode::Month);
+        assert_eq!(49, item.month_view().unwrap().children().count());
+        calendar.set_display_mode(CalendarMode::Year);
+        assert_eq!(13, year_view.children().count());
+        assert!(first.ptr_eq(&year_view.children().get(0)));
+        assert_eq!("Jan", text_of(year_button(&item, 0).content()));
+    }
+
+    #[test]
     fn additional_month_view_is_populated_from_the_display_date() {
         let _scope = start();
         let (calendar, item) = create_calendar(date(2024, 2, 15));
 
         let month_view = item.month_view().unwrap();
         let year_view = item.year_view().unwrap();
-        // 7 day titles and 6 rows of 7 days; 3 rows of 4 months or years.
+        // 7 day titles and 6 rows of 7 days; the hidden year view is deferred.
         assert_eq!(49, month_view.children().count());
-        assert_eq!(12, year_view.children().count());
+        assert_eq!(0, year_view.children().count());
         assert!(month_view.is_visible());
         assert!(!year_view.is_visible());
 
@@ -1870,5 +1970,235 @@ mod additional {
         calendar.set_display_date(date(2024, 3, 20));
         assert_eq!(vec![(Some(date(2024, 2, 15)), Some(date(2024, 3, 20)))], *changes.borrow());
         assert_eq!(date(2024, 3, 1), calendar.display_date_internal());
+    }
+
+    // CalendarIdentifier, Language and IsOutOfScopeEnabled (#1259).
+
+    #[test]
+    fn calendar_identifier_defaults_to_the_gregorian_calendar() {
+        let _scope = start();
+        let calendar = Calendar::new();
+        assert_eq!(CalendarIdentifiers::GREGORIAN, calendar.calendar_identifier());
+        assert!(calendar.is_out_of_scope_enabled());
+        assert!(calendar.system().is_default());
+        assert!(CalendarSystem::new(CalendarIdentifiers::GREGORIAN, None).is_default());
+        assert_eq!(10, CalendarIdentifiers::ALL.len());
+    }
+
+    #[test]
+    fn out_of_scope_days_are_active_when_is_out_of_scope_enabled_is_false() {
+        let _scope = start();
+        let (calendar, item) = create_calendar(date(2024, 2, 15));
+        // 1 February 2024 is a Thursday: the four January days before it are out of scope.
+        assert_eq!(date(2024, 1, 28), day_date(&item, 7));
+        assert!(day(&item, 7).is_inactive());
+        assert!(!day(&item, 11).is_inactive());
+        calendar.set_is_out_of_scope_enabled(false);
+        assert!(!day(&item, 7).is_inactive());
+        calendar.set_is_out_of_scope_enabled(true);
+        assert!(day(&item, 7).is_inactive());
+    }
+
+    #[cfg(not(feature = "calendar-systems"))]
+    #[test]
+    fn without_the_feature_every_identifier_is_the_gregorian_calendar() {
+        let _scope = start();
+        for identifier in CalendarIdentifiers::ALL {
+            assert!(CalendarSystem::new(identifier, None).is_default(), "{identifier}");
+        }
+        let (calendar, item) = create_calendar(date(2024, 10, 3));
+        calendar.set_calendar_identifier(CalendarIdentifiers::HEBREW);
+        assert_eq!("October 2024", header(&item));
+    }
+
+    /// The (year, month, day) of reference dates in each calendar system.
+    #[cfg(feature = "calendar-systems")]
+    #[test]
+    fn calendar_systems_convert_reference_dates() {
+        let _scope = start();
+        let cases = [
+            // 1 Tishri 5785 (Rosh Hashanah); Adar I, Adar II and Nisan of the leap year 5784.
+            (CalendarIdentifiers::HEBREW, date(2024, 10, 3), (5785, 1, 1)),
+            (CalendarIdentifiers::HEBREW, date(2024, 2, 10), (5784, 6, 1)),
+            (CalendarIdentifiers::HEBREW, date(2024, 3, 11), (5784, 7, 1)),
+            (CalendarIdentifiers::HEBREW, date(2024, 4, 9), (5784, 8, 1)),
+            // 1 Muharram 1446: the tabular (civil) calendar one day after Umm al-Qura.
+            (CalendarIdentifiers::HIJRI, date(2024, 7, 8), (1446, 1, 1)),
+            (CalendarIdentifiers::UM_AL_QURA, date(2024, 7, 7), (1446, 1, 1)),
+            // Nowruz 1403.
+            (CalendarIdentifiers::PERSIAN, date(2024, 3, 20), (1403, 1, 1)),
+            // The Julian calendar is 13 days behind.
+            (CalendarIdentifiers::JULIAN, date(2024, 1, 14), (2024, 1, 1)),
+            (CalendarIdentifiers::JULIAN, date(2024, 3, 13), (2024, 2, 29)),
+        ];
+        for (identifier, gregorian, (year, month, day)) in cases {
+            let system = CalendarSystem::new(identifier, None);
+            assert!(!system.is_default());
+            let fields = (system.year(gregorian), system.month(gregorian), system.day(gregorian));
+            assert_eq!((year, month, day), fields, "{identifier} {gregorian:?}");
+            assert_eq!(system.discard_day_time(gregorian), DateTimeHelper::add_days(gregorian, 1 - day).unwrap());
+        }
+        let years = [
+            (CalendarIdentifiers::KOREAN, "4357"),
+            (CalendarIdentifiers::TAIWAN, "113"),
+            (CalendarIdentifiers::THAI, "2567"),
+            (CalendarIdentifiers::JAPANESE, "Reiwa"),
+        ];
+        for (identifier, text) in years {
+            let system = CalendarSystem::new(identifier, None);
+            let year = system.year_text(system.year(date(2024, 5, 1)));
+            assert!(year.contains(text), "{identifier}: {year}");
+            assert_eq!((5, 1), (system.month(date(2024, 5, 1)), system.day(date(2024, 5, 1))), "{identifier}");
+        }
+        let japanese = CalendarSystem::new(CalendarIdentifiers::JAPANESE, None);
+        let heisei = japanese.year_text(japanese.year(date(2019, 4, 30)));
+        assert!(heisei.contains("Heisei") || heisei.contains("Reiwa"), "{heisei}");
+    }
+
+    /// Month arithmetic stays on the first days of the months of each system, across years.
+    #[cfg(feature = "calendar-systems")]
+    #[test]
+    fn calendar_systems_navigate_months_and_years() {
+        let _scope = start();
+        for identifier in CalendarIdentifiers::ALL {
+            let system = CalendarSystem::new(identifier, Some(&locale!("en-US")));
+            let mut month = system.discard_day_time(date(2020, 1, 1));
+            for _ in 0..80 {
+                let next = system.add_months(month, 1).expect("a representable month");
+                assert_eq!(1, system.day(next), "{identifier} {next:?}");
+                assert_eq!(1, system.compare_year_month(next, month), "{identifier} {next:?}");
+                assert_eq!(Some(month), system.add_months(next, -1), "{identifier} {next:?}");
+                let year_later = system.add_years(month, 1).expect("a representable year");
+                assert_eq!(system.year(month) + 1, system.year(year_later), "{identifier}");
+                assert!(system.months_in_year(month) == 12 || system.months_in_year(month) == 13);
+                month = next;
+            }
+            let first = system.first_of_year(date(2024, 6, 1));
+            assert_eq!((1, 1), (system.month(first), system.day(first)), "{identifier}");
+            assert_eq!(system.year_start(system.year(first)), first, "{identifier}");
+            let last = system.last_month_of_year(date(2024, 6, 1));
+            assert_eq!(system.months_in_year(last), system.month(last), "{identifier}");
+        }
+        let hebrew = CalendarSystem::new(CalendarIdentifiers::HEBREW, None);
+        assert_eq!(13, hebrew.months_in_year(date(2024, 3, 11)));
+        assert_eq!(12, hebrew.months_in_year(date(2024, 10, 3)));
+        // A year after 1 Adar I of the leap year 5784 is 1 Adar of the common year 5785.
+        let adar = hebrew.add_years(date(2024, 2, 10), 1).unwrap();
+        assert_eq!((5785, 6, 1), (hebrew.year(adar), hebrew.month(adar), hebrew.day(adar)));
+    }
+
+    #[cfg(feature = "calendar-systems")]
+    #[test]
+    fn hebrew_calendar_views_show_its_months_and_the_thirteenth_month() {
+        let _scope = start();
+        let (calendar, item) = create_calendar(date(2024, 10, 3));
+        assert_eq!("October 2024", header(&item));
+        calendar.set_calendar_identifier(CalendarIdentifiers::HEBREW);
+        let title = header(&item);
+        assert!(title.contains("Tishri") && title.contains("5785"), "{title}");
+        // 1 Tishri 5785 is a Thursday: four days of Elul before it.
+        assert_eq!(date(2024, 10, 3), day_date(&item, 11));
+        assert!(day(&item, 10).is_inactive());
+        assert!(!day(&item, 11).is_inactive());
+        calendar.on_next_click();
+        assert_eq!(date(2024, 11, 2), calendar.display_date_internal());
+
+        calendar.set_display_date(date(2024, 3, 11));
+        calendar.set_display_mode(CalendarMode::Year);
+        let visible = (0..13).filter(|index| year_button(&item, *index).is_visible()).count();
+        assert_eq!(13, visible);
+        assert_eq!(date(2024, 3, 11), date_of(&year_button(&item, 6)).unwrap());
+        calendar.set_display_mode(CalendarMode::Month);
+        calendar.set_display_date(date(2024, 10, 3));
+        calendar.set_display_mode(CalendarMode::Year);
+        let title = header(&item);
+        assert!(title.contains("5785"), "{title}");
+        assert!(!year_button(&item, 12).is_visible());
+        calendar.set_display_mode(CalendarMode::Decade);
+        assert!(text_of(year_button(&item, 0).content()).contains("5779"));
+        assert!(!year_button(&item, 12).is_visible());
+
+        calendar.set_calendar_identifier(CalendarIdentifiers::GREGORIAN);
+        calendar.set_display_mode(CalendarMode::Month);
+        assert_eq!("October 2024", header(&item));
+        assert!(calendar.system().is_default());
+    }
+
+    #[cfg(feature = "calendar-systems")]
+    #[test]
+    fn language_set_on_the_calendar_names_its_months() {
+        let _scope = start();
+        let (calendar, item) = create_calendar(date(2024, 2, 15));
+        calendar.set_language(locale!("fr-FR"));
+        assert!(!calendar.system().is_default());
+        let title = header(&item);
+        assert!(title.contains("février") && title.contains("2024"), "{title}");
+        calendar.clear_value(Calendar::language_property());
+        assert!(calendar.system().is_default());
+        assert_eq!("February 2024", header(&item));
+    }
+
+    // IsGroupLabelVisible (#1259).
+
+    fn labelled_days(item: &CalendarItem) -> Vec<(usize, String)> {
+        (7..49).filter_map(|index| day(item, index).group_label().map(|label| (index, label))).collect()
+    }
+
+    #[test]
+    fn group_labels_name_the_month_on_its_first_day() {
+        let _scope = start();
+        let (calendar, item) = create_calendar(date(2024, 2, 15));
+        assert!(!calendar.is_group_label_visible());
+        assert!(labelled_days(&item).is_empty());
+        assert!(!(7..49).any(|index| day(&item, index).classes().contains(":grouplabel")));
+
+        calendar.set_is_group_label_visible(true);
+        // 1 February 2024 is a Thursday (index 11); 1 March is 29 days later.
+        assert_eq!(vec![(11, "Feb".to_string()), (40, "Mar".to_string())], labelled_days(&item));
+        assert!(day(&item, 11).classes().contains(":grouplabel"));
+        assert!(!day(&item, 12).classes().contains(":grouplabel"));
+
+        // 1 March 2024 is a Friday; 1 April is 31 days later.
+        calendar.on_next_click();
+        assert_eq!(vec![(12, "Mar".to_string()), (43, "Apr".to_string())], labelled_days(&item));
+        assert!(!day(&item, 11).classes().contains(":grouplabel"));
+
+        calendar.set_is_group_label_visible(false);
+        assert!(labelled_days(&item).is_empty());
+        assert!(!(7..49).any(|index| day(&item, index).classes().contains(":grouplabel")));
+    }
+
+    #[test]
+    fn group_label_sets_the_text_of_the_label_part_of_the_template() {
+        let _scope = start();
+        let button = CalendarDayButton::new();
+        button.set_template(Some(FuncControlTemplate::for_type::<CalendarDayButton>(|_, scope| {
+            let label = TextBlock::new();
+            label.set_name(Some("PART_GroupLabel".to_string()));
+            label.register_in_name_scope(&**scope).upcast()
+        })));
+        button.set_group_label(Some("Jan".to_string()));
+        assert!(button.classes().contains(":grouplabel"));
+        button.apply_template();
+        let label = button.visual_children().get(0).cast::<TextBlock>().expect("the label part");
+        assert_eq!(Some("Jan".to_string()), label.text());
+        button.set_group_label(Some("Feb".to_string()));
+        assert_eq!(Some("Feb".to_string()), label.text());
+        button.set_group_label(None);
+        assert_eq!(None, label.text());
+        assert!(!button.classes().contains(":grouplabel"));
+    }
+
+    #[cfg(feature = "calendar-systems")]
+    #[test]
+    fn group_labels_follow_the_calendar_system() {
+        let _scope = start();
+        let (calendar, item) = create_calendar(date(2024, 10, 3));
+        calendar.set_is_group_label_visible(true);
+        calendar.set_calendar_identifier(CalendarIdentifiers::HEBREW);
+        // 1 Tishri 5785 is 3 October 2024 (index 11); 1 Heshvan is 30 days later.
+        let labels = labelled_days(&item);
+        assert_eq!(vec![11, 41], labels.iter().map(|(index, _)| *index).collect::<Vec<_>>(), "{labels:?}");
+        assert!(labels[0].1.starts_with("Tishri") || labels[0].1.starts_with("Tis"), "{labels:?}");
     }
 }

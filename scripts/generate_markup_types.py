@@ -88,6 +88,7 @@ RUST_PATH_CRATES = [
     "FerroUI.Controls",
     "FerroUI.Controls.ColorPicker",
     "FerroUI.Controls.Inking",
+    "FerroUI.Controls.Pdf",
     "FerroUI.Controls.Repeater",
     os.path.join("Markup", "FerroUI.Markup.Xaml"),
     os.path.join("Markup", "FerroUI.Markup.Xaml.WinUI"),
@@ -124,6 +125,8 @@ ENUM_EXTRA = {
     "DayOfWeek", "DateTimeKind", "NumberStyles", "CalendarWeekRule",
 }
 ENUM_NAMESPACE = {
+    # Additive native Thumb policy; no upstream managed equivalent.
+    "ThumbDragStartPolicy": "FerroUI.Controls.Primitives",
     "RelativeUnit": "FerroUI",
     "GridUnitType": "FerroUI.Controls",
     "Key": "FerroUI.Input",
@@ -217,7 +220,7 @@ use crate::templates::{DataTemplates, IDataTemplate, ITemplateOf};
 use crate::primitives::*;
 use crate::*;
 use ferroui_base::animation::easings::Easing;
-use ferroui_base::animation::TimeSpan;
+use ferroui_base::animation::SignedDuration;
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{Classes, IResourceDictionary, ResourceDictionary, ResourcesChangedEventArgs};
 use ferroui_base::data::core::ValueTypes;
@@ -512,7 +515,7 @@ def generate_enums(sources, crate, report):
                 ", ".join(missing),
                 declaration,
             )
-        by_namespace.setdefault(namespace, []).append((name, declaration))
+        by_namespace.setdefault(namespace, []).append((name, declaration, kind == "flags"))
 
     out = [HEADER]
     out.append(
@@ -522,20 +525,35 @@ def generate_enums(sources, crate, report):
     )
     out.append(ENUM_USES[crate])
     names = []
+    flags = set()
     for namespace in sorted(by_namespace):
         out.append("\n// %s\n" % namespace)
-        for name, declaration in sorted(by_namespace[namespace]):
+        for name, declaration, is_flags in sorted(by_namespace[namespace]):
             out.append(declaration)
             names.append(name)
+            if is_flags:
+                flags.add(name)
     out.append("\n/// The enumerations declared in this file.\npub(super) const TYPES: &[&MarkupType] = &[\n")
     out.extend("    <%s as MarkupTyped>::MARKUP,\n" % name for name in names)
     out.append("];\n")
+    # The nullable form of each enumeration registers when the enumeration is first used
+    # (#566): with its first property, or when its metadata becomes known. The table lists them
+    # all for the tables of types (`full-reflection`). A plain enumeration registers it with the
+    # tables of its members (`register_nullable_enum`, docs/binary-size.md, section 4.36); a set
+    # of flags with its own operation.
+    trait_path = "crate::data::core::" if crate == "FerroUI.Base" else "ferroui_base::data::core::"
     out.append(
-        "\n/// Registers the nullable form of each enumeration with the untyped value\n"
-        "/// conversions of the current thread.\npub(super) fn register_value_types() {\n"
+        "\n/// Registers every type of this file that registers when it is first used: what the\n"
+        "/// tables of types (`full-reflection`) register at start-up.\npub(super) fn register_value_type_table() {\n"
     )
-    out.extend("    ValueTypes::register_nullable::<%s>();\n" % name for name in names)
+    out.extend("    ValueTypes::register_used::<%s>();\n" % name for name in names)
     out.append("}\n")
+    for name in names:
+        register = "register_nullable" if name in flags else "register_nullable_enum"
+        out.append(
+            "\nimpl %sValueTypeRegistration for %s {\n    fn register_value_conversions() {\n"
+            "        ValueTypes::%s::<%s>();\n    }\n}\n" % (trait_path, name, register, name)
+        )
     return "".join(out)
 
 

@@ -3,7 +3,7 @@
 use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::utilities::DisposableLock;
-use ferroui_metal::IMetalDevice;
+use ferroui_metal::{IMetalDevice, IMetalExternalObjectsFeature};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{MTLCommandQueue, MTLDevice};
@@ -26,9 +26,12 @@ impl MetalDevice {
     /// # Panics
     /// Panics when the device gives no command queue.
     pub(crate) fn new(device: Retained<ProtocolObject<dyn MTLDevice>>) -> Rc<MetalDevice> {
-        let Some(queue) = device.newCommandQueue() else {
-            panic!("IMTLCommandQueue is not available");
-        };
+        // Reserve enough command-buffer slots for multi-pass and pipelined GPU backends (ProGPU,
+        // Quartz, Vello, Skia Graphite) so complex frames never stall on the 64-buffer default.
+        let queue = device
+            .newCommandQueueWithMaxCommandBufferCount(4096)
+            .or_else(|| device.newCommandQueue())
+            .expect("IMTLCommandQueue is not available");
         Rc::new_cyclic(|weak_self| MetalDevice {
             weak_self: weak_self.clone(),
             sync_root: DisposableLock::new(),
@@ -61,6 +64,10 @@ impl IOptionalFeatureProvider for MetalDevice {
     /// backend of the port finds the Metal contract of a graphics context
     /// (`ferroui-metal`).
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if feature_type == TypeId::of::<dyn IMetalExternalObjectsFeature>() {
+            let this: Rc<dyn IMetalExternalObjectsFeature> = self.weak_self.upgrade()?;
+            return Some(Rc::new(this));
+        }
         if feature_type == TypeId::of::<dyn IMetalDevice>() {
             let this: Rc<dyn IMetalDevice> = self.weak_self.upgrade()?;
             return Some(Rc::new(this));

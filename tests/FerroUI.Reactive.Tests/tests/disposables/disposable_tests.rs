@@ -5,9 +5,9 @@
 //! where upstream throws `ArgumentOutOfRangeException`; the `ICancelable`
 //! side of `Disposable.Create` is checked on `AnonymousDisposable::new`, since `Disposable::create`
 //! returns a plain `Rc<dyn IDisposable>`; null-argument lines inside ported tests are dropped. The
-//! context `MySync` of `ContextDisposable` runs the work it is posted at once, from `post` and
-//! `post_local` alike (the disposal is posted with `post_local`), and records it in an atomic flag,
-//! since a context is shared between threads.
+//! context `MySync` of `ContextDisposable` is a schedule of `ferroui-system` that runs the work it
+//! is given at once, from `schedule` and `schedule_local` alike (the disposal is posted with
+//! `schedule_local`), and records it in an atomic flag, since a schedule is shared between threads.
 
 use ferroui_reactive::concurrency::{IScheduler, Scheduler};
 use ferroui_reactive::disposables::{
@@ -17,7 +17,8 @@ use ferroui_reactive::disposables::{
 };
 use ferroui_reactive::IDisposable;
 use ferroui_reactive_testing::assert_throws;
-use ferroui_system::threading::{CancellationTokenSource, SynchronizationContext};
+use ferroui_system::task::Schedule;
+use ferroui_system::threading::CancellationToken;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -425,26 +426,26 @@ fn composite_disposable_get_enumerator_disposed_entries() {
 #[test]
 fn cancellation_disposable_default_ctor() {
     let c = CancellationDisposable::new();
-    assert!(!c.token().is_cancellation_requested());
-    assert!(c.token().can_be_canceled());
+    assert!(!c.token().is_cancelled());
+    assert!(c.token().can_be_cancelled());
     c.dispose();
     assert!(c.is_disposed());
-    assert!(c.token().is_cancellation_requested());
+    assert!(c.token().is_cancelled());
 }
 
 #[test]
 fn cancellation_disposable_token_ctor() {
-    let t = CancellationTokenSource::new();
-    let c = CancellationDisposable::with_source(t.clone());
-    // `t.Token == c.Token`: tokens have no equality in the port; that both observe the same source
-    // is checked by the cancellation of `t` below.
-    assert!(!t.token().is_cancellation_requested());
-    assert!(!c.token().is_cancellation_requested());
-    assert!(c.token().can_be_canceled());
+    let t = CancellationToken::new();
+    let c = CancellationDisposable::with_token(t.clone());
+    // `t.Token == c.Token`: tokens have no equality in the port; that both are the same token is
+    // checked by the cancellation of `t` below.
+    assert!(!t.is_cancelled());
+    assert!(!c.token().is_cancelled());
+    assert!(c.token().can_be_cancelled());
     c.dispose();
     assert!(c.is_disposed());
-    assert!(c.token().is_cancellation_requested());
-    assert!(t.token().is_cancellation_requested());
+    assert!(c.token().is_cancelled());
+    assert!(t.is_cancelled());
 }
 
 #[test]
@@ -452,9 +453,9 @@ fn context_disposable() {
     let disp = Rc::new(Cell::new(false));
     let m = Arc::new(MySync::default());
     let d = disp.clone();
-    let c = ContextDisposable::new(m.clone(), Disposable::create(move || d.set(true)));
-    let context: Arc<dyn SynchronizationContext> = m.clone();
-    assert!(std::ptr::addr_eq(Arc::as_ptr(&context), Arc::as_ptr(c.context())));
+    let c = ContextDisposable::with_schedule(m.clone(), Disposable::create(move || d.set(true)));
+    let context: Arc<dyn Schedule> = m.clone();
+    assert!(std::ptr::addr_eq(Arc::as_ptr(&context), Arc::as_ptr(c.schedule())));
     assert!(!m.disposed.load(Ordering::SeqCst));
     assert!(!disp.get());
     c.dispose();
@@ -469,23 +470,15 @@ struct MySync {
     disposed: AtomicBool,
 }
 
-impl SynchronizationContext for MySync {
-    fn post(&self, work: Box<dyn FnOnce() + Send>) {
+impl Schedule for MySync {
+    fn schedule(&self, work: Box<dyn FnOnce() + Send>) {
         work();
         self.disposed.store(true, Ordering::SeqCst);
     }
 
-    fn send(&self, work: Box<dyn FnOnce() + Send>) {
-        work();
-    }
-
-    fn post_local(&self, work: Box<dyn FnOnce()>) {
+    fn schedule_local(&self, work: Box<dyn FnOnce()>) {
         work();
         self.disposed.store(true, Ordering::SeqCst);
-    }
-
-    fn send_local(&self, work: Box<dyn FnOnce()>) {
-        work();
     }
 }
 

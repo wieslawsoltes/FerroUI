@@ -3,18 +3,25 @@ use super::{BrowserSurfaceShared, RenderStatistics};
 use crate::interop::canvas_helper::{GlInfo, RENDER_TARGET_KIND_WEB_GL};
 use crate::interop::{thread_proxy, JsObject};
 use ferroui_base::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext, RenderTargetSceneInfo};
+use ferroui_base::platform::{
+    IOptionalFeatureProvider, IPlatformGraphicsContext, RenderTargetSceneInfo,
+};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::PixelSize;
 use ferroui_opengl::gl_consts;
-use ferroui_opengl::surfaces::{IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession};
-use ferroui_opengl::{GetProcAddress, GlInterface, GlProfileType, GlVersion, IGlContext, OpenGlError};
+use ferroui_opengl::surfaces::{
+    IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession,
+};
+use ferroui_opengl::{
+    GetProcAddress, GlInterface, GlProfileType, GlVersion, IGlContext, OpenGlError,
+};
 #[cfg(feature = "skia")]
 use ferroui_skia::gpu::open_gl::IGlSkiaSpecificOptionsFeature;
 use std::any::{Any, TypeId};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::thread::{self, ThreadId};
 use wasm_bindgen::prelude::*;
@@ -59,6 +66,21 @@ extern "C" {
 
     #[wasm_bindgen(js_namespace = WebGlRenderTarget, js_name = makeContextCurrent)]
     fn make_context_current(context: i32) -> bool;
+
+    #[wasm_bindgen(js_namespace = WebGlRenderTarget, js_name = frameGeneration)]
+    fn frame_generation(context: i32) -> u32;
+
+    #[wasm_bindgen(js_namespace = WebGlRenderTarget, js_name = contextLost)]
+    fn context_lost(context: i32) -> bool;
+
+    /// Uploads the media frame transferred to this worker (`SharedGlFrames.transfer` on the
+    /// page) into a new texture of the context and closes the frame: the name of the texture.
+    #[wasm_bindgen(catch, js_namespace = SharedGlFrames, js_name = importTransferred)]
+    fn import_transferred(context: i32, generation: u32, frame: u32, width: u32, height: u32) -> Result<u32, JsValue>;
+
+    /// Deletes a texture made by `importTransferred`.
+    #[wasm_bindgen(catch, js_namespace = SharedGlFrames, js_name = release)]
+    fn release_frame_texture(texture: u32) -> Result<(), JsValue>;
 }
 
 /// A canvas that is rendered to with WebGL, as the thread that draws to it
@@ -75,13 +97,16 @@ pub struct BrowserWebGlRenderTarget {
     js: JsObject,
     gl_info: GlInfo,
     gl_context: Rc<WebGlContext>,
+    last_size: Cell<PixelSize>,
 }
 
 impl BrowserWebGlRenderTarget {
     /// Wraps the WebGL render target of the script side.
     ///
-    /// The thread that calls this is the one the target belongs to.
-    pub fn new(js: JsObject) -> Rc<Self> {
+    /// The thread that calls this is the one the target belongs to. Fails
+    /// when the context cannot be made current or its entry points cannot be
+    /// resolved.
+    pub fn new(js: JsObject) -> Result<Rc<Self>, OpenGlError> {
         let target = JsCast::unchecked_ref::<JsWebGlRenderTarget>(&js);
         let gl_info = GlInfo {
             context_id: target.context_handle(),
@@ -101,8 +126,13 @@ impl BrowserWebGlRenderTarget {
             // with the context of the page itself.
             #[cfg(feature = "vello")]
             (version > 1).then(|| target.canvas()),
-        );
-        Rc::new(Self { js, gl_info, gl_context })
+        )?;
+        Ok(Rc::new(Self {
+            js,
+            gl_info,
+            gl_context,
+            last_size: Cell::new(PixelSize::new(0, 0)),
+        }))
     }
 
     /// The WebGL context of the canvas.
@@ -116,11 +146,17 @@ impl BrowserWebGlRenderTarget {
         self: &Rc<Self>,
         shared: Arc<BrowserSurfaceShared>,
     ) -> Rc<dyn IGlPlatformSurfaceRenderTarget> {
-        Rc::new(GlSurface { target: self.clone(), shared })
+        Rc::new(GlSurface {
+            target: self.clone(),
+            shared,
+        })
     }
 
     fn update_size(&self, size: PixelSize) {
-        update_size(&self.js, size);
+        if self.last_size.get() != size {
+            self.last_size.set(size);
+            update_size(&self.js, size);
+        }
     }
 }
 
@@ -165,8 +201,11 @@ impl IGlPlatformSurfaceRenderingSession for GlSession {
                 self.size.width,
                 self.size.height,
             );
-            // The canvas of a render worker hands the frame to the page here.
-            present(&self.js, self.size, self.scaling);
+            // The canvas of a render worker hands the frame to the page here; skip the JS crossing
+            // on single-threaded pages where no presenter port exists.
+            if super::BrowserSharedRenderLoop::renders_on_render_thread() {
+                present(&self.js, self.size, self.scaling);
+            }
             restore_context.dispose();
             // Whoever waits for the first frame of this canvas is told.
             self.shared.frame_presented();
@@ -179,28 +218,60 @@ struct GlSurface {
     shared: Arc<BrowserSurfaceShared>,
 }
 
-impl IPlatformRenderSurfaceRenderTarget for GlSurface {}
+impl IPlatformRenderSurfaceRenderTarget for GlSurface {
+    fn state(&self) -> ferroui_base::platform::PlatformRenderTargetState {
+        if self.target.gl_context.is_lost() {
+            return ferroui_base::platform::PlatformRenderTargetState::CORRUPTED;
+        }
+        if !self.shared.is_ready() {
+            return ferroui_base::platform::PlatformRenderTargetState::NOT_READY_TRY_LATER;
+        }
+        ferroui_base::platform::PlatformRenderTargetState::READY
+    }
+}
 
 impl IGlPlatformSurfaceRenderTarget for GlSurface {
-    fn begin_draw(&self, _scene_info: &RenderTargetSceneInfo) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
+    fn begin_draw(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
+        self.try_begin_draw(scene_info).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn try_begin_draw(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, ferroui_base::platform::RenderTargetError> {
+        if self.target.gl_context.is_lost() {
+            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+        }
         // The size as the thread of the user interface last wrote it. The
         // canvas is given that size here, by the thread that draws to it:
         // for a canvas that was transferred to a worker no other can.
         let (size, scaling) = self.shared.size();
+        if !self.shared.is_ready() || size.width <= 0 || size.height <= 0 {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
+        if scene_info.size.width > 0
+            && scene_info.size.height > 0
+            && ((scene_info.size.width - size.width).abs() > 1 || (scene_info.size.height - size.height).abs() > 1)
+        {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
         self.target.update_size(size);
         let restore_context = self.target.gl_context.ensure_current();
         self.target
             .gl_context
             .gl_interface()
             .bind_framebuffer(gl_consts::GL_FRAMEBUFFER, self.target.gl_info.fbo_id as i32);
-        Rc::new(GlSession {
+        Ok(Rc::new(GlSession {
             js: self.target.js.clone(),
             restore_context: Cell::new(Some(restore_context)),
             context: self.target.gl_context.clone(),
             size,
             scaling,
             shared: self.shared.clone(),
-        })
+        }))
     }
 
     fn dispose(&self) {
@@ -219,7 +290,9 @@ mod native {
     /// The address of the entry point of the WebGL emulation of the module,
     /// or null.
     pub(super) fn get_proc_address(name: &str) -> *const c_void {
-        let Ok(name) = CString::new(name) else { return std::ptr::null() };
+        let Ok(name) = CString::new(name) else {
+            return std::ptr::null();
+        };
         // SAFETY: the function reads the NUL-terminated name, which outlives
         // the call, and returns the address of an entry point or null.
         unsafe { emscripten_GetProcAddress(name.as_ptr()) }
@@ -245,6 +318,15 @@ pub struct WebGlContext {
     gl_interface: Rc<GlInterface>,
     sample_count: i32,
     stencil_size: i32,
+    /// What the thread of the context last answered for `is_lost`, `shared_frame_context_id`
+    /// (0 for none) and `shared_frame_context_generation`. The user interface asks the GPU
+    /// whether it is lost through the composition interop before it imports a media frame
+    /// (#601); with the compositor on the render worker, that thread cannot query the context
+    /// or the frame registry of the worker, so it reads what the render thread, which asks
+    /// every frame, saw last.
+    lost: AtomicBool,
+    frame_context: AtomicU64,
+    frame_generation: AtomicU64,
     /// The canvas of the context, when it is a WebGL 2 context: an object
     /// of the thread the context belongs to.
     #[cfg(feature = "vello")]
@@ -264,19 +346,22 @@ impl IDisposable for RestoreContext {
 }
 
 impl WebGlContext {
-    /// Wraps the context with the given id and resolves its entry points.
+    /// Wraps the context with the given id and resolves its entry points;
+    /// fails when the context cannot be made current or a required entry
+    /// point cannot be resolved.
     pub fn new(
         context_id: i32,
         version: GlVersion,
         sample_count: i32,
         stencil_size: i32,
         #[cfg(feature = "vello")] canvas: Option<JsValue>,
-    ) -> Rc<Self> {
+    ) -> Result<Rc<Self>, OpenGlError> {
         let old = get_current_context();
         if !make_context_current(context_id) {
-            panic!("{}", OpenGlError::new("Unable to make the context current"));
+            return Err(OpenGlError::new("Unable to make the context current"));
         }
-        let get_proc_address: GetProcAddress = Rc::new(|name: &str| -> *const c_void { native::get_proc_address(name) });
+        let get_proc_address: GetProcAddress =
+            Rc::new(|name: &str| -> *const c_void { native::get_proc_address(name) });
         // SAFETY: in the WebAssembly module the loader resolves names in the
         // WebGL emulation the module is linked with, whose entry points have
         // the signatures of OpenGL ES under the calling convention of the
@@ -287,10 +372,11 @@ impl WebGlContext {
         // (`verify_access`). The previous context is restored below: every
         // later use of the interface happens inside `ensure_current`, which
         // `begin_draw` and the Skia GPU take before they call into it.
-        let gl_interface = Rc::new(unsafe { GlInterface::new(version, get_proc_address) });
+        let gl_interface = unsafe { GlInterface::try_new(version, get_proc_address) };
         make_context_current(old);
+        let gl_interface = Rc::new(gl_interface?);
 
-        Rc::new_cyclic(|this| Self {
+        Ok(Rc::new_cyclic(|this| Self {
             this: this.clone(),
             context_id,
             thread: thread::current().id(),
@@ -298,9 +384,12 @@ impl WebGlContext {
             gl_interface,
             sample_count,
             stencil_size,
+            lost: AtomicBool::new(false),
+            frame_context: AtomicU64::new(0),
+            frame_generation: AtomicU64::new(0),
             #[cfg(feature = "vello")]
             canvas,
-        })
+        }))
     }
 
     fn verify_access(&self) {
@@ -324,7 +413,9 @@ impl IOptionalFeatureProvider for WebGlContext {
         // Not from upstream: the Vello backend draws with the WebGL2
         // context of the page, which it gets from its canvas.
         #[cfg(feature = "vello")]
-        if feature_type == TypeId::of::<dyn ferroui_vello::web_gl::IWebGlCanvasFeature>() && self.canvas.is_some() {
+        if feature_type == TypeId::of::<dyn ferroui_vello::web_gl::IWebGlCanvasFeature>()
+            && self.canvas.is_some()
+        {
             let this: Rc<dyn ferroui_vello::web_gl::IWebGlCanvasFeature> = self.this.upgrade()?;
             return Some(Rc::new(this));
         }
@@ -333,9 +424,13 @@ impl IOptionalFeatureProvider for WebGlContext {
 }
 
 impl IPlatformGraphicsContext for WebGlContext {
-    // TODO: Implement
     fn is_lost(&self) -> bool {
-        false
+        if self.thread != thread::current().id() {
+            return self.lost.load(Ordering::Acquire);
+        }
+        let lost = context_lost(self.context_id);
+        self.lost.store(lost, Ordering::Release);
+        lost
     }
 
     fn ensure_current(&self) -> Rc<dyn IDisposable> {
@@ -356,6 +451,72 @@ impl IPlatformGraphicsContext for WebGlContext {
 }
 
 impl IGlContext for WebGlContext {
+    fn shared_frame_context_id(&self) -> Option<u64> {
+        if self.thread != thread::current().id() {
+            return Some(self.frame_context.load(Ordering::Acquire)).filter(|id| *id != 0);
+        }
+        // The page's media elements are sampled directly only by a context of the page's thread:
+        // the module without threads, and a module with threads whose render thread did not start
+        // (#601). A render worker's context takes transferred frames instead.
+        if cfg!(target_os = "emscripten")
+            && !super::BrowserSharedRenderLoop::renders_on_render_thread()
+            && self.version.major() >= 3
+            && self.context_id > 0
+            && frame_generation(self.context_id) > 0
+            && !context_lost(self.context_id)
+        {
+            self.frame_context.store(self.context_id as u64, Ordering::Release);
+            Some(self.context_id as u64)
+        } else {
+            self.frame_context.store(0, Ordering::Release);
+            None
+        }
+    }
+    fn shared_frame_context_generation(&self) -> u64 {
+        if self.thread != thread::current().id() {
+            return self.frame_generation.load(Ordering::Acquire);
+        }
+        let generation = frame_generation(self.context_id) as u64;
+        self.frame_generation.store(generation, Ordering::Release);
+        generation
+    }
+    fn transferred_frame_context_id(&self) -> Option<u64> {
+        self.verify_access();
+        if cfg!(all(target_os = "emscripten", target_feature = "atomics"))
+            && super::BrowserSharedRenderLoop::renders_on_render_thread()
+            && self.version.major() >= 3
+            && self.context_id > 0
+            && frame_generation(self.context_id) > 0
+            && !context_lost(self.context_id)
+        {
+            Some(self.context_id as u64)
+        } else {
+            None
+        }
+    }
+    fn import_transferred_frame(&self, frame: u32, width: u32, height: u32) -> Result<u32, String> {
+        self.verify_access();
+        if self.transferred_frame_context_id().is_none() {
+            return Err("The context takes no transferred browser frames".into());
+        }
+        import_transferred(self.context_id, frame_generation(self.context_id), frame, width, height)
+            .map_err(|error| error.as_string().unwrap_or_else(|| format!("{error:?}")))
+    }
+    fn release_transferred_frame_texture(&self, texture: u32) {
+        self.verify_access();
+        let _ = release_frame_texture(texture);
+    }
+    fn schedule_frame_completion(
+        &self,
+        completion: ferroui_base::rendering::composition::frames::GpuCompletion,
+    ) {
+        self.verify_access();
+        if self.shared_frame_context_id().is_some() {
+            super::schedule_webgl_completion(self.context_id, completion);
+        } else {
+            completion.mark_indeterminate();
+        }
+    }
     fn version(&self) -> GlVersion {
         self.version
     }
@@ -373,12 +534,26 @@ impl IGlContext for WebGlContext {
     }
 
     fn make_current(&self) -> Rc<dyn IDisposable> {
+        IGlContext::try_make_current(self).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn try_make_current(&self) -> Result<Rc<dyn IDisposable>, OpenGlError> {
         self.verify_access();
         let old = get_current_context();
         if !make_context_current(self.context_id) {
-            panic!("{}", OpenGlError::new("Unable to make the context current"));
+            return Err(OpenGlError::new("Unable to make the context current"));
         }
-        Rc::new(RestoreContext { context_id: Cell::new(Some(old)) })
+        Ok(Rc::new(RestoreContext {
+            context_id: Cell::new(Some(old)),
+        }))
+    }
+
+    fn try_ensure_current(&self) -> Result<Rc<dyn IDisposable>, OpenGlError> {
+        self.verify_access();
+        if get_current_context() == self.context_id {
+            return Ok(Disposable::empty());
+        }
+        IGlContext::try_make_current(self)
     }
 
     fn is_shared_with(&self, _context: &dyn IGlContext) -> bool {
@@ -389,7 +564,10 @@ impl IGlContext for WebGlContext {
         false
     }
 
-    fn create_shared_context(&self, _preferred_versions: Option<&[GlVersion]>) -> Option<Rc<dyn IGlContext>> {
+    fn create_shared_context(
+        &self,
+        _preferred_versions: Option<&[GlVersion]>,
+    ) -> Option<Rc<dyn IGlContext>> {
         panic!("Specified method is not supported.");
     }
 }
@@ -398,7 +576,9 @@ impl IGlContext for WebGlContext {
 impl ferroui_vello::web_gl::IWebGlCanvasFeature for WebGlContext {
     fn canvas(&self) -> JsValue {
         self.verify_access();
-        self.canvas.clone().expect("the feature is handed out for a context with a canvas")
+        self.canvas
+            .clone()
+            .expect("the feature is handed out for a context with a canvas")
     }
 }
 

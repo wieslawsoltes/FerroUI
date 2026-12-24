@@ -1,5 +1,6 @@
 use crate::geometry_impl::{try_get_geometry_impl, GeometryImpl};
 use crate::glyph_run_impl::GlyphRunImpl;
+use crate::helpers::drawing_context_helper::try_create_dashes;
 use crate::helpers::path_helper;
 use crate::i_drawable_bitmap_impl::try_get_drawable_bitmap;
 use crate::scene::{
@@ -8,16 +9,17 @@ use crate::scene::{
 };
 use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use crate::vello_extensions::{
-    ellipse_path, rect_path, rounded_rect_path, to_affine, to_blend_mode, to_color, to_color_with_opacity,
-    to_extend, to_fill, to_kurbo_point, to_kurbo_rect,
+    ellipse_path, rounded_rect_path, to_affine, to_blend_mode, to_color, to_color_with_opacity, to_extend, to_fill,
+    to_kurbo_point, to_kurbo_rect, with_flattened_rounded_rect, with_flattened_rounded_rect_ring,
 };
 use crate::vello_options::{VelloOptions, VelloRenderingMode};
 use crate::vello_platform::VelloPlatform;
 use crate::vello_region_impl::VelloRegionImpl;
 use crate::vello_typeface::{bold_simulation_outline_width, OBLIQUE_SKEW};
 use ferroui_base::media::{
-    BaselinePixelAlignment, BoxShadows, Color, Colors, EdgeMode, FontSimulations, IBrush, IGradientBrush, IPen,
-    ITileBrush, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode, TileMode,
+    BaselinePixelAlignment, BoxShadow, BoxShadows, Color, Colors, EdgeMode, FontSimulations, IBrush, IGradientBrush,
+    IPen, ITileBrush, PenLineCap, PenLineJoin, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode,
+    TileMode,
 };
 use ferroui_base::media::imaging::BitmapBlendingMode;
 use ferroui_base::platform::{
@@ -29,7 +31,7 @@ use ferroui_base::utilities::MathUtilities;
 use ferroui_base::{
     FerroLocator, LocatorExtensions, Matrix, PixelSize, Point, Rect, RelativeUnit, RoundedRect, Vector,
 };
-use kurbo::{Affine, BezPath, Stroke};
+use kurbo::{Affine, BezPath, Shape, Stroke};
 use peniko::color::{AlphaColor, Srgb};
 use peniko::{BlendMode, Compose, Extend, Fill, Gradient, ImageData, ImageQuality, InterpolationAlphaSpace, Mix};
 use std::any::{Any, TypeId};
@@ -38,7 +40,11 @@ use std::rc::Rc;
 mod acrylic;
 pub(crate) mod box_shadows;
 mod effects;
+#[allow(unused_imports)]
+pub(crate) use effects::cpu_layer_count;
 mod fragments;
+#[cfg(feature = "media3d")]
+mod scene_3d;
 mod scene_brushes;
 
 /// Context create info.
@@ -182,6 +188,13 @@ impl IntermediateSurface {
     }
 }
 
+/// A clip recorded before the scene decided whether to start with a backdrop.
+enum PushedClip {
+    Path { path: BezPath, fill_rule: Fill, transform: Affine, anti_alias: bool },
+    Rect { rect: kurbo::Rect, transform: Affine, anti_alias: bool },
+    RoundedRect { rect: RoundedRect, transform: Affine, anti_alias: bool },
+}
+
 /// What the context remembers of a clip that is open.
 struct ClipRecord {
     /// The clip as rectangles of pixels of the scene, when it is that: a
@@ -190,17 +203,7 @@ struct ClipRecord {
     rects: Option<Vec<VelloScenePixelRect>>,
     /// The clip as it was pushed, while the scene may have to start over
     /// with the content of the target under it.
-    pushed: Option<(BezPath, Fill, Affine, bool)>,
-}
-
-/// The stage of the design document a feature that is not built belongs to.
-///
-/// # Panics
-/// Always: a member of the contract that is not built yet fails rather than
-/// draw something else or nothing.
-#[track_caller]
-pub(crate) fn not_built(feature: &str, stage: &str) -> ! {
-    panic!("The Vello backend does not draw {feature} yet: {stage} of docs/porting/vello-backend.md")
+    pushed: Option<PushedClip>,
 }
 
 /// What a pushed state has to end in the scene when it is popped.
@@ -214,8 +217,12 @@ enum SavedKind {
     Nothing,
     /// An effect: its layer, and its scene when it has one of its own.
     Effect,
-    /// A colour matrix layer: the scene its content is recorded into.
+    /// A layer with an effect (a colour matrix, a multiply, a
+    /// convolution): the scene its content is recorded into.
     ColorMatrix,
+    /// A source of a pixel operation: the scene of the device it is
+    /// recorded into.
+    PixelSource,
     /// An explicitly isolated blend group, including saved multiplied opacity.
     CompositingLayer,
 }
@@ -240,6 +247,9 @@ pub struct DrawingContextImpl {
     /// For each state of `state_stack`, what is remembered of it when it is
     /// a clip, while the content of the target is kept.
     clip_records: Vec<Option<ClipRecord>>,
+    /// Conservative device-pixel bounding box of the intersection of the
+    /// target and all active clips; used for O(1) quick-reject culling.
+    clip_bounds_stack: Vec<kurbo::Rect>,
     /// What the target holds, until it is decided how the scene keeps it
     /// ([`VelloBackdrop`]).
     backdrop: Option<VelloBackdrop>,
@@ -261,8 +271,12 @@ pub struct DrawingContextImpl {
     text_options: TextOptions,
     /// The effects that are pushed.
     effect_stack: Vec<effects::EffectFrame>,
-    /// The colour matrix layers that are pushed, innermost last.
+    /// The layers with an effect that are pushed, innermost last.
     color_matrix_stack: Vec<effects::ColorMatrixFrame>,
+    /// The pixel operations that are pushed (on the device), innermost
+    /// last.
+    #[cfg_attr(not(any(feature = "hybrid", feature = "gpu")), allow(dead_code))]
+    pixel_operation_stack: Vec<effects::PixelOperationFrame>,
     /// The clips that are open in the scene of the context.
     open_clips: usize,
     /// The pixel of the target that is the top left pixel of the scene of
@@ -274,6 +288,12 @@ pub struct DrawingContextImpl {
     /// When the context was created, while the phases of a frame are timed
     /// ([`crate::perf`]).
     created: Option<std::time::Instant>,
+    /// Optional callback to recycle `sink` after `on_finished` completes so the
+    /// render target can reuse `Scene` / wide-tile buffers across frames.
+    sink_recycler: Option<Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>>,
+    /// Scratch glyph buffer reused across `draw_glyph_run` calls to avoid
+    /// allocating a fresh `Vec<VelloSceneGlyph>` on every text run.
+    glyph_scratch: Vec<VelloSceneGlyph>,
 }
 
 impl DrawingContextImpl {
@@ -289,6 +309,11 @@ impl DrawingContextImpl {
             None
         };
 
+        // The textures of effect images whose last handle was dropped
+        // (#455, E6) go with this frame.
+        #[cfg(any(feature = "hybrid", feature = "gpu"))]
+        crate::gpu::effect_passes::release_dropped_effect_images();
+
         // The options registered on this thread, else the ones the backend
         // was initialized with (the render thread has no services).
         let use_opacity_save_layer = FerroLocator::current()
@@ -296,6 +321,13 @@ impl DrawingContextImpl {
             .map(|options| *options)
             .or_else(VelloPlatform::options)
             .is_some_and(|options| options.use_opacity_save_layer);
+
+        let initial_clip = kurbo::Rect::new(
+            0.0,
+            0.0,
+            f64::from(create_info.sink.width()),
+            f64::from(create_info.sink.height()),
+        );
 
         let context = Self {
             sink: Some(create_info.sink),
@@ -305,6 +337,7 @@ impl DrawingContextImpl {
             rendering_modes: create_info.rendering_modes,
             state_stack: Vec::new(),
             clip_records: Vec::new(),
+            clip_bounds_stack: vec![initial_clip],
             backdrop: create_info.backdrop,
             retains_target: false,
             drawn: false,
@@ -322,14 +355,27 @@ impl DrawingContextImpl {
             text_options: TextOptions::default(),
             effect_stack: Vec::new(),
             color_matrix_stack: Vec::new(),
+            pixel_operation_stack: Vec::new(),
             open_clips: 0,
             sink_origin: kurbo::Vec2::ZERO,
             fragment: None,
             created: crate::perf::frame_start(),
+            sink_recycler: None,
+            glyph_scratch: Vec::new(),
         };
         crate::perf::count(crate::perf::Phase::Context, 0);
 
         context
+    }
+
+    /// Registers a callback that receives the scene sink back after `on_finished` runs,
+    /// allowing the target to reset and reuse `Scene` / wide-tile buffers across frames.
+    pub(crate) fn with_sink_recycler(
+        mut self,
+        recycler: Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>,
+    ) -> Self {
+        self.sink_recycler = Some(recycler);
+        self
     }
 
     /// The scene, to draw into: what the target held is under whatever is
@@ -367,31 +413,130 @@ impl DrawingContextImpl {
         // The clips that are open were pushed into a scene that holds
         // nothing else: the scene starts over with the content, and the
         // clips are opened again above it.
-        let clips: Vec<(BezPath, Fill, Affine, bool)> =
+        let clips: Vec<PushedClip> =
             self.clip_records.iter_mut().filter_map(|record| record.as_mut()?.pushed.take()).collect();
 
-        let Some(brush) = (backdrop.brush)() else {
-            return;
+        let replay_clips = |scene: &mut dyn IVelloSceneSink, clips: &[PushedClip]| {
+            let allow_pre_flatten = scene.rendering_mode() != VelloRenderingMode::Gpu;
+            for clip in clips {
+                match clip {
+                    PushedClip::Rect { rect, transform, anti_alias } => {
+                        scene.push_clip_rect(*rect, *transform, *anti_alias);
+                    }
+                    PushedClip::RoundedRect { rect, transform, anti_alias } => {
+                        with_flattened_rounded_rect(*rect, *transform, allow_pre_flatten, |path, path_transform| {
+                            scene.push_clip(path, Fill::NonZero, path_transform, *anti_alias);
+                        });
+                    }
+                    PushedClip::Path { path, fill_rule, transform, anti_alias } => {
+                        scene.push_clip(path, *fill_rule, *transform, *anti_alias);
+                    }
+                }
+            }
         };
-
-        let (width, height) = (self.scene().width() as f64, self.scene().height() as f64);
-        let path = rect_path(Rect::new(0.0, 0.0, width, height));
-        let paint = VelloScenePaint { brush, transform: Affine::IDENTITY };
 
         let scene = self.scene();
         if !clips.is_empty() {
             scene.reset();
         }
-        scene.fill(&path, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false);
-        for (path, fill_rule, transform, anti_alias) in &clips {
-            scene.push_clip(path, *fill_rule, *transform, *anti_alias);
+        if !scene.draw_retained_backdrop() {
+            let Some(brush) = (backdrop.brush)() else {
+                replay_clips(scene, &clips);
+                return;
+            };
+            let target_rect = kurbo::Rect::new(0.0, 0.0, scene.width() as f64, scene.height() as f64);
+            let paint = VelloScenePaint { brush, transform: Affine::IDENTITY };
+            scene.fill_rect(target_rect, Affine::IDENTITY, &paint, BlendMode::default(), false);
         }
+        replay_clips(scene, &clips);
     }
 
     /// Whether the clips that are open are remembered: while the content of
     /// the target is kept or may be.
     fn records_clips(&self) -> bool {
         self.backdrop.is_some() || self.retains_target
+    }
+
+    /// Whether `rects` contains a rectangle covering the entire target `(0, 0)..(width, height)`.
+    fn rects_cover_target(rects: &[VelloScenePixelRect], width: u16, height: u16) -> bool {
+        rects.iter().any(|r| r.x0 == 0 && r.y0 == 0 && r.x1 >= width && r.y1 >= height)
+    }
+
+    /// Whether O(1) clip-bounds quick-reject culling is safe for the current state
+    /// (disabled inside effects, masks, swapped scenes, and fragment recording).
+    #[inline]
+    pub(super) fn can_quick_reject(&self) -> bool {
+        self.effect_stack.is_empty()
+            && self.color_matrix_stack.is_empty()
+            && self.pixel_operation_stack.is_empty()
+            && self.mask_stack.is_empty()
+            && self.fragment.is_none()
+            && self.sink_origin == kurbo::Vec2::ZERO
+    }
+
+    /// Current conservative device-pixel clip bounds.
+    #[inline]
+    pub(super) fn current_clip_bounds(&self) -> kurbo::Rect {
+        self.clip_bounds_stack.last().copied().unwrap_or(kurbo::Rect::ZERO)
+    }
+
+    /// Returns `true` when `local_rect` transformed into device pixels lies strictly
+    /// outside the active clip bounds (with a 1px AA margin), so drawing it has no effect.
+    #[inline]
+    fn is_clipped_out(&self, local_rect: Rect) -> bool {
+        if !self.can_quick_reject() {
+            return false;
+        }
+        let clip = self.current_clip_bounds();
+        if clip.x1 <= clip.x0 || clip.y1 <= clip.y0 {
+            return true;
+        }
+        if !(local_rect.x.is_finite()
+            && local_rect.y.is_finite()
+            && local_rect.width.is_finite()
+            && local_rect.height.is_finite())
+        {
+            return false;
+        }
+        let transform = self.device_transform();
+        if !transform.is_finite() {
+            return false;
+        }
+        let dev = transform.transform_rect_bbox(to_kurbo_rect(local_rect));
+        dev.x1 + 1.0 <= clip.x0 || dev.x0 - 1.0 >= clip.x1 || dev.y1 + 1.0 <= clip.y0 || dev.y0 - 1.0 >= clip.y1
+    }
+
+    #[inline]
+    fn pen_padding(pen: Option<&dyn IPen>) -> f64 {
+        pen.map_or(0.0, |p| {
+            let thickness = p.thickness();
+            if thickness > 0.0 && thickness.is_finite() {
+                let miter = p.miter_limit();
+                let factor = if miter.is_finite() { miter.clamp(1.0, 10.0) } else { 1.0 };
+                thickness * 0.5 * factor + 1.0
+            } else {
+                0.0
+            }
+        })
+    }
+
+    fn push_clip_bounds(&mut self, device_bounds: Option<kurbo::Rect>) {
+        let current = self.current_clip_bounds();
+        let next = match device_bounds {
+            Some(bounds) if bounds.x0.is_finite() && bounds.y0.is_finite() && bounds.x1.is_finite() && bounds.y1.is_finite() => {
+                let x0 = current.x0.max(bounds.x0);
+                let y0 = current.y0.max(bounds.y0);
+                let x1 = current.x1.min(bounds.x1);
+                let y1 = current.y1.min(bounds.y1);
+                if x1 > x0 && y1 > y0 {
+                    kurbo::Rect::new(x0, y0, x1, y1)
+                } else {
+                    kurbo::Rect::ZERO
+                }
+            }
+            _ => current,
+        };
+        self.clip_bounds_stack.push(next);
     }
 
     /// The pixels the open clips leave, when everything that is open is a
@@ -499,10 +644,10 @@ impl DrawingContextImpl {
             })
     }
 
-    /// The whole target as a path, in pixels.
-    fn target_path(&mut self) -> BezPath {
+    /// The whole target as a rectangle, in pixels.
+    fn target_rect(&mut self) -> kurbo::Rect {
         let (width, height) = (self.scene().width() as f64, self.scene().height() as f64);
-        rect_path(Rect::new(0.0, 0.0, width, height))
+        kurbo::Rect::new(0.0, 0.0, width, height)
     }
 
     /// Saves the transform with what the pop has to end in the scene.
@@ -536,12 +681,16 @@ impl DrawingContextImpl {
         match kind {
             SavedKind::Clip => {
                 self.open_clips -= 1;
+                if self.clip_bounds_stack.len() > 1 {
+                    self.clip_bounds_stack.pop();
+                }
                 self.scene().pop_clip();
             }
             SavedKind::Layer => self.sink().pop_layer(),
             SavedKind::Nothing => {}
             SavedKind::Effect => self.end_effect(),
             SavedKind::ColorMatrix => self.end_color_matrix(),
+            SavedKind::PixelSource => self.end_pixel_source(),
             SavedKind::CompositingLayer => {
                 self.sink().pop_layer();
                 self.current_opacity = self.compositing_opacity_stack.pop()
@@ -552,35 +701,81 @@ impl DrawingContextImpl {
         self.current_transform = transform;
     }
 
-    fn push_clip_path(&mut self, path: &BezPath, fill_rule: Fill, anti_alias: bool) {
-        self.push_clip_path_with(path, fill_rule, anti_alias, None);
-    }
-
-    /// Opens a clip. `pixel_rect` is the clip in the space of the context
-    /// when it is a rectangle that may lie on whole pixels.
-    fn push_clip_path_with(&mut self, path: &BezPath, fill_rule: Fill, anti_alias: bool, rect: Option<Rect>) {
+    /// Opens a rectangle clip without allocating a `BezPath`, preserving
+    /// `ClipShape::Rect` fast paths in all sinks.
+    fn push_clip_rect_with(&mut self, rect: Rect, anti_alias: bool) {
         let (transform, anti_alias) = (self.device_transform(), self.edge_anti_alias(anti_alias));
+        let krect = to_kurbo_rect(rect);
+
+        let dev_bounds = transform.is_finite().then(|| {
+            let b = transform.transform_rect_bbox(krect);
+            if anti_alias { b.inflate(1.0, 1.0) } else { b }
+        });
 
         let record = self.records_clips().then(|| {
             let (width, height) = (self.scene().width(), self.scene().height());
             let [_, b, c, _, _, _] = transform.as_coeffs();
-            let rects = rect
-                .filter(|_| b == 0.0 && c == 0.0)
-                .and_then(|rect| {
-                    let rect = kurbo::Rect::new(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height);
-                    Self::whole_pixels(transform.transform_rect_bbox(rect), width, height)
-                })
+            let rects = (b == 0.0 && c == 0.0)
+                .then(|| Self::whole_pixels(transform.transform_rect_bbox(krect), width, height))
+                .flatten()
                 .map(|rect| vec![rect]);
             ClipRecord {
                 rects,
-                pushed: self.backdrop.is_some().then(|| (path.clone(), fill_rule, transform, anti_alias)),
+                pushed: self.backdrop.is_some().then_some(PushedClip::Rect { rect: krect, transform, anti_alias }),
             }
         });
 
-        match rect {
-            Some(rect) => self.scene().push_clip_rect(to_kurbo_rect(rect), transform, anti_alias),
-            None => self.scene().push_clip(path, fill_rule, transform, anti_alias),
-        }
+        self.scene().push_clip_rect(krect, transform, anti_alias);
+        self.push_clip_bounds(dev_bounds);
+        self.save_with(SavedKind::Clip, record);
+    }
+
+    fn push_clip_path(&mut self, path: &BezPath, fill_rule: Fill, anti_alias: bool) {
+        let (transform, anti_alias) = (self.device_transform(), self.edge_anti_alias(anti_alias));
+
+        let dev_bounds = transform.is_finite().then(|| {
+            let bbox = path.bounding_box();
+            if bbox.x1 < bbox.x0 || bbox.y1 < bbox.y0 {
+                kurbo::Rect::ZERO
+            } else {
+                let b = transform.transform_rect_bbox(bbox);
+                if anti_alias { b.inflate(1.0, 1.0) } else { b }
+            }
+        });
+
+        let record = self.records_clips().then(|| ClipRecord {
+            rects: None,
+            pushed: self
+                .backdrop
+                .is_some()
+                .then(|| PushedClip::Path { path: path.clone(), fill_rule, transform, anti_alias }),
+        });
+
+        self.scene().push_clip(path, fill_rule, transform, anti_alias);
+        self.push_clip_bounds(dev_bounds);
+        self.save_with(SavedKind::Clip, record);
+    }
+
+    fn push_clip_rounded_with(&mut self, clip: RoundedRect) {
+        let (transform, anti_alias) = (self.device_transform(), self.edge_anti_alias(true));
+        let krect = to_kurbo_rect(clip.rect);
+
+        let dev_bounds = transform.is_finite().then(|| {
+            let b = transform.transform_rect_bbox(krect);
+            if anti_alias { b.inflate(1.0, 1.0) } else { b }
+        });
+
+        let record = self.records_clips().then(|| ClipRecord {
+            rects: None,
+            pushed: self.backdrop.is_some().then_some(PushedClip::RoundedRect { rect: clip, transform, anti_alias }),
+        });
+
+        let scene = self.scene();
+        let allow_pre_flatten = scene.rendering_mode() != VelloRenderingMode::Gpu;
+        with_flattened_rounded_rect(clip, transform, allow_pre_flatten, |path, path_transform| {
+            scene.push_clip(path, Fill::NonZero, path_transform, anti_alias);
+        });
+        self.push_clip_bounds(dev_bounds);
         self.save_with(SavedKind::Clip, record);
     }
 
@@ -666,11 +861,12 @@ impl DrawingContextImpl {
         opacity: f32,
     ) {
         let extend = to_extend(gradient_brush.spread_method());
-        let gradient_stops = gradient_brush.gradient_stops();
-        let mut stop_colors: Vec<AlphaColor<Srgb>> = gradient_stops.iter().map(|s| to_color(s.color())).collect();
-        let mut stop_offsets: Vec<f32> = gradient_stops.iter().map(|s| s.offset() as f32).collect();
-
-        if stop_colors.is_empty() {
+        let mut stops: Vec<_> = gradient_brush
+            .gradient_stops()
+            .iter()
+            .map(|stop| (stop.offset(), to_color(stop.color())))
+            .collect();
+        if stops.is_empty() {
             // A gradient without stops: the Skia backend, which cannot
             // build one, draws with the paint as it is, white at the
             // opacity of the brush.
@@ -678,9 +874,9 @@ impl DrawingContextImpl {
             return;
         }
 
-        let stops = |colors: &[AlphaColor<Srgb>], offsets: &[f32]| -> Vec<(f32, AlphaColor<Srgb>)> {
-            offsets.iter().copied().zip(colors.iter().copied()).collect()
-        };
+        // Vello requires ascending offsets. Preserve the authored order of
+        // equal offsets, which determines the colors on either side of a hard stop.
+        stops.sort_by(|left, right| left.0.total_cmp(&right.0));
 
         // Skia interpolates the colors of the stops before it
         // premultiplies them.
@@ -692,7 +888,7 @@ impl DrawingContextImpl {
 
         let mut underlay = None;
 
-        let (gradient, transform) = if let Some(linear_gradient) = gradient_brush.as_linear_gradient_brush() {
+        let (mut gradient, transform) = if let Some(linear_gradient) = gradient_brush.as_linear_gradient_brush() {
             let start = to_kurbo_point(linear_gradient.start_point().to_pixels_rect(target_rect));
             let end = to_kurbo_point(linear_gradient.end_point().to_pixels_rect(target_rect));
 
@@ -701,8 +897,7 @@ impl DrawingContextImpl {
                 Self::get_absolute_transform(gradient_brush, target_rect),
             );
 
-            let gradient = Gradient::new_linear(start, end).with_stops(&stops(&stop_colors, &stop_offsets)[..]);
-            (finish(gradient, extend), transform)
+            (finish(Gradient::new_linear(start, end), extend), transform)
         } else if let Some(radial_gradient) = gradient_brush.as_radial_gradient_brush() {
             let center_point = radial_gradient.center().to_pixels_rect(target_rect);
             let center = to_kurbo_point(center_point);
@@ -728,9 +923,7 @@ impl DrawingContextImpl {
             if origin_point == center_point {
                 // When the origin is the same as the center the radial
                 // gradient acts the same as D2D.
-                let gradient =
-                    Gradient::new_radial(center, radius_x as f32).with_stops(&stops(&stop_colors, &stop_offsets)[..]);
-                (finish(gradient, extend), transform)
+                (finish(Gradient::new_radial(center, radius_x as f32), extend), transform)
             } else {
                 // When the origin is different to the center use a two point
                 // conical gradient to match the behaviour of D2D.
@@ -752,7 +945,7 @@ impl DrawingContextImpl {
                 let origin_is_outside =
                     origin_offset_x * origin_offset_x + origin_offset_y * origin_offset_y >= radius_x * radius_x;
 
-                let end_offset = stop_offsets[stop_offsets.len() - 1];
+                let end_offset = stops[stops.len() - 1].0 as f32;
 
                 let mut start = origin;
                 let mut radius_start = 0f32;
@@ -765,37 +958,22 @@ impl DrawingContextImpl {
                     // Reverse the order of the stops to match D2D.
                     (start, radius_start, end, radius_end) = (end, radius_end, start, radius_start);
 
-                    let count = stop_offsets.len();
-
-                    let mut reversed_colors = vec![AlphaColor::TRANSPARENT; count];
-                    // And then reverse the reference point of the stops.
-                    let mut reversed_stops = vec![0f32; count];
-
-                    for i in 0..count {
-                        let mut offset = 1.0 - gradient_stops[i].offset();
-
-                        if MathUtilities::is_zero(offset) {
-                            offset = 0.0;
+                    stops.reverse();
+                    for (offset, _) in &mut stops {
+                        *offset = 1.0 - *offset;
+                        if MathUtilities::is_zero(*offset) {
+                            *offset = 0.0;
                         }
-
-                        let reversed_index = count - 1 - i;
-
-                        reversed_stops[reversed_index] = offset as f32;
-                        reversed_colors[reversed_index] = stop_colors[i];
                     }
-
-                    stop_colors = reversed_colors;
-                    stop_offsets = reversed_stops;
                 }
 
                 // Fill that unpainted area with the colour the gradient clamps to, like D2D
                 // does: the gradient is drawn over that color.
                 if origin_is_outside {
-                    underlay = Some(stop_colors[0]);
+                    underlay = Some(stops[0].1);
                 }
 
-                let gradient = Gradient::new_two_point_radial(start, radius_start, end, radius_end)
-                    .with_stops(&stops(&stop_colors, &stop_offsets)[..]);
+                let gradient = Gradient::new_two_point_radial(start, radius_start, end, radius_end);
                 (finish(gradient, extend), transform)
             }
         } else if let Some(conic_gradient) = gradient_brush.as_conic_gradient_brush() {
@@ -815,14 +993,14 @@ impl DrawingContextImpl {
                 ),
             );
 
-            let gradient = Gradient::new_sweep(to_kurbo_point(center_point), 0.0, std::f32::consts::TAU)
-                .with_stops(&stops(&stop_colors, &stop_offsets)[..]);
+            let gradient = Gradient::new_sweep(to_kurbo_point(center_point), 0.0, std::f32::consts::TAU);
             (finish(gradient, Extend::Pad), transform)
         } else {
             // A gradient of a kind the contract does not have draws nothing.
             return;
         };
 
+        gradient.stops.extend(stops.into_iter().map(|(offset, color)| peniko::ColorStop::from((offset as f32, color))));
         let transform = transform.map(to_affine).unwrap_or(Affine::IDENTITY);
 
         match underlay {
@@ -862,36 +1040,12 @@ impl DrawingContextImpl {
     ) {
         let dpi = self.intermediate_surface_dpi;
         let image_pixel_size = tile_brush_image.pixel_size();
+        let image_size = image_pixel_size.to_size_with_dpi_vector(dpi);
 
-        let calc =
-            TileBrushCalculator::from_brush(tile_brush, image_pixel_size.to_size_with_dpi_vector(dpi), target_box.size());
+        let calc = TileBrushCalculator::from_brush(tile_brush, image_size, target_box.size());
         let intermediate_size = PixelSize::from_size_with_dpi_vector(calc.intermediate_size(), dpi);
         if intermediate_size.width < 1 || intermediate_size.height < 1 {
             return;
-        }
-        crate::perf::count(
-            crate::perf::Phase::BrushSurface,
-            intermediate_size.width as u64 * intermediate_size.height as u64 * 4,
-        );
-        let intermediate = self.create_render_target(intermediate_size, true);
-
-        {
-            let mut context = intermediate.create_drawing_context();
-
-            let source_rect = Rect::from_size(image_pixel_size.to_size_with_dpi(96.0));
-            let target_rect = Rect::from_size(image_pixel_size.to_size_with_dpi_vector(dpi));
-
-            context.clear(Colors::TRANSPARENT);
-            context.push_clip(calc.intermediate_clip());
-            context.push_render_options(self.render_options);
-
-            context.set_transform(calc.intermediate_transform());
-
-            context.draw_bitmap(tile_brush_image, 1.0, source_rect, target_rect);
-
-            context.pop_render_options();
-            context.pop_clip();
-            context.dispose();
         }
 
         let tile_mode = tile_brush.tile_mode();
@@ -905,11 +1059,6 @@ impl DrawingContextImpl {
         // The Skia backend samples the tile with its default sampling: the
         // nearest pixel.
         let (x_extend, y_extend) = Self::get_tile_modes(tile_mode);
-        let brush = intermediate.brush(self, (x_extend, y_extend), ImageQuality::Low, opacity);
-        intermediate.dispose();
-        let Some((brush, tile_size)) = brush else {
-            return;
-        };
 
         // From the pixels of the tile to the space of the shape: the
         // position of a relative destination, the pixels as logical units,
@@ -930,15 +1079,121 @@ impl DrawingContextImpl {
             paint_transform = paint_transform * transform;
         }
 
+        // Direct ImageBrush fast path: when the source rect covers the whole image and no
+        // intermediate clipping or tile padding is required, sample the source bitmap directly
+        // without allocating and rasterizing a CPU/offscreen intermediate SurfaceRenderTarget.
+        if let Some(drawable) = try_get_drawable_bitmap(tile_brush_image) {
+            let src_rect = calc.source_rect();
+            let full_source = src_rect.x.abs() < 1e-4
+                && src_rect.y.abs() < 1e-4
+                && (src_rect.width - image_size.width).abs() < 1e-3
+                && (src_rect.height - image_size.height).abs() < 1e-3;
+            let inter_xform = calc.intermediate_transform();
+            let axis_aligned = inter_xform.m12.abs() < 1e-6 && inter_xform.m21.abs() < 1e-6;
+            if full_source && axis_aligned {
+                let mapped_x = inter_xform.m31;
+                let mapped_y = inter_xform.m32;
+                let mapped_w = image_size.width * inter_xform.m11;
+                let mapped_h = image_size.height * inter_xform.m22;
+                let clip = calc.intermediate_clip();
+                let fits_without_intermediate = if tile_mode == TileMode::None {
+                    mapped_w > 0.0
+                        && mapped_h > 0.0
+                        && mapped_x >= clip.x - 1e-3
+                        && mapped_y >= clip.y - 1e-3
+                        && mapped_x + mapped_w <= clip.right() + 1e-3
+                        && mapped_y + mapped_h <= clip.bottom() + 1e-3
+                } else {
+                    let inter_sz = calc.intermediate_size();
+                    mapped_x.abs() < 1e-3
+                        && mapped_y.abs() < 1e-3
+                        && (mapped_w - inter_sz.width).abs() < 1e-3
+                        && (mapped_h - inter_sz.height).abs() < 1e-3
+                        && clip.x <= 1e-3
+                        && clip.y <= 1e-3
+                        && clip.right() >= inter_sz.width - 1e-3
+                        && clip.bottom() >= inter_sz.height - 1e-3
+                };
+                let is_unit_inter_scale = (inter_xform.m11 - 1.0).abs() < 1e-4 && (inter_xform.m22 - 1.0).abs() < 1e-4;
+                let direct_paint_axis_aligned = paint_transform.m12.abs() < 1e-6 && paint_transform.m21.abs() < 1e-6;
+                let can_use_direct = fits_without_intermediate
+                    && (is_unit_inter_scale && (tile_mode != TileMode::None || direct_paint_axis_aligned)
+                        || (tile_mode == TileMode::None && direct_paint_axis_aligned));
+                if can_use_direct {
+                    if let Some(image) = drawable.image() {
+                        let direct_matrix = Matrix::create_scale(96.0 / dpi.x, 96.0 / dpi.y)
+                            * inter_xform
+                            * Matrix::create_scale(dpi.x / 96.0, dpi.y / 96.0)
+                            * paint_transform;
+                        let direct_affine = to_affine(direct_matrix);
+                        let (w, h) = (image.width as f64, image.height as f64);
+                        let quality = if is_unit_inter_scale {
+                            ImageQuality::Low
+                        } else {
+                            crate::vello_extensions::to_sampling(
+                                self.render_options.bitmap_interpolation_mode,
+                                false,
+                            )
+                            .0
+                        };
+                        let brush = VelloSceneBrush::Image(VelloSceneImage {
+                            image,
+                            x_extend,
+                            y_extend,
+                            quality,
+                            alpha: opacity,
+                        });
+                        if tile_mode == TileMode::None {
+                            paint_wrapper.clip = Some((kurbo::Rect::new(0.0, 0.0, w, h), direct_affine));
+                        }
+                        paint_wrapper.paint = Some(VelloScenePaint { brush, transform: direct_affine });
+                        return;
+                    }
+                }
+            }
+        }
+
+        crate::perf::count(
+            crate::perf::Phase::BrushSurface,
+            intermediate_size.width as u64 * intermediate_size.height as u64 * 4,
+        );
+        let intermediate = self.create_render_target(intermediate_size, true);
+
+        {
+            let mut context = intermediate.create_drawing_context();
+
+            let source_rect = Rect::from_size(image_pixel_size.to_size_with_dpi(96.0));
+            let target_rect = Rect::from_size(image_size);
+
+            context.clear(Colors::TRANSPARENT);
+            context.push_clip(calc.intermediate_clip());
+            context.push_render_options(self.render_options);
+
+            context.set_transform(calc.intermediate_transform());
+
+            context.draw_bitmap(tile_brush_image, 1.0, source_rect, target_rect);
+
+            context.pop_render_options();
+            context.pop_clip();
+            context.dispose();
+        }
+
+        let brush = intermediate.brush(self, (x_extend, y_extend), ImageQuality::Low, opacity);
+        intermediate.dispose();
+        let Some((brush, tile_size)) = brush else {
+            return;
+        };
+
         let paint_transform = to_affine(paint_transform);
 
         if tile_mode == TileMode::None {
             // A tile that is not repeated paints nothing beside itself. An
             // image of peniko has no such extend mode (Skia's is "decal"):
             // the shape is clipped to the tile instead.
-            let mut tile = rect_path(Rect::new(0.0, 0.0, tile_size.width as f64, tile_size.height as f64));
-            tile.apply_affine(paint_transform);
-            paint_wrapper.clip = Some(tile);
+            paint_wrapper.clip = Some((
+                kurbo::Rect::new(0.0, 0.0, tile_size.width as f64, tile_size.height as f64),
+                paint_transform,
+            ));
         }
 
         paint_wrapper.paint = Some(VelloScenePaint { brush, transform: paint_transform });
@@ -1016,8 +1271,8 @@ impl DrawingContextImpl {
         let sink = self.sink();
 
         if paint_wrapper.paint.is_some() || paint_wrapper.underlay.is_some() {
-            if let Some(clip) = &paint_wrapper.clip {
-                sink.push_clip(clip, Fill::NonZero, transform, anti_alias);
+            if let Some((clip_rect, clip_transform)) = paint_wrapper.clip {
+                sink.push_clip_rect(clip_rect, transform * clip_transform, anti_alias);
             }
             if let Some(opacity) = paint_wrapper.layer_opacity {
                 sink.push_layer(BlendMode::default(), opacity);
@@ -1054,6 +1309,154 @@ impl DrawingContextImpl {
                 sink.stroke(path, &stroke, transform, paint, anti_alias);
             });
         }
+    }
+
+    /// Fills `path` at `path_transform`, adjusting non-solid paint transforms when
+    /// `path` was pre-flattened into device space (`path_transform != orig_transform`).
+    #[inline]
+    fn fill_with_adjusted_paint(
+        sink: &mut dyn IVelloSceneSink,
+        path: &BezPath,
+        fill_rule: Fill,
+        orig_transform: Affine,
+        path_transform: Affine,
+        paint: &VelloScenePaint,
+        anti_alias: bool,
+    ) {
+        if path_transform != orig_transform && !matches!(paint.brush, VelloSceneBrush::Solid(_)) {
+            let adjusted =
+                VelloScenePaint { brush: paint.brush.clone(), transform: orig_transform * paint.transform };
+            sink.fill(path, fill_rule, path_transform, &adjusted, BlendMode::default(), anti_alias);
+        } else {
+            sink.fill(path, fill_rule, path_transform, paint, BlendMode::default(), anti_alias);
+        }
+    }
+
+    /// Fast path for non-dashed rectangular and uniform-circular rounded-rect
+    /// borders without calling `kurbo::stroke`.
+    fn try_draw_fast_rect_border(&mut self, pen: &dyn IPen, rect: RoundedRect, thickness: f64) -> bool {
+        if !(thickness > 0.0 && thickness.is_finite()) || try_create_dashes(Some(pen)).is_some() {
+            return false;
+        }
+        let Some(brush) = pen.brush() else {
+            return true;
+        };
+        let half = thickness * 0.5;
+        let r = rect.rect;
+        let target_rect = r.inflate(half);
+
+        if !rect.is_rounded() {
+            // Only Miter joins with miter_limit >= sqrt(2) produce square outer corners.
+            if pen.line_join() != PenLineJoin::Miter || pen.miter_limit() < std::f64::consts::SQRT_2 {
+                return false;
+            }
+            let outer_krect = kurbo::Rect::new(r.x - half, r.y - half, r.x + r.width + half, r.y + r.height + half);
+            if thickness >= r.width || thickness >= r.height {
+                let fill = self.create_paint(&*brush, target_rect);
+                self.draw_with(fill, &|sink, paint, transform, anti_alias| {
+                    sink.fill_rect(outer_krect, transform, paint, BlendMode::default(), anti_alias);
+                });
+                return true;
+            }
+            let fill = self.create_paint(&*brush, target_rect);
+            let transform = self.device_transform();
+            let [a, b, c, d, _, f] = transform.as_coeffs();
+            let axis_aligned = b == 0.0 && c == 0.0 && a != 0.0 && d != 0.0 && transform.is_finite();
+            // Four disjoint axis-aligned `fill_rect` bars produce exact pixels (no corner
+            // double-blending seam) whenever the horizontal inner seams land on whole device
+            // pixels and the paint has no underlay/layer wrapper.
+            let near_int = |v: f64| (v - v.round()).abs() < 1e-4;
+            if axis_aligned
+                && fill.underlay.is_none()
+                && fill.layer_opacity.is_none()
+                && near_int(d * (r.y + half) + f)
+                && near_int(d * (r.y + r.height - half) + f)
+            {
+                let top = kurbo::Rect::new(r.x - half, r.y - half, r.x + r.width + half, r.y + half);
+                let bottom =
+                    kurbo::Rect::new(r.x - half, r.y + r.height - half, r.x + r.width + half, r.y + r.height + half);
+                let left = kurbo::Rect::new(r.x - half, r.y + half, r.x + half, r.y + r.height - half);
+                let right =
+                    kurbo::Rect::new(r.x + r.width - half, r.y + half, r.x + r.width + half, r.y + r.height - half);
+                self.draw_with(fill, &|sink, paint, transform, anti_alias| {
+                    sink.fill_rect(top, transform, paint, BlendMode::default(), anti_alias);
+                    sink.fill_rect(bottom, transform, paint, BlendMode::default(), anti_alias);
+                    sink.fill_rect(left, transform, paint, BlendMode::default(), anti_alias);
+                    sink.fill_rect(right, transform, paint, BlendMode::default(), anti_alias);
+                });
+                return true;
+            }
+            let outer =
+                RoundedRect::from_rect(Rect::new(r.x - half, r.y - half, r.width + thickness, r.height + thickness));
+            let inner =
+                RoundedRect::from_rect(Rect::new(r.x + half, r.y + half, r.width - thickness, r.height - thickness));
+            self.draw_with(fill, &|sink, paint, transform, anti_alias| {
+                let allow_pre_flatten = sink.rendering_mode() != VelloRenderingMode::Gpu;
+                with_flattened_rounded_rect_ring(
+                    outer,
+                    Some(inner),
+                    transform,
+                    allow_pre_flatten,
+                    |path, path_transform| {
+                        Self::fill_with_adjusted_paint(
+                            sink,
+                            path,
+                            Fill::NonZero,
+                            transform,
+                            path_transform,
+                            paint,
+                            anti_alias,
+                        );
+                    },
+                );
+            });
+            return true;
+        }
+
+        // Uniform circular rounded rectangle (all 4 corners equal and circular, unclamped):
+        // the parallel offset of circular arcs of radius `rad` by +/-half is exact circular
+        // arcs of radius `rad + half` and `(rad - half).max(0.0)`.
+        let rad = rect.radii_top_left.x;
+        let corners = [rect.radii_top_left, rect.radii_top_right, rect.radii_bottom_right, rect.radii_bottom_left];
+        if !(rad > 0.0
+            && corners.iter().all(|v| v.x == rad && v.y == rad)
+            && 2.0 * rad <= r.width
+            && 2.0 * rad <= r.height)
+        {
+            return false;
+        }
+        let outer_rad = Vector::new(rad + half, rad + half);
+        let outer = RoundedRect {
+            rect: Rect::new(r.x - half, r.y - half, r.width + thickness, r.height + thickness),
+            radii_top_left: outer_rad,
+            radii_top_right: outer_rad,
+            radii_bottom_right: outer_rad,
+            radii_bottom_left: outer_rad,
+        };
+        let inner = (thickness < r.width && thickness < r.height).then(|| {
+            let inner_rect = Rect::new(r.x + half, r.y + half, r.width - thickness, r.height - thickness);
+            let inner_rad = (rad - half).max(0.0);
+            if inner_rad > 0.0 {
+                let v = Vector::new(inner_rad, inner_rad);
+                RoundedRect {
+                    rect: inner_rect,
+                    radii_top_left: v,
+                    radii_top_right: v,
+                    radii_bottom_right: v,
+                    radii_bottom_left: v,
+                }
+            } else {
+                RoundedRect::from_rect(inner_rect)
+            }
+        });
+        let fill = self.create_paint(&*brush, target_rect);
+        self.draw_with(fill, &|sink, paint, transform, anti_alias| {
+            let allow_pre_flatten = sink.rendering_mode() != VelloRenderingMode::Gpu;
+            with_flattened_rounded_rect_ring(outer, inner, transform, allow_pre_flatten, |path, path_transform| {
+                Self::fill_with_adjusted_paint(sink, path, Fill::NonZero, transform, path_transform, paint, anti_alias);
+            });
+        });
+        true
     }
 
     /// Creates a new render target compatible with this drawing context: a
@@ -1122,7 +1525,40 @@ impl DrawingContextImpl {
             return;
         };
         let paint = VelloScenePaint { brush, transform: image_transform };
-        self.sink().fill(&rect_path(dest_rect), Fill::NonZero, transform, &paint, blend_mode, anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
+    }
+
+    /// Draws `texture` (premultiplied RGBA of the device the scene is drawn on) as a bitmap: its
+    /// `source_rect` onto `dest_rect`.
+    #[cfg(any(feature = "hybrid", feature = "gpu"))]
+    fn draw_device_texture(
+        &mut self,
+        texture: std::sync::Arc<crate::gpu::VelloDeviceTexture>,
+        opacity: f64,
+        source_rect: Rect,
+        dest_rect: Rect,
+    ) {
+        if source_rect.width <= 0.0 || source_rect.height <= 0.0 || dest_rect.width <= 0.0 || dest_rect.height <= 0.0 {
+            return;
+        }
+        let image_transform = Affine::translate((dest_rect.x, dest_rect.y))
+            * Affine::scale_non_uniform(dest_rect.width / source_rect.width, dest_rect.height / source_rect.height)
+            * Affine::translate((-source_rect.x, -source_rect.y));
+        let is_upscaling = dest_rect.width > source_rect.width || dest_rect.height > source_rect.height;
+        let (quality, _) =
+            crate::vello_extensions::to_sampling(self.render_options.bitmap_interpolation_mode, is_upscaling);
+        let alpha = ((255.0 * opacity * self.current_opacity) as u8) as f32 / 255.0;
+        let blend_mode = to_blend_mode(self.render_options.bitmap_blending_mode);
+        let (transform, anti_alias) = (self.device_transform(), self.anti_alias());
+        let brush = crate::scene::VelloSceneBrush::Texture(crate::scene::VelloSceneTexture {
+            texture,
+            x_extend: Extend::Pad,
+            y_extend: Extend::Pad,
+            quality,
+            alpha,
+        });
+        let paint = VelloScenePaint { brush, transform: image_transform };
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
     }
 
     fn geometry_impl(geometry: &dyn IGeometryImpl) -> &dyn GeometryImpl {
@@ -1164,41 +1600,109 @@ impl IDrawingContextImpl for DrawingContextImpl {
             if color.a == 0 {
                 return;
             }
-        } else if color.a == 0 && self.mask_stack.is_empty() {
-            // Inside clips that are rectangles of pixels, a clear to
-            // transparent of a target that is kept is a clear of those
-            // pixels of the target: the scene is composed over the rest
-            // (see `VelloBackdrop`).
-            let composes = self.retains_target
-                || (self.backdrop.as_ref().is_some_and(|backdrop| backdrop.composes_over_target)
-                    && self.scene().capabilities().retained_targets);
-            if composes {
-                if let Some(rects) = self.clipped_pixel_rects() {
+            let target = self.target_rect();
+            let paint = VelloScenePaint::solid(to_color(color));
+            // The scene was just reset to transparent, so SrcOver is identical to Copy
+            // and avoids creating a destructive blend layer in GPU/Hybrid/WebGL2 sinks.
+            self.sink().fill_rect(target, Affine::IDENTITY, &paint, BlendMode::default(), false);
+            return;
+        }
+
+        let only_clips_open = self.mask_stack.is_empty() && self.state_stack.len() == self.open_clips;
+        if only_clips_open {
+            let (width, height) = (self.scene().width(), self.scene().height());
+            if let Some(rects) = self.clipped_pixel_rects() {
+                if !self.drawn && Self::rects_cover_target(&rects, width, height) {
+                    // Full-viewport clip covering the entire target before anything is drawn:
+                    // discard any retained backdrop completely (prevents full-frame CPU copies,
+                    // Hybrid 16.8 MB texture uploads, and WebGL2 redundant blits).
                     self.backdrop = None;
-                    self.retains_target = true;
+                    self.retains_target = false;
                     for record in self.clip_records.iter_mut().flatten() {
                         record.pushed = None;
                     }
-                    self.scene().retain_target(&rects);
-                    // What the scene itself drew there goes as well.
-                    if !self.drawn {
+                    if color.a == 0 {
                         return;
                     }
+                    let target = self.target_rect();
+                    let paint = VelloScenePaint::solid(to_color(color));
+                    self.sink().fill_rect(target, Affine::IDENTITY, &paint, BlendMode::default(), false);
+                    return;
                 }
-            } else if self.backdrop.is_none() && !self.drawn {
-                // Nothing is under the clear: the target holds nothing that
-                // is kept, and nothing was drawn.
+                if color.a == 0 {
+                    // Inside clips that are rectangles of pixels, a clear to
+                    // transparent of a target that is kept is a clear of those
+                    // pixels of the target: the scene is composed over the rest
+                    // (see `VelloBackdrop`).
+                    let composes = self.retains_target
+                        || (self.backdrop.as_ref().is_some_and(|backdrop| backdrop.composes_over_target)
+                            && self.scene().capabilities().retained_targets);
+                    if composes {
+                        self.backdrop = None;
+                        self.retains_target = true;
+                        for record in self.clip_records.iter_mut().flatten() {
+                            record.pushed = None;
+                        }
+                        self.scene().retain_target(&rects);
+                        // What the scene itself drew there goes as well.
+                        if !self.drawn {
+                            return;
+                        }
+                    }
+                }
+            }
+            if self.backdrop.is_none() && !self.drawn {
+                if color.a == 0 {
+                    // Nothing is under the clear: the target holds nothing that
+                    // is kept, and nothing was drawn.
+                    return;
+                }
+                let target = self.target_rect();
+                let paint = VelloScenePaint::solid(to_color(color));
+                self.sink().fill_rect(target, Affine::IDENTITY, &paint, BlendMode::default(), false);
                 return;
             }
+        } else if color.a == 0 && self.mask_stack.is_empty() && self.backdrop.is_none() && !self.drawn {
+            return;
         }
 
         // The pixels inside the clip are replaced, not blended.
-        let path = self.target_path();
+        let target = self.target_rect();
         let paint = VelloScenePaint::solid(to_color(color));
-        self.sink().fill(&path, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::new(Mix::Normal, Compose::Copy), false);
+        self.sink().fill_rect(target, Affine::IDENTITY, &paint, BlendMode::new(Mix::Normal, Compose::Copy), false);
+    }
+
+    fn draw_color(
+        &mut self,
+        color: Color,
+        blend: ferroui_base::media::imaging::BitmapBlendingMode,
+    ) {
+        let target = self.target_rect();
+        let color = Color::from_argb(
+            (f64::from(color.a) * self.current_opacity) as u8,
+            color.r,
+            color.g,
+            color.b,
+        );
+        let paint = VelloScenePaint::solid(to_color(color));
+        self.sink().fill_rect(
+            target,
+            Affine::IDENTITY,
+            &paint,
+            to_blend_mode(blend),
+            false,
+        );
     }
 
     fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
+        if source_rect.width <= 0.0 || source_rect.height <= 0.0 || dest_rect.width <= 0.0 || dest_rect.height <= 0.0 {
+            return;
+        }
+        let blend_mode = to_blend_mode(self.render_options.bitmap_blending_mode);
+        if !blend_mode.is_destructive() && self.is_clipped_out(dest_rect) {
+            return;
+        }
+
         // A surface of the device of the scene is drawn from where it is.
         #[cfg(any(feature = "hybrid", feature = "gpu"))]
         if let Some(surface) = source.as_any().downcast_ref::<crate::gpu::DeviceSurfaceRenderTarget>() {
@@ -1208,12 +1712,21 @@ impl IDrawingContextImpl for DrawingContextImpl {
             }
         }
 
-        let drawable_image = try_get_drawable_bitmap(source)
-            .unwrap_or_else(|| panic!("The bitmap was not created by the Vello backend"));
-        let Some(image) = drawable_image.image() else {
+        // A frame of a producer is drawn on its device only, from its converted texture.
+        #[cfg(any(feature = "hybrid", feature = "gpu"))]
+        if let Some(frame) = source.as_any().downcast_ref::<crate::gpu::VelloSharedFrameBitmap>() {
+            if self.draws_on_device(frame.device()) {
+                if let Some(texture) = frame.texture() {
+                    self.draw_device_texture(texture, opacity, source_rect, dest_rect);
+                }
+            }
             return;
-        };
-        if source_rect.width <= 0.0 || source_rect.height <= 0.0 || dest_rect.width <= 0.0 || dest_rect.height <= 0.0 {
+        }
+
+        // A frame of a producer in a web page is drawn on its context only.
+        #[cfg(feature = "hybrid-webgl")]
+        if let Some(frame) = source.as_any().downcast_ref::<crate::web_gl::VelloWebGlFrameBitmap>() {
+            self.draw_web_gl_frame(frame, opacity, source_rect, dest_rect);
             return;
         }
 
@@ -1227,8 +1740,142 @@ impl IDrawingContextImpl for DrawingContextImpl {
             crate::vello_extensions::to_sampling(self.render_options.bitmap_interpolation_mode, is_upscaling);
 
         let alpha = ((255.0 * opacity * self.current_opacity) as u8) as f32 / 255.0;
-        let blend_mode = to_blend_mode(self.render_options.bitmap_blending_mode);
         let (transform, anti_alias) = (self.device_transform(), self.anti_alias());
+
+        let immutable = source.as_any().downcast_ref::<crate::immutable_bitmap::ImmutableBitmap>();
+        let is_gpu_sink = {
+            #[cfg(feature = "hybrid")]
+            let hybrid_gpu = self.sink().rendering_mode() == crate::vello_options::VelloRenderingMode::Hybrid
+                && self.sink().device().is_some();
+            #[cfg(not(feature = "hybrid"))]
+            let hybrid_gpu = false;
+
+            #[cfg(feature = "gpu")]
+            let compute_gpu = self.sink().rendering_mode() == crate::vello_options::VelloRenderingMode::Gpu
+                && self.sink().device().is_some();
+            #[cfg(not(feature = "gpu"))]
+            let compute_gpu = false;
+
+            #[cfg(feature = "hybrid-webgl")]
+            let webgl_gpu = self.sink().web_gl_gpu().is_some();
+            #[cfg(not(feature = "hybrid-webgl"))]
+            let webgl_gpu = false;
+
+            hybrid_gpu || compute_gpu || webgl_gpu
+        };
+
+        if let Some(immutable) = immutable {
+            let blob_id = immutable.blob_id();
+            let px_size = immutable.pixel_size();
+            let (bw, bh) = (px_size.width.max(0) as u32, px_size.height.max(0) as u32);
+
+            // Fast path 1: cached downsampled mip levels hit without materializing cold base pixels.
+            if mipmaps && blend_mode == BlendMode::default() {
+                if let Some(levels) =
+                    crate::helpers::mipmap_helper::try_cached_levels(blob_id, bw, bh, transform * image_transform)
+                {
+                    crate::helpers::mipmap_helper::fill_rect_with_levels(
+                        self.sink(),
+                        to_kurbo_rect(dest_rect),
+                        transform,
+                        image_transform,
+                        &levels,
+                        alpha,
+                        anti_alias,
+                    );
+                    return;
+                }
+            }
+
+            // Fast path 2: GPU-resident texture hit avoids CPU decompression of cold backing.
+            if is_gpu_sink && !mipmaps {
+                #[cfg(feature = "hybrid")]
+                if self.sink().rendering_mode() == crate::vello_options::VelloRenderingMode::Hybrid {
+                    if let Some(device) = self.sink().device().cloned() {
+                        if let Some(_pin) = crate::scene::hybrid_try_pin_cached(&device, blob_id) {
+                            if let Some(placeholder) = immutable.gpu_placeholder_image() {
+                                let paint = VelloScenePaint {
+                                    brush: VelloSceneBrush::Image(VelloSceneImage {
+                                        image: placeholder,
+                                        x_extend: Extend::Pad,
+                                        y_extend: Extend::Pad,
+                                        quality,
+                                        alpha,
+                                    }),
+                                    transform: image_transform,
+                                };
+                                self.sink().fill_rect(
+                                    to_kurbo_rect(dest_rect),
+                                    transform,
+                                    &paint,
+                                    blend_mode,
+                                    anti_alias,
+                                );
+                                return;
+                            }
+                        }
+                    }
+                }
+                #[cfg(feature = "gpu")]
+                if self.sink().rendering_mode() == crate::vello_options::VelloRenderingMode::Gpu {
+                    if let Some(device) = self.sink().device().cloned() {
+                        if let Some(_pin) = crate::scene::gpu_try_pin_cached(&device, blob_id) {
+                            if let Some(placeholder) = immutable.gpu_placeholder_image() {
+                                let paint = VelloScenePaint {
+                                    brush: VelloSceneBrush::Image(VelloSceneImage {
+                                        image: placeholder,
+                                        x_extend: Extend::Pad,
+                                        y_extend: Extend::Pad,
+                                        quality,
+                                        alpha,
+                                    }),
+                                    transform: image_transform,
+                                };
+                                self.sink().fill_rect(
+                                    to_kurbo_rect(dest_rect),
+                                    transform,
+                                    &paint,
+                                    blend_mode,
+                                    anti_alias,
+                                );
+                                return;
+                            }
+                        }
+                    }
+                }
+                #[cfg(feature = "hybrid-webgl")]
+                if let Some(gpu) = self.sink().web_gl_gpu() {
+                    if gpu.has_cached_image(blob_id) {
+                        if let Some(placeholder) = immutable.gpu_placeholder_image() {
+                            let paint = VelloScenePaint {
+                                brush: VelloSceneBrush::Image(VelloSceneImage {
+                                    image: placeholder,
+                                    x_extend: Extend::Pad,
+                                    y_extend: Extend::Pad,
+                                    quality,
+                                    alpha,
+                                }),
+                                transform: image_transform,
+                            };
+                            self.sink().fill_rect(
+                                to_kurbo_rect(dest_rect),
+                                transform,
+                                &paint,
+                                blend_mode,
+                                anti_alias,
+                            );
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        let drawable_image = try_get_drawable_bitmap(source)
+            .unwrap_or_else(|| panic!("The bitmap was not created by the Vello backend"));
+        let Some(image) = drawable_image.image() else {
+            return;
+        };
 
         // An image that is drawn reduced in a mode with mipmaps is sampled
         // from the two levels of its mipmap that are nearest to the size
@@ -1239,16 +1886,20 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
             if let Some(levels) = mipmap_helper::levels(&image, transform * image_transform) {
                 if blend_mode == BlendMode::default() {
-                    let path = rect_path(dest_rect);
-                    mipmap_helper::fill_with_levels(
+                    mipmap_helper::fill_rect_with_levels(
                         self.sink(),
-                        &path,
+                        to_kurbo_rect(dest_rect),
                         transform,
                         image_transform,
                         &levels,
                         alpha,
                         anti_alias,
                     );
+                    if is_gpu_sink {
+                        if let Some(immutable) = immutable {
+                            immutable.note_gpu_uploaded();
+                        }
+                    }
                     return;
                 }
 
@@ -1274,7 +1925,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
             transform: image_transform,
         };
 
-        self.sink().fill(&rect_path(dest_rect), Fill::NonZero, transform, &paint, blend_mode, anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
+        if is_gpu_sink {
+            if let Some(immutable) = immutable {
+                immutable.note_gpu_uploaded();
+            }
+        }
     }
 
     fn draw_bitmap_with_mask(
@@ -1299,17 +1955,68 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let Some(pen) = pen else {
             return;
         };
+        let bounds = Rect::from_points(p1, p2).normalize();
+        if self.is_clipped_out(bounds.inflate(Self::pen_padding(Some(pen)))) {
+            return;
+        }
 
-        let mut path = BezPath::new();
+        // Fast path for non-dashed horizontal/vertical lines with Flat or Square caps:
+        // emit a single `fill_rect` without `BezPath` allocation or `kurbo::stroke`.
+        let thickness = pen.thickness();
+        if thickness > 0.0
+            && thickness.is_finite()
+            && (p1.x == p2.x || p1.y == p2.y)
+            && matches!(pen.line_cap(), PenLineCap::Flat | PenLineCap::Square)
+            && try_create_dashes(Some(pen)).is_none()
+        {
+            if let Some(brush) = pen.brush() {
+                let half = thickness * 0.5;
+                let ext = if pen.line_cap() == PenLineCap::Square { half } else { 0.0 };
+                let line_rect = if p1.y == p2.y {
+                    if p1.x == p2.x && ext == 0.0 {
+                        return;
+                    }
+                    kurbo::Rect::new(p1.x.min(p2.x) - ext, p1.y - half, p1.x.max(p2.x) + ext, p1.y + half)
+                } else {
+                    kurbo::Rect::new(p1.x - half, p1.y.min(p2.y) - ext, p1.x + half, p1.y.max(p2.y) + ext)
+                };
+                let fill = self.create_paint(&*brush, bounds);
+                self.draw_with(fill, &|sink, paint, transform, anti_alias| {
+                    sink.fill_rect(line_rect, transform, paint, BlendMode::default(), anti_alias);
+                });
+            }
+            return;
+        }
+
+        let mut path = BezPath::with_capacity(2);
         path.move_to(to_kurbo_point(p1));
         path.line_to(to_kurbo_point(p2));
 
-        self.stroke_path(pen, Rect::from_points(p1, p2).normalize(), &path);
+        self.stroke_path(pen, bounds, &path);
     }
 
     fn draw_geometry(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, geometry: &dyn IGeometryImpl) {
-        let geometry_impl = Self::geometry_impl(geometry);
         let rect = geometry.bounds();
+        if rect.width >= 0.0 && rect.height >= 0.0 && self.is_clipped_out(rect.inflate(Self::pen_padding(pen))) {
+            return;
+        }
+
+        if let Some(rect_geo) = geometry.as_any().downcast_ref::<crate::rectangle_geometry_impl::RectangleGeometryImpl>() {
+            let r = rect_geo.rect();
+            if let Some(brush) = brush {
+                let fill = self.create_paint(brush, r);
+                let kurbo_rect = to_kurbo_rect(r);
+                self.draw_with(fill, &|sink, paint, transform, anti_alias| {
+                    sink.fill_rect(kurbo_rect, transform, paint, BlendMode::default(), anti_alias);
+                });
+            }
+            if let (Some(pen), Some(stroke_path)) = (pen, Self::geometry_impl(geometry).stroke_path()) {
+                self.stroke_path(pen, r.inflate(pen.thickness() / 2.0), stroke_path.path());
+            }
+            return;
+        }
+
+        let geometry_impl = Self::geometry_impl(geometry);
 
         if let (Some(brush), Some(fill_path)) = (brush, geometry_impl.fill_path()) {
             self.fill_path(brush, rect, fill_path.path(), to_fill(fill_path.fill_rule()));
@@ -1336,14 +2043,39 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let no_box_shadows = BoxShadows::default();
         let box_shadows =
             if rect.rect.height > 8192.0 || rect.rect.width > 8192.0 { &no_box_shadows } else { box_shadows };
+        let has_shadows = box_shadows.iter().any(|shadow| shadow != BoxShadow::default());
 
-        self.draw_box_shadows(&rect, box_shadows, false);
+        let rect_visible = !self.is_clipped_out(rect.rect.inflate(Self::pen_padding(pen)));
+        if !rect_visible && !has_shadows {
+            return;
+        }
 
-        let path = rounded_rect_path(rect);
+        if has_shadows {
+            self.draw_box_shadows(&rect, box_shadows, false);
+        }
 
+        if !rect_visible {
+            return;
+        }
+
+        let is_rounded = rect.is_rounded();
         if let Some(brush) = brush {
-            if rect.is_rounded() {
-                self.fill_path(brush, rect.rect, &path, Fill::NonZero);
+            if is_rounded {
+                let fill = self.create_paint(brush, rect.rect);
+                self.draw_with(fill, &|sink, paint, transform, anti_alias| {
+                    let allow_pre_flatten = sink.rendering_mode() != VelloRenderingMode::Gpu;
+                    with_flattened_rounded_rect(rect, transform, allow_pre_flatten, |path, path_transform| {
+                        Self::fill_with_adjusted_paint(
+                            sink,
+                            path,
+                            Fill::NonZero,
+                            transform,
+                            path_transform,
+                            paint,
+                            anti_alias,
+                        );
+                    });
+                });
             } else {
                 let fill = self.create_paint(brush, rect.rect);
                 let kurbo_rect = to_kurbo_rect(rect.rect);
@@ -1353,10 +2085,19 @@ impl IDrawingContextImpl for DrawingContextImpl {
             }
         }
 
-        self.draw_box_shadows(&rect, box_shadows, true);
+        if has_shadows {
+            self.draw_box_shadows(&rect, box_shadows, true);
+        }
 
         if let Some(pen) = pen {
-            self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), &path);
+            let thickness = pen.thickness();
+            if thickness == 0.0 {
+                return;
+            }
+            if !self.try_draw_fast_rect_border(pen, rect, thickness) {
+                let path = rounded_rect_path(rect);
+                self.stroke_path(pen, rect.rect.inflate(thickness / 2.0), &path);
+            }
         }
     }
 
@@ -1372,6 +2113,22 @@ impl IDrawingContextImpl for DrawingContextImpl {
         }
 
         let bounds = r.bounds().to_pixel_rect().to_rect(1.0);
+        if self.is_clipped_out(bounds.inflate(Self::pen_padding(pen))) {
+            return;
+        }
+
+        let rects = IPlatformRenderInterfaceRegion::rects(r);
+        if rects.len() == 1 && pen.is_none() {
+            if let Some(brush) = brush {
+                let fill = self.create_paint(brush, bounds);
+                let kurbo_rect = to_kurbo_rect(bounds);
+                self.draw_with(fill, &|sink, paint, transform, anti_alias| {
+                    sink.fill_rect(kurbo_rect, transform, paint, BlendMode::default(), anti_alias);
+                });
+            }
+            return;
+        }
+
         let path = r.path();
 
         if let Some(brush) = brush {
@@ -1385,6 +2142,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
     fn draw_ellipse(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, rect: Rect) {
         if rect.height <= 0.0 || rect.width <= 0.0 {
+            return;
+        }
+        if self.is_clipped_out(rect.inflate(Self::pen_padding(pen))) {
             return;
         }
 
@@ -1414,7 +2174,15 @@ impl IDrawingContextImpl for DrawingContextImpl {
             return;
         }
 
-        let paint_wrapper = self.create_paint(foreground, glyph_run.bounds());
+        let run_bounds = glyph_run.bounds();
+        let em_size = glyph_run.font_rendering_em_size();
+        // Inflate conservatively for hinting / synthetic bold / oblique overhang.
+        let pad = 2.0 + if glyph_run_impl.face().font_simulations().is_empty() { 0.0 } else { em_size * 0.25 };
+        if run_bounds.width > 0.0 && run_bounds.height > 0.0 && self.is_clipped_out(run_bounds.inflate(pad)) {
+            return;
+        }
+
+        let paint_wrapper = self.create_paint(foreground, run_bounds);
 
         // Determine the effective text options for text rendering. Start
         // with the current pushed text options.
@@ -1439,10 +2207,6 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // is in the Skia backend where sub-pixel text is disabled.
         let anti_alias = effective_text_options.text_rendering_mode != TextRenderingMode::Alias;
 
-        // Hinting as far as the renderer has it: the light and the strong
-        // mode are its one, vertical, mode.
-        let hint = effective_text_options.text_hinting_mode != TextHintingMode::None;
-
         // Sub-pixel positioning is enabled when the edging is not alias,
         // and the baseline is on a row of pixels unless that is disabled.
         // Both are meant in pixels: they apply while the text is upright.
@@ -1450,13 +2214,22 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let [a, b, c, d, e, f] = transform.as_coeffs();
         let upright = b == 0.0 && c == 0.0 && a > 0.0 && d > 0.0;
 
+        // Hinting and baseline alignment nothing asked for follow the
+        // transform to the device, as in the Skia backend (#2217): off under
+        // a scale below one, a rotation or a skew.
+        let device_text_options = effective_text_options.for_device_transform(a as f32, b as f32, c as f32, d as f32);
+
+        // Hinting as far as the renderer has it: the light and the strong
+        // mode are its one, vertical, mode.
+        let hint = device_text_options.text_hinting_mode != TextHintingMode::None;
+
         let snap_baseline =
-            upright && effective_text_options.baseline_pixel_alignment != BaselinePixelAlignment::Unaligned;
+            upright && device_text_options.baseline_pixel_alignment != BaselinePixelAlignment::Unaligned;
         let whole_pixels = upright && !anti_alias;
 
         let origin = glyph_run.baseline_origin();
         let snap_x = |x: f64| if whole_pixels { ((a * x + e).round() - e) / a } else { x };
-        let snap_y = |y: f64| if snap_baseline { ((d * y + f).round() - f) / d } else { y };
+        let baseline_y = if snap_baseline { ((d * origin.y + f).round() - f) / d } else { origin.y };
 
         // Explicitly unhinted outlines are scalable geometry. The native
         // glyph builders flatten their curves to 0.25 device pixels, while
@@ -1464,9 +2237,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // through the same sink keeps drawing, strokes and public extraction
         // in agreement. Default/hinted text retains the native glyph caches,
         // and colour, bitmap or incomplete runs retain their native artwork.
+        // Text unhinted only for its transform (above) keeps those caches too.
         if effective_text_options.text_hinting_mode == TextHintingMode::None {
             if let Some(paths) = glyph_run_impl.try_outline_paths() {
-                let baseline_y = snap_y(origin.y);
                 self.draw_with(paint_wrapper, &|sink, paint, transform, _| {
                     let _perf = crate::perf::scope(crate::perf::Phase::GlyphRun, paths.len() as u64);
                     let mut glyph_paint = paint.clone();
@@ -1492,19 +2265,21 @@ impl IDrawingContextImpl for DrawingContextImpl {
             }
         }
 
-        let glyphs: Vec<VelloSceneGlyph> = glyph_run_impl
-            .glyph_indices()
-            .iter()
-            .zip(glyph_run_impl.glyph_positions())
-            .map(|(glyph_index, (x, y))| VelloSceneGlyph {
-                id: *glyph_index as u32,
-                x: snap_x(origin.x + *x as f64) as f32,
-                y: (snap_y(origin.y) + *y as f64) as f32,
-            })
-            .collect();
+        let mut glyphs = std::mem::take(&mut self.glyph_scratch);
+        glyphs.clear();
+        glyphs.extend(
+            glyph_run_impl
+                .glyph_indices()
+                .iter()
+                .zip(glyph_run_impl.glyph_positions())
+                .map(|(glyph_index, (x, y))| VelloSceneGlyph {
+                    id: *glyph_index as u32,
+                    x: snap_x(origin.x + *x as f64) as f32,
+                    y: (baseline_y + *y as f64) as f32,
+                }),
+        );
 
         let face = glyph_run_impl.face();
-        let em_size = glyph_run.font_rendering_em_size();
         let font_simulations = face.font_simulations();
 
         let scene_glyph_run = VelloSceneGlyphRun {
@@ -1525,6 +2300,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.draw_with(paint_wrapper, &|sink, paint, transform, _| {
             sink.draw_glyph_run(&scene_glyph_run, transform, paint, anti_alias);
         });
+        self.glyph_scratch = glyphs;
     }
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
@@ -1554,24 +2330,39 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // The edges of a rectangle clip are not anti-aliased, those of a
         // rounded rectangle and of a geometry are, whatever the edge mode
         // is: what the Skia backend asks of its canvas.
-        self.push_clip_path_with(&rect_path(clip), Fill::NonZero, false, Some(clip));
+        self.push_clip_rect_with(clip, false);
     }
 
     fn push_clip_rounded(&mut self, clip: RoundedRect) {
-        self.push_clip_path(&rounded_rect_path(clip), Fill::NonZero, true);
+        if !clip.is_rounded() {
+            self.push_clip_rect_with(clip.rect, true);
+        } else {
+            self.push_clip_rounded_with(clip);
+        }
     }
 
     fn push_clip_region(&mut self, region: &dyn IPlatformRenderInterfaceRegion) {
-        let path = Self::region_impl(region).path();
-
         // A region is a set of pixels of the target: it is not transformed
         // and has no edge inside a pixel.
         let (pixel_transform, anti_alias) = (self.pixel_transform(), self.edge_anti_alias(false));
+        let region_impl = Self::region_impl(region);
+        let region_rects = IPlatformRenderInterfaceRegion::rects(region_impl);
+        let origin = self.sink_origin;
 
-        let record = self.records_clips().then(|| {
-            let (width, height) = (self.scene().width(), self.scene().height());
-            let origin = self.sink_origin;
-            let rects = IPlatformRenderInterfaceRegion::rects(Self::region_impl(region))
+        let dev_bounds = if region_rects.is_empty() {
+            Some(kurbo::Rect::ZERO)
+        } else {
+            let b = region_impl.bounds();
+            Some(kurbo::Rect::new(
+                b.left as f64 - origin.x,
+                b.top as f64 - origin.y,
+                b.right as f64 - origin.x,
+                b.bottom as f64 - origin.y,
+            ))
+        };
+
+        let make_pixel_rects = |width: u16, height: u16| {
+            region_rects
                 .iter()
                 .map(|rect| {
                     Self::whole_pixels(
@@ -1585,14 +2376,48 @@ impl IDrawingContextImpl for DrawingContextImpl {
                         height,
                     )
                 })
-                .collect::<Option<Vec<_>>>();
+                .collect::<Option<Vec<_>>>()
+        };
+
+        // Single-rectangle (and empty) regions use `push_clip_rect` directly so
+        // `vello_common` keeps `ClipShape::Rect` instead of poisoning every
+        // downstream `fill_rect` and `glifo` atlas glyph with `ClipShape::Path`.
+        if region_rects.len() <= 1 {
+            let krect = region_rects.first().map_or(kurbo::Rect::ZERO, |r| {
+                kurbo::Rect::new(r.left as f64, r.top as f64, r.right as f64, r.bottom as f64)
+            });
+            let record = self.records_clips().then(|| {
+                let (width, height) = (self.scene().width(), self.scene().height());
+                ClipRecord {
+                    rects: make_pixel_rects(width, height),
+                    pushed: self
+                        .backdrop
+                        .is_some()
+                        .then_some(PushedClip::Rect { rect: krect, transform: pixel_transform, anti_alias }),
+                }
+            });
+            self.scene().push_clip_rect(krect, pixel_transform, anti_alias);
+            self.push_clip_bounds(dev_bounds);
+            self.save_with(SavedKind::Clip, record);
+            return;
+        }
+
+        let path = region_impl.path();
+        let record = self.records_clips().then(|| {
+            let (width, height) = (self.scene().width(), self.scene().height());
             ClipRecord {
-                rects,
-                pushed: self.backdrop.is_some().then(|| (path.clone(), Fill::NonZero, pixel_transform, anti_alias)),
+                rects: make_pixel_rects(width, height),
+                pushed: self.backdrop.is_some().then(|| PushedClip::Path {
+                    path: path.clone(),
+                    fill_rule: Fill::NonZero,
+                    transform: pixel_transform,
+                    anti_alias,
+                }),
             }
         });
 
         self.scene().push_clip(&path, Fill::NonZero, pixel_transform, anti_alias);
+        self.push_clip_bounds(dev_bounds);
         self.save_with(SavedKind::Clip, record);
     }
 
@@ -1677,24 +2502,24 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         // What was drawn since the push is kept where the mask is opaque:
         // the mask is drawn over all of it and composed "destination in".
-        let target = self.target_path();
+        let target = self.target_rect();
         let sink = self.sink();
         sink.push_layer(BlendMode::new(Mix::Normal, Compose::DestIn), 1.0);
 
         if let Some(underlay) = paint_wrapper.underlay {
-            sink.fill(&target, Fill::NonZero, Affine::IDENTITY, &VelloScenePaint::solid(underlay), BlendMode::default(), false);
+            sink.fill_rect(target, Affine::IDENTITY, &VelloScenePaint::solid(underlay), BlendMode::default(), false);
         }
         if let Some(paint) = &paint_wrapper.paint {
-            // The paint was made for the transform of the push; the path is
+            // The paint was made for the transform of the push; the rect is
             // in pixels.
             let paint = VelloScenePaint { brush: paint.brush.clone(), transform: transform * paint.transform };
-            match &paint_wrapper.clip {
-                Some(clip) => {
-                    sink.push_clip(clip, Fill::NonZero, transform, false);
-                    sink.fill(&target, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false);
+            match paint_wrapper.clip {
+                Some((clip_rect, clip_transform)) => {
+                    sink.push_clip_rect(clip_rect, transform * clip_transform, false);
+                    sink.fill_rect(target, Affine::IDENTITY, &paint, BlendMode::default(), false);
                     sink.pop_clip();
                 }
-                None => sink.fill(&target, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false),
+                None => sink.fill_rect(target, Affine::IDENTITY, &paint, BlendMode::default(), false),
             }
         }
 
@@ -1705,6 +2530,10 @@ impl IDrawingContextImpl for DrawingContextImpl {
     }
 
     fn push_geometry_clip(&mut self, clip: &dyn IGeometryImpl) {
+        if let Some(rect_geo) = clip.as_any().downcast_ref::<crate::rectangle_geometry_impl::RectangleGeometryImpl>() {
+            self.push_clip_rect_with(rect_geo.rect(), true);
+            return;
+        }
         match Self::geometry_impl(clip).fill_path() {
             Some(fill_path) => self.push_clip_path(fill_path.path(), to_fill(fill_path.fill_rule()), true),
             None => self.save(SavedKind::Nothing),
@@ -1764,6 +2593,13 @@ impl IDrawingContextImpl for DrawingContextImpl {
         }
     }
 
+    #[cfg(feature = "media3d")]
+    fn as_drawing_context_impl_with_scene_3d(
+        &mut self,
+    ) -> Option<&mut dyn ferroui_base::platform::IDrawingContextImplWithScene3D> {
+        Some(self)
+    }
+
     fn get_feature(&mut self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
         None
     }
@@ -1806,6 +2642,10 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let (Some(mut sink), Some(on_finished)) = (self.sink.take(), self.on_finished.take()) {
             on_finished(&mut *sink);
+            if let Some(recycler) = self.sink_recycler.take() {
+                sink.reset();
+                recycler(sink);
+            }
         }
 
         for disposable in std::mem::take(&mut self.disposables) {
@@ -1828,8 +2668,9 @@ pub(crate) struct PaintWrapper {
     underlay: Option<AlphaColor<Srgb>>,
     /// The opacity the underlay and the paint are composed with as one.
     layer_opacity: Option<f32>,
-    /// What the paint is limited to, in the space of the shape.
-    clip: Option<BezPath>,
+    /// What the paint is limited to, as a rectangle and its transform into the
+    /// space of the shape (so the sink can take `push_clip_rect`).
+    clip: Option<(kurbo::Rect, Affine)>,
 }
 
 impl PaintWrapper {

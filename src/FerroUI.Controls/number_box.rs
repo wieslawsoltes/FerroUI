@@ -13,15 +13,16 @@ use crate::primitives::{Popup, TemplateAppliedEventArgs, TemplatedControl, Templ
 use crate::templates::IDataTemplate;
 use crate::utils::number_expression::{evaluate_number_expression, NumberExpressionErrorKind};
 use crate::{Button, ControlImpl, RepeatButton, TextBox};
+use ferroui_base::input::navigation::{XYFocus, XYFocusHelpers};
 use ferroui_base::input::{
-    FocusChangedEventArgs, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs,
-    PointerWheelEventArgs,
+    FocusChangedEventArgs, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers,
+    NavigationMethod, PointerWheelEventArgs,
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutingStrategies};
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::TextAlignment;
 use ferroui_base::metadata::{into_markup_value, MarkupDelegate};
-use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_markup_enum, ferro_markup_type, ferro_property, instantiate, BoxedValue,
@@ -165,7 +166,7 @@ pub struct NumberBox {
     value_updating: Cell<bool>,
     text_updating: Cell<bool>,
     parts: RefCell<Parts>,
-    template_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    template_subscriptions: RefCell<Vec<Subscription>>,
     value_changed: HandlerList<dyn Fn(&NumberBoxValueChangedEventArgs)>,
 }
 
@@ -270,6 +271,11 @@ impl InputElementImpl for NumberBox {
         if args.handled() {
             return;
         }
+        if XYFocusHelpers::should_use_focus_engagement(this, args.key_device_type)
+            && !XYFocus::get_is_focus_engaged(this)
+        {
+            return;
+        }
         // OnNumberBoxKeyUp. GamepadA and GamepadB are Enter and Escape in FerroUI's key events.
         match args.key {
             Key::Enter => {
@@ -287,10 +293,15 @@ impl InputElementImpl for NumberBox {
     fn on_got_focus(this: &Self, args: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, args);
         // OnNumberBoxGotFocus: select the text, and open the popup of the compact spin buttons.
+        // Skip when focus is only on the unengaged NumberBox wrapper during XYFocus traversal.
         let (text_box, popup) = {
             let parts = this.parts.borrow();
             (parts.text_box.clone(), parts.popup.clone())
         };
+        let input_focused = text_box.as_ref().is_some_and(|tb| tb.is_keyboard_focus_within());
+        if !input_focused && XYFocus::get_is_focus_engagement_enabled(this) && !XYFocus::get_is_focus_engaged(this) {
+            return;
+        }
         if let Some(text_box) = text_box {
             text_box.select_all();
         }
@@ -357,11 +368,11 @@ impl TemplatedControlImpl for NumberBox {
                 }
             });
             let button = button.downgrade();
-            subscriptions.push(Disposable::create(move || {
+            subscriptions.push(Subscription::new(Disposable::create(move || {
                 if let Some(button) = button.upgrade() {
                     button.remove_handler(Button::click_event(), token);
                 }
-            }));
+            })));
         }
         *this.template_subscriptions.borrow_mut() = subscriptions;
         *this.parts.borrow_mut() = Parts {
@@ -507,6 +518,29 @@ ferroui_base::ferro_properties! { impl NumberBox {
 } }
 
 impl NumberBox {
+    fn static_constructor() {
+        InputElement::focusable_property().override_default_value::<NumberBox>(true);
+        InputElement::is_tab_stop_property().override_default_value::<NumberBox>(false);
+        XYFocus::is_focus_engagement_enabled_property().override_default_value::<NumberBox>(true);
+        XYFocus::is_focus_engaged_property()
+            .changed()
+            .add_class_handler::<NumberBox>(|this, e| {
+                if e.get_new_value::<bool>() {
+                    let text_box = this.parts.borrow().text_box.clone();
+                    if let Some(text_box) = text_box {
+                        text_box.focus_with(NavigationMethod::Directional, KeyModifiers::NONE);
+                    }
+                } else {
+                    this.validate_input();
+                    let popup = this.parts.borrow().popup.clone();
+                    if let Some(popup) = popup {
+                        popup.set_is_open(false);
+                    }
+                }
+            })
+            .detach();
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
         Self {
@@ -785,10 +819,7 @@ impl NumberBox {
     }
 
     fn unhook_events(&self) {
-        let subscriptions = self.template_subscriptions.take();
-        for subscription in subscriptions {
-            subscription.dispose();
-        }
+        drop(self.template_subscriptions.take());
         let old = self.parts.take();
         if let Some(popup) = old.popup {
             popup.set_is_open(false);
@@ -982,6 +1013,11 @@ impl NumberBox {
     /// OnNumberBoxKeyDown: the steps of the arrow and page keys, on key down so that they repeat.
     fn on_number_box_key_down(&self, args: &KeyEventArgs) {
         if args.handled() {
+            return;
+        }
+        if XYFocusHelpers::should_use_focus_engagement(self, args.key_device_type)
+            && !XYFocus::get_is_focus_engaged(self)
+        {
             return;
         }
         let text_box = self.parts.borrow().text_box.clone();

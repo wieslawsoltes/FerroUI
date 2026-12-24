@@ -11,6 +11,33 @@ use std::io::Read;
 use std::rc::Rc;
 use std::sync::Arc;
 
+/// Whether the render interface of the application can render with OpenGL
+/// ([`IPlatformRenderInterface::supports_open_gl`]); `true` before one is registered.
+pub fn render_interface_supports_open_gl() -> bool {
+    use crate::{FerroLocator, LocatorExtensions};
+    FerroLocator::current()
+        .get_service::<dyn IPlatformRenderInterface>()
+        .is_none_or(|render_interface| render_interface.supports_open_gl())
+}
+
+/// Whether the render interface of the application can render with Vulkan
+/// ([`IPlatformRenderInterface::supports_vulkan`]); `true` before one is registered.
+pub fn render_interface_supports_vulkan() -> bool {
+    use crate::{FerroLocator, LocatorExtensions};
+    FerroLocator::current()
+        .get_service::<dyn IPlatformRenderInterface>()
+        .is_none_or(|render_interface| render_interface.supports_vulkan())
+}
+
+/// Whether the render interface of the application can render with Dawn/WebGPU
+/// ([`IPlatformRenderInterface::supports_dawn`]); `true` before one is registered.
+pub fn render_interface_supports_dawn() -> bool {
+    use crate::{FerroLocator, LocatorExtensions};
+    FerroLocator::current()
+        .get_service::<dyn IPlatformRenderInterface>()
+        .is_none_or(|render_interface| render_interface.supports_dawn())
+}
+
 /// Defines the main platform-specific interface for the rendering subsystem.
 ///
 /// This is the contract a rendering backend implements; it is registered in
@@ -162,6 +189,26 @@ pub trait IPlatformRenderInterface: 'static {
     /// rectangles.
     fn supports_individual_round_rects(&self) -> bool;
 
+    /// Whether the backend can render with an OpenGL graphics context. A platform
+    /// asks before it takes an OpenGL rendering mode (#567): a backend built
+    /// without OpenGL could only fail on the render thread.
+    fn supports_open_gl(&self) -> bool {
+        true
+    }
+
+    /// Whether the backend can render with a Vulkan graphics context (#2403).
+    /// Platforms query this independently of [`supports_open_gl`](Self::supports_open_gl) so
+    /// pure Graphite-Vulkan builds initialize Vulkan without compiling OpenGL.
+    fn supports_vulkan(&self) -> bool {
+        false
+    }
+
+    /// Whether the backend can render with a Dawn/WebGPU graphics context (#2403, #2413).
+    /// Platforms query this independently of [`supports_open_gl`](Self::supports_open_gl).
+    fn supports_dawn(&self) -> bool {
+        false
+    }
+
     /// Whether drawing contexts created by this backend support isolated
     /// compositing layers for all drawing primitives. Recording contexts use
     /// this capability before accepting a compositing-layer push.
@@ -185,8 +232,29 @@ pub trait IPlatformRenderInterface: 'static {
     fn create_region(&self) -> Rc<dyn IPlatformRenderInterfaceRegion>;
 }
 
+/// Severity of a GPU/renderer cache trim request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum MemoryTrimLevel {
+    /// Post-burst idle trim: release retired/dead textures and unused scratch resources
+    /// while preserving live visible image textures.
+    Idle,
+    /// Window hidden/minimized or app moved to background: aggressively evict unlocked
+    /// caches and offscreen pools while keeping the graphics device usable.
+    Background,
+    /// OS memory warning / low-memory pressure: release every reconstructible GPU cache,
+    /// staging buffer, and pool immediately.
+    Critical,
+}
+
 /// A render backend bound to a graphics context (or to software rendering).
 pub trait IPlatformRenderInterfaceContext: IOptionalFeatureProvider {
+    /// Advances nonblocking GPU completion/retirement on the render thread.
+    fn poll_pending_gpu_work(&self) -> bool {
+        false
+    }
+
+    /// Trims cached GPU textures, scratch surfaces, and internal pools on the render thread.
+    fn trim_memory(&self, _level: MemoryTrimLevel) {}
     /// Creates a render target for one of the given surfaces.
     fn create_render_target(&self, surfaces: &[std::sync::Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget>;
 

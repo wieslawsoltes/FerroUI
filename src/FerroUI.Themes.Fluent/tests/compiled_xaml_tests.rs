@@ -16,33 +16,41 @@
 //! cargo test -p ferroui-themes-fluent --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored
 //! ```
 
+#[cfg(feature = "dialogs")]
 use ferroui_base::StaticType;
+#[cfg(feature = "dialogs")]
 use ferroui_markup_xaml_loader::rust_emitter::{generate_class_file, ClassConstructor, ClassFile, XamlMetadata};
+#[cfg(feature = "dialogs")]
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
 
 use super::support::start_application;
 use crate::FluentTheme;
 
+#[cfg(feature = "dialogs")]
 const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/compiled_xaml.rs");
+#[cfg(feature = "dialogs")]
 const METADATA_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/compiled_xaml.xamlmeta");
 
+#[cfg(feature = "dialogs")]
 fn generate() -> ClassFile {
     let _app = start_application();
     crate::register_types();
     // The emitter reads the documents of the class as the run-time loader does.
     FerroRuntimeXamlLoader::register_class_document(<FluentTheme as StaticType>::TYPE, FluentTheme::DOCUMENT_URI);
     // The constructor is stated: the markup metadata of the theme declares `new()` next to the
-    // constructor that takes the service provider, so the compiler would pick `new()`.
+    // constructor that takes the service provider, so the compiler would pick `new()`; it is the
+    // constructor with the units the application registered, as in `build.rs` (#568, step 3).
     // Upstream's class has the one constructor `FluentTheme(IServiceProvider? sp = null)`.
     generate_class_file(
         <FluentTheme as StaticType>::TYPE,
-        Some(ClassConstructor::ServiceProvider("with_service_provider")),
+        Some(ClassConstructor::ServiceProvider("with_registered_parts")),
         "::ferroui_themes_fluent::compiled_xaml",
         &[],
     )
     .unwrap_or_else(|reasons| panic!("the documents of the theme are not eligible:\n{reasons}"))
 }
 
+#[cfg(feature = "dialogs")]
 #[test]
 fn compiled_xaml_is_up_to_date() {
     let file = generate();
@@ -70,6 +78,7 @@ fn compiled_xaml_is_up_to_date() {
 /// The build script, which compiles against the type models, wrote the checked-in text:
 /// every document of the theme is compiled the same by both hosts, and none is refused (a
 /// refused document fails the build of the crate).
+#[cfg(feature = "dialogs")]
 #[test]
 fn build_script_output_is_the_checked_in_reference() {
     let built = include_str!(concat!(env!("OUT_DIR"), "/xaml/compiled_xaml.rs"));
@@ -87,12 +96,42 @@ fn build_script_output_is_the_checked_in_reference() {
     let (built, checked_in) = (read(env!("FERROUI_XAMLMETA")), read(METADATA_PATH));
     assert_eq!((&built.name, &built.crate_name), (&checked_in.name, &checked_in.crate_name));
     assert!(built.documents == checked_in.documents, "the documents of the .xamlmeta of the build script differ from the checked-in reference");
+    // The unit graph of the theme (#568) is the same.
+    assert!(built.theme_units == checked_in.theme_units, "the theme units of the .xamlmeta of the build script differ from the checked-in reference");
 }
 
+#[cfg(feature = "dialogs")]
 #[test]
 #[ignore = "writes compiled_xaml.rs and compiled_xaml.xamlmeta; run it to regenerate the checked-in output"]
 fn regenerate_compiled_xaml() {
     let file = generate();
     std::fs::write(PATH, &file.source).expect("compiled_xaml.rs can be written");
     std::fs::write(METADATA_PATH, file.metadata(&[]).to_json()).expect("compiled_xaml.xamlmeta can be written");
+}
+
+/// #1290: an application that does not use the icons does not keep their control themes.
+#[test]
+fn a_theme_with_parts_leaves_out_the_icon_units() {
+    use ferroui_base::controls::ResourceKey;
+    use ferroui_base::StaticType;
+    use ferroui_markup_xaml::xaml_il::runtime::compiled::ThemeUnit;
+    let _app = start_application();
+    let units = crate::compiled_xaml::THEME_UNITS;
+    let is_icon = |unit: &ThemeUnit| {
+        ["Controls/FontIcon.xaml", "Controls/SymbolIcon.xaml", "Controls/IconResources.xaml"].contains(&unit.name)
+    };
+    assert_eq!(units.iter().filter(|unit| is_icon(unit)).count(), 3, "each icon document is a unit");
+    let parts: Vec<&'static ThemeUnit> = units.iter().copied().filter(|unit| !is_icon(unit)).collect();
+    let parts: &'static [&'static ThemeUnit] = Box::leak(parts.into_boxed_slice());
+    let font = ResourceKey::Type(<ferroui_controls::FontIcon as StaticType>::TYPE);
+    let symbol = ResourceKey::Type(<ferroui_controls::SymbolIcon as StaticType>::TYPE);
+
+    let trimmed = FluentTheme::with_parts(None, parts);
+    assert!(trimmed.try_get_resource(&font, None).is_none());
+    assert!(trimmed.try_get_resource(&symbol, None).is_none());
+    assert!(trimmed.try_get_resource(&"SymbolThemeFontFamily".into(), None).is_none());
+    let full = FluentTheme::with_parts(None, units);
+    assert!(full.try_get_resource(&font, None).is_some());
+    assert!(full.try_get_resource(&symbol, None).is_some());
+    assert!(full.try_get_resource(&"SymbolThemeFontFamily".into(), None).is_some());
 }

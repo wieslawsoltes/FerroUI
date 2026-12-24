@@ -1,7 +1,7 @@
 use crate::platform::{IInputPane, InputPaneStateEventArgs};
 use crate::{ControlImpl, Decorator, InputPaneAwareBehavior, TopLevel};
 use ferroui_base::animation::easings::{Easing, LinearEasing};
-use ferroui_base::animation::{DoubleTransition, ITransition, TimeSpan, Transitions};
+use ferroui_base::animation::{DoubleTransition, ITransition, SignedDuration, Transitions};
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{Layoutable, LayoutableImpl, LayoutableImplExt};
@@ -78,7 +78,11 @@ impl VisualImpl for InputPaneAwareDecorator {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
 
-        let input_pane = TopLevel::get_top_level(Some(this)).and_then(|top_level| top_level.input_pane());
+        let top_level = TopLevel::get_top_level(Some(this));
+        if let Some(top_level) = &top_level {
+            top_level.input_pane_aware_view_attached(true);
+        }
+        let input_pane = top_level.and_then(|top_level| top_level.input_pane());
         if let Some(input_pane) = &input_pane {
             // The handler refers to the decorator weakly: the input pane
             // belongs to the platform and must not keep the decorator alive.
@@ -96,6 +100,9 @@ impl VisualImpl for InputPaneAwareDecorator {
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
+        if let Some(top_level) = e.root_visual().cast::<TopLevel>() {
+            top_level.input_pane_aware_view_attached(false);
+        }
         let subscription = this.input_pane_state_changed.borrow_mut().take();
         if let Some(subscription) = subscription {
             subscription.dispose();
@@ -192,7 +199,7 @@ impl InputPaneAwareDecorator {
     fn input_pane_aware_view_state_changed(&self, e: &InputPaneStateEventArgs) {
         let transition = DoubleTransition::new();
         transition.set_property(Some(Self::current_input_pane_padding_property().as_property()));
-        transition.set_duration(TimeSpan::from(e.animation_duration()));
+        transition.set_duration(SignedDuration::from(e.animation_duration()));
         // Only an easing class is used; anything else is replaced by the
         // linear easing.
         transition.set_easing(match e.easing() {

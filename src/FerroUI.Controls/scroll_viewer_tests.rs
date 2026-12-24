@@ -110,7 +110,7 @@ fn create_thumb_template(_control: &Ref<Thumb>, _scope: &NameScopeRef) -> Ref<Co
     border.upcast()
 }
 
-fn create_scroll_bar_template(scroll_bar: &Ref<ScrollBar>, scope: &NameScopeRef) -> Ref<Control> {
+pub(crate) fn create_scroll_bar_template(scroll_bar: &Ref<ScrollBar>, scope: &NameScopeRef) -> Ref<Control> {
     let thumb = Thumb::new();
     thumb.set_template(Some(FuncControlTemplate::for_type::<Thumb>(create_thumb_template)));
 
@@ -783,7 +783,7 @@ fn menu_scroll_bar_should_be_visible_when_specified_visible() {
     ];
     let parameter: BoxedValue = Rc::new(String::from("0"));
     let result = converter
-        .convert(&args, ValueType::of::<ScrollBarVisibility>(), Some(&parameter), &ferroui_base::utilities::CultureInfo::current_culture())
+        .convert(&args, ValueType::of::<ScrollBarVisibility>(), Some(&parameter), &ferroui_base::utilities::CultureInfo::current_formatting())
         .unwrap();
     assert_eq!(result.and_then(|result| result.downcast_ref::<bool>().copied()), Some(true));
 }

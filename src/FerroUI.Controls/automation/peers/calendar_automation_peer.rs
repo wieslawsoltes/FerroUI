@@ -2,7 +2,7 @@ use super::{
     AutomationControlType, AutomationPeer, AutomationPeerImpl, ControlAutomationPeer, ControlAutomationPeerImpl,
 };
 use crate::automation::provider::{ISelectionProvider, IValueProvider, ProviderError, ProviderAdapter};
-use crate::automation::{ElementNotEnabledError, SelectionPatternIdentifiers, ValuePatternIdentifiers};
+use crate::automation::{AutomationError, SelectionPatternIdentifiers, ValuePatternIdentifiers};
 use crate::calendar::{Calendar, CalendarSelectionMode};
 use crate::SelectionChangedEventArgs;
 use ferroui_base::utilities::CultureInfo;
@@ -135,7 +135,7 @@ impl CalendarAutomationPeer {
     /// Gets the selected dates, formatted with the current culture and
     /// joined with its list separator (the value provider contract).
     pub fn value(&self) -> Option<String> {
-        let culture = CultureInfo::current_culture();
+        let culture = CultureInfo::current_formatting();
         let dates: Vec<String> =
             self.owner().selected_dates().to_vec().into_iter().map(|x| x.to_string_provider(&culture)).collect();
         Some(dates.join(culture.text_info().list_separator()))
@@ -143,8 +143,12 @@ impl CalendarAutomationPeer {
 
     /// Not supported: the value of a calendar is read-only (the value
     /// provider contract).
-    pub fn set_value(&self, _value: Option<&str>) -> Result<(), ElementNotEnabledError> {
-        panic!("Specified method is not supported.");
+    ///
+    /// # Errors
+    ///
+    /// Always [`AutomationError::NotSupported`].
+    pub fn set_value(&self, _value: Option<&str>) -> Result<(), AutomationError> {
+        Err(AutomationError::not_supported())
     }
 
     fn owner_selected_dates_changed(&self, _e: &SelectionChangedEventArgs) {

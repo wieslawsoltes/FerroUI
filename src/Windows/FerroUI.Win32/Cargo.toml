@@ -28,6 +28,13 @@ default = ["angle"]
 # targets the feature adds nothing). Without it the mode fails to initialise with a message that
 # says so, and the backend goes on to the next mode of the options: software rendering.
 angle = ["dep:mozangle"]
+native-d3d11 = []
+# The share UI of Windows for `DataTransferManager` (#1848): `ShowShareUIForWindow` and the
+# conversion of the package to values of the Windows Runtime (`win32_share.rs`). Off by default, so
+# an application that does not share links none of it; it turns the feature on through the crate
+# it depends on (`ferroui-desktop/share`, `ferroui/share`). Without it a window has no share UI and
+# `DataTransferManager::is_supported` is `false`.
+share = []
 # The Skia backend with its Vulkan GPU, which draws in the rendering mode `Vulkan` (an application
 # names it in `Win32PlatformOptions::rendering_mode`; the default order, ANGLE then software, does
 # not change). Off by default: no published binary of Skia for Windows has Vulkan beside OpenGL,
@@ -36,6 +43,44 @@ angle = ["dep:mozangle"]
 # section 2). The Vulkan files of the backend need nothing of it: without the feature the mode is
 # passed over with a warning, because the Skia backend would have no GPU for its graphics.
 vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
+# Skia Graphite on Vulkan for the `Vulkan` rendering mode (#2404).
+graphite-vulkan = ["vulkan", "ferroui-skia/graphite-vulkan"]
+# Opt-in Dawn (WebGPU) platform graphics and Windows surface integration (D3D12 -> D3D11 ->
+# Vulkan, HWND / DirectComposition / WinUIComposition, #2417). Off by default so default Win32
+# builds carry zero Dawn dependency or runtime overhead.
+dawn = ["dep:ferroui-dawn"]
+# Printing (#1887): the `IPrintProvider` of a window on the system's own print dialogs (the print
+# UI of Windows 10 and later, `PrintDlgEx` and `PageSetupDlg`), with the pages written by the XPS
+# writer of `ferroui-printing`. An application that prints turns it on beside its dependency on
+# `ferroui-printing` (or through `printing` of `ferroui-desktop`); without it the managed print
+# provider of that crate is used, which still prints through the Windows spooler
+# (docs/porting/printing.md, sections 5.7 and 5.8).
+printing = [
+    "dep:ferroui-printing",
+    "dep:ferroui-system",
+    "dep:windows",
+    "dep:windows-core",
+    "dep:windows-future",
+    "windows-sys/Win32_Graphics_Printing",
+    "windows-sys/Win32_UI_Controls_Dialogs",
+]
+# The context menu of an edit control as the text menu of the platform (`ITextMenuImpl`, #1798).
+# Off by default, here and in `ferroui-desktop`: an application turns it on with the feature
+# `text-menu` of the crate it depends on (`ferroui-desktop`, `ferroui`, `ferroui-view`,
+# `ferroui-capi`), so an application without it (a hello world) links none of it. Without it the
+# text controls show the menus of the framework (docs/porting/native-text-services.md).
+text-menu = []
+# Passkeys through the WebAuthn API of the system for `CredentialManager` (#1821): the credential
+# feature of the top-level (`win32_credentials.rs`). Off by default, here and in `ferroui-desktop`,
+# so an application that does not sign in with passkeys links none of it; it turns the feature on
+# through the crate it depends on (`ferroui-desktop/passkeys`, `ferroui/passkeys`). Without it
+# `CredentialManager` answers `NotSupported` on Windows.
+passkeys = []
+# A trace of the UI Automation traffic (#430; docs/porting/win32-platform.md, section 13.8): every
+# call a client makes on the providers of the backend and every event the backend raises, written
+# to the file `FERROUI_UIA_TRACE` names ("-" for the standard error). Off by default: without it the
+# trace is compiled out and the providers are as before.
+uia-trace = []
 
 [dependencies]
 ferroui-base.workspace = true
@@ -47,7 +92,16 @@ ferroui-microcom.workspace = true
 # The Vulkan rendering mode (`vulkan/`): the contracts and the platform graphics of Vulkan. Nothing
 # is linked: the loader of the system (`vulkan-1.dll`) is opened at run time.
 ferroui-vulkan.workspace = true
+# Opt-in Dawn (WebGPU) platform graphics (`dawn/`, feature `dawn`, #2417).
+ferroui-dawn = { workspace = true, optional = true }
 bitflags.workspace = true
+# The URLs of the storage items of virtual files (C5 of #423).
+url.workspace = true
+# Printing through the system's print dialogs (`printing`, #1887): the print provider of a window,
+# its tickets and the XPS writer of its pages. Optional: an application that does not print links
+# none of it. On every target, so the mappings of the dialogs are tested on every host.
+ferroui-printing = { workspace = true, optional = true }
+ferroui-system = { workspace = true, optional = true }
 
 # The bindings of the Windows API (docs/porting/win32-platform.md, section 2): declarations only,
 # linked through `windows-link` without import libraries, so the crate is checked for a Windows
@@ -59,6 +113,8 @@ windows-sys = { workspace = true, features = [
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
     "Win32_Graphics_OpenGL",
+    "Win32_Networking_WinHttp",
+    "Win32_Networking_WindowsWebServices",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_Com_Marshal",
@@ -81,6 +137,33 @@ windows-sys = { workspace = true, features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+# The system print UI of the feature `printing` (#1887): `PrintManager` through
+# `IPrintManagerInterop`, the document source and preview pages it calls, the XPS package target,
+# and the Direct3D textures of the preview pages. The version the workspace already locks (the
+# Vello backend uses it).
+windows = { version = "=0.62.2", optional = true, features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Graphics_Printing",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Printing",
+    "Win32_Storage_Packaging_Opc",
+    "Win32_Storage_Xps",
+    "Win32_Storage_Xps_Printing",
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+    "Win32_System_WinRT_Printing",
+    "Win32_UI_Shell",
+] }
+# `windows-core` for `#[implement(...)]` COM server expansion, the version `windows` uses.
+windows-core = { version = "=0.62.2", optional = true }
+# `IAsyncOperation` of `ShowPrintUIForWindowAsync`, the version `windows` uses.
+windows-future = { version = "=0.3.2", optional = true }
+
 # ANGLE (BSD-3-Clause): Mozilla's fork as the Servo project packages it. Its `egl` feature builds
 # the EGL and OpenGL ES implementation on Direct3D 11 as static libraries.
 [target.'cfg(windows)'.dependencies.mozangle]
@@ -99,6 +182,7 @@ optional = true
 microcom-codegen.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 # The example of a window draws through the render interface of the Vello backend in its CPU
 # mode: a renderer without C or C++ sources, so the example is checked for a Windows target on
 # any host like the crate itself (the Skia backend is not: its bindings are built with a C++
@@ -106,7 +190,7 @@ microcom-codegen.workspace = true
 ferroui-vello.workspace = true
 # The tests of the automation nodes build a window of controls on the windowing platform of the
 # unit tests of the controls.
-ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-base = { workspace = true, features = ["chromium-clipboard-map", "testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
 
 [[example]]

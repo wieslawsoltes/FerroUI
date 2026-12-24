@@ -28,6 +28,8 @@ pub struct GridLength {
     value: f64,
 }
 
+ferroui_base::styled_value!(GridLength);
+
 impl GridLength {
     /// A length that indicates that a row or column should auto-size to fit
     /// its content.
@@ -109,11 +111,10 @@ impl GridLength {
 
     /// Parses a string to return a [`GridLength`].
     pub fn parse(s: &str) -> Result<GridLength, FormatError> {
-        let s = s.to_uppercase();
-
-        if s == "AUTO" {
+        let trimmed = s.trim();
+        if trimmed.eq_ignore_ascii_case("auto") {
             Ok(Self::AUTO)
-        } else if let Some(value_string) = s.strip_suffix('*') {
+        } else if let Some(value_string) = trimmed.strip_suffix('*') {
             let value_string = value_string.trim();
             let value = if !value_string.is_empty() {
                 Self::parse_value(value_string)?
@@ -125,7 +126,7 @@ impl GridLength {
                 value,
             })
         } else {
-            let value = Self::parse_value(&s)?;
+            let value = Self::parse_value(trimmed)?;
             Ok(GridLength {
                 type_: GridUnitType::Pixel,
                 value,

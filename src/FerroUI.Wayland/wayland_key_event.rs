@@ -12,7 +12,7 @@ pub struct WaylandKeyModifiers {
 
 /// Snapshot associated with a routed key when native keyboard capture is enabled.
 /// Each event shares the compiled seat map until the compositor replaces it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WaylandKeyEvent {
     /// Original unshifted wl_keyboard keycode (evdev, without the XKB +8).
     pub code: u32,

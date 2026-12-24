@@ -8,12 +8,15 @@ use crate::primitives::{
     HeaderedContentControl, HeaderedItemsControl, HeaderedSelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl,
     TemplatedControlImplExt,
 };
-use crate::templates::{FuncDataTemplate, FuncTemplate, IDataTemplate, ITemplateOf};
+use crate::templates::{
+    select_data_template, FuncDataTemplate, FuncTemplate, IDataTemplate, IDataTemplateSelector, ITemplateOf,
+};
 use crate::{
     Canvas, ContainerClearingEventArgs, ContainerIndexChangedEventArgs, ContainerPreparedEventArgs, ContentControl,
     Control, ControlImpl, ItemCollection, ItemsSourceView, Panel, StackPanel, TextBlock, VirtualizingPanel, WrapPanel,
 };
 use ferroui_base::collections::NotifyCollectionChangedAction;
+use ferroui_base::input::navigation::XYFocusHelpers;
 use ferroui_base::input::{
     FocusChangedEventArgs, FocusManager, INavigableContainer, InputElement, InputElementImpl, InputElementImplExt,
     KeyEventArgs,
@@ -28,7 +31,7 @@ use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, AnyValue, AttachedProperty, BoxedValue,
     DirectProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs,
-    ObjectType, PropertyValue, Ref, StyledElement, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl,
+    ObjectType, Ref, StyledElement, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl,
     WeakRef,
 };
 use std::cell::{Cell, OnceCell, RefCell};
@@ -45,9 +48,17 @@ pub struct ItemsControl {
     item_container_generator: OnceCell<Rc<ItemContainerGenerator>>,
     child_index_changed: Rc<ChildIndexChangedHandlers>,
     child_index_provider: OnceCell<Rc<ItemsControlChildIndexProvider>>,
-    display_member_item_template: RefCell<Option<Rc<dyn IDataTemplate>>>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): in a box of its own, so
+    // that the item controls built on this class fit a block of 1,024 bytes.
+    extras: Box<ItemsControlExtras>,
     items_presenter: RefCell<Option<Ref<ItemsPresenter>>>,
     presenter: RefCell<Option<Ref<ItemsPresenter>>>,
+}
+
+/// What an items control keeps beside its items, its generator and its presenter: the template of a
+/// display member path, the container events and the focus wrapping (`ItemsControl::extras`).
+struct ItemsControlExtras {
+    display_member_item_template: RefCell<Option<Rc<dyn IDataTemplate>>>,
     wrap_focus: Cell<bool>,
     preparing_container: HandlerList<dyn Fn(&ContainerPreparedEventArgs)>,
     container_prepared: HandlerList<dyn Fn(&ContainerPreparedEventArgs)>,
@@ -134,11 +145,13 @@ impl FerroObjectImpl for ItemsControl {
                 panic!("Cannot set both DisplayMemberBinding and ItemTemplate.");
             }
             this.refresh_containers();
+        } else if change.property() == Self::item_template_selector_property().as_property() {
+            this.refresh_containers();
         } else if change.property() == Self::display_member_binding_property().as_property() {
             if change.get_new_value::<Option<AssignedBinding>>().is_some() && this.item_template().is_some() {
                 panic!("Cannot set both DisplayMemberBinding and ItemTemplate.");
             }
-            *this.display_member_item_template.borrow_mut() = None;
+            *this.extras.display_member_item_template.borrow_mut() = None;
             this.refresh_containers();
         }
     }
@@ -189,13 +202,22 @@ impl InputElementImpl for ItemsControl {
             }
 
             let panel_visual: Ref<Visual> = panel.clone().upcast();
-            let mut current: Option<Ref<Visual>> = Some(focused.upcast());
+            let mut current: Option<Ref<Visual>> = Some(focused.clone().upcast());
 
             while let Some(visual) = current {
                 let parent = visual.visual_parent();
 
                 if parent.as_ref() == Some(&panel_visual) {
                     if let Some(input_element) = visual.cast::<InputElement>() {
+                        // Do not step container-to-container when focus is on an inner descendant
+                        // of a non-focusable container (e.g. a ContentPresenter hosting cards) or
+                        // when XYFocus handles directional navigation for an inner control (#2447).
+                        if !input_element.ptr_eq(&focused)
+                            && (!input_element.focusable()
+                                || XYFocusHelpers::is_allowed_xy_navigation_mode(this, Some(e.key_device_type)))
+                        {
+                            break;
+                        }
                         let next = Self::get_next_control(container, direction, Some(&input_element), this.wrap_focus());
 
                         if let Some(next) = next {
@@ -244,9 +266,21 @@ impl ItemsControlImpl for ItemsControl {
             return;
         }
 
-        let item_template = this.get_effective_item_template();
+        // The selector is read only for a control without a template of its own.
+        let item_template = this.get_effective_item_template().or_else(|| {
+            let selector = this.item_template_selector()?;
+            select_data_template(&*selector, item.as_ref(), Some(container))
+        });
 
         if let Some(hcc) = container.downcast_ref::<HeaderedContentControl>() {
+            if let Some(item_template) = &item_template {
+                Self::set_if_unset(
+                    hcc,
+                    HeaderedContentControl::header_template_property(),
+                    Some(item_template.clone()),
+                );
+            }
+
             Self::set_if_unset(hcc, ContentControl::content_property(), item.clone());
 
             // An item with a header: a headered content control.
@@ -256,24 +290,18 @@ impl ItemsControlImpl for ItemsControl {
             } else if !Self::is_visual(item) {
                 Self::set_if_unset(hcc, HeaderedContentControl::header_property(), item.clone());
             }
-
-            if let Some(item_template) = &item_template {
-                Self::set_if_unset(
-                    hcc,
-                    HeaderedContentControl::header_template_property(),
-                    Some(item_template.clone()),
-                );
-            }
         } else if let Some(cc) = container.downcast_ref::<ContentControl>() {
-            Self::set_if_unset(cc, ContentControl::content_property(), item.clone());
+            // Set ContentTemplate before Content so ContentPresenter resolves the item template
+            // on the first update instead of building and discarding a default TextBlock first.
             if let Some(item_template) = &item_template {
                 Self::set_if_unset(cc, ContentControl::content_template_property(), Some(item_template.clone()));
             }
+            Self::set_if_unset(cc, ContentControl::content_property(), item.clone());
         } else if let Some(p) = container.downcast_ref::<ContentPresenter>() {
-            Self::set_if_unset(p, ContentPresenter::content_property(), item.clone());
             if let Some(item_template) = &item_template {
                 Self::set_if_unset(p, ContentPresenter::content_template_property(), Some(item_template.clone()));
             }
+            Self::set_if_unset(p, ContentPresenter::content_property(), item.clone());
         } else if let Some(ic) = container.downcast_ref::<ItemsControl>() {
             if let Some(item_template) = &item_template {
                 Self::set_if_unset(ic, Self::item_template_property(), Some(item_template.clone()));
@@ -397,6 +425,14 @@ ferroui_base::ferro_properties! { impl ItemsControl {
     );
 
     ferro_property!(
+        /// Defines the `ItemTemplateSelector` property: WinUI's selector of the template of an
+        /// item, consulted for the items that have no [`ItemTemplate`](Self::item_template_property).
+        pub fn item_template_selector_property() -> StyledProperty<Option<Rc<dyn IDataTemplateSelector>>> {
+            FerroProperty::register::<ItemsControl, _>("ItemTemplateSelector", None)
+        }
+    );
+
+    ferro_property!(
         /// Defines the `DisplayMemberBinding` property.
         pub fn display_member_binding_property() -> StyledProperty<Option<AssignedBinding>> {
             FerroProperty::register::<ItemsControl, _>("DisplayMemberBinding", None)
@@ -406,6 +442,12 @@ ferroui_base::ferro_properties! { impl ItemsControl {
     ferro_property!(
         fn applied_item_container_theme_property() -> AttachedProperty<Option<Ref<ControlTheme>>> {
             FerroProperty::register_attached::<ItemsControl, Control, _>("AppliedItemContainerTheme", None)
+        }
+    );
+
+    ferro_property!(
+        fn applied_item_data_context_property() -> AttachedProperty<bool> {
+            FerroProperty::register_attached::<ItemsControl, Control, _>("AppliedItemDataContext", false)
         }
     );
 } }
@@ -422,19 +464,21 @@ impl ItemsControl {
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
+            extras: Box::new(ItemsControlExtras {
+                display_member_item_template: RefCell::new(None),
+                wrap_focus: Cell::new(false),
+                preparing_container: HandlerList::new(),
+                container_prepared: HandlerList::new(),
+                container_index_changed: HandlerList::new(),
+                container_clearing: HandlerList::new(),
+            }),
             items: ItemCollection::new(),
             item_count: Cell::new(0),
             item_container_generator: OnceCell::new(),
             child_index_changed: Rc::new(HandlerList::new()),
             child_index_provider: OnceCell::new(),
-            display_member_item_template: RefCell::new(None),
             items_presenter: RefCell::new(None),
             presenter: RefCell::new(None),
-            wrap_focus: Cell::new(false),
-            preparing_container: HandlerList::new(),
-            container_prepared: HandlerList::new(),
-            container_index_changed: HandlerList::new(),
-            container_clearing: HandlerList::new(),
         }
     }
 
@@ -534,6 +578,15 @@ impl ItemsControl {
         self.set_value(Self::item_template_property(), value)
     }
 
+    /// The selector of the template of an item without an item template.
+    pub fn item_template_selector(&self) -> Option<Rc<dyn IDataTemplateSelector>> {
+        self.get_value(Self::item_template_selector_property())
+    }
+
+    pub fn set_item_template_selector(&self, value: Option<Rc<dyn IDataTemplateSelector>>) {
+        self.set_value(Self::item_template_selector_property(), value)
+    }
+
     /// Gets the items presenter control.
     pub fn presenter(&self) -> Option<Ref<ItemsPresenter>> {
         self.presenter.borrow().clone()
@@ -552,11 +605,11 @@ impl ItemsControl {
     /// Whether directional navigation wraps around at the first and last
     /// items.
     pub fn wrap_focus(&self) -> bool {
-        self.wrap_focus.get()
+        self.extras.wrap_focus.get()
     }
 
     pub fn set_wrap_focus(&self, value: bool) {
-        self.wrap_focus.set(value)
+        self.extras.wrap_focus.set(value)
     }
 
     /// Occurs immediately before a container is prepared for use.
@@ -567,11 +620,11 @@ impl ItemsControl {
     /// Dropping the returned guard removes the handler; [`Subscription::detach`] keeps it for the
     /// life of the control.
     pub fn preparing_container(&self, handler: impl Fn(&ContainerPreparedEventArgs) + 'static) -> Subscription {
-        let token = self.preparing_container.add(Rc::new(handler));
+        let token = self.extras.preparing_container.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.preparing_container.remove(token);
+                this.extras.preparing_container.remove(token);
             }
         }))
     }
@@ -584,11 +637,11 @@ impl ItemsControl {
     /// Dropping the returned guard removes the handler; [`Subscription::detach`] keeps it for the
     /// life of the control.
     pub fn container_prepared(&self, handler: impl Fn(&ContainerPreparedEventArgs) + 'static) -> Subscription {
-        let token = self.container_prepared.add(Rc::new(handler));
+        let token = self.extras.container_prepared.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.container_prepared.remove(token);
+                this.extras.container_prepared.remove(token);
             }
         }))
     }
@@ -607,11 +660,11 @@ impl ItemsControl {
         &self,
         handler: impl Fn(&ContainerIndexChangedEventArgs) + 'static,
     ) -> Subscription {
-        let token = self.container_index_changed.add(Rc::new(handler));
+        let token = self.extras.container_index_changed.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.container_index_changed.remove(token);
+                this.extras.container_index_changed.remove(token);
             }
         }))
     }
@@ -625,11 +678,11 @@ impl ItemsControl {
     /// Dropping the returned guard removes the handler; [`Subscription::detach`] keeps it for the
     /// life of the control.
     pub fn container_clearing(&self, handler: impl Fn(&ContainerClearingEventArgs) + 'static) -> Subscription {
-        let token = self.container_clearing.add(Rc::new(handler));
+        let token = self.extras.container_clearing.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
-                this.container_clearing.remove(token);
+                this.extras.container_clearing.remove(token);
             }
         }))
     }
@@ -769,9 +822,9 @@ impl ItemsControl {
     }
 
     pub(crate) fn prepare_item_container(&self, container: &Ref<Control>, item: &Option<BoxedValue>, index: i32) {
-        if !self.preparing_container.is_empty() {
+        if !self.extras.preparing_container.is_empty() {
             let e = ContainerPreparedEventArgs::new(container.clone(), index);
-            for (_, handler) in self.preparing_container.snapshot().iter() {
+            for (_, handler) in self.extras.preparing_container.snapshot().iter() {
                 handler(&e);
             }
         }
@@ -804,6 +857,10 @@ impl ItemsControl {
 
         if item.as_ref().and_then(Control::from_boxed).is_none() {
             container.set_data_context(item.clone());
+            container.set_value(Self::applied_item_data_context_property(), true);
+        } else if container.get_value(Self::applied_item_data_context_property()) {
+            container.clear_value(Self::applied_item_data_context_property());
+            container.clear_value(StyledElement::data_context_property());
         }
 
         self.prepare_container_for_item_override(container, item, index);
@@ -814,9 +871,9 @@ impl ItemsControl {
         if !self.child_index_changed.is_empty() {
             self.raise_child_index_changed(&ChildIndexChangedEventArgs::new(container.clone().upcast(), index));
         }
-        if !self.container_prepared.is_empty() {
+        if !self.extras.container_prepared.is_empty() {
             let e = ContainerPreparedEventArgs::new(container.clone(), index);
-            for (_, handler) in self.container_prepared.snapshot().iter() {
+            for (_, handler) in self.extras.container_prepared.snapshot().iter() {
                 handler(&e);
             }
         }
@@ -827,9 +884,9 @@ impl ItemsControl {
         if !self.child_index_changed.is_empty() {
             self.raise_child_index_changed(&ChildIndexChangedEventArgs::new(container.clone().upcast(), new_index));
         }
-        if !self.container_index_changed.is_empty() {
+        if !self.extras.container_index_changed.is_empty() {
             let e = ContainerIndexChangedEventArgs::new(container.clone(), old_index, new_index);
-            for (_, handler) in self.container_index_changed.snapshot().iter() {
+            for (_, handler) in self.extras.container_index_changed.snapshot().iter() {
                 handler(&e);
             }
         }
@@ -837,11 +894,15 @@ impl ItemsControl {
 
     pub(crate) fn clear_item_container(&self, container: &Ref<Control>) {
         self.clear_container_for_item_override(container);
-        if !self.container_clearing.is_empty() {
+        if !self.extras.container_clearing.is_empty() {
             let e = ContainerClearingEventArgs::new(container.clone());
-            for (_, handler) in self.container_clearing.snapshot().iter() {
+            for (_, handler) in self.extras.container_clearing.snapshot().iter() {
                 handler(&e);
             }
+        }
+        if container.get_value(Self::applied_item_data_context_property()) {
+            container.clear_value(Self::applied_item_data_context_property());
+            container.set_data_context(None);
         }
     }
 
@@ -862,7 +923,7 @@ impl ItemsControl {
         }
     }
 
-    pub(crate) fn set_if_unset<T: PropertyValue>(target: &FerroObject, property: &'static StyledProperty<T>, value: T) {
+    pub(crate) fn set_if_unset<T: ferroui_base::StyledValue>(target: &FerroObject, property: &'static StyledProperty<T>, value: T) {
         if !target.is_set(property.as_property()) {
             target.set_current_value(property, value);
         }
@@ -889,7 +950,7 @@ impl ItemsControl {
             return Some(item_template);
         }
 
-        if self.display_member_item_template.borrow().is_none() {
+        if self.extras.display_member_item_template.borrow().is_none() {
             if let Some(binding) = self.display_member_binding() {
                 let template: Rc<dyn IDataTemplate> = FuncDataTemplate::new(
                     |_| true,
@@ -900,11 +961,11 @@ impl ItemsControl {
                     },
                     false,
                 );
-                *self.display_member_item_template.borrow_mut() = Some(template);
+                *self.extras.display_member_item_template.borrow_mut() = Some(template);
             }
         }
 
-        self.display_member_item_template.borrow().clone()
+        self.extras.display_member_item_template.borrow().clone()
     }
 
     fn update_pseudo_classes(&self) {

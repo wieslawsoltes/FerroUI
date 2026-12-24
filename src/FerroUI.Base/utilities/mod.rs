@@ -24,7 +24,7 @@ pub use synchronous_completion_async_result::{
 };
 
 pub mod math_utilities;
-pub mod span_helpers;
+pub use ferroui_markup_syntax::span_helpers;
 pub mod span_string_tokenizer;
 pub mod spring_solver;
 
@@ -34,23 +34,33 @@ pub use spring_solver::SpringSolver;
 pub use span_string_tokenizer::{FormatError, SpanStringTokenizer};
 
 mod uri;
+mod uri_ref;
 
 pub use uri::{Uri, UriFormatError, UriKind, UriToUrlError};
+pub use uri_ref::UriRef;
 
 mod disposable_lock;
+mod absent_cell;
+mod option_cell;
 mod ref_countable;
+mod release_excess;
+mod resting;
 mod uri_extensions;
 
 pub use disposable_lock::DisposableLock;
-pub use ref_countable::{RefCountable, RefCounted};
+pub use absent_cell::{Absent, AbsentCell};
+pub use option_cell::OptionCell;
+pub use ref_countable::{RefCountable, RefCounted, WeakRefCounted};
+pub use release_excess::{ReleaseExcess, RETAINED_BUFFER_BYTES};
+pub use resting::{
+    register_resting_buffers, release_free_pages, release_resting_buffers, rest_after_burst, ReleaseAtRest,
+    RESTING_BUFFER_BYTES,
+};
 mod thread_bound;
 pub use thread_bound::ThreadBound;
 pub use uri_extensions::UriExtensions;
 
-pub mod character_reader;
-pub mod identifier_parser;
-pub mod keyword_parser;
-pub mod style_class_parser;
+pub use ferroui_markup_syntax::{character_reader, identifier_parser, keyword_parser, style_class_parser};
 mod cancel_event_args;
 mod event_args;
 pub use cancel_event_args::CancelEventArgs;
@@ -62,13 +72,19 @@ pub use character_reader::CharacterReader;
 mod array_builder;
 mod array_slice;
 mod culture_info;
+mod current_locale;
 mod read_only_memory;
 pub(crate) mod span;
 mod value_span;
 
 pub use array_builder::ArrayBuilder;
 pub use array_slice::ArraySlice;
+pub(crate) use culture_info::parent_locale;
 pub use culture_info::{CultureInfo, CultureTypes};
+pub use current_locale::{current_locale, current_ui_locale, set_current_locale, set_current_ui_locale};
+// The identity of a culture in the text and font API, the `Language` properties and the
+// ambient locale of a thread (C5 of #423): ICU4X's locale, with its `locale!` macro.
+pub use icu_locale_core::{locale, Locale};
 mod compare_info;
 pub use compare_info::{CompareInfo, CompareOptions, ICompareRules, StringComparison};
 pub use read_only_memory::ReadOnlyMemory;
@@ -128,7 +144,7 @@ mod date_time_net_tests;
 #[cfg(test)]
 mod date_time_tests;
 
-pub use date_time::{DateTime, SystemTimeRangeError, UtcNowProvider};
+pub use date_time::{system_time_now, DateTime, SystemTimeRangeError, UtcNowProvider};
 pub use date_time_format_info::{CalendarWeekRule, DateTimeFormatInfo, DateTimeFormatInfoRef, DateTimeFormatProvider};
 pub use date_time_kind::DateTimeKind;
 pub use date_time_offset::DateTimeOffset;
@@ -155,3 +171,6 @@ pub use decimal::Decimal;
 pub use number_format::NumberParseError;
 pub use number_format_info::NumberFormatInfo;
 pub use number_styles::NumberStyles;
+
+#[cfg(test)]
+mod float_number_tests;

@@ -36,10 +36,14 @@ use xamlx::type_system::IXamlTypeSystem;
 use crate::compiler_extensions::IXamlCompileTimeValueParser;
 
 use super::emit_types::{EmitClass, EmitTypes, Known};
-use super::emitter::{emit_function, root_value_handle_of, DocumentFunctions};
+use super::emitter::theme_units::{UnitEmission, TABLE as THEME_UNITS_TABLE};
+use super::emitter::{emit_function, reflection_path_types, reflection_path_types_by_unit, root_value_handle_of, DocumentFunctions};
+use super::theme_unit_graph;
 use super::transform::{transform_group, DocumentSource, TransformOptions};
-use super::source::{function_name_of, rust_string_literal};
-use ferroui_build_scan::xaml_metadata::{DocumentModel, XamlMetadata};
+use super::source::rust_string_literal;
+use ferroui_build_scan::compiled_names::{CompiledGroupKind, same_document_uri, untyped_function_name};
+use crate::compiler_extensions::group_transformers::MergedEntryOrigins;
+use ferroui_build_scan::xaml_metadata::{DocumentModel, ThemeUnitsModel, XamlMetadata};
 
 /// How the reason of a document of a group that did not transform starts
 /// ([`CompiledDocument::source`], [`GeneratedFile::documents`]): the error of the transform
@@ -112,6 +116,8 @@ impl GeneratedFile {
                 })
                 .collect(),
             dependencies: dependencies.iter().map(|path| path.to_string()).collect(),
+            theme_units: Vec::new(),
+            references: Default::default(),
         }
     }
 }
@@ -125,6 +131,21 @@ pub struct EmitterHost<'a> {
     pub parsers: Vec<Rc<dyn IXamlCompileTimeValueParser>>,
 }
 
+/// A document compiled in another group of the same crate, supplied only so compile-time
+/// resource merges (`MergeResourceInclude`) can inline its entries without emitting a duplicate
+/// copy of the document in the consuming group (#2310).
+pub struct AuxiliaryDocument<'a> {
+    /// The name of the document (its path below the root URI of the assembly).
+    pub name: &'a str,
+    pub xaml: &'a str,
+    /// The URI the document is loaded by.
+    pub uri: Option<String>,
+    /// The Rust path of the document's build function in its owning group
+    /// (`crate::<module>::<fn>`), used if the consuming group also references the document
+    /// through `ResourceInclude` or `StyleInclude`.
+    pub build_path: Option<&'a str>,
+}
+
 /// [`compile_documents`] against the type system of `host`: the documents are
 /// transformed against it ([`transform_group`]) and emitted from what it states for the
 /// emitter. The compiled markup of other crates is part of the type system of the host.
@@ -134,36 +155,34 @@ pub fn compile_documents_with(
     root_uri: Option<&str>,
     options: &TransformOptions,
 ) -> Vec<CompiledDocument> {
+    compile_documents_with_auxiliary(host, documents, &[], root_uri, options)
+}
+
+/// [`compile_documents_with`] with auxiliary documents from other groups of the same crate
+/// supplied for compile-time `MergeResourceInclude` resolution (#2310). Only `documents` are
+/// emitted; `auxiliary` documents are transformed alongside them and never emitted into this
+/// module.
+pub fn compile_documents_with_auxiliary(
+    host: &EmitterHost<'_>,
+    documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
+    root_uri: Option<&str>,
+    options: &TransformOptions,
+) -> Vec<CompiledDocument> {
     let mut compiled: Vec<CompiledDocument> = Vec::with_capacity(documents.len());
-    // The items of the file each document defines, with the document that defines them.
-    let mut items: Vec<(String, &str)> = Vec::with_capacity(documents.len() * 2);
+    // Whether each document is public (`x:ClassModifier`), or why the directive is refused.
+    let modifiers: Vec<Result<bool, String>> =
+        documents.iter().map(|(_, xaml)| class_modifier_public(xaml).map(|public| public.unwrap_or(true))).collect();
+    let function_names = CompiledGroupKind::Documents.function_names(documents.iter().map(|(name, _)| *name));
     let mut group: Vec<(usize, &str, &str, Option<String>)> = Vec::with_capacity(documents.len());
-    for (name, xaml) in documents {
-        let function_name = function_name_of(name);
-        let defined = [function_name.clone(), untyped_function_name(&function_name)];
-        let collision = defined
-            .iter()
-            .find_map(|item| items.iter().find(|(known, _)| collides(known, item)).map(|(_, other)| (item.clone(), *other)));
-        items.extend(defined.into_iter().map(|item| (item, *name)));
-        if let Some((item, other)) = collision {
-            let reason = format!("the generated function `{item}` would also be defined for the document `{other}`; rename one of them");
-            compiled.push(CompiledDocument {
-                name: name.to_string(),
-                function_name,
-                source: Err(reason),
-                namespaces: None,
-                root_type: None,
-                public: true,
-            });
-            continue;
-        }
-        let public = match class_modifier_public(xaml) {
-            Ok(public) => public.unwrap_or(true),
+    for (index, ((name, xaml), function_name)) in documents.iter().zip(function_names).enumerate() {
+        let public = match &modifiers[index] {
+            Ok(public) => *public,
             Err(reason) => {
                 compiled.push(CompiledDocument {
                     name: name.to_string(),
                     function_name,
-                    source: Err(reason),
+                    source: Err(reason.clone()),
                     namespaces: None,
                     root_type: None,
                     public: true,
@@ -171,6 +190,25 @@ pub fn compile_documents_with(
                 continue;
             }
         };
+        // Two public documents the loader table cannot tell apart: an error that names both.
+        let ambiguous = public.then(|| {
+            documents[..index]
+                .iter()
+                .zip(&modifiers)
+                .find(|((other, _), modifier)| *modifier == &Ok(true) && same_document_uri(other, name))
+                .map(|((other, _), _)| *other)
+        });
+        if let Some(Some(other)) = ambiguous {
+            compiled.push(CompiledDocument {
+                name: name.to_string(),
+                function_name,
+                source: Err(ambiguous_uri(other)),
+                namespaces: None,
+                root_type: None,
+                public: true,
+            });
+            continue;
+        }
         group.push((compiled.len(), name, xaml, root_uri.map(|root| format!("{root}{name}"))));
         compiled.push(CompiledDocument {
             name: name.to_string(),
@@ -181,22 +219,47 @@ pub fn compile_documents_with(
             public,
         });
     }
-    let sources: Vec<DocumentSource<'_>> =
-        group.iter().map(|(_, name, xaml, base_uri)| DocumentSource { name, xaml, base_uri: base_uri.clone(), root_type: None }).collect();
-    if sources.is_empty() {
+    let aux_count = auxiliary.len();
+    let owned_count = group.len();
+    if owned_count == 0 {
         return compiled;
     }
+    let mut sources: Vec<DocumentSource<'_>> = Vec::with_capacity(aux_count + owned_count);
+    // Transform auxiliary merge targets BEFORE owned documents so chained `MergeResourceInclude`
+    // dictionaries have already inlined their own merged entries before an owned document merges
+    // them (#2310).
+    sources.extend(auxiliary.iter().map(|document| DocumentSource {
+        name: document.name,
+        xaml: document.xaml,
+        base_uri: document.uri.clone().or_else(|| root_uri.map(|root| format!("{root}{}", document.name))),
+        root_type: None,
+    }));
+    sources.extend(group.iter().map(|(_, name, xaml, base_uri)| DocumentSource {
+        name,
+        xaml,
+        base_uri: base_uri.clone(),
+        root_type: None,
+    }));
     let types = host.types;
     match transform_group(host.type_system.clone(), &sources, options, &host.parsers) {
         Ok(transformed) => {
+            let (aux_transformed, owned_transformed) = transformed.split_at(aux_count);
             // The build methods of the documents of the group, by their functions: what
             // an include the group transformers linked calls.
             let names: Vec<String> = group.iter().map(|(index, _, _, _)| compiled[*index].function_name.clone()).collect();
             let functions_of_group = || {
                 let mut functions = DocumentFunctions::default();
-                for (name, transformed) in names.iter().zip(&transformed) {
+                (functions.backend, functions.bytecode_image) = super::transform::selected_xaml_backend();
+                for (name, transformed) in names.iter().zip(owned_transformed) {
                     if let (Some(build), Some(root_class)) = (&transformed.build, root_value_handle_of(types, &transformed.root)) {
                         functions.insert_value(build, name, root_class);
+                    }
+                }
+                for (aux, transformed) in auxiliary.iter().zip(aux_transformed) {
+                    if let (Some(build_path), Some(build), Some(root_class)) =
+                        (aux.build_path, &transformed.build, root_value_handle_of(types, &transformed.root))
+                    {
+                        functions.insert_value(build, build_path, root_class);
                     }
                 }
                 functions
@@ -205,13 +268,14 @@ pub fn compile_documents_with(
             let mut calls: Vec<(usize, Vec<String>)> = Vec::with_capacity(group.len());
             // The namespace information of the documents, one constant per distinct table.
             let mut tables: Vec<String> = Vec::new();
-            for ((index, name, _, _), transformed) in group.iter().zip(&transformed) {
+            for ((index, name, _, _), transformed) in group.iter().zip(owned_transformed) {
                 let functions = functions_of_group();
                 let document = &mut compiled[*index];
-                let Some(table) = transformed.namespaces.clone() else {
+                let Some(namespaces) = &transformed.namespaces else {
                     document.source = Err("the document has no namespace information".to_string());
                     continue;
                 };
+                let table = namespaces.source(&reflection_path_types(types, &transformed.configuration, &transformed.root));
                 let table_index = match tables.iter().position(|known| *known == table) {
                     Some(known) => known,
                     None => {
@@ -282,7 +346,20 @@ pub fn generate_file_with(
     documents: &[(&str, &str)],
     options: &TransformOptions,
 ) -> GeneratedFile {
-    file_of(assembly_name, root_uri, compile_documents_with(host, documents, Some(root_uri), options))
+    generate_file_with_auxiliary(host, assembly_name, root_uri, documents, &[], options)
+}
+
+/// [`generate_file_with`] with auxiliary documents from other groups of the same crate
+/// supplied for compile-time `MergeResourceInclude` resolution (#2310).
+pub fn generate_file_with_auxiliary(
+    host: &EmitterHost<'_>,
+    assembly_name: &str,
+    root_uri: &str,
+    documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
+    options: &TransformOptions,
+) -> GeneratedFile {
+    file_of(assembly_name, root_uri, compile_documents_with_auxiliary(host, documents, auxiliary, Some(root_uri), options))
 }
 
 /// The generated file of the compiled documents of an assembly.
@@ -369,7 +446,15 @@ pub(super) fn file_of(assembly_name: &str, root_uri: &str, compiled: Vec<Compile
     source.push_str("    service_provider: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
     source.push_str("    uri: &str,\n");
     source.push_str(") -> ::core::result::Result<::core::option::Option<::ferroui_base::BoxedValue>, ::ferroui_markup_xaml::XamlLoadError> {\n");
-    source.push_str("    let ::core::option::Option::Some((_, build)) = ::core::iter::Iterator::find(&mut DOCUMENTS.iter(), |(document, _)| rt::uri_equals(uri, ROOT_URI, document)) else {\n");
+    // A request may spell the URI of a document with characters a URI escapes escaped: those
+    // documents take the comparison that unescapes, which no other application links.
+    let compare = match exported.iter().any(|(name, ..)| {
+        uri_needs_unescaping(&format!("{root_uri}{name}"))
+    }) {
+        true => "uri_equals_escaped",
+        false => "uri_equals",
+    };
+    source.push_str(&format!("    let ::core::option::Option::Some((_, build)) = ::core::iter::Iterator::find(&mut DOCUMENTS.iter(), |(document, _)| rt::{compare}(uri, ROOT_URI, document)) else {{\n"));
     source.push_str("        return ::core::result::Result::Ok(::core::option::Option::None);\n");
     source.push_str("    };\n");
     source.push_str("    let provider = ::ferroui_markup_xaml::xaml_il::runtime::XamlIlRuntimeHelpers::create_root_service_provider_v3(\n");
@@ -443,7 +528,10 @@ pub fn position_map(source: &str, functions: &[(String, String)]) -> String {
                 .and_then(|rest| rest.strip_prefix(function.as_str()));
             let deferred = || {
                 let rest = text.strip_prefix("fn ")?.strip_prefix(function.as_str())?;
-                let rest = rest.strip_prefix("_deferred_").or_else(|| rest.strip_prefix("_part_"))?;
+                let rest = rest
+                    .strip_prefix("_deferred_")
+                    .or_else(|| rest.strip_prefix("_part_"))
+                    .or_else(|| rest.strip_prefix("_unit_"))?;
                 rest.trim_start_matches(|c: char| c.is_ascii_digit()).starts_with('(').then_some(rest)
             };
             build.filter(|rest| rest.starts_with('(')).or_else(deferred).map(|_| name)
@@ -498,23 +586,13 @@ fn json_string(text: &str) -> String {
     literal
 }
 
-/// Whether the items `a` and `b` of two documents would have the same name:
-/// the names are equal, or one is the build function of deferred content
-/// (`<function>_deferred_<n>`) or a part of a split function
-/// (`<function>_part_<n>`) of the other.
-fn collides(a: &str, b: &str) -> bool {
-    let is_deferred_of = |deferred: &str, function: &str| {
-        deferred
-            .strip_prefix(function)
-            .and_then(|rest| rest.strip_prefix("_deferred_").or_else(|| rest.strip_prefix("_part_")))
-            .is_some_and(|index| !index.is_empty() && index.chars().all(|c| c.is_ascii_digit()))
-    };
-    a == b || is_deferred_of(a, b) || is_deferred_of(b, a)
-}
-
-/// The name of the untyped build function that wraps the build function `function_name`.
-fn untyped_function_name(function_name: &str) -> String {
-    format!("{function_name}_untyped")
+/// Why a public document is refused when the loader table cannot tell it from the public document
+/// `other` (#849): their URIs are equal without regard to case.
+fn ambiguous_uri(other: &str) -> String {
+    format!(
+        "the document is public and its URI is the URI of the public document `{other}` for the loader table, which \
+         compares URIs without regard to case: rename one of them, or make one of them internal (`x:ClassModifier`)"
+    )
 }
 
 /// The public constructor of a class that the loader table of its document
@@ -656,25 +734,24 @@ pub fn class_document_group(
     documents: &[(&str, &str)],
     class_document: &str,
 ) -> Result<Vec<(String, String, Option<String>)>, String> {
-    use ferroui_base::utilities::{Uri, UriKind};
-    let mut uris: Vec<Uri> = Vec::with_capacity(documents.len());
+    use ferroui_base::utilities::UriRef;
+    // The URL of each document, and the documents its includes resolve to, as the run-time
+    // loader finds them (`FerroRuntimeXamlLoader::document_group_without`).
+    let mut uris: Vec<url::Url> = Vec::with_capacity(documents.len());
     for (name, _) in documents {
         let text = format!("{root_uri}{name}");
-        uris.push(Uri::new(&text, UriKind::Absolute).map_err(|e| format!("The URI '{text}' of the XAML document {name} is invalid: {e}"))?);
+        uris.push(UriRef::parse_absolute(&text).map_err(|e| format!("The URI '{text}' of the XAML document {name} is invalid: {e}"))?);
     }
     let start = documents
         .iter()
         .position(|(name, _)| *name == class_document)
         .ok_or_else(|| format!("the document `{class_document}` of the class is not a document of the group"))?;
     // The documents in the order they are found; a document is found once.
-    fn collect(documents: &[(&str, &str)], uris: &[Uri], index: usize, found: &mut Vec<usize>) {
+    fn collect(documents: &[(&str, &str)], uris: &[url::Url], index: usize, found: &mut Vec<usize>) {
         for source in crate::back_end::include_sources(documents[index].1) {
-            let Some(relative) = Uri::try_create(&source, UriKind::RelativeOrAbsolute) else { continue };
-            let included = match relative.is_absolute_uri() {
-                true => relative,
-                false => Uri::combine(&uris[index], &relative),
-            };
-            let Some(next) = uris.iter().position(|uri| uri.absolute_uri() == included.absolute_uri()) else { continue };
+            let Ok(reference) = UriRef::parse(&source) else { continue };
+            let Ok(included) = reference.resolve(&uris[index]) else { continue };
+            let Some(next) = uris.iter().position(|uri| uri.as_str() == included.as_str()) else { continue };
             if found.contains(&next) {
                 continue;
             }
@@ -686,7 +763,7 @@ pub fn class_document_group(
     collect(documents, &uris, start, &mut found);
     Ok(found
         .into_iter()
-        .map(|index| (uris[index].absolute_path().trim_start_matches('/').to_string(), documents[index].1.to_string(), Some(uris[index].to_string())))
+        .map(|index| (uris[index].path().trim_start_matches('/').to_string(), documents[index].1.to_string(), Some(uris[index].to_string())))
         .collect())
 }
 
@@ -710,6 +787,18 @@ pub struct ClassGroup<'a> {
 /// ones the type system of the host states for that type. A question the type system
 /// cannot answer for a document makes the class not eligible, with the question.
 pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, options: &TransformOptions) -> Result<ClassFile, String> {
+    generate_class_file_with_auxiliary(host, group, &[], options)
+}
+
+/// [`generate_class_file_with`] with auxiliary documents from other groups of the same crate
+/// supplied for compile-time `MergeResourceInclude` resolution (#2310). Only `group.documents`
+/// are emitted into the class file and its loader table.
+pub fn generate_class_file_with_auxiliary(
+    host: &EmitterHost<'_>,
+    group: &ClassGroup<'_>,
+    auxiliary: &[AuxiliaryDocument<'_>],
+    options: &TransformOptions,
+) -> Result<ClassFile, String> {
     let types = host.types;
     let (documents, module_path) = (group.documents, group.module_path);
     if documents.is_empty() {
@@ -718,18 +807,27 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
     let class = types
         .class_of(&*group.class)
         .ok_or_else(|| format!("{} is not a class of the object model", group.class.full_name()))?;
-    let sources: Vec<DocumentSource<'_>> = documents
-        .iter()
-        .enumerate()
-        .map(|(index, (name, xaml, base_uri))| DocumentSource {
-            name,
-            xaml,
-            base_uri: base_uri.clone(),
-            root_type: (index == 0).then(|| group.class.clone()),
-        })
-        .collect();
-    let transformed = transform_group(host.type_system.clone(), &sources, options, &host.parsers)
+    let aux_count = auxiliary.len();
+    let owned_count = documents.len();
+    let mut sources: Vec<DocumentSource<'_>> = Vec::with_capacity(aux_count + owned_count);
+    // Transform auxiliary merge targets BEFORE owned documents so chained `MergeResourceInclude`
+    // dictionaries have already inlined their own merged entries before the class document merges
+    // them (#2310).
+    sources.extend(auxiliary.iter().map(|document| DocumentSource {
+        name: document.name,
+        xaml: document.xaml,
+        base_uri: document.uri.clone(),
+        root_type: None,
+    }));
+    sources.extend(documents.iter().enumerate().map(|(index, (name, xaml, base_uri))| DocumentSource {
+        name,
+        xaml,
+        base_uri: base_uri.clone(),
+        root_type: (index == 0).then(|| group.class.clone()),
+    }));
+    let all_transformed = transform_group(host.type_system.clone(), &sources, options, &host.parsers)
         .map_err(|error| format!("{CLASS_GROUP_NOT_TRANSFORMED}{}", error.message()))?;
+    let (aux_transformed, transformed) = all_transformed.split_at(aux_count);
     let constructor = match group.constructor {
         Some(constructor) => Some(Constructor::from(constructor)),
         None => Constructor::of(types, &group.class, class, &transformed[0].configuration)?,
@@ -752,23 +850,58 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
         }
         public.push(modifier.unwrap_or(true));
     }
+    // Two public documents the loader table cannot tell apart: an error that names both (#849).
+    for index in 1..documents.len() {
+        let ambiguous = |&other: &usize| public[other] && same_document_uri(&documents[other].0, &documents[index].0);
+        if let Some(other) = (0..index).find(ambiguous).filter(|_| public[index]) {
+            return Err(format!("{}: {}", documents[index].0, ambiguous_uri(&documents[other].0)));
+        }
+    }
+
+    let allocated = CompiledGroupKind::Class.function_names(documents.iter().map(|(name, _, _)| name.as_str()));
 
     // The functions of the documents, by their build methods.
     let mut functions = DocumentFunctions::default();
+    (functions.backend, functions.bytecode_image) = super::transform::selected_xaml_backend();
     let mut names = Vec::with_capacity(documents.len());
     let mut has_build = vec![false; documents.len()];
-    for (index, (document, transformed)) in documents.iter().zip(&transformed).enumerate() {
-        let function_name = match index {
-            0 => function_name_of(&document.0).replacen("build_", "populate_", 1),
-            _ => function_name_of(&document.0),
-        };
+    for (index, (document, function_name)) in transformed.iter().zip(allocated).enumerate() {
         if index > 0 {
-            if let (Some(build), Some(root_class)) = (&transformed.build, root_value_handle_of(types, &transformed.root)) {
+            if let (Some(build), Some(root_class)) = (&document.build, root_value_handle_of(types, &document.root)) {
                 functions.insert_value(build, &function_name, root_class);
                 has_build[index] = true;
             }
         }
         names.push(function_name);
+    }
+    for (aux, document) in auxiliary.iter().zip(aux_transformed) {
+        if let (Some(build_path), Some(build), Some(root_class)) =
+            (aux.build_path, &document.build, root_value_handle_of(types, &document.root))
+        {
+            functions.insert_value(build, build_path, root_class);
+        }
+    }
+
+    // The units the compiled markup is partitioned into (#568, step 2 of
+    // docs/porting/theme-trimming.md): every document a merge inlined into another one is a unit
+    // of its own unless it is ambient. Planned from the documents and from where the merges took
+    // the entries from.
+    let origins = transformed[0].configuration.get_extra::<MergedEntryOrigins>().ok();
+    let plan = origins.as_ref().and_then(|origins| {
+        if auxiliary.is_empty() {
+            theme_unit_graph::plan(documents, &origins.documents())
+        } else {
+            let mut all_documents = Vec::with_capacity(owned_count + auxiliary.len());
+            all_documents.extend_from_slice(documents);
+            all_documents.extend(auxiliary.iter().map(|document| {
+                (document.name.to_string(), document.xaml.to_string(), document.uri.clone())
+            }));
+            theme_unit_graph::plan(&all_documents, &origins.documents())
+        }
+    });
+    if let (Some(origins), Some(plan)) = (&origins, &plan) {
+        let unit_names = plan.units.iter().map(|unit| unit.name.clone()).collect();
+        functions.set_units(UnitEmission::new(origins.clone(), plan.unit_of_uri.clone(), unit_names));
     }
 
     // The document of the class, then the documents its calls reach and the public
@@ -779,6 +912,9 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
     let mut sources = Vec::with_capacity(documents.len());
     let mut not_eligible = Vec::new();
     let mut emitted: Vec<usize> = Vec::new();
+    // Whether the document of the class uses `{x:Bind}`: the class then gets the accessor of the
+    // bindings of its root (`bindings()`, docs/porting/x-bind.md, section 6).
+    let mut class_uses_x_bind = false;
     let loadable: Vec<usize> =
         (1..documents.len()).filter(|index| public[*index] && has_build[*index]).collect();
     let mut pending: Vec<usize> = loadable.iter().rev().copied().collect();
@@ -789,7 +925,11 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
         }
         emitted.push(index);
         let (document, transformed, function_name) = (&documents[index], &transformed[index], &names[index]);
-        let table = transformed.namespaces.clone().ok_or_else(|| format!("{}: no namespace information", document.0))?;
+        let namespaces = transformed.namespaces.as_ref().ok_or_else(|| format!("{}: no namespace information", document.0))?;
+        // The paths of the units of a theme go into the units' tables (#612, root D).
+        let table = namespaces.source(
+            &reflection_path_types_by_unit(types, &transformed.configuration, &transformed.root, functions.units()).0,
+        );
         let table_index = match tables.iter().position(|known| *known == table) {
             Some(known) => known,
             None => {
@@ -810,7 +950,12 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
             &functions,
             populate,
         ) {
-            Ok(source) => sources.push(source),
+            Ok(source) => {
+                if index == 0 && source.contains(X_BIND_EXTENSION_PATH) {
+                    class_uses_x_bind = true;
+                }
+                sources.push(source)
+            }
             Err(reason) => not_eligible.push(format!("{}: {reason}", document.0)),
         }
         // A question the type system of the host could not answer: the document is
@@ -842,7 +987,9 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
         documents.len()
     ));
     source.push('\n');
-    source.push_str("#![allow(dead_code, unused_imports)]\n");
+    // Literal values of documents (such as 3.14 in a geometry) are not the constants clippy
+    // thinks they approximate.
+    source.push_str("#![allow(dead_code, unused_imports, clippy::approx_constant)]\n");
     source.push('\n');
     source.push_str("use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;\n");
     for (index, table) in tables.iter().enumerate() {
@@ -850,17 +997,51 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
         source.push_str("/// The XML namespaces of documents of this file, as the compiler resolved them.\n");
         source.push_str(&format!("const XML_NAMESPACES_{index}: rt::XmlNamespaceTable = {table};\n"));
     }
+    // The units and the table of all units, when an entry of a unit was taken out of the
+    // functions of the documents (#568).
+    let units = functions.units().filter(|units| units.runs().iter().any(|runs| !runs.is_empty()));
+    let partitioned = units.is_some() && plan.is_some();
     source.push('\n');
-    source.push_str(&format!(
-        "/// Populates `root` from the document of the class (`{}`), with a root service provider\n",
-        names[0]
-    ));
-    source.push_str("/// over `service_provider` (`XamlIlRuntimeHelpers.CreateRootServiceProviderV3`), as the\n");
-    source.push_str("/// run-time loader populates it.\n");
-    source.push_str("pub fn populate(\n");
-    source.push_str("    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
-    source.push_str(&format!("    root: &::ferroui_base::Ref<::{}>,\n", class_path.trim_start_matches("::")));
-    source.push_str(") -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {\n");
+    if partitioned {
+        // The full theme populates through the table of all units; an application that keeps
+        // some units populates through `populate_with_parts` (#568, step 3).
+        source.push_str(&format!(
+            "/// Populates `root` from the document of the class (`{}`) with every unit of the theme\n",
+            names[0]
+        ));
+        source.push_str("/// (`populate_with_parts` with the table of all units).\n");
+        source.push_str("pub fn populate(\n");
+        source.push_str("    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
+        source.push_str(&format!("    root: &::ferroui_base::Ref<::{}>,\n", class_path.trim_start_matches("::")));
+        source.push_str(") -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {\n");
+        source.push_str(&format!("    populate_with_parts(service_provider, root, {THEME_UNITS_TABLE})\n"));
+        source.push_str("}\n");
+        source.push('\n');
+        source.push_str(&format!(
+            "/// Populates `root` from the document of the class (`{}`) with the units `parts` of the\n",
+            names[0]
+        ));
+        source.push_str("/// theme, in canonical order (#568, step 3): the builds of its dictionaries apply those units\n");
+        source.push_str("/// and leave the others out. With a root service provider over `service_provider`\n");
+        source.push_str("/// (`XamlIlRuntimeHelpers.CreateRootServiceProviderV3`), as the run-time loader populates it.\n");
+        source.push_str("pub fn populate_with_parts(\n");
+        source.push_str("    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
+        source.push_str(&format!("    root: &::ferroui_base::Ref<::{}>,\n", class_path.trim_start_matches("::")));
+        source.push_str("    parts: rt::ThemeParts,\n");
+        source.push_str(") -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {\n");
+        source.push_str("    rt::set_active_theme_units(THEME_CLASS, parts);\n");
+    } else {
+        source.push_str(&format!(
+            "/// Populates `root` from the document of the class (`{}`), with a root service provider\n",
+            names[0]
+        ));
+        source.push_str("/// over `service_provider` (`XamlIlRuntimeHelpers.CreateRootServiceProviderV3`), as the\n");
+        source.push_str("/// run-time loader populates it.\n");
+        source.push_str("pub fn populate(\n");
+        source.push_str("    service_provider: ::core::option::Option<::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
+        source.push_str(&format!("    root: &::ferroui_base::Ref<::{}>,\n", class_path.trim_start_matches("::")));
+        source.push_str(") -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {\n");
+    }
     source.push_str(&format!("    ::ferroui_markup_xaml::FerroXamlLoader::track_instance(<::{} as ::ferroui_base::StaticType>::TYPE, root);\n", class_path.trim_start_matches("::")));
     source.push_str(&format!("    if let Some(populate) = ::ferroui_markup_xaml::FerroXamlLoader::populate_override(<::{} as ::ferroui_base::StaticType>::TYPE) {{\n", class_path.trim_start_matches("::")));
     source.push_str("        return populate(service_provider.as_ref(), &(::std::rc::Rc::new(root.clone()) as ::ferroui_base::BoxedValue));\n    }\n");
@@ -868,10 +1049,27 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
     source.push_str("        ::ferroui_markup_xaml::xaml_il::runtime::XamlIlRuntimeHelpers::create_root_service_provider_v3(service_provider);\n");
     source.push_str(&format!("    {}(::core::option::Option::Some(service_provider), root)\n", names[0]));
     source.push_str("}\n");
+    if class_uses_x_bind {
+        source.push('\n');
+        source.push_str(&x_bind_accessor(class_path));
+    }
     for function in &sources {
         source.push('\n');
         source.push_str(function);
     }
+    let theme_units = match (units, plan) {
+        (Some(units), Some(plan)) => {
+            source.push('\n');
+            let type_keys: Vec<Vec<String>> = plan.units.iter().map(|unit| unit.type_keys.clone()).collect();
+            source.push_str(&units.table(&class.full_name(), &type_keys));
+            Some(ThemeUnitsModel {
+                class: class.full_name(),
+                table_path: format!("{module_path}::{THEME_UNITS_TABLE}"),
+                units: plan.units,
+            })
+        }
+        _ => None,
+    };
     source.push('\n');
     source.push_str(&loader_table(documents, &names, &loadable, class_path, constructor.as_ref()));
     // The file is a module of the crate of the class: that crate is `crate` in it.
@@ -909,7 +1107,31 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
         assembly_name: options.local_assembly.clone().unwrap_or_default(),
         crate_name: own_crate.to_string(),
         documents: exported,
+        theme_units,
+        loadable_documents: constructor.iter().map(|_| 0).chain(loadable.iter().copied())
+            .filter_map(|index| documents[index].2.clone()).collect(),
     })
+}
+
+/// The path generated code creates an `{x:Bind}` with: a document whose code names it uses
+/// `x:Bind`.
+const X_BIND_EXTENSION_PATH: &str = "::ferroui_markup_xaml::markup_extensions::XBindExtension::";
+
+/// The accessor of the `{x:Bind}` bindings of a class whose document uses `x:Bind` (step X7 of
+/// #525, docs/porting/x-bind.md, section 6): `MyPage::bindings()`, WinUI's `this.Bindings`, over
+/// `XBindings::get_for_root`. It is an inherent method of the class, in the crate of the class,
+/// as the file is a module of that crate.
+fn x_bind_accessor(class_path: &str) -> String {
+    let mut source = String::new();
+    source.push_str(&format!("impl ::{} {{\n", class_path.trim_start_matches("::")));
+    source.push_str("    /// The `{x:Bind}` bindings of the root of the document of this class (WinUI's\n");
+    source.push_str("    /// `this.Bindings`): `initialize`, `update` and `stop_tracking`. `None` until the document\n");
+    source.push_str("    /// has populated the instance, or when it has no `x:Bind` of its root.\n");
+    source.push_str("    pub fn bindings(&self) -> ::core::option::Option<::std::rc::Rc<::ferroui_markup_xaml::markup_extensions::XBindings>> {\n");
+    source.push_str("        ::ferroui_markup_xaml::markup_extensions::XBindings::get_for_root(self)\n");
+    source.push_str("    }\n");
+    source.push_str("}\n");
+    source
 }
 
 /// The generated file of the documents of a class ([`generate_class_file`]).
@@ -921,9 +1143,22 @@ pub struct ClassFile {
     assembly_name: String,
     crate_name: String,
     documents: Vec<DocumentModel>,
+    /// The unit graph of the theme of the class (#568), when its markup is partitioned into units.
+    theme_units: Option<ThemeUnitsModel>,
+    loadable_documents: Vec<String>,
 }
 
 impl ClassFile {
+    /// The units the markup of the class is partitioned into (#568), when it is.
+    pub fn theme_units(&self) -> Option<&ThemeUnitsModel> {
+        self.theme_units.as_ref()
+    }
+
+    /// Exact public URI entries of this class file's loader, including the class
+    /// only when it has a callable constructor. Reading this list never constructs it.
+    pub fn loadable_documents(&self) -> &[String] {
+        &self.loadable_documents
+    }
     /// The `.xamlmeta` of the file (docs/porting/xaml.md, 9.7.3): its compiled documents,
     /// for crates that include them. `dependencies` are the `.xamlmeta` files of the
     /// crates the documents include documents of, relative to the file the metadata is
@@ -934,6 +1169,8 @@ impl ClassFile {
             crate_name: self.crate_name.clone(),
             documents: self.documents.clone(),
             dependencies: dependencies.iter().map(|path| path.to_string()).collect(),
+            theme_units: self.theme_units.iter().cloned().collect(),
+            references: Default::default(),
         }
     }
 }
@@ -962,12 +1199,23 @@ fn loader_table(
     source.push_str(&format!(
         "    {parameter}: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n"
     ));
-    source.push_str("    uri: &str,\n");
+    // A table without entries (a class without a constructor the table can call, and no
+    // loadable document) compares no URI.
+    let uri = if constructor.is_some() || !loadable.is_empty() {
+        "uri"
+    } else {
+        "_uri"
+    };
+    source.push_str(&format!("    {uri}: &str,\n"));
     source.push_str(") -> ::core::result::Result<::core::option::Option<::ferroui_base::BoxedValue>, ::ferroui_markup_xaml::XamlLoadError> {\n");
     // The class has an entry when it has a constructor the table can call.
     for index in constructor.iter().map(|_| 0).chain(loadable.iter().copied()) {
         let uri = documents[index].2.clone().unwrap_or_default();
-        source.push_str(&format!("    if rt::uri_equals(uri, {}, \"\") {{\n", rust_string_literal(&uri)));
+        let compare = match uri_needs_unescaping(&uri) {
+            true => "uri_equals_escaped",
+            false => "uri_equals",
+        };
+        source.push_str(&format!("    if rt::{compare}(uri, {}, \"\") {{\n", rust_string_literal(&uri)));
         let value = match (index, constructor) {
             (0, Some(Constructor::Parameterless(function))) => format!("::{class_path}::{function}()"),
             (0, Some(Constructor::ServiceProvider(function))) => {
@@ -988,6 +1236,36 @@ fn loader_table(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Not from upstream (#2046): the loader table of a class file names only the parameters it
+    /// uses, so that a class without an entry is no `unused_variables` warning of its crate.
+    #[test]
+    fn loader_table_without_entries_uses_no_parameter() {
+        let empty = loader_table(&[], &[], &[], "crate::Fixture", None);
+        assert!(empty.contains("    _service_provider: "), "{empty}");
+        assert!(empty.contains("    _uri: &str,\n"), "{empty}");
+        assert!(!empty.contains("#[allow("), "{empty}");
+
+        let constructor = Constructor::Parameterless("new".to_string());
+        let documents = [(
+            "Fixture.xaml".to_string(),
+            "Fixture".to_string(),
+            Some("ferres://app/Fixture.xaml".to_string()),
+        )];
+        let table = loader_table(
+            &documents,
+            &["build_fixture".to_string()],
+            &[],
+            "crate::Fixture",
+            Some(&constructor),
+        );
+        assert!(table.contains("    _service_provider: "), "{table}");
+        assert!(table.contains("    uri: &str,\n"), "{table}");
+        assert!(
+            table.contains("    if rt::uri_equals(uri, \"ferres://app/Fixture.xaml\", \"\") {\n"),
+            "{table}"
+        );
+    }
 
     /// Not from upstream: `x:ClassModifier` as `XamlCompilerTaskExecutor` reads it.
     #[test]
@@ -1043,4 +1321,39 @@ mod tests {
             Err("the document `Missing.xaml` of the class is not a document of the group".to_string())
         );
     }
+
+    /// Not from upstream (#850): the group of a class is found from its includes as the parser of
+    /// the documents reads them: a `Source` with an entity names the decoded file, a `>` in a key
+    /// does not hide an include, and an include written in CDATA is text.
+    #[test]
+    fn the_group_of_a_class_follows_its_includes_as_parsed() {
+        let namespaces = "xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'";
+        let theme = format!(
+            "<Styles {namespaces} x:Class='Fixture.Theme'>\
+             <Styles.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries>\
+             <MergeResourceInclude Source='/A&amp;B.xaml'/>\
+             <ResourceInclude x:Key='a>b' Source='/Keyed.xaml'/>\
+             </ResourceDictionary.MergedDictionaries>\
+             <x:String x:Key='Text'><![CDATA[<StyleInclude Source='/Text.xaml'/>]]></x:String>\
+             </ResourceDictionary></Styles.Resources></Styles>"
+        );
+        let dictionary = format!("<ResourceDictionary {namespaces}/>");
+        let styles = format!("<Styles {namespaces}/>");
+        let documents = [
+            ("Theme.xaml", theme.as_str()),
+            ("A&B.xaml", dictionary.as_str()),
+            ("Keyed.xaml", dictionary.as_str()),
+            ("Text.xaml", styles.as_str()),
+        ];
+        let group = class_document_group("ferres://Fixture/", &documents, "Theme.xaml").expect("the group");
+        let names: Vec<&str> = group.iter().map(|(name, _, _)| name.as_str()).collect();
+        assert_eq!(names, ["Theme.xaml", "A&B.xaml", "Keyed.xaml"]);
+    }
+}
+
+/// Whether the URI of a document may be requested escaped: it has a character that a URI escapes, or
+/// an escape (as `rt::uri_needs_unescaping`, which the emitter does not link). Such a document is
+/// compared with a request by `rt::uri_equals_escaped`, any other by `rt::uri_equals`.
+fn uri_needs_unescaping(uri: &str) -> bool {
+    uri.chars().any(|c| !c.is_ascii() || c.is_ascii_control() || " %\"<>`{}#?^|\\".contains(c))
 }

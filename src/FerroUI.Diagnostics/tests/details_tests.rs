@@ -415,7 +415,7 @@ fn the_layout_view_model_follows_the_size_and_its_constraints() {
     let _ = border.property_changed({
         let layout = layout.clone();
         move |e| layout.control_property_changed(e)
-    });
+    }).detach();
     border.set_max_width(20.123);
     border.measure(Size::new(100.0, 100.0));
     border.arrange(Rect::new(0.0, 0.0, 15.554, 12.0));
@@ -434,7 +434,7 @@ fn a_change_from_the_control_does_not_write_back() {
     let _ = border.property_changed({
         let layout = layout.clone();
         move |e| layout.control_property_changed(e)
-    });
+    }).detach();
 
     border.set_margin(Thickness::uniform(4.0));
 

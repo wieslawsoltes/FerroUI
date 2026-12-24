@@ -4,7 +4,7 @@
 
 use super::application_at_spi_node::ApplicationAtSpiNode;
 use super::at_spi_node::AtSpiNode;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::{PixelPoint, Point, Rect};
 use ferroui_controls::automation::provider::IRootProvider;
 use ferroui_controls::platform::IWindowBaseImpl;
@@ -15,7 +15,7 @@ pub(crate) struct RootAtSpiNode {
     node: Weak<AtSpiNode>,
     root_provider: Rc<dyn IRootProvider>,
     app_root: RefCell<Option<Rc<ApplicationAtSpiNode>>>,
-    focus_subscription: RefCell<Option<Rc<dyn IDisposable>>>,
+    focus_subscription: RefCell<Option<Subscription>>,
     /// Whether the activation callbacks of the window still reach the node.
     window_subscribed: Rc<Cell<bool>>,
 }
@@ -35,7 +35,7 @@ impl RootAtSpiNode {
             node,
             root_provider,
             app_root: RefCell::new(None),
-            focus_subscription: RefCell::new(Some(focus_subscription)),
+            focus_subscription: RefCell::new(Some(Subscription::new(focus_subscription))),
             window_subscribed: Rc::new(Cell::new(false)),
         };
 
@@ -76,6 +76,12 @@ impl RootAtSpiNode {
         platform_impl.as_window_base_impl().map(f)
     }
 
+    /// The X11 window of the root, for a client that matches a node to its window.
+    pub(crate) fn x11_window_id(&self) -> Option<isize> {
+        let handle = self.root_provider.platform_impl()?.handle()?;
+        (handle.handle_descriptor() == Some("XID")).then(|| handle.handle())
+    }
+
     pub(crate) fn app_root(&self) -> Option<Rc<ApplicationAtSpiNode>> {
         self.app_root.borrow().clone()
     }
@@ -98,9 +104,8 @@ impl RootAtSpiNode {
         .unwrap_or_default()
     }
 
-    #[allow(dead_code)] // A member of the reference that nothing of it calls.
-    pub(crate) fn point_to_client(&self, point: PixelPoint) -> Point {
-        self.with_window_impl(|window| window.point_to_client(point)).unwrap_or_default()
+    pub(crate) fn point_to_client(&self, point: PixelPoint) -> Option<Point> {
+        self.with_window_impl(|window| window.point_to_client(point))
     }
 
     fn on_root_focus_changed(&self, node: &Rc<AtSpiNode>) {

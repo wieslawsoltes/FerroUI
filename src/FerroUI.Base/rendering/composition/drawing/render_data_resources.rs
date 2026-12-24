@@ -2,8 +2,9 @@ use super::IRenderDataGeometry;
 use crate::media::{IBrush, IPen};
 use crate::platform::{IGeometryImpl, IGlyphRunImpl};
 use crate::rendering::composition::server::ServerObjectId;
+use crate::rendering::scene3d::Scene3DSnapshot;
 use crate::rendering::scene_graph::ICustomDrawOperation;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -32,6 +33,9 @@ pub enum RenderDataResource {
     Bitmap(Arc<crate::utilities::RefCounted<crate::platform::SharedBitmapImpl>>),
     CustomDrawOperation(std::sync::Arc<dyn ICustomDrawOperation>),
     Effect(Arc<dyn crate::media::IImmutableEffect>),
+    /// The snapshot of a 3D scene (#608): immutable and shared, sent to the
+    /// render thread as it is.
+    Scene3D(Arc<Scene3DSnapshot>),
     ServerBrush { server: ServerObjectId, client: Rc<dyn IBrush> },
     ServerPen { server: ServerObjectId, client: Rc<dyn IPen> },
     ServerGeometry { server: ServerObjectId, client: Rc<dyn IRenderDataGeometry> },
@@ -52,6 +56,7 @@ enum Kind {
     Bitmap,
     Custom,
     Effect,
+    Scene3D,
     Server,
 }
 
@@ -67,10 +72,15 @@ impl RenderDataResource {
             RenderDataResource::Pen(v) | RenderDataResource::ClientPen(v) => (Kind::Pen, address(v)),
             RenderDataResource::GeometryImpl(v) => (Kind::GeometryImpl, std::sync::Arc::as_ptr(v) as *const () as usize),
             RenderDataResource::Geometry(v) => (Kind::Geometry, address(v)),
-            RenderDataResource::GlyphRun(v) => (Kind::GlyphRun, Arc::as_ptr(v) as *const () as usize),
-            RenderDataResource::Bitmap(v) => (Kind::Bitmap, Arc::as_ptr(v) as *const () as usize),
+            // The glyph run itself: the recording wraps it in an `Arc` of its own every time.
+            RenderDataResource::GlyphRun(v) => (Kind::GlyphRun, Arc::as_ptr(&**v) as *const () as usize),
+            // The underlying counted bitmap identity: each recording clones the RefCounted handle
+            // into a fresh outer `Arc`, so keying on the outer `Arc` breaks deduplication and
+            // `same_recording()`.
+            RenderDataResource::Bitmap(v) => (Kind::Bitmap, v.counter_ptr()),
             RenderDataResource::CustomDrawOperation(v) => (Kind::Custom, Arc::as_ptr(v) as *const () as usize),
             RenderDataResource::Effect(v) => (Kind::Effect, Arc::as_ptr(v) as *const () as usize),
+            RenderDataResource::Scene3D(v) => (Kind::Scene3D, Arc::as_ptr(v) as *const () as usize),
             RenderDataResource::ServerBrush { server, .. }
             | RenderDataResource::ServerPen { server, .. }
             | RenderDataResource::ServerGeometry { server, .. } => (Kind::Server, server.index()),
@@ -84,26 +94,77 @@ impl RenderDataResource {
 #[derive(Default)]
 pub struct RenderDataResources {
     resources: Vec<RenderDataResource>,
-    intern_map: Option<HashMap<(Kind, usize), i32>>,
+    intern_map: Option<FxHashMap<(Kind, usize), i32>>,
 }
 
 impl RenderDataResources {
+    /// The length up to which [`Self::intern`] searches the table instead of a map.
+    const LINEAR_INTERN_LIMIT: usize = 8;
+
+    /// Whether `other` holds the same resources, by identity and in the same order, none of
+    /// them a custom draw operation (which the recording that is dropped disposes) or a resource
+    /// not sent (an addition, desktop-performance.md section 9.14).
+    pub(crate) fn same_resources(&self, other: &RenderDataResources) -> bool {
+        self.resources.len() == other.resources.len()
+            && self.resources.iter().zip(&other.resources).all(|(mine, theirs)| {
+                !matches!(mine, RenderDataResource::CustomDrawOperation(_) | RenderDataResource::NotSent)
+                    && mine.key() == theirs.key()
+            })
+    }
+
     pub fn count(&self) -> usize {
         self.resources.len()
     }
 
+    /// Whether this table retains external bitmap, brush, effect, 3D scene, or
+    /// custom-draw resources that should be released when a visual is hidden or
+    /// recycled offscreen.
+    pub(crate) fn has_retained_resources(&self) -> bool {
+        self.resources.iter().any(|r| {
+            matches!(
+                r,
+                RenderDataResource::Bitmap(_)
+                    | RenderDataResource::Brush(_)
+                    | RenderDataResource::ServerBrush { .. }
+                    | RenderDataResource::Effect(_)
+                    | RenderDataResource::Scene3D(_)
+                    | RenderDataResource::CustomDrawOperation(_)
+            )
+        })
+    }
+
     /// Recording path: dedupes by reference equality so a resource reused
     /// across many draws gets one slot.
+    ///
+    /// A recording of a control has a handful of resources (a brush, a pen, a glyph run), so
+    /// the table itself is searched while it is short and the map is only built for a table
+    /// that outgrows [`Self::LINEAR_INTERN_LIMIT`]: nothing is hashed or allocated for the
+    /// recordings of ordinary controls (desktop-performance.md section 9.27).
     pub fn intern(&mut self, resource: Option<RenderDataResource>) -> i32 {
         let Some(resource) = resource else { return NULL_HANDLE };
         let key = resource.key();
-        let intern_map = self.intern_map.get_or_insert_with(HashMap::new);
-        if let Some(handle) = intern_map.get(&key) {
-            return *handle;
+        if let Some(intern_map) = self.intern_map.as_mut() {
+            if let Some(handle) = intern_map.get(&key) {
+                return *handle;
+            }
+            let handle = self.resources.len() as i32;
+            self.resources.push(resource);
+            intern_map.insert(key, handle);
+            return handle;
+        }
+        if let Some(index) = self.resources.iter().position(|existing| existing.key() == key) {
+            return index as i32;
         }
         let handle = self.resources.len() as i32;
         self.resources.push(resource);
-        intern_map.insert(key, handle);
+        if self.resources.len() > Self::LINEAR_INTERN_LIMIT {
+            let mut intern_map = FxHashMap::with_capacity_and_hasher(self.resources.len() * 2, Default::default());
+            for (index, existing) in self.resources.iter().enumerate() {
+                // The first slot of a key is its handle, as in the search above.
+                intern_map.entry(existing.key()).or_insert(index as i32);
+            }
+            self.intern_map = Some(intern_map);
+        }
         handle
     }
 
@@ -183,9 +244,26 @@ impl RenderDataResources {
         }
     }
 
+    pub fn scene_3d(&self, handle: i32) -> Option<&Arc<Scene3DSnapshot>> {
+        match self.get(handle)? {
+            RenderDataResource::Scene3D(scene) => Some(scene),
+            _ => panic!("the render data resource is not a 3D scene"),
+        }
+    }
+
     /// Releases the table.
     pub fn dispose(&mut self) {
         self.resources.clear();
+        self.intern_map = None;
+    }
+
+    /// Empties the table for another recording and keeps its storage: the references are let go
+    /// as [`Self::dispose`] lets them go (FerroUI addition, desktop-performance.md, section 9.28).
+    pub(crate) fn recycle(&mut self) {
+        self.resources.clear();
+        if self.resources.capacity() > 2 * Self::LINEAR_INTERN_LIMIT {
+            self.resources = Vec::new();
+        }
         self.intern_map = None;
     }
 }

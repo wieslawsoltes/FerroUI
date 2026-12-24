@@ -82,13 +82,16 @@ impl GlibDispatcherImpl {
             return false;
         };
         let queue = platform.event_grouper_dispatch_queue().clone();
+        // Boundary (#567): a GLib source callback, which a panic must not unwind through. The
+        // events dispatched here run application handlers; their panic goes to the frame of the
+        // dispatcher, which raises it again from `run_loop`.
         let result = catch_unwind(AssertUnwindSafe(|| {
             // Completely drain X11 socket while we are at it
             while self.x11_events.is_pending() {
                 // If we don't actually drain our X11 socket, GLib _will_ call us again even if
                 // we request the run loop to quit
                 self.x11_events.dispatch_x11_events(&CancellationToken::none());
-                if !token.is_cancellation_requested() {
+                if !token.is_cancelled() {
                     while queue.has_jobs() {
                         self.base.check_signaled();
                         queue.dispatch_next();

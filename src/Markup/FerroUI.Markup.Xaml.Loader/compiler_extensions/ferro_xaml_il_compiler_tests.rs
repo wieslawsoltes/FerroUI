@@ -14,7 +14,7 @@ use xamlx::diagnostics::XamlDiagnosticSeverity;
 use xamlx::exceptions::XamlResult;
 use xamlx::type_system::{IXamlMethod, IXamlType};
 
-use super::group_transformers::{NewServiceProviderNode, COMPILED_RESOURCES_TYPE_NAME};
+use super::group_transformers::{MergedEntryOrigins, NewServiceProviderNode, COMPILED_RESOURCES_TYPE_NAME};
 use super::transformers::*;
 use super::{
     FerroXamlIlCompiler, IXamlDocumentResource, IXamlDocumentTypeBuilderProvider,
@@ -55,8 +55,11 @@ fn pipeline_has_the_upstream_order() {
             "XArgumentsTransformer",
             "TypeReferenceResolver",
             "XDataTypeTransformer",
+            "XBindDirectivesTransformer",
             "MarkupExtensionTransformer",
             "TextNodeMerger",
+            "FerroXamlIlPropertyAliasTransformer",
+            "FerroXamlIlRegisterNamedObjectTransformer",
             "FerroXamlIlResolveClassesPropertiesTransformer",
             "FerroXamlIlTransformRoutedEvent",
             "FerroXamlIlTransformInstanceAttachedProperties",
@@ -535,6 +538,248 @@ fn merge_resource_include_merges_theme_dictionaries() {
     assert_eq!(capacity[0].capacity, 4);
 }
 
+/// The upstream nested merge of 12.2.0: a merged document is flattened before it is inlined,
+/// whatever the order of the documents, with its relative sources resolved against its own URI.
+fn nested_merge(parent_first: bool) {
+    let fw = create_objects_test_framework();
+    let origins = fw.configuration.get_or_create_extra::<MergedEntryOrigins>();
+    let compiler = compiler(&fw);
+    let theme = |key: &str| {
+        format!(
+            "<ResourceDictionary.ThemeDictionaries><ResourceDictionary x:Key='Dark'><x:String x:Key='{key}'>t</x:String></ResourceDictionary></ResourceDictionary.ThemeDictionaries>"
+        )
+    };
+    let parent = resource(
+        &fw,
+        &compiler,
+        "A",
+        &dictionary(
+            "<ResourceDictionary.MergedDictionaries><MergeResourceInclude Source='/Sub/Nested.xaml'/></ResourceDictionary.MergedDictionaries><x:String x:Key='brush5'>5</x:String>",
+        ),
+        true,
+        None,
+    );
+    // `Leaf.xaml` is relative: it is `Sub/Leaf.xaml` against the nested document, and a
+    // document that does not exist against the parent.
+    let nested = resource(
+        &fw,
+        &compiler,
+        "Sub/Nested",
+        &dictionary(&format!(
+            "<ResourceDictionary.MergedDictionaries><MergeResourceInclude Source='Leaf.xaml'/></ResourceDictionary.MergedDictionaries><x:String x:Key='brush2'>2</x:String>{}",
+            theme("brush3")
+        )),
+        true,
+        None,
+    );
+    let leaf = resource(
+        &fw,
+        &compiler,
+        "Sub/Leaf",
+        &dictionary(&format!("<x:String x:Key='brush1'>1</x:String>{}", theme("brush4"))),
+        true,
+        None,
+    );
+    assert_eq!(errors(&fw), Vec::<String>::new());
+    let documents = if parent_first {
+        [parent.clone(), nested.clone(), leaf.clone()]
+    } else {
+        [leaf.clone(), nested.clone(), parent.clone()]
+    };
+    compiler.transform_group(&documents).expect("group");
+    assert_eq!(errors(&fw), Vec::<String>::new());
+
+    let root = root_of(&parent);
+    assert!(assignments(&root, "MergedDictionaries").is_empty(), "{}", dump_tree(&root));
+    let themes = assignments(&root, "ThemeDictionaries");
+    assert_eq!(themes.len(), 1, "{}", dump_tree(&root));
+    let mut dark = content_keys(&themes[0].as_node());
+    dark.sort();
+    assert_eq!(dark, ["brush3", "brush4"]);
+    let mut all = content_keys(&root);
+    all.sort();
+    assert_eq!(all, ["brush1", "brush2", "brush3", "brush4", "brush5"]);
+    assert_eq!(nested.usage(), XamlDocumentUsage::Merged);
+    assert_eq!(leaf.usage(), XamlDocumentUsage::Merged);
+    assert_eq!(parent.usage(), XamlDocumentUsage::Unknown);
+    // The entries of the leaf are recorded as merged from the leaf, not from the nested
+    // document that inlined them.
+    let origin = |key: &str| {
+        let entry = assignments(&root, "Content")
+            .into_iter()
+            .find(|c| text_of(&c.values.borrow()[0]) == key)
+            .expect("the entry");
+        origins.origin_of(&entry.as_node())
+    };
+    assert_eq!(origin("brush1").as_deref(), Some("ferres://Tests/Sub/Leaf.xaml"));
+    assert_eq!(origin("brush2").as_deref(), Some("ferres://Tests/Sub/Nested.xaml"));
+    assert_eq!(origin("brush5"), None);
+}
+
+#[test]
+fn merge_resource_include_merges_a_nested_include_when_the_parent_is_first() {
+    nested_merge(true);
+}
+
+#[test]
+fn merge_resource_include_merges_a_nested_include_when_the_parent_is_last() {
+    nested_merge(false);
+}
+
+#[test]
+fn merge_resource_include_reports_a_circular_merge() {
+    let fw = create_objects_test_framework();
+    let compiler = compiler(&fw);
+    let merge = |source: &str| {
+        dictionary(&format!(
+            "<ResourceDictionary.MergedDictionaries><MergeResourceInclude Source='{source}'/></ResourceDictionary.MergedDictionaries>"
+        ))
+    };
+    let first = resource(&fw, &compiler, "Resources1", &merge("/Resources2.xaml"), true, None);
+    let second = resource(&fw, &compiler, "Resources2", &merge("/Resources1.xaml"), true, None);
+    assert_eq!(errors(&fw), Vec::<String>::new());
+    compiler.transform_group(&[first, second]).expect("group");
+    assert!(
+        errors(&fw)
+            .iter()
+            .any(|e| e.starts_with(
+                "Node MergeResourceInclude has a circular reference to \"ferres://tests/Resources1.xaml\"."
+            )),
+        "{:?}",
+        errors(&fw)
+    );
+}
+
+/// An inline dictionary that merges a document (#633): `<ResourceDictionary>` with only a
+/// `MergeResourceInclude` in its merged dictionaries, as a merged dictionary of another one.
+fn inline_merge(source: &str, own: &str) -> String {
+    format!(
+        "<ResourceDictionary><ResourceDictionary.MergedDictionaries><MergeResourceInclude Source='{source}'/></ResourceDictionary.MergedDictionaries>{own}</ResourceDictionary>"
+    )
+}
+
+/// The keys of the resources of `node` (its `Content` assignments, nested ones included), in
+/// the order of the tree.
+fn content_keys(node: &Rc<dyn IXamlAstNode>) -> Vec<String> {
+    assignments(node, "Content").iter().map(|c| text_of(&c.values.borrow()[0])).collect()
+}
+
+/// Not from upstream (#633): a `MergeResourceInclude` in the merged dictionaries of an inline
+/// dictionary is inlined into that dictionary, which stays a merged dictionary of the root at
+/// the place of the include. The manipulation of a dictionary whose only content is the include
+/// is one assignment, not a group. The entries are recorded as merged from their documents.
+#[test]
+fn merge_resource_include_is_inlined_into_an_inline_dictionary() {
+    let fw = create_objects_test_framework();
+    let origins = fw.configuration.get_or_create_extra::<MergedEntryOrigins>();
+    let compiler = compiler(&fw);
+    let a = resource(
+        &fw,
+        &compiler,
+        "A",
+        &dictionary(&format!(
+            "<ResourceDictionary.MergedDictionaries>{}{}</ResourceDictionary.MergedDictionaries><x:String x:Key='a'>1</x:String>",
+            inline_merge("/B.xaml", ""),
+            inline_merge("/C.xaml", "<x:String x:Key='own'>0</x:String>"),
+        )),
+        true,
+        None,
+    );
+    let b = resource(
+        &fw,
+        &compiler,
+        "B",
+        &dictionary("<x:String x:Key='b1'>1</x:String><x:String x:Key='b2'>2</x:String>"),
+        true,
+        None,
+    );
+    let c = resource(&fw, &compiler, "C", &dictionary("<x:String x:Key='c1'>3</x:String>"), true, None);
+    assert_eq!(errors(&fw), Vec::<String>::new());
+    compiler.transform_group(&[a.clone(), b.clone(), c.clone()]).expect("group");
+    assert_eq!(errors(&fw), Vec::<String>::new());
+
+    let root = root_of(&a);
+    // No include is left to be created at run time.
+    assert!(collect::<XamlAstNewClrObjectNode>(&root)
+        .iter()
+        .all(|o| o.type_.borrow().clone().get_clr_type().expect("clr").name() != "MergeResourceInclude"));
+    // The inline dictionaries are still the merged dictionaries of the root, in their order,
+    // each with the entries of its document, in the order a merge into the root gives them: the
+    // entries of a group are appended behind the own entries, the only manipulation of a
+    // document of one entry stays in front.
+    let merged = assignments(&root, "MergedDictionaries");
+    assert_eq!(merged.len(), 2, "{}", dump_tree(&root));
+    // Only the assignment itself: the inline dictionary has no merged dictionaries left.
+    assert!(merged.iter().all(|m| assignments(&m.as_node(), "MergedDictionaries").len() == 1));
+    assert_eq!(content_keys(&merged[0].as_node()), ["b1", "b2"]);
+    assert_eq!(content_keys(&merged[1].as_node()), ["c1", "own"]);
+    let mut all = content_keys(&root);
+    all.sort();
+    assert_eq!(all, ["a", "b1", "b2", "c1", "own"]);
+    // The capacity of each inline dictionary is its own count.
+    let capacity = collect::<EnsureCapacityNode>(&merged[0].as_node());
+    assert_eq!(capacity.len(), 1);
+    assert_eq!(capacity[0].capacity, 2);
+    let capacity = collect::<EnsureCapacityNode>(&merged[1].as_node());
+    assert_eq!(capacity.len(), 1);
+    assert_eq!(capacity[0].capacity, 2);
+    assert_eq!(b.usage(), XamlDocumentUsage::Merged);
+    assert_eq!(c.usage(), XamlDocumentUsage::Merged);
+    assert_eq!(a.usage(), XamlDocumentUsage::Unknown);
+
+    // Each entry is recorded as merged from its document; own entries are not.
+    assert_eq!(origins.documents(), ["ferres://Tests/B.xaml", "ferres://Tests/C.xaml"]);
+    let origin = |node: &Rc<dyn IXamlAstNode>, key: &str| {
+        let entry = assignments(node, "Content").into_iter().find(|c| text_of(&c.values.borrow()[0]) == key).expect("the entry");
+        origins.origin_of(&entry.as_node())
+    };
+    assert_eq!(origin(&root, "b1").as_deref(), Some("ferres://Tests/B.xaml"));
+    assert_eq!(origin(&root, "b2").as_deref(), Some("ferres://Tests/B.xaml"));
+    assert_eq!(origin(&root, "c1").as_deref(), Some("ferres://Tests/C.xaml"));
+    assert_eq!(origin(&root, "own"), None);
+    assert_eq!(origin(&root, "a"), None);
+}
+
+/// Not from upstream (#633): the theme dictionaries of a document merged into an inline
+/// dictionary are the theme dictionaries of that dictionary, not of the root.
+#[test]
+fn merge_resource_include_into_an_inline_dictionary_keeps_its_theme_dictionaries() {
+    let fw = create_objects_test_framework();
+    let compiler = compiler(&fw);
+    let theme = |key: &str| {
+        format!(
+            "<ResourceDictionary.ThemeDictionaries><ResourceDictionary x:Key='Dark'><x:String x:Key='{key}1'>1</x:String><x:String x:Key='{key}2'>2</x:String></ResourceDictionary></ResourceDictionary.ThemeDictionaries>"
+        )
+    };
+    let a = resource(
+        &fw,
+        &compiler,
+        "A",
+        &dictionary(&format!(
+            "<ResourceDictionary.MergedDictionaries>{}</ResourceDictionary.MergedDictionaries>{}",
+            inline_merge("ferres://Tests/B.xaml", ""),
+            theme("a")
+        )),
+        true,
+        None,
+    );
+    let b = resource(&fw, &compiler, "B", &dictionary(&theme("b")), true, None);
+    compiler.transform_group(&[a.clone(), b]).expect("group");
+    assert_eq!(errors(&fw), Vec::<String>::new());
+
+    let root = root_of(&a);
+    let merged = assignments(&root, "MergedDictionaries");
+    assert_eq!(merged.len(), 1, "{}", dump_tree(&root));
+    let inline_themes = assignments(&merged[0].as_node(), "ThemeDictionaries");
+    assert_eq!(inline_themes.len(), 1, "{}", dump_tree(&root));
+    assert_eq!(content_keys(&inline_themes[0].as_node()), ["b1", "b2"]);
+    // The root keeps its own theme dictionary, with its own entries only.
+    let themes = assignments(&root, "ThemeDictionaries");
+    assert_eq!(themes.len(), 2);
+    let own = themes.iter().find(|t| !t.same_node(&inline_themes[0])).expect("the theme dictionary of the root");
+    assert_eq!(content_keys(&own.as_node()), ["a1", "a2"]);
+}
+
 #[test]
 fn merge_resource_include_errors() {
     // The target is not part of the compilation.
@@ -753,6 +998,29 @@ fn include_of_another_assembly_uses_its_compiled_resources_type() {
             "Unable to resolve XAML resource \"ferres://other.library/Themes/Light.xaml\" in the \"other.library\" assembly. Make sure this file exists and is public. Line 1, position 295.".to_string(),
         ]
     );
+}
+
+#[test]
+fn runtime_compiled_fallback_requires_exact_public_availability_and_respects_private_methods() {
+    use super::group_transformers::XamlRuntimeIncludeFallback;
+    for (known_private, public_compiled) in [(false,false),(false,true),(true,true)] {
+        let fw=create_objects_test_framework();
+        let compiler=compiler(&fw);
+        let other=fw.type_system.define_assembly("compiled.fallback");
+        let (namespace,name)=COMPILED_RESOURCES_TYPE_NAME.split_once('.').unwrap();
+        let resources=other.define_class(namespace,name);
+        if known_private {
+            let method=resources.add_method("Build:/Private.xaml",fw.t("FerroUI.Controls.ResourceDictionary"),vec![fw.t("System.IServiceProvider")],true);
+            method.is_public.set(false);
+        }
+        let fallback=fw.configuration.get_or_create_extra::<XamlRuntimeIncludeFallback>();
+        // The old source-asset predicate alone is not public compiled metadata.
+        fallback.set(Some(Rc::new(|_|true)));
+        fallback.set_public_compiled(Some(Rc::new(move |_|public_compiled)));
+        let a=resource(&fw,&compiler,"A",&dictionary("<ResourceDictionary.MergedDictionaries><ResourceInclude Source='ferres://compiled.fallback/Private.xaml'/></ResourceDictionary.MergedDictionaries>"),true,None);
+        compiler.transform_group(&[a]).unwrap();
+        assert_eq!(errors(&fw).is_empty(),public_compiled&&!known_private,"{:?}",errors(&fw));
+    }
 }
 
 #[test]

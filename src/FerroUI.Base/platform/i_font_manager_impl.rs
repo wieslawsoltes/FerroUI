@@ -2,7 +2,7 @@ use std::io::Read;
 use std::rc::Rc;
 
 use crate::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IPlatformTypeface, Typeface};
-use crate::utilities::CultureInfo;
+use crate::utilities::Locale;
 use super::IFontFallbackMapper;
 
 /// The font backend contract: enumerates installed fonts, creates platform
@@ -28,7 +28,7 @@ pub trait IFontManagerImpl: 'static {
         font_weight: FontWeight,
         font_stretch: FontStretch,
         family_name: Option<&str>,
-        culture: Option<&CultureInfo>,
+        culture: Option<&Locale>,
     ) -> Option<Rc<dyn IPlatformTypeface>>;
 
     /// Optional range mapping with an independent fallback font scale.
@@ -37,6 +37,15 @@ pub trait IFontManagerImpl: 'static {
     /// the default formatter does not.
     fn font_fallback_mapper(&self) -> Option<&dyn IFontFallbackMapper> {
         None
+    }
+
+    /// Whether `family_name` is a name the backend resolves to faces of `face_family_name` without
+    /// either being installed under the other: an alias of the system, such as the private names
+    /// of the system UI font. A composite family takes such a face for the alias; a face the
+    /// backend substituted for a name it does not know is not one, so the composite family goes
+    /// on to its next family. No alias by default.
+    fn is_family_alias(&self, _family_name: &str, _face_family_name: &str) -> bool {
+        false
     }
 
     /// Tries to get a glyph typeface for specified parameters.

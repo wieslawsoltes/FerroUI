@@ -1,0 +1,58 @@
+[package]
+name = "ferroui-image-virtualization-bench"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Cross-backend virtualized image memory, latency, and visual-quality benchmark suite comparing FerroUI (ProGPU, ProGPU.Rust, Skia, Vello) against GPUI"
+license = "MIT"
+repository = "https://github.com/wieslawsoltes/FerroUI"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "ferroui-image-virtualization-bench"
+path = "src/main.rs"
+
+[features]
+default = ["skia", "vello", "progpu", "progpu-rust", "gpui-model"]
+skia = ["dep:ferroui-skia", "dep:skia-safe"]
+skia-graphite-vulkan = ["skia", "ferroui-skia/graphite-vulkan"]
+vello = ["dep:ferroui-vello"]
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
+gpui-model = ["dep:wgpu"]
+
+[dependencies]
+ferroui-base = { path = "../../src/FerroUI.Base" }
+ferroui-skia = { path = "../../src/Skia/FerroUI.Skia", optional = true }
+skia-safe = { version = "=0.153.3", default-features = false, optional = true }
+ferroui-vello = { path = "../../src/Vello/FerroUI.Vello", features = ["hybrid", "gpu"], optional = true }
+ferroui-progpu = { path = "../../src/ProGPU/FerroUI.ProGPU", optional = true }
+ferroui-progpu-rust = { path = "../../src/ProGPU/FerroUI.ProGPU.Rust", optional = true }
+png = "=0.18.1"
+jpeg-encoder = { version = "=0.7.1", default-features = false, features = ["std"] }
+zune-jpeg = "=0.5.15"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl"], optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-vulkan = { path = "../../src/FerroUI.Vulkan" }
+wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl", "vulkan", "gles"], optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-metal = { path = "../../src/FerroUI.Metal", features = ["offscreen"] }
+wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl", "metal"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-vulkan = { path = "../../src/FerroUI.Vulkan" }
+wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl", "dx12", "gles"], optional = true }
+
+[patch.crates-io]
+skia-bindings = { path = "../../external/rust-skia-bindings" }
+
+[profile.release]
+opt-level = 3
+lto = false
+codegen-units = 16

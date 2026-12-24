@@ -1,18 +1,17 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:dialogs="using:FerroUI.Dialogs"
         xmlns:internal="using:FerroUI.Dialogs.Internal"
-        xmlns:converters="clr-namespace:FerroUI.Controls.Converters;assembly=FerroUI.Controls"
         x:ClassModifier="internal">
+  <internal:ManagedStorageFallback x:Key="ManagedStorageFallback" />
   <BoxShadows x:Key="ManagedFileChooserQuickLinksBoxShadow">inset -6 0 3 -3 #20000000</BoxShadows>
 
   <Design.PreviewWith>
     <Border Padding="20" Width="800" Height="500">
-      <dialogs:ManagedFileChooser/>
+      <ManagedFileChooser/>
     </Border>
   </Design.PreviewWith>
 
-  <ControlTheme x:Key="{x:Type dialogs:ManagedFileChooser}" TargetType="dialogs:ManagedFileChooser">
+  <ControlTheme x:Key="{x:Type ManagedFileChooser}" TargetType="ManagedFileChooser">
     <ControlTheme.Resources>
       <ResourceDictionary>
         <GradientStops x:Key="IconRes.FolderBackGradientStops">
@@ -149,7 +148,7 @@
             <ListBox x:Name="PART_QuickLinks" DockPanel.Dock="Left" ItemsSource="{Binding QuickLinks}" SelectedIndex="{Binding QuickLinksSelectedIndex}" Focusable="False"
                      MaxWidth="200">
               <ListBox.ItemTemplate>
-                <DataTemplate>
+                <DataTemplate x:DataType="internal:ManagedFileChooserItemViewModel">
                   <StackPanel Spacing="4" Orientation="Horizontal" Background="Transparent">
                     <Image Width="16" Height="16">
                       <Image.Source>
@@ -347,7 +346,7 @@
     </Style>
   </ControlTheme>
 
-  <ControlTheme x:Key="{x:Type dialogs:ManagedFileChooserOverwritePrompt}" TargetType="dialogs:ManagedFileChooserOverwritePrompt">
+  <ControlTheme x:Key="{x:Type ManagedFileChooserOverwritePrompt}" TargetType="ManagedFileChooserOverwritePrompt">
     <Setter Property="MinWidth" Value="{DynamicResource ManagedFileChooserOverwritePromptMinWidth}" />
     <Setter Property="MaxWidth" Value="400" />
     <Setter Property="Template">
@@ -362,7 +361,7 @@
               <TextBlock.Text>
                 <MultiBinding>
                   <MultiBinding.Converter>
-                    <converters:StringFormatConverter />
+                    <StringFormatConverter />
                   </MultiBinding.Converter>
                   <DynamicResource ResourceKey="StringManagedFileChooserOverwritePromptFileAlreadyExistsText"/>
                   <Binding Path ="FileName" RelativeSource="{RelativeSource TemplatedParent}" />

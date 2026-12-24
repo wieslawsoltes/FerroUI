@@ -34,6 +34,8 @@
 //! 2. Compiles each group of documents as upstream compiles the documents of
 //!    an assembly (parse, transform, group transformers, emit) and writes
 //!    `$OUT_DIR/xaml/<module>.rs` with its position map.
+//!    A successful build records the entry points and ordered document keys
+//!    in `$OUT_DIR/xaml-symbols.json` for source refactors.
 //! 3. Lists the assets, leaving out the documents it compiled (upstream
 //!    removes a compiled resource from the assembly).
 //! 4. Writes `$OUT_DIR/<crate>.xamlmeta` (the compiled documents of the
@@ -152,17 +154,89 @@
 //! ```ignore
 //! println!("cargo::metadata=xamlmeta={}/compiled_xaml.xamlmeta", env!("CARGO_MANIFEST_DIR"));
 //! ```
+//!
+//! # The export trie of an executable
+//!
+//! On macOS and iOS, outside the dev profile, the binary targets of the package are linked without
+//! an export trie (`-Wl,-no_exported_symbols`, #1049). A library target keeps its exports. An
+//! application whose plug-ins resolve names from the executable keeps the trie with
+//! `[package.metadata.ferroui] executable-exports = true`. A build script that does not run
+//! [`Build`] calls [`strip_executable_exports`].
+//!
+//! # Theme trimming
+//!
+//! An application (unless its manifest turns it off: `[package.metadata.ferroui]
+//! theme-trimming = false`) constructs the themes its documents construct (`<WinUITheme />`) from the units of their
+//! compiled markup it needs (#568, step 3 of docs/porting/theme-trimming.md). The emitter writes
+//! the construction as `WinUITheme::with_parts(None, crate::compiled_markup::THEME_PARTS_..)`;
+//! after every group is compiled, the build computes the units from the roots of the documents,
+//! the names and string literals of the Rust sources of the crate (step 4), `theme-roots` and
+//! [`Build::theme_roots`] ([`theme_roots`]), with the classes the code of each live class creates
+//! (the creates edges of the type models), and writes the table into `compiled_markup`, whose
+//! `register()` registers it for loads of the theme by URI. The compiled documents of the
+//! dependencies root what they name (the `references` of their `.xamlmeta`). A build that links
+//! what can show any control (`ferroui-base/full-themes`, `DEP_FERROUI_BASE_XAML_FULL_THEMES`)
+//! keeps every unit. With the trimming off nothing of this is written.
+//!
+//! An application without markup, whose interface is Rust code, states the theme its code
+//! constructs ([`Build::theme`]): the build writes the table from the roots of the sources (the
+//! names, and the functions and methods the code calls, read as the names of classes:
+//! `text_block()` is `TextBlock`), and the code constructs the theme with `with_parts` and the
+//! table.
+//!
+//! ```ignore
+//! // build.rs of an application of the declarative layer
+//! fn main() {
+//!     ferroui_build::Build::from_env().type_system(ferroui_build::TypeSystem::Model).theme("WinUITheme").run();
+//! }
+//! ```
+//!
+//! # Compiled bindings
+//!
+//! `{Binding}` is a compiled binding in every document that does not say otherwise
+//! (`x:CompileBindings`), for every crate (#603, docs/xaml-themes.md section 5). A crate opts out
+//! with `[package.metadata.ferroui] compile-bindings = false` in its manifest, or with
+//! [`Build::default_compile_bindings`]`(false)` in its build script; the manifest key, when it is
+//! there, wins over the call. The hot-reload manifest ([`Build::hot_reload_manifest`]) records the
+//! setting (`"compile_bindings"`), so a reloaded document compiles its bindings as the build did
+//! (#604).
+//!
+//! # The GLSL of the runtime shader effects
+//!
+//! [`shader_effects`] translates the WGSL module of a custom effect that is a
+//! runtime shader into GLSL ES 3.0 at build time, for the WebGL2 renderer of
+//! the browser, which has no WGSL compiler (decision 2 of
+//! docs/porting/custom-effects.md): [`write_shader_effect_glsl`] writes
+//! `$OUT_DIR/shader_effects/<name>.vert.glsl` and `.frag.glsl` from a build
+//! script. It is behind the feature `shader-effects`, so that a build script
+//! that only compiles markup does not build the translator.
 
 #![forbid(unsafe_code)]
 
 pub mod deterministic_id_generator;
+mod compiled_index;
+mod document_files;
+mod executable_exports;
+mod export_plan;
+pub use document_files::XamlDocumentFile;
+use document_files::{DocumentFiles, GroupDocuments};
+pub use export_plan::ExportPlan;
 mod diagnostics;
+#[cfg(feature = "shader-effects")]
+pub mod shader_effects;
 // The model, the scanner and the export are the crate the framework crates scan themselves
 // with (`ferroui-build-scan`, which links nothing of the framework); they are exported
 // here under the names they had in this crate.
 pub use ferroui_build_scan::{call_forms, export, model, model_set, scanner};
+pub mod theme_roots;
 pub mod type_system;
 pub mod xaml_compiler_diagnostics_filter;
+#[cfg(feature = "shader-effects")]
+pub use shader_effects::{
+    library_shader_effects, shader_effect_glsl, shader_module_hash, translate_shader_effect_module,
+    write_shader_effect_glsl, write_shader_effect_glsl_to, write_shader_effect_stages, LibraryShaderEffect,
+    ShaderEffectBindings, ShaderEffectGlsl, ShaderEffectGlslError, ShaderEffectGlslFiles,
+};
 
 use std::env;
 use std::fs;
@@ -171,19 +245,29 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use ferroui_base::metadata::MarkupAssembly;
+use ferroui_build_scan::compiled_index::CompiledXamlIndex;
+use ferroui_build_scan::packaged_assets::{AssetDeclaration, AssetPublication, PackagedAsset, PackagedAssetIndex};
+use ferroui_build_scan::compiled_names::CompiledGroupKind;
 use xamlx::type_system::IXamlTypeSystem;
 
 use crate::export::ScanReport;
-use crate::model::AssemblyModel;
+use crate::model::{AssemblyModel, ClassReferencesModel, MarkupReferencesModel, ThemeUnitsModel};
 use crate::model_set::ModelSet;
-use crate::scanner::{scan_crate, Scan, ScanOptions, Severity};
+use crate::scanner::{scan_crate, scan_crate_with_authored_symbols, InherentFunction, Scan, ScanOptions, Severity, SourceReferences};
 use crate::type_system::{ModelEmitTypes, ModelTypeSystem};
-pub use ferroui_markup_xaml_loader::rust_emitter::ClassConstructor;
+pub use ferroui_markup_xaml_loader::rust_emitter::{ClassConstructor, XamlBackend};
 use crate::xaml_compiler_diagnostics_filter::XamlCompilerDiagnosticsFilter;
 use ferroui_markup_xaml_loader::compiler_extensions::FerroXamlDiagnosticCodes;
 use ferroui_markup_xaml_loader::rust_emitter::{
-    class_document_group, class_of_document, generate_class_file_with, generate_file_with, rust_string_literal, ClassGroup, CompiledMarkupTypeSystem,
-    EmitterHost, TransformOptions, XamlMetadata, CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED,
+    class_document_group, class_of_document, document_references, generate_class_file_with_auxiliary,
+    generate_file_with_auxiliary, rust_string_literal, with_xaml_backend, AuxiliaryDocument, BytecodeImage,
+    ClassGroup, CompiledMarkupTypeSystem, DocumentModel, EmitterHost, ThemePartsTables, TransformOptions,
+    XamlMetadata, CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED,
+};
+use crate::theme_roots::{
+    binary_roots, compile_bindings_from_manifest, explain_kept_units, kept_units_across, live_class_references, parts_constructor,
+    parts_static_name, parts_static_names, source_roots, unit_static_path, verify_parts_constructor, why_kept_listing,
+    managed_file_chooser_roots, BuildTarget, Roots, ThemeTrimming, TypeGraph,
 };
 
 /// The name of the module of the default group ([`Build::compile_xaml`]).
@@ -193,16 +277,34 @@ pub const DEFAULT_MODULE: &str = "compiled_xaml";
 /// (`env!("FERROUI_XAMLMETA")`).
 pub const XAMLMETA_VARIABLE: &str = "FERROUI_XAMLMETA";
 
+/// The variable Cargo sets for the build script of a crate that depends on `ferroui-base` when
+/// the base crate is built with its feature `full-themes` (its `cargo::metadata=full_themes=1`):
+/// something in the build can show a control that no compiled document and no source names (the
+/// run-time loader, hot reload, the designer, DevTools, Inspect), and every unit of the themes is
+/// kept (#568).
+pub const FULL_THEMES_VARIABLE: &str = "DEP_FERROUI_BASE_XAML_FULL_THEMES";
+
+/// The `cfg` a crate whose compiled markup has units is built with when the base crate has
+/// `full-themes` ([`FULL_THEMES_VARIABLE`]): its loads by URI then apply every unit (#568, step 3).
+pub const FULL_THEMES_CFG: &str = "ferroui_full_themes";
+
 /// A group of documents that are compiled together into one module: the group
 /// transformers see every document of it, so includes between them are linked, as
 /// upstream compiles the documents of an assembly.
+///
+/// Standalone non-class groups (such as resource dictionaries or styles compiled in
+/// separate groups of the same [`Build`]) are compiled before class groups and in
+/// include order, so `MergeResourceInclude`, `ResourceInclude`, and `StyleInclude`
+/// resolve them across groups of the same crate regardless of registration order
+/// (#2310).
 pub struct XamlGroup {
     module: String,
-    documents: Option<Vec<(String, String)>>,
+    documents: Option<GroupDocuments>,
     create_source_info: Option<bool>,
     exported: bool,
     class_document: Option<String>,
     constructor: Option<ClassConstructor>,
+    constructed_by_its_crate: bool,
 }
 
 /// The type system the documents of a build are compiled against ([`Build::type_system`]).
@@ -225,10 +327,19 @@ pub enum TypeSystem {
 
 impl XamlGroup {
     /// A group whose generated file is the body of the module `module` of the crate
-    /// root. Without [`documents`](Self::documents) the group is every `.xaml` file
-    /// below the XAML root of the build.
+    /// root. With no explicit [`documents`](Self::documents) or
+    /// [`document_files`](Self::document_files), it discovers `.xaml` files below
+    /// the XAML root of the build.
     pub fn new(module: &str) -> Self {
-        Self { module: module.to_string(), documents: None, create_source_info: None, exported: true, class_document: None, constructor: None }
+        Self {
+            module: module.to_string(),
+            documents: None,
+            create_source_info: None,
+            exported: true,
+            class_document: None,
+            constructor: None,
+            constructed_by_its_crate: false,
+        }
     }
 
     /// Makes the group the group of a class of the crate: `name` (its path below the root
@@ -246,6 +357,18 @@ impl XamlGroup {
         self
     }
 
+    /// States that the code of the crate constructs the class of the group itself, beyond what the
+    /// type models record (a window a function of the crate opens, a view its view locator makes):
+    /// what the documents of the class name is then exported as what every document of the crate
+    /// names (`referenced_types`, `referenced_keys`), a root of the themes of every application
+    /// that links the crate. Without it, what the documents of an ordinary class name roots the
+    /// themes of an application only where the class is live in it (#1002): the application
+    /// names it, or a live class constructs it.
+    pub fn constructed_by_its_crate(mut self) -> Self {
+        self.constructed_by_its_crate = true;
+        self
+    }
+
     /// The constructor the loader table creates the class of a class group with. Without
     /// the call the compiler picks it as upstream's does: a public parameterless
     /// constructor, else a public constructor that takes the service provider.
@@ -258,7 +381,14 @@ impl XamlGroup {
     /// (`Views/Main.xaml`), in the order they are compiled. The build script states the
     /// files they come from with [`Build::input`].
     pub fn documents(mut self, documents: &[(&str, &str)]) -> Self {
-        self.documents = Some(documents.iter().map(|(name, xaml)| (name.to_string(), xaml.to_string())).collect());
+        self.documents = Some(GroupDocuments::Inline(documents.iter().map(|(name, xaml)| (name.to_string(), xaml.to_string())).collect()));
+        self
+    }
+
+    /// Compile this ordered set of files and register their paths as Cargo inputs.
+    /// The compiler records their authoring locations for IDE file-move reviews.
+    pub fn document_files(mut self, files: &[XamlDocumentFile<'_>]) -> Self {
+        self.documents = Some(GroupDocuments::from_files(files));
         self
     }
 
@@ -278,10 +408,12 @@ impl XamlGroup {
     }
 }
 
+pub use executable_exports::{strip_executable_exports, EXECUTABLE_EXPORTS_KEY};
 pub use ferroui_build_scan::export::Outcome;
 
 /// The build of the markup of a crate; see the crate documentation.
 pub struct Build {
+    backend: XamlBackend,
     hot_reload: bool,
     manifest_dir: PathBuf,
     out_dir: PathBuf,
@@ -289,7 +421,7 @@ pub struct Build {
     assembly: Option<&'static MarkupAssembly>,
     xaml_root: PathBuf,
     groups: Vec<XamlGroup>,
-    asset_directories: Vec<String>,
+    asset_directories: Vec<AssetDeclaration>,
     loaders: Vec<String>,
     checked_in_metadata: Vec<PathBuf>,
     inputs: Vec<PathBuf>,
@@ -297,9 +429,23 @@ pub struct Build {
     export_metadata: bool,
     source_root: Option<PathBuf>,
     type_system: TypeSystem,
-    default_compile_bindings: bool,
+    /// What the build script states for compiled bindings ([`Build::default_compile_bindings`]);
+    /// `None` without the call. The manifest key `compile-bindings` overrides it; compiled
+    /// bindings are the default (#603).
+    default_compile_bindings: Option<bool>,
     analyzer_config_files: Vec<PathBuf>,
     warnings_as_errors: bool,
+    full_themes: bool,
+    theme_roots: Roots,
+    /// The themes the Rust code of the crate constructs from their parts ([`Build::theme`]).
+    themes: Vec<String>,
+    /// What `compiled_markup::register()` registers ([`Build::export_plan`], #857).
+    export_plan: ExportPlan,
+    /// Whether declared properties are resolved at compile time
+    /// ([`Build::compile_time_declared_properties`]).
+    compile_time_declared_properties: bool,
+    /// Types the build script adds to the type model of the crate ([`Build::model_types`]).
+    model_types: Vec<model::TypeModel>,
 }
 
 impl Build {
@@ -317,12 +463,21 @@ impl Build {
             &variable("CARGO_PKG_NAME").to_string_lossy(),
             ferroui_build_scan::export::dependencies_from_env(),
         )
+        .xaml_backend(match env::var("FERROUI_XAML_BACKEND") {
+            Ok(value) if value == "bytecode" => XamlBackend::Bytecode,
+            Ok(value) if value == "theme-bytecode" => XamlBackend::ThemeBytecode,
+            Ok(value) if value == "native" => XamlBackend::Native,
+            Err(env::VarError::NotPresent) => XamlBackend::Native,
+            _ => panic!("FERROUI_XAML_BACKEND must be native, theme-bytecode, or bytecode"),
+        })
+        .full_themes(env::var_os(FULL_THEMES_VARIABLE).is_some())
     }
 
     /// The build of the package `package_name` in `manifest_dir`, writing below `out_dir`,
     /// with the `.xamlmeta` files of its direct dependencies.
     pub fn new(manifest_dir: PathBuf, out_dir: PathBuf, package_name: &str, dependencies: Vec<PathBuf>) -> Self {
         Self {
+            backend: XamlBackend::Native,
             hot_reload: false,
             manifest_dir,
             out_dir,
@@ -338,14 +493,118 @@ impl Build {
             export_metadata: false,
             source_root: None,
             type_system: TypeSystem::Runtime,
-            default_compile_bindings: false,
+            default_compile_bindings: None,
             analyzer_config_files: Vec::new(),
             warnings_as_errors: false,
+            full_themes: false,
+            theme_roots: Roots::default(),
+            themes: Vec::new(),
+            export_plan: ExportPlan::all(),
+            compile_time_declared_properties: false,
+            model_types: Vec::new(),
         }
     }
 
+    /// Types the build script adds to the type model of the crate, after the scan of its sources:
+    /// declarations the scanner cannot read, such as the markup descriptors the build script
+    /// generates for enumerations of another crate (Rust's orphan rule keeps the declaration
+    /// macros off them). The documents of the crate are compiled against them, and the
+    /// `.xamlmeta` of the crate exports them, as if the scan had found them. Each is the type as
+    /// the scan would describe it: its namespace, its Rust path and its public path stated.
+    pub fn model_types(mut self, types: Vec<model::TypeModel>) -> Self {
+        self.model_types.extend(types);
+        self
+    }
+
+    /// Whether the compiled markup resolves the declared properties of nested markup extensions
+    /// and of compiled binding paths at compile time (#603): `rt::declared_clr_property_info` and
+    /// `rt::declared_path_property` with the position of the property in its declaration, in place
+    /// of `rt::clr_property_info` and `rt::path_property`, which search the declaration by name at
+    /// run time. Off without the call, so that the generated files stay what they are.
+    pub fn compile_time_declared_properties(mut self, value: bool) -> Self {
+        self.compile_time_declared_properties = value;
+        self
+    }
+
+    /// Selects typed bytecode for this package's compiled XAML. `from_env` reads
+    /// `FERROUI_XAML_BACKEND=bytecode` for a whole-build comparison.
+    pub fn typed_xaml_bytecode(self, enabled: bool) -> Self {
+        self.xaml_backend(if enabled { XamlBackend::Bytecode } else { XamlBackend::Native })
+    }
+
+    /// Selects the representation of this package's compiled markup.
+    pub fn xaml_backend(mut self, backend: XamlBackend) -> Self {
+        self.backend = backend;
+        self
+    }
+
+    /// Whether the base crate has `full-themes` in this build ([`FULL_THEMES_VARIABLE`], which
+    /// [`from_env`](Self::from_env) reads): a crate whose compiled markup has units is then built
+    /// with the `cfg` [`FULL_THEMES_CFG`], and an application that trims its themes keeps every
+    /// unit (#568, step 3).
+    pub fn full_themes(mut self, value: bool) -> Self {
+        self.full_themes = value;
+        self
+    }
+
+    /// Roots of the themes the application trims, beside its documents and the `theme-roots` of
+    /// its manifest (#568, step 3): units by the path of their document, types or keys. Nothing
+    /// when the manifest turns the trimming off (`[package.metadata.ferroui] theme-trimming = false`).
+    pub fn theme_roots(mut self, names: &[&str]) -> Self {
+        self.theme_roots.names.extend(names.iter().map(|name| name.to_string()));
+        self
+    }
+
+    /// A theme the Rust code of the crate constructs from the units the application needs: an
+    /// application without markup, whose interface is code (the declarative layer), trims its
+    /// theme as an application with `<WinUITheme />` in a document does (#568). `class` is the
+    /// name of the class of the theme (`"WinUITheme"`, or its full name,
+    /// `"FerroUI.Themes.WinUI.WinUITheme"`), a theme of a direct dependency of the crate. The
+    /// build writes its table into `compiled_markup` (`THEME_PARTS_<FULL NAME>`, upper case with
+    /// `_` for anything else: `THEME_PARTS_FERROUI_THEMES_WINUI_WINUITHEME`), from the roots of
+    /// the sources of the crate, `theme-roots` and [`theme_roots`](Self::theme_roots); the code
+    /// constructs the theme with it:
+    ///
+    /// ```ignore
+    /// // build.rs
+    /// ferroui_build::Build::from_env().type_system(ferroui_build::TypeSystem::Model).theme("WinUITheme").run();
+    ///
+    /// // main.rs
+    /// ferroui_markup_xaml::include_compiled_xaml!();
+    /// let theme = WinUITheme::with_parts(None, compiled_markup::THEME_PARTS_FERROUI_THEMES_WINUI_WINUITHEME);
+    /// ```
+    ///
+    /// With the trimming turned off in the manifest (`theme-trimming = false`) the table has
+    /// every unit, so the code is the same either way.
+    /// What `compiled_markup::register()` of the crate registers (#857): every public document
+    /// and every embedded asset without the call ([`ExportPlan::all`]), or the closed set an
+    /// application loads by URI and reads ([`ExportPlan::closed`]). A document or an asset the
+    /// closed plan leaves out is not referenced by the registration. The build lists what the
+    /// crate compiles and embeds, and what the plan does with each, in
+    /// `$OUT_DIR/xaml/exports.txt`.
+    ///
+    /// ```ignore
+    /// ferroui_build::Build::from_env()
+    ///     .export_plan(ExportPlan::closed().document("ferres://myapp/Views/Settings.xaml").asset("/Assets/logo.png"))
+    ///     .run();
+    /// ```
+    pub fn export_plan(mut self, plan: ExportPlan) -> Self {
+        self.export_plan = plan;
+        self
+    }
+
+    pub fn theme(mut self, class: &str) -> Self {
+        if !self.themes.iter().any(|known| known == class) {
+            self.themes.push(class.to_string());
+        }
+        self
+    }
+
     /// Emits source metadata when enabled and the target has debug assertions enabled.
-    /// Requires Cargo 1.93 or newer to detect the target profile configuration.
+    /// Cargo 1.93 and later state the target profile configuration; with older Cargo the
+    /// root of the profile (`PROFILE`, else `OPT_LEVEL`) decides, and an explicit
+    /// `-C debug-assertions` rustflag wins on every version. The build fails when the
+    /// configuration cannot be determined.
     pub fn hot_reload_manifest(mut self, enabled: bool) -> Self {
         self.hot_reload = enabled;
         self
@@ -368,10 +627,12 @@ impl Build {
     }
 
     /// Whether `{Binding}` is a compiled binding in a document that does not say otherwise
-    /// (`x:CompileBindings`): the `DefaultCompileBindings` of upstream's build task. Not
-    /// without the call.
+    /// (`x:CompileBindings`): the `DefaultCompileBindings` of upstream's build task. Compiled
+    /// bindings are the default without the call (#603). The manifest of the crate has the last
+    /// word: `[package.metadata.ferroui] compile-bindings = false` (or `true`) overrides the call,
+    /// as the project property overrides the default of upstream's build task.
     pub fn default_compile_bindings(mut self, value: bool) -> Self {
-        self.default_compile_bindings = value;
+        self.default_compile_bindings = Some(value);
         self
     }
 
@@ -419,12 +680,15 @@ impl Build {
         self
     }
 
-    /// The scan of the sources of the crate, with the models of its dependencies.
-    fn scan(&self, dependencies: Vec<AssemblyModel>) -> Result<Scan, String> {
+    /// The scan of the sources of the crate, with the models of its dependencies; with the
+    /// names and string literals of its code when `references` (the roots of the themes it
+    /// trims).
+    fn scan(&self, dependencies: Vec<AssemblyModel>, references: bool) -> Result<Scan, String> {
         let root = ferroui_build_scan::export::source_root(&self.manifest_dir, self.source_root.as_deref())?;
-        let mut options = ScanOptions::new(&self.crate_name, root).with_dependencies(dependencies);
+        let mut options = ScanOptions::new(&self.crate_name, root).with_dependencies(dependencies)
+            .with_source_references(references);
         options.assembly_name = self.assembly.map(|assembly| assembly.name.to_string());
-        Ok(scan_crate(&options))
+        Ok(scan_crate_with_authored_symbols(&options))
     }
 
     /// The assembly of the crate: its name is the host of the URIs of its documents and
@@ -452,8 +716,10 @@ impl Build {
     /// Embeds every file below the directories (relative to the crate directory) as an
     /// asset of the crate, by its path below the crate directory, except the documents
     /// the build compiles.
+    #[track_caller]
     pub fn embed_assets(mut self, directories: &[&str]) -> Self {
-        self.asset_directories.extend(directories.iter().map(|directory| directory.to_string()));
+        let caller = std::panic::Location::caller();
+        self.asset_directories.extend(directories.iter().map(|directory| AssetDeclaration::at(directory, caller)));
         self
     }
 
@@ -510,6 +776,11 @@ impl Build {
         for input in &self.inputs {
             rerun(&mut lines, input);
         }
+        // The executables of the package, on macOS and iOS (#1049).
+        match executable_exports::lines(&self.manifest_dir) {
+            Ok(more) => lines.extend(more),
+            Err(error) => errors.push(error),
+        }
         let on_models = self.type_system == TypeSystem::Model;
         // The documents are compiled against the assembly the crate registers; a build
         // that reads the type model of the crate reads the assembly from the sources.
@@ -526,10 +797,40 @@ impl Build {
             return Outcome { lines, errors };
         }
 
+        if !self.groups.is_empty() {
+            lines.push("cargo::rerun-if-env-changed=FERROUI_XAML_BACKEND".to_string());
+        }
+
+        // Whether the build writes the hot-reload manifest: requested and a target with debug
+        // assertions; an error when the target configuration cannot be determined.
+        let hot_reload = match hot_reload_profile::enabled(self.hot_reload) {
+            Ok(enabled) => enabled,
+            Err(error) => {
+                errors.push(error);
+                return Outcome { lines, errors };
+            }
+        };
+
+        // The trimming of the themes the documents construct (#568, step 3; on by default): the
+        // switch and the roots of the manifest. Whether bindings compile (#603; on by default):
+        // the key of the manifest, else the call of the build script.
+        let manifest = self.manifest_dir.join("Cargo.toml");
+        let (trimming, manifest_compile_bindings) = match fs::read_to_string(&manifest) {
+            Ok(text) => match ThemeTrimming::from_manifest(&text).and_then(|trimming| Ok((trimming, compile_bindings_from_manifest(&text)?))) {
+                Ok(read) => read,
+                Err(error) => {
+                    errors.push(format!("{}: {error}", manifest.display()));
+                    return Outcome { lines, errors };
+                }
+            },
+            Err(_) => (ThemeTrimming::default(), None),
+        };
+        let default_compile_bindings = compile_bindings_by_default(manifest_compile_bindings, self.default_compile_bindings);
+
         // 1. The compiled markup and the type models of the dependencies.
         let mut report = ScanReport { crate_name: self.crate_name.clone(), ..ScanReport::default() };
         let started = Instant::now();
-        let (models, dependency_files) = match ModelSet::read(&self.dependencies) {
+        let (models, dependency_files, direct_crates) = match ModelSet::read_with_direct(&self.dependencies) {
             Ok(read) => read,
             Err(error) => {
                 errors.push(format!("the .xamlmeta of a dependency cannot be read: {error}"));
@@ -539,7 +840,7 @@ impl Build {
         report.read_dependencies = started.elapsed();
         report.dependency_files = dependency_files.len();
         report.dependency_models = models.len();
-        let mut manifest_models = if hot_reload_profile::enabled(self.hot_reload) {
+        let mut manifest_models = if hot_reload {
             models.clone()
         } else {
             Vec::new()
@@ -548,6 +849,55 @@ impl Build {
             rerun(&mut lines, file);
         }
         let dependencies: Vec<XamlMetadata> = models.iter().map(AssemblyModel::metadata).collect();
+        // The names of the statics of the parts tables, allocated over every class with units of
+        // the dependencies (#849): the established name where it is unique, else one disambiguated
+        // from the full name of the class.
+        let unit_classes: Vec<&str> = dependencies
+            .iter()
+            .flat_map(|metadata| metadata.theme_units.iter())
+            .map(|units| units.class.as_str())
+            .collect();
+        let static_names: Vec<(String, String)> =
+            unit_classes.iter().map(|class| class.to_string()).zip(parts_static_names(&unit_classes)).collect();
+        let static_name_of =
+            |class: &str| static_names.iter().find(|(known, _)| known == class).map(|(_, name)| name.clone());
+        // The parts tables of the themes the application trims, by class, for the emitter: the
+        // classes that can be constructed from selected units (#849; any other class, whatever its
+        // markup is partitioned into, is constructed with `new()`). The models the base classes of
+        // the roots are read from, and the roots of the documents.
+        // The classes another crate can construct from selected units (#849), for the themes the
+        // documents of the dependencies construct (#846).
+        let constructible: Vec<String> = unit_classes
+            .iter()
+            .filter(|class| parts_constructor(&models, class).is_some())
+            .map(|class| class.to_string())
+            .collect();
+        let theme_parts_entries: Option<Vec<(String, String)>> = (trimming.enabled || !self.themes.is_empty()).then(|| {
+            static_names
+                .iter()
+                .filter(|(class, _)| parts_constructor(&models, class).is_some())
+                .map(|(class, name)| (class.clone(), format!("crate::compiled_markup::{name}")))
+                .collect()
+        });
+        let mut base_models: Vec<AssemblyModel> = match theme_parts_entries {
+            Some(_) => models.clone(),
+            None => Vec::new(),
+        };
+        let mut document_roots = Roots::default();
+        // The names and string literals of the sources of the crate (#568, step 4), and of each of
+        // its production targets with the root file of the target (#847).
+        let mut source_references = SourceReferences::default();
+        let mut source_targets: Vec<(PathBuf, SourceReferences)> = Vec::new();
+        // What the compiled documents name that no unit graph of a class constructed from selected
+        // units roots: what the `.xamlmeta` states for the applications that depend on the crate
+        // (#568, #849).
+        let mut exported_roots = Roots::default();
+        // What the documents of each ordinary class of the crate name (#1002), exported by class.
+        let mut exported_classes: Vec<ClassReferencesModel> = Vec::new();
+        // The functions of the inherent `impl` blocks of the crate: what a class whose markup is
+        // partitioned into units is checked against for its constructor from units (#849).
+        let mut scanned_functions: Vec<InherentFunction> = Vec::new();
+        let mut authored_symbols = None;
 
         // The type model of the crate, from its sources.
         let scanned = self.export_metadata || on_models;
@@ -560,8 +910,8 @@ impl Build {
                 compiled_against = models.clone();
             }
             let started = Instant::now();
-            match self.scan(models) {
-                Ok(scan) => {
+            match self.scan(models, theme_parts_entries.is_some()) {
+                Ok(mut scan) => {
                     report.scanned(&scan, started.elapsed());
                     for file in &scan.files {
                         rerun(&mut lines, &file.path);
@@ -569,6 +919,32 @@ impl Build {
                     for diagnostic in scan.diagnostics_of(Severity::Error) {
                         lines.push(format!("cargo::warning={diagnostic}"));
                     }
+                    if theme_parts_entries.is_some() {
+                        base_models.push(scan.model.clone());
+                        source_references = std::mem::take(&mut scan.references);
+                        let library = scan.files.first().map(|file| file.path.clone()).unwrap_or_default();
+                        source_targets.push((library, source_references.clone()));
+                        // The binaries of the package are production targets too (#847): what
+                        // their sources name roots the themes as what the library names does.
+                        let primary: Vec<PathBuf> = scan.files.iter().map(|file| file.path.clone()).collect();
+                        let manifest_text = fs::read_to_string(&manifest).unwrap_or_default();
+                        for root in binary_roots(&self.manifest_dir, &manifest_text) {
+                            if primary.contains(&root) {
+                                continue;
+                            }
+                            let options = ScanOptions::new(&self.crate_name, root.clone()).with_source_references(true);
+                            let binary = scan_crate(&options);
+                            for file in &binary.files {
+                                rerun(&mut lines, &file.path);
+                            }
+                            source_references.names.extend(binary.references.names.iter().cloned());
+                            source_references.strings.extend(binary.references.strings.iter().cloned());
+                            source_targets.push((root, binary.references));
+                        }
+                    }
+                    scanned_functions = std::mem::take(&mut scan.functions);
+                    authored_symbols = Some(scan.authored_symbols(&manifest));
+                    scan.model.types.extend(self.model_types.iter().cloned());
                     model = Some(scan.model);
                 }
                 Err(error) => {
@@ -584,9 +960,9 @@ impl Build {
             // the type systems name it.
             (None, _) => self.crate_name.clone(),
         };
-        // Whether source information is on for the assembly, as the configuration of the
-        // run-time loader reads it from the metadata of the assembly.
-        let assembly_source_info = model.as_ref().is_some_and(|model| {
+        // Debug builds with a reload manifest identify compiled source for editor inspection.
+        // Assemblies may also opt in for other profiles through their markup metadata.
+        let assembly_source_info = hot_reload || model.as_ref().is_some_and(|model| {
             model.metadata.iter().find(|(key, _)| key == ferroui_build_scan::CREATE_SOURCE_INFO).is_some_and(|(_, value)| value.trim().eq_ignore_ascii_case("true"))
         });
 
@@ -623,7 +999,7 @@ impl Build {
             let _ = assembly;
         }
 
-        if hot_reload_profile::enabled(self.hot_reload) {
+        if hot_reload {
             if let Some(model) = &model {
                 let mut own = model.clone();
                 own.name = assembly_name.clone();
@@ -635,7 +1011,7 @@ impl Build {
                 #[cfg(not(feature = "runtime-host"))]
                 { ModelTypeSystem::new(manifest_models) as Rc<dyn IXamlTypeSystem> }
             });
-            match hot_reload_manifest::write(&self.manifest_dir, &self.manifest_dir.join(&self.xaml_root), &self.out_dir, &assembly_name, system) {
+            match hot_reload_manifest::write(&self.manifest_dir, &self.manifest_dir.join(&self.xaml_root), &self.out_dir, &assembly_name, system, default_compile_bindings) {
                 Ok(path) => lines.push(format!("cargo::rustc-env=FERROUI_HOT_RELOAD_MANIFEST={}", path.display())),
                 Err(error) => errors.push(error),
             }
@@ -655,19 +1031,45 @@ impl Build {
             crate_name: self.crate_name.clone(),
             documents: Vec::new(),
             dependencies: self.dependencies.iter().map(|path| path.display().to_string()).collect(),
+            theme_units: Vec::new(),
+            references: MarkupReferencesModel::default(),
         };
-        let mut modules: Vec<Module> = Vec::new();
+        let mut public_compiled_documents: Vec<String> = Vec::new();
+        let mut built_public_compiled_documents: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut built_metadata_documents: Vec<(usize, Vec<DocumentModel>)> = Vec::new();
+        let mut built_theme_units: Vec<(usize, Vec<ThemeUnitsModel>)> = Vec::new();
+        let mut built_exported_classes: Vec<(usize, ClassReferencesModel)> = Vec::new();
+        let mut built_modules: Vec<(usize, Module)> = Vec::new();
+        let mut symbols = CompiledXamlIndex::new(self.manifest_dir.join("Cargo.toml"));
+        let mut built_symbols: Vec<(usize, ferroui_build_scan::compiled_index::CompiledXamlGroup)> = Vec::new();
+        let mut document_files = DocumentFiles::default();
         let mut compiled_documents: Vec<String> = Vec::new();
-        for group in &self.groups {
+        let mut built_compiled_documents: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut built_used_themes: Vec<(usize, Vec<String>)> = Vec::new();
+
+        // Pre-read all groups in caller order so standalone non-class groups (resource
+        // dictionaries, styles) can be compiled before the groups that include or merge them
+        // (#2310), while preserving caller order for duplicate checks and `mod.rs`.
+        let mut seen_modules: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let mut prepared: Vec<PreparedGroup<'_>> = Vec::with_capacity(self.groups.len());
+        for (caller_index, group) in self.groups.iter().enumerate() {
             if self.assembly.is_none() && !on_models {
                 break;
             }
-            if modules.iter().any(|module| module.name == group.module) {
+            if !seen_modules.insert(group.module.clone()) {
                 errors.push(format!("two groups have the module `{}`", group.module));
                 continue;
             }
             let documents = match &group.documents {
-                Some(documents) => documents.clone(),
+                Some(GroupDocuments::Inline(documents)) => documents.clone(),
+                Some(GroupDocuments::Files(files)) => {
+                    let Some(documents) = document_files.read(&self.manifest_dir, files, &mut lines, &mut errors) else {
+                        continue;
+                    };
+                    symbols.file_inputs.extend(files.iter().map(|(_, input)| input.clone()));
+                    symbols.assembly = Some(assembly_name.clone());
+                    documents
+                }
                 None => {
                     let root = self.manifest_dir.join(&self.xaml_root);
                     rerun(&mut lines, &root);
@@ -688,9 +1090,94 @@ impl Build {
                     documents
                 }
             };
+            prepared.push(PreparedGroup { caller_index, group, documents });
+        }
+
+        // Collect all standalone non-class documents of the crate so cross-group
+        // `MergeResourceInclude` can inline their ASTs without duplicating emitted functions,
+        // and cross-group `ResourceInclude`/`StyleInclude` can call their compiled build functions
+        // through `!FerroResources` (#2310).
+        let standalone_pool = collect_standalone_documents(&prepared, &root_uri);
+        let compile_order = group_compile_order(&prepared, &standalone_pool, &root_uri);
+        let mut local_metadata = XamlMetadata {
+            name: assembly_name.clone(),
+            crate_name: self.crate_name.clone(),
+            documents: Vec::new(),
+            dependencies: Vec::new(),
+            theme_units: Vec::new(),
+            references: MarkupReferencesModel::default(),
+        };
+        let mut deps_with_local: Vec<XamlMetadata> = dependencies.clone();
+
+        // The option of the emitter for the groups of this build (#603), restored after them.
+        use ferroui_markup_xaml_loader::rust_emitter::set_compile_time_declared_properties;
+        let declared_properties = set_compile_time_declared_properties(self.compile_time_declared_properties);
+        for prepared_index in compile_order {
+            let PreparedGroup { caller_index, group, documents } = &prepared[prepared_index];
+            let caller_index = *caller_index;
             let borrowed: Vec<(&str, &str)> = documents.iter().map(|(name, xaml)| (name.as_str(), xaml.as_str())).collect();
+            // What the documents name that roots the units of the themes (#568, step 3): the
+            // roots of an application that trims, and what the `.xamlmeta` of a crate without
+            // units states for the applications that depend on it.
+            // Of the group of a class, only the documents of its group (#847): the document of the
+            // class and the documents it includes. A document given to the group and never included
+            // is not compiled, and roots nothing.
+            let in_group: Option<Vec<(String, String)>> = group.class_document.as_ref().and_then(|class_document| {
+                let found = class_document_group(&root_uri, &borrowed, class_document).ok()?;
+                Some(found.into_iter().map(|(name, xaml, _)| (name, xaml)).collect())
+            });
+            let owned_uris: std::collections::HashSet<String> = documents
+                .iter()
+                .map(|(name, _)| document_uri(&root_uri, name).to_lowercase())
+                .collect();
+            let auxiliary_seeds: &[(String, String)] = match &in_group {
+                Some(members) => members.as_slice(),
+                None if group.class_document.is_some() => &[],
+                None => documents.as_slice(),
+            };
+            let auxiliary_indices =
+                collect_auxiliary_merges(prepared_index, auxiliary_seeds, &owned_uris, &standalone_pool, &root_uri);
+            let auxiliary_docs: Vec<AuxiliaryDocument<'_>> = auxiliary_indices
+                .iter()
+                .map(|&index| {
+                    let doc = &standalone_pool[index];
+                    AuxiliaryDocument {
+                        name: &doc.name,
+                        xaml: &doc.xaml,
+                        uri: Some(doc.uri.clone()),
+                        build_path: Some(&doc.build_path),
+                    }
+                })
+                .collect();
+            let mut group_roots = Roots::default();
+            for (name, xaml) in documents {
+                // A document of the group by its path, or by its text where the path of its URI is
+                // spelled otherwise (escaped characters).
+                let member = |(known, text): &(String, String)| known == name.trim_start_matches('/') || text == xaml;
+                if in_group.as_ref().is_some_and(|group| !group.iter().any(member)) {
+                    continue;
+                }
+                if let Some(references) = document_references(xaml) {
+                    group_roots.types.extend(references.types);
+                    group_roots.keys.extend(references.keys);
+                }
+            }
+            for &index in &auxiliary_indices {
+                if let Some(references) = document_references(&standalone_pool[index].xaml) {
+                    group_roots.types.extend(references.types);
+                    group_roots.keys.extend(references.keys);
+                }
+            }
+            document_roots.extend(group_roots.clone());
             let path = xaml_directory.join(format!("{}.rs", group.module));
+            let image = if self.backend.uses_theme_programs() { BytecodeImage::packed() } else { BytecodeImage::default() };
             let module_path = format!("::{}::{}", self.crate_name, group.module);
+            // The type system of the group: with the documents the earlier groups of the crate
+            // exported, which an include of the group reaches as it reaches a document of a
+            // dependency ([`with_earlier_groups`]).
+            let group_type_system: Option<Rc<dyn IXamlTypeSystem>> = model_host
+                .as_ref()
+                .map(|(type_system, models, _)| with_earlier_groups(type_system, models, &dependencies, &metadata));
 
             // The group of a class of the crate.
             if let Some(class_document) = &group.class_document {
@@ -702,27 +1189,84 @@ impl Build {
                     ));
                     continue;
                 };
-                let host = EmitterHost { type_system: type_system.clone(), types, parsers: Vec::new() };
+                let group_theme_parts =
+                    theme_parts_entries.as_ref().map(|tables| Rc::new(ThemePartsTables::new(tables.clone())));
+                let host = EmitterHost { type_system: group_type_system.clone().unwrap_or_else(|| type_system.clone()), types, parsers: Vec::new() };
                 let options = TransformOptions {
                     local_assembly: Some(assembly_name.clone()),
                     create_source_info: group.create_source_info.unwrap_or(assembly_source_info),
-                    use_compiled_bindings_by_default: self.default_compile_bindings,
+                    use_compiled_bindings_by_default: default_compile_bindings,
                     diagnostic_handler: Some(diagnostics.handler()),
                     design_mode: false,
+                    theme_parts: group_theme_parts.clone(),
                 };
-                let compiled = class_group(&host, &**models, &root_uri, &borrowed, class_document, group.constructor, &module_path, &options);
+                let (constructor, module) = (group.constructor, &module_path);
+                let compiled = with_xaml_backend(self.backend, &image, || {
+                    class_group(&host, &**models, &root_uri, &borrowed, &auxiliary_docs, class_document, constructor, module, &options)
+                });
+                if let Some(group_theme_parts) = &group_theme_parts {
+                    built_used_themes.push((caller_index, group_theme_parts.used()));
+                }
                 let reported_errors = diagnostics.report(&mut lines, &mut errors);
                 match compiled {
-                    Ok(file) => {
+                    Ok((file, consumed)) => {
                         // Upstream's `XamlLoaderUnreachable`, a warning the filter decides on.
                         for warning in &file.warnings {
                             diagnostics.warning(FerroXamlDiagnosticCodes::XAML_LOADER_UNREACHABLE, class_document, warning, &mut lines, &mut errors);
                         }
-                        write_if_changed(&path, &file.source, &mut errors);
+                        write_compiled_file(&path, &file.source, &image, &mut errors);
                         let class_metadata = file.metadata(&[]);
+                        if let Some(members) = &in_group {
+                            built_symbols.push((
+                                caller_index,
+                                compiled_index::group(
+                                    group, CompiledGroupKind::Class, &root_uri, &self.xaml_root,
+                                    members.iter().map(|(key, _)| key.as_str()), &class_metadata.documents,
+                                ),
+                            ));
+                        }
+                        // Whether the class can be constructed from selected units of its markup
+                        // (#849): only then are its documents rooted through its unit graph in the
+                        // applications that construct it; an ordinary class is constructed whole.
+                        let mut from_units = false;
+                        for units in &class_metadata.theme_units {
+                            let Some(model) = &model else { continue };
+                            match verify_parts_constructor(model, &scanned_functions, &units.class) {
+                                Ok(verified) => from_units |= verified,
+                                Err(reason) => {
+                                    let code = FerroXamlDiagnosticCodes::EMIT_ERROR;
+                                    errors.push(diagnostics::error(code, class_document, &reason));
+                                }
+                            }
+                        }
+                        // What the documents of an ordinary class name roots the themes of an
+                        // application only where the class is live (#1002), unless the crate
+                        // constructs it itself; a class without `x:Class` is exported whole.
+                        if !from_units {
+                            match x_class_of(&borrowed, class_document) {
+                                Some(class) if !group.constructed_by_its_crate => {
+                                    built_exported_classes.push((
+                                        caller_index,
+                                        ClassReferencesModel {
+                                            class,
+                                            types: group_roots.types.iter().cloned().collect(),
+                                            keys: group_roots.keys.iter().cloned().collect(),
+                                        },
+                                    ));
+                                }
+                                _ => exported_roots.extend(group_roots),
+                            }
+                        }
                         if group.exported {
-                            compiled_documents.extend(class_metadata.documents.iter().filter_map(|document| document_path(&document.uri)));
-                            metadata.documents.extend(class_metadata.documents);
+                            built_public_compiled_documents.push((caller_index, file.loadable_documents().to_vec()));
+                            // Every document the compiler consumed for the class, the ones merged
+                            // into it included, is left out of the raw assets (#850): its content
+                            // is in the compiled markup.
+                            built_compiled_documents.push((caller_index, consumed));
+                            built_metadata_documents.push((caller_index, class_metadata.documents));
+                            // The unit graph of the theme of the class (#568), for the builds of
+                            // the applications that construct it.
+                            built_theme_units.push((caller_index, class_metadata.theme_units));
                         }
                     }
                     // The class is not found, or its group does not transform: an error of the
@@ -742,26 +1286,46 @@ impl Build {
                         diagnostics::error(FerroXamlDiagnosticCodes::EMIT_ERROR, document, reason)
                     })),
                 }
-                modules.push(Module { name: group.module.clone(), path, exported: group.exported, file: true });
+                built_modules.push((caller_index, Module { name: group.module.clone(), path, exported: group.exported, file: true }));
                 continue;
             }
 
+            exported_roots.extend(group_roots);
             let file = match &model_host {
                 Some((type_system, _, types)) => {
-                    let host = EmitterHost { type_system: type_system.clone(), types, parsers: Vec::new() };
+                    let group_theme_parts =
+                        theme_parts_entries.as_ref().map(|tables| Rc::new(ThemePartsTables::new(tables.clone())));
+                    let host = EmitterHost { type_system: group_type_system.clone().unwrap_or_else(|| type_system.clone()), types, parsers: Vec::new() };
                     let options = TransformOptions {
                         local_assembly: Some(assembly_name.clone()),
                         create_source_info: group.create_source_info.unwrap_or(assembly_source_info),
-                        use_compiled_bindings_by_default: self.default_compile_bindings,
+                        use_compiled_bindings_by_default: default_compile_bindings,
                         diagnostic_handler: Some(diagnostics.handler()),
                         design_mode: false,
+                        theme_parts: group_theme_parts.clone(),
                     };
-                    generate_file_with(&host, &assembly_name, &root_uri, &borrowed, &options)
+                    let generated = with_xaml_backend(self.backend, &image, || {
+                        generate_file_with_auxiliary(&host, &assembly_name, &root_uri, &borrowed, &auxiliary_docs, &options)
+                    });
+                    if let Some(group_theme_parts) = &group_theme_parts {
+                        built_used_themes.push((caller_index, group_theme_parts.used()));
+                    }
+                    generated
                 }
                 #[cfg(feature = "runtime-host")]
                 None => {
                     let Some(assembly) = self.assembly else { break };
-                    runtime_host::generate_file(assembly, &root_uri, &borrowed, group.create_source_info, self.default_compile_bindings, &dependencies)
+                    runtime_host::generate_file(
+                        assembly,
+                        &root_uri,
+                        &borrowed,
+                        &auxiliary_docs,
+                        group.create_source_info.or(hot_reload.then_some(true)),
+                        default_compile_bindings,
+                        self.backend,
+                        &image,
+                        &deps_with_local,
+                    )
                 }
                 // Reported before the groups: without the feature no group is compiled
                 // against the run-time type system.
@@ -785,19 +1349,94 @@ impl Build {
                     false => errors.push(diagnostics::error(FerroXamlDiagnosticCodes::EMIT_ERROR, name, &reason)),
                 }
             }
-            write_if_changed(&path, &file.source, &mut errors);
+            write_compiled_file(&path, &file.source, &image, &mut errors);
             write_if_changed(&xaml_directory.join(format!("{}.map.json", group.module)), &file.position_map, &mut errors);
+            let group_metadata = file.metadata(&self.crate_name, &module_path, &[]);
+            built_symbols.push((
+                caller_index,
+                compiled_index::group(
+                    group, CompiledGroupKind::Documents, &root_uri, &self.xaml_root,
+                    file.documents.iter().map(|(key, _)| key.as_str()), &group_metadata.documents,
+                ),
+            ));
             if group.exported {
-                metadata.documents.extend(file.metadata(&self.crate_name, &module_path, &[]).documents);
-                compiled_documents.extend(documents.iter().map(|(name, _)| format!("/{name}")));
+                let local_docs = local_documents_for_same_crate(&self.crate_name, &group_metadata.documents);
+                if !local_docs.is_empty() {
+                    local_metadata.documents.extend(local_docs);
+                    deps_with_local.truncate(dependencies.len());
+                    deps_with_local.push(local_metadata.clone());
+                    if let Some((type_system, base_system, _)) = &mut model_host {
+                        match CompiledMarkupTypeSystem::new(base_system.clone(), &deps_with_local) {
+                            Ok(wrapped) => *type_system = wrapped as Rc<dyn IXamlTypeSystem>,
+                            Err(error) => errors.push(format!(
+                                "the compiled markup of the crate cannot be read against the type models: {}",
+                                error.message()
+                            )),
+                        }
+                    }
+                }
+                built_public_compiled_documents.push((
+                    caller_index,
+                    group_metadata.documents.iter().filter(|document| document.public).map(|document| document.uri.clone()).collect(),
+                ));
+                built_metadata_documents.push((caller_index, group_metadata.documents));
+                built_compiled_documents.push((
+                    caller_index,
+                    documents.iter().map(|(name, _)| format!("/{name}")).collect(),
+                ));
             }
-            modules.push(Module { name: group.module.clone(), path, exported: group.exported, file: false });
+            built_modules.push((caller_index, Module { name: group.module.clone(), path, exported: group.exported, file: false }));
         }
+        built_modules.sort_by_key(|(caller_index, _)| *caller_index);
+        let modules: Vec<Module> = built_modules.into_iter().map(|(_, module)| module).collect();
+        built_symbols.sort_by_key(|(caller_index, _)| *caller_index);
+        symbols.groups.extend(built_symbols.into_iter().map(|(_, group)| group));
+        built_public_compiled_documents.sort_by_key(|(caller_index, _)| *caller_index);
+        for (_, uris) in built_public_compiled_documents {
+            public_compiled_documents.extend(uris);
+        }
+        built_metadata_documents.sort_by_key(|(caller_index, _)| *caller_index);
+        for (_, docs) in built_metadata_documents {
+            metadata.documents.extend(docs);
+        }
+        built_theme_units.sort_by_key(|(caller_index, _)| *caller_index);
+        for (_, units) in built_theme_units {
+            metadata.theme_units.extend(units);
+        }
+        built_compiled_documents.sort_by_key(|(caller_index, _)| *caller_index);
+        for (_, docs) in built_compiled_documents {
+            compiled_documents.extend(docs);
+        }
+        built_exported_classes.sort_by_key(|(caller_index, _)| *caller_index);
+        exported_classes.extend(built_exported_classes.into_iter().map(|(_, class)| class));
+        built_used_themes.sort_by_key(|(caller_index, _)| *caller_index);
+        let mut used_themes: Vec<String> = Vec::new();
+        for (_, classes) in built_used_themes {
+            for class in classes {
+                if !used_themes.iter().any(|known| known == &class) {
+                    used_themes.push(class);
+                }
+            }
+        }
+        set_compile_time_declared_properties(declared_properties);
         for path in &self.checked_in_metadata {
             rerun(&mut lines, path);
             let read = fs::read_to_string(path).map_err(|error| error.to_string()).and_then(|text| XamlMetadata::parse(&text));
             match read {
-                Ok(read) if read.name == assembly_name => metadata.documents.extend(read.documents),
+                Ok(read) if read.name == assembly_name => {
+                    // A checked-in non-class document's public build function is
+                    // explicit metadata. Old class metadata does not state whether
+                    // its constructor is loadable; do not invent availability.
+                    public_compiled_documents.extend(read.documents.iter()
+                        .filter(|document| document.public && document.build_path.is_some())
+                        .map(|document| document.uri.clone()));
+                    metadata.documents.extend(read.documents);
+                    metadata.theme_units.extend(read.theme_units);
+                    // What its documents name, for the applications that trim (#848): the
+                    // references travel with the documents they are of.
+                    exported_roots.types.extend(read.references.types);
+                    exported_roots.keys.extend(read.references.keys);
+                }
                 Ok(read) => errors.push(format!(
                     "{}: the file describes the assembly `{}`, the crate is `{}`",
                     path.display(),
@@ -811,7 +1450,7 @@ impl Build {
         // 3. The assets.
         let mut assets: Vec<(String, PathBuf)> = Vec::new();
         for directory in &self.asset_directories {
-            let directory = self.manifest_dir.join(directory);
+            let directory = self.manifest_dir.join(&directory.value);
             rerun(&mut lines, &directory);
             if let Err(error) = collect(&self.manifest_dir, &directory, &mut assets) {
                 errors.push(error);
@@ -825,6 +1464,221 @@ impl Build {
             return Outcome { lines, errors };
         }
 
+        // The parts tables of the themes the documents construct (#568, steps 3 and 4): the
+        // closure of the roots over the unit graph of each theme, from the roots of every group
+        // and of the sources, with the base classes and the creates edges of the type models.
+        let mut parts_tables: Vec<PartsTable> = Vec::new();
+        if theme_parts_entries.is_some() {
+            lines.push(format!("cargo::rerun-if-env-changed={FULL_THEMES_VARIABLE}"));
+            let mut roots = document_roots.clone();
+            roots.names.extend(trimming.roots.iter().cloned());
+            // With the trimming off the tables are written for the themes the code constructs
+            // alone (`Build::theme`), with every unit.
+            roots.all |= trimming.all || !trimming.enabled;
+            roots.extend(self.theme_roots.clone());
+            // The themes the code of the crate constructs (`Build::theme`), by the name of the
+            // class or its full name. The code names the table by its established name, so a name
+            // another class of the dependencies has too is an error that names both (#849).
+            let mut used = used_themes;
+            for stated in &self.themes {
+                let class = dependencies
+                    .iter()
+                    .flat_map(|metadata| metadata.theme_units.iter())
+                    .map(|units| units.class.as_str())
+                    .find(|class| *class == stated || class.rsplit('.').next() == Some(stated.as_str()));
+                match class {
+                    Some(class) => {
+                        let established = parts_static_name(class);
+                        let other = unit_classes
+                            .iter()
+                            .find(|other| **other != class && parts_static_name(other) == established);
+                        if let Some(other) = other {
+                            errors.push(format!(
+                                "the theme `{class}` (Build::theme) has the parts table \
+                                 `compiled_markup::{established}`, the name of the table of the theme `{other}` \
+                                 of the dependencies too: the code of the crate cannot name either"
+                            ));
+                        }
+                        if !used.iter().any(|known| known == class) {
+                            used.push(class.to_string());
+                        }
+                    }
+                    None => errors.push(format!(
+                        "the theme `{stated}` (Build::theme) is not a theme of a direct dependency of the crate: its crate must be a dependency, and its compiled markup must have units"
+                    )),
+                }
+            }
+            // The themes the compiled documents of a direct dependency construct (#846): a library
+            // with `<WinUITheme />` constructs the theme with the wider of its own table and the one
+            // the application registers (`rt::wider_theme_parts`), so the application writes and
+            // registers a table for it, with every root of the application, though its own
+            // documents do not construct the theme. Only for a theme of a direct dependency, which
+            // the table can name; a library used alone keeps its own table.
+            for units in dependencies.iter().flat_map(|metadata| metadata.theme_units.iter()) {
+                let class = units.class.as_str();
+                let theme_crate = units.table_path.trim_start_matches("::").split("::").next().unwrap_or_default();
+                let required = dependencies
+                    .iter()
+                    .filter(|metadata| direct_crates.contains(&metadata.crate_name))
+                    .any(|metadata| metadata.references.names_type(class));
+                let nameable = direct_crates.iter().any(|name| name == theme_crate);
+                let constructed = constructible.iter().any(|known| known == class);
+                if required && nameable && constructed && !used.iter().any(|known| known == class) {
+                    used.push(class.to_string());
+                }
+            }
+            // The compiled documents of the dependencies run in the application too: what they
+            // name roots the units it keeps (a control library's template naming a key of the
+            // theme of the application).
+            for dependency in &dependencies {
+                roots.types.extend(dependency.references.types.iter().cloned());
+                roots.keys.extend(dependency.references.keys.iter().cloned());
+            }
+            // The creates edges that hold on the target of the build (#1002): no code constructs
+            // the drawn decorations of a window on macOS, so a window does not make them live there.
+            let target = BuildTarget::from_env();
+            let graph = TypeGraph::from_models_for(&base_models, target.as_ref());
+            let themes = dependencies.iter().flat_map(|metadata| metadata.theme_units.iter());
+            let from_sources = source_roots(&source_references, themes, &graph);
+            roots.extend(from_sources.clone());
+            // What the inspector of the declarative layer shows in a debug build (#954).
+            let from_inspector = theme_roots::view_inspector_roots(
+                direct_crates.iter().map(|name| name.as_str()),
+                env::var_os("CARGO_CFG_DEBUG_ASSERTIONS").is_some(),
+            );
+            roots.extend(from_inspector.clone());
+            // What the documents of the ordinary classes of the dependencies name (#1002): roots
+            // only where the class is live (the application names it, or a live class or a root
+            // constructs it), closed over the classes their documents construct.
+            let classes: Vec<&ClassReferencesModel> =
+                dependencies.iter().flat_map(|metadata| metadata.references.classes.iter()).collect();
+            let from_live_classes: Vec<(String, Roots)> =
+                live_class_references(&classes, &roots, &source_references.names, &graph)
+                    .into_iter()
+                    .map(|class| {
+                        let label = format!("referenced by the document of the live class {}", class.class);
+                        let class_roots = Roots {
+                            types: class.types.iter().cloned().collect(),
+                            keys: class.keys.iter().cloned().collect(),
+                            ..Roots::default()
+                        };
+                        (label, class_roots)
+                    })
+                    .collect();
+            for (_, class_roots) in &from_live_classes {
+                roots.types.extend(class_roots.types.iter().cloned());
+                roots.keys.extend(class_roots.keys.iter().cloned());
+            }
+            // The chooser a file picker falls back to is named by no document or source (#612).
+            let from_file_pickers = managed_file_chooser_roots(&source_references, &roots, &graph, target.as_ref());
+            roots.extend(from_file_pickers.clone());
+            // Which target named each root of the sources (#847), for whoever traces a kept unit to
+            // the line that named it: the types and the keys of each production target.
+            let mut traced = String::new();
+            for (root, references) in &source_targets {
+                let themes = dependencies.iter().flat_map(|metadata| metadata.theme_units.iter());
+                let found = source_roots(references, themes, &graph);
+                let types: Vec<&str> = found.types.iter().map(String::as_str).collect();
+                let keys: Vec<&str> = found.keys.iter().map(String::as_str).collect();
+                let root = root.strip_prefix(&self.manifest_dir).unwrap_or(root);
+                traced.push_str(&format!("{}\ntypes: {}\nkeys: {}\n", root.display(), types.join(" "), keys.join(" ")));
+            }
+            write_if_changed(&xaml_directory.join("theme_roots.txt"), &traced, &mut errors);
+            // The same roots by where they come from, for the reasons of `theme_parts_why.txt`
+            // (#852).
+            let mut from_dependencies = Roots::default();
+            for dependency in &dependencies {
+                from_dependencies.types.extend(dependency.references.types.iter().cloned());
+                from_dependencies.keys.extend(dependency.references.keys.iter().cloned());
+            }
+            let from_manifest = Roots {
+                names: trimming.roots.iter().cloned().collect(),
+                all: trimming.all || !trimming.enabled,
+                ..Roots::default()
+            };
+            // The themes used together are closed over together (#848): what a kept unit of one
+            // references or constructs roots the units of the others.
+            let used_units: Vec<(String, &ThemeUnitsModel)> = used
+                .into_iter()
+                .filter_map(|class| {
+                    let units = dependencies.iter().flat_map(|metadata| metadata.theme_units.iter()).find(|units| units.class == class)?;
+                    Some((class, units))
+                })
+                .collect();
+            let themes: Vec<&ThemeUnitsModel> = used_units.iter().map(|(_, units)| *units).collect();
+            let kept_of_themes = kept_units_across(&themes, &roots, &graph, self.full_themes);
+            // What the kept units of the other themes reference and construct: the roots the
+            // closure over the themes added to a theme, so that its reasons explain what it kept.
+            let from_other_themes: Vec<Roots> = (0..themes.len())
+                .map(|position| {
+                    let mut roots = Roots::default();
+                    for (other, (units, kept)) in themes.iter().zip(&kept_of_themes).enumerate() {
+                        if other == position {
+                            continue;
+                        }
+                        for unit in units.units.iter().filter(|unit| kept.contains(&unit.index)) {
+                            roots.keys.extend(unit.references.iter().cloned());
+                            roots.types.extend(unit.types.iter().cloned());
+                        }
+                    }
+                    roots
+                })
+                .collect();
+            let mut why = String::new();
+            let together = used_units.into_iter().zip(kept_of_themes).zip(&from_other_themes);
+            for (((class, units), kept), from_others) in together {
+                let mut sources: Vec<(&str, &Roots)> = vec![
+                    ("inspector of the declarative layer", &from_inspector),
+                    ("manifest", &from_manifest),
+                    ("build script", &self.theme_roots),
+                    ("documents", &document_roots),
+                    ("sources", &from_sources),
+                    ("dependencies", &from_dependencies),
+                    ("file picker fallback", &from_file_pickers),
+                ];
+                sources.extend(from_live_classes.iter().map(|(label, class_roots)| (label.as_str(), class_roots)));
+                sources.push(("other themes used together", from_others));
+                let explained = explain_kept_units(units, &sources, &graph, self.full_themes);
+                why.push_str(&why_kept_listing(&class, &explained, units.units.len()));
+                let name_of = |index: u32| units.units.iter().find(|unit| unit.index == index).map_or(String::new(), |unit| unit.name.clone());
+                parts_tables.push(PartsTable {
+                    static_name: static_name_of(class.as_str()).unwrap_or_else(|| parts_static_name(&class)),
+                    class,
+                    units: kept.iter().map(|&index| (unit_static_path(&units.table_path, index), name_of(index))).collect(),
+                    total: units.units.len(),
+                });
+            }
+            // What was kept, for whoever measures or debugs it.
+            let listing: String = parts_tables
+                .iter()
+                .map(|table| {
+                    let names: Vec<&str> = table.units.iter().map(|(_, name)| name.as_str()).collect();
+                    format!("{}: {} of {} units\n{}\n", table.class, table.units.len(), table.total, names.join("\n"))
+                })
+                .collect();
+            write_if_changed(&xaml_directory.join("theme_parts.txt"), &listing, &mut errors);
+            write_if_changed(&xaml_directory.join("theme_parts_why.txt"), &why, &mut errors);
+        }
+        // A crate whose compiled markup has units is built with the `cfg` of `full-themes` when
+        // the base crate has it (#568, step 3).
+        let has_theme_units = !metadata.theme_units.is_empty();
+        // What the compiled documents of the crate name, for the applications that trim (#568):
+        // every document but the ones of a class constructed from selected units, which are rooted
+        // through its unit graph instead (#849: an ordinary class whose markup is partitioned into
+        // units is constructed whole, so what its documents name is a root).
+        // What the build script states its code constructs (`Build::theme_roots`), for the
+        // applications that depend on a crate whose code makes controls (#847).
+        exported_roots.types.extend(self.theme_roots.names.iter().cloned());
+        exported_roots.keys.extend(self.theme_roots.names.iter().cloned());
+        exported_classes.retain(|class| !class.types.is_empty() || !class.keys.is_empty());
+        metadata.references = MarkupReferencesModel {
+            types: exported_roots.types.iter().cloned().collect(),
+            keys: exported_roots.keys.iter().cloned().collect(),
+            classes: exported_classes,
+        };
+
+        // The documents for the export plan (#857), before the model takes them.
+        let planned_documents = metadata.documents.clone();
         // 4. The `.xamlmeta` (with the type model of the crate, when it was scanned) and
         // the file the crate includes.
         let metadata_path = self.out_dir.join(format!("{}.xamlmeta", self.crate_name));
@@ -834,6 +1688,8 @@ impl Build {
                 model.crate_name = metadata.crate_name;
                 model.documents = metadata.documents;
                 model.dependencies = metadata.dependencies;
+                model.theme_units = metadata.theme_units;
+                model.references = metadata.references;
                 model.to_json()
             }
             None => metadata.to_json(),
@@ -851,10 +1707,52 @@ impl Build {
                 errors.push(error);
             }
         }
-        // A crate that only exports its model includes nothing.
-        if self.assembly.is_some() || !self.groups.is_empty() || !self.asset_directories.is_empty() {
-            let text = crate_file(&assembly_name, &modules, &self.loaders, &assets);
-            write_if_changed(&xaml_directory.join("mod.rs"), &text, &mut errors);
+        // A crate that only exports its model includes nothing; one whose code constructs a theme
+        // from its parts (`Build::theme`) includes the table.
+        let mut packaged = PackagedAssetIndex {
+            manifest,
+            assembly: assembly_name.clone(),
+            crate_name: self.crate_name.clone(),
+            assets: Vec::new(),
+        };
+        let includes = self.assembly.is_some() || !self.groups.is_empty() || !self.asset_directories.is_empty();
+        // A table for a theme a dependency constructs (#846) is written for a crate without markup too.
+        if includes || !self.themes.is_empty() || !parts_tables.is_empty() {
+            // The export plan (#857): what the registration of the crate refers to.
+            let exported: Vec<String> =
+                modules.iter().filter(|module| module.exported).map(|module| module.name.clone()).collect();
+            match export_plan::apply(&self.export_plan, &self.crate_name, &planned_documents, &exported, &assets) {
+                Ok(applied) => {
+                    let report = export_plan::report(&self.export_plan, &planned_documents, &applied, &assets);
+                    write_if_changed(&xaml_directory.join("exports.txt"), &report, &mut errors);
+                    let text = crate_file_with_plan(
+                        &assembly_name, &modules, &self.loaders, &applied, &parts_tables, &public_compiled_documents,
+                    );
+                    write_if_changed(&xaml_directory.join("mod.rs"), &text, &mut errors);
+                    packaged.assets = applied.assets.into_iter().filter_map(|(key, path)| {
+                        let source = path.strip_prefix(&self.manifest_dir).ok()?;
+                        source.to_str()?;
+                        Some(PackagedAsset { key, source: source.to_owned() })
+                    }).collect();
+                }
+                Err(plan_errors) => errors.extend(plan_errors),
+            }
+        }
+        if errors.is_empty() {
+            symbols.file_inputs.sort();
+            symbols.file_inputs.dedup();
+            write_if_changed(&self.out_dir.join(CompiledXamlIndex::FILE_NAME), &symbols.to_json(), &mut errors);
+            let publication = AssetPublication {
+                directories: self.asset_directories.clone(),
+                registrations: self.export_plan.asset_registrations(),
+            };
+            write_if_changed(&self.out_dir.join(PackagedAssetIndex::FILE_NAME), &packaged.to_json_with_publication(&publication), &mut errors);
+            if let Some(mut authored) = authored_symbols {
+                authored.assembly = assembly_name.clone();
+                if let Err(error) = authored.write(&self.out_dir) {
+                    errors.push(error);
+                }
+            }
         }
         if !errors.is_empty() {
             return Outcome { lines, errors };
@@ -863,6 +1761,13 @@ impl Build {
         // 5. For the dependents, and for the crate itself.
         lines.push(format!("cargo::metadata=xamlmeta={}", metadata_path.display()));
         lines.push(format!("cargo::rustc-env={XAMLMETA_VARIABLE}={}", metadata_path.display()));
+        if has_theme_units {
+            lines.push(format!("cargo::rustc-check-cfg=cfg({FULL_THEMES_CFG})"));
+            lines.push(format!("cargo::rerun-if-env-changed={FULL_THEMES_VARIABLE}"));
+            if self.full_themes {
+                lines.push(format!("cargo::rustc-cfg={FULL_THEMES_CFG}"));
+            }
+        }
         Outcome { lines, errors }
     }
 }
@@ -890,12 +1795,16 @@ mod runtime_host {
     }
 
     /// The generated file of a group, with the configuration of the run-time loader.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn generate_file(
         assembly: &'static MarkupAssembly,
         root_uri: &str,
         documents: &[(&str, &str)],
+        auxiliary: &[ferroui_markup_xaml_loader::rust_emitter::AuxiliaryDocument<'_>],
         create_source_info: Option<bool>,
         default_compile_bindings: bool,
+        backend: super::XamlBackend,
+        image: &super::BytecodeImage,
         dependencies: &[XamlMetadata],
     ) -> GeneratedFile {
         let mut configuration = RuntimeXamlLoaderConfiguration::new();
@@ -904,7 +1813,53 @@ mod runtime_host {
         if let Some(create_source_info) = create_source_info {
             configuration.set_create_source_info(create_source_info);
         }
-        ferroui_markup_xaml_loader::rust_emitter::generate_file(assembly.name, root_uri, documents, &configuration, dependencies)
+        use ferroui_markup_xaml_loader::rust_emitter::{generate_file_with_runtime_types_auxiliary, with_xaml_backend};
+        let options = super::TransformOptions::of(&configuration);
+        with_xaml_backend(backend, image, || {
+            generate_file_with_runtime_types_auxiliary(assembly.name, root_uri, documents, auxiliary, &options, dependencies)
+        })
+    }
+}
+
+/// The parts table of a theme the application trims (#568, step 3), in `compiled_markup`.
+struct PartsTable {
+    /// The full name of the class of the theme.
+    class: String,
+    /// The name of the static (`THEME_PARTS_<CLASS>`).
+    static_name: String,
+    /// The path of the static of each unit kept, with the name of the unit, in canonical order.
+    units: Vec<(String, String)>,
+    /// The number of units of the theme.
+    total: usize,
+}
+
+/// The type system a group of the crate is compiled against: `type_system` (the type models
+/// `models` with the compiled markup of the `dependencies`), with the documents the earlier groups
+/// of the crate exported (`earlier`) as the compiled markup of the assembly of the crate.
+///
+/// The groups of a crate are compiled one after the other, each on its own, so a document of one
+/// group cannot find a document of another among the documents of its compilation. A document an
+/// earlier group compiled is then included as a document of a dependency is: through the
+/// `Build:<path>` method of the type `!FerroResources` of its assembly, which calls its build
+/// function in the module of that group. A crate that compiles a splitter in one group and themes
+/// that include it in others has the splitter compiled once.
+///
+/// Without documents of earlier groups, or where they cannot be read against the type models,
+/// the type system is `type_system`: the include is reported as before.
+fn with_earlier_groups(
+    type_system: &Rc<dyn IXamlTypeSystem>,
+    models: &Rc<dyn IXamlTypeSystem>,
+    dependencies: &[XamlMetadata],
+    earlier: &XamlMetadata,
+) -> Rc<dyn IXamlTypeSystem> {
+    if earlier.documents.is_empty() {
+        return type_system.clone();
+    }
+    let mut compiled = dependencies.to_vec();
+    compiled.push(earlier.clone());
+    match CompiledMarkupTypeSystem::new(models.clone(), &compiled) {
+        Ok(wrapped) => wrapped as Rc<dyn IXamlTypeSystem>,
+        Err(_) => type_system.clone(),
     }
 }
 
@@ -920,10 +1875,217 @@ struct Module {
     file: bool,
 }
 
+/// A group whose documents have been read in caller order before cross-group ordering (#2310).
+struct PreparedGroup<'a> {
+    caller_index: usize,
+    group: &'a XamlGroup,
+    documents: Vec<(String, String)>,
+}
+
+/// A document declared in a standalone non-class group of the crate, indexed for cross-group
+/// `MergeResourceInclude` inlining and include-order scheduling (#2310).
+struct StandaloneDocument {
+    group_index: usize,
+    name: String,
+    xaml: String,
+    uri: String,
+    uri_lower: String,
+    build_path: String,
+}
+
+fn document_uri(root_uri: &str, name: &str) -> String {
+    let text = format!("{root_uri}{name}");
+    ferroui_base::utilities::UriRef::parse_absolute(&text)
+        .map(|uri| uri.to_string())
+        .unwrap_or(text)
+}
+
+fn resolve_same_crate_include(doc_uri: &str, source: &str) -> Option<String> {
+    let base = ferroui_base::utilities::UriRef::parse_absolute(doc_uri).ok()?;
+    let reference = ferroui_base::utilities::UriRef::parse(source).ok()?;
+    let resolved = reference.resolve(&base).ok()?;
+    Some(resolved.as_str().to_lowercase())
+}
+
+fn collect_standalone_documents(prepared: &[PreparedGroup<'_>], root_uri: &str) -> Vec<StandaloneDocument> {
+    let mut pool = Vec::new();
+    for (group_index, item) in prepared.iter().enumerate() {
+        if item.group.class_document.is_some() || !item.group.exported {
+            continue;
+        }
+        let fn_names = CompiledGroupKind::Documents.function_names(item.documents.iter().map(|(name, _)| name.as_str()));
+        for ((name, xaml), fn_name) in item.documents.iter().zip(fn_names) {
+            let uri = document_uri(root_uri, name);
+            let uri_lower = uri.to_lowercase();
+            let build_path = format!("crate::{}::{fn_name}", item.group.module);
+            pool.push(StandaloneDocument {
+                group_index,
+                name: name.clone(),
+                xaml: xaml.clone(),
+                uri,
+                uri_lower,
+                build_path,
+            });
+        }
+    }
+    pool
+}
+
+/// Orders prepared groups so standalone non-class groups compile before class groups, and
+/// standalone groups compile after the other standalone groups they include (#2310). Independent
+/// groups and cycles break ties in caller order.
+fn group_compile_order(
+    prepared: &[PreparedGroup<'_>],
+    standalone_pool: &[StandaloneDocument],
+    root_uri: &str,
+) -> Vec<usize> {
+    use std::collections::{BTreeSet, HashMap, HashSet};
+
+    let mut uri_to_group: HashMap<&str, usize> = HashMap::with_capacity(standalone_pool.len());
+    for doc in standalone_pool {
+        uri_to_group.entry(doc.uri_lower.as_str()).or_insert(doc.group_index);
+    }
+
+    let standalone_indices: Vec<usize> = (0..prepared.len())
+        .filter(|&index| prepared[index].group.class_document.is_none())
+        .collect();
+    let mut in_degree: HashMap<usize, usize> = standalone_indices.iter().map(|&i| (i, 0usize)).collect();
+    let mut dependents: HashMap<usize, Vec<usize>> = HashMap::new();
+    for &group_index in &standalone_indices {
+        let mut deps: HashSet<usize> = HashSet::new();
+        for (name, xaml) in &prepared[group_index].documents {
+            let uri = document_uri(root_uri, name);
+            for source in ferroui_markup_xaml_loader::back_end::include_sources(xaml) {
+                let Some(resolved) = resolve_same_crate_include(&uri, &source) else { continue };
+                if let Some(&target_group) = uri_to_group.get(resolved.as_str()) {
+                    if target_group != group_index {
+                        deps.insert(target_group);
+                    }
+                }
+            }
+        }
+        in_degree.insert(group_index, deps.len());
+        for dep in deps {
+            dependents.entry(dep).or_default().push(group_index);
+        }
+    }
+
+    let mut ready: BTreeSet<usize> = standalone_indices
+        .iter()
+        .copied()
+        .filter(|index| in_degree.get(index).copied().unwrap_or(0) == 0)
+        .collect();
+    let mut order = Vec::with_capacity(prepared.len());
+    let mut emitted: HashSet<usize> = HashSet::with_capacity(standalone_indices.len());
+    while let Some(next) = ready.pop_first() {
+        order.push(next);
+        emitted.insert(next);
+        if let Some(children) = dependents.get(&next) {
+            for &child in children {
+                if let Some(deg) = in_degree.get_mut(&child) {
+                    *deg = deg.saturating_sub(1);
+                    if *deg == 0 {
+                        ready.insert(child);
+                    }
+                }
+            }
+        }
+    }
+    for index in standalone_indices {
+        if !emitted.contains(&index) {
+            order.push(index);
+        }
+    }
+    for (index, item) in prepared.iter().enumerate() {
+        if item.group.class_document.is_some() {
+            order.push(index);
+        }
+    }
+    order
+}
+
+/// Transitively finds standalone non-class documents referenced by `MergeResourceInclude` from
+/// `seeds` that are not already part of the current group (`owned_uris`), ordered leaf-first
+/// (post-order) so chained merges transform their dependencies before their consumers (#2310).
+fn collect_auxiliary_merges(
+    group_index: usize,
+    seeds: &[(String, String)],
+    owned_uris: &std::collections::HashSet<String>,
+    standalone_pool: &[StandaloneDocument],
+    root_uri: &str,
+) -> Vec<usize> {
+    fn visit(
+        group_index: usize,
+        uri: &str,
+        xaml: &str,
+        owned_uris: &std::collections::HashSet<String>,
+        standalone_pool: &[StandaloneDocument],
+        visited: &mut std::collections::HashSet<usize>,
+        ordered: &mut Vec<usize>,
+    ) {
+        for source in ferroui_markup_xaml_loader::back_end::merge_include_sources(xaml) {
+            let Some(resolved) = resolve_same_crate_include(uri, &source) else { continue };
+            if owned_uris.contains(&resolved) {
+                continue;
+            }
+            let Some(pool_index) = standalone_pool
+                .iter()
+                .position(|doc| doc.group_index != group_index && doc.uri_lower == resolved)
+            else {
+                continue;
+            };
+            if !visited.insert(pool_index) {
+                continue;
+            }
+            let target = &standalone_pool[pool_index];
+            visit(group_index, &target.uri, &target.xaml, owned_uris, standalone_pool, visited, ordered);
+            ordered.push(pool_index);
+        }
+    }
+
+    let mut visited = std::collections::HashSet::new();
+    let mut ordered = Vec::new();
+    for (name, xaml) in seeds {
+        let uri = document_uri(root_uri, name);
+        visit(group_index, &uri, xaml, owned_uris, standalone_pool, &mut visited, &mut ordered);
+    }
+    ordered
+}
+
+/// Rewrites compiled documents of a standalone group for intra-crate `!FerroResources` lookups:
+/// uses `crate::` paths so both library and binary crates compile cleanly, and marks them
+/// accessible within the same assembly (`public = true`) (#2310).
+fn local_documents_for_same_crate(crate_name: &str, documents: &[DocumentModel]) -> Vec<DocumentModel> {
+    let prefix = format!("::{crate_name}::");
+    documents
+        .iter()
+        .filter(|doc| !doc.root_type.is_empty() && doc.build_path.is_some())
+        .map(|doc| {
+            let mut local = doc.clone();
+            if let Some(build_path) = &mut local.build_path {
+                if let Some(rest) = build_path.strip_prefix(&prefix) {
+                    *build_path = format!("crate::{rest}");
+                }
+            }
+            local.public = true;
+            local
+        })
+        .collect()
+}
+
 /// The rooted path (`/Folder/Style.xaml`) of the document with the URI `uri`.
 fn document_path(uri: &str) -> Option<String> {
     let rest = uri.split_once("://")?.1;
     rest.find('/').map(|separator| rest[separator..].to_string())
+}
+
+/// The full markup name of the class of the document `name` of `documents` (its `x:Class`), for
+/// the references the crate exports by class (#1002); none when the document is not among them or
+/// states no class.
+fn x_class_of(documents: &[(&str, &str)], name: &str) -> Option<String> {
+    let name = name.trim_start_matches('/');
+    let (_, xaml) = documents.iter().find(|(known, _)| known.trim_start_matches('/') == name)?;
+    class_of_document(xaml).ok().flatten().filter(|class| !class.is_empty())
 }
 
 /// The file of the class whose document is `class_document`, among the documents of its
@@ -935,12 +2097,16 @@ fn class_group(
     models: &dyn IXamlTypeSystem,
     root_uri: &str,
     documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
     class_document: &str,
     constructor: Option<ClassConstructor>,
     module_path: &str,
     options: &TransformOptions,
-) -> Result<ferroui_markup_xaml_loader::rust_emitter::ClassFile, ClassGroupError> {
+) -> Result<(ferroui_markup_xaml_loader::rust_emitter::ClassFile, Vec<String>), ClassGroupError> {
     let group = class_document_group(root_uri, documents, class_document).map_err(ClassGroupError::Transform)?;
+    // The documents the compiler consumed for the class (#850): the document of the class and every
+    // document it includes, merged ones too, by their rooted paths.
+    let consumed: Vec<String> = group.iter().filter_map(|(_, _, uri)| uri.as_deref().and_then(document_path)).collect();
     let class_name = class_of_document(&group[0].1)
         .map_err(ClassGroupError::Transform)?
         .ok_or_else(|| ClassGroupError::Transform("the document names no class (`x:Class`)".to_string()))?;
@@ -949,12 +2115,12 @@ fn class_group(
             "the type models have no type `{class_name}`, which the document names with `x:Class`: the class is not declared in the sources of the crate, or its declaration is not read"
         ))
     })?;
-    generate_class_file_with(host, &ClassGroup { class, documents: &group, constructor, module_path }, options).map_err(|reasons| {
-        match reasons.strip_prefix(CLASS_GROUP_NOT_TRANSFORMED) {
+    generate_class_file_with_auxiliary(host, &ClassGroup { class, documents: &group, constructor, module_path }, auxiliary, options)
+        .map(|file| (file, consumed))
+        .map_err(|reasons| match reasons.strip_prefix(CLASS_GROUP_NOT_TRANSFORMED) {
             Some(_) => ClassGroupError::Transform(reasons),
             None => ClassGroupError::Emit(reasons),
-        }
-    })
+        })
 }
 
 /// Why the file of a class is not generated.
@@ -974,6 +2140,7 @@ pub fn compile_xaml(assembly: &'static MarkupAssembly) {
 
 /// Embeds the files below `directories` as the assets of the crate whose build script
 /// is running (`Build::from_env().assembly(assembly).embed_assets(directories).run()`).
+#[track_caller]
 pub fn embed_assets(assembly: &'static MarkupAssembly, directories: &[&str]) {
     Build::from_env().assembly(assembly).embed_assets(directories).run();
 }
@@ -1009,8 +2176,26 @@ fn collect(root: &Path, directory: &Path, found: &mut Vec<(String, PathBuf)>) ->
     Ok(())
 }
 
-/// Writes `text` to `path` unless the file holds it already, so that a build that
-/// changed nothing does not make the compiler run again.
+/// Writes the instruction image before the source that references it. A group can stop
+/// emitting programs when its documents or backend change.
+fn write_compiled_file(path: &Path, source: &str, image: &BytecodeImage, errors: &mut Vec<String>) {
+    let image_path = path.with_extension("fxc");
+    let file_name = image_path.file_name().and_then(|s| s.to_str()).expect("generated module name");
+    if let Some((bytes, declaration)) = image.artifact(file_name) {
+        if let Err(error) = ferroui_build_scan::export::write_bytes_if_changed(&image_path, &bytes) {
+            errors.push(error);
+            return;
+        }
+        write_if_changed(path, &format!("{source}{declaration}"), errors);
+    } else if let Err(error) = ferroui_build_scan::export::write_if_changed(path, source) {
+        errors.push(error);
+    } else if let Err(error) = fs::remove_file(&image_path) {
+        if error.kind() != std::io::ErrorKind::NotFound {
+            errors.push(format!("{}: {error}", image_path.display()));
+        }
+    }
+}
+
 fn write_if_changed(path: &Path, text: &str, errors: &mut Vec<String>) {
     if let Err(error) = ferroui_build_scan::export::write_if_changed(path, text) {
         errors.push(error);
@@ -1021,7 +2206,34 @@ fn write_if_changed(path: &Path, text: &str, errors: &mut Vec<String>) {
 /// root of the crate: the module of every group, and the module `compiled_markup`
 /// with the asset table, the loader table of the crate (the checked-in tables, then
 /// the groups, in order) and `register()`.
-fn crate_file(assembly_name: &str, modules: &[Module], loaders: &[String], assets: &[(String, PathBuf)]) -> String {
+/// The parts tables of the themes the application trims (`parts`, #568) are statics of
+/// `compiled_markup`, which `register()` registers.
+/// Whether `{Binding}` compiles in the documents of a crate (#603): what its manifest states
+/// (`compile-bindings`), else what its build script states ([`Build::default_compile_bindings`]),
+/// else compiled bindings, the default.
+fn compile_bindings_by_default(manifest: Option<bool>, build_script: Option<bool>) -> bool {
+    // Deviation (DEVIATIONS.md, Build integration of markup): upstream's build task compiles
+    // reflection bindings unless the project sets the default; compiled bindings are the default.
+    manifest.or(build_script).unwrap_or(true)
+}
+
+#[cfg(test)]
+fn crate_file(assembly_name: &str, modules: &[Module], loaders: &[String], assets: &[(String, PathBuf)], parts: &[PartsTable], public_documents: &[String]) -> String {
+    let applied = export_plan::Applied { documents: None, assets: assets.to_vec() };
+    crate_file_with_plan(assembly_name, modules, loaders, &applied, parts, public_documents)
+}
+
+/// The file the crate includes, with the documents and the assets of the export plan
+/// `applied` (#857): the loader table of every exported module and every asset without a plan.
+fn crate_file_with_plan(
+    assembly_name: &str,
+    modules: &[Module],
+    loaders: &[String],
+    applied: &export_plan::Applied,
+    parts: &[PartsTable],
+    public_documents: &[String],
+) -> String {
+    let assets = &applied.assets;
     let mut text = String::new();
     text.push_str("// @generated by ferroui-build (Build::run). Do not edit.\n");
     for Module { name: module, path, file, .. } in modules {
@@ -1037,7 +2249,9 @@ fn crate_file(assembly_name: &str, modules: &[Module], loaders: &[String], asset
         }
         // A document that is not public (`x:ClassModifier`) and that the documents of its
         // group only merge has a build function nothing calls: its content is in theirs.
-        text.push_str("#[allow(dead_code)]\n");
+        // The values of the documents are written as they are, so a number of the markup
+        // that is close to a constant (an angle of pi) is not a lint of the crate.
+        text.push_str("#[allow(dead_code, clippy::approx_constant)]\n");
         text.push_str(&format!("pub mod {module} {{\n"));
         text.push_str(&format!("    include!({});\n", rust_string_literal(&path.display().to_string())));
         text.push_str("}\n");
@@ -1047,6 +2261,16 @@ fn crate_file(assembly_name: &str, modules: &[Module], loaders: &[String], asset
     text.push_str("#[doc(hidden)]\n");
     text.push_str("#[rustfmt::skip]\n");
     text.push_str("pub mod compiled_markup {\n");
+    text.push_str("    /// Public, loadable compiled document URIs; no object is built to query this table.\n");
+    text.push_str("    pub const PUBLIC_COMPILED_DOCUMENTS: &[&str] = &[\n");
+    let documents: Vec<&str> = match &applied.documents {
+        Some(documents) => documents.iter().map(|(uri, _)| uri.as_str()).collect(),
+        None => public_documents.iter().map(String::as_str).collect(),
+    };
+    for uri in documents {
+        text.push_str(&format!("        {},\n", rust_string_literal(uri)));
+    }
+    text.push_str("    ];\n\n");
     text.push_str("    /// The assembly of the crate.\n");
     text.push_str(&format!("    pub const ASSEMBLY_NAME: &str = {};\n", rust_string_literal(assembly_name)));
     text.push('\n');
@@ -1060,6 +2284,24 @@ fn crate_file(assembly_name: &str, modules: &[Module], loaders: &[String], asset
         ));
     }
     text.push_str("    ];\n");
+    for table in parts {
+        text.push('\n');
+        text.push_str(&format!(
+            "    /// The units of the theme `{}` the application keeps (#568): {} of {}, the closure of the\n",
+            table.class,
+            table.units.len(),
+            table.total
+        ));
+        text.push_str("    /// roots of its documents and of `theme-roots` over the unit graph of the theme.\n");
+        text.push_str(&format!(
+            "    pub static {}: &[&::ferroui_markup_xaml::xaml_il::runtime::compiled::ThemeUnit] = &[\n",
+            table.static_name
+        ));
+        for (path, name) in &table.units {
+            text.push_str(&format!("        &{path}, // {}\n", name.replace(['\r', '\n'], " ")));
+        }
+        text.push_str("    ];\n");
+    }
     text.push('\n');
     text.push_str("    /// The loader of the compiled markup of the crate: the object of the document with the URI\n");
     text.push_str("    /// `uri`, from the first table that has it; `Ok(None)` if none has.\n");
@@ -1068,14 +2310,22 @@ fn crate_file(assembly_name: &str, modules: &[Module], loaders: &[String], asset
     text.push_str("        service_provider: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
     text.push_str("        uri: &str,\n");
     text.push_str("    ) -> ::core::result::Result<::core::option::Option<::ferroui_base::BoxedValue>, ::ferroui_markup_xaml::XamlLoadError> {\n");
-    let tables = loaders
-        .iter()
-        .cloned()
-        .chain(modules.iter().filter(|module| module.exported).map(|module| format!("super::{}::try_load", module.name)));
-    for table in tables {
+    // A closed plan answers its documents only, after the checked-in tables (#857).
+    let module_tables = match &applied.documents {
+        None => modules
+            .iter()
+            .filter(|module| module.exported)
+            .map(|module| format!("super::{}::try_load", module.name))
+            .collect(),
+        Some(_) => Vec::new(),
+    };
+    for table in loaders.iter().cloned().chain(module_tables) {
         text.push_str(&format!("        if let ::core::option::Option::Some(loaded) = {table}(service_provider, uri)? {{\n"));
         text.push_str("            return ::core::result::Result::Ok(::core::option::Option::Some(loaded));\n");
         text.push_str("        }\n");
+    }
+    if let Some(documents) = &applied.documents {
+        text.push_str(&export_plan::loader_branches(documents, rust_string_literal));
     }
     text.push_str("        ::core::result::Result::Ok(::core::option::Option::None)\n");
     text.push_str("    }\n");
@@ -1083,9 +2333,20 @@ fn crate_file(assembly_name: &str, modules: &[Module], loaders: &[String], asset
     text.push_str("    /// Registers the assets and the compiled markup of the crate. The assembly is made known\n");
     text.push_str("    /// to the asset loader even without assets: a load by URI asks it for the assembly of the\n");
     text.push_str("    /// document.\n");
+    // The `register_types()` of a crate calls `register`, and through it every item of this
+    // module; a crate that registers its types otherwise (a test crate that loads its documents
+    // through the run-time loader) does not, which the generated code cannot know (#2046).
+    text.push_str("    #[allow(dead_code)]\n");
     text.push_str("    pub fn register() {\n");
     text.push_str("        ::ferroui_base::platform::register_assets(ASSEMBLY_NAME, ASSETS);\n");
-    text.push_str("        ::ferroui_markup_xaml::FerroXamlLoader::register_compiled_xaml(ASSEMBLY_NAME, try_load);\n");
+    text.push_str("        ::ferroui_markup_xaml::FerroXamlLoader::register_compiled_xaml_with_documents(ASSEMBLY_NAME, try_load, PUBLIC_COMPILED_DOCUMENTS);\n");
+    for table in parts {
+        text.push_str(&format!(
+            "        ::ferroui_markup_xaml::xaml_il::runtime::compiled::register_wider_theme_parts({}, {});\n",
+            rust_string_literal(&table.class),
+            table.static_name
+        ));
+    }
     text.push_str("    }\n");
     text.push_str("}\n");
     text
@@ -1095,6 +2356,86 @@ fn crate_file(assembly_name: &str, modules: &[Module], loaders: &[String], asset
 mod tests {
     use super::*;
 
+    #[test]
+    fn packaged_asset_index_follows_the_registered_table() {
+        static ASSEMBLY: MarkupAssembly = MarkupAssembly {
+            name: "AssetFixture", crate_name: "asset_fixture",
+            xmlns_definitions: &[], xmlns_prefixes: &[], metadata: &[],
+        };
+        let root = env::temp_dir().join(format!("ferroui-build-assets-{}", std::process::id()));
+        let out = root.join("out");
+        fs::create_dir_all(root.join("Assets")).unwrap();
+        fs::write(root.join("Cargo.toml"), "[package]\nname='asset-fixture'\nversion='0.0.0'\n").unwrap();
+        fs::write(root.join("Assets/Badge 100%.png"), b"badge").unwrap();
+        fs::write(root.join("Assets/Hidden.png"), b"hidden").unwrap();
+        let run = |plan| {
+            let outcome = Build::new(root.clone(), out.clone(), "asset-fixture", Vec::new())
+                .assembly(&ASSEMBLY)
+                .embed_assets(&["Assets"])
+                .export_plan(plan)
+                .hot_reload_manifest(false)
+                .execute();
+            assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
+            PackagedAssetIndex::parse_with_publication(&fs::read_to_string(out.join(PackagedAssetIndex::FILE_NAME)).unwrap()).unwrap()
+        };
+        let (all, publication) = run(ExportPlan::all());
+        assert_eq!(all.assets.len(), 2);
+        let publication = publication.unwrap();
+        assert_eq!(publication.directories[0].value, "Assets");
+        assert!(publication.registrations.is_none());
+        let (closed, publication) = run(ExportPlan::closed().asset("/assets/badge 100%.png"));
+        let registrations = publication.unwrap().registrations.unwrap();
+        assert_eq!(registrations.len(), 1);
+        assert_eq!(registrations[0].value, "/assets/badge 100%.png");
+        assert!(registrations[0].rust_file.ends_with("lib.rs"));
+        assert!(registrations[0].line > 0 && registrations[0].column > 0);
+        assert_eq!(closed.manifest, root.join("Cargo.toml"));
+        assert_eq!(closed.assembly, ASSEMBLY.name);
+        assert_eq!(closed.crate_name, ASSEMBLY.crate_name);
+        assert_eq!(closed.assets, [PackagedAsset {
+            key: "/Assets/Badge 100%.png".into(),
+            source: PathBuf::from("Assets").join("Badge 100%.png"),
+        }]);
+        let registration = fs::read_to_string(out.join("xaml/mod.rs")).unwrap();
+        assert!(registration.contains("\"/Assets/Badge 100%.png\""));
+        assert!(!registration.contains("Hidden.png"));
+        assert!(run(ExportPlan::closed()).0.assets.is_empty());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(feature = "runtime-host")]
+    #[test]
+    fn selecting_a_backend_replaces_the_generated_module_and_its_instruction_image() {
+        static ASSEMBLY: MarkupAssembly = MarkupAssembly {
+            name: "BackendFixture", crate_name: "backend_fixture",
+            xmlns_definitions: &[], xmlns_prefixes: &[], metadata: &[],
+        };
+        let root = env::temp_dir().join(format!("ferroui-build-xaml-backends-{}", std::process::id()));
+        let out = root.join("out");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("Cargo.toml"), "[package]\nname = 'backend-fixture'\nversion = '0.0.0'\n").unwrap();
+        let document = "<Border xmlns='https://github.com/ferroui' Width='73'><TextBlock Text='test'/></Border>";
+        let run = |backend| {
+            let group = XamlGroup::new("compiled_border").documents(&[("Border.xaml", document)]);
+            let result = Build::new(root.clone(), out.clone(), "backend-fixture", Vec::new())
+                .assembly(&ASSEMBLY).xaml_backend(backend).compile_group(group).execute();
+            assert!(result.errors.is_empty(), "{:?}", result.errors);
+            fs::read_to_string(out.join("xaml/compiled_border.rs")).unwrap()
+        };
+        let image = out.join("xaml/compiled_border.fxc");
+        let typed = run(XamlBackend::Bytecode);
+        assert!(typed.contains("include_bytes!(\"compiled_border.fxc\")") && typed.contains("rt::ConstructionProgram"));
+        let bytes = fs::read(&image).unwrap();
+        assert!(!bytes.is_empty());
+        for backend in [XamlBackend::ThemeBytecode, XamlBackend::Native] {
+            assert!(!run(backend).contains("rt::ConstructionProgram"));
+            assert!(!image.exists());
+        }
+        assert_eq!(run(XamlBackend::Bytecode), typed);
+        assert_eq!(fs::read(image).unwrap(), bytes);
+        fs::remove_dir_all(root).unwrap();
+    }
+
     /// Not from upstream: the file a crate includes names the generated files, chains the
     /// loader tables (the checked-in ones first, a group that is not exported not at all)
     /// and registers the assets with the table.
@@ -1103,7 +2444,7 @@ mod tests {
         let module = |name: &str, exported: bool, file: bool| Module { name: name.to_string(), path: PathBuf::from(format!("/out/xaml/{name}.rs")), exported, file };
         let modules = vec![module("compiled_xaml", true, false), module("compiled_xaml_source_info", false, false), module("compiled_main_window", true, true)];
         let assets = vec![("/Assets/a.png".to_string(), PathBuf::from("/crate/Assets/a.png"))];
-        let text = crate_file("Tests", &modules, &["crate::compiled_main::try_load".to_string()], &assets);
+        let text = crate_file("Tests", &modules, &["crate::compiled_main::try_load".to_string()], &assets, &[], &["ferres://Tests/Public.xaml".into()]);
         assert!(text.contains("pub mod compiled_xaml {\n    include!(\"/out/xaml/compiled_xaml.rs\");\n}\n"), "{text}");
         assert!(text.contains("pub mod compiled_xaml_source_info {\n"), "{text}");
         assert!(text.contains("    pub const ASSEMBLY_NAME: &str = \"Tests\";\n"), "{text}");
@@ -1115,6 +2456,119 @@ mod tests {
         // The file of a class is a module file of its own.
         assert!(text.contains("#[path = \"/out/xaml/compiled_main_window.rs\"]\npub mod compiled_main_window;\n"), "{text}");
         assert!(text.contains("= super::compiled_main_window::try_load(service_provider, uri)?"), "{text}");
+        assert!(text.contains("\"ferres://Tests/Public.xaml\""), "{text}");
+        assert!(text.contains("register_compiled_xaml_with_documents(ASSEMBLY_NAME, try_load, PUBLIC_COMPILED_DOCUMENTS)"), "{text}");
+    }
+
+    /// Not from upstream (#2046): the file a crate includes compiles without a warning in a
+    /// crate that never calls `register` (a test crate): its items are reached through
+    /// `register`, which alone allows `dead_code`. The other `allow` attributes are the ones the
+    /// generator states: the documents a group merges, and the loader of a crate without tables.
+    #[test]
+    fn crate_file_allows_only_what_it_cannot_know() {
+        let module = |name: &str, file: bool| Module {
+            name: name.to_string(),
+            path: PathBuf::from(format!("/out/xaml/{name}.rs")),
+            exported: true,
+            file,
+        };
+        let text = crate_file(
+            "Tests",
+            &[
+                module("compiled_xaml", false),
+                module("compiled_main_window", true),
+            ],
+            &[],
+            &[],
+            &[],
+            &[],
+        );
+        assert!(
+            text.contains("    #[allow(dead_code)]\n    pub fn register() {\n"),
+            "{text}"
+        );
+        let allowed = [
+            "#[allow(dead_code, clippy::approx_constant)]",
+            "    #[allow(unused_variables)]",
+            "    #[allow(dead_code)]",
+        ];
+        for line in text.lines().filter(|line| line.contains("#[allow(")) {
+            assert!(
+                allowed.contains(&line),
+                "an `allow` the generator does not state: {line}\n{text}"
+            );
+        }
+    }
+
+    /// Not from upstream (#568, step 3): the parts table of a theme the application trims is a
+    /// static of `compiled_markup`, with the units in canonical order, and `register()` registers
+    /// it; without trimming nothing of it is written.
+    #[test]
+    fn crate_file_writes_and_registers_the_parts_tables() {
+        let parts = vec![PartsTable {
+            class: "Tests.Theme".to_string(),
+            static_name: "THEME_PARTS_TESTS_THEME".to_string(),
+            units: vec![
+                ("::tests::compiled_xaml::THEME_UNIT_0".to_string(), "ambient".to_string()),
+                ("::tests::compiled_xaml::THEME_UNIT_3".to_string(), "Controls/Button.xaml".to_string()),
+            ],
+            total: 9,
+        }];
+        let public_documents = ["ferres://App/Resources.xaml".to_string()];
+        let text = crate_file("App", &[], &[], &[], &parts, &public_documents);
+        assert!(
+            text.contains(
+                "    pub static THEME_PARTS_TESTS_THEME: &[&::ferroui_markup_xaml::xaml_il::runtime::compiled::ThemeUnit] = &[\n        &::tests::compiled_xaml::THEME_UNIT_0, // ambient\n        &::tests::compiled_xaml::THEME_UNIT_3, // Controls/Button.xaml\n    ];\n"
+            ),
+            "{text}"
+        );
+        assert!(text.contains("(#568): 2 of 9,"), "{text}");
+        assert!(
+            text.contains("        ::ferroui_markup_xaml::xaml_il::runtime::compiled::register_wider_theme_parts(\"Tests.Theme\", THEME_PARTS_TESTS_THEME);\n    }\n"),
+            "{text}"
+        );
+        assert!(text.contains("\"ferres://App/Resources.xaml\""), "{text}");
+        assert!(text.contains("register_compiled_xaml_with_documents(ASSEMBLY_NAME, try_load, PUBLIC_COMPILED_DOCUMENTS)"), "{text}");
+        assert!(!crate_file("App", &[], &[], &[], &[], &public_documents).contains("THEME_PARTS"));
+    }
+
+    /// Not from upstream (#568, step 3): a manifest whose opt-in is not one of its forms fails the
+    /// build with the key it names.
+    #[test]
+    fn a_wrong_opt_in_of_the_manifest_is_an_error() {
+        let root = env::temp_dir().join(format!("ferroui-build-trimming-{}", std::process::id()));
+        fs::create_dir_all(&root).expect("a directory");
+        fs::write(root.join("Cargo.toml"), "[package]\nname = \"app\"\n\n[package.metadata.ferroui]\ntheme-trimming = 1\n").expect("a manifest");
+        let outcome = Build::new(root.clone(), root.join("out"), "app", Vec::new()).export_metadata().execute();
+        assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
+        assert!(outcome.errors[0].ends_with("[package.metadata.ferroui] theme-trimming must be true or false"), "{:?}", outcome.errors);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// Not from upstream (#603): bindings compile by default; the manifest key overrides the call
+    /// of the build script, in both directions.
+    #[test]
+    fn bindings_compile_by_default_and_the_manifest_has_the_last_word() {
+        assert!(compile_bindings_by_default(None, None));
+        assert!(!compile_bindings_by_default(None, Some(false)));
+        assert!(compile_bindings_by_default(None, Some(true)));
+        assert!(!compile_bindings_by_default(Some(false), None));
+        assert!(!compile_bindings_by_default(Some(false), Some(true)));
+        assert!(compile_bindings_by_default(Some(true), Some(false)));
+        assert!(Build::new(PathBuf::from("/crate"), PathBuf::from("/out"), "app", Vec::new()).default_compile_bindings.is_none());
+    }
+
+    /// Not from upstream (#603): a `compile-bindings` key that is not a boolean fails the build
+    /// with the key it names.
+    #[test]
+    fn a_wrong_compile_bindings_key_of_the_manifest_is_an_error() {
+        let root = env::temp_dir().join(format!("ferroui-build-compile-bindings-{}", std::process::id()));
+        fs::create_dir_all(&root).expect("a directory");
+        fs::write(root.join("Cargo.toml"), "[package]\nname = \"app\"\n\n[package.metadata.ferroui]\ncompile-bindings = \"off\"\n").expect("a manifest");
+        let outcome = Build::new(root.clone(), root.join("out"), "app", Vec::new()).export_metadata().execute();
+        assert_eq!(outcome.errors.len(), 1, "{:?}", outcome.errors);
+        assert!(outcome.errors[0].ends_with("[package.metadata.ferroui] compile-bindings must be true or false"), "{:?}", outcome.errors);
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// Not from upstream: `export_metadata()` scans the sources of the crate, writes its
@@ -1150,15 +2604,303 @@ mod tests {
         let card = model.find_type("Card").expect("the class of the dependent crate");
         assert_eq!(card.registered[0].name.as_deref(), Some("Background"));
         assert_eq!(card.base.as_ref().map(|base| base.text.as_str()), Some("::fixture::controls::border::Border"));
-        // The models are read back as a set, the dependency through the file that names it.
+        // The models are read back as a set, the dependency through the file that names it, and
+        // before the model that depends on it (the order crates register at run time).
         let (models, files) = ModelSet::read(&[out.join("dependent").join("dependent.xamlmeta")]).expect("the two files");
-        assert_eq!(models.iter().map(|model| model.name.as_str()).collect::<Vec<_>>(), ["dependent", "Fixture"]);
+        assert_eq!(models.iter().map(|model| model.name.as_str()).collect::<Vec<_>>(), ["Fixture", "dependent"]);
         assert_eq!(files.len(), 2);
 
         let missing = Build::new(fixtures.join("dependent"), out.join("missing"), "dependent", Vec::new()).source_root("main.rs").export_metadata().execute();
         assert_eq!(missing.errors.len(), 1, "{:?}", missing.errors);
         assert!(missing.errors[0].ends_with("main.rs, is not a file"), "{:?}", missing.errors);
         let _ = fs::remove_dir_all(&out);
+    }
+
+    /// Not from upstream: a theme the code of a crate constructs (`Build::theme`) gets its table
+    /// in `compiled_markup` without a document: the units of the classes the sources name and of
+    /// the functions and methods they call (`scroll_viewer()`, `text_block()`, `.tool_tip(..)`),
+    /// not the unit of a class only test code names. A theme no dependency has is an error.
+    #[test]
+    fn a_theme_the_code_constructs_is_trimmed_by_what_the_sources_call() {
+        use ferroui_build_scan::xaml_metadata::{MarkupReferencesModel, ThemeUnitModel, ThemeUnitsModel};
+        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).with_file_name("FerroUI.Build.Scan").join("tests").join("fixtures");
+        let out = env::temp_dir().join(format!("ferroui-build-theme-{}", std::process::id()));
+        let unit = |index: u32, name: &str, type_keys: &[&str]| ThemeUnitModel {
+            name: name.to_string(),
+            index,
+            documents: vec![name.to_string()],
+            keys: Vec::new(),
+            type_keys: type_keys.iter().map(|key| key.to_string()).collect(),
+            references: Vec::new(),
+            types: Vec::new(),
+        };
+        let theme = XamlMetadata {
+            name: "Theme".to_string(),
+            crate_name: "theme".to_string(),
+            documents: Vec::new(),
+            dependencies: Vec::new(),
+            theme_units: vec![ThemeUnitsModel {
+                class: "Tests.Theme".to_string(),
+                table_path: "::theme::compiled_xaml::THEME_UNITS".to_string(),
+                units: vec![
+                    unit(0, "ambient", &[]),
+                    unit(1, "Controls/ScrollViewer.xaml", &["ScrollViewer"]),
+                    unit(2, "Controls/SplitView.xaml", &["SplitView"]),
+                    unit(3, "Controls/TextBlock.xaml", &["TextBlock"]),
+                    unit(4, "Controls/ToolTip.xaml", &["ToolTip"]),
+                ],
+            }],
+            references: MarkupReferencesModel::default(),
+        };
+        let theme_file = out.join("theme").join("theme.xamlmeta");
+        fs::create_dir_all(out.join("theme")).expect("the directory of the theme");
+        fs::write(&theme_file, theme.to_json()).expect("the .xamlmeta of the theme");
+        let build = |name: &str, class: &str| {
+            Build::new(fixtures.join("creates"), out.join(name), "creates", vec![theme_file.clone()])
+                .source_root("lib.rs")
+                .type_system(TypeSystem::Model)
+                .theme(class)
+        };
+
+        // By the name of the class, and by its full name.
+        for (name, class) in [("short", "Theme"), ("full", "Tests.Theme")] {
+            let outcome = build(name, class).execute();
+            assert_eq!(outcome.errors, Vec::<String>::new());
+            let xaml = out.join(name).join("xaml");
+            let text = fs::read_to_string(xaml.join("mod.rs")).expect("the file the crate includes");
+            assert!(
+                text.contains(
+                    "    pub static THEME_PARTS_TESTS_THEME: &[&::ferroui_markup_xaml::xaml_il::runtime::compiled::ThemeUnit] = &[\n        &::theme::compiled_xaml::THEME_UNIT_0, // ambient\n        &::theme::compiled_xaml::THEME_UNIT_1, // Controls/ScrollViewer.xaml\n        &::theme::compiled_xaml::THEME_UNIT_3, // Controls/TextBlock.xaml\n        &::theme::compiled_xaml::THEME_UNIT_4, // Controls/ToolTip.xaml\n    ];\n"
+                ),
+                "{text}"
+            );
+            let listing = fs::read_to_string(xaml.join("theme_parts.txt")).expect("the listing of the kept units");
+            assert!(listing.starts_with("Tests.Theme: 4 of 5 units\n"), "{listing}");
+        }
+
+        let unknown = build("unknown", "OtherTheme").execute();
+        assert_eq!(unknown.errors.len(), 1, "{:?}", unknown.errors);
+        let expected = "the theme `OtherTheme` (Build::theme) is not a theme of a direct dependency of the crate";
+        assert!(unknown.errors[0].starts_with(expected), "{:?}", unknown.errors);
+        let _ = fs::remove_dir_all(&out);
+    }
+
+    /// Not from upstream (#846): a theme the compiled documents of a direct dependency construct gets
+    /// a table in the application and is registered with the wider of the tables; a theme the
+    /// application cannot name (its crate is not a direct dependency) gets none.
+    #[test]
+    fn a_theme_a_library_constructs_gets_the_table_of_the_application() {
+        use ferroui_build_scan::model::{FunctionModel, FunctionsModel, RustType, TypeKind, TypeModel};
+        use ferroui_build_scan::xaml_metadata::{MarkupReferencesModel, ThemeUnitModel, ThemeUnitsModel};
+        let root = env::temp_dir().join(format!("ferroui-build-required-{}", std::process::id()));
+        let unit = |index: u32, name: &str, type_keys: &[&str]| ThemeUnitModel {
+            name: name.to_string(),
+            index,
+            documents: vec![name.to_string()],
+            keys: Vec::new(),
+            type_keys: type_keys.iter().map(|key| key.to_string()).collect(),
+            references: Vec::new(),
+            types: Vec::new(),
+        };
+        // The theme: a class with units and `with_parts`.
+        let mut theme = AssemblyModel::new("Theme", "theme");
+        let mut class = TypeModel::new("Theme", TypeKind::Class, RustType::resolved("::theme::Theme"), "theme");
+        class.namespace = "Tests".to_string();
+        class.public_path = Some("::theme::Theme".to_string());
+        theme.types.push(class);
+        theme.functions.push(FunctionsModel {
+            owner: "::theme::Theme".to_string(),
+            public_path: "::theme::Theme".to_string(),
+            functions: vec![FunctionModel { name: "with_parts".into(), parameters: 2, ..FunctionModel::default() }],
+        });
+        theme.theme_units.push(ThemeUnitsModel {
+            class: "Tests.Theme".to_string(),
+            table_path: "::theme::compiled_xaml::THEME_UNITS".to_string(),
+            units: vec![
+                unit(0, "ambient", &[]),
+                unit(1, "Controls/ListBox.xaml", &["ListBox"]),
+                unit(2, "Controls/Unused.xaml", &["Unused"]),
+            ],
+        });
+        fs::create_dir_all(root.join("theme")).expect("a directory");
+        let theme_file = root.join("theme").join("theme.xamlmeta");
+        fs::write(&theme_file, theme.to_json()).expect("the .xamlmeta of the theme");
+        // The library: its documents construct the theme.
+        let library = XamlMetadata {
+            name: "Library".to_string(),
+            crate_name: "library".to_string(),
+            documents: Vec::new(),
+            dependencies: vec![theme_file.display().to_string()],
+            theme_units: Vec::new(),
+            references: MarkupReferencesModel { types: vec!["Theme".to_string()], ..MarkupReferencesModel::default() },
+        };
+        fs::create_dir_all(root.join("library")).expect("a directory");
+        let library_file = root.join("library").join("library.xamlmeta");
+        fs::write(&library_file, library.to_json()).expect("the .xamlmeta of the library");
+        // The application names a control and never the theme.
+        let app = root.join("app");
+        fs::create_dir_all(&app).expect("a directory");
+        fs::write(app.join("Cargo.toml"), "[package]\nname = \"app\"\n").expect("a manifest");
+        fs::write(app.join("lib.rs"), "pub fn show() {\n    let _ = ListBox::new();\n}\n").expect("the library");
+
+        let build = |name: &str, dependencies: Vec<PathBuf>| {
+            let out = root.join(name);
+            let outcome = Build::new(app.clone(), out.clone(), "app", dependencies).type_system(TypeSystem::Model);
+            let outcome = outcome.execute();
+            assert_eq!(outcome.errors, Vec::<String>::new());
+            let module = fs::read_to_string(out.join("xaml").join("mod.rs")).unwrap_or_default();
+            let listing = fs::read_to_string(out.join("xaml").join("theme_parts.txt")).expect("the listing");
+            (module, listing)
+        };
+        let (module, listing) = build("direct", vec![library_file.clone(), theme_file.clone()]);
+        assert!(listing.starts_with("Tests.Theme: 2 of 3 units\nambient\nControls/ListBox.xaml\n"), "{listing}");
+        let registered = "register_wider_theme_parts(\"Tests.Theme\", THEME_PARTS_TESTS_THEME);";
+        assert!(module.contains(registered), "{module}");
+        // Without the theme among the direct dependencies, the application cannot name its units.
+        let (module, listing) = build("transitive", vec![library_file.clone()]);
+        assert!(listing.is_empty() && !module.contains("THEME_PARTS"), "{listing}\n{module}");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// Not from upstream (#847): the binaries of a package root the themes as its library does,
+    /// the build says which target named each root, and the roots a build script states are
+    /// exported to the crates that depend on it.
+    #[test]
+    fn every_production_target_roots_the_themes() {
+        use ferroui_build_scan::xaml_metadata::{MarkupReferencesModel, ThemeUnitModel, ThemeUnitsModel};
+        let root = env::temp_dir().join(format!("ferroui-build-targets-{}", std::process::id()));
+        let crate_dir = root.join("app");
+        fs::create_dir_all(&crate_dir).expect("the directory of the crate");
+        let manifest = "[package]\nname = \"app\"\nautobins = false\n\n\
+                        [[bin]]\nname = \"app\"\npath = \"program.rs\"\n";
+        fs::write(crate_dir.join("Cargo.toml"), manifest).expect("a manifest");
+        let library = "//! The library names no control.\npub fn nothing() {}\n";
+        fs::write(crate_dir.join("lib.rs"), library).expect("the library");
+        let program = "fn main() {\n    let _ = ListBox::new();\n    let _ = \"CaptionStyle\";\n}\n";
+        fs::write(crate_dir.join("program.rs"), program).expect("the binary");
+        let unit = |index: u32, name: &str, keys: &[&str], type_keys: &[&str]| ThemeUnitModel {
+            name: name.to_string(),
+            index,
+            documents: vec![name.to_string()],
+            keys: keys.iter().map(|key| key.to_string()).collect(),
+            type_keys: type_keys.iter().map(|key| key.to_string()).collect(),
+            references: Vec::new(),
+            types: Vec::new(),
+        };
+        let theme = XamlMetadata {
+            name: "Theme".to_string(),
+            crate_name: "theme".to_string(),
+            documents: Vec::new(),
+            dependencies: Vec::new(),
+            theme_units: vec![ThemeUnitsModel {
+                class: "Tests.Theme".to_string(),
+                table_path: "::theme::compiled_xaml::THEME_UNITS".to_string(),
+                units: vec![
+                    unit(0, "ambient", &[], &[]),
+                    unit(1, "Controls/ListBox.xaml", &[], &["ListBox"]),
+                    unit(2, "Resources/Caption.xaml", &["CaptionStyle"], &[]),
+                    unit(3, "Controls/Unused.xaml", &[], &["Unused"]),
+                ],
+            }],
+            references: MarkupReferencesModel::default(),
+        };
+        let theme_file = root.join("theme.xamlmeta");
+        fs::write(&theme_file, theme.to_json()).expect("the .xamlmeta of the theme");
+        let out = root.join("out");
+        let outcome = Build::new(crate_dir.clone(), out.clone(), "app", vec![theme_file])
+            .type_system(TypeSystem::Model)
+            .theme("Theme")
+            .theme_roots(&["Popup"])
+            .execute();
+        assert_eq!(outcome.errors, Vec::<String>::new());
+        let listing = fs::read_to_string(out.join("xaml").join("theme_parts.txt")).expect("the kept units");
+        assert!(listing.starts_with("Tests.Theme: 3 of 4 units\n"), "{listing}");
+        assert!(listing.contains("Controls/ListBox.xaml") && listing.contains("Resources/Caption.xaml"), "{listing}");
+        assert!(!listing.contains("Controls/Unused.xaml"), "{listing}");
+        // The program is an input of the build, and the listing of the roots names it.
+        let program_input = format!("cargo::rerun-if-changed={}", crate_dir.join("program.rs").display());
+        assert!(outcome.lines.contains(&program_input), "{:?}", outcome.lines);
+        let traced = fs::read_to_string(out.join("xaml").join("theme_roots.txt")).expect("the listing of the roots");
+        assert!(traced.contains("program.rs\ntypes: ListBox\nkeys: CaptionStyle\n"), "{traced}");
+        // A root the build script states is exported with the references of the crate.
+        let text = fs::read_to_string(out.join("app.xamlmeta")).expect("the .xamlmeta");
+        let metadata = XamlMetadata::parse(&text).expect("metadata");
+        assert!(metadata.references.types.contains(&"Popup".to_string()), "{:?}", metadata.references);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// Not from upstream (#1002): what the documents of an ordinary class of a dependency name
+    /// roots the themes of an application only where the class is live: not where nothing
+    /// constructs it, and where the sources name it, with the class in the reason of the kept unit.
+    #[test]
+    fn the_references_of_an_ordinary_class_root_the_themes_only_where_it_is_live() {
+        use ferroui_build_scan::xaml_metadata::{ClassReferencesModel, MarkupReferencesModel, ThemeUnitModel, ThemeUnitsModel};
+        let root = env::temp_dir().join(format!("ferroui-build-class-references-{}", std::process::id()));
+        let unit = |index: u32, name: &str, type_keys: &[&str]| ThemeUnitModel {
+            name: name.to_string(),
+            index,
+            documents: vec![name.to_string()],
+            keys: Vec::new(),
+            type_keys: type_keys.iter().map(|key| key.to_string()).collect(),
+            references: Vec::new(),
+            types: Vec::new(),
+        };
+        let theme = XamlMetadata {
+            name: "Theme".to_string(),
+            crate_name: "theme".to_string(),
+            documents: Vec::new(),
+            dependencies: Vec::new(),
+            theme_units: vec![ThemeUnitsModel {
+                class: "Tests.Theme".to_string(),
+                table_path: "::theme::compiled_xaml::THEME_UNITS".to_string(),
+                units: vec![unit(0, "ambient", &[]), unit(1, "Controls/Button.xaml", &["Button"])],
+            }],
+            references: MarkupReferencesModel::default(),
+        };
+        let library = XamlMetadata {
+            name: "Library".to_string(),
+            crate_name: "library".to_string(),
+            documents: Vec::new(),
+            dependencies: Vec::new(),
+            theme_units: Vec::new(),
+            references: MarkupReferencesModel {
+                classes: vec![ClassReferencesModel {
+                    class: "Library.About".to_string(),
+                    types: vec!["Button".to_string(), "Window".to_string()],
+                    keys: Vec::new(),
+                }],
+                ..MarkupReferencesModel::default()
+            },
+        };
+        fs::create_dir_all(&root).expect("the directory of the test");
+        let theme_file = root.join("theme.xamlmeta");
+        fs::write(&theme_file, theme.to_json()).expect("the .xamlmeta of the theme");
+        let library_file = root.join("library.xamlmeta");
+        fs::write(&library_file, library.to_json()).expect("the .xamlmeta of the library");
+        let build = |name: &str, source: &str| {
+            let crate_dir = root.join(name);
+            fs::create_dir_all(&crate_dir).expect("the directory of the crate");
+            fs::write(crate_dir.join("Cargo.toml"), "[package]\nname = \"app\"\n").expect("a manifest");
+            fs::write(crate_dir.join("lib.rs"), source).expect("the library");
+            let out = root.join(name).join("out");
+            let outcome = Build::new(crate_dir, out.clone(), "app", vec![theme_file.clone(), library_file.clone()])
+                .type_system(TypeSystem::Model)
+                .theme("Theme")
+                .execute();
+            assert_eq!(outcome.errors, Vec::<String>::new());
+            let read = |file: &str| fs::read_to_string(out.join("xaml").join(file)).expect(file);
+            (read("theme_parts.txt"), read("theme_parts_why.txt"))
+        };
+
+        // Nothing constructs the class: its document's Button roots nothing.
+        let (listing, _) = build("unused", "//! Constructs nothing.\npub fn nothing() {}\n");
+        assert!(listing.starts_with("Tests.Theme: 1 of 2 units\n"), "{listing}");
+        // The application constructs the class: its document's Button roots the theme of Button.
+        let (listing, why) = build("used", "pub fn about() {\n    let _ = About::new();\n}\n");
+        assert!(listing.starts_with("Tests.Theme: 2 of 2 units\n"), "{listing}");
+        let reason = "defines the theme of Button: the type Button, referenced by the document of the live class Library.About";
+        assert!(why.contains(reason), "{why}");
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// Not from upstream: the two texts of the base crate the scanner states itself, because
@@ -1206,6 +2948,92 @@ mod tests {
         };
         assert!(at_run_time.errors[0].starts_with(expected), "{:?}", at_run_time.errors);
         let _ = fs::remove_dir_all(&out);
+    }
+
+    /// Not from upstream (#2310): standalone non-class groups are ordered ahead of class groups
+    /// and ahead of other standalone groups that include them, breaking ties in caller order,
+    /// while `.internal()` groups stay isolated from cross-group resolution.
+    #[test]
+    fn standalone_groups_compile_before_consumers_and_resolve_transitive_merges() {
+        let radii = r#"<ResourceDictionary xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
+            <x:Double x:Key='RadiusMd'>8</x:Double>
+        </ResourceDictionary>"#;
+        let semantic = r#"<ResourceDictionary xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
+            <ResourceDictionary.MergedDictionaries>
+                <MergeResourceInclude Source='ferres://app/shadow/Radii.xaml' />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>"#;
+        let styles = r#"<Styles xmlns='https://github.com/ferroui'>
+            <StyleInclude Source='ferres://app/shadow/Semantic.xaml' />
+        </Styles>"#;
+        let app = r#"<Styles xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' x:Class='App.App'>
+            <Styles.Resources>
+                <ResourceDictionary>
+                    <ResourceDictionary.MergedDictionaries>
+                        <MergeResourceInclude Source='ferres://app/shadow/Semantic.xaml' />
+                    </ResourceDictionary.MergedDictionaries>
+                </ResourceDictionary>
+            </Styles.Resources>
+        </Styles>"#;
+
+        // Register in reverse order: class group first, then styles -> semantic -> radii, plus an internal duplicate.
+        let groups = [
+            XamlGroup::new("compiled_app").documents(&[("App.xaml", app)]).class_document("App.xaml"),
+            XamlGroup::new("compiled_styles").documents(&[("shadow/Styles.xaml", styles)]),
+            XamlGroup::new("compiled_semantic").documents(&[("shadow/Semantic.xaml", semantic)]),
+            XamlGroup::new("compiled_radii").documents(&[("shadow/Radii.xaml", radii)]),
+            XamlGroup::new("compiled_internal").documents(&[("shadow/Radii.xaml", radii)]).internal(),
+        ];
+        let docs = [
+            vec![("App.xaml".to_string(), app.to_string())],
+            vec![("shadow/Styles.xaml".to_string(), styles.to_string())],
+            vec![("shadow/Semantic.xaml".to_string(), semantic.to_string())],
+            vec![("shadow/Radii.xaml".to_string(), radii.to_string())],
+            vec![("shadow/Radii.xaml".to_string(), radii.to_string())],
+        ];
+        let prepared: Vec<PreparedGroup<'_>> = groups
+            .iter()
+            .zip(docs)
+            .enumerate()
+            .map(|(caller_index, (group, documents))| PreparedGroup { caller_index, group, documents })
+            .collect();
+        let root_uri = "ferres://app/";
+        let pool = collect_standalone_documents(&prepared, root_uri);
+        // Internal groups do not populate the shared standalone pool.
+        assert_eq!(pool.len(), 3);
+        let order = group_compile_order(&prepared, &pool, root_uri);
+        let ordered_modules: Vec<&str> = order.iter().map(|&i| prepared[i].group.module.as_str()).collect();
+        let pos = |name: &str| ordered_modules.iter().position(|&m| m == name).expect(name);
+        assert!(pos("compiled_radii") < pos("compiled_semantic"), "{ordered_modules:?}");
+        assert!(pos("compiled_semantic") < pos("compiled_styles"), "{ordered_modules:?}");
+        assert!(pos("compiled_styles") < pos("compiled_app"), "{ordered_modules:?}");
+        assert!(pos("compiled_radii") < pos("compiled_app"), "{ordered_modules:?}");
+
+        // `App.xaml` transitively pulls both `Radii.xaml` and `Semantic.xaml` leaf-first so
+        // `Semantic.xaml` merges `Radii.xaml` before `App.xaml` merges `Semantic.xaml`.
+        let app_owned: std::collections::HashSet<String> =
+            [document_uri(root_uri, "App.xaml").to_lowercase()].into_iter().collect();
+        let app_aux = collect_auxiliary_merges(0, &prepared[0].documents, &app_owned, &pool, root_uri);
+        let app_aux_names: Vec<&str> = app_aux.iter().map(|&i| pool[i].name.as_str()).collect();
+        assert_eq!(app_aux_names, ["shadow/Radii.xaml", "shadow/Semantic.xaml"]);
+        assert_eq!(pool[app_aux[0]].build_path, "crate::compiled_radii::build_shadow_radii_xaml");
+        assert_eq!(pool[app_aux[1]].build_path, "crate::compiled_semantic::build_shadow_semantic_xaml");
+
+        // `local_documents_for_same_crate` rewrites `::app::` -> `crate::` and allows same-assembly access.
+        let local = local_documents_for_same_crate(
+            "app",
+            &[DocumentModel {
+                uri: "ferres://app/shadow/Radii.xaml".to_string(),
+                root_type: "FerroUI.Controls.ResourceDictionary".to_string(),
+                class_rust_path: None,
+                build_path: Some("::app::compiled_radii::build_shadow_radii_xaml".to_string()),
+                populate_path: None,
+                public: false,
+            }],
+        );
+        assert_eq!(local.len(), 1);
+        assert_eq!(local[0].build_path.as_deref(), Some("crate::compiled_radii::build_shadow_radii_xaml"));
+        assert!(local[0].public);
     }
 
     /// Not from upstream: a build without an assembly reports it, with the lines that make

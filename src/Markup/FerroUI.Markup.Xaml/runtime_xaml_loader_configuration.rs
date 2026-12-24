@@ -17,7 +17,9 @@ pub struct RuntimeXamlLoaderConfiguration {
     pub local_assembly: Option<&'static MarkupAssembly>,
 
     /// Whether `{Binding}` is a compiled binding unless the document says
-    /// otherwise. Default is `false`.
+    /// otherwise. Default is `false`, as upstream; a configuration for the
+    /// documents of an application ([`for_assembly`](Self::for_assembly))
+    /// takes it from the assembly, as the build does.
     pub use_compiled_bindings_by_default: bool,
 
     /// Whether the document is loaded for a designer. Default is `false`.
@@ -34,26 +36,49 @@ impl RuntimeXamlLoaderConfiguration {
         Self::default()
     }
 
+    /// A configuration for the documents of `assembly` (its
+    /// [`local_assembly`](Self::local_assembly)), whose `{Binding}` compiles as
+    /// the build compiles the documents of the assembly: compiled bindings,
+    /// unless the metadata of the assembly states otherwise
+    /// ([`MarkupAssembly::compiles_bindings_by_default`]).
+    ///
+    /// Not from upstream (#604): the configuration a run-time load of a
+    /// document of an application starts from (hot reload, the previewer of
+    /// the designer, a test that loads the documents of a sample), so that the
+    /// document binds as the built application does.
+    pub fn for_assembly(assembly: &'static MarkupAssembly) -> Self {
+        Self {
+            local_assembly: Some(assembly),
+            use_compiled_bindings_by_default: assembly.compiles_bindings_by_default(),
+            ..Self::default()
+        }
+    }
+
     /// Whether source information (document, line, position) is attached to
     /// the objects the loader creates.
     ///
-    /// When it was not set explicitly, the default comes from the metadata
-    /// of the local assembly ([`MarkupAssembly::CREATE_SOURCE_INFO`], parsed
-    /// as a boolean); it is `false` without a local assembly, without the
-    /// entry and for a value that is not a boolean.
+    /// When left unset, the loader honors the local assembly's
+    /// [`MarkupAssembly::CREATE_SOURCE_INFO`] flag and development editor launches.
     pub fn create_source_info(&self) -> bool {
-        if self.create_source_info.is_none() {
-            if let Some(asm) = self.local_assembly {
-                let create_source_info = asm.metadata_value(MarkupAssembly::CREATE_SOURCE_INFO);
-                return create_source_info.is_some_and(parse_bool);
-            }
-        }
-        self.create_source_info.unwrap_or(false)
+        self.create_source_info.unwrap_or_else(|| {
+            self.local_assembly
+                .and_then(|asm| asm.metadata_value(MarkupAssembly::CREATE_SOURCE_INFO))
+                .is_some_and(parse_bool)
+                || editor_source_enabled()
+        })
     }
 
     pub fn set_create_source_info(&mut self, value: bool) {
         self.create_source_info = Some(value);
     }
+}
+
+fn editor_source_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    cfg!(debug_assertions) && *ENABLED.get_or_init(|| {
+        ["FERROUI_EDITOR_RELOAD", "FERROUI_EDITOR_SOURCE"].iter()
+            .any(|name| std::env::var_os(name).as_deref() == Some("1".as_ref()))
+    })
 }
 
 /// `bool.TryParse(text, out value) && value`: `true` in any casing, with
@@ -160,6 +185,37 @@ mod tests {
         configuration.local_assembly = Some(&DISABLED);
         configuration.set_create_source_info(true);
         assert!(configuration.create_source_info());
+    }
+
+    /// Not from upstream (#604): a configuration for an assembly compiles its
+    /// bindings as the build does, unless the assembly opts out.
+    #[test]
+    fn a_configuration_for_an_assembly_compiles_bindings_as_the_build_does() {
+        static SILENT: MarkupAssembly = MarkupAssembly {
+            name: "Tests.Bindings.Silent",
+            crate_name: "tests_bindings_silent",
+            xmlns_definitions: &[],
+            xmlns_prefixes: &[],
+            metadata: &[],
+        };
+        static OPTED_OUT: MarkupAssembly = MarkupAssembly {
+            name: "Tests.Bindings.OptedOut",
+            crate_name: "tests_bindings_opted_out",
+            xmlns_definitions: &[],
+            xmlns_prefixes: &[],
+            metadata: &[(MarkupAssembly::USE_COMPILED_BINDINGS_BY_DEFAULT, "False")],
+        };
+
+        let configuration = RuntimeXamlLoaderConfiguration::for_assembly(&SILENT);
+        assert!(std::ptr::eq(configuration.local_assembly.expect("the assembly"), &SILENT));
+        assert!(configuration.use_compiled_bindings_by_default);
+        assert!(!configuration.design_mode);
+
+        let configuration = RuntimeXamlLoaderConfiguration::for_assembly(&OPTED_OUT);
+        assert!(!configuration.use_compiled_bindings_by_default);
+
+        // Without an assembly the default stays upstream's.
+        assert!(!RuntimeXamlLoaderConfiguration::new().use_compiled_bindings_by_default);
     }
 
     #[test]

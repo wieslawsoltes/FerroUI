@@ -1,3 +1,4 @@
+#import <AppKit/AppKit.h>
 #include "noarc.h"
 #include "ferro-native.h"
 CppAutoreleasePool::CppAutoreleasePool()

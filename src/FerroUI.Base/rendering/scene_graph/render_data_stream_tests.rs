@@ -10,7 +10,7 @@ use super::scene_graph_test_support::{
     b, black, black_pen, p, replay, rrect, TestBitmapImpl, TestCustomOperation, TestGeometryImpl,
 };
 use crate::media::{BoxShadow, BoxShadows, EdgeMode, RenderOptions, TextOptions, TextRenderingMode};
-use crate::platform::{IBitmapImpl, IDrawingContextImpl, IGlyphRunImpl};
+use crate::platform::{IDrawingContextImpl, IGlyphRunImpl};
 use crate::rendering::composition::drawing::{RenderDataResource, RenderDataStream};
 use crate::rendering::testing::{DrawingLog, MockDrawingContextImpl, MockGlyphRunImpl};
 use crate::{Matrix, Point, Rect};

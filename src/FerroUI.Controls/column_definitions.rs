@@ -24,9 +24,9 @@ impl ColumnDefinitions {
 
     /// Creates a collection with the initial items.
     pub fn from_items(items: impl IntoIterator<Item = Ref<ColumnDefinition>>) -> Self {
-        let result = Self::new();
-        result.add_range(items);
-        result
+        Self {
+            base: DefinitionList::from_items(items),
+        }
     }
 
     /// Parses a string representation of a column definitions collection.

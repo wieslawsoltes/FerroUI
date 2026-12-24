@@ -19,6 +19,9 @@
 //! without it); with `FERROUI_SMOKE_EXIT_MS=<n>` the process exits after
 //! `n` milliseconds, and without it after the last page.
 //!
+//! Build with `--no-default-features --features quartz-metal` for native Metal/Core Text,
+//! or `quartz-runtime-shaders` to include the optional WGSL compiler.
+//!
 //! `FERROUI_IOS_RENDERING_MODE=<modes>` sets the rendering modes of the
 //! platform (`OpenGl`, `Metal`, separated by commas, in their order); the
 //! OpenGL ES mode needs the Skia backend built with
@@ -66,7 +69,27 @@ mod host {
 
     impl FerroApplicationDelegate for AppDelegate {
         fn create_app_builder(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder {
-            AppBuilder::configure::<App>().use_ios_with_delegate(app_delegate)
+            let builder = AppBuilder::configure::<App>().use_ios_with_delegate(app_delegate);
+            // The renderer is chosen at run time only when a ProGPU backend is linked.
+            #[cfg(any(feature = "progpu-rust", feature = "progpu"))]
+            let requested = std::env::var("FERROUI_RENDERER").ok();
+            #[cfg(any(feature = "progpu-rust", feature = "progpu"))]
+            let requested = requested.as_deref().map(str::trim);
+            #[cfg(feature = "progpu-rust")]
+            if matches!(requested, Some("progpu-rust"))
+                || (requested.is_none() && !cfg!(any(feature = "skia", feature = "quartz-metal", feature = "progpu")))
+            {
+                use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+                return builder.use_progpu_rust();
+            }
+            #[cfg(feature = "progpu")]
+            if matches!(requested, Some("progpu"))
+                || (requested.is_none() && !cfg!(any(feature = "skia", feature = "quartz-metal")))
+            {
+                use ferroui_progpu::ProGpuApplicationExtensions;
+                return builder.use_progpu();
+            }
+            builder
         }
 
         fn customize_app_builder(&self, builder: AppBuilder) -> AppBuilder {
@@ -75,6 +98,10 @@ mod host {
                     EmbedSample::set_implementation(Some(Rc::new(EmbedSampleIos)));
                 })
                 .after_setup(|_| smoke_run())
+                .after_setup(|_| {
+                    #[cfg(feature = "automation")]
+                    start_automation();
+                })
                 .log_to_trace(LogEventLevel::Warning, &[]);
             match rendering_modes() {
                 Some(rendering_mode) => builder.with(Rc::new(IosPlatformOptions { rendering_mode, ..IosPlatformOptions::default() })),
@@ -102,6 +129,16 @@ mod host {
             })
             .collect();
         Some(modes)
+    }
+
+    fn exit_smoke() {
+        #[cfg(feature = "quartz-metal")]
+        {
+            let stats = ferroui_quartz::metal_statistics();
+            println!("IOS_QUARTZ_GPU_STATS {stats:?}");
+            assert!(stats[3] > 0 && stats[6] == 0, "Quartz must present without GPU errors");
+        }
+        std::process::exit(0);
     }
 
     fn environment_milliseconds(name: &str) -> Option<u64> {
@@ -222,7 +259,7 @@ mod host {
                     }
                     println!("Selected every page ({})", pages.len());
                     if exit_after.is_none() {
-                        std::process::exit(0);
+                        exit_smoke();
                     }
                     false
                 },
@@ -237,12 +274,75 @@ mod host {
             let _timer = DispatcherTimer::run_once(
                 || {
                     println!("Timer fired: exiting");
-                    std::process::exit(0);
+                    exit_smoke();
                 },
                 Duration::from_millis(ms),
                 DispatcherPriority::NORMAL,
             )
             .detach();
         }
+    }
+
+    #[cfg(feature = "automation")]
+    ferroui_base::ferro_thread_local! {
+        static AUTOMATION_SERVER: std::cell::RefCell<Option<ferroui_automation::server::AutomationServer>> =
+            const { std::cell::RefCell::new(None) };
+    }
+
+    #[cfg(feature = "automation")]
+    fn start_automation() {
+        let Ok(port_str) = std::env::var("FERROUI_AUTOMATION_PORT") else {
+            return;
+        };
+        let Ok(port) = port_str.trim().parse::<u16>() else {
+            println!("FERROUI_AUTOMATION_PORT invalid: {port_str}");
+            return;
+        };
+        let require_auth = std::env::var("FERROUI_AUTOMATION_NO_AUTH").as_deref() != Ok("1");
+        let fixed_token = std::env::var("FERROUI_AUTOMATION_TOKEN").ok().filter(|t| !t.is_empty());
+        let started = Cell::new(false);
+        let _timer = DispatcherTimer::run(
+            move || {
+                if started.get() {
+                    return false;
+                }
+                let lifetime = Application::current().and_then(|a| a.application_lifetime());
+                let main_view = lifetime
+                    .as_ref()
+                    .and_then(|l| l.as_single_view_application_lifetime())
+                    .and_then(|l| l.main_view());
+                let top_level = main_view
+                    .as_ref()
+                    .and_then(|v| ferroui_controls::TopLevel::get_top_level(Some(v)));
+                let Some(top_level) = top_level else {
+                    return true;
+                };
+                started.set(true);
+                ferroui_automation::host::register_root(&top_level);
+                control_catalog::register_automation_actions();
+                match ferroui_automation::server::AutomationServer::start_with_options(
+                    ferroui_automation::server::ServerOptions {
+                        port,
+                        token: fixed_token.clone(),
+                        require_auth,
+                        ..Default::default()
+                    },
+                ) {
+                    Ok(server) => {
+                        println!("FERROUI_AUTOMATION_ADDR={}", server.local_addr());
+                        if let Some(tok) = server.token() {
+                            println!("FERROUI_AUTOMATION_TOKEN={tok}");
+                        }
+                        let _ = std::io::Write::flush(&mut std::io::stdout());
+                        AUTOMATION_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
+                    }
+                    Err(err) => println!("FERROUI_AUTOMATION_ERROR={err}"),
+                }
+                false
+            },
+            Duration::from_millis(200),
+            DispatcherPriority::NORMAL,
+        )
+        .detach();
     }
 }

@@ -9,7 +9,7 @@ use ferroui_base::input::text_input::{
     TextInputReturnKeyType, TextSelection,
 };
 use ferroui_base::input::InputScopeNameValue;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::Rect;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -17,19 +17,17 @@ use std::rc::{Rc, Weak};
 /// `android.text.InputType`.
 pub(crate) mod input_types {
     pub const MASK_CLASS: i32 = 0x0000_000f;
-    pub const MASK_VARIATION: i32 = 0x0000_0ff0;
     pub const CLASS_TEXT: i32 = 0x0000_0001;
     pub const CLASS_NUMBER: i32 = 0x0000_0002;
     pub const CLASS_PHONE: i32 = 0x0000_0003;
     pub const TEXT_FLAG_CAP_SENTENCES: i32 = 0x0000_4000;
     pub const TEXT_FLAG_MULTI_LINE: i32 = 0x0002_0000;
     pub const TEXT_FLAG_NO_SUGGESTIONS: i32 = 0x0008_0000;
-    pub const TEXT_VARIATION_NORMAL: i32 = 0x0000_0000;
     pub const TEXT_VARIATION_URI: i32 = 0x0000_0010;
     pub const TEXT_VARIATION_EMAIL_ADDRESS: i32 = 0x0000_0020;
     pub const TEXT_VARIATION_PERSON_NAME: i32 = 0x0000_0060;
     pub const TEXT_VARIATION_PASSWORD: i32 = 0x0000_0080;
-    pub const TEXT_VARIATION_VISIBLE_PASSWORD: i32 = 0x0000_0090;
+    pub const TEXT_VARIATION_FILTER: i32 = 0x0000_00B0;
     pub const NUMBER_FLAG_SIGNED: i32 = 0x0000_1000;
     pub const NUMBER_FLAG_DECIMAL: i32 = 0x0000_2000;
     pub const NUMBER_VARIATION_PASSWORD: i32 = 0x0000_0010;
@@ -51,7 +49,6 @@ pub(crate) const CAPITALIZATION_MODE_SENTENCES: i32 = 0x0000_4000;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(i32)]
 pub(crate) enum CustomImeFlags {
-    ActionNone = 0x0000_0001,
     ActionGo = 0x0000_0002,
     ActionSearch = 0x0000_0003,
     ActionSend = 0x0000_0004,
@@ -89,7 +86,7 @@ pub(crate) struct AndroidInputMethod {
     client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
     input_connection: RefCell<Option<Rc<FerroInputConnection>>>,
     /// The three subscriptions to the events of the client.
-    client_events: RefCell<Vec<Rc<dyn IDisposable>>>,
+    client_events: RefCell<Vec<Subscription>>,
     // The state of a client of the exact-edit connection (R12 of
     // docs/porting/winui-rich-text.md, decision D5); unused for any other client.
     /// Advanced by every `set_client`.
@@ -261,7 +258,7 @@ impl AndroidInputMethod {
     pub(crate) fn fill_editor_info(options: &TextInputOptions, out_attrs: &mut EditorInfo, api_level: i32) {
         use input_types::*;
 
-        out_attrs.input_type = match options.content_type {
+        out_attrs.input_type = match options.content_type.keyboard_content_type() {
             TextInputContentType::Email => CLASS_TEXT | TEXT_VARIATION_EMAIL_ADDRESS,
             TextInputContentType::Number => CLASS_NUMBER | NUMBER_FLAG_DECIMAL | NUMBER_FLAG_SIGNED,
             TextInputContentType::Password => CLASS_TEXT | TEXT_VARIATION_PASSWORD,
@@ -269,7 +266,8 @@ impl AndroidInputMethod {
             TextInputContentType::Digits => CLASS_PHONE,
             TextInputContentType::Url => CLASS_TEXT | TEXT_VARIATION_URI,
             TextInputContentType::Name => CLASS_TEXT | TEXT_VARIATION_PERSON_NAME,
-            // Alpha/Normal/Social/Search have no dedicated Android keyboard
+            TextInputContentType::Search => CLASS_TEXT | TEXT_VARIATION_FILTER,
+            // Alpha/Normal/Social have no dedicated Android keyboard
             _ => CLASS_TEXT,
         };
 
@@ -303,10 +301,6 @@ impl AndroidInputMethod {
 
         if options.show_suggestions == Some(false) && (out_attrs.input_type & MASK_CLASS) == CLASS_TEXT {
             out_attrs.input_type |= TEXT_FLAG_NO_SUGGESTIONS;
-
-            if (out_attrs.input_type & MASK_VARIATION) == TEXT_VARIATION_NORMAL {
-                out_attrs.input_type |= TEXT_VARIATION_VISIBLE_PASSWORD;
-            }
         }
 
         if options.is_sensitive {
@@ -340,7 +334,7 @@ impl AndroidInputMethod {
 
         out_attrs.input_type = match scope {
             Some(scope) => input_type_for_scope(scope),
-            None => match options.content_type {
+            None => match options.content_type.keyboard_content_type() {
                 TextInputContentType::Email => CLASS_TEXT | TEXT_VARIATION_EMAIL_ADDRESS,
                 TextInputContentType::Number => CLASS_NUMBER | NUMBER_FLAG_DECIMAL | NUMBER_FLAG_SIGNED,
                 TextInputContentType::Password => CLASS_TEXT | TEXT_VARIATION_PASSWORD,
@@ -348,6 +342,7 @@ impl AndroidInputMethod {
                 TextInputContentType::Digits => CLASS_PHONE,
                 TextInputContentType::Url => CLASS_TEXT | TEXT_VARIATION_URI,
                 TextInputContentType::Name => CLASS_TEXT | TEXT_VARIATION_PERSON_NAME,
+                TextInputContentType::Search => CLASS_TEXT | TEXT_VARIATION_FILTER,
                 _ => CLASS_TEXT,
             },
         };
@@ -385,10 +380,6 @@ impl AndroidInputMethod {
 
         if options.show_suggestions == Some(false) && (out_attrs.input_type & MASK_CLASS) == CLASS_TEXT {
             out_attrs.input_type |= TEXT_FLAG_NO_SUGGESTIONS;
-
-            if (out_attrs.input_type & MASK_VARIATION) == TEXT_VARIATION_NORMAL {
-                out_attrs.input_type |= TEXT_VARIATION_VISIBLE_PASSWORD;
-            }
         }
 
         let scope_is_secret = matches!(
@@ -401,7 +392,7 @@ impl AndroidInputMethod {
             )
         );
         let content_is_secret =
-            matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin);
+            matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin);
         if options.is_sensitive || scope_is_secret || content_is_secret {
             if (scope.is_none() && options.is_sensitive) || (out_attrs.input_type & MASK_CLASS) == CLASS_TEXT {
                 out_attrs.input_type |= TEXT_FLAG_NO_SUGGESTIONS;
@@ -473,14 +464,6 @@ impl IAndroidInputMethod for AndroidInputMethod {
         self.client.borrow().clone()
     }
 
-    fn on_batch_edit_ended(&self) {
-        match self.input_connection() {
-            Some(input_connection) if !input_connection.is_in_batch_edit() => {}
-            _ => return,
-        }
-        self.on_selection_changed();
-    }
-
     fn dispatch_key_event(&self, key_event: &KeyEventToDispatch) {
         self.host.dispatch_key_event(key_event);
     }
@@ -503,12 +486,9 @@ impl ITextInputMethodImpl for AndroidInputMethod {
 
     fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
         self.client_generation.set(self.client_generation.get().wrapping_add(1));
-        drop(self.options_restart_connection.borrow_mut().take());
-        drop(self.delivered_editor_info.borrow_mut().take());
-        let subscriptions = std::mem::take(&mut *self.client_events.borrow_mut());
-        for subscription in subscriptions {
-            subscription.dispose();
-        }
+        drop(self.options_restart_connection.take());
+        drop(self.delivered_editor_info.take());
+        drop(self.client_events.take());
 
         *self.client.borrow_mut() = client;
 
@@ -533,9 +513,11 @@ impl ITextInputMethodImpl for AndroidInputMethod {
                 })
             };
             *self.client_events.borrow_mut() = vec![
-                client.surrounding_text_changed(handler(Self::client_surrounding_text_changed)),
-                client.selection_changed(handler(Self::client_selection_changed)),
-                client.input_pane_activation_requested(handler(Self::client_input_pane_activation_requested)),
+                Subscription::new(client.surrounding_text_changed(handler(Self::client_surrounding_text_changed))),
+                Subscription::new(client.selection_changed(handler(Self::client_selection_changed))),
+                Subscription::new(
+                    client.input_pane_activation_requested(handler(Self::client_input_pane_activation_requested)),
+                ),
             ];
         } else {
             self.host.restart_input();
@@ -746,9 +728,6 @@ mod tests {
         assert!(host.take_calls().is_empty());
         connection.set_is_in_update(false);
 
-        input_method.on_batch_edit_ended();
-        assert_eq!(host.take_calls().len(), 2);
-
         // A new client reports the state of the connection the view still has.
         input_method.set_client(Some(TestClient::new("xyz", 0, 0)));
         assert_eq!(
@@ -769,7 +748,7 @@ mod tests {
         assert_eq!(of(TextInputContentType::Normal), CLASS_TEXT);
         assert_eq!(of(TextInputContentType::Alpha), CLASS_TEXT);
         assert_eq!(of(TextInputContentType::Social), CLASS_TEXT);
-        assert_eq!(of(TextInputContentType::Search), CLASS_TEXT);
+        assert_eq!(of(TextInputContentType::Search), CLASS_TEXT | TEXT_VARIATION_FILTER);
         assert_eq!(of(TextInputContentType::Email), 0x21);
         assert_eq!(of(TextInputContentType::Number), 0x3002);
         assert_eq!(of(TextInputContentType::Password), 0x81);
@@ -803,9 +782,10 @@ mod tests {
         assert_eq!(caps.input_type, CLASS_TEXT | TEXT_FLAG_CAP_SENTENCES | TEXT_FLAG_MULTI_LINE);
         assert_eq!(caps.initial_caps_mode, CAPITALIZATION_MODE_SENTENCES);
 
-        // No suggestions: a normal text also becomes a visible password, which is how a keyboard is told.
+        // No suggestions: the variation stays what it was, because a password variation changes
+        // the keyboard and what the system does with the text.
         let plain = info(&TextInputOptions { show_suggestions: Some(false), ..Default::default() });
-        assert_eq!(plain.input_type, CLASS_TEXT | TEXT_FLAG_NO_SUGGESTIONS | TEXT_VARIATION_VISIBLE_PASSWORD);
+        assert_eq!(plain.input_type, CLASS_TEXT | TEXT_FLAG_NO_SUGGESTIONS);
         let email = info(&TextInputOptions {
             show_suggestions: Some(false),
             content_type: TextInputContentType::Email,

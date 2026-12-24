@@ -133,7 +133,10 @@ pub(super) const HEIGHT: f64 = 800.0;
 ///   (the compositor is created with the graphics of that device, so the
 ///   backend makes its GPU context over it: Graphite for Skia, `wgpu` for
 ///   Vello). Each frame waits until the device has drawn it, so that the
-///   times hold the work of the device. Anything else, and no value: the
+///   times hold the work of the device.
+/// - `FERROUI_BENCH_SURFACE=vulkan`: a cross-platform `VK_EXT_headless_surface`
+///   Vulkan swapchain not on screen, waiting on a queue fence after each frame
+///   so frame timings include GPU work. Anything else, and no value: the
 ///   raster framebuffer.
 /// - `FERROUI_BENCH_SCALING=<n>`: the scaling of the window (1): at 2 the
 ///   surface has four times the pixels, as on a display of high density.
@@ -148,6 +151,30 @@ enum BenchSurfaceKind {
     Raster(Arc<RasterSurface>),
     #[cfg(target_os = "macos")]
     Metal(Arc<ferroui_vello::gpu::metal_offscreen::OffscreenMetalSurface>),
+    Vulkan(Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>),
+    #[cfg(feature = "graphite-dawn")]
+    Dawn(Arc<ferroui_dawn::offscreen::OffscreenDawnSurface>),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RequestedBenchSurface {
+    Raster,
+    #[cfg(target_os = "macos")]
+    Metal,
+    Vulkan,
+    #[cfg(feature = "graphite-dawn")]
+    Dawn,
+}
+
+fn requested_bench_surface() -> RequestedBenchSurface {
+    match std::env::var("FERROUI_BENCH_SURFACE").ok().as_deref().map(str::trim) {
+        #[cfg(target_os = "macos")]
+        Some("metal") => RequestedBenchSurface::Metal,
+        Some("vulkan") => RequestedBenchSurface::Vulkan,
+        #[cfg(feature = "graphite-dawn")]
+        Some("dawn") => RequestedBenchSurface::Dawn,
+        _ => RequestedBenchSurface::Raster,
+    }
 }
 
 /// The scaling of the windows of the benches.
@@ -159,23 +186,35 @@ pub(super) fn bench_scaling() -> f64 {
         .unwrap_or(1.0)
 }
 
-/// The graphics of the Metal device of the benches, when the environment
-/// asks for the Metal surface and the machine has a device.
+/// The graphics of the Metal, Vulkan, or Dawn device of the benches, when the
+/// environment asks for a GPU surface.
 fn bench_graphics() -> Option<Arc<dyn ferroui_base::platform::IPlatformGraphics>> {
-    #[cfg(target_os = "macos")]
-    if std::env::var("FERROUI_BENCH_SURFACE").is_ok_and(|value| value == "metal") {
-        let graphics = ferroui_vello::gpu::metal_offscreen::OffscreenMetalGraphics::try_new()
-            .expect("FERROUI_BENCH_SURFACE=metal needs a Metal device");
-        return Some(graphics);
+    match requested_bench_surface() {
+        #[cfg(target_os = "macos")]
+        RequestedBenchSurface::Metal => {
+            let graphics = ferroui_vello::gpu::metal_offscreen::OffscreenMetalGraphics::try_new()
+                .expect("FERROUI_BENCH_SURFACE=metal needs a Metal device");
+            Some(graphics)
+        }
+        RequestedBenchSurface::Vulkan => {
+            let graphics = ferroui_vulkan::offscreen::OffscreenVulkanGraphics::try_new_with_reason().unwrap_or_else(
+                |reason| {
+                    panic!("FERROUI_BENCH_SURFACE=vulkan needs a Vulkan device with VK_EXT_headless_surface: {reason}")
+                },
+            );
+            Some(graphics)
+        }
+        #[cfg(feature = "graphite-dawn")]
+        RequestedBenchSurface::Dawn => Some(ferroui_skia::gpu::dawn::native_offscreen_dawn_graphics()),
+        RequestedBenchSurface::Raster => None,
     }
-    None
 }
 
 impl BenchSurface {
     /// Gives `window_impl` the surface of the environment and the
     /// compositor that renders to it: the one of `services` for the raster
     /// surface, one of its own over the render loop of `services` with the
-    /// graphics of the Metal device for the Metal surface.
+    /// graphics of the Metal or Dawn device for GPU surfaces.
     pub(super) fn setup(services: &CompositorTestServices, window_impl: &Rc<MockWindowImpl>) -> BenchSurface {
         let compositor = bench_graphics().map(|graphics| {
             Compositor::with_scheduler(
@@ -203,18 +242,50 @@ impl BenchSurface {
         window_impl.render_scaling.set(scaling);
         window_impl.desktop_scaling.set(scaling);
 
-        #[cfg(target_os = "macos")]
-        if bench_graphics().is_some() {
-            use ferroui_vello::gpu::metal_offscreen::{OffscreenFramePresentation, OffscreenMetalSurface};
+        match requested_bench_surface() {
+            #[cfg(target_os = "macos")]
+            RequestedBenchSurface::Metal => {
+                use ferroui_vello::gpu::metal_offscreen::{OffscreenFramePresentation, OffscreenMetalSurface};
 
-            let size = PixelSize::new((WIDTH * scaling) as i32, (HEIGHT * scaling) as i32);
-            // The Vello backend draws with a command queue of its own.
-            let renderer_wait: Option<Arc<dyn Fn() + Send + Sync>> = test_renderer()
-                .vello_mode()
-                .map(|_| Arc::new(ferroui_vello::gpu::VelloWgpuDevice::wait_for_shared_device) as Arc<dyn Fn() + Send + Sync>);
-            let surface = OffscreenMetalSurface::new(size, scaling, OffscreenFramePresentation::Drawn, renderer_wait);
-            window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
-            return BenchSurface { surface: BenchSurfaceKind::Metal(surface), compositor };
+                let size = PixelSize::new((WIDTH * scaling) as i32, (HEIGHT * scaling) as i32);
+                // The Vello backend draws with a command queue of its own.
+                let renderer_wait: Option<Arc<dyn Fn() + Send + Sync>> = test_renderer().vello_mode().map(|_| {
+                    Arc::new(ferroui_vello::gpu::VelloWgpuDevice::wait_for_shared_device) as Arc<dyn Fn() + Send + Sync>
+                });
+                let surface = OffscreenMetalSurface::new(size, scaling, OffscreenFramePresentation::Drawn, renderer_wait);
+                window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+                return BenchSurface { surface: BenchSurfaceKind::Metal(surface), compositor };
+            }
+            RequestedBenchSurface::Vulkan => {
+                use ferroui_vulkan::offscreen::{OffscreenFramePresentation, OffscreenVulkanSurface};
+
+                let size = PixelSize::new((WIDTH * scaling) as i32, (HEIGHT * scaling) as i32);
+                let renderer_wait: Option<Arc<dyn Fn() + Send + Sync>> = test_renderer().vello_mode().map(|_| {
+                    Arc::new(ferroui_vello::gpu::VelloWgpuDevice::wait_for_shared_device) as Arc<dyn Fn() + Send + Sync>
+                });
+                let surface = OffscreenVulkanSurface::with_presentation(
+                    size,
+                    scaling,
+                    OffscreenFramePresentation::Drawn,
+                    renderer_wait,
+                );
+                window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+                return BenchSurface { surface: BenchSurfaceKind::Vulkan(surface), compositor };
+            }
+            #[cfg(feature = "graphite-dawn")]
+            RequestedBenchSurface::Dawn => {
+                use ferroui_dawn::offscreen::OffscreenDawnPresentation;
+
+                let size = PixelSize::new((WIDTH * scaling) as i32, (HEIGHT * scaling) as i32);
+                let surface = ferroui_skia::gpu::dawn::native_offscreen_dawn_surface(
+                    size,
+                    scaling,
+                    OffscreenDawnPresentation::Drawn,
+                );
+                window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+                return BenchSurface { surface: BenchSurfaceKind::Dawn(surface), compositor };
+            }
+            RequestedBenchSurface::Raster => {}
         }
 
         let surface = RasterSurface::new();
@@ -229,6 +300,9 @@ impl BenchSurface {
             BenchSurfaceKind::Raster(_) => Duration::ZERO,
             #[cfg(target_os = "macos")]
             BenchSurfaceKind::Metal(surface) => surface.waited(),
+            BenchSurfaceKind::Vulkan(surface) => surface.waited(),
+            #[cfg(feature = "graphite-dawn")]
+            BenchSurfaceKind::Dawn(surface) => surface.waited(),
         }
     }
 
@@ -238,6 +312,9 @@ impl BenchSurface {
             BenchSurfaceKind::Raster(surface) => surface.frames.load(std::sync::atomic::Ordering::SeqCst),
             #[cfg(target_os = "macos")]
             BenchSurfaceKind::Metal(surface) => surface.frames(),
+            BenchSurfaceKind::Vulkan(surface) => surface.frames(),
+            #[cfg(feature = "graphite-dawn")]
+            BenchSurfaceKind::Dawn(surface) => surface.frames(),
         }
     }
 
@@ -253,6 +330,9 @@ impl BenchSurface {
             BenchSurfaceKind::Raster(_) => "raster framebuffer",
             #[cfg(target_os = "macos")]
             BenchSurfaceKind::Metal(_) => "Metal surface",
+            BenchSurfaceKind::Vulkan(_) => "Vulkan surface",
+            #[cfg(feature = "graphite-dawn")]
+            BenchSurfaceKind::Dawn(_) => "Dawn surface",
         };
         format!(
             "{}, {surface}, {} by {} at a scaling of {}",
@@ -268,11 +348,25 @@ impl BenchSurface {
 /// browser is.
 pub(super) struct RasterSurface {
     frames: std::sync::Arc<std::sync::atomic::AtomicU32>,
+    capture_enabled: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    last_frame: std::sync::Arc<Mutex<Option<(PixelSize, Vec<u8>)>>>,
 }
 
 impl RasterSurface {
     pub(super) fn new() -> std::sync::Arc<Self> {
-        std::sync::Arc::new(Self { frames: std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0)) })
+        std::sync::Arc::new(Self {
+            frames: std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0)),
+            capture_enabled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            last_frame: std::sync::Arc::new(Mutex::new(None)),
+        })
+    }
+
+    pub(super) fn set_capture_enabled(&self, enabled: bool) {
+        self.capture_enabled.store(enabled, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    pub(super) fn snapshot_rgba(&self) -> Option<(PixelSize, Vec<u8>)> {
+        self.last_frame.lock().unwrap().clone()
     }
 }
 
@@ -288,7 +382,12 @@ impl IPlatformRenderSurface for RasterSurface {
 
 impl IFramebufferPlatformSurface for RasterSurface {
     fn create_framebuffer_render_target(&self) -> Rc<dyn IFramebufferRenderTarget> {
-        Rc::new(RasterTarget { framebuffer: RefCell::new(None), frames: self.frames.clone() })
+        Rc::new(RasterTarget {
+            framebuffer: RefCell::new(None),
+            frames: self.frames.clone(),
+            capture_enabled: self.capture_enabled.clone(),
+            last_frame: self.last_frame.clone(),
+        })
     }
 }
 
@@ -300,6 +399,8 @@ impl IFramebufferPlatformSurface for RasterSurface {
 struct RasterTarget {
     framebuffer: RefCell<Option<Rc<RetainedFramebuffer>>>,
     frames: std::sync::Arc<std::sync::atomic::AtomicU32>,
+    capture_enabled: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    last_frame: std::sync::Arc<Mutex<Option<(PixelSize, Vec<u8>)>>>,
 }
 
 impl IPlatformRenderSurfaceRenderTarget for RasterTarget {}
@@ -312,8 +413,16 @@ impl IFramebufferRenderTarget for RasterTarget {
         let framebuffer =
             framebuffer.get_or_insert_with(|| RetainedFramebuffer::new(size, PixelFormats::RGBA8888, AlphaFormat::Premul));
         let frames = self.frames.clone();
-        let locked = framebuffer.lock(Vector::new(96.0 * scaling, 96.0 * scaling), move |_| {
+        let capture_enabled = self.capture_enabled.clone();
+        let last_frame = self.last_frame.clone();
+        let locked = framebuffer.lock(Vector::new(96.0 * scaling, 96.0 * scaling), move |fb| {
             frames.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if capture_enabled.load(std::sync::atomic::Ordering::SeqCst) {
+                let len = (fb.row_bytes() as usize) * (fb.size().height as usize);
+                // SAFETY: `fb` is alive inside its own blit callback before dispose.
+                let bytes = unsafe { std::slice::from_raw_parts(fb.address(), len) }.to_vec();
+                *last_frame.lock().unwrap() = Some((fb.size(), bytes));
+            }
         });
         (locked, FramebufferLockProperties::default())
     }

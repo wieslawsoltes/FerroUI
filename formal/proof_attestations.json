@@ -1,0 +1,966 @@
+{
+  "schemaVersion": 1,
+  "description": "Audited refactor attestations for non-semantic changes to shipped FerroUI crates already covered by existing kernel-audited Lean 4 laws. Every entry is strictly verified by formal/tools/check_change_proof_gate.py.",
+  "attestations": [
+    {
+      "unit": "src/Android/FerroUI.Android",
+      "files": [
+        "src/Android/FerroUI.Android/examples/android_smoke.rs",
+        "src/Android/FerroUI.Android/platform/input/text_edit_buffer.rs",
+        "src/Android/FerroUI.Android/platform/skia_platform/invalidation_aware_surface_view.rs",
+        "src/Android/FerroUI.Android/platform/skia_platform/mod.rs",
+        "src/Android/FerroUI.Android/platform/storage/android_storage_provider.rs",
+        "src/Android/FerroUI.Android/platform/vulkan/mod.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_input_text_edit_buffer_bounded_clamp_order_safe",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_skia_platform_invalidation_aware_surface_view_rect_extents_nonneg",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_skia_platform_mod_module_exports_contract",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_storage_android_storage_provider_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_vulkan_mod_module_exports_contract"
+      ],
+      "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
+    },
+    {
+      "unit": "src/FerroUI.Controls.WebView",
+      "files": [
+        "src/FerroUI.Controls.WebView/engines/android_frames.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsWebView.Engines.android_frames_shared_gl_context_and_poll_invariants"
+      ],
+      "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
+    },
+    {
+      "unit": "src/FerroUI.Media.Browser",
+      "files": [
+        "src/FerroUI.Media.Browser/native.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaBrowser.RootFiles.native_lifecycle_close_fail_closed"
+      ],
+      "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
+    },
+    {
+      "unit": "src/ProGPU/FerroUI.ProGPU.Rust",
+      "files": [
+        "src/ProGPU/FerroUI.ProGPU.Rust/window_surface.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.window_surface_lifecycle_close_fail_closed"
+      ],
+      "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
+    },
+    {
+      "unit": "src/Headless/FerroUI.Headless",
+      "files": [
+        "src/Headless/FerroUI.Headless/headless_clock.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_platform_render_interface_stride_align_idempotent"
+      ],
+      "reason": "#2051 (#2140): the deprecated fetch_update of the manual clock becomes the equivalent compare_exchange_weak loop (the same saturating atomic add); no behaviour changes."
+    },
+    {
+      "unit": "src/ProTranslate/FerroUI.ProTranslate.Studio",
+      "files": [
+        "src/ProTranslate/FerroUI.ProTranslate.Studio/ai.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProTranslate.FerroUIProTranslateStudio.RootFiles.ai_ai_provider_discriminants_valid"
+      ],
+      "reason": "Whitespace-only rustfmt fix (remove duplicate blank line before AiModelListSource) required by protranslate.yml formatting check; zero semantic or behavioral change."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/foreign.rs",
+        "src/FerroUI.CApi/frame.rs",
+        "src/FerroUI.CApi/value_types.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApi.RootFiles.foreign_lifecycle_close_fail_closed",
+        "FerroLean.Api.CApiFramesSignalsControls.capi_frame_wire_alignment_and_nesting",
+        "FerroLean.Src.FerroUICApi.CompiledHostLifetimes.capi_tagged_value_kinds_contiguous_14"
+      ],
+      "reason": "#2246: clippy-only cleanups (std::ptr::from_mut(context).cast() in foreign.rs, bytes.as_chunks::<2>().0.iter() replacing bytes.chunks_exact(2) in frame.rs, and #[cfg(feature = \"values\")] on FerroValue::NULL in value_types.rs); zero behavioral change."
+    },
+    {
+      "unit": "src/Android/FerroUI.Android",
+      "files": [
+        "src/Android/FerroUI.Android/platform/input/android_input_method.rs",
+        "src/Android/FerroUI.Android/platform/input/text_edit_buffer.rs",
+        "src/Android/FerroUI.Android/platform/specific/helpers/android_keyboard_events_helper.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_input_android_input_method_bitflags_pairwise_disjoint",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_input_text_edit_buffer_bounded_clamp_order_safe",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_specific_helpers_android_keyboard_events_he_discriminants_valid"
+      ],
+      "reason": "#2266: removal of members nothing calls (IAndroidInputMethod::on_batch_edit_ended, the handle_events accessors, CustomImeFlags::ActionNone); no code path that runs changes."
+    },
+    {
+      "unit": "src/FerroUI.Controls",
+      "files": [
+        "src/FerroUI.Controls/chrome/drawn_decorations_targets.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControls.ChromeFiles.chrome_drawn_decorations_targets_module_exports_contract"
+      ],
+      "reason": "Test-only update inside #[cfg(test)] mod tests adding Browser/FerroUI.Browser/browser_window_impl.rs (target_arch = wasm32) to the backend table check; zero shipped runtime behavior change."
+    },
+    {
+      "unit": "src/FerroUI.Build.Scan",
+      "files": [
+        "src/FerroUI.Build.Scan/model_set.rs",
+        "src/FerroUI.Build.Scan/scanner/source.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIBuildScan.RootFiles.model_set_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.FerroUIBuildScan.ScannerFiles.scanner_source_category_discriminants_valid"
+      ],
+      "reason": "Introduce type aliases ModelsRead and ByModuleAndName<T> to simplify clippy type_complexity signatures with zero behavioral change."
+    },
+    {
+      "unit": "src/FerroUI.System",
+      "files": [
+        "src/FerroUI.System/component_model/property_path.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUISystem.ComponentModel.property_path_then_associative_and_additive_len"
+      ],
+      "reason": "Introduce private type aliases Getter<M, V> and StepFn<R> to simplify clippy type_complexity signatures with zero behavioral change."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
+      ],
+      "reason": "Generated declarative builder methods for NavigationView title bar auto-padding and shoulder navigation properties; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/api_ids.rs"
+      ],
+      "laws": [
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+      ],
+      "reason": "Generated C ABI property/enum ID entries for NavigationView title bar auto-padding and shoulder navigation; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+      ],
+      "reason": "Generated C ABI base enum/type bindings for NavigationView shoulder navigation; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls",
+      "files": [
+        "src/FerroUI.CApi.Controls/generated.rs",
+        "src/FerroUI.CApi.Controls/include/ferroui_controls.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+      ],
+      "reason": "Generated C ABI controls bindings for NavigationView title bar auto-padding and shoulder navigation; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/generated/remote_protocol.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_remote_protocol.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+      ],
+      "reason": "Generated C ABI remote protocol bindings refreshed by capi-gen for NavigationView shoulder navigation; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.Themes.MacOS",
+      "files": [
+        "src/FerroUI.Themes.MacOS/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order"
+      ],
+      "reason": "Regenerated compiled_xaml.rs reference via cargo test -p ferroui-themes-macos --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored after merging NavigationView template updates; zero handwritten runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.WinUI",
+      "files": [
+        "src/FerroUI.Themes.WinUI/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys"
+      ],
+      "reason": "Regenerated compiled_xaml.rs reference via cargo test -p ferroui-themes-winui --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored after merging NavigationView template updates; zero handwritten runtime logic change."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml.Loader",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml.Loader/built_in_types.txt"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.BackEnd.assignment_plan_value_type_singleton_nonempty"
+      ],
+      "reason": "Generated built_in_types.txt updated by ferroui-build-scan xml_namespaces --write-built-in-types to register ferroui-controls-map; no runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
+      ],
+      "reason": "#1906: regenerated mechanical view builder accessors for BitmapImage properties; zero change to reactive runtime semantics."
+    },
+    {
+      "unit": "src/FerroUI",
+      "files": [
+        "src/FerroUI/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+      ],
+      "reason": "#1858: Cargo feature forwarding for opt-in `platform-menu` feature; no runtime code change."
+    },
+    {
+      "unit": "src/FerroUI.Desktop",
+      "files": [
+        "src/FerroUI.Desktop/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"
+      ],
+      "reason": "#1858: Cargo feature forwarding for opt-in `platform-menu` feature; no runtime code change."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/Cargo.toml",
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
+      ],
+      "reason": "#1857/#1858: Cargo feature forwarding for `platform-menu` and generated declarative builder accessor for PlatformMenu.UseSystemMenu; no handwritten logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/Cargo.toml",
+        "src/FerroUI.CApi/api_ids.rs"
+      ],
+      "laws": [
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+      ],
+      "reason": "#1857/#1858: Cargo feature forwarding for `platform-menu` and generated C ABI ID table entries for PlatformMenu; no handwritten logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+      ],
+      "reason": "#1857: generated C ABI base bindings for IPlatformMenuImpl, PlatformMenuKind, and PlatformMenuToggleType; no handwritten logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls",
+      "files": [
+        "src/FerroUI.CApi.Controls/generated.rs",
+        "src/FerroUI.CApi.Controls/include/ferroui_controls.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+      ],
+      "reason": "#1857: generated C ABI controls bindings for PlatformMenu; no handwritten logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/generated/ios.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_ios.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_android_contract"
+      ],
+      "reason": "#1859: generated C ABI platform bindings for iOS MenuState and platform menu helpers; no handwritten logic."
+    },
+    {
+      "unit": "components/FerroBoard/src/FerroBoard.Controls",
+      "files": [
+        "components/FerroBoard/src/FerroBoard.Controls/input/text_box_input_target.rs"
+      ],
+      "laws": [
+        "FerroLean.Components.FerroBoard.FerroBoardControls.Icons.icon_factory_none_excluded_and_register_invalidates"
+      ],
+      "reason": "#1817: forward autofill TextInputContentType variants through keyboard_content_type(); existing keyboard behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI",
+      "files": [
+        "src/FerroUI/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+      ],
+      "reason": "#1817/#1821: forward autofill and passkeys Cargo features to platform crates; zero behavioral change when disabled."
+    },
+    {
+      "unit": "src/FerroUI.Desktop",
+      "files": [
+        "src/FerroUI.Desktop/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"
+      ],
+      "reason": "#1819/#1821: forward autofill and passkeys Cargo features to desktop platform crates; zero behavioral change when disabled."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/api_ids.rs"
+      ],
+      "laws": [
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+      ],
+      "reason": "#1817/#1821: generated append-only C ABI property/type IDs from scripts/generate_api_model.py."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+      ],
+      "reason": "#1817/#1821: generated append-only C ABI wrappers and header declarations from scripts/generate_api_model.py."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls",
+      "files": [
+        "src/FerroUI.CApi.Controls/generated.rs",
+        "src/FerroUI.CApi.Controls/include/ferroui_controls.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+      ],
+      "reason": "#1817/#1821: generated append-only C ABI wrappers and header declarations from scripts/generate_api_model.py."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/generated/browser.rs",
+        "src/FerroUI.CApi.Platform/generated/ios.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_ios.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract"
+      ],
+      "reason": "#1817/#1821: generated append-only platform C ABI wrappers and headers from scripts/generate_api_model.py."
+    },
+    {
+      "unit": "src/FerroUI.FreeDesktop",
+      "files": [
+        "src/FerroUI.FreeDesktop/dbus_ime/fcitx/fcitx_x11_text_input_method.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/ibus/ibus_input_options.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.one_reply_and_actions"
+      ],
+      "reason": "#1817: map new autofill TextInputContentType variants via keyboard_content_type() in FreeDesktop IME converters; existing IME hints unchanged."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.Behavior.scope_target_name_priority_and_unique_fallback"
+      ],
+      "reason": "#1817: generated typed builder methods for Autofill attached properties."
+    },
+    {
+      "unit": "src/FerroUI.Wayland",
+      "files": [
+        "src/FerroUI.Wayland/text_input_options_converter.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIWayland.Clipboard.wayland_mime_roundtrip_and_preferred_head"
+      ],
+      "reason": "#1817: map new autofill TextInputContentType variants via keyboard_content_type() in Wayland text-input converter; existing hints unchanged."
+    },
+    {
+      "unit": "src/Windows/FerroUI.WinUI",
+      "files": [
+        "src/Windows/FerroUI.WinUI/core_text_input_options.rs",
+        "src/Windows/FerroUI.WinUI/win_ui_text_input_method.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Windows.FerroUIWinUI.Automation.winui_landmark_projection_range_and_custom_name_sound"
+      ],
+      "reason": "#1817: map new autofill TextInputContentType variants via keyboard_content_type() in WinUI text input; existing scopes unchanged."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Fluent",
+      "files": [
+        "src/FerroUI.Themes.Fluent/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesFluent.RootPart01.themes_fluent_7shade_lightness_monotone"
+      ],
+      "reason": "Regenerated compiled_xaml.rs after removing redundant default XML namespace prefixes (#1282); zero runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.MacOS",
+      "files": [
+        "src/FerroUI.Themes.MacOS/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMacOS.RootPart01.themes_macos_tab_clamp_min_dominates_and_nonneg"
+      ],
+      "reason": "Regenerated compiled_xaml.rs after removing redundant default XML namespace prefixes (#1282); zero runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Simple",
+      "files": [
+        "src/FerroUI.Themes.Simple/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"
+      ],
+      "reason": "Regenerated compiled_xaml.rs after removing redundant default XML namespace prefixes (#1282); zero runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.WinUI",
+      "files": [
+        "src/FerroUI.Themes.WinUI/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
+      ],
+      "reason": "Regenerated compiled_xaml.rs after removing redundant default XML namespace prefixes (#1282); zero runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI",
+      "files": [
+        "src/FerroUI/Cargo.toml",
+        "src/FerroUI/lib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+      ],
+      "reason": "Printing stack: forward optional printing Cargo feature and conditional printing re-export in facade crate without altering existing facade semantics."
+    },
+    {
+      "unit": "src/FerroUI.Base",
+      "files": [
+        "src/FerroUI.Base/rendering/composition/compositor.rs",
+        "src/FerroUI.Base/rendering/platform_render_interface_context_manager.rs",
+        "src/FerroUI.Base/rendering/testing/mock_platform_render_interface.rs"
+      ],
+      "laws": [
+        "FerroLean.Interconnected.LayoutHitTestInputRouting.event_route_tunnel_bubble_symmetry_and_handled_sticky"
+      ],
+      "reason": "Printing stack: expose platform_graphics accessor on Compositor and PlatformRenderInterfaceContextManager for vector printing surface creation without altering rendering invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout"
+      ],
+      "reason": "Printing stack: regenerated C ABI bindings and headers adding two append-only platform_graphics getters with zero breaking changes."
+    },
+    {
+      "unit": "src/FerroUI.Desktop",
+      "files": [
+        "src/FerroUI.Desktop/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"
+      ],
+      "reason": "Printing stack: forward optional printing Cargo feature across desktop platform crates without modifying desktop runtime behavior."
+    },
+    {
+      "unit": "src/FerroUI.Dialogs",
+      "files": [
+        "src/FerroUI.Dialogs/managed_file_dialog_extensions.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDialogs.InternalFiles.internal_bcl_mounted_volume_info_provider_lifecycle_close_fail_closed"
+      ],
+      "reason": "Printing stack: wire optional managed dialog fallback preference lookup without modifying existing file dialog lifecycle invariants."
+    },
+    {
+      "unit": "src/FerroUI.Wayland",
+      "files": [
+        "src/FerroUI.Wayland/Cargo.toml",
+        "src/FerroUI.Wayland/window_impl.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIWayland.Clipboard.wayland_mime_roundtrip_and_preferred_head"
+      ],
+      "reason": "Printing stack: wire optional printing feature and IPortalParentWindow handle accessor on Wayland windows without altering Wayland windowing invariants."
+    },
+    {
+      "unit": "src/FerroUI.X11",
+      "files": [
+        "src/FerroUI.X11/Cargo.toml",
+        "src/FerroUI.X11/x11_window.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIX11.Dispatching.x11_event_dispatcher_cookie_raii_and_hook_gate"
+      ],
+      "reason": "Printing stack: wire optional printing feature and IPortalParentWindow handle accessor on X11 windows without altering X11 event dispatch invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Core",
+      "files": [
+        "src/Skia/FerroUI.Skia.Core/Cargo.toml",
+        "src/Skia/FerroUI.Skia.Core/geometry_impl.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.geometry_impl_fill_path_discriminants_valid"
+      ],
+      "reason": "Printing stack: add optional printing PDF document stream helper forwarding and geometry helper without changing Skia rendering or band queue invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Core",
+      "files": [
+        "src/Skia/FerroUI.Skia.Core/immutable_bitmap.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaCore.ImageMemory.skia_cold_backing_pin_preserves_raw"
+      ],
+      "reason": "#1883/#1900: materialize raster Bitmap from ColdBacking::Raw raster Image in materialize_raw_in_place() before ImmutableBitmap::lock() so GPU non-affined snapshots can be locked and read back without panicking."
+    },
+    {
+      "unit": "external/XamlX/src/XamlX",
+      "files": [
+        "external/XamlX/src/XamlX/parsers/comma_separated_parentheses_tree_parser.rs",
+        "external/XamlX/src/XamlX/tests/transformer_tests.rs",
+        "external/XamlX/src/XamlX/transform/transformers/type_reference_resolver.rs",
+        "external/XamlX/src/XamlX/transform/transformers/xaml_intrinsics_transformer.rs",
+        "external/XamlX/src/XamlX/type_system/type_system_helpers.rs"
+      ],
+      "laws": [
+        "FerroLean.External.XamlX.XamlX.Ast.ns_inner_shadows_outer"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for external/XamlX/src/XamlX, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Browser/FerroUI.Browser",
+      "files": [
+        "src/Browser/FerroUI.Browser/interop/ferro_module.rs",
+        "src/Browser/FerroUI.Browser/interop/stream_helper.rs",
+        "src/Browser/FerroUI.Browser/storage/blob_readable_stream.rs",
+        "src/Browser/FerroUI.Browser/webapp/modules/ferroui/caniuse.ts",
+        "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+        "src/Browser/FerroUI.Browser/windowing_platform.rs"
+      ],
+      "laws": [
+        "FerroLean.Interconnected.EditContextAndModalFocusBridge.accessibility_sync_focus_and_modal_containment"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Browser/FerroUI.Browser, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/api_ids.rs",
+        "src/FerroUI.CApi/api_types.rs",
+        "src/FerroUI.CApi/tests/header_tests.rs",
+        "src/FerroUI.CApi/tests/types_tests.rs"
+      ],
+      "laws": [
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.CApi, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/generated_tests.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_framebuffer_buffer_null_and_handle_fail_closed"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.CApi.Base, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls",
+      "files": [
+        "src/FerroUI.CApi.Controls/generated.rs",
+        "src/FerroUI.CApi.Controls/generated_tests.rs",
+        "src/FerroUI.CApi.Controls/include/ferroui_controls.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.CApi.Controls, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/generated/opengl.rs",
+        "src/FerroUI.CApi.Platform/generated/opengl_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/skia.rs",
+        "src/FerroUI.CApi.Platform/generated/skia_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/wayland.rs",
+        "src/FerroUI.CApi.Platform/generated/wayland_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/win32.rs",
+        "src/FerroUI.CApi.Platform/generated/win32_tests.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_opengl.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_skia.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_wayland.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_win32.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_android_contract"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.CApi.Platform, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Controls.ColorPicker",
+      "files": [
+        "src/FerroUI.Controls.ColorPicker/Themes/Fluent/ColorPicker.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Fluent/ColorSlider.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Fluent/ColorSpectrum.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Fluent/ColorView.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Fluent/Fluent.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Simple/ColorPicker.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Simple/ColorSlider.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Simple/ColorSpectrum.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Simple/ColorView.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Simple/Simple.xaml",
+        "src/FerroUI.Controls.ColorPicker/automation/peers/color_spectrum_automation_peer.rs",
+        "src/FerroUI.Controls.ColorPicker/color_spectrum/color_spectrum.rs",
+        "src/FerroUI.Controls.ColorPicker/helpers/hsv.rs",
+        "src/FerroUI.Controls.ColorPicker/helpers/rgb.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsColorPicker.Automation.color_spectrum_peer_set_value_atomic_on_parse_fail"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.Controls.ColorPicker, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.FreeDesktop",
+      "files": [
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_node.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_node_role_mapping.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_node_state_mapping.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_accessible_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_collection_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/root_at_spi_node.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/ibus/ibus_x11_text_input_method.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/tests.rs",
+        "src/FerroUI.FreeDesktop/dbus_tray_icon_impl.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.one_reply_and_actions"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.FreeDesktop, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Native",
+      "files": [
+        "src/FerroUI.Native/build.rs",
+        "src/FerroUI.Native/examples/raw_window.rs",
+        "src/FerroUI.Native/ferro_native_platform.rs",
+        "src/FerroUI.Native/frn.idl",
+        "src/FerroUI.Native/frn_automation_peer.rs",
+        "src/FerroUI.Native/lib.rs",
+        "src/FerroUI.Native/top_level_impl.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUINative.MacOsAccessibility.mac_contrast_and_scroll_bars"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.Native, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Fluent",
+      "files": [
+        "src/FerroUI.Themes.Fluent/Controls/AutoCompleteBox.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/ButtonSpinner.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/CommandBar.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/ContextMenu.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/EmbeddableControlRoot.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/FluentControls.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/PipsPager.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/TabItem.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/TabStripItem.xaml",
+        "src/FerroUI.Themes.Fluent/FluentTheme.xaml",
+        "src/FerroUI.Themes.Fluent/compiled_xaml.rs",
+        "src/FerroUI.Themes.Fluent/compiled_xaml.xamlmeta",
+        "src/FerroUI.Themes.Fluent/keys.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesFluent.AccentsFiles.accents_mod_module_exports_contract"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.Themes.Fluent, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Themes.MacOS",
+      "files": [
+        "src/FerroUI.Themes.MacOS/Controls/AutoCompleteBox.xaml",
+        "src/FerroUI.Themes.MacOS/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.Themes.MacOS, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Themes.WinUI",
+      "files": [
+        "src/FerroUI.Themes.WinUI/Controls/AutoCompleteBox.xaml",
+        "src/FerroUI.Themes.WinUI/Controls/EmbeddableControlRoot.xaml",
+        "src/FerroUI.Themes.WinUI/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.Themes.WinUI, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.View, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.X11",
+      "files": [
+        "src/FerroUI.X11/dispatching/x11_platform_threading.rs",
+        "src/FerroUI.X11/examples/x11_window.rs",
+        "src/FerroUI.X11/screens/x11_screen_providers.rs",
+        "src/FerroUI.X11/x11_platform.rs",
+        "src/FerroUI.X11/x11_window.rs",
+        "src/FerroUI.X11/x11_window_ime.rs",
+        "src/FerroUI.X11/xi2_manager.rs",
+        "src/FerroUI.X11/xlib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIX11.Dispatching.x11_event_dispatcher_cookie_raii_and_hook_gate"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.X11, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Linux/FerroUI.LinuxFramebuffer",
+      "files": [
+        "src/Linux/FerroUI.LinuxFramebuffer/drm_output_options.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/examples/linuxfb_smoke.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/drm.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/drm_output.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Linux.FerroUILinuxFramebuffer.Input.evdev_syn_dropped_suppresses_until_syn_report_reset"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Linux/FerroUI.LinuxFramebuffer, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml/markup_extensions/compiled_bindings/property_info_accessor_factory.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkupXaml.Converters.points_list_parser_even_length_bijection"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Markup/FerroUI.Markup.Xaml, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml.Loader",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/ferro_xaml_il_compiler_tests.rs",
+        "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/group_transformers/xaml_include_group_transformer.rs",
+        "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/group_transformers/xaml_merge_resource_group_transformer.rs"
+      ],
+      "laws": [
+        "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.hot_reload_2pc_atomic_commit_or_exact_rollback"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Markup/FerroUI.Markup.Xaml.Loader, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/ProGPU/FerroUI.ProGPU",
+      "files": [
+        "src/ProGPU/FerroUI.ProGPU/targets.rs",
+        "src/ProGPU/FerroUI.ProGPU/window_surface.rs"
+      ],
+      "laws": [
+        "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.browser_deferred_present_copy_fuses_to_single_submit"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/ProGPU/FerroUI.ProGPU, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/ProGPU/FerroUI.ProGPU.Rust",
+      "files": [
+        "src/ProGPU/FerroUI.ProGPU.Rust/targets.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/window_surface.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProGPU.FerroUIProGPURust.ImageMemory.progpu_rust_cold_backing_pin_sound"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/ProGPU/FerroUI.ProGPU.Rust, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Quartz/FerroUI.Quartz",
+      "files": [
+        "src/Quartz/FerroUI.Quartz/lib.rs",
+        "src/Quartz/FerroUI.Quartz/metal.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_overlay_hardlight_duality"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Quartz/FerroUI.Quartz, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Core",
+      "files": [
+        "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/font_manager_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/framebuffer_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/geometry_group_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu_render_session.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/skia_gpu_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/line_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/simple_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/skia_typeface.rs",
+        "src/Skia/FerroUI.Skia.Core/text_tests.rs",
+        "src/Skia/FerroUI.Skia.Core/transformed_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/unit_tests/media/font_manager_tests.rs",
+        "src/Skia/FerroUI.Skia.Core/unit_tests/media/text_formatting/text_formatter_tests.rs",
+        "src/Skia/FerroUI.Skia.Core/unit_tests/media/text_formatting/text_line_tests.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Skia/FerroUI.Skia.Core, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Ganesh",
+      "files": [
+        "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_render_target.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaGanesh.OpenGlFiles.open_gl_gl_render_target_lifecycle_close_fail_closed"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port for Ganesh OpenGL render target, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Vello/FerroUI.Vello",
+      "files": [
+        "src/Vello/FerroUI.Vello/framebuffer_render_target.rs",
+        "src/Vello/FerroUI.Vello/gl_window.rs",
+        "src/Vello/FerroUI.Vello/gpu/gl_context_gpu.rs",
+        "src/Vello/FerroUI.Vello/gpu/metal.rs",
+        "src/Vello/FerroUI.Vello/gpu/window_surface.rs",
+        "src/Vello/FerroUI.Vello/unit_tests/media/text_formatting/text_formatter_tests.rs",
+        "src/Vello/FerroUI.Vello/unit_tests/media/text_formatting/text_line_tests.rs",
+        "src/Vello/FerroUI.Vello/web_gl/mod.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_closed_form_admissibility_bounds"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Vello/FerroUI.Vello, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Windows/FerroUI.Direct2D",
+      "files": [
+        "src/Windows/FerroUI.Direct2D/drawing.rs",
+        "src/Windows/FerroUI.Direct2D/ffi.rs",
+        "src/Windows/FerroUI.Direct2D/fonts.rs",
+        "src/Windows/FerroUI.Direct2D/native.cpp",
+        "src/Windows/FerroUI.Direct2D/presentation.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Windows/FerroUI.Direct2D, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Windows/FerroUI.WinUI",
+      "files": [
+        "src/Windows/FerroUI.WinUI/ferro_swap_chain_panel.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Windows.FerroUIWinUI.Automation.winui_landmark_projection_range_and_custom_name_sound"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Windows/FerroUI.WinUI, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/iOS/FerroUI.iOS",
+      "files": [
+        "src/iOS/FerroUI.iOS/automation_peer_wrapper.rs",
+        "src/iOS/FerroUI.iOS/display_link_timer.rs",
+        "src/iOS/FerroUI.iOS/ferro_view.rs",
+        "src/iOS/FerroUI.iOS/input_handler.rs",
+        "src/iOS/FerroUI.iOS/platform.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_level_and_setting"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/iOS/FerroUI.iOS, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/tools/MicroCom.CodeGenerator",
+      "files": [
+        "src/tools/MicroCom.CodeGenerator/NOTICE.md",
+        "src/tools/MicroCom.CodeGenerator/cpp.rs",
+        "src/tools/MicroCom.CodeGenerator/lib.rs",
+        "src/tools/MicroCom.CodeGenerator/main.rs",
+        "src/tools/MicroCom.CodeGenerator/tests/cpp_header.rs",
+        "src/tools/MicroCom.CodeGenerator/tests/cpp_smart_pointers.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Tools.MicroComCodeGenerator.Root.microcom_codegen_vtable_slots_monotone_ge_iunknown"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/tools/MicroCom.CodeGenerator, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Simple",
+      "files": [
+        "src/FerroUI.Themes.Simple/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): regenerated compiled_xaml.rs for src/FerroUI.Themes.Simple, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Remote.Protocol",
+      "files": [
+        "src/FerroUI.Remote.Protocol/input/key.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIRemoteProtocol.InputFiles.input_key_key_discriminants_valid"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): synced remote key enum 1:1 from src/FerroUI.Base/input/key.rs, preserving existing audited Lean key discriminant invariants."
+    }
+  ]
+}

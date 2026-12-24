@@ -27,13 +27,38 @@
 use crate::element::{AnyValueEq, ComponentElement, ControlElement, DynamicChildren, Element, ElementClass, Key, PropValue};
 use crate::reactive::{effect, on_cleanup, signal, untrack, Owner, Signal};
 use ferroui_base::data::BindingPriority;
-use ferroui_base::{BoxedValue, FerroProperty, Ref};
+use ferroui_base::{BoxedValue, FerroProperty, Ref, Visual, WeakRef};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{ContentControl, Control, Decorator, ItemsControl, Panel, TextBlock};
+use ferroui_controls::{ContentControl, Control, Decorator, ItemsControl, Panel, TextBlock, TopLevel};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
+
+ferroui_base::ferro_thread_local! {
+    /// Whether what is mounted now can be patched later: it is in what a component that runs
+    /// again rendered, or an item of a dynamic list that can be given a new closure. Outside
+    /// those (a tree mounted once, a component that runs once) no reconciler reaches an
+    /// instance again, and it keeps no description of its element (`mount_control`).
+    static PATCHED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Sets whether what is mounted until it is dropped can be patched later; the value before is
+/// set again then.
+struct Patched(bool);
+
+impl Patched {
+    fn now(patched: bool) -> Patched {
+        Patched(PATCHED.replace(patched))
+    }
+}
+
+impl Drop for Patched {
+    fn drop(&mut self) {
+        // The table is not there any more while the thread is torn down.
+        let _ = PATCHED.try_with(|cell| cell.set(self.0));
+    }
+}
 
 /// What holds the children of a control.
 pub(crate) enum Host {
@@ -95,6 +120,18 @@ impl Host {
                 wrap,
             ));
         }
+        // A viewbox is a control, not a decorator, but holds one child in its `Child` (as the
+        // `Child` content property of the reference): the child of an element goes there.
+        if control.cast::<ferroui_controls::Viewbox>().is_some() {
+            fn wrap(child: Option<Ref<Control>>) -> BoxedValue {
+                Rc::new(child)
+            }
+            return Some(Host::Typed(
+                control.clone(),
+                ferroui_controls::Viewbox::child_property().as_property(),
+                wrap,
+            ));
+        }
         if let Some(panel) = control.cast::<Panel>() {
             return Some(Host::Panel(panel));
         }
@@ -132,6 +169,14 @@ impl Host {
             Host::Text(text) => Some(text.clone().upcast()),
             Host::Typed(control, ..) => Some(control.clone()),
             Host::Root => None,
+        }
+    }
+
+    fn profile_host(&self) -> Option<Ref<Visual>> {
+        let control = self.control()?;
+        match control.downcast_ref::<TopLevel>() {
+            Some(window) => window.presentation_source().root_visual().map(Ref::upcast),
+            None => Some(control.upcast()),
         }
     }
 
@@ -192,7 +237,7 @@ impl Host {
     /// (the fewest moves), the others are moved, and the new ones inserted.
     /// The places of controls are found through a map that each move and
     /// insertion updates over the range it shifts.
-    fn patch_list(&self, start: usize, old: &[Placed], new: &[Placed]) {
+    pub(crate) fn patch_list(&self, start: usize, old: &[Placed], new: &[Placed]) {
         fn identity(item: &Placed) -> Option<usize> {
             match item {
                 Placed::Control(control) => Some(&**control as *const Control as usize),
@@ -201,18 +246,49 @@ impl Host {
         }
         let new_index: HashMap<usize, usize> =
             new.iter().enumerate().filter_map(|(i, item)| Some((identity(item)?, i))).collect();
-        let new_place = |item: &Placed| -> Option<usize> {
-            match identity(item) {
-                Some(id) => new_index.get(&id).copied(),
-                None => new.iter().position(|other| other.same(item)),
-            }
-        };
+        // Pair each item in `old` with at most one distinct index in `new`. For `Placed::Value`,
+        // identical values can repeat (e.g. `["A", "A"]`); consuming each matched `new` slot once
+        // in forward order prevents duplicate values from aliasing onto the first match
+        // (verified by `FerroLean.Reactive.fixed_patchList_exact_for_all_lists`).
+        let mut used_new: Vec<bool> = vec![false; new.len()];
+        let mut old_to_new: Vec<Option<usize>> = Vec::with_capacity(old.len());
+        for item in old {
+            let place = match identity(item) {
+                Some(id) => match new_index.get(&id).copied() {
+                    Some(idx) if !used_new[idx] => {
+                        used_new[idx] = true;
+                        Some(idx)
+                    }
+                    _ => {
+                        let found = new
+                            .iter()
+                            .enumerate()
+                            .position(|(idx, other)| !used_new[idx] && identity(other) == Some(id));
+                        if let Some(idx) = found {
+                            used_new[idx] = true;
+                        }
+                        found
+                    }
+                },
+                None => {
+                    let found = new
+                        .iter()
+                        .enumerate()
+                        .position(|(idx, other)| !used_new[idx] && other.same(item));
+                    if let Some(idx) = found {
+                        used_new[idx] = true;
+                    }
+                    found
+                }
+            };
+            old_to_new.push(place);
+        }
 
         // 1. What is gone, from the end so that the places hold.
         let mut kept: Vec<Placed> = Vec::with_capacity(old.len());
         let mut places: Vec<usize> = Vec::with_capacity(old.len());
         for (j, item) in old.iter().enumerate().rev() {
-            match new_place(item) {
+            match old_to_new[j] {
                 Some(place) => {
                     kept.push(item.clone());
                     places.push(place);
@@ -226,20 +302,25 @@ impl Host {
         // 2. The kept children in the longest increasing subsequence of
         //    their new places stay where they are.
         let stationary = longest_increasing_subsequence(&places);
-        let mut current: Vec<(Placed, bool)> =
-            kept.into_iter().enumerate().map(|(k, item)| (item, stationary.contains(&k))).collect();
+        // Each entry records `(item, stays_in_lis, paired_new_index)`.
+        let mut current: Vec<(Placed, bool, usize)> = kept
+            .into_iter()
+            .zip(places)
+            .enumerate()
+            .map(|(k, (item, place))| (item, stationary.contains(&k), place))
+            .collect();
         // A few moves: the places of controls come from a map that each move
         // and insertion updates over the range it shifts. Many moves (a list
         // sorted another way): every move shifts long ranges, and a scan of
         // the list costs less than keeping the map.
-        let moves = current.iter().filter(|(_, stays)| !stays).count() + new.len() - current.len();
+        let moves = current.iter().filter(|(_, stays, _)| !stays).count() + new.len() - current.len();
         let use_map = moves <= 16;
         let mut index: HashMap<usize, usize> = if use_map {
-            current.iter().enumerate().filter_map(|(k, (item, _))| Some((identity(item)?, k))).collect()
+            current.iter().enumerate().filter_map(|(k, (item, _, _))| Some((identity(item)?, k))).collect()
         } else {
             HashMap::new()
         };
-        let reindex = |current: &[(Placed, bool)], index: &mut HashMap<usize, usize>, range: std::ops::Range<usize>| {
+        let reindex = |current: &[(Placed, bool, usize)], index: &mut HashMap<usize, usize>, range: std::ops::Range<usize>| {
             if use_map {
                 for k in range {
                     if let Some(id) = identity(&current[k].0) {
@@ -248,10 +329,11 @@ impl Host {
                 }
             }
         };
-        let position = |current: &[(Placed, bool)], index: &HashMap<usize, usize>, item: &Placed| -> Option<usize> {
+        let position = |current: &[(Placed, bool, usize)], index: &HashMap<usize, usize>, new_idx: usize, item: &Placed| -> Option<usize> {
             match identity(item) {
                 Some(id) if use_map => index.get(&id).copied(),
-                _ => current.iter().position(|(entry, _)| entry.same(item)),
+                Some(_) => current.iter().position(|(entry, _, _)| entry.same(item)),
+                None => current.iter().position(|(_, _, paired)| *paired == new_idx),
             }
         };
 
@@ -260,7 +342,7 @@ impl Host {
         let mut next: usize = current.len();
         for i in (0..new.len()).rev() {
             let target = next;
-            match position(&current, &index, &new[i]) {
+            match position(&current, &index, i, &new[i]) {
                 Some(j) if current[j].1 => next = j,
                 Some(j) => {
                     let to = if j < target { target - 1 } else { target };
@@ -274,7 +356,7 @@ impl Host {
                 }
                 None => {
                     self.insert_at(start + target, &new[i]);
-                    current.insert(target, (new[i].clone(), true));
+                    current.insert(target, (new[i].clone(), true, i));
                     let end = current.len();
                     reindex(&current, &mut index, target..end);
                     next = target;
@@ -293,10 +375,29 @@ impl Host {
                 for _ in 0..removed {
                     children.remove_at(start);
                 }
-                for (offset, item) in inserted.iter().enumerate() {
-                    match item {
-                        Placed::Control(control) => children.insert(start + offset, control.clone()),
-                        Placed::Value(_) => panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)"),
+                if inserted.len() >= 2 {
+                    let batch: Vec<Ref<Control>> = inserted
+                        .iter()
+                        .map(|item| match item {
+                            Placed::Control(control) => control.clone(),
+                            Placed::Value(_) => {
+                                panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)")
+                            }
+                        })
+                        .collect();
+                    if start == children.count() {
+                        children.add_range(batch);
+                    } else {
+                        children.insert_range(start, batch);
+                    }
+                } else {
+                    for (offset, item) in inserted.iter().enumerate() {
+                        match item {
+                            Placed::Control(control) => children.insert(start + offset, control.clone()),
+                            Placed::Value(_) => {
+                                panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)")
+                            }
+                        }
                     }
                 }
             }
@@ -387,6 +488,16 @@ impl Slot {
         let mut out = Vec::new();
         self.collect(&mut out);
         out
+    }
+
+    fn first_visual(&self) -> Option<Ref<Visual>> {
+        match &*self.content.borrow() {
+            SlotContent::Leaf(items) => items.iter().find_map(|item| match item {
+                Placed::Control(control) => Some(control.clone().upcast()),
+                Placed::Value(_) => None,
+            }),
+            SlotContent::Group(slots) => slots.iter().find_map(|slot| slot.first_visual()),
+        }
     }
 
     fn collect(&self, out: &mut Vec<Placed>) {
@@ -510,7 +621,7 @@ impl Instance {
     /// effects and detaches its handlers.
     fn dispose(&self) {
         match self {
-            Instance::Control(control) => control.owner.dispose(),
+            Instance::Control(control) => control.dispose(),
             Instance::Dynamic(dynamic) => dynamic.owner.dispose(),
             Instance::Component(component) => component.owner.dispose(),
             Instance::Text(_) | Instance::Existing(..) => {}
@@ -557,11 +668,20 @@ struct ControlState {
     name: Option<String>,
     classes: Vec<String>,
     props: Vec<MountedProp>,
-    handlers: Owner,
+    /// What owns the attached handlers: nothing for a control without handlers, which is most
+    /// of a tree (docs/porting/desktop-performance.md, section 9.91).
+    handlers: Option<Owner>,
     /// The handlers attached: their identities and cells, which a patch
     /// with the same identities swaps the closures into.
     attached: Vec<(usize, Rc<dyn Any>, fn(&dyn Any, &dyn Any))>,
     children: Option<Children>,
+    /// An instance that no reconciler reaches again keeps of its values only what they started
+    /// (`props` holds the values that follow state, bindings and elements) and, for the
+    /// inspector, the properties its element gave values, in order: the boxes of the plain
+    /// values and their entries are let go once they are set (docs/porting/desktop-performance.md,
+    /// the description of #811). Empty for an instance that can be patched, whose `props` are all
+    /// of them.
+    listed: Box<[&'static FerroProperty]>,
 }
 
 struct MountedProp {
@@ -578,9 +698,47 @@ pub(crate) struct ControlInstance {
     class: ElementClass,
     key: Option<Key>,
     control: Ref<Control>,
-    owner: Owner,
+    /// What owns what the element started when it was mounted: the effects of its reactive
+    /// values, its handlers, what its mount hooks registered, and the owners of what is below
+    /// it. An element that starts nothing (values, no handler, no hook) has none: what is below
+    /// it, and what a later patch starts for it, belongs to the nearest owner above, and is
+    /// taken out with the instance. Most elements of a tree are of this kind
+    /// (docs/porting/desktop-performance.md, section 9.100).
+    owner: Option<Owner>,
     slot: Rc<Slot>,
     state: RefCell<ControlState>,
+}
+
+impl ControlInstance {
+    /// Runs `f` with the owner of the instance as the current one; an instance without an
+    /// owner leaves the current one, the nearest above, as it is.
+    fn owned<R>(&self, f: impl FnOnce() -> R) -> R {
+        match self.owner {
+            Some(owner) => owner.with(f),
+            None => f(),
+        }
+    }
+
+    /// Takes the instance out: its owner is disposed, which stops its effects, detaches its
+    /// handlers and takes out what is below it. An instance without an owner takes out what
+    /// its values and handlers started and the instances below it one by one.
+    fn dispose(&self) {
+        match self.owner {
+            Some(owner) => owner.dispose(),
+            None => {
+                let state = self.state.borrow();
+                for prop in &state.props {
+                    stop_prop(prop);
+                }
+                if let Some(handlers) = state.handlers {
+                    handlers.dispose();
+                }
+                if let Some(children) = &state.children {
+                    children.dispose();
+                }
+            }
+        }
+    }
 }
 
 pub(crate) struct TextInstance {
@@ -598,6 +756,9 @@ pub(crate) struct DynamicInstance {
     /// render now.
     version: Signal<u64>,
     refresh: Cell<bool>,
+    /// Whether the list can be patched (given a new closure): its items can then, and only then
+    /// (`PATCHED`).
+    patched: bool,
     /// The items in order, for the inspector.
     items: RefCell<Vec<(Option<Key>, Vec<Instance>)>>,
 }
@@ -641,6 +802,10 @@ pub(crate) struct ComponentInstance {
 
 /// Elements in a list, with fragments taken apart and nothing left out.
 pub(crate) fn flatten(children: Vec<Element>) -> Vec<Element> {
+    // The children of most elements are elements already: the list is the one given.
+    if !children.iter().any(|child| matches!(child, Element::Fragment(_) | Element::List(_) | Element::Empty)) {
+        return children;
+    }
     let mut flat = Vec::with_capacity(children.len());
     for child in children {
         match child {
@@ -744,8 +909,16 @@ pub(crate) fn mount_root(element: Element) -> Ref<Control> {
 }
 
 fn mount_control(element: ControlElement, host: &Rc<Host>) -> Rc<ControlInstance> {
-    let owner = Owner::new();
-    owner.with(|| {
+    // An owner for an element that starts something: a value that follows state or holds an
+    // element, a handler, a mount hook.
+    let starts = !element.handlers.is_empty()
+        || !element.on_mount.is_empty()
+        || element.props.iter().any(|entry| !matches!(entry.value, PropValue::Value(_) | PropValue::TemplateValue(_)));
+    let owner = starts.then(Owner::new);
+    // Whether a reconciler can reach the instance again: only then is the description of the
+    // element (its values, its handlers' cells) kept for the comparison of a patch.
+    let patched = PATCHED.get();
+    let mount = || {
         let control = (element.class.create)();
         // As the XAML loader does: the control is told that it is being
         // initialised while it gets its values and children, so that what it
@@ -761,15 +934,35 @@ fn mount_control(element: ControlElement, host: &Rc<Host>) -> Rc<ControlInstance
                 classes.add(class);
             }
         }
-        let props = element.props.into_iter().map(|entry| mount_prop(&control, entry.property, entry.value)).collect();
-        let handlers = Owner::new();
-        handlers.with(|| {
-            for handler in &element.handlers {
-                (handler.attach)(&control);
-            }
+        let (props, listed) = if patched {
+            let props =
+                element.props.into_iter().map(|entry| mount_prop(&control, entry.property, entry.value)).collect();
+            (props, Box::default())
+        } else {
+            let listed = element.props.iter().map(|entry| entry.property).collect();
+            let props = element
+                .props
+                .into_iter()
+                .map(|entry| mount_prop(&control, entry.property, entry.value))
+                .filter(|prop| prop.owner.is_some() || prop.element.is_some())
+                .collect();
+            (props, listed)
+        };
+        let handlers = (!element.handlers.is_empty()).then(|| {
+            let handlers = Owner::new();
+            handlers.with(|| {
+                for handler in &element.handlers {
+                    (handler.attach)(&control);
+                }
+            });
+            handlers
         });
         count(|stats| stats.handler_attachments += element.handlers.len() as u64);
-        let attached = element.handlers.iter().map(|h| (h.identity, h.cell.clone(), h.swap)).collect();
+        // The cells a patch swaps closures into; the trampolines hold their own.
+        let attached = match patched {
+            true => element.handlers.iter().map(|h| (h.identity, h.cell.clone(), h.swap)).collect(),
+            false => Vec::new(),
+        };
         let children = flatten(element.children);
         let children = (!children.is_empty()).then(|| Children::mount(Host::of_control(&control), children));
         control.end_init();
@@ -783,17 +976,37 @@ fn mount_control(element: ControlElement, host: &Rc<Host>) -> Rc<ControlInstance
             control,
             owner,
             slot,
-            state: RefCell::new(ControlState { name: element.name, classes: element.classes, props, handlers, attached, children }),
+            state: RefCell::new(ControlState {
+                name: element.name,
+                classes: element.classes,
+                props,
+                handlers,
+                attached,
+                children,
+                listed,
+            }),
         });
-        keep_alive(instance.clone());
+        // What holds the instances of a tree holds this one; an owner keeps its own as well.
+        if owner.is_some() {
+            keep_alive(instance.clone());
+        }
         instance
-    })
+    };
+    match owner {
+        Some(owner) => owner.with(mount),
+        None => mount(),
+    }
 }
 
 fn mount_prop(control: &Ref<Control>, property: &'static FerroProperty, value: PropValue) -> MountedProp {
     match &value {
         PropValue::Value(boxed) => {
             set_untyped(control, property, boxed.clone());
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::TemplateValue(boxed) => {
+            let inner: &dyn ferroui_base::AnyValue = &**boxed;
+            control.set_value_untyped(property, inner.as_any(), BindingPriority::Template);
             MountedProp { property, value, owner: None, element: None }
         }
         PropValue::Element(element) => {
@@ -825,36 +1038,51 @@ fn start_prop(control: &Ref<Control>, property: &'static FerroProperty, value: &
         PropValue::Dynamic(compute) | PropValue::Follows { compute, .. } => {
             let compute = compute.clone();
             let weak = control.downgrade();
-            effect(move || {
-                let value = compute();
-                if let Some(control) = weak.upgrade() {
-                    untrack(|| set_untyped(&control, property, value));
-                }
-            });
+            effect(move || follow(&weak, property, &*compute));
         }
         PropValue::TwoWay { get, set, .. } => {
             let get = get.clone();
             let set = set.clone();
             let weak = control.downgrade();
-            effect(move || {
-                let value = get();
-                if let Some(control) = weak.upgrade() {
-                    untrack(|| set_untyped(&control, property, value));
-                }
-            });
+            effect(move || follow(&weak, property, &*get));
             let subscription = control.property_changed(move |e| {
                 if std::ptr::eq(e.property(), property) {
                     set(e.new_value());
                 }
-            });
+            }).detach();
             on_cleanup(move || subscription.dispose());
         }
         PropValue::Binding(binding) => {
             let expression = control.bind_binding(property, &**binding);
             on_cleanup(move || expression.dispose());
         }
-        PropValue::Value(_) | PropValue::Element(_) | PropValue::TypedElement { .. } => {
+        PropValue::Resource { key, dynamic, convert, priority } => {
+            let binding = crate::resources::ResourceBinding::new(key.clone(), *dynamic, *convert);
+            let expression = control.bind_binding_with_priority(property, &binding, *priority, None);
+            on_cleanup(move || expression.dispose());
+        }
+        PropValue::TemplateBinding(binding) => {
+            let expression = control.bind_binding_with_priority(property, &**binding, BindingPriority::Template, None);
+            on_cleanup(move || expression.dispose());
+        }
+        PropValue::Value(_) | PropValue::TemplateValue(_) | PropValue::Element(_) | PropValue::TypedElement { .. } => {
             unreachable!("handled by mount_prop")
+        }
+    }
+}
+
+/// A run of the effect of a property that follows a closure: the closure computes the value (and
+/// reads what the effect follows), and a closure of the builders sets the property with it,
+/// typed (`builder::compute_into`); the value of any other closure is set untyped.
+fn follow(control: &WeakRef<Control>, property: &'static FerroProperty, compute: &dyn Fn() -> BoxedValue) {
+    match control.upgrade() {
+        Some(control) => {
+            if let Some((control, value)) = crate::builder::compute_into(control, property, compute) {
+                untrack(|| set_untyped(&control, property, value));
+            }
+        }
+        None => {
+            compute();
         }
     }
 }
@@ -869,6 +1097,7 @@ fn set_untyped(control: &Ref<Control>, property: &'static FerroProperty, value: 
 }
 
 fn mount_dynamic(dynamic: DynamicChildren, host: &Rc<Host>) -> Rc<DynamicInstance> {
+    use ferroui_base::diagnostics::ui_profile::{self, Phase};
     let owner = Owner::new();
     let instance = owner.with(|| {
         Rc::new(DynamicInstance {
@@ -877,6 +1106,7 @@ fn mount_dynamic(dynamic: DynamicChildren, host: &Rc<Host>) -> Rc<DynamicInstanc
             render: RefCell::new(dynamic),
             version: signal(0),
             refresh: Cell::new(false),
+            patched: PATCHED.get(),
             items: RefCell::new(Vec::new()),
         })
     });
@@ -888,8 +1118,18 @@ fn mount_dynamic(dynamic: DynamicChildren, host: &Rc<Host>) -> Rc<DynamicInstanc
         effect(move || {
             state.version.get();
             let render = state.render.borrow().render.clone();
+            let target = || (state.slot.first_visual(), host.profile_host());
+            let render_profile = ui_profile::component(&state, "Dynamic children", Phase::Render, target);
             let entries = render();
-            untrack(|| update_dynamic(&state, &host, &mounted, &unkeyed, entries));
+            drop(render_profile);
+            untrack(|| {
+                let profile = ui_profile::component(&state, "Dynamic children", Phase::Reconcile, target);
+                let _patched = Patched::now(state.patched);
+                update_dynamic(&state, &host, &mounted, &unkeyed, entries);
+                if let Some(profile) = profile {
+                    profile.set_visual(state.slot.first_visual());
+                }
+            });
         })
     });
     instance
@@ -952,7 +1192,9 @@ fn update_dynamic(
                     None => make(render, value.clone()),
                 };
                 slots.push(item.slot.clone());
-                next_mounted.insert(key.clone(), item);
+                if let Some(overwritten) = next_mounted.insert(key.clone(), item) {
+                    overwritten.owner.dispose();
+                }
             }
             None => {
                 // An item without a key is compared with the one at its place
@@ -1000,6 +1242,7 @@ fn update_dynamic(
 }
 
 fn mount_component(element: ComponentElement, host: &Rc<Host>) -> Rc<ComponentInstance> {
+    use ferroui_base::diagnostics::ui_profile::{self, Phase};
     let boundary = crate::error_boundary::nearest();
     let owner = Owner::new();
     let instance = owner.with(|| {
@@ -1040,6 +1283,8 @@ fn mount_component(element: ComponentElement, host: &Rc<Host>) -> Rc<ComponentIn
             }
             let render = state.render.borrow().clone();
             let parent = state.host.control();
+            let target = || (state.slot.first_visual(), state.host.profile_host());
+            let render_profile = ui_profile::component(&state, state.name, Phase::Render, target);
             let (element, after) = match &state.boundary {
                 None => crate::hooks::render_with(&state.hooks, state.owner, parent, || render()),
                 // A run that panicked before: nothing, until the boundary
@@ -1058,10 +1303,18 @@ fn mount_component(element: ComponentElement, host: &Rc<Host>) -> Rc<ComponentIn
                     }
                 },
             };
+            drop(render_profile);
             untrack(|| {
+                let profile = ui_profile::component(&state, state.name, Phase::Reconcile, target);
                 let old = std::mem::take(&mut *state.instances.borrow_mut());
+                // What a component that runs again renders is patched by its next run.
+                let patched = Patched::now(true);
                 let next = state.tree.with(|| reconcile_list(&state.host, &state.slot, old, vec![element]));
+                drop(patched);
                 *state.instances.borrow_mut() = next;
+                if let Some(profile) = profile {
+                    profile.set_visual(state.slot.first_visual());
+                }
                 for f in after {
                     f();
                 }
@@ -1193,7 +1446,7 @@ fn patch_control(instance: &ControlInstance, element: ControlElement) {
     // Properties: the old values by property; what is equal stays.
     let mut old: Vec<Option<MountedProp>> = std::mem::take(&mut state.props).into_iter().map(Some).collect();
     let mut props = Vec::with_capacity(element.props.len());
-    instance.owner.with(|| {
+    instance.owned(|| {
         for entry in element.props {
             let previous = old.iter_mut().rev().find(|prop| prop.as_ref().is_some_and(|prop| std::ptr::eq(prop.property, entry.property)));
             let previous = previous.and_then(Option::take);
@@ -1237,20 +1490,25 @@ fn patch_control(instance: &ControlInstance, element: ControlElement) {
             swap(&**old, &*handler.cell);
         }
     } else {
-        let handlers = instance.owner.with(Owner::new);
-        handlers.with(|| {
-            for handler in &element.handlers {
-                (handler.attach)(control);
-            }
+        let handlers = (!element.handlers.is_empty()).then(|| {
+            let handlers = instance.owned(Owner::new);
+            handlers.with(|| {
+                for handler in &element.handlers {
+                    (handler.attach)(control);
+                }
+            });
+            handlers
         });
-        std::mem::replace(&mut state.handlers, handlers).dispose();
+        if let Some(replaced) = std::mem::replace(&mut state.handlers, handlers) {
+            replaced.dispose();
+        }
         count(|stats| stats.handler_attachments += element.handlers.len() as u64);
         state.attached = element.handlers.iter().map(|h| (h.identity, h.cell.clone(), h.swap)).collect();
     }
 
     // Children.
     let children = flatten(element.children);
-    instance.owner.with(|| match &mut state.children {
+    instance.owned(|| match &mut state.children {
         Some(mounted) => mounted.reconcile(children),
         None if children.is_empty() => {}
         None => state.children = Some(Children::mount(Host::of_control(control), children)),
@@ -1324,30 +1582,87 @@ pub(crate) fn snapshot() -> Vec<(&'static str, Vec<crate::inspect::InstanceNode>
     roots.into_iter().map(|(label, root)| (label, root.borrow().iter().map(describe).collect())).collect()
 }
 
+/// The plain values (`PropValue::Value`) the mounted control instances of the thread keep, and
+/// the properties they list instead of keeping them (the tests of #811).
+#[cfg(test)]
+pub(crate) fn kept_descriptions() -> (usize, usize) {
+    fn walk(instance: &Instance, kept: &mut (usize, usize)) {
+        match instance {
+            Instance::Control(control) => {
+                let state = control.state.borrow();
+                kept.0 += state.props.iter().filter(|prop| matches!(prop.value, PropValue::Value(_))).count();
+                kept.1 += state.listed.len();
+                let held = state.props.iter().filter_map(|prop| prop.element.as_ref());
+                for children in state.children.iter().chain(held) {
+                    for instance in children.instances.borrow().iter() {
+                        walk(instance, kept);
+                    }
+                }
+            }
+            Instance::Dynamic(dynamic) => {
+                for (_, instances) in dynamic.items.borrow().iter() {
+                    for instance in instances {
+                        walk(instance, kept);
+                    }
+                }
+            }
+            Instance::Component(component) => {
+                for instance in component.instances.borrow().iter() {
+                    walk(instance, kept);
+                }
+            }
+            Instance::Text(_) | Instance::Existing(..) => {}
+        }
+    }
+    let roots: Vec<Rc<RefCell<Vec<Instance>>>> =
+        ROOTS.with(|roots| roots.borrow().iter().filter_map(|(_, root)| root.upgrade()).collect());
+    let mut kept = (0, 0);
+    for root in roots {
+        for instance in root.borrow().iter() {
+            walk(instance, &mut kept);
+        }
+    }
+    kept
+}
+
 fn describe(instance: &Instance) -> crate::inspect::InstanceNode {
     use crate::inspect::{InstanceKind, InstanceNode, PropertyInfo};
     match instance {
         Instance::Control(control) => {
             let state = control.state.borrow();
-            let properties = state
-                .props
-                .iter()
-                .map(|prop| {
-                    let source = match &prop.value {
-                        PropValue::Value(_) => "value",
-                        PropValue::Dynamic(_) | PropValue::Follows { .. } => "follows state",
-                        PropValue::TwoWay { .. } => "two-way",
-                        PropValue::Element(_) | PropValue::TypedElement { .. } => "element",
-                        PropValue::Binding(_) => "binding",
-                    };
-                    let value = control.control.get_value_untyped(prop.property);
-                    PropertyInfo {
-                        name: prop.property.name().to_string(),
-                        value: display_value(&value),
-                        source,
-                    }
-                })
-                .collect();
+            let source_of = |value: &PropValue| match value {
+                PropValue::Value(_) => "value",
+                PropValue::Dynamic(_) | PropValue::Follows { .. } => "follows state",
+                PropValue::TwoWay { .. } => "two-way",
+                PropValue::Element(_) | PropValue::TypedElement { .. } => "element",
+                PropValue::Binding(_) => "binding",
+                PropValue::Resource { dynamic: true, .. } => "dynamic resource",
+                PropValue::Resource { dynamic: false, .. } => "static resource",
+                PropValue::TemplateValue(_) => "template value",
+                PropValue::TemplateBinding(_) => "template binding",
+            };
+            let info = |property: &'static FerroProperty, source: &'static str| {
+                let value = control.control.get_value_untyped(property);
+                PropertyInfo { name: property.name().to_string(), value: display_value(&value), source }
+            };
+            let properties = if state.listed.is_empty() {
+                state.props.iter().map(|prop| info(prop.property, source_of(&prop.value))).collect()
+            } else {
+                // An instance that kept only what its values started: the others were plain values.
+                let mut started = state.props.iter();
+                let mut next = started.next();
+                state
+                    .listed
+                    .iter()
+                    .map(|&property| match next {
+                        Some(prop) if std::ptr::eq(prop.property, property) => {
+                            next = started.next();
+                            info(property, source_of(&prop.value))
+                        }
+                        _ => info(property, "value"),
+                    })
+                    .collect()
+            };
             let children = state.children.as_ref().map(|children| children.instances.borrow().iter().map(describe).collect()).unwrap_or_default();
             InstanceNode {
                 kind: InstanceKind::Control {

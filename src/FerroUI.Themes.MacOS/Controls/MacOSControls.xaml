@@ -64,6 +64,7 @@
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/TableViewCell.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/TableViewColumnHeader.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/TableViewRow.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/ContentDialog.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/ManagedFileChooser.xaml" />
         <!-- B5: navigation, pages, tabs and command bar. -->
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/TabStrip.xaml" />
@@ -83,11 +84,14 @@
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/SplitButton.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/ToggleSwitch.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/Slider.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/MediaTransportControls.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/CameraCaptureUI.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/NumericUpDown.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/ButtonSpinner.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/Expander.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/PipsPager.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/RefreshContainer.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/SemanticZoom.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/RefreshVisualizer.xaml" />
         <!-- B3: flyouts, menus, lists and selection. -->
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/FlyoutPresenter.xaml" />
@@ -110,10 +114,20 @@
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/AutoSuggestBox.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/RadioButtons.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/RatingControl.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/PersonPicture.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/PagerControl.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/RichEditBox.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/Frame.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/NavigationView.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/TitleBar.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/ListView.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/GridView.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/Pivot.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/SwipeControl.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/ScrollView.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/AnnotatedScrollBar.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/TabView.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.MacOS/Controls/BreadcrumbBar.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Styles.Resources>

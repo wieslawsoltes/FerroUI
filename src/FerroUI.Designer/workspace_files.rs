@@ -1,10 +1,11 @@
 //! File commands use the host's existing native storage provider. No file-system or platform
 //! service is created by the embeddable designer.
 use super::*;
+use crate::rsx_document::RustDocument;
 use ferroui_base::platform::storage::{
     FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, IStorageFile,
 };
-use ferroui_base::utilities::Uri;
+use ferroui_base::utilities::UriRef;
 use ferroui_controls::{Border, ThemeVariantScope, TopLevel};
 use std::io::{Read, Write};
 
@@ -16,24 +17,34 @@ pub(super) struct PendingDocument {
 
 impl DesignerWorkspace {
     pub fn is_dirty(&self) -> bool {
-        self.session.borrow().document().source() != self.saved_source.borrow().as_str()
+        self.session.borrow().authored_source() != self.saved_source.borrow().as_str()
     }
 
     /// Open source at its URI, retaining the previous tab and its history. A newly opened
     /// document starts its own history and is detached from the previous collaboration room.
     pub fn open_document(self: &Rc<Self>, source: String, uri: String) -> Result<(), String> {
         let uri = super::project::document_identity(&uri)?;
+        let resources = self.try_language_service().ok().map(|language| language.compiled_resources(&uri));
         self.capture_tab();
         self.pending_source.set(false);
+        #[cfg(feature = "collaboration-client")]
         self.disconnect_sharing();
-        self.session
-            .borrow_mut()
-            .open_document(source.clone(), uri)?;
+        if RustDocument::for_uri(&uri) {
+            let catalog = self.rust_catalog(&uri);
+            self.session.borrow_mut().open_rust_document(source.clone(), uri, catalog)?;
+        } else {
+            self.session.borrow_mut().open_document(source.clone(), uri)?;
+        }
+        if let Some(resources) = resources {
+            self.session.borrow_mut().set_workspace_preview_resources(resources, true);
+        }
         self.reset_canvas_guides();
         *self.file.borrow_mut() = None;
         *self.saved_source.borrow_mut() = source;
         self.runtime_selection.set(None);
         self.surface.set_interactive(false);
+        self.refresh_rust_modules()?;
+        self.refresh_project_toolbox();
         self.refresh(true);
         self.refresh_file_title();
         Ok(())
@@ -148,7 +159,7 @@ impl DesignerWorkspace {
                     .unwrap_or("Untitled.xaml")
                     .to_owned()
             });
-        let dirty = session.document().source() != self.saved_source.borrow().as_str();
+        let dirty = session.authored_source() != self.saved_source.borrow().as_str();
         self.root
             .get_control::<TextBlock>("DocumentTitle")
             .set_text(Some(&format!("{name}{}", if dirty { "  •" } else { "" })));
@@ -158,13 +169,11 @@ impl DesignerWorkspace {
             return;
         }
         let this = self.clone();
-        Dispatcher::ui_thread()
-            .to_task_scheduler()
-            .spawn_local(async move {
-                let result = this.choose_open().await;
-                this.file_busy.set(false);
-                this.report(result);
-            });
+        Dispatcher::ui_thread().spawn_local(async move {
+            let result = this.choose_open().await;
+            this.file_busy.set(false);
+            this.report(result);
+        });
     }
     async fn choose_open(self: &Rc<Self>) -> Result<(), String> {
         let top = TopLevel::get_top_level(Some(&self.root))
@@ -177,9 +186,13 @@ impl DesignerWorkspace {
             );
         }
         let mut options = FilePickerOpenOptions::new();
-        options.set_title(Some("Open FerroUI XAML".into()));
+        options.set_title(Some("Open FerroUI source".into()));
         options.set_allow_multiple(false);
-        options.set_file_type_filter(Some(vec![xaml_type()]));
+        options.set_file_type_filter(Some(vec![
+            FilePickerFileType::new(Some("FerroUI source")).with_patterns(&["*.xaml", "*.rs"]),
+            xaml_type(),
+            rust_type(),
+        ]));
         let files = provider
             .open_file_picker_async(options)
             .await
@@ -193,8 +206,8 @@ impl DesignerWorkspace {
             .read_to_string(&mut source)
             .map_err(|e| e.to_string())?;
         let path = file.path();
-        let uri = if path.is_absolute_uri() {
-            path.absolute_uri().to_owned()
+        let uri = if let Some(url) = path.as_url() {
+            url.as_str().to_owned()
         } else {
             format!(
                 "ferres://FerroUI.Designer/{}",
@@ -244,24 +257,23 @@ impl DesignerWorkspace {
             return;
         }
         let this = self.clone();
-        Dispatcher::ui_thread()
-            .to_task_scheduler()
-            .spawn_local(async move {
-                let result = match this.save_file(save_as).await {
-                    Ok(true) if then_open => this.complete_open(),
-                    Ok(_) => Ok(()),
-                    Err(error) => Err(error),
-                };
-                this.file_busy.set(false);
-                this.report(result);
-            });
+        Dispatcher::ui_thread().spawn_local(async move {
+            let result = match this.save_file(save_as).await {
+                Ok(true) if then_open => this.complete_open(),
+                Ok(_) => Ok(()),
+                Err(error) => Err(error),
+            };
+            this.file_busy.set(false);
+            this.report(result);
+        });
     }
-    /// Save the authored buffer, including incomplete XAML. Returns false on picker cancellation.
+    /// Save the authored buffer, including incomplete drafts. Returns false on picker cancellation.
     /// The saved snapshot is tracked independently of later editor changes, so a concurrent
     /// change is never mistakenly marked saved. Existing files are checked for external changes.
     pub async fn save_file(self: &Rc<Self>, save_as: bool) -> Result<bool, String> {
         let previous_preview_uri = self.session.borrow().document_uri().to_owned();
         let previous_uri = super::project::document_identity(self.session.borrow().document_uri())?;
+        let rust = self.session.borrow().uses_rust_source();
         let top = TopLevel::get_top_level(Some(&self.root))
             .ok_or("The designer must be attached to a window to save files")?;
         let provider = top.storage_provider();
@@ -273,7 +285,7 @@ impl DesignerWorkspace {
         if file.is_none() && !save_as {
             let uri = self.session.borrow().document_uri().to_owned();
             if uri.starts_with("file:") {
-                if let Ok(uri) = Uri::absolute(&uri) {
+                if let Ok(uri) = UriRef::parse_absolute(&uri) {
                     file = provider.try_get_file_from_path_async(&uri).await;
                 }
             }
@@ -281,13 +293,18 @@ impl DesignerWorkspace {
         let existing = file.is_some();
         if file.is_none() {
             if !provider.can_save() {
-                return Err("This host has no save picker; save DesignerSession::document().source() through the host.".into());
+                return Err("This host has no save picker; save DesignerSession::authored_source() through the host.".into());
             }
             let mut options = FilePickerSaveOptions::new();
-            options.set_title(Some("Save FerroUI XAML".into()));
-            options.set_default_extension(Some("xaml".into()));
-            options.set_suggested_file_name(Some("View.xaml".into()));
-            options.set_file_type_choices(Some(vec![xaml_type()]));
+            let (extension, name, file_type) = if rust {
+                ("rs", "view.rs", rust_type())
+            } else {
+                ("xaml", "View.xaml", xaml_type())
+            };
+            options.set_title(Some("Save FerroUI source".into()));
+            options.set_default_extension(Some(extension.into()));
+            options.set_suggested_file_name(Some(name.into()));
+            options.set_file_type_choices(Some(vec![file_type]));
             options.set_show_overwrite_prompt(Some(true));
             file = provider
                 .save_file_picker_async(options)
@@ -299,11 +316,14 @@ impl DesignerWorkspace {
         };
         self.ensure_save_document(&previous_uri)?;
         let destination = file.path();
-        let saved_uri = if destination.is_absolute_uri() {
-            super::project::document_identity(destination.absolute_uri())?
+        let saved_uri = if let Some(url) = destination.as_url() {
+            super::project::document_identity(url.as_str())?
         } else {
             previous_uri.clone()
         };
+        if saved_uri != previous_uri && RustDocument::for_uri(&saved_uri) != rust {
+            return Err("Keep the authored source extension when saving the file".into());
+        }
         if saved_uri != previous_uri && self.project.borrow().tabs.contains_key(&saved_uri) {
             return Err(
                 "That destination is already open in another tab; close or save that tab first"
@@ -330,7 +350,7 @@ impl DesignerWorkspace {
         let local_path: Option<String> = None;
         let source;
         if let Some(path) = local_path {
-            source = self.session.borrow().document().source().to_owned();
+            source = self.session.borrow().authored_source().to_owned();
             write_local(
                 std::path::Path::new(&path),
                 existing
@@ -343,7 +363,7 @@ impl DesignerWorkspace {
             // Providers may truncate a file while asynchronously opening its write stream.
             // Capture the intended document first; if the user switches tabs during the await,
             // finish that save and update its retained tab rather than saving another buffer.
-            source = self.session.borrow().document().source().to_owned();
+            source = self.session.borrow().authored_source().to_owned();
             let mut output = file.open_write_async().await.map_err(|e| e.to_string())?;
             output
                 .write_all(source.as_bytes())
@@ -353,10 +373,7 @@ impl DesignerWorkspace {
         if super::project::document_identity(self.session.borrow().document_uri())? == previous_uri
         {
             *self.saved_source.borrow_mut() = source.clone();
-            self.session
-                .borrow_mut()
-                .document
-                .mark_saved_snapshot(source.clone());
+            self.session.borrow_mut().mark_saved_source(source.clone());
             if saved_uri != previous_uri {
                 self.session
                     .borrow_mut()
@@ -371,9 +388,8 @@ impl DesignerWorkspace {
                 .tabs
                 .remove(&previous_uri)
                 .ok_or("The document was saved, but its tab was closed while storage was busy")?;
-            tab.saved = source.clone();
+            tab.mark_saved(source.clone());
             tab.file = Some(file);
-            tab.document.mark_saved_snapshot(source.clone());
             tab.preview_uri = saved_uri.clone();
             project.tabs.insert(saved_uri.clone(), tab);
         }
@@ -390,6 +406,9 @@ impl DesignerWorkspace {
             }
         }
         self.acknowledge_provider_save(&previous_uri, &saved_uri, &source)?;
+        if saved_uri != previous_uri && rust {
+            self.refresh_rust_catalog();
+        }
         self.refresh(true);
         self.refresh_file_title();
         Ok(true)
@@ -403,6 +422,10 @@ impl DesignerWorkspace {
 }
 fn xaml_type() -> Rc<FilePickerFileType> {
     FilePickerFileType::new(Some("FerroUI XAML")).with_patterns(&["*.xaml"])
+}
+
+fn rust_type() -> Rc<FilePickerFileType> {
+    FilePickerFileType::new(Some("Rust")).with_patterns(&["*.rs"])
 }
 
 // A local file is replaced only after its full candidate has reached storage. A failed write or

@@ -1,10 +1,11 @@
 use super::{TextElement, TextElementImpl, Typography};
 use crate::Control;
+use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::media::text_formatting::{GenericTextRunProperties, TextRun, TextRunProperties};
 use ferroui_base::media::{
     subscribe_invalidated, BaselineAlignment, IBrush, TextDecorationCollection, Typeface,
 };
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::{
     ferro_class, ferro_property, AttachedProperty, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, Size, StyledElementImpl, StyledProperty,
@@ -19,7 +20,7 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct Inline {
     base: TextElement,
-    decoration_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    decoration_subscriptions: RefCell<Vec<Subscription>>,
 }
 
 ferro_class! {
@@ -62,13 +63,6 @@ impl FerroObjectImpl for Inline {
     }
 }
 
-impl Drop for Inline {
-    fn drop(&mut self) {
-        for subscription in self.decoration_subscriptions.get_mut().drain(..) {
-            subscription.dispose();
-        }
-    }
-}
 
 impl InlineImpl for Inline {
     fn build_text_run(_this: &Self, _text_runs: &mut Vec<Rc<dyn TextRun>>) {
@@ -126,10 +120,7 @@ impl Inline {
     }
 
     fn refresh_decoration_subscriptions(&self) {
-        let old = std::mem::take(&mut *self.decoration_subscriptions.borrow_mut());
-        for subscription in old {
-            subscription.dispose();
-        }
+        drop(self.decoration_subscriptions.take());
         let Some(decorations) = self.text_decorations() else {
             return;
         };
@@ -140,7 +131,7 @@ impl Inline {
                 inline.refresh_decoration_subscriptions();
                 inline.invalidate_decoration_change();
             }
-        }).detach());
+        }));
         for decoration in decorations.iter() {
             let weak = self.to_ref().downgrade();
             subscriptions.push(decoration.property_changed(move |_| {
@@ -155,7 +146,7 @@ impl Inline {
                     if let Some(inline) = weak.upgrade() {
                         inline.invalidate_decoration_change();
                     }
-                }).detach());
+                }));
             }
             if decoration
                 .stroke()
@@ -172,7 +163,7 @@ impl Inline {
                 }
             });
             if let Some(subscription) = subscribe_invalidated(&decoration.stroke(), changed) {
-                subscriptions.push(subscription);
+                subscriptions.push(Subscription::new(subscription));
             }
         }
         *self.decoration_subscriptions.borrow_mut() = subscriptions;
@@ -214,16 +205,19 @@ impl Inline {
     pub fn create_text_run_properties(&self) -> Rc<dyn TextRunProperties> {
         let parent_or_self_background = self.background().or_else(|| self.find_parent_background());
 
-        let typeface = Typeface::with_style(
-            self.font_family(),
-            self.font_style(),
+        // The scale of a design preview first, then the text size and bold text settings of the
+        // system (#1829).
+        let (font_size, font_weight) = crate::text_scaling::apply(
+            self,
+            DesignTextEnvironment::font_size(self, self.font_size()),
             self.font_weight(),
-            self.font_stretch(),
         );
+        let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
+        let typeface = super::TextElement::with_font_variations_of(typeface, self);
 
         Rc::new(GenericTextRunProperties::with_all(
             typeface,
-            self.font_size(),
+            font_size,
             self.text_decorations(),
             self.foreground(),
             parent_or_self_background,

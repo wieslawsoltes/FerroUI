@@ -44,11 +44,6 @@ impl DateTimeHelper {
         (dt1.year() - dt2.year()) * 12 + (dt1.month() - dt2.month())
     }
 
-    /// The first year of the decade of a date.
-    pub(crate) fn decade_of_date(date: DateTime) -> i32 {
-        date.year() - (date.year() % 10)
-    }
-
     /// The first day of the month of a date, at midnight.
     pub(crate) fn discard_day_time(d: DateTime) -> DateTime {
         DateTime::new_with_time(d.year(), d.month(), 1, 0, 0, 0)
@@ -59,11 +54,6 @@ impl DateTimeHelper {
         d.date()
     }
 
-    /// The last year of the decade of a date.
-    pub(crate) fn end_of_decade(date: DateTime) -> i32 {
-        Self::decade_of_date(date) + 9
-    }
-
     /// The date and time conventions of the current culture.
     ///
     /// The calendar of a culture is always the Gregorian one here, so the
@@ -72,7 +62,7 @@ impl DateTimeHelper {
     /// calendars of a culture whose default calendar is another one, and
     /// falls back to the invariant conventions.)
     pub(crate) fn get_current_date_format() -> Rc<DateTimeFormatInfo> {
-        CultureInfo::current_culture().date_time_format()
+        CultureInfo::current_formatting().date_time_format()
     }
 
     /// Whether the day of `date` is within `range`.

@@ -7,28 +7,33 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-readme.workspace = true
+readme = "README.md"
 keywords.workspace = true
 categories.workspace = true
-# The designer crates are published from 0.5 (owner decision D6 of #345).
-publish = false
 
 [lib]
 path = "lib.rs"
 
 [features]
-default = []
+default = ["collaboration-client"]
+# The client of the collaboration host (sharing a document in a room: `sharing`, the Share panel of the
+# workspace). It brings the HTTPS client of the host crate, whose TLS has no random source for the
+# browser target (wasm32-unknown-emscripten): a browser host turns the default features off, and the
+# workspace then hides its Share button.
+collaboration-client = ["ferroui-designer-collaboration-host/client"]
 mcp = ["dep:ferroui-mcp", "dep:base64"]
 render-smoke = ["dep:ferroui-vello", "dep:ferroui-harfbuzz", "dep:ferroui-themes-winui"]
 
 [dependencies]
 base64 = { version = "0.22", optional = true }
 ferroui-designer-project.workspace = true
+ferroui-designer-rsx.workspace = true
 ferroui-designer-language.workspace = true
-ferroui-designer-collaboration-host = { workspace = true, features = ["client", "server"] }
+ferroui-designer-collaboration-host = { workspace = true, features = ["server"] }
 ferroui-xaml-interactivity.workspace = true
 ferroui-xaml-interactions.workspace = true
 ferroui-xaml-interactions-custom.workspace = true
+ferroui-xaml-interactions-responsive.workspace = true
 ferroui-markup.workspace = true
 ferroui-designer-tools.workspace = true
 ferroui-vello = { workspace = true, optional = true }
@@ -36,7 +41,7 @@ ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-themes-winui = { workspace = true, optional = true }
 ferroui-mcp = { workspace = true, optional = true }
 serde = "1"
-ferroui-base.workspace = true
+ferroui-base = { workspace = true, features = ["full-themes"] }
 ferroui-controls.workspace = true
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
 ferroui-controls-treedatagrid = { workspace = true, features = ["document-assets"] }
@@ -44,11 +49,14 @@ ferroui-treedatagrid-core.workspace = true
 ferroui-inspect.workspace = true
 ferroui-hot-reload.workspace = true
 ferroui-markup-xaml = { workspace = true, features = ["source-overlays"] }
-ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
+ferroui-markup-xaml-loader = { workspace = true, features = ["source-overlays", "built-in-type-hints"] }
 ferroui-designer-core = { workspace = true }
-ferroui-designer-animation = { workspace = true }
+ferroui-designer-animation = { workspace = true, features = ["native-preview"] }
+ferroui-motion.workspace = true
+ferroui-motion-editor.workspace = true
 ferroui-designer-collaboration = { workspace = true }
 serde_json = "1"
+url.workspace = true
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }

@@ -1,5 +1,5 @@
 //! Test-only fixtures implementing the full docking contracts.
-use ferrodock_controls_recycling_model::IControlRecyclingIdProvider;
+use ferrodock_model::recycling::IControlRecyclingIdProvider;
 use ferrodock_model::adapters::TrackingAdapter;
 use ferrodock_model::collections::ListHandle;
 use ferrodock_model::controls::*;

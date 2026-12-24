@@ -17,11 +17,12 @@
 //! | `const NAMESPACES`, `static _: MarkupAssembly` | the namespace table and the assembly |
 //! | `const TYPES: &[&TypeInfo]` | the classes the crate registers: a class that is not in the list is marked ([`TypeModel::unregistered`]) |
 //! | `MarkupType::register_handle::<H>(..)`, `ValueTypes::register_cast::<A, B>(..)` in a function | one more handle of a type with markup metadata ([`AssemblyModel::handles`]); the casts between Rust types ([`AssemblyModel::casts`]) |
-//! | `ValueTypes::register_nullable::<T>`, `register_reference`, `register_object`, `register_element_ref`, `register_interface`, `register_upcast` with their types stated: called or handed on in a function, in a closure that is the value of a constant or a static, in the body of a declaration, in the expansion of a macro a function invokes | what the crate registers with the untyped value conversions ([`AssemblyModel::value_types`]); the calls the text has and the model does not are counted ([`AssemblyModel::unread_value_types`]) |
+//! | `ValueTypes::register_nullable::<T>` (and `register_nullable_enum::<T>`, read as it), `register_reference`, `register_object`, `register_element_ref`, `register_interface`, `register_upcast` with their types stated: called or handed on in a function, in a closure that is the value of a constant or a static, in the body of a declaration, in the expansion of a macro a function invokes | what the crate registers with the untyped value conversions ([`AssemblyModel::value_types`]); the calls the text has and the model does not are counted ([`AssemblyModel::unread_value_types`]) |
 //! | `generics: [(Type<A>, "crate::Type<::path::A>")]` of `ferro_rust_paths!` | the path the crate states for an instantiation of a generic type ([`TypeModel::stated_path`]) |
 //! | `struct`, `enum`, `trait`, `type`, `use`, `mod`, `bitflags!` | the names of each module, for the resolution of paths; the values of enumerations; the type aliases ([`AssemblyModel::aliases`]) |
 //! | `impl X { fn .., const .. }` | the functions of each type ([`Scan::functions`]); the constants an enumeration or a set of flags names as members |
 //! | `ferro_rust_paths!` | the public paths the crate states, compared with the ones the scanner finds |
+//! | `X::new(..)`, `X::new_..(..)`, `X::builder(..)`, `X::default()` in the code of a file | the classes each class constructs ([`TypeModel::creates`]): the classes declared in the file and the class of the `impl` block the call is in create the class `X` names |
 //!
 //! Macros are not expanded, except the macros the crate itself defines with
 //! a single form of identifiers and types (`ferro_transition_class!`): an
@@ -54,10 +55,14 @@
 //!   of the scan (the signatures of the handlers of an `x:Class` type).
 
 mod constants;
+mod class_registration;
+mod authored;
 mod declarations;
 mod modules;
 mod source;
 mod tokens;
+
+pub use class_registration::{ClassRegistration, DeclarationList, RegisteredMethod, class_registration, rust_identifier};
 
 #[cfg(test)]
 mod tests;
@@ -69,7 +74,7 @@ use std::path::PathBuf;
 use proc_macro2::TokenTree;
 
 use crate::model::{
-    AccessorModel, AliasModel, AssemblyModel, AttributeModel, AttributeValueModel, CallableModel, CastModel, EnumMemberModel, ExportModel, GenericModel,
+    AccessorModel, AliasModel, AssemblyModel, AttributeModel, AttributeValueModel, CallableModel, CastModel, EnumMemberModel, GenericModel,
     HandleModel, MacroModel, MemberModel, ParameterModel, PropertyModel, RegisteredKind, RegisteredModel, RegistrationModel, RustType, TypeKind, TypeModel,
     ValueTypeModel, XmlnsDefinitionModel, XmlnsPrefixModel,
 };
@@ -81,6 +86,21 @@ use declarations::{
 use modules::{Modules, Target};
 use source::{Located, Site, Source, Text};
 use tokens::{pieces, plain_path, text_of, text_of_pieces, tokens_of, Tokens};
+
+fn framework_text(path: &[String]) -> Option<&'static str> {
+    if path.first()?.as_str() != "ferroui_base" {
+        return None;
+    }
+    match path {
+        [.., name] if name == "FERRO_XML_NAMESPACE" => Some(crate::FERRO_XML_NAMESPACE),
+        [.., owner, name] if owner == "MarkupAssembly" => match name.as_str() {
+            "CREATE_SOURCE_INFO" => Some(crate::CREATE_SOURCE_INFO),
+            "USE_COMPILED_BINDINGS_BY_DEFAULT" => Some(crate::USE_COMPILED_BINDINGS_BY_DEFAULT),
+            _ => None,
+        },
+        _ => None,
+    }
+}
 
 /// The names of the declaration macros: the macros whose invocations are counted
 /// ([`ScannedFile::invocations`]) and read.
@@ -133,11 +153,29 @@ pub struct ScanOptions {
     /// then canonical, [`ModelSet::canonical`]), and the names of their properties the
     /// crate adds owners to.
     pub dependencies: Vec<AssemblyModel>,
+    /// Collect the names and the string literals of the code of the crate
+    /// ([`Scan::references`]): what an application that trims its themes roots them by (#568,
+    /// step 4 of docs/porting/theme-trimming.md). Off unless asked for.
+    pub source_references: bool,
 }
 
 impl ScanOptions {
     pub fn new(crate_name: &str, root: impl Into<PathBuf>) -> Self {
-        Self { crate_name: crate_name.to_string(), root: root.into(), assembly_name: None, extern_crates: Vec::new(), dependencies: Vec::new() }
+        Self {
+            crate_name: crate_name.to_string(),
+            root: root.into(),
+            assembly_name: None,
+            extern_crates: Vec::new(),
+            dependencies: Vec::new(),
+            source_references: false,
+        }
+    }
+
+    /// The scan that collects the names and the string literals of the code
+    /// ([`ScanOptions::source_references`]).
+    pub fn with_source_references(mut self, value: bool) -> Self {
+        self.source_references = value;
+        self
     }
 
     /// The scan with the models of the crates the crate is built on.
@@ -299,6 +337,91 @@ pub struct Statistics {
     pub rust_paths_agreeing: usize,
 }
 
+/// The names and the string literals of the code of a crate, outside test code and attributes
+/// ([`ScanOptions::source_references`]). An application that trims its themes roots them by the
+/// names that are type keys or classes and by the strings that are keys of the themes (#568,
+/// step 4 of docs/porting/theme-trimming.md).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SourceReferences {
+    /// The identifiers that start with an upper-case letter: the names of types, of enumeration
+    /// members and of constants as the code writes them, in expressions, types, `use` items and
+    /// the bodies of macro invocations. With them, the name of every function and method the code
+    /// calls, in the case of a type (`text_block()` gives `TextBlock`): a function named after the
+    /// class it constructs (the builders of the declarative layer, `button()`, `text_block()`)
+    /// and a setter named after the control it makes (`tool_tip("..")`) name the class as
+    /// `Button::new()` does.
+    pub names: BTreeSet<String>,
+    /// The values of the string literals, up to [`SourceReferences::MAX_STRING`] bytes long.
+    pub strings: BTreeSet<String>,
+    /// The typed resource keys the code names: what follows `keys::` in a path, in a `use` item
+    /// or in the body of a macro (`keys::ButtonBackground`).
+    pub key_names: BTreeSet<String>,
+    /// The code imports a `keys` module in a way that hides which keys it names (`keys::*`,
+    /// `keys as k`): every name of [`names`](Self::names) may be a key.
+    pub names_may_be_keys: bool,
+}
+
+impl SourceReferences {
+    /// The longest string literal that is kept: a key is a short name.
+    pub const MAX_STRING: usize = 256;
+
+    pub(crate) fn add_name(&mut self, name: &str) {
+        if name.starts_with(|c: char| c.is_ascii_uppercase()) && !self.names.contains(name) {
+            self.names.insert(name.to_string());
+        }
+    }
+
+    /// A function or a method the code calls, by its name: the name in the case of a type is a
+    /// name of the code (see [`names`](Self::names)).
+    pub(crate) fn add_call(&mut self, name: &str) {
+        if !name.starts_with(|c: char| c.is_ascii_lowercase()) {
+            return;
+        }
+        let mut type_name = String::with_capacity(name.len());
+        for part in name.split('_') {
+            let mut letters = part.chars();
+            if let Some(first) = letters.next() {
+                type_name.push(first.to_ascii_uppercase());
+                type_name.push_str(letters.as_str());
+            }
+        }
+        if !self.names.contains(&type_name) {
+            self.names.insert(type_name);
+        }
+    }
+
+    pub(crate) fn add_key_name(&mut self, name: &str) {
+        if !self.key_names.contains(name) {
+            self.key_names.insert(name.to_string());
+        }
+    }
+
+    /// The typed keys a `use` tree imports; `in_keys` when the tree is below a `keys` segment.
+    pub(crate) fn add_use_tree(&mut self, tree: &syn::UseTree, in_keys: bool) {
+        match tree {
+            syn::UseTree::Path(path) => self.add_use_tree(&path.tree, path.ident == "keys"),
+            syn::UseTree::Name(name) if in_keys => self.add_key_name(&name.ident.to_string()),
+            syn::UseTree::Name(_) => {}
+            syn::UseTree::Rename(rename) => {
+                if in_keys {
+                    self.add_key_name(&rename.ident.to_string());
+                }
+                if rename.ident == "keys" {
+                    self.names_may_be_keys = true;
+                }
+            }
+            syn::UseTree::Glob(_) => self.names_may_be_keys |= in_keys,
+            syn::UseTree::Group(group) => group.items.iter().for_each(|item| self.add_use_tree(item, in_keys)),
+        }
+    }
+
+    pub(crate) fn add_string(&mut self, text: &str) {
+        if !text.is_empty() && text.len() <= Self::MAX_STRING && !self.strings.contains(text) {
+            self.strings.insert(text.to_string());
+        }
+    }
+}
+
 /// The result of a scan.
 pub struct Scan {
     pub model: AssemblyModel,
@@ -306,6 +429,11 @@ pub struct Scan {
     pub files: Vec<ScannedFile>,
     pub functions: Vec<InherentFunction>,
     pub statistics: Statistics,
+    /// The names and the string literals of the code; empty unless the options asked for them
+    /// ([`ScanOptions::source_references`]).
+    pub references: SourceReferences,
+    authored_definitions: Vec<crate::authored_symbols::AuthoredDefinition>,
+    authored_assembly: Option<crate::authored_symbols::AuthoredAssembly>,
     modules: Modules,
 }
 
@@ -442,12 +570,26 @@ fn dereferenced_call(tokens: &[TokenTree]) -> Option<Vec<String>> {
 /// Scans the crate `options` describes. The scan does not fail: what it cannot read is in
 /// the diagnostics of the result.
 pub fn scan_crate(options: &ScanOptions) -> Scan {
+    scan(options, false)
+}
+
+/// Scans a crate and retains source locations for its authored XAML types and properties.
+/// Read the locations through [`Scan::authored_symbols`].
+pub fn scan_crate_with_authored_symbols(options: &ScanOptions) -> Scan {
+    scan(options, true)
+}
+
+fn scan(options: &ScanOptions, capture_definitions: bool) -> Scan {
     let mut source = Source::read(options);
     let declarations = std::mem::take(&mut source.declarations);
     let mut builder = Builder {
         source,
         model: AssemblyModel::new(options.assembly_name.as_deref().unwrap_or(""), &options.crate_name),
         index: BTreeMap::new(),
+        files: Vec::new(),
+        authored_definitions: Vec::new(),
+        authored_assembly: None,
+        capture_definitions,
         reported: BTreeSet::new(),
         statistics: Statistics::default(),
     };
@@ -518,6 +660,11 @@ struct Builder {
     model: AssemblyModel,
     /// The types of the model by the text of their Rust path.
     index: BTreeMap<String, usize>,
+    /// The file each type of the model is declared in, by the index of the type.
+    files: Vec<usize>,
+    authored_definitions: Vec<crate::authored_symbols::AuthoredDefinition>,
+    authored_assembly: Option<crate::authored_symbols::AuthoredAssembly>,
+    capture_definitions: bool,
     /// The unresolved paths already reported, by file, line and path.
     reported: BTreeSet<(usize, usize, String)>,
     statistics: Statistics,
@@ -606,6 +753,7 @@ impl Builder {
         } else {
             self.index.insert(key, self.model.types.len());
         }
+        self.files.push(site.file);
         self.model.types.push(type_);
     }
 
@@ -617,7 +765,14 @@ impl Builder {
         type_.object_model = true;
         type_.cfg = site.cfg.clone();
         type_.base = base.map(|base| self.rust_type(base, site, None));
+        let index = self.model.types.len();
         self.add_type(type_, site);
+        let kind = if kind == TypeKind::Static {
+            crate::authored_symbols::DeclarationKind::Static
+        } else {
+            crate::authored_symbols::DeclarationKind::Class
+        };
+        self.record_definition(index, site, kind, name, None, None);
     }
 
     /// The types whose runtime type is implemented by hand: a class when the type
@@ -681,12 +836,14 @@ impl Builder {
     }
 
     fn markup_type(&mut self, kind: TypeKind, type_: &Tokens, is_dyn: bool, name: Option<&str>, body: &MarkupBody, site: &Site) {
+        let origin = crate::authored_symbols::DeclarationKind::MarkupType;
+        let written = text_of(type_);
         // The metadata of a static type that owns attached properties belongs to its
         // runtime type (`type_info: X`).
         if let Some(type_info) = &body.type_info {
             if let Some(index) = plain_path(type_info).filter(|path| path.len() == 1).and_then(|path| self.find_declared(site, &path[0])) {
                 let self_type = self.model.types[index].rust_path.text.clone();
-                self.apply_markup(index, body, site, &self_type);
+                self.apply_markup(index, body, site, &self_type, (origin, &written));
                 return;
             }
         }
@@ -701,7 +858,8 @@ impl Builder {
         model.cfg = site.cfg.clone();
         let index = self.model.types.len();
         self.add_type(model, site);
-        self.apply_markup(index, body, site, &self_type);
+        self.record_definition(index, site, origin, &written, None, None);
+        self.apply_markup(index, body, site, &self_type, (origin, &written));
     }
 
     fn markup_enum(&mut self, name: &str, flags: bool, members: &[EnumMember], body: &MarkupBody, site: &Site) {
@@ -756,7 +914,9 @@ impl Builder {
         let self_type = model.rust_path.text.clone();
         let index = self.model.types.len();
         self.add_type(model, site);
-        self.apply_markup(index, body, site, &self_type);
+        let origin = crate::authored_symbols::DeclarationKind::MarkupEnum;
+        self.record_definition(index, site, origin, name, None, None);
+        self.apply_markup(index, body, site, &self_type, (origin, name));
     }
 
     fn class_info(&mut self, name: &str, new: Option<&[TokenTree]>, interfaces: &[Tokens], markup: Option<&MarkupBody>, site: &Site) {
@@ -774,12 +934,15 @@ impl Builder {
         self.model.types[index].interfaces.extend(interfaces);
         if let Some(markup) = markup {
             self.model.types[index].class_markup = true;
-            self.apply_markup(index, markup, site, &self_type);
+            self.apply_markup(index, markup, site, &self_type, (crate::authored_symbols::DeclarationKind::ClassInfo, name));
         }
     }
 
     /// Adds the parts of markup metadata to the type `index`.
-    fn apply_markup(&mut self, index: usize, body: &MarkupBody, site: &Site, self_type: &str) {
+    fn apply_markup(&mut self, index: usize, body: &MarkupBody, site: &Site, self_type: &str, origin: (crate::authored_symbols::DeclarationKind, &str)) {
+        for property in &body.properties {
+            self.record_definition(index, site, origin.0, origin.1, Some(&property.name), None);
+        }
         let self_type = Some(self_type);
         let handles = self.rust_types(&body.handles, site, self_type);
         let interfaces = self.rust_types(&body.interfaces, site, self_type);
@@ -844,6 +1007,11 @@ impl Builder {
             callable: self.callable(&raw.callable, site, self_type),
             typed_function,
             call: None,
+            event_handler_nullable: raw.event_handler_nullable,
+            event_remove: raw.event_remove.as_ref().map(|remove| AccessorModel {
+                fallible: remove.fallible, callable: self.callable(&remove.callable, site, self_type),
+                typed_function: None, call: None,
+            }),
         }
     }
 
@@ -960,6 +1128,8 @@ impl Builder {
                     self.source.diagnostic(Severity::Warning, codes::REGISTRATION, &site, message);
                 }
             }
+            self.record_definition(index, &site, crate::authored_symbols::DeclarationKind::Registered, owner,
+                Some(&accessor.name), model.name.as_deref());
             self.model.types[index].registered.push(model);
         }
     }
@@ -1107,17 +1277,7 @@ impl Builder {
                 let value = match self.source.modules.resolve(module, segments) {
                     Some(Target::Item { module, name, rest }) if rest.is_empty() => self.source.constants.get(&(module, name)).cloned(),
                     Some(Target::Item { name, rest, .. }) if rest.len() == 1 => self.source.associated_constants.get(&(name, rest[0].clone())).cloned(),
-                    Some(Target::External(segments)) if segments.first().map(String::as_str) == Some("ferroui_base") => {
-                        let last: Vec<&str> = segments.iter().rev().take(2).map(String::as_str).collect();
-                        match last.as_slice() {
-                            ["FERRO_XML_NAMESPACE", ..] => Some(crate::FERRO_XML_NAMESPACE.to_string()),
-                            ["CREATE_SOURCE_INFO", "MarkupAssembly"] => Some(crate::CREATE_SOURCE_INFO.to_string()),
-                            ["USE_COMPILED_BINDINGS_BY_DEFAULT", "MarkupAssembly"] => {
-                                Some(crate::USE_COMPILED_BINDINGS_BY_DEFAULT.to_string())
-                            }
-                            _ => None,
-                        }
-                    }
+                    Some(Target::External(segments)) => framework_text(&segments).map(str::to_owned),
                     _ => None,
                 };
                 value.ok_or(written)
@@ -1175,6 +1335,9 @@ impl Builder {
         let prefixes = self.text_pairs(&assembly.xmlns_prefixes, &assembly.site, "the xmlns prefixes of the assembly");
         self.model.xmlns_prefixes = prefixes.into_iter().map(|(xml_namespace, prefix)| XmlnsPrefixModel { xml_namespace, prefix }).collect();
         self.model.metadata = self.text_pairs(&assembly.metadata, &assembly.site, "the metadata of the assembly");
+        if self.capture_definitions {
+            self.authored_assembly = self.assembly_source(assembly);
+        }
     }
 
     /// What the models of the crates the crate is built on give the model: every type
@@ -1225,6 +1388,74 @@ impl Builder {
         }
     }
 
+    /// The creates edges of the classes of the crate ([`TypeModel::creates`]; #568, step 4 of
+    /// docs/porting/theme-trimming.md). Each construction the code of a file writes
+    /// (`Source::constructions`) is an edge of every class declared in the file and of the class
+    /// of the `impl` block it is written in. Only a path whose last segment names a class of the
+    /// object model, of this crate or of a crate it is built on, is resolved. The created class
+    /// is the one the path resolves to; a path that resolves into another crate and to no class
+    /// of it, and a path the modules do not resolve (a name a function imports for itself), stand
+    /// for every class of that name. An edge too many keeps a control theme the application
+    /// does not need; one too few trims a theme it shows.
+    fn creates(&mut self, dependencies: &[AssemblyModel]) {
+        let constructions = std::mem::take(&mut self.source.constructions);
+        if constructions.is_empty() {
+            return;
+        }
+        let is_class = |type_: &TypeModel| type_.object_model && type_.kind == TypeKind::Class;
+        let crate_of = |path: &str| path.trim_start_matches("::").split("::").next().unwrap_or_default().to_string();
+        // The classes by the last segment of their Rust path: the path and the full name.
+        let mut by_name: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+        for type_ in self.model.types.iter().chain(dependencies.iter().flat_map(|model| model.types.iter())).filter(|type_| is_class(*type_)) {
+            let path = type_.rust_path.text.as_str();
+            let name = path.rsplit("::").next().unwrap_or(path).to_string();
+            by_name.entry(name).or_default().push((path.to_string(), type_.full_name()));
+        }
+        // The classes of the crate by the file that declares them.
+        let mut in_file: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for (index, type_) in self.model.types.iter().enumerate() {
+            if is_class(type_) {
+                in_file.entry(self.files[index]).or_default().push(index);
+            }
+        }
+        let mut edges: BTreeMap<usize, BTreeSet<String>> = BTreeMap::new();
+        for construction in &constructions {
+            // `Self::new()` constructs the class of its block.
+            let Some(candidates) = construction.path.last().filter(|name| *name != "Self").and_then(|name| by_name.get(name)) else { continue };
+            let all: Vec<&str> = candidates.iter().map(|(_, full_name)| full_name.as_str()).collect();
+            let created: Vec<&str> = match self.resolve_path(construction.module, &construction.path, None) {
+                Some(path) => {
+                    let exact: Vec<&str> = candidates.iter().filter(|(rust_path, _)| *rust_path == path).map(|(_, full_name)| full_name.as_str()).collect();
+                    let same_crate: Vec<&str> =
+                        candidates.iter().filter(|(rust_path, _)| crate_of(rust_path) == crate_of(&path)).map(|(_, full_name)| full_name.as_str()).collect();
+                    if !exact.is_empty() {
+                        exact
+                    } else if !same_crate.is_empty() || crate_of(&path) == self.model.crate_name {
+                        same_crate
+                    } else {
+                        all
+                    }
+                }
+                None => all,
+            };
+            if created.is_empty() {
+                continue;
+            }
+            let mut targets: Vec<usize> = in_file.get(&construction.file).cloned().unwrap_or_default();
+            let owner = construction.owner.as_ref().and_then(|owner| self.resolve_path(construction.module, std::slice::from_ref(owner), None));
+            if let Some(index) = owner.and_then(|owner| self.index.get(&owner).copied()).filter(|index| is_class(&self.model.types[*index])) {
+                targets.push(index);
+            }
+            for target in targets {
+                let own = self.model.types[target].full_name();
+                edges.entry(target).or_default().extend(created.iter().filter(|created| **created != own).map(|created| created.to_string()));
+            }
+        }
+        for (index, created) in edges {
+            self.model.types[index].creates = created.into_iter().collect();
+        }
+    }
+
     /// The namespaces and the public paths of the types, the functions, the numbers.
     fn finish(mut self, dependencies: &[AssemblyModel]) -> Scan {
         let public = self.source.modules.public_paths();
@@ -1248,10 +1479,11 @@ impl Builder {
                 declared.stated_path = Some(format!("::{}", path.trim_start_matches("::")));
             }
         }
-        self.model.exports = self.source.modules.export_table().into_iter().map(|(path, declared)| ExportModel { path, declared }).collect();
+        self.model.exports = self.source.modules.export_table();
         self.aliases_and_handles();
         self.exported_macros();
         self.link_dependencies(dependencies);
+        self.creates(dependencies);
 
         // The public paths the crate states for the emitter, against the ones found here.
         let rust_paths = std::mem::take(&mut self.source.rust_paths);
@@ -1275,7 +1507,7 @@ impl Builder {
         let functions: Vec<InherentFunction> = functions
             .into_iter()
             .map(|function| InherentFunction {
-                owner: self.resolve_path(function.site.module, &[function.owner.clone()], None).unwrap_or(function.owner),
+                owner: self.resolve_path(function.site.module, std::slice::from_ref(&function.owner), None).unwrap_or(function.owner),
                 name: function.name,
                 visibility: function.visibility,
                 receiver: function.receiver,
@@ -1345,8 +1577,11 @@ impl Builder {
                 }
             }
         }
+        let references = self.source.references.take().unwrap_or_default();
         let mut diagnostics = self.source.diagnostics;
         diagnostics.sort_by(|left, right| (&left.file, left.line, left.severity).cmp(&(&right.file, right.line, right.severity)));
-        Scan { model: self.model, diagnostics, files: self.source.files, functions, statistics, modules: self.source.modules }
+        Scan { model: self.model, diagnostics, files: self.source.files, functions, statistics, references,
+            authored_definitions: self.authored_definitions, authored_assembly: self.authored_assembly,
+            modules: self.source.modules }
     }
 }

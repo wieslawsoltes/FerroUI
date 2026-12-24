@@ -3,6 +3,8 @@
 //! synthetic binding members, `x:DataType`, the data context type inference, the path parser,
 //! the start type of the path transformer and the metadata remover.
 
+use crate::compiler_extensions::transformers::{FerroTransformErrorKind, FerroTransformErrors};
+use xamlx::exceptions::XamlError;
 use std::rc::Rc;
 
 use ferroui_base::data::core::parsers::Node;
@@ -75,6 +77,45 @@ fn binding_is_compiled_when_requested() {
             .iter()
             .all(|d| *d.name.borrow() != "CompileBindings"));
     }
+}
+
+/// Not from upstream (#603): with compiled bindings as the default (the build's default), a
+/// data-context binding needs a data type; `{ReflectionBinding}` and an element that turns
+/// compiled bindings off (`x:CompileBindings='False'`) are the explicit ways out, and a typed
+/// binding compiles.
+#[test]
+fn under_the_compiled_default_an_untyped_binding_is_an_error_until_it_opts_out() {
+    let compiled = BindingsPipelineOptions { compile_bindings_by_default: true, ..BindingsPipelineOptions::default() };
+
+    // No data type: the error of a compiled binding.
+    let fw = create_bindings_test_framework();
+    transform_root_with(&fw, &window("", "<TextBlock Text='{Binding StringProperty}'/>"), compiled);
+    let errors = reported_errors(&fw);
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!(errors[0].0, "FRN2100");
+    assert!(errors[0].1.starts_with("Cannot parse a compiled binding without an explicit x:DataType directive"), "{errors:?}");
+
+    // An explicit reflection binding, an element that opts out, and a typed binding.
+    let fw = create_bindings_test_framework();
+    let root = transform_root_with(
+        &fw,
+        &window(
+            "",
+            &format!(
+                "<StackPanel>
+                   <TextBlock Text='{{ReflectionBinding StringProperty}}'/>
+                   <Border x:CompileBindings='False'><TextBlock Text='{{Binding StringProperty}}'/></Border>
+                   <Border {DC}><TextBlock Text='{{Binding StringProperty}}'/></Border>
+                 </StackPanel>"
+            ),
+        ),
+        compiled,
+    );
+    assert_eq!(reported_errors(&fw), vec![]);
+    assert_eq!(
+        binding_extension_types(&root),
+        ["ReflectionBindingExtension", "ReflectionBindingExtension", "CompiledBindingExtension"]
+    );
 }
 
 #[test]
@@ -154,15 +195,15 @@ fn throws_on_invalid_binding_path_when_compiled_through_the_directive() {
 #[test]
 fn bindings_exceptions_are_tagged_transform_exceptions() {
     let line_info = xamlx::ast::XamlLineInfo::new(2, 5);
-    let e = XamlBindingsTransformException::new("bad", &line_info, None);
-    assert!(XamlBindingsTransformException::is(&e));
-    assert!(!XamlDataContextException::is(&e));
+    let e = XamlError::bindings_transform("bad", &line_info, None);
+    assert_eq!(e.transform_kind(), Some(FerroTransformErrorKind::Bindings));
+    assert_ne!(e.transform_kind(), Some(FerroTransformErrorKind::DataContext));
     assert_eq!(e.type_name(), "XamlBindingsTransformException");
     assert_eq!((e.line_number(), e.line_position()), (Some(2), Some(5)));
 
     let inner = xamlx::exceptions::XamlError::invalid_operation("inner");
-    let e = XamlDataContextException::new("bad", &line_info, Some(inner));
-    assert!(XamlDataContextException::is(&e));
+    let e = XamlError::data_context("bad", &line_info, Some(inner));
+    assert_eq!(e.transform_kind(), Some(FerroTransformErrorKind::DataContext));
     assert_eq!(e.type_name(), "XamlDataContextException");
     assert_eq!(e.inner_exception().map(|i| i.message()), Some("inner".to_string()));
 }
@@ -669,6 +710,7 @@ fn describe_parsed(node: &BindingExpressionNode) -> String {
             format!("LogicalAncestor({};{})", n.type_.name(), n.level)
         }
         BindingExpressionNode::TemplatedParent(n) => format!("TemplatedParent({})", n.type_.name()),
+        BindingExpressionNode::XBind(path) => format!("XBind({path})"),
     }
 }
 

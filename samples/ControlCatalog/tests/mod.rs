@@ -18,10 +18,13 @@ mod allocation_trace;
 mod allocations;
 mod asset_files;
 mod auto_complete_box_page;
+mod ferro_board_page;
 mod binding_reports;
 mod catalog_tour;
+mod calendar_page;
 #[cfg(not(feature = "runtime-markup"))]
 mod compiled_markup;
+mod custom_effects_pages;
 mod gaps;
 mod gaps_a;
 mod gaps_b;
@@ -31,8 +34,10 @@ mod frame_benchmark;
 #[cfg(all(debug_assertions, feature = "hot-reload"))]
 mod hot_reload;
 mod interaction_controls;
+mod input_device_pages;
 mod interaction_tour;
 mod items_repeater_page;
+mod media3d_pages;
 mod rich_edit_box_page;
 mod navigation_pages_b;
 mod navigation_pages_a;
@@ -43,6 +48,8 @@ mod performance_pages;
 mod shell;
 mod support;
 mod survey;
+mod table_view_page;
+mod theme_switch_benchmark;
 mod view_models;
 
 mod documents {

@@ -94,7 +94,7 @@ impl ClipboardImpl {
 
         if *format == DataFormat::file() {
             let file = data_transfer_item.try_get_value_async(&DataFormat::file()).await?;
-            return Ok(file.map(|file| NSString::from_str(file.path().absolute_uri()).into()));
+            return Ok(file.map(|file| NSString::from_str(&file.path().to_string()).into()));
         }
 
         if *format == DataFormat::bitmap() {
@@ -159,6 +159,13 @@ impl IClipboardImpl for ClipboardImpl {
 
     fn as_owned_clipboard_impl(&self) -> Option<&dyn IOwnedClipboardImpl> {
         Some(self)
+    }
+
+    // The change count of the pasteboard also tells about the changes of other applications, which
+    // `UIPasteboardChangedNotification` does not: the clipboard compares it while the application
+    // listens.
+    fn change_count(&self) -> Option<i64> {
+        Some(self.state.change_count() as i64)
     }
 }
 

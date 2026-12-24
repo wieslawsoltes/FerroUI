@@ -1,6 +1,6 @@
 //! Application-owned design hosts, real class instances and native top-level previews.
 use ferroui_base::metadata::from_markup_value;
-use ferroui_base::utilities::Uri;
+use ferroui_base::utilities::UriRef;
 #[cfg(debug_assertions)]
 use ferroui_base::WeakRef;
 use ferroui_base::{BoxedValue, FerroObject, Ref};
@@ -81,7 +81,7 @@ impl PreviewRequest {
             }
         }
         let mut input = RuntimeXamlLoaderDocument::with_base_uri_and_root_instance(
-            Some(Uri::absolute(&self.uri).map_err(|e| e.to_string())?),
+            Some(UriRef::parse_absolute(&self.uri).map_err(|e| e.to_string())?),
             root,
             &source,
         );
@@ -141,7 +141,7 @@ impl PreviewHostOptions {
                 ))
             })
     }
-    pub(crate) fn load(&self, source: &str, uri: &str) -> Result<BoxedValue, String> {
+    pub(crate) fn load(&self, source: &str, uri: &str, fixture: Option<&str>) -> Result<BoxedValue, String> {
         let _design_mode = DesignModeGuard::new(self.configuration.design_mode);
         let document = Document::new(source).map_err(|e| e.to_string())?;
         let request = PreviewRequest {
@@ -150,6 +150,7 @@ impl PreviewHostOptions {
                 &document,
                 source,
                 self.design_time_data && self.configuration.design_mode,
+                fixture,
             )?
             .map(|projection| projection.document.source().to_owned()),
             uri: uri.into(),
@@ -173,8 +174,8 @@ impl PreviewHostOptions {
             request.populate(None)
         }
     }
-    pub(crate) fn control(&self, source: &str, uri: &str) -> Result<Ref<Control>, String> {
-        let loaded = self.load(source, uri)?;
+    pub(crate) fn control(&self, source: &str, uri: &str, fixture: Option<&str>) -> Result<Ref<Control>, String> {
+        let loaded = self.load(source, uri, fixture)?;
         if let Some(control) = Ref::<Control>::from_xaml_object(&loaded) {
             if control.cast::<Window>().is_some() {
                 if let Some(factory) = &self.resource_factory {
@@ -232,11 +233,22 @@ impl crate::DesignerSession {
     /// Opens the actual platform Window, including native decorations and registered class
     /// behavior. A non-Window document is hosted inside a normal platform Window.
     pub fn open_native_preview(&mut self) -> Result<Ref<Window>, String> {
-        let source = self.document().valid_source().to_owned();
-        self.preview.open_native(source)
+        let source = self.document.valid_source().to_owned();
+        self.preview.with_workspace_snapshot(&self.document, |preview| preview.open_native(source))
     }
     pub fn close_native_preview(&mut self) {
         self.preview.close_native();
+    }
+    /// Whether the application shows windows, and so whether `open_native_preview` can open
+    /// one. A browser and a phone show a single view.
+    pub fn platform_shows_windows() -> bool {
+        crate::runtime::RuntimePreview::platform_shows_windows()
+    }
+    /// The document as a new control for the caller to show in its own view: the preview of a
+    /// platform without windows.
+    pub fn open_view_preview(&mut self) -> Result<Ref<Control>, String> {
+        let source = self.document.valid_source().to_owned();
+        self.preview.with_workspace_snapshot(&self.document, |preview| preview.open_in_view(source))
     }
 }
 
@@ -250,6 +262,7 @@ pub(crate) struct FactoryReloadTarget {
 #[cfg(debug_assertions)]
 pub(crate) struct FactoryTargetConfiguration {
     options: PreviewHostOptions,
+    fixture: Option<String>,
     fallback: Rc<dyn ferroui_hot_reload::ReloadTarget>,
 }
 #[cfg(debug_assertions)]
@@ -258,13 +271,12 @@ impl FactoryReloadTarget {
         host: &Ref<ContentControl>,
         uri: &str,
         options: PreviewHostOptions,
+        fixture: Option<String>,
         use_factory: Rc<std::cell::Cell<bool>>,
     ) -> Result<Self, String> {
-        let uri = Uri::absolute(uri)
-            .map_err(|error| error.to_string())?
-            .absolute_uri()
-            .to_owned();
-        let configuration = Self::configuration(host, &uri, options);
+        // The key of the document in the reload session: the text of its URL (C5 of #423).
+        let uri = String::from(UriRef::parse_absolute(uri).map_err(|error| error.to_string())?);
+        let configuration = Self::configuration(host, &uri, options, fixture);
         Ok(Self {
             host: host.downgrade(),
             uri,
@@ -276,6 +288,7 @@ impl FactoryReloadTarget {
         host: &Ref<ContentControl>,
         uri: &str,
         options: PreviewHostOptions,
+        fixture: Option<String>,
     ) -> FactoryTargetConfiguration {
         let fallback = Rc::new(ferroui_hot_reload::ContentReloadTarget::new(
             host,
@@ -283,15 +296,16 @@ impl FactoryReloadTarget {
             Vec::new(),
             options.configuration.clone(),
         ));
-        FactoryTargetConfiguration { options, fallback }
+        FactoryTargetConfiguration { options, fixture, fallback }
     }
     pub(crate) fn replace_configuration(
         &self,
         host: &Ref<ContentControl>,
         options: PreviewHostOptions,
+        fixture: Option<String>,
     ) -> FactoryTargetConfiguration {
         self.configuration
-            .replace(Self::configuration(host, &self.uri, options))
+            .replace(Self::configuration(host, &self.uri, options, fixture))
     }
     pub(crate) fn restore_configuration(&self, configuration: FactoryTargetConfiguration) {
         self.configuration.replace(configuration);
@@ -316,6 +330,7 @@ impl ferroui_hot_reload::ReloadTarget for FactoryReloadTarget {
         let configuration = self.configuration.borrow();
         let fallback = configuration.fallback.clone();
         let options = configuration.options.clone();
+        let fixture = configuration.fixture.clone();
         drop(configuration);
         if !self.use_factory.get() {
             return fallback.prepare(sources);
@@ -328,7 +343,7 @@ impl ferroui_hot_reload::ReloadTarget for FactoryReloadTarget {
             .get(&self.uri)
             .ok_or_else(|| ReloadError::Failed("Missing preview document".into()))?;
         let candidate = options
-            .control(source, &self.uri)
+            .control(source, &self.uri, fixture.as_deref())
             .map_err(ReloadError::Failed)?;
         Ok(Box::new(FactoryChange {
             before: host.content(),

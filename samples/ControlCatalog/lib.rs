@@ -30,8 +30,11 @@ use ferroui_base::TypeInfo;
 
 #[cfg(all(feature = "hot-reload", debug_assertions))]
 mod hot_reload;
+#[cfg(feature = "automation")]
+mod automation;
 mod app;
 mod assets;
+pub mod media_samples;
 #[cfg(feature = "classic-themes")]
 mod classic_themes;
 mod decorated_window;
@@ -40,6 +43,7 @@ mod main_view;
 mod main_window;
 pub mod markup;
 mod page_assets;
+mod navigation_timing;
 mod register_types;
 mod smoke;
 mod transparent_styles;
@@ -65,6 +69,8 @@ pub mod views;
 ferroui_markup_xaml::include_compiled_xaml!();
 
 pub use app::App;
+#[cfg(feature = "automation")]
+pub use automation::register_automation_actions;
 pub use assets::{documents, excluded, excluded_documents, ExcludedDocument};
 #[cfg(feature = "classic-themes")]
 pub use classic_themes::ClassicThemes;

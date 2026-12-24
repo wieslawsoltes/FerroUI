@@ -38,19 +38,46 @@ use crate::compiler_extensions::transformers::{
     XamlIlNthChildSelector, XamlIlNthChildSelectorType, XamlIlOrSelectorNode, XamlIlPropertyEqualsSelector,
     XamlDirectCallAddHandler, XamlIlSelectorInitialNode, XamlIlSelectorNode, XamlIlStringSelector, XamlIlStringSelectorType, XamlIlTypeSelector,
     XamlIlAndQueryNode, XamlIlHeightQuery, XamlIlOrQueryNode, XamlIlQueryInitialNode, XamlIlQueryNode, XamlIlWidthQuery,
-    XamlSourceInfoValueManipulation, DevelopmentKeyNode,
+    XamlSourceInfoValueManipulation, XamlSourceStamp, DevelopmentKeyNode,
 };
+use crate::compiler_extensions::transformers::x_bind::{XBindEventKind, XBindEventSetter};
 use crate::compiler_extensions::{
-    BindingSetter, BindingWithPrioritySetter, SetValueWithPrioritySetter, UnsetValueSetter, XamlIlBindingPathElementNode, XamlIlBindingPathNode,
+    BindingSetter, BindingWithPrioritySetter, SetValueWithPrioritySetter, UnsetValueSetter, XBindEventHandlerPathElementNode,
+    XBindFunctionArgument, XBindFunctionPathElementNode, XBindLiteral, XamlIlBindingPathElementNode, XamlIlBindingPathNode, XamlIlClrPropertyPathElementNode,
     XamlIlClrIndexerPathElementNode, XamlIlClrMethodAsCommandPathElementNode, XamlIlFerroClassProperty, XamlIlFerroPropertyFieldNode,
     XamlIlFerroPropertyHelper, XamlIlFerroPropertyNode, XamlIlProvideValueTargetProperty,
 };
 use crate::back_end::{context_definition, numeric_constant, plan_setters, FRAMEWORK_CONTEXT};
 
+use super::{BytecodeImage, transform::PathType};
 use super::emit_types::{
     DeclaredKind, EmitClass, EmitMarkup, EmitProperty, EmitTypes, FieldValue, FrameworkType, Handle, Known, MethodInfo, TypeKey,
 };
 use super::source::rust_string_literal;
+
+#[path = "binding_program.rs"]
+mod binding_program;
+
+#[path = "construction.rs"]
+mod construction;
+#[path = "setter_choice.rs"]
+mod setter_choice;
+
+/// Runs of theme resources written as row tables (#568).
+#[path = "theme_rows.rs"]
+pub(crate) mod theme_rows;
+
+/// Control themes, selector chains, resource setter choices and template bindings written as
+/// tables (#568, step 5).
+#[path = "theme_styles.rs"]
+pub(crate) mod theme_styles;
+
+#[path = "selector_visitor.rs"]
+mod selector_visitor;
+
+/// The runs of the units of a compiled theme (#568).
+#[path = "theme_units.rs"]
+pub(crate) mod theme_units;
 
 /// Why a document is not eligible for emission: the first node (or member)
 /// the emitter has no exact Rust for.
@@ -309,17 +336,27 @@ fn direct_setter_method(setter: &Rc<dyn IXamlPropertySetter>) -> Option<&Rc<dyn 
     })
 }
 
+/// The declaration and invocation form of a non-routed event subscription.
+struct SubscribedEvent {
+    declaring: Rc<dyn IXamlType>,
+    name: String,
+    is_static: bool,
+    /// The event declares a remover, which finds a handler by its method and target.
+    paired: bool,
+}
+
 /// The event a direct call property setter subscribes to, when its method is the
 /// subscription of an event of its declaring type (`add_Name`): the declaring type and the
 /// name of the event.
-fn subscribed_event(setter: &Rc<dyn IXamlPropertySetter>) -> Option<(Rc<dyn IXamlType>, String)> {
+fn subscribed_event(setter: &Rc<dyn IXamlPropertySetter>) -> Option<SubscribedEvent> {
     let method = setter.as_any().downcast_ref::<XamlDirectCallPropertySetter>()?.method();
     let declaring = method.declaring_type();
     let event = declaring
         .events()
         .into_iter()
         .find(|event| event.add().is_some_and(|add| node_address(&add) == node_address(method)))?;
-    Some((declaring, event.name()))
+    let paired = event.remove().is_some();
+    Some(SubscribedEvent { declaring, name: event.name(), is_static: method.is_static(), paired })
 }
 
 /// The call `call` of a member; a `fallible` member's error is the load
@@ -424,9 +461,30 @@ fn fused_setter_add(types: &dyn EmitTypes, lines: &[String], call: &str) -> Opti
 /// key, other members, another service provider.
 fn fused_static_resource_content(types: &dyn EmitTypes, lines: &[String], returned: &str, document: &str) -> Option<Vec<String>> {
     let extension = types.framework_path(FrameworkType::StaticResourceExtension)?;
+    let StaticResourceAlias { marker, key, line, column } = static_resource_alias(&extension, lines, returned)?;
+    Some(vec![
+        format!("    {marker}"),
+        format!("    rt::static_resource_content(service_provider, &{document}, {key}, {line}, {column})"),
+    ])
+}
+
+/// The parts of a body that is `{StaticResource key}` alone ([`static_resource_alias`]): the
+/// marker of `ResourceKey`, the key (a Rust string literal) and the position of `ProvideValue`.
+struct StaticResourceAlias<'s> {
+    marker: &'s str,
+    key: &'s str,
+    line: &'s str,
+    column: &'s str,
+}
+
+/// The parts of the body `lines`, returning `returned`, of deferred content that is
+/// `{StaticResource key}` alone, with `extension` the path of `StaticResourceExtension`: the
+/// extension created, its `ResourceKey` set to a text, `ProvideValue` with the context. `None`
+/// for any other body.
+fn static_resource_alias<'s>(extension: &str, lines: &'s [String], returned: &str) -> Option<StaticResourceAlias<'s>> {
     let statements: Vec<&str> = lines.iter().map(|line| line.strip_prefix("    ").unwrap_or(line)).collect();
-    let [create, marker, set_key, provide] = statements.as_slice() else { return None };
-    if *create != format!("let static_resource_extension_0 = {extension}::__markup_new_0();") || !marker.starts_with("// ") {
+    let &[create, marker, set_key, provide] = statements.as_slice() else { return None };
+    if create != format!("let static_resource_extension_0 = {extension}::__markup_new_0();") || !marker.starts_with("// ") {
         return None;
     }
     let key = set_key
@@ -441,10 +499,7 @@ fn fused_static_resource_content(types: &dyn EmitTypes, lines: &[String], return
     if !is_string_literal(key) || line.parse::<i32>().is_err() || column.parse::<i32>().is_err() || returned != "rt::to_value(provided_0)" {
         return None;
     }
-    Some(vec![
-        format!("    {marker}"),
-        format!("    rt::static_resource_content(service_provider, &{document}, {key}, {line}, {column})"),
-    ])
+    Some(StaticResourceAlias { marker, key, line, column })
 }
 
 /// The literal of `::std::string::String::from("..")`, the form in which the emitter writes text
@@ -478,7 +533,7 @@ fn is_string_literal(text: &str) -> bool {
 fn dynamic_resource_setter_value<'s>(types: &dyn EmitTypes, statements: &[&'s str], value: &str) -> Option<&'s str> {
     let extension = types.framework_path(FrameworkType::DynamicResourceExtension)?;
     let [create, provide] = statements else { return None };
-    let (local, key) = dynamic_resource_extension(&extension, *create)?;
+    let (local, key) = keyed_resource_extension(&extension, *create)?;
     let (provided, target) = provided_value(&extension, local, *provide)?;
     (target == "rt::setter_value_property()" && value == format!("rt::to_object(::core::clone::Clone::clone(&{provided}))"))
         .then_some(key)
@@ -486,7 +541,7 @@ fn dynamic_resource_setter_value<'s>(types: &dyn EmitTypes, statements: &[&'s st
 
 /// `let <local> = DynamicResourceExtension::__markup_new_1(rt::string_object(<key>));`: the
 /// local and the key.
-fn dynamic_resource_extension<'s>(extension: &str, statement: &'s str) -> Option<(&'s str, &'s str)> {
+fn keyed_resource_extension<'s>(extension: &str, statement: &'s str) -> Option<(&'s str, &'s str)> {
     let (local, created) = statement.strip_prefix("let ")?.split_once(" = ")?;
     let key = created.strip_prefix(&format!("{extension}::__markup_new_1(rt::string_object("))?.strip_suffix("));")?;
     (is_identifier(local) && is_string_literal(key)).then_some((local, key))
@@ -511,7 +566,7 @@ fn provided_value<'s>(extension: &str, local: &str, statement: &'s str) -> Optio
 fn fused_dynamic_resource_bind(types: &dyn EmitTypes, lines: &[String], statement: &str) -> Option<String> {
     let extension = types.framework_path(FrameworkType::DynamicResourceExtension)?;
     let [.., create, provide] = lines else { return None };
-    let (local, key) = dynamic_resource_extension(&extension, create.strip_prefix("    ")?)?;
+    let (local, key) = keyed_resource_extension(&extension, create.strip_prefix("    ")?)?;
     let (provided, target) = provided_value(&extension, local, provide.strip_prefix("    ")?)?;
     let property = target.strip_prefix("rt::property_value(")?.strip_suffix(')')?;
     let (object, rest) = statement.strip_prefix("rt::bind(")?.split_once(".upcast_ref::<::ferroui_base::FerroObject>(), ")?;
@@ -530,7 +585,7 @@ fn fused_dynamic_resource_bind(types: &dyn EmitTypes, lines: &[String], statemen
 /// of `rt::bind` with the provided binding. `rt::bind_template_binding(target, property, source,
 /// line, position)` makes the same calls in the same order. `None` (the statements are kept) for
 /// any other shape.
-fn fused_template_binding_bind(types: &dyn EmitTypes, lines: &[String], statement: &str) -> Option<String> {
+fn fused_template_binding_bind(types: &dyn EmitTypes, lines: &[String], statement: &str, source_first: bool) -> Option<String> {
     let template_binding = types.framework_path(FrameworkType::TemplateBinding)?;
     let [.., create, provide] = lines else { return None };
     let (local, source) = create.strip_prefix("    let ")?.split_once(" = ")?;
@@ -549,8 +604,126 @@ fn fused_template_binding_bind(types: &dyn EmitTypes, lines: &[String], statemen
     {
         return None;
     }
+    let receiver = format!("{object}.upcast_ref::<::ferroui_base::FerroObject>()");
+    Some(if source_first {
+        format!("rt::bind_template_binding_from({receiver}, {source}, {property}, {line}, {column})?;")
+    } else {
+        format!("rt::bind_template_binding({receiver}, {property}, {source}, {line}, {column})?;")
+    })
+}
+
+/// The body of deferred content written as native code, with each value of
+/// `{StaticResource key}` for a registered property as one call of the shared helper of `rt`
+/// (#568): the three statements of the value (the extension created with the key,
+/// `rt::provide_value_invoked` with the property as the provide-value target property, the
+/// provided value held as a node value) are `rt::static_resource_value(&context, property, key,
+/// line, position)?`, which makes the same calls in the same order. The statement that assigns
+/// the value (the setter chosen at run time) stays. Runs after the shapes of the row tables and
+/// of the control themes were read, so that they read the statements as they were.
+fn shared_static_resource_values(types: &dyn EmitTypes, lines: Vec<String>) -> Vec<String> {
+    let Some(extension) = types.framework_path(FrameworkType::StaticResourceExtension) else { return lines };
+    let create = format!("{extension}::__markup_new_1(rt::string_object(");
+    if !lines.iter().any(|line| line.contains(&create)) {
+        return lines;
+    }
+    let mut uses: HashMap<String, usize> = HashMap::new();
+    for line in lines.iter().filter(|line| !line.trim_start().starts_with("//")) {
+        for name in identifiers(line) {
+            *uses.entry(name).or_default() += 1;
+        }
+    }
+    let mut body = Vec::with_capacity(lines.len());
+    let mut index = 0;
+    while index < lines.len() {
+        let window = lines.get(index..index + 3);
+        let fused = window.and_then(|window| fused_static_resource_value(&extension, window, &uses));
+        if let Some(fused) = fused {
+            body.push(fused);
+            index += 3;
+        } else {
+            body.push(lines[index].clone());
+            index += 1;
+        }
+    }
+    body
+}
+
+/// The call of `rt::static_resource_value` for `window` if it is the three statements of a
+/// `{StaticResource}` value for a registered property ([`shared_static_resource_values`]) whose
+/// extension and provided value no other statement names.
+fn fused_static_resource_value(extension: &str, window: &[String], uses: &HashMap<String, usize>) -> Option<String> {
+    let [create, provide, value] = window else { return None };
+    let indent = &create[..create.len() - create.trim_start().len()];
+    let (local, created) = create.strip_prefix(indent)?.strip_prefix("let ")?.split_once(" = ")?;
+    let key = created.strip_prefix(&format!("{extension}::__markup_new_1(rt::string_object("))?.strip_suffix("));")?;
+    let (provided, call) = provide.strip_prefix(indent)?.strip_prefix("let ")?.split_once(" = ")?;
+    let arguments = call.strip_prefix("rt::provide_value_invoked(&context, rt::property_value(")?;
+    let (property, rest) = arguments.split_once("), &")?;
+    let rest = rest.strip_prefix(&format!("{local}, {extension}::__markup_ProvideValue_0, "))?;
+    let (line, column) = rest.strip_suffix(")?;")?.split_once(", ")?;
+    let (held, converted) =
+        value.strip_prefix(indent)?.strip_prefix("let ")?.split_once(": ::ferroui_base::metadata::MarkupValue = ")?;
+    let plain_call = |text: &str| {
+        text.starts_with("::") && text.ends_with("()") && !text[..text.len() - 2].contains(['(', ')', ' '])
+    };
+    let named_once = |name: &str| uses.get(name) == Some(&2);
+    if converted != format!("rt::to_value({provided});")
+        || ![local, provided, held].into_iter().all(is_identifier)
+        || !is_string_literal(key)
+        || !plain_call(property)
+        || line.parse::<i32>().is_err()
+        || column.parse::<i32>().is_err()
+        || !named_once(local)
+        || !named_once(provided)
+    {
+        return None;
+    }
     Some(format!(
-        "rt::bind_template_binding({object}.upcast_ref::<::ferroui_base::FerroObject>(), {property}, {source}, {line}, {column})?;"
+        "{indent}let {held}: ::ferroui_base::metadata::MarkupValue = \
+         rt::static_resource_value(&context, {property}, {key}, {line}, {column})?;"
+    ))
+}
+
+/// The Rust path of the markup extension of `{CompiledBinding}`, as the type systems of the
+/// emitter name it.
+const COMPILED_BINDING_EXTENSION: &str = "::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension";
+
+/// The binding setter of a registered property whose value is `{CompiledBinding path}` with no
+/// other member of the extension set, as the shared helper of `rt` writes it: `lines` end with
+/// the statements of the value (the extension created with the path, the property set as the
+/// provide-value target property, `ProvideValue` with the context as the service provider, the
+/// target property cleared) and `statement` is the call of `rt::bind` with the provided binding.
+/// `rt::bind_compiled_binding(&context, target, property, path, line, position)` makes the same
+/// calls in the same order. `None` (the statements are kept) for any other shape.
+fn fused_compiled_binding_bind(lines: &[String], statement: &str) -> Option<String> {
+    let [.., create, target, provide, clear] = lines else { return None };
+    let (local, created) = create.strip_prefix("    let ")?.split_once(" = ")?;
+    let path = created.strip_prefix(&format!("{COMPILED_BINDING_EXTENSION}::__markup_new_1("))?.strip_suffix(");")?;
+    let property = target.strip_prefix("    context.set_target_property(rt::property_value(")?.strip_suffix("));")?;
+    let (provided, call) = provide.strip_prefix("    let ")?.split_once(" = ")?;
+    let provide_value = format!(
+        "{COMPILED_BINDING_EXTENSION}::__markup_ProvideValue_0(&{local}, \
+         ::core::option::Option::Some(rt::service_provider(&context)));"
+    );
+    if call != provide_value || clear != "    context.set_target_property(::core::option::Option::None);" {
+        return None;
+    }
+    let receiver = ".upcast_ref::<::ferroui_base::FerroObject>(), ";
+    let (object, rest) = statement.strip_prefix("rt::bind(")?.split_once(receiver)?;
+    let rest = rest.strip_prefix(&format!("{property}, {provided}, "))?;
+    let (line, column) = rest.strip_suffix(")?;")?.split_once(", ")?;
+    let plain_call = |text: &str| {
+        text.starts_with("::") && text.ends_with("()") && !text[..text.len() - 2].contains(['(', ')', ' '])
+    };
+    let path_local = path.strip_suffix(".clone()")?;
+    if !is_identifier(local) || !is_identifier(provided) || !is_identifier(object) || !is_identifier(path_local)
+        || !plain_call(property) || line.parse::<i32>().is_err() || column.parse::<i32>().is_err()
+    {
+        return None;
+    }
+    Some(format!(
+        "rt::bind_compiled_binding(&context, {object}.upcast_ref::<::ferroui_base::FerroObject>(), \
+         {property}, {path}, {line}, {column})?;"
     ))
 }
 
@@ -575,10 +748,114 @@ fn fused_deferred_resource_add(types: &dyn EmitTypes, last: &str, local: &str, c
     Some(format!("rt::add_deferred_resource({dictionary}, {key}, {result_type}, &context, {build}, {position})?;"))
 }
 
+ferroui_base::ferro_thread_local! {
+    /// Whether the emitter resolves declared properties at compile time
+    /// ([`set_compile_time_declared_properties`]).
+    static COMPILE_TIME_DECLARED_PROPERTIES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Turns on (or off) the resolution of the declared properties of `rt::clr_property_info` and
+/// `rt::path_property` at compile time on this thread (#603), and returns what it was: the emitter
+/// then writes `rt::declared_clr_property_info` and `rt::declared_path_property` with the position
+/// of the property in its declaration, where the type system knows it, and the run-time helpers
+/// take the property at that position instead of searching the declaration by its name (they still
+/// find it by name when the declaration changed since). Off by default, so that the checked-in
+/// generated files stay what they are; a host turns it on around a compilation, and the files it
+/// writes are then to be regenerated.
+pub fn set_compile_time_declared_properties(enabled: bool) -> bool {
+    COMPILE_TIME_DECLARED_PROPERTIES.with(|cell| cell.replace(enabled))
+}
+
+fn compile_time_declared_properties() -> bool {
+    COMPILE_TIME_DECLARED_PROPERTIES.with(std::cell::Cell::get)
+}
+
+ferroui_base::ferro_thread_local! {
+    /// Whether the emitter writes the plain properties of compiled binding paths through the typed
+    /// functions of their declarations ([`set_typed_path_properties`]).
+    static TYPED_PATH_PROPERTIES: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+}
+
+/// Turns off (or on) the plain properties of compiled binding paths written through the typed
+/// functions of their declarations on this thread (#1492), and returns what it was. On, the
+/// default, the emitter writes `rt::typed_path_property` wherever the declaration of the property
+/// has typed accessor functions, and the by-name forms (`rt::path_property`, or
+/// `rt::declared_path_property` with [`set_compile_time_declared_properties`]) only for the other
+/// properties. Off, every plain property of a path is written by name, as before #1492.
+pub fn set_typed_path_properties(enabled: bool) -> bool {
+    TYPED_PATH_PROPERTIES.with(|cell| cell.replace(enabled))
+}
+
+fn typed_path_properties() -> bool {
+    TYPED_PATH_PROPERTIES.with(std::cell::Cell::get)
+}
+
 /// The arguments of `rt::clr_property_info` for `Setter.Value`, which
 /// `rt::setter_value_property()` passes.
 const SETTER_VALUE_PROPERTY_INFO_ARGUMENTS: &str =
     "<::ferroui_base::styling::Setter as ::ferroui_base::metadata::MarkupTyped>::MARKUP, \"Value\", false, ::ferroui_base::data::core::ValueType::object(), false";
+
+/// The arguments of `rt::clr_property_info` for a member of a binding.
+macro_rules! binding_member_arguments {
+    ($owner:literal, $name:literal, $handle:literal) => {
+        concat!(
+            "<::ferroui_base::data::",
+            $owner,
+            " as ::ferroui_base::metadata::MarkupTyped>::MARKUP, \"",
+            $name,
+            "\", false, rt::markup_handle(<",
+            $handle,
+            " as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false"
+        )
+    };
+}
+
+/// The members of a binding that are the target property of a nested markup extension, and the
+/// helper that describes each from the member alone (#603): the same description, without naming
+/// the declaration of the binding or of the type of the member.
+const BINDING_TARGET_PROPERTIES: [(&str, &str); 5] = [
+    (
+        binding_member_arguments!(
+            "TemplateBinding",
+            "Converter",
+            "dyn ::ferroui_base::data::converters::IValueConverter"
+        ),
+        "rt::template_binding_converter_property()",
+    ),
+    (
+        binding_member_arguments!(
+            "CompiledBinding",
+            "Converter",
+            "dyn ::ferroui_base::data::converters::IValueConverter"
+        ),
+        "rt::compiled_binding_converter_property()",
+    ),
+    (
+        binding_member_arguments!(
+            "MultiBinding",
+            "Bindings",
+            "::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>"
+        ),
+        "rt::multi_binding_bindings_property()",
+    ),
+    (
+        binding_member_arguments!(
+            "MultiBinding",
+            "Converter",
+            "dyn ::ferroui_base::data::converters::IMultiValueConverter"
+        ),
+        "rt::multi_binding_converter_property()",
+    ),
+    (
+        binding_member_arguments!("ReflectionBinding", "RelativeSource", "::ferroui_base::data::RelativeSource"),
+        "rt::reflection_binding_relative_source_property()",
+    ),
+];
+
+/// The helper of [`BINDING_TARGET_PROPERTIES`] for these arguments of `rt::clr_property_info`.
+fn binding_target_property(arguments: &str) -> Option<&'static str> {
+    BINDING_TARGET_PROPERTIES.iter().find(|(known, _)| *known == arguments).map(|(_, helper)| *helper)
+}
 
 /// Whether `text` borrows a local without evaluating anything: `&local`, or
 /// `local.upcast_ref::<Base>()`.
@@ -612,6 +889,119 @@ fn untyped_argument(local: &str, member: &str, index: usize, node: &Rc<dyn IXaml
         node.line(),
         node.position()
     )
+}
+
+/// The ticks of a time span literal: `TimeSpan.FromTicks(ticks)` of a constant, what the
+/// compiler makes of the text of a time span (`FerroXamlIlLanguageParseIntrinsics`).
+fn time_span_literal(node: &Rc<dyn IXamlAstNode>) -> Option<i64> {
+    let call = node.as_method_call_base_node()?;
+    let method = call.method.borrow().clone();
+    if method.name() != "FromTicks" || !method.declaring_type().is("System", "TimeSpan") {
+        return None;
+    }
+    let arguments = call.arguments.borrow().clone();
+    let [argument] = arguments.as_slice() else { return None };
+    let constant = argument.clone().as_node().cast::<XamlConstantNode>()?;
+    match &constant.constant {
+        XamlValue::Int64(ticks) => Some(*ticks),
+        _ => None,
+    }
+}
+
+/// The text of a URI literal: `new Uri(text, kind)` of two constants, what the compiler makes
+/// of the text of a URI (`FerroXamlIlLanguageParseIntrinsics`).
+fn uri_literal(n: &XamlAstNewClrObjectNode) -> Option<String> {
+    let type_ = n.type_.borrow().get_clr_type().ok()?;
+    if !type_.is("System", "Uri") {
+        return None;
+    }
+    let arguments = n.arguments.borrow().clone();
+    let [text, kind] = arguments.as_slice() else { return None };
+    let text = text.clone().as_node().cast::<XamlConstantNode>()?;
+    let kind = kind.clone().as_node().cast::<XamlConstantNode>()?;
+    match (&text.constant, &kind.constant) {
+        (XamlValue::String(text), XamlValue::Int32(_)) => Some(text.clone()),
+        _ => None,
+    }
+}
+
+/// The commands of a path data literal (#603): `StreamGeometry.Parse(text)` or
+/// `Geometry.Parse(text)` of a text, what the compiler makes of the path data of a geometry
+/// (`Data="M 0 0 L 10 10"`), recorded with the parser of the run-time library
+/// ([`PathCommand::record`](ferroui_base::media::PathCommand::record)) and written as the
+/// elements of a constant table. `None` (the text is parsed when the document is loaded, and a
+/// failure is the load error it is) for text the parser refuses and for a number a literal
+/// cannot state.
+fn path_data_literal(method: &Rc<dyn IXamlMethod>, arguments: &[Rc<dyn IXamlAstValueNode>]) -> Option<Vec<ferroui_base::media::PathCommand>> {
+    use ferroui_base::media::PathCommand;
+    let declaring = method.declaring_type();
+    if method.name() != "Parse" || !(declaring.is("FerroUI.Media", "StreamGeometry") || declaring.is("FerroUI.Media", "Geometry")) {
+        return None;
+    }
+    let [argument] = arguments else { return None };
+    let text = argument.clone().as_node().cast::<XamlAstTextNode>()?.text();
+    let commands = PathCommand::record(&text).ok()?;
+    if !commands.iter().all(PathCommand::is_finite) {
+        return None;
+    }
+    Some(commands)
+}
+
+fn native_path_commands(commands: &[ferroui_base::media::PathCommand]) -> String {
+    use ferroui_base::media::{FillRule, PathCommand, SweepDirection};
+    let number = |value: f64| format!("{value:?}_f64");
+    let point = |point: ferroui_base::Point| format!("::ferroui_base::Point::new({}, {})", number(point.x), number(point.y));
+    let command = |command: &PathCommand| -> String {
+        const COMMAND: &str = "::ferroui_base::media::PathCommand";
+        match *command {
+            PathCommand::SetFillRule(fill_rule) => {
+                let rule = match fill_rule {
+                    FillRule::EvenOdd => "EvenOdd",
+                    FillRule::NonZero => "NonZero",
+                };
+                format!("{COMMAND}::SetFillRule(::ferroui_base::media::FillRule::{rule})")
+            }
+            PathCommand::BeginFigure(start_point, is_filled) => format!("{COMMAND}::BeginFigure({}, {is_filled})", point(start_point)),
+            PathCommand::LineTo(end_point, is_stroked) => format!("{COMMAND}::LineTo({}, {is_stroked})", point(end_point)),
+            PathCommand::QuadraticBezierTo(control_point, end_point, is_stroked) => {
+                format!("{COMMAND}::QuadraticBezierTo({}, {}, {is_stroked})", point(control_point), point(end_point))
+            }
+            PathCommand::CubicBezierTo(control_point1, control_point2, end_point, is_stroked) => format!(
+                "{COMMAND}::CubicBezierTo({}, {}, {}, {is_stroked})",
+                point(control_point1),
+                point(control_point2),
+                point(end_point)
+            ),
+            PathCommand::ArcTo(end_point, size, rotation_angle, is_large_arc, sweep_direction, is_stroked) => {
+                let sweep = match sweep_direction {
+                    SweepDirection::CounterClockwise => "CounterClockwise",
+                    SweepDirection::Clockwise => "Clockwise",
+                };
+                format!(
+                    "{COMMAND}::ArcTo({}, ::ferroui_base::Size::new({}, {}), {}, {is_large_arc}, ::ferroui_base::media::SweepDirection::{sweep}, {is_stroked})",
+                    point(end_point),
+                    number(size.width),
+                    number(size.height),
+                    number(rotation_angle)
+                )
+            }
+            PathCommand::EndFigure(is_closed) => format!("{COMMAND}::EndFigure({is_closed})"),
+        }
+    };
+    commands.iter().map(command).collect::<Vec<_>>().join(", ")
+}
+
+/// The text of a culture literal: `CultureInfo.Parse(text)` of a text, what the compiler
+/// makes of the text of a culture (the parse of its markup metadata: an IETF language tag).
+fn culture_literal(node: &Rc<dyn IXamlAstNode>) -> Option<String> {
+    let call = node.as_method_call_base_node()?;
+    let method = call.method.borrow().clone();
+    if method.name() != "Parse" || !method.declaring_type().is("System.Globalization", "CultureInfo") {
+        return None;
+    }
+    let arguments = call.arguments.borrow().clone();
+    let [argument] = arguments.as_slice() else { return None };
+    Some(argument.clone().as_node().cast::<XamlAstTextNode>()?.text())
 }
 
 struct Emitter<'a> {
@@ -660,10 +1050,65 @@ struct Emitter<'a> {
     /// Scoped tables are shared by the document's guards and deferred factories. A merged
     /// dictionary can contribute thousands of values with the same lexical declaration.
     namespace_tables: Vec<ScopedNamespaceTable>,
+    /// The types the reflection-binding paths of the document name outside every unit of the
+    /// theme ([`reflection_path_types_by_unit`]): every namespace table of the document gives
+    /// each to the entry it is found through.
+    path_types: Vec<PathType>,
+    /// The types of the paths of each unit (#612, root D): an entry of a unit whose documents
+    /// have such paths pushes a table with them around its code, and its deferred content
+    /// builds with that table, so the document's table names no class only a unit's binding
+    /// needs.
+    unit_path_types: HashMap<u32, Vec<PathType>>,
+    /// The types of the unit whose entry is being written, while it has paths.
+    entry_path_types: Option<Vec<PathType>>,
+    /// The locals that hold a time span literal ([`time_span_literal`]), with its ticks:
+    /// a member that declares a `Duration` takes the literal only when it is not negative
+    /// ([`Emitter::coerce_time_span_literal`]).
+    time_span_literals: HashMap<String, i64>,
+    /// The expressions of the URI literals of the document ([`uri_literal`]), with their
+    /// text: a member that declares a `UriRef` or a `Url` takes the literal only when it is
+    /// one ([`Emitter::refused_uri_literal`]).
+    uri_literals: HashMap<String, String>,
+    /// The locals that hold a culture literal ([`culture_literal`]), with its text: a member
+    /// that declares a `Locale` takes the literal only when it is a BCP-47 tag
+    /// ([`Emitter::refused_locale_literal`]).
+    culture_literals: HashMap<String, String>,
+    /// The paths of the framework types the rows of theme resources name (#568); `None` when
+    /// the type system lacks one, and then nothing is written as rows.
+    row_paths: Option<theme_rows::RowPaths>,
+    /// The deferred content in one of the shapes of the rows, by the name of its build
+    /// function, with the slot of the function ([`theme_rows::deferred_row`]).
+    deferred_rows: HashMap<String, (usize, theme_rows::DeferredRow)>,
+    /// The statements written so far that a row can replace, by their text
+    /// ([`theme_rows::RowStatement`]).
+    row_statements: HashMap<String, theme_rows::RowStatement>,
+    resolved_calls: std::cell::RefCell<construction::Calls>,
+    /// The row tables of the runs written as rows, in the order of their calls: the name of the
+    /// table, the text of the document and the run ([`theme_rows::row_tables_in`]).
+    row_tables: Vec<(String, String, theme_rows::RowRun)>,
+    /// How deep the content being written is in deferred content: the entries of units are
+    /// marked only at the top level, in the function of the document ([`theme_units`]).
+    deferred_depth: usize,
+    /// The tables of control themes and template bindings and the items they share (#568,
+    /// [`theme_styles`]).
+    theme_styles: theme_styles::StylePool,
+    /// The theme dictionaries the body assigned a key outside every unit (#853,
+    /// [`theme_units::ThemeUnitPlan::keys_in_runs`]), by the local that holds them.
+    keyed_theme_dictionaries: HashSet<String>,
+    /// The conditions of conditional namespaces tested around the code being written.
+    load_conditions: Vec<xamlx::parsers::XamlLoadCondition>,
+}
+
+/// The tests [`Emitter::enter_load_conditions`] opened, and the compiler locals before them.
+struct LoadConditionGuards<'a> {
+    opened: usize,
+    compiler_locals: HashMap<usize, (String, Kind<'a>)>,
 }
 
 struct ScopedNamespaceTable {
     aliases: HashMap<String, String>,
+    /// The types of the unit's paths the table adds to the document's (#612, root D).
+    unit_types: Option<Vec<PathType>>,
     name: String,
     source: String,
 }
@@ -698,6 +1143,41 @@ impl<'a> Emitter<'a> {
         self.lines.push(format!("    {text}"));
     }
 
+    /// The unit of `assignment` when it is the key a merged theme dictionary assigns again to the
+    /// theme dictionary `target` it was merged into (#853, with
+    /// [`theme_units::ThemeUnitPlan::keys_in_runs`]): an assignment of
+    /// `IThemeVariantProvider.Key` in the body of the function of the document, recorded as an
+    /// entry of a unit, to a dictionary the body assigned a key outside every unit before. The
+    /// merge joins only theme dictionaries with equal keys, so it writes the key the dictionary
+    /// has. Any other key assignment of a theme dictionary is recorded as its first.
+    fn theme_key_reassignment(
+        &mut self,
+        node: &Rc<dyn IXamlAstNode>,
+        assignment: &XamlPropertyAssignmentNode,
+        target: &Typed<'a>,
+    ) -> Option<u32> {
+        let plan = theme_units::ThemeUnitPlan::current();
+        // An entry under a condition stays out of the units: their code is written unguarded.
+        if !plan.keys_in_runs()
+            || self.deferred_depth != 0
+            || !self.load_conditions.is_empty()
+            || assignment.property.name() != "Key"
+        {
+            return None;
+        }
+        if assignment.property.declaring_type.borrow().full_name() != "FerroUI.Controls.IThemeVariantProvider" {
+            return None;
+        }
+        let unit = self.documents.units().and_then(|units| units.unit_of(node));
+        match unit {
+            Some(unit) if self.keyed_theme_dictionaries.contains(&target.expr) => Some(unit),
+            _ => {
+                self.keyed_theme_dictionaries.insert(target.expr.clone());
+                None
+            }
+        }
+    }
+
     /// The position marker of 9.3.6: `// <document>(line,position) <what>`.
     fn marker(&mut self, node: &Rc<dyn IXamlAstNode>, what: &str) {
         let document = self.document_name.replace(['\r', '\n'], " ");
@@ -716,6 +1196,10 @@ impl<'a> Emitter<'a> {
         }
         let local = self.local_named(base);
         self.line(format!("let {local} = {};", value.expr));
+        // A URI literal stays one in the local that holds it.
+        if let Some(text) = self.uri_literals.get(&value.expr).cloned() {
+            self.uri_literals.insert(local.clone(), text);
+        }
         Typed { expr: local, kind: value.kind }
     }
 
@@ -759,18 +1243,62 @@ impl<'a> Emitter<'a> {
             self.namespace_aliases = previous;
         }
     }
+    /// Opens a test of each condition that guards `assignment` and is not tested around it
+    /// already (a conditional namespace that is only answered when the document loads).
+    fn enter_load_conditions(&mut self, node: &Rc<dyn IXamlAstNode>) -> Option<LoadConditionGuards<'a>> {
+        let last_value = node
+            .cast::<XamlPropertyAssignmentNode>()
+            .and_then(|assignment| assignment.values.borrow().last().and_then(|value| value.namespace_scope()));
+        let mut opened = 0;
+        let mut locals = None;
+        for scope in [node.namespace_scope(), last_value].iter().flatten() {
+            for condition in scope.load_conditions() {
+                if self.load_conditions.contains(condition) {
+                    continue;
+                }
+                // A local of the block is not visible after it.
+                locals.get_or_insert_with(|| self.compiler_locals.clone());
+                self.line(format!(
+                    "if rt::xaml_condition({}, {}) {{",
+                    rust_string_literal(&condition.name),
+                    rust_string_literal(&condition.argument),
+                ));
+                self.load_conditions.push(condition.clone());
+                opened += 1;
+            }
+        }
+        locals.map(|compiler_locals| LoadConditionGuards { opened, compiler_locals })
+    }
+    fn leave_load_conditions(&mut self, guards: Option<LoadConditionGuards<'a>>) {
+        let Some(guards) = guards else { return };
+        for _ in 0..guards.opened {
+            self.line("}".to_string());
+            self.load_conditions.pop();
+        }
+        self.compiler_locals = guards.compiler_locals;
+    }
     fn scoped_namespace_table(&mut self, aliases: &HashMap<String, String>) -> String {
-        if aliases == &self.root_namespace_aliases {
+        if aliases == &self.root_namespace_aliases && self.entry_path_types.is_none() {
             return format!("{}.namespaces", self.document);
         }
-        if let Some(table) = self.namespace_tables.iter().find(|table| table.aliases == *aliases) {
+        let unit_types = self.entry_path_types.clone();
+        if let Some(table) =
+            self.namespace_tables.iter().find(|table| table.aliases == *aliases && table.unit_types == unit_types)
+        {
             return table.name.clone();
         }
         let name = format!("{}_XML_NAMESPACES_{}", self.function_name.to_uppercase(), self.namespace_tables.len());
+        let mut path_types = self.path_types.clone();
+        for path_type in unit_types.iter().flatten() {
+            if !path_types.contains(path_type) {
+                path_types.push(path_type.clone());
+            }
+        }
         self.namespace_tables.push(ScopedNamespaceTable {
             aliases: aliases.clone(),
+            unit_types,
             name: name.clone(),
-            source: super::transform::namespace_table_for_aliases(self.configuration, aliases),
+            source: super::transform::namespace_table_for_aliases(self.configuration, aliases, &path_types),
         });
         name
     }
@@ -831,6 +1359,12 @@ impl<'a> Emitter<'a> {
         if let Some(n) = node.cast::<XamlDeferredContentInitializeIntermediateRootNode>() {
             // The root of the deferred content: created, then the intermediate root of the context.
             let value = self.value(&n.value().as_node())?;
+            if self.shares_element_statements(&value) {
+                // A styled element: one function for each class of element.
+                self.uses_context = true;
+                self.line(format!("rt::set_intermediate_root(&context, &{});", value.expr));
+                return Ok(value);
+            }
             let untyped = match value.kind {
                 Kind::Class(_) => format!("rt::to_value({}.clone())", value.expr),
                 Kind::Exact { .. } => format!("rt::to_value({})", value.expr),
@@ -894,7 +1428,7 @@ impl<'a> Emitter<'a> {
             self.uses_context = true;
             let base_uri = Typed {
                 expr: "context.base_uri()".to_string(),
-                kind: Kind::Exact { id: self.types.known(Known::OptionUri), nullable: None },
+                kind: Kind::Exact { id: self.types.option_of_known(Known::Url), nullable: None },
             };
             let text = self.exact(Known::String, format!("::std::string::String::from({})", rust_string_literal(n.text())));
             let constructor = n.types().font_family_constructor_uri_name.clone();
@@ -1002,12 +1536,19 @@ impl<'a> Emitter<'a> {
             .coerce(&value, object)
             .ok_or_else(|| unsupported(node, format!("the value cast to {} cannot be stated as an object", type_.full_name())))?;
         let local = self.local_named("cast");
-        self.line(format!(
-            "let {local} = rt::cast_checked({untyped}, {handle}, {}, {}, {})?;",
-            rust_string_literal(&type_.full_name()),
-            node.line(),
-            node.position()
-        ));
+        let name = rust_string_literal(&type_.full_name());
+        let expression = format!("rt::cast_checked({untyped}, {handle}, {name}, {}, {})?", node.line(), node.position());
+        if self.documents.backend.uses_construction_programs() && is_identifier(&value.expr)
+            && matches!(value.kind, Kind::Exact { id, .. } if id == object) && untyped == owned(&value.expr) {
+            self.record_resolved_call(&expression, construction::ResolvedCall {
+                kind: construction::CallKind::Member,
+                inputs: vec![construction::CallInput::Register(value.expr.clone(), false), construction::CallInput::Text(name)],
+                import: format!("Call(|args| {{ let value = args.value::<::ferroui_base::metadata::MarkupValue>()?.clone(); let name = args.text()?; let cast = rt::cast_checked(value, {handle}, name, args.line, args.column)?; Ok(Some(rt::ConstructionRegister::Value(Box::new(cast)))) }})"),
+                result: Some(("::ferroui_base::metadata::MarkupValue".to_owned(), false)),
+                line: node.line(), column: node.position(),
+            });
+        }
+        self.line(format!("let {local} = {expression};"));
         Ok(Typed { expr: local, kind: Kind::Exact { id: object, nullable: None } })
     }
 
@@ -1051,7 +1592,13 @@ impl<'a> Emitter<'a> {
             for value in &values {
                 arguments.push(self.value(&value.as_node())?);
             }
-            return self.constructor_call(node, &n.constructor, &arguments);
+            let created = self.constructor_call(node, &n.constructor, &arguments)?;
+            // A URI literal is remembered with its text: a member that declares a `UriRef` or a
+            // `Url` takes it only when it is one.
+            if let Some(text) = uri_literal(n) {
+                self.uri_literals.insert(created.expr.clone(), text);
+            }
+            return Ok(created);
         }
         if !n.arguments.borrow().is_empty() {
             return Err(unsupported(node, "constructor arguments"));
@@ -1078,6 +1625,16 @@ impl<'a> Emitter<'a> {
             Some(element_type) => format!("rt::RuntimeList::of({})", rust_string_literal(&element_type.full_name())),
             None => "rt::RuntimeList::untyped()".to_string(),
         };
+        if self.documents.backend.uses_construction_programs() {
+            let mut inputs = Vec::new();
+            let make = construction::closed_value(&expr, &mut inputs).expect("resolved list constructor");
+            let args = if inputs.is_empty() { "_" } else { "args" };
+            self.record_resolved_call(&expr, construction::ResolvedCall {
+                kind: construction::CallKind::Member, inputs,
+                import: format!("Call(|{args}| Ok(Some(rt::ConstructionRegister::Value(Box::new({make})))))"),
+                result: Some(("rt::RuntimeList".into(), false)), line: 0, column: 0,
+            });
+        }
         Ok(self.exact(Known::RuntimeList, expr))
     }
 
@@ -1133,7 +1690,18 @@ impl<'a> Emitter<'a> {
                 format!("rt::cast_untyped({expr}, {handle}, {line}, {position})?")
             }
         };
-        self.line(format!("rt::RuntimeList::add(&{}, {item});", target.expr));
+        let statement = format!("rt::RuntimeList::add(&{}, {item})", target.expr);
+        if self.documents.backend.uses_construction_programs() && is_identifier(&target.expr) {
+            let mut inputs = vec![construction::CallInput::Register(target.expr.clone(), false)];
+            if let Some(item) = construction::closed_value(&item, &mut inputs) {
+                self.record_resolved_call(&statement, construction::ResolvedCall {
+                    kind: construction::CallKind::Member, inputs,
+                    import: format!("Call(|args| {{ let list = args.value::<rt::RuntimeList>()?; rt::RuntimeList::add(list, {item}); Ok(None) }})"),
+                    result: None, line: 0, column: 0,
+                });
+            }
+        }
+        self.line(format!("{statement};"));
         Ok(())
     }
 
@@ -1161,7 +1729,22 @@ impl<'a> Emitter<'a> {
             .ok_or_else(|| unsupported(node, format!("no public Rust path is recorded for {}", type_.full_name())))?;
         let local = self.local_for(class);
         self.marker(node, class.name());
-        self.line(format!("let {local} = {}::new();", absolute(path)));
+        // A theme the application trims (#568, step 3) is constructed from the units the
+        // application keeps: `with_parts` over the table of the build, which `new()` is
+        // `with_parts` over the table of all units with. The tables have the classes that can be
+        // constructed so (#849); any other class is constructed with `new()`.
+        let parts = self.configuration.get_extra::<super::transform::ThemePartsTables>().ok();
+        match parts.as_ref().and_then(|parts| parts.table_of(&class.full_name()).map(str::to_string)) {
+            // The wider of the table the application registered and the table of this crate
+            // (#846): a library that constructs a theme gets the units its application needs.
+            Some(table) => self.line(format!(
+                "let {local} = {}::{}(::core::option::Option::None, rt::wider_theme_parts({}, {table}));",
+                absolute(path),
+                super::transform::PARTS_CONSTRUCTOR,
+                rust_string_literal(&class.full_name())
+            )),
+            None => self.line(format!("let {local} = {}::new();", absolute(path))),
+        }
         self.local_types.insert(local.clone(), format!("::ferroui_base::Ref<{}>", absolute(path)));
         Ok(Typed { expr: local, kind: Kind::Class(class) })
     }
@@ -1303,6 +1886,17 @@ impl<'a> Emitter<'a> {
         if markup.is_flags() {
             return self.flags_value(node, markup, value);
         }
+        // Open enums opt in explicitly. Never infer a Rust constructor or
+        // reinterpret a closed Rust enum from an integer. Flags keep their
+        // separate composition/validation path above.
+        if let Some(factory) = markup.enum_i32_factory() {
+            let value = i32::try_from(value)
+                .map_err(|_| unsupported(node, format!("{value} is out of the i32 range of {}", type_.full_name())))?;
+            let path = markup.rust_path()
+                .ok_or_else(|| unsupported(node, format!("no public Rust path is recorded for {}", markup.full_name())))?;
+            let id = markup.handle().ok_or_else(|| unsupported(node, "the enumeration has no value type"))?;
+            return Ok(Typed { expr: format!("{}::{factory}({value}_i32)", absolute(path)), kind: Kind::Exact { id, nullable: markup.nullable() } });
+        }
         let members = markup.enum_members();
         if let Some(variant) = members.iter().find(|member| member.value == value).and_then(|member| member.rust_variant) {
             return self.enum_variant(node, markup, variant);
@@ -1376,8 +1970,20 @@ impl<'a> Emitter<'a> {
                 .ok_or_else(|| unsupported(node, format!("{name}: the declaring type is gone")))?;
             let owner = self.type_path(node, &declaring)?;
             let local = self.local_named("value");
-            self.line(format!("let {local} = {owner}::{}();", emit.function));
-            return Ok(Typed { expr: local, kind: self.kind_of(*type_) });
+            let call = format!("{owner}::{}()", emit.function);
+            let kind = self.kind_of(*type_);
+            if self.documents.backend.uses_construction_programs() {
+                if let Some(result) = self.construction_type(kind) {
+                    let register = if result.1 { format!("rt::ConstructionRegister::Object({call}.upcast())") }
+                        else { format!("rt::ConstructionRegister::Value(Box::new({call}))") };
+                    self.record_resolved_call(&call, construction::ResolvedCall {
+                        kind: construction::CallKind::Member, inputs: Vec::new(), result: Some(result),
+                        import: format!("Call(|_| Ok(Some({register})))"), line: 0, column: 0,
+                    });
+                }
+            }
+            self.line(format!("let {local} = {call};"));
+            return Ok(Typed { expr: local, kind });
         }
         if !matches!(runtime.value, FieldValue::EnumMember) {
             return Err(unsupported(node, "a static field that is not an enumeration member"));
@@ -1435,9 +2041,19 @@ impl<'a> Emitter<'a> {
         for (index, (argument, handle)) in arguments.iter().zip(&runtime.parameter_handles).enumerate() {
             let handle = handle.ok_or_else(|| unsupported(node, format!("argument {index} of the constructor has no Rust type")))?;
             self.position.set((node.line(), node.position()));
-            texts.push(self.coerce(argument, handle.id()).ok_or_else(|| {
-                unsupported(node, format!("argument {index} of the constructor cannot be stated as `{}`", handle.name()))
-            })?);
+            let argument_node = node.cast::<XamlAstNewClrObjectNode>()
+                .and_then(|n| n.arguments.borrow().get(index).cloned())
+                .map(|n| n.as_node());
+            let text = if let Some(cast_node) = argument_node.filter(|n| self.is_cast_result(n)) {
+                // The cast was already evaluated and checked once. Recover the
+                // declared Rust parameter, exactly as an untyped setter does.
+                untyped_argument(&argument.expr, &format!("{}.ctor", declaring.full_name()), index, &cast_node)
+            } else {
+                self.coerce(argument, handle.id()).ok_or_else(|| {
+                    unsupported(node, format!("argument {index} of the constructor cannot be stated as `{}`", handle.name()))
+                })?
+            };
+            texts.push(text);
         }
         let value = self
             .types
@@ -1446,6 +2062,24 @@ impl<'a> Emitter<'a> {
             .ok_or_else(|| unsupported(node, format!("the value type of {} is not known", declaring.full_name())))?;
         let call = invoked(format!("{owner}::{}({})", emit.function, texts.join(", ")), emit.fallible, node);
         let kind = self.kind_of(value);
+        if self.documents.backend.uses_construction_programs() {
+            if let Some(result) = self.construction_type(kind) {
+                let mut inputs = Vec::new();
+                if let Some(args) = texts.iter().map(|text| construction::closed_value(text, &mut inputs)).collect::<Option<Vec<_>>>() {
+                    let mut build = format!("{owner}::{}({})", emit.function, args.join(", "));
+                    if emit.fallible { build = format!("rt::invoked({build}, args.line, args.column)?"); }
+                    let result_value = if result.1 { format!("rt::ConstructionRegister::Object({build}.upcast())") }
+                        else { format!("rt::ConstructionRegister::Value(Box::new({build}))") };
+                    let param = if inputs.is_empty() && !emit.fallible { "_" } else { "args" };
+                    self.record_resolved_call(&call, construction::ResolvedCall {
+                        kind: construction::CallKind::Member, inputs, result: Some(result),
+                        import: format!("Call(|{param}| Ok(Some({result_value})))"),
+                        line: if emit.fallible { node.line() } else { 0 },
+                        column: if emit.fallible { node.position() } else { 0 },
+                    });
+                }
+            }
+        }
         if let Kind::Class(class) = kind {
             let local = self.local_for(class);
             self.marker(node, class.name());
@@ -1460,9 +2094,111 @@ impl<'a> Emitter<'a> {
     /// run-time loader applies to the argument of the property's setter
     /// (`to_exact`). `None`: it cannot be stated.
     fn coerce(&self, value: &Typed<'a>, target: TypeKey<'a>) -> Option<String> {
-        self.coerce_static(value, target)
+        // A negative time span literal is not stated as a duration at all, nor a relative URI
+        // literal as a URL, nor a culture literal that is no locale as a locale, not even by the
+        // cast at run time that would refuse it: it is an error of the document.
+        if self.refused_literal(value, target).is_some() {
+            return None;
+        }
+        self.coerce_time_span_literal(value, target)
+            .or_else(|| self.coerce_static(value, target))
             .or_else(|| self.coerce_runtime_list(value, target))
             .or_else(|| self.coerce_registered(value, target))
+    }
+
+    /// Whether `target` is `Duration` (`false`) or its nullable form (`true`).
+    fn duration_target(&self, target: TypeKey<'a>) -> Option<bool> {
+        if target == self.types.known(Known::Duration) {
+            Some(false)
+        } else if target == self.types.option_of_known(Known::Duration) {
+            Some(true)
+        } else {
+            None
+        }
+    }
+
+    /// A time span literal ([`time_span_literal`]) as the `Duration` (or the nullable form)
+    /// a member declares: `rt::duration` of the local, a conversion that cannot fail, since
+    /// the compiler checked that the literal is not negative. A negative literal is no
+    /// duration (decision O2 of docs/idiomatic-rust-signatures.md): `None`, and
+    /// [`Self::refused_time_span_literal`] says why.
+    fn coerce_time_span_literal(&self, value: &Typed<'a>, target: TypeKey<'a>) -> Option<String> {
+        let nullable = self.duration_target(target)?;
+        let ticks = *self.time_span_literals.get(&value.expr)?;
+        if ticks < 0 {
+            return None;
+        }
+        let duration = format!("rt::duration({})", value.expr);
+        Some(match nullable {
+            true => format!("::core::option::Option::Some({duration})"),
+            false => duration,
+        })
+    }
+
+    /// Why `value` cannot be the `Duration` (or the nullable form) `target`: a negative time
+    /// span literal. The error of the document, which the run-time loader reports as the
+    /// error of the cast when it loads the document.
+    fn refused_time_span_literal(&self, value: &Typed<'a>, target: TypeKey<'a>) -> Option<String> {
+        self.duration_target(target)?;
+        let ticks = *self.time_span_literals.get(&value.expr)?;
+        (ticks < 0).then(|| {
+            format!(
+                "the time span {} is negative, and a `Duration` cannot be negative",
+                ferroui_base::animation::SignedDuration::from_ticks(ticks)
+            )
+        })
+    }
+
+    /// Whether `target` is `Url` (`true`) or `UriRef` (`false`), or the nullable form of one.
+    fn uri_target(&self, target: TypeKey<'a>) -> Option<bool> {
+        if target == self.types.known(Known::Url) || target == self.types.option_of_known(Known::Url) {
+            Some(true)
+        } else if target == self.types.known(Known::UriRef) || target == self.types.option_of_known(Known::UriRef) {
+            Some(false)
+        } else {
+            None
+        }
+    }
+
+    /// Why the URI literal `value` ([`uri_literal`]) cannot be the `UriRef` or `Url` (or the
+    /// nullable form) `target`: a text the URL parser rejects is neither, and a relative
+    /// reference is not a URL (C5 of #423). The error of the document, which the run-time
+    /// loader reports as the error of the cast when it loads the document. A literal that
+    /// is one is passed through the cast of the untyped value conversions (`rt::cast`).
+    fn refused_uri_literal(&self, value: &Typed<'a>, target: TypeKey<'a>) -> Option<String> {
+        let url = self.uri_target(target)?;
+        let text = self.uri_literals.get(&value.expr)?;
+        match ferroui_base::utilities::UriRef::parse(text) {
+            Err(error) => Some(format!("the URI {text} is not a valid URL ({error})")),
+            Ok(reference) if url && reference.is_relative() => {
+                Some(format!("the URI {text} is relative, and a `Url` cannot be relative"))
+            }
+            Ok(_) => None,
+        }
+    }
+
+    /// Why `value` cannot be the `Locale` (or the nullable form) `target`: a culture literal
+    /// ([`culture_literal`]) that is not an IETF language tag, which is parsed into a locale
+    /// (a text that is no BCP-47 tag, such as `zh-CHT` or `x-private`; C5 of #423). The error
+    /// of the document, which the run-time loader reports as the error of the conversion when
+    /// it loads the document. A literal that is a locale is stated through the cast of the
+    /// untyped value conversions, which cannot refuse it.
+    fn refused_locale_literal(&self, value: &Typed<'a>, target: TypeKey<'a>) -> Option<String> {
+        if target != self.types.known(Known::Locale) && target != self.types.option_of_known(Known::Locale) {
+            return None;
+        }
+        let text = self.culture_literals.get(&value.expr)?;
+        ferroui_base::data::CultureInfoIetfLanguageTagConverter::convert_to_locale(text).err().map(|error| error.to_string())
+    }
+
+    /// Why the literal `value` cannot be `target`: a negative time span for a `Duration`
+    /// ([`Self::refused_time_span_literal`]), a relative URI for a `Url` or a URI that is no
+    /// URL ([`Self::refused_uri_literal`]), or a culture text that is no BCP-47 tag for a `Locale`
+    /// ([`Self::refused_locale_literal`]).
+    fn refused_literal(&self, value: &Typed<'a>, target: TypeKey<'a>) -> Option<String> {
+        self.refused_time_span_literal(value, target)
+            .or_else(|| self.refused_uri_literal(value, target))
+            .or_else(|| self.refused_locale_literal(value, target))
     }
 
     /// A list of the runtime library created in markup as the collection handle a member
@@ -1488,6 +2224,24 @@ impl<'a> Emitter<'a> {
         let (from, expr) = match value.kind {
             Kind::Exact { id, .. } => (id, owned(&value.expr)),
             Kind::Class(class) => (class.handle()?, format!("{}.clone()", value.expr)),
+            // A class named with `x:Type` as another handle of `System.Type` that a crate declares
+            // with a cast from the class reference (the `PageType` of a frame, B3 of #612): the
+            // cast of the run-time loader (`RuntimeTypeValue::to_handle`). Such a handle creates
+            // the class from its runtime type, which names no constructor without the tables of
+            // types, so the class reference of a class with a default constructor registers it
+            // (`TypeInfo::register_constructor`): the document names the class, and only the
+            // constructors of the classes it names are linked.
+            Kind::SystemType { class: Some(class), .. }
+                if self.types.markup_by_handle(target).is_some_and(|markup| markup.full_name() == "System.Type") =>
+            {
+                let path = absolute(class.rust_path()?);
+                let class_reference = if class.has_default_constructor() {
+                    format!("::ferroui_base::TypeInfo::register_constructor::<{path}>()")
+                } else {
+                    format!("<{path} as ::ferroui_base::StaticType>::TYPE")
+                };
+                (self.types.known(Known::Class), class_reference)
+            }
             Kind::Null | Kind::SystemType { .. } => return None,
         };
         self.types
@@ -1591,7 +2345,16 @@ impl<'a> Emitter<'a> {
         self.leave_namespace_scope(scope);
         result
     }
+    /// A manipulation, inside the tests of the conditions that guard it. A group is tested as
+    /// a whole: an element built top-down is assigned and then initialised by two of its
+    /// members, through a local the first one declares.
     fn manipulation_scoped(&mut self, node: &Rc<dyn IXamlAstNode>, target: &Typed<'a>) -> EmitResult<()> {
+        let guards = self.enter_load_conditions(node);
+        let result = self.manipulation_guarded(node, target);
+        self.leave_load_conditions(guards);
+        result
+    }
+    fn manipulation_guarded(&mut self, node: &Rc<dyn IXamlAstNode>, target: &Typed<'a>) -> EmitResult<()> {
         if let Some(n) = node.cast::<XamlObjectInitializationNode>() {
             return self.object_initialization(node, &n, target);
         }
@@ -1622,7 +2385,15 @@ impl<'a> Emitter<'a> {
         }
         if let Some(n) = node.cast::<XamlPropertyAssignmentNode>() {
             self.assignments.push(n.clone());
+            // The key a merged theme dictionary assigns again is an entry of its unit (#853).
+            let unit = self.theme_key_reassignment(node, &n, target);
+            if let Some(unit) = unit {
+                self.lines.push(theme_units::begin_marker(unit));
+            }
             let result = self.property_assignment(node, &n, target);
+            if unit.is_some() {
+                self.lines.push(format!("    {}", theme_units::END_MARKER));
+            }
             self.assignments.pop();
             return result;
         }
@@ -1655,7 +2426,7 @@ impl<'a> Emitter<'a> {
         }
         if let Some(n) = node.cast::<XamlSourceInfoValueManipulation>() {
             // `XamlSourceInfo.SetXamlSourceInfo(target, new XamlSourceInfo(line, position, document))`.
-            let info = self.source_info(node, node.line(), node.position(), n.document.as_deref())?;
+            let info = self.source_info(node, node.line(), node.position(), n.document.as_deref(), n.source_stamp())?;
             let setter = self.types.method(n.types.xaml_source_info_setter.as_ref())
                 .ok_or_else(|| unsupported(node, "SetXamlSourceInfo is not a method of the run-time type system"))?;
             let call = self.declared_call(node, &setter, &[Typed { expr: target.expr.clone(), kind: target.kind }, info])?;
@@ -1667,10 +2438,18 @@ impl<'a> Emitter<'a> {
 
     /// `new XamlSourceInfo(line, position, document)` (the source information of the
     /// node at `line`, `position` of the document named `document`).
-    fn source_info(&mut self, node: &Rc<dyn IXamlAstNode>, line: i32, position: i32, document: Option<&str>) -> EmitResult<Typed<'a>> {
+    fn source_info(&mut self, node: &Rc<dyn IXamlAstNode>, line: i32, position: i32, document: Option<&str>, stamp: Option<&XamlSourceStamp>) -> EmitResult<Typed<'a>> {
         let types = self.configuration.try_get_ferro_types().map_err(|e| failed(node, e))?;
         let document = match document {
-            Some(document) => format!("::core::option::Option::Some(::std::string::String::from({}))", rust_string_literal(document)),
+            Some(document) => {
+                let path = rust_string_literal(document);
+                let path = if stamp.is_some() && !std::path::Path::new(document).has_root() {
+                    format!("::core::concat!(::core::env!(\"CARGO_MANIFEST_DIR\"), \"/\", {path})")
+                } else {
+                    path
+                };
+                format!("::core::option::Option::Some(::std::string::String::from({path}))")
+            }
             None => "::core::option::Option::None".to_string(),
         };
         let arguments = [
@@ -1678,7 +2457,14 @@ impl<'a> Emitter<'a> {
             self.exact(Known::I32, format!("{position}_i32")),
             Typed { expr: document, kind: Kind::Exact { id: self.types.known(Known::OptionString), nullable: None } },
         ];
-        let info = self.constructor_call(node, &types.xaml_source_info_constructor, &arguments)?;
+        let mut info = self.constructor_call(node, &types.xaml_source_info_constructor, &arguments)?;
+        if let Some(stamp) = stamp {
+            let revision = stamp.revision;
+            info.expr = format!("{}.with_source_revision({revision}_u64)", info.expr);
+            if let Some(uri) = &stamp.loader_uri {
+                info.expr = format!("{}.with_loader_uri({})", info.expr, rust_string_literal(uri));
+            }
+        }
         Ok(self.bind(&info, "source_info"))
     }
 
@@ -1723,9 +2509,24 @@ impl<'a> Emitter<'a> {
             && self.parent_stack_nodes.contains(&node_address(node));
         if push_parent {
             self.uses_context = true;
-            self.line(format!("context.push_parent(rt::to_value({}.clone()));", target.expr));
+            if supports_initialize && self.shares_element_statements(target) {
+                // A styled element: the clone, the box and the call are one function for each
+                // class of element.
+                self.line(format!("rt::push_parent(&context, &{});", target.expr));
+            } else {
+                self.push_parent_statement(target);
+            }
         }
         self.manipulation(&init.manipulation().as_node(), target)?;
+        if supports_initialize && self.shares_element_statements(target) {
+            // The end of the initialisation of a styled element (after it leaves the parent
+            // stack): one function for every element, with the error path of the member.
+            self.line(match push_parent {
+                true => format!("rt::pop_parent_end_init(&context, &{}, {}, {})?;", target.expr, node.line(), node.position()),
+                false => format!("rt::end_init(&{}, {}, {})?;", target.expr, node.line(), node.position()),
+            });
+            return Ok(());
+        }
         if push_parent {
             self.line("context.pop_parent();".to_string());
         }
@@ -1735,6 +2536,34 @@ impl<'a> Emitter<'a> {
             self.line(format!("{};", invoked(format!("{}.try_end_init()", target.expr), true, node)));
         }
         Ok(())
+    }
+
+    /// Whether the statements of a styled element `target` that are the same at every element
+    /// (the parent stack, the intermediate root, the end of the initialisation, the name) are
+    /// written as calls of the shared helpers of `rt`: the target is a local, and the
+    /// operations are not encoded as construction programs, whose encoder reads the statements
+    /// they stand for.
+    fn shares_element_statements(&self, target: &Typed<'a>) -> bool {
+        is_identifier(&target.expr)
+            && !self.documents.backend.uses_construction_programs()
+            && matches!(target.kind, Kind::Class(class) if self.types.is_styled_element(class))
+    }
+
+    /// `context.push_parent(rt::to_value(target.clone()))`, with the resolved call of the
+    /// construction programs when they encode it.
+    fn push_parent_statement(&mut self, target: &Typed<'a>) {
+        let statement = format!("context.push_parent(rt::to_value({}.clone()))", target.expr);
+        if self.documents.backend.uses_construction_programs() && is_identifier(&target.expr) {
+            if let Some((ty, false)) = self.construction_type(target.kind) {
+                self.record_resolved_call(&statement, construction::ResolvedCall {
+                    kind: construction::CallKind::ContextMember,
+                    inputs: vec![construction::CallInput::Register(target.expr.clone(), false)],
+                    import: format!("Call(|args| {{ let parent = args.value::<{ty}>()?.clone(); args.context()?.push_parent(rt::to_value(parent)); Ok(None) }})"),
+                    result: None, line: 0, column: 0,
+                });
+            }
+        }
+        self.line(format!("{statement};"));
     }
 
     /// A property assignment, with the setter the interpreter's plan
@@ -1756,7 +2585,41 @@ impl<'a> Emitter<'a> {
             return self.adder_assignment(node, assignment, adder, target);
         }
         if let Some(adder) = setter.as_any().downcast_ref::<ResourceAdderSetter>() {
-            return self.resource_assignment(node, assignment, adder, target);
+            // An entry a merge inlined from a document of a unit of the theme (#568) is written
+            // between the markers of its unit.
+            let unit = match self.deferred_depth {
+                0 if self.load_conditions.is_empty() => self.documents.units().and_then(|units| units.unit_of(node)),
+                _ => None,
+            };
+            if let Some(unit) = unit {
+                self.lines.push(theme_units::begin_marker(unit));
+            }
+            // The reflection-binding paths of the unit resolve through a table of the unit's own
+            // (#612, root D), pushed around the entry and given to its deferred content.
+            let unit_types = unit.and_then(|unit| self.unit_path_types.get(&unit)).filter(|types| !types.is_empty()).cloned();
+            let outer_types = match unit_types {
+                Some(types) => Some(std::mem::replace(&mut self.entry_path_types, Some(types))),
+                None => None,
+            };
+            let guard = outer_types.as_ref().map(|_| {
+                let aliases = self.namespace_aliases.clone();
+                let table = self.scoped_namespace_table(&aliases);
+                let guard = self.local_named("unit_namespace_scope");
+                self.uses_context = true;
+                self.line(format!("let {guard} = rt::push_namespace_scope(&context, {table});"));
+                guard
+            });
+            let result = self.resource_assignment(node, assignment, adder, target);
+            if let Some(guard) = guard {
+                self.line(format!("::core::mem::drop({guard});"));
+            }
+            if let Some(outer) = outer_types {
+                self.entry_path_types = outer;
+            }
+            if unit.is_some() {
+                self.lines.push(format!("    {}", theme_units::END_MARKER));
+            }
+            return result;
         }
         // The value of an unset-value assignment is not evaluated at all.
         if setter.as_any().is::<UnsetValueSetter>() {
@@ -1765,8 +2628,8 @@ impl<'a> Emitter<'a> {
             self.line(statement);
             return Ok(());
         }
-        if let Some((declaring, event)) = subscribed_event(&setter) {
-            return self.event_assignment(node, assignment, &declaring, &event, target);
+        if let Some(event) = subscribed_event(&setter) {
+            return self.event_assignment(node, assignment, &event, target);
         }
         if let Some(class) = setter.as_any().downcast_ref::<ClassValueSetter>() {
             return self.class_value_assignment(node, assignment, class, target);
@@ -1835,10 +2698,18 @@ impl<'a> Emitter<'a> {
     /// `fused_template_binding_bind`), which replaces the two statements of the value too.
     fn setter_line(&mut self, statement: String) {
         let fused = fused_dynamic_resource_bind(self.types, &self.lines, &statement)
-            .or_else(|| fused_template_binding_bind(self.types, &self.lines, &statement));
+            .or_else(|| fused_template_binding_bind(self.types, &self.lines, &statement, false))
+            .map(|fused| (2, fused))
+            .or_else(|| {
+                // The construction programs encode the statements of the extension themselves.
+                (!self.documents.backend.uses_construction_programs())
+                    .then(|| fused_compiled_binding_bind(&self.lines, &statement))
+                    .flatten()
+                    .map(|fused| (4, fused))
+            });
         match fused {
-            Some(fused) => {
-                self.lines.truncate(self.lines.len() - 2);
+            Some((replaced, fused)) => {
+                self.lines.truncate(self.lines.len() - replaced);
                 self.line(fused);
             }
             None => self.line(statement),
@@ -1978,9 +2849,13 @@ impl<'a> Emitter<'a> {
             }
             let value = match values {
                 SetterValues::Typed(value, value_node) => self.coerce(value, property.property_type()).ok_or_else(|| {
+                    let refused = self.refused_literal(value, property.property_type());
                     unsupported(
                         value_node,
-                        format!("{property_name}: the value cannot be stated as `{}`", property.property_type_name()),
+                        format!(
+                            "{property_name}: {}",
+                            refused.unwrap_or_else(|| format!("the value cannot be stated as `{}`", property.property_type_name()))
+                        ),
                     )
                 })?,
                 SetterValues::Untyped(local, value_node) => {
@@ -2014,6 +2889,43 @@ impl<'a> Emitter<'a> {
                 target.expr
             ));
         }
+        if let Some(event) = any.downcast_ref::<XBindEventSetter>() {
+            // An `{x:Bind}` of an event (step X4 of docs/porting/x-bind.md): the provided binding
+            // subscribes its handler while the bindings of its root are initialized.
+            let (value, line, position) = match values {
+                SetterValues::Typed(value, value_node) => {
+                    let expr = match value.kind {
+                        Kind::Class(_) => format!("{}.clone()", value.expr),
+                        _ => value.expr.clone(),
+                    };
+                    (expr, value_node.line(), value_node.position())
+                }
+                SetterValues::Untyped(local, value_node) => (format!("{local}.clone()"), value_node.line(), value_node.position()),
+                SetterValues::Checked => return Ok(String::new()),
+                SetterValues::None => return Err(unsupported(node, format!("{property_name}: a setter without its value"))),
+            };
+            return match &event.event {
+                XBindEventKind::Routed { event_field } => {
+                    object_target()?;
+                    let routed = self.routed_event(node, &property_name, event_field)?;
+                    Ok(format!("rt::x_bind_routed_event(&{}, &{routed}, {value}, {line}, {position})?;", target.expr))
+                }
+                XBindEventKind::Plain { declaring_type } => {
+                    let markup = self.markup_expr(node, declaring_type)?;
+                    let instance = match target.kind {
+                        Kind::Class(_) => format!("rt::to_value({}.clone())", target.expr),
+                        Kind::Exact { .. } => format!("rt::to_value({})", owned(&target.expr)),
+                        Kind::Null | Kind::SystemType { .. } => {
+                            return Err(unsupported(node, format!("{property_name}: the target of the event is not an object")));
+                        }
+                    };
+                    Ok(format!(
+                        "rt::x_bind_event({markup}, {}, {instance}, {value}, {line}, {position})?;",
+                        rust_string_literal(&event.name)
+                    ))
+                }
+            };
+        }
         if let Some(add) = any.downcast_ref::<XamlDirectCallAddHandler>() {
             // `target.AddHandler(EventField, handler, RoutingStrategies.Direct | RoutingStrategies.Bubble, false)`.
             object_target()?;
@@ -2030,7 +2942,24 @@ impl<'a> Emitter<'a> {
                 SetterValues::Checked => return Ok(String::new()),
                 SetterValues::None => return Err(unsupported(node, format!("{property_name}: a setter without its value"))),
             };
-            return Ok(format!("rt::add_handler_with_context(&context, &{}, &{event}, {handler});", target.expr));
+            let statement = format!("rt::add_handler_with_context(&context, &{}, &{event}, {handler})", target.expr);
+            if self.documents.backend.uses_construction_programs() && is_identifier(&target.expr)
+                && (handler.starts_with("rt::method_delegate(&context, ") || handler.starts_with("rt::static_method_delegate("))
+            {
+                if let Some((ty, true)) = self.construction_type(target.kind) {
+                    // method_delegate captures the document root weakly through its original
+                    // context. Its resolved method and event are the native part of this import.
+                    let call = format!("let target = args.object::<{ty}>()?; let context = args.context()?; rt::add_handler_with_context(context, &target, &{event}, {}); Ok(None)",
+                        handler.replacen("rt::method_delegate(&context, ", "rt::method_delegate(context, ", 1));
+                    self.record_resolved_call(&statement, construction::ResolvedCall {
+                        kind: construction::CallKind::ContextMember,
+                        inputs: vec![construction::CallInput::Register(target.expr.clone(), true)],
+                        import: format!("Call(|args| {{ {call} }})"),
+                        result: None, line: 0, column: 0,
+                    });
+                }
+            }
+            return Ok(format!("{statement};"));
         }
         if let Some(adder) = any.downcast_ref::<AdderSetter>() {
             return self.adder_statement(node, assignment, adder, target, values);
@@ -2065,9 +2994,13 @@ impl<'a> Emitter<'a> {
         let (property, definition) = self.registered_accessor(node, assignment, &runtime)?;
         let value = match values {
             SetterValues::Typed(value, value_node) => self.coerce(value, property.property_type()).ok_or_else(|| {
+                let refused = self.refused_literal(value, property.property_type());
                 unsupported(
                     value_node,
-                    format!("{property_name}: the value cannot be stated as `{}`", property.property_type_name()),
+                    format!(
+                        "{property_name}: {}",
+                        refused.unwrap_or_else(|| format!("the value cannot be stated as `{}`", property.property_type_name()))
+                    ),
                 )
             })?,
             SetterValues::Untyped(local, value_node) => untyped_argument(local, &self.member_name(&runtime), 0, value_node),
@@ -2075,7 +3008,53 @@ impl<'a> Emitter<'a> {
             SetterValues::None => return Err(unsupported(node, format!("{property_name}: a setter without its value"))),
         };
         let call = if property.is_direct() { "set_direct_value" } else { "set_value" };
-        Ok(format!("{}.{call}({definition}, {value});", target.expr))
+        let statement = format!("{}.{call}({definition}, {value})", target.expr);
+        if let SetterValues::Typed(source, _) = values {
+            self.record_register_setter(target, source, property.property_type(), &value, call, &definition, &statement);
+        } else if let SetterValues::Untyped(source, value_node) = values {
+            if self.documents.backend.uses_construction_programs() && is_identifier(&target.expr) && is_identifier(source) {
+                // The cast/overload produced a MarkupValue. Keep the setter's original
+                // exact argument conversion, including its member name and value position.
+                let member = rust_string_literal(&self.member_name(&runtime));
+                self.record_resolved_call(&statement, construction::ResolvedCall {
+                    kind: construction::CallKind::RegisterSetter,
+                    inputs: vec![construction::CallInput::Register(target.expr.clone(), true),
+                                 construction::CallInput::Register((*source).to_owned(), false)],
+                    import: format!("RegisterSetter(|target, input, line, column| {{ let value = input.value::<::ferroui_base::metadata::MarkupValue>()?.clone(); target.{call}({definition}, rt::exact(value, {member}, 0, line, column)?); Ok(()) }})"),
+                    result: None, line: value_node.line(), column: value_node.position(),
+                });
+            }
+        }
+        Ok(format!("{statement};"))
+    }
+
+    fn record_register_setter(&self, target: &Typed<'a>, source: &Typed<'a>, property_type: TypeKey<'a>,
+        value: &str, method: &str, definition: &str, statement: &str) {
+        if !self.documents.backend.uses_construction_programs() || !is_identifier(&target.expr)
+            || !is_identifier(&source.expr) || matches!(source.expr.as_str(), "true" | "false") {
+            return;
+        }
+        let Some((ty, object)) = self.construction_type(source.kind) else { return };
+        // A compiler local can have extra facts about a literal. Only share conversions
+        // whose expression is identical when resolved on an ordinary named operand.
+        let operand = "__ferroui_value_operand";
+        let Some(rhs) = self.coerce(&Typed { expr: operand.to_owned(), kind: source.kind }, property_type) else { return };
+        if !rhs.contains(operand) || rhs.replace(operand, &source.expr) != value {
+            return;
+        }
+        let (line, column) = self.position.get();
+        let position = format!(", {line}, {column})?");
+        let positioned = rhs.contains(&position);
+        let rhs = rhs.replace(&position, ", line, column)?").replace(operand, "(*source)");
+        let read = if object { "object_ref" } else { "value" };
+        let coordinates = if positioned { "line, column" } else { "_, _" };
+        self.record_resolved_call(statement, construction::ResolvedCall {
+            kind: construction::CallKind::RegisterSetter,
+            inputs: vec![construction::CallInput::Register(target.expr.clone(), true),
+                         construction::CallInput::Register(source.expr.clone(), object)],
+            import: format!("RegisterSetter(|target, input, {coordinates}| {{ let source = input.{read}::<{ty}>()?; target.{method}({definition}, {rhs}); Ok(()) }})"),
+            result: None, line: if positioned { line } else { 0 }, column: if positioned { column } else { 0 },
+        });
     }
 
     /// The adder of a collection property as one of the setters of a choice at run time
@@ -2155,7 +3134,7 @@ impl<'a> Emitter<'a> {
     /// of the delegate type (the parameters exactly, or wider ones): `rt::method_delegate`
     /// over the root object of the context, with the typed function of the declared method
     /// called with the instance and the arguments in the types it declares. The delegate
-    /// holds its instance weakly and discards a failure, as the interpreter's does.
+    /// holds its instance weakly and reports a failure to the dispatcher, as the interpreter's does.
     fn method_delegate(&mut self, node: &Rc<dyn IXamlAstNode>, delegate: &Rc<XamlLoadMethodDelegateNode>) -> EmitResult<Typed<'a>> {
         let name = delegate.method.name();
         if !delegate.base.value().as_node().is::<XamlRootObjectNode>() {
@@ -2211,8 +3190,7 @@ impl<'a> Emitter<'a> {
         &mut self,
         node: &Rc<dyn IXamlAstNode>,
         assignment: &Rc<XamlPropertyAssignmentNode>,
-        declaring: &Rc<dyn IXamlType>,
-        event: &str,
+        event: &SubscribedEvent,
         target: &Typed<'a>,
     ) -> EmitResult<()> {
         let property_name = assignment.property.name();
@@ -2221,26 +3199,58 @@ impl<'a> Emitter<'a> {
             return Err(unsupported(node, format!("{property_name}: a subscription with {} values", values.len())));
         };
         let value_node = value_node.as_node();
-        let markup = self.markup_expr(node, declaring)?;
-        let instance = match target.kind {
+        let markup = self.markup_expr(node, &event.declaring)?;
+        let instance = if event.is_static { "None".to_string() } else { match target.kind {
             Kind::Class(_) => format!("rt::to_value({}.clone())", target.expr),
             Kind::Exact { .. } => format!("rt::to_value({})", owned(&target.expr)),
             Kind::Null | Kind::SystemType { .. } => {
                 return Err(unsupported(node, format!("{property_name}: the target of the subscription is not an object")));
             }
-        };
+        }};
         self.marker(node, &property_name);
-        let value = self.value(&value_node)?;
+        // Only a handler of an event with a remover needs the descriptor of its method: the
+        // remover compares it with a delegate of the same method and target. Every other
+        // handler keeps the direct typed call.
+        let value = match value_node.cast::<XamlLoadMethodDelegateNode>().filter(|_| event.paired) {
+            Some(delegate) => self.removable_method_delegate(&value_node, &delegate)?,
+            None => self.value(&value_node)?,
+        };
         let handler = self
             .coerce(&value, self.types.known(Known::Delegate))
             .ok_or_else(|| unsupported(&value_node, format!("{property_name}: the handler is not the delegate of a method")))?;
         self.line(format!(
             "rt::add_event_handler({markup}, {}, {instance}, {handler}, {}, {})?;",
-            rust_string_literal(event),
+            rust_string_literal(&event.name),
             node.line(),
             node.position()
         ));
         Ok(())
+    }
+
+    /// The delegate of a named handler of an event with a remover: it carries the descriptor
+    /// of the declared method, so that the remover finds it, and keeps a failure of the method
+    /// for the invocation that raises the event.
+    fn removable_method_delegate(
+        &mut self,
+        node: &Rc<dyn IXamlAstNode>,
+        delegate: &Rc<XamlLoadMethodDelegateNode>,
+    ) -> EmitResult<Typed<'a>> {
+        let name = delegate.method.name();
+        if !delegate.base.value().as_node().is::<XamlRootObjectNode>() {
+            return Err(unsupported(node, format!("{name}: a delegate over another object than the root object")));
+        }
+        if delegate.method.is_generic_method() { return Err(unsupported(node, "a generic named handler")); }
+        let returns = self.types.method(&*delegate.method).and_then(|method| method.declared().and_then(|d| d.returns));
+        if returns.is_some_and(|returned| returned == self.types.known(Known::Class) || returned == self.types.known(Known::OptionClass)) {
+            return Err(unsupported(node, format!("{name}: a method that returns a type")));
+        }
+        let declaring = delegate.method.declaring_type();
+        let ordinal = declaring.methods().into_iter().filter(|m| m.name() == name)
+            .position(|m| m.equals(&*delegate.method)).ok_or_else(|| unsupported(node, "the named handler's declared overload is absent"))?;
+        let markup = self.markup_expr(node, &declaring)?;
+        self.uses_context = true;
+        let expr = format!("rt::declared_method_handler(&context, {markup}, {}, {ordinal}, ({}, {}))?", rust_string_literal(&name), node.line(), node.position());
+        Ok(self.exact(Known::Delegate, expr))
     }
 
     /// `Type.Member`, as the loader names a member in an argument error.
@@ -2330,7 +3340,7 @@ impl<'a> Emitter<'a> {
         };
         let dynamic_type = &dynamic_type;
         // The branches, decided before anything is written.
-        let mut branches: Vec<(Option<String>, Rc<dyn IXamlPropertySetter>)> = Vec::with_capacity(setters.len());
+        let mut branches: Vec<(Option<setter_choice::Predicate>, Rc<dyn IXamlPropertySetter>)> = Vec::with_capacity(setters.len());
         let mut first_allowing_null: Option<Rc<dyn IXamlPropertySetter>> = None;
         for setter in setters {
             let allows_null = setter.binder_parameters().allow_runtime_null.get();
@@ -2347,9 +3357,9 @@ impl<'a> Emitter<'a> {
                     true => parameter.generic_arguments().into_iter().next().unwrap_or_else(|| parameter.clone()),
                     false => parameter.clone(),
                 };
-                Some(format!("rt::is_instance(&{{value}}, {})", self.handle_expr(node, &checked)?))
+                Some(setter_choice::Predicate::Instance(self.handle_expr(node, &checked)?))
             } else if !allows_null {
-                Some("{value}.is_some()".to_string())
+                Some(setter_choice::Predicate::NonNull)
             } else {
                 None
             };
@@ -2363,8 +3373,24 @@ impl<'a> Emitter<'a> {
             Some(priority_node) => Some(self.priority_value(priority_node)?),
             None => None,
         };
+        let value_start = self.lines.len();
         let value = self.value(&value_node)?;
         self.position.set((node.line(), node.position()));
+        // A freshly constructed default TemplateBinding provides itself as a non-null binding.
+        // Only eliminate an ordered overload choice when that fact proves its very first branch.
+        // Priority has already been evaluated in source order; this binding setter discards it.
+        if let Some((_, first)) = branches.first().filter(|(condition, first)| {
+            self.documents.backend.uses_construction_programs() && self.lines.len() == value_start + 2
+                && matches!(condition, Some(setter_choice::Predicate::NonNull))
+                && (first.as_any().is::<BindingSetter>() || first.as_any().is::<BindingWithPrioritySetter>())
+        }) {
+            let bind = self.setter_statement(node, assignment, first, target, &SetterValues::Typed(&value, &value_node), priority.as_deref())?;
+            if let Some(fused) = fused_template_binding_bind(self.types, &self.lines[value_start..], &bind, true) {
+                self.lines.truncate(value_start);
+                self.line(fused);
+                return Ok(());
+            }
+        }
         let local = self.local_named("value");
         let untyped = match value.kind {
             Kind::SystemType { .. } => {
@@ -2380,8 +3406,8 @@ impl<'a> Emitter<'a> {
         for (index, (condition, setter)) in branches.iter().enumerate() {
             let statement = self.setter_statement(node, assignment, setter, target, &SetterValues::Untyped(&local, &value_node), priority.as_deref())?;
             match (condition, index) {
-                (Some(condition), 0) => lines.push(format!("if {} {{", condition.replace("{value}", &local))),
-                (Some(condition), _) => lines.push(format!("}} else if {} {{", condition.replace("{value}", &local))),
+                (Some(condition), 0) => lines.push(format!("if {} {{", condition.native(&local))),
+                (Some(condition), _) => lines.push(format!("}} else if {} {{", condition.native(&local))),
                 (None, 0) => lines.push("{".to_string()),
                 (None, _) => lines.push("} else {".to_string()),
             }
@@ -2406,6 +3432,15 @@ impl<'a> Emitter<'a> {
             ));
         }
         lines.push("}".to_string());
+        // The choice of a `{StaticResource}` value as one call of the shared helper (#568, step 5).
+        if let Some(call) = theme_styles::resource_choice(&local, &lines) {
+            self.line(call);
+            return Ok(());
+        }
+        if self.documents.backend.uses_construction_programs()
+            && self.emit_setter_choice(node, assignment, target, &value_node, &local, priority.as_deref(), &branches, first_allowing_null.as_ref())? {
+            return Ok(());
+        }
         for line in lines {
             self.line(line);
         }
@@ -2496,9 +3531,11 @@ impl<'a> Emitter<'a> {
             let call = self.declared_call(node, &adder, &[dictionary, key, value])?;
             if let Some(fused) = self.lines.last().and_then(|last| fused_deferred_resource_add(self.types, last, &local, &call)) {
                 self.lines.pop();
+                self.record_deferred_row(&fused);
                 self.line(fused);
                 return Ok(());
             }
+            self.record_value_row(&call);
             self.line(format!("{call};"));
             return Ok(());
         }
@@ -2512,12 +3549,57 @@ impl<'a> Emitter<'a> {
             value,
         ])?;
         self.line(format!("{call};"));
-        let info = self.source_info(node, setter.line, setter.position, setter.document.as_deref())?;
+        let info = self.source_info(node, setter.line, setter.position, setter.document.as_deref(), None)?;
         let dictionary_setter = self.types.method(setter.types.xaml_source_info_dictionary_setter.as_ref())
             .ok_or_else(|| unsupported(node, "SetXamlSourceInfo is not a method of the run-time type system"))?;
         let call = self.declared_call(node, &dictionary_setter, &[dictionary, key, info])?;
         self.line(format!("{call};"));
         Ok(())
+    }
+
+    /// Records the fused addition `statement` of a deferred resource as a row statement when
+    /// its build function is in one of the shapes of the rows ([`theme_rows`]).
+    fn record_deferred_row(&mut self, statement: &str) {
+        let Some(addition) = theme_rows::deferred_addition(statement) else { return };
+        let Some((slot, row)) = self.deferred_rows.get(addition.build) else { return };
+        let entry = theme_rows::deferred_row_statement(&addition, row, *slot);
+        self.row_statements.insert(statement.to_string(), entry);
+    }
+
+    /// Records `call`, the addition of a plain value to a dictionary, as a row statement when
+    /// the value has a literal form of the rows and the dictionary is a local that holds a
+    /// `ResourceDictionary` ([`theme_rows::value_row_statement`]).
+    fn record_value_row(&mut self, call: &str) {
+        let Some(paths) = &self.row_paths else { return };
+        let previous = self.lines.last().map(String::as_str);
+        let Some(entry) = theme_rows::value_row_statement(paths, call, previous) else { return };
+        let Some(dictionary_type) = self.types.framework_path(FrameworkType::ResourceDictionary) else { return };
+        if self.local_types.get(&entry.dictionary) != Some(&format!("::ferroui_base::Ref<{}>", absolute(&dictionary_type))) {
+            return;
+        }
+        self.row_statements.insert(format!("{call};"), entry);
+    }
+
+    /// `lines`, a complete body, with the runs of row statements written as row tables
+    /// ([`theme_rows::row_runs`]); the build functions of the deferred rows of those runs are
+    /// no longer emitted.
+    fn apply_row_runs(&mut self, lines: Vec<String>, mut record: impl FnMut(&str, theme_rows::RowKind)) -> Vec<String> {
+        let prefix = self.function_name.to_uppercase();
+        let mut next = self.row_tables.len();
+        let (lines, runs) = theme_rows::row_runs_with_backend(lines, &self.row_statements, &self.document, || {
+            let name = format!("{prefix}_ROWS_{next}");
+            next += 1;
+            name
+        }, self.documents.backend.uses_theme_programs());
+        let document_text = self.document_name.replace('`', "'").replace(['\r', '\n'], " ");
+        for (name, run) in runs {
+            record(&name, run.kind);
+            for slot in &run.slots {
+                self.deferred_functions[*slot].clear();
+            }
+            self.row_tables.push((name, document_text.clone(), run));
+        }
+        lines
     }
 
     /// Deferred content (`XamlDeferredContentNode`): the build function as a
@@ -2553,18 +3635,43 @@ impl<'a> Emitter<'a> {
         // The locals of the function are numbered from zero, independently of the function
         // around it.
         let outer_names = std::mem::take(&mut self.local_names);
+        // The same local identifier can represent a different class or overload in a
+        // nested factory. Keep the register and call metadata with its declaring body.
+        let outer_metadata = self.documents.backend.uses_construction_programs().then(|| (
+            std::mem::take(&mut self.local_types),
+            std::mem::take(self.resolved_calls.get_mut()),
+        ));
         let outer_uses = (std::mem::take(&mut self.uses_context), std::mem::take(&mut self.uses_name_scope));
         let declaration_aliases = node.namespace_scope().map(|scope| scope.aliases().clone())
             .unwrap_or_else(|| self.namespace_aliases.clone());
         let outer_aliases = std::mem::replace(&mut self.namespace_aliases, declaration_aliases.clone());
+        self.deferred_depth += 1;
         let body = self.deferred_body(deferred);
+        self.deferred_depth -= 1;
         self.namespace_aliases = outer_aliases;
         let body_lines = std::mem::replace(&mut self.lines, outer_lines);
         self.assignments = outer_assignments;
         self.local_names = outer_names;
+        let factory_metadata = outer_metadata.map(|(types, calls)| (
+            std::mem::replace(&mut self.local_types, types),
+            std::mem::replace(self.resolved_calls.get_mut(), calls),
+        ));
         let (uses_context, uses_name_scope) = (self.uses_context || self.uses_name_scope, self.uses_name_scope);
         (self.uses_context, self.uses_name_scope) = outer_uses;
         let returned = body?;
+        let body_lines = self.apply_row_runs(body_lines, |_, _| {});
+        // Runs of template bindings on one object, as tables (#568, step 5), after the template
+        // bindings whose setter is chosen at run time are resolved (#854, off by default). The
+        // typed backend encodes those choices itself, so the native forms are left to it.
+        let body_lines = if self.documents.backend.uses_construction_programs() {
+            body_lines
+        } else {
+            let template_binding = self.types.framework_path(FrameworkType::TemplateBinding).map(|path| absolute(&path));
+            let body_lines = theme_styles::resolve_template_bindings(body_lines, template_binding.as_deref());
+            let body_lines = theme_styles::template_binding_runs(&mut self.theme_styles, body_lines);
+            // And runs of dynamic resources on one object (#568).
+            theme_styles::dynamic_resource_runs(&mut self.theme_styles, body_lines)
+        };
 
         let document = self.document_name.replace('`', "'").replace(['\r', '\n'], " ");
         let context_name = if uses_context { "context" } else { "_context" };
@@ -2579,27 +3686,57 @@ impl<'a> Emitter<'a> {
         text.push_str(
             ") -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {\n",
         );
-        let document_info = if declaration_aliases != self.root_namespace_aliases {
-            let table = self.scoped_namespace_table(&declaration_aliases);
-            format!("rt::DocumentInfo {{ base_uri: {}.base_uri, namespaces: {table} }}", self.document)
-        } else {
-            self.document.clone()
+        // Content of a unit with reflection-binding paths builds with the unit's table (#612, root D).
+        let scoped_table = (declaration_aliases != self.root_namespace_aliases || self.entry_path_types.is_some())
+            .then(|| self.scoped_namespace_table(&declaration_aliases));
+        let document_info = match &scoped_table {
+            Some(table) => format!("rt::DocumentInfo {{ base_uri: {}.base_uri, namespaces: {table} }}", self.document),
+            None => self.document.clone(),
         };
+        // Content in one of the shapes of the rows of theme resources: its addition to a
+        // dictionary can be written as a row, and then this function is not emitted.
+        if let Some(paths) = self.row_paths.as_ref().filter(|_| !uses_name_scope) {
+            if let Some(row) = theme_rows::deferred_row(paths, &body_lines, &returned, scoped_table.as_deref()) {
+                self.deferred_rows.insert(function.clone(), (slot, row));
+            }
+        }
         // The shared helper accepts the declaration's DocumentInfo as well as the root's.
         // Retain the fused resource fast path when a dictionary imports another lexical scope.
         let fused = fused_static_resource_content(self.types, &body_lines, &returned, &document_info);
-        match fused {
-            Some(fused) if !uses_name_scope => {
+        // A control theme whose members a table holds is built from its table (#568, step 5).
+        let theme = match uses_name_scope {
+            true => None,
+            false => self.theme_styles.parse_resolved_theme(&body_lines, &returned),
+        };
+        match (fused, theme) {
+            (Some(fused), _) if !uses_name_scope => {
                 for line in fused {
                     text.push_str(&line);
                     text.push('\n');
                 }
+            }
+            (_, Some(theme)) => {
+                let call = if self.documents.backend.uses_theme_programs() {
+                    theme_styles::control_theme_program(&mut self.theme_styles, &function, &theme, &self.documents.bytecode_image)
+                } else {
+                    theme_styles::control_theme_table(&mut self.theme_styles, &function, &theme)
+                };
+                text.push_str(&format!("    let context = rt::deferred_context(service_provider, &{document_info});\n"));
+                if let Some(marker) = body_lines.first().filter(|line| line.trim_start().starts_with("//")) {
+                    text.push_str(marker);
+                    text.push('\n');
+                }
+                text.push_str(&format!("    {call}\n"));
             }
             _ => {
                 text.push_str(&format!("    let {context_name} = rt::deferred_context(service_provider, &{document_info});\n"));
                 if uses_name_scope {
                     text.push_str("    let name_scope = context.name_scope_field();\n");
                 }
+                let body_lines = match factory_metadata {
+                    Some((types, calls)) => construction::lower(&body_lines, &types, &calls, &returned, &self.documents.bytecode_image),
+                    None => shared_static_resource_values(self.types, body_lines),
+                };
                 for line in body_lines {
                     text.push_str(&line);
                     text.push('\n');
@@ -2654,17 +3791,38 @@ impl<'a> Emitter<'a> {
             .ok_or_else(|| unsupported(node, "ResourceDictionary.get_Count is not a method of the run-time type system"))?;
         let ensure_method = self.types.method(types.resource_dictionary_ensure_capacity.as_ref())
             .ok_or_else(|| unsupported(node, "ResourceDictionary.EnsureCapacity is not a method of the run-time type system"))?;
-        let resources = match &ensure.resources_getter {
-            Some(getter) => {
-                let getter = self.types.method(getter.as_ref())
-                    .ok_or_else(|| unsupported(node, "the getter of the resources is not a method of the run-time type system"))?;
-                if getter.declared().is_none() {
-                    return Err(unsupported(node, "the getter of the resources is not a declared member"));
-                }
-                let call = self.declared_call(node, &getter, std::slice::from_ref(target))?;
-                Typed { expr: call, kind: self.kind_of(self.declared_return(node, &getter)?) }
+        let getter = ensure.resources_getter.as_ref().map(|getter| {
+            let method = self.types.method(getter.as_ref())
+                .ok_or_else(|| unsupported(node, "the getter of the resources is not a method of the run-time type system"))?;
+            if method.declared().is_none() {
+                return Err(unsupported(node, "the getter of the resources is not a declared member"));
             }
-            None => Typed { expr: target.expr.clone(), kind: target.kind },
+            Ok(method)
+        }).transpose()?;
+        let resource_value = |receiver: &Typed<'a>| -> EmitResult<String> {
+            let value = match &getter {
+                Some(method) => Typed {
+                    expr: self.declared_call(node, method, std::slice::from_ref(receiver))?,
+                    kind: self.kind_of(self.declared_return(node, method)?),
+                },
+                None => Typed { expr: receiver.expr.clone(), kind: receiver.kind },
+            };
+            match value.kind {
+                Kind::Class(_) => Ok(format!("rt::to_value({}.clone())", value.expr)),
+                Kind::Exact { .. } => Ok(format!("rt::to_value({})", value.expr)),
+                _ => Err(unsupported(node, "resources that are not an object")),
+            }
+        };
+        let untyped = resource_value(target)?;
+        // The register reader loans exact values. Keep ownership-taking non-object receivers
+        // on their original path; the normal class receiver always carries an identity handle.
+        let import = if self.documents.backend.uses_construction_programs() && is_identifier(&target.expr) {
+            match self.construction_type(target.kind) {
+                Some((ty, true)) => Some((ty, resource_value(&Typed { expr: "receiver".to_owned(), kind: target.kind })?)),
+                _ => None,
+            }
+        } else {
+            None
         };
         let dictionary_type = &types.resource_dictionary;
         let handle = self.handle_expr(node, dictionary_type)?;
@@ -2675,24 +3833,47 @@ impl<'a> Emitter<'a> {
             .and_then(|markup| markup.this())
             .ok_or_else(|| unsupported(node, "the instance type of ResourceDictionary is not known"))?;
         let local = self.local_named("resources");
-        let untyped = match resources.kind {
-            Kind::Class(_) => format!("rt::to_value({}.clone())", resources.expr),
-            Kind::Exact { .. } => format!("rt::to_value({})", resources.expr),
-            Kind::Null | Kind::SystemType { .. } => return Err(unsupported(node, "resources that are not an object")),
+        let count_local = self.local_named("count");
+        let literal = format!("{}_i32", ensure.capacity);
+        let (resources, count_name, additional) = if import.is_some() {
+            ("resources", "count", "additional")
+        } else {
+            (local.as_str(), count_local.as_str(), literal.as_str())
         };
         // The dictionary as the instance of each call, with the loader's error naming the method.
         let instance = |member: String| Typed {
-            expr: format!("rt::exact({local}.clone(), {}, 0, {}, {})?", rust_string_literal(&member), node.line(), node.position()),
+            expr: format!("rt::exact({resources}.clone(), {}, 0, {}, {})?", rust_string_literal(&member), node.line(), node.position()),
             kind: Kind::Exact { id: this, nullable: None },
         };
-        let (count_member, ensure_member) = (self.member_name(&get_count), self.member_name(&ensure_method));
-        let count = self.declared_call(node, &get_count, &[instance(count_member)])?;
-        let count_local = self.local_named("count");
+        let count = self.declared_call(node, &get_count, &[instance(self.member_name(&get_count))])?;
         let capacity = Typed {
-            expr: format!("{count_local}.wrapping_add({}_i32)", ensure.capacity),
+            expr: format!("{count_name}.wrapping_add({additional})"),
             kind: Kind::Exact { id: self.types.known(Known::I32), nullable: None },
         };
-        let ensure_call = self.declared_call(node, &ensure_method, &[instance(ensure_member), capacity])?;
+        let ensure_call = self.declared_call(node, &ensure_method, &[instance(self.member_name(&ensure_method)), capacity])?;
+        if let Some((ty, import_value)) = import {
+            // Both the inline fallback and the typed import retain the original MarkupValue
+            // until the surrounding scope exits, including a non-dictionary getter result.
+            let markup = "::ferroui_base::metadata::MarkupValue";
+            let body = |value: &str| format!(
+                "{{ let resources: {markup} = {value}; if rt::is_instance(&resources, {handle}) {{ let count: i32 = {count}; {ensure_call}; }} resources }}"
+            );
+            let expression = format!("{{ let additional = {literal}; {} }}", body(&untyped));
+            let import = format!("let receiver = args.object_ref::<{ty}>()?; let additional = args.int()?; let value = {import_value}; let resources = {};", body("value"));
+            // Keep member/coercion positions and their original evaluation order. The adapter
+            // takes the source position and signed count from the instruction at each use.
+            let position = format!(", {}, {})?", node.line(), node.position());
+            let import = import.replace(&position, ", args.line, args.column)?");
+            self.record_resolved_call(&expression, construction::ResolvedCall {
+                kind: construction::CallKind::Member,
+                inputs: vec![construction::CallInput::Register(target.expr.clone(), true), construction::CallInput::Int(ensure.capacity)],
+                import: format!("Call(|args| {{ {import} Ok(Some(rt::ConstructionRegister::Value(Box::new(resources)))) }})"),
+                result: Some((markup.to_owned(), false)),
+                line: node.line(), column: node.position(),
+            });
+            self.line(format!("let {local} = {expression};"));
+            return Ok(());
+        }
         self.line(format!("let {local}: ::ferroui_base::metadata::MarkupValue = {untyped};"));
         self.line(format!("if rt::is_instance(&{local}, {handle}) {{"));
         self.line(format!("    let {count_local}: i32 = {count};"));
@@ -2705,20 +3886,34 @@ impl<'a> Emitter<'a> {
     /// as a value: `rt::clr_property_info` over the declaration of its
     /// accessors.
     fn clr_property_info(&self, node: &Rc<dyn IXamlAstNode>, property: &Rc<dyn IXamlProperty>) -> EmitResult<String> {
-        let arguments = self.property_info_arguments(node, property)?;
+        let (markup, rest, index) = self.property_info_parts(node, property)?;
+        let arguments = format!("{markup}, {rest}");
         // `Setter.Value`, the target property of every markup extension that gives a setter its
         // value: the same description, without its arguments at every use.
         if arguments == SETTER_VALUE_PROPERTY_INFO_ARGUMENTS {
             return Ok("rt::setter_value_property()".to_string());
         }
+        // A member of a binding as the target of a nested markup extension (#603).
+        if let Some(helper) = binding_target_property(&arguments) {
+            return Ok(helper.to_string());
+        }
+        // The declared property resolved at compile time (#603), with the option on.
+        if let Some(index) = index {
+            return Ok(format!("rt::boxed(rt::declared_clr_property_info({markup}, {index}, {rest}))"));
+        }
         Ok(format!("rt::boxed(rt::clr_property_info({arguments}))"))
     }
 
-    /// The arguments that describe a plain property to the run-time helpers:
-    /// the metadata that declares its accessors, its name, whether it is
-    /// static, the handle of its type, and whether its getter returns the
-    /// shared boolean boxes.
-    fn property_info_arguments(&self, node: &Rc<dyn IXamlAstNode>, property: &Rc<dyn IXamlProperty>) -> EmitResult<String> {
+    /// The arguments that describe a plain property to the run-time helpers, in parts: the
+    /// metadata that declares its accessors; its name, whether it is static, the handle of its
+    /// type, and whether its getter returns the shared boolean boxes; and, with the option of
+    /// compile-time declared properties on (#603, [`set_compile_time_declared_properties`]), the
+    /// position of the property in its declaration when the type system knows it.
+    fn property_info_parts(
+        &self,
+        node: &Rc<dyn IXamlAstNode>,
+        property: &Rc<dyn IXamlProperty>,
+    ) -> EmitResult<(String, String, Option<usize>)> {
         let name = property.name();
         let accessor = property
             .getter()
@@ -2755,11 +3950,15 @@ impl<'a> Emitter<'a> {
             _ => "::ferroui_base::data::core::ValueType::object()".to_string(),
         };
         let cached_boxed_boolean = property.getter().is_some_and(|getter| getter.return_type().is("System", "Boolean"));
-        Ok(format!(
-            "{markup}, {}, {}, {handle}, {cached_boxed_boolean}",
-            rust_string_literal(&name),
-            runtime.is_static
-        ))
+        let index = match compile_time_declared_properties() {
+            true => {
+                let metadata = self.types.metadata_of(&*declaring);
+                metadata.and_then(|metadata| metadata.property_index(&name, runtime.is_static))
+            }
+            false => None,
+        };
+        let rest = format!("{}, {}, {handle}, {cached_boxed_boolean}", rust_string_literal(&name), runtime.is_static);
+        Ok((markup, rest, index))
     }
 
     /// The builder call of an indexer of a binding path (`XamlIlClrIndexerPathElementNode`):
@@ -2772,6 +3971,20 @@ impl<'a> Emitter<'a> {
             return Err(unsupported(node, "a binding path with an indexer that does not take one argument"));
         };
         let value_node = value.clone().as_node();
+        // A text key (`Map['key']` of `{x:Bind}`): the indexer with one text argument.
+        let key = match (value_node.cast::<XamlAstTextNode>(), value_node.cast::<XamlConstantNode>()) {
+            (Some(text), _) => Some(text.text()),
+            (None, Some(constant)) => match &constant.constant {
+                XamlValue::String(text) => Some(text.clone()),
+                _ => None,
+            },
+            (None, None) => None,
+        };
+        if let Some(key) = key {
+            let declaring = self.indexer_declaring_type(node, element)?;
+            let markup = self.markup_expr(node, &declaring)?;
+            return Ok(format!("rt::path_key_indexer(&builder, {markup}, {})", rust_string_literal(&key)));
+        }
         let constant = value_node
             .cast::<XamlConstantNode>()
             .ok_or_else(|| unsupported(node, "a binding path with an indexer whose argument is not a constant"))?;
@@ -2782,6 +3995,13 @@ impl<'a> Emitter<'a> {
         let (integer, _) = numeric_constant(&constant.constant)
             .ok_or_else(|| unsupported(node, format!("the constant {:?}", constant.constant)))?;
         let index = i32::try_from(integer).map_err(|_| unsupported(node, format!("{integer} is out of the range of a 32-bit integer")))?;
+        let declaring = self.indexer_declaring_type(node, element)?;
+        let markup = self.markup_expr(node, &declaring)?;
+        Ok(format!("rt::path_indexer(&builder, {markup}, {index}_i32, {})", element.is_notifying_collection))
+    }
+
+    /// The type that declares the accessors of an indexer.
+    fn indexer_declaring_type(&self, node: &Rc<dyn IXamlAstNode>, element: &XamlIlClrIndexerPathElementNode) -> EmitResult<Rc<dyn IXamlType>> {
         let accessor = element
             .property
             .getter()
@@ -2791,9 +4011,7 @@ impl<'a> Emitter<'a> {
             .types
             .method(accessor.as_ref())
             .ok_or_else(|| unsupported(node, "an indexer whose accessor is not a method of the run-time type system"))?;
-        let declaring = runtime.declaring_type.clone().ok_or_else(|| unsupported(node, "an indexer whose declaring type is gone"))?;
-        let markup = self.markup_expr(node, &declaring)?;
-        Ok(format!("rt::path_indexer(&builder, {markup}, {index}_i32, {})", element.is_notifying_collection))
+        runtime.declaring_type.clone().ok_or_else(|| unsupported(node, "an indexer whose declaring type is gone"))
     }
 
     /// A compiled binding path (`XamlIlBindingPathNode`): a builder, the
@@ -2808,6 +4026,16 @@ impl<'a> Emitter<'a> {
             calls.push(self.path_element(node, element)?);
         }
         let local = self.local_named("path");
+        if self.documents.backend.uses_construction_programs() {
+            let mut program = binding_program::Program::default();
+            for (element, call) in transform_elements.iter().chain(elements.iter()).zip(&calls) {
+                program.step(element, call);
+            }
+            let (expression, operation) = program.build(&program.program(&self.documents.bytecode_image), node.line(), node.position());
+            self.resolved_calls.borrow_mut().insert(expression.clone(), Some(operation));
+            self.line(format!("let {local} = {expression};"));
+            return Ok(Typed { expr: format!("{local}.clone()"), kind: self.kind_of(self.types.known(Known::CompiledBindingPath)) });
+        }
         self.line(format!("let {local} = {{"));
         self.line("    let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();".to_string());
         for call in calls {
@@ -2816,103 +4044,6 @@ impl<'a> Emitter<'a> {
         self.line("    builder.build()".to_string());
         self.line("};".to_string());
         Ok(Typed { expr: format!("{local}.clone()"), kind: self.kind_of(self.types.known(Known::CompiledBindingPath)) })
-    }
-
-    /// A selector (`XamlIlSelectorNode`): the selector before it, then the
-    /// builder of the styling system the node calls (`Selectors::*`), as the
-    /// interpreter's `selector` builds it. Returns the local holding the
-    /// selector, `None` for the start of a chain.
-    fn selector(&mut self, node: &Rc<dyn IXamlAstNode>) -> EmitResult<Option<String>> {
-        const SELECTORS: &str = "::ferroui_base::styling::Selectors";
-        if node.is::<XamlIlSelectorInitialNode>() {
-            return Ok(None);
-        }
-        let previous = |emitter: &mut Self, previous: &Option<Rc<dyn XamlIlSelectorNode>>| -> EmitResult<String> {
-            Ok(match previous {
-                Some(previous) => match emitter.selector(&previous.clone().as_node())? {
-                    Some(local) => format!("::core::option::Option::Some({local})"),
-                    None => "::core::option::Option::None".to_string(),
-                },
-                None => "::core::option::Option::None".to_string(),
-            })
-        };
-        let types = self.types;
-        let class_of = |type_: &Rc<dyn IXamlType>| -> EmitResult<String> {
-            let class = types
-                .class_of(&**type_)
-                .ok_or_else(|| unsupported(node, format!("{} is not a class of the object model: it cannot be used as a control type", type_.get_full_name())))?;
-            let path = class
-                .rust_path()
-                .ok_or_else(|| unsupported(node, format!("no public Rust path is recorded for {}", class.full_name())))?;
-            Ok(format!("<{} as ::ferroui_base::StaticType>::TYPE", absolute(path)))
-        };
-        let call = if let Some(n) = node.cast::<XamlIlTypeSelector>() {
-            let previous = previous(self, &n.base.previous)?;
-            let class = class_of(&n.target_type)?;
-            match n.concrete {
-                true => format!("{SELECTORS}::of_type_info({previous}, {class})"),
-                false => format!("{SELECTORS}::is_type_info({previous}, {class})"),
-            }
-        } else if let Some(n) = node.cast::<XamlIlStringSelector>() {
-            let previous = previous(self, &n.base.previous)?;
-            let text = rust_string_literal(&n.string());
-            match n.selector_type {
-                XamlIlStringSelectorType::Class => format!("{SELECTORS}::class({previous}, {text})"),
-                XamlIlStringSelectorType::Name => format!("{SELECTORS}::name({previous}, {text})"),
-            }
-        } else if let Some(n) = node.cast::<XamlIlCombinatorSelector>() {
-            let previous = previous(self, &n.base.previous)?;
-            match n.selector_type {
-                CombinatorSelectorType::Child => format!("{SELECTORS}::child({previous})"),
-                CombinatorSelectorType::Descendant => format!("{SELECTORS}::descendant({previous})"),
-                CombinatorSelectorType::Template => format!("{SELECTORS}::template({previous})"),
-            }
-        } else if let Some(n) = node.cast::<XamlIlNotSelector>() {
-            let previous = previous(self, &n.base.previous)?;
-            let argument = self
-                .selector(&n.argument.clone().as_node())?
-                .ok_or_else(|| unsupported(node, "a not selector without an argument"))?;
-            format!("{SELECTORS}::not({previous}, {argument})")
-        } else if let Some(n) = node.cast::<XamlIlNthChildSelector>() {
-            let previous = previous(self, &n.base.previous)?;
-            match n.selector_type {
-                XamlIlNthChildSelectorType::NthChild => format!("{SELECTORS}::nth_child({previous}, {}, {})", n.step, n.offset),
-                XamlIlNthChildSelectorType::NthLastChild => {
-                    format!("{SELECTORS}::nth_last_child({previous}, {}, {})", n.step, n.offset)
-                }
-            }
-        } else if let Some(n) = node.cast::<XamlIlPropertyEqualsSelector>() {
-            let previous = previous(self, &n.base.previous)?;
-            let field = n.resolve_ferro_property_field().map_err(|e| failed(node, e))?;
-            self.property_equals(node, previous, &field, &n.value())?
-        } else if let Some(n) = node.cast::<XamlIlAttachedPropertyEqualsSelector>() {
-            let previous = previous(self, &n.base.previous)?;
-            self.property_equals(node, previous, &n.property_filed(), &n.value())?
-        } else if let Some(n) = node.cast::<XamlIlOrSelectorNode>() {
-            let alternatives = n.selectors();
-            match alternatives.as_slice() {
-                [] => return Err(unsupported(node, "an or selector without alternatives")),
-                [only] => return self.selector(&only.clone().as_node()),
-                _ => {
-                    let mut list = Vec::with_capacity(alternatives.len());
-                    for alternative in &alternatives {
-                        list.push(
-                            self.selector(&alternative.clone().as_node())?
-                                .ok_or_else(|| unsupported(node, "an alternative of an or selector that is empty"))?,
-                        );
-                    }
-                    format!("{SELECTORS}::or([{}])", list.join(", "))
-                }
-            }
-        } else if let Some(n) = node.cast::<XamlIlNestingSelector>() {
-            let previous = previous(self, &n.base.previous)?;
-            format!("{SELECTORS}::nesting({previous})")
-        } else {
-            return Err(unsupported(node, "no emitter for this selector node"));
-        };
-        let local = self.local_named("selector");
-        self.line(format!("let {local} = {call};"));
-        Ok(Some(local))
     }
 
     /// A container query (`XamlIlQueryNode`): the query before it, then the builder of the
@@ -2969,27 +4100,97 @@ impl<'a> Emitter<'a> {
         Ok(Some(local))
     }
 
-    /// `Selectors::property_equals_untyped(previous, property, value)`: the
-    /// value evaluated as an object, then held as exactly the type of the
-    /// property.
-    fn property_equals(
-        &mut self,
+
+
+
+    /// The element of a binding path for a plain instance property through the typed functions
+    /// its declaration generated (#1492): `rt::typed_path_property` over `__markup_get_<Name>`
+    /// (and `__markup_set_<Name>`), which names neither the metadata of the declaring type nor
+    /// the property for a search at run time. A path that is this single property (`typed`)
+    /// takes the typed element first, as `rt::path_property` does: the generated code selects it
+    /// with the probe of the declaration's own hook (`metadata::typed_path`). `None` (the
+    /// element by name) for a static property and a getter or setter without a typed function or
+    /// with one that can fail.
+    fn typed_path_property(
+        &self,
         node: &Rc<dyn IXamlAstNode>,
-        previous: String,
-        field: &Rc<dyn IXamlField>,
-        value: &Rc<dyn IXamlAstValueNode>,
-    ) -> EmitResult<String> {
-        let definition = self.registered_definition(node, &field.name(), field)?;
-        let property = self.types.field(field.as_ref()).and_then(|field| field.ferro_property())
-            .ok_or_else(|| unsupported(node, format!("{}: not a registered property", field.name())))?;
-        let value_node = value.clone().as_node();
-        let value = self.value(&value_node)?;
-        let typed = self.coerce(&value, property.property_type()).ok_or_else(|| {
-            unsupported(&value_node, format!("{}: the value cannot be stated as `{}`", property.name(), property.property_type_name()))
-        })?;
-        Ok(format!(
-            "::ferroui_base::styling::Selectors::property_equals_untyped({previous}, rt::property({definition}), ::std::rc::Rc::new({typed}))"
-        ))
+        element: &XamlIlClrPropertyPathElementNode,
+    ) -> EmitResult<Option<String>> {
+        if !typed_path_properties() {
+            return Ok(None);
+        }
+        let property = &element.property;
+        let name = property.name();
+        let Some(getter) = property.getter() else { return Ok(None) };
+        let Some(runtime) = self.types.method(getter.as_ref()) else { return Ok(None) };
+        if runtime.is_static {
+            return Ok(None);
+        }
+        let typed_function = |method: &MethodInfo<'_>, kind: DeclaredKind| {
+            method
+                .declared()
+                .filter(|declared| declared.kind == kind)
+                .and_then(|declared| declared.emit())
+                .filter(|emit| !emit.fallible)
+                .map(|emit| emit.function.clone())
+        };
+        let Some(get) = typed_function(&runtime, DeclaredKind::Getter) else { return Ok(None) };
+        let set = match property.setter() {
+            None => None,
+            Some(setter) => {
+                let setter = self.types.method(setter.as_ref());
+                match setter.as_ref().and_then(|setter| typed_function(setter, DeclaredKind::Setter)) {
+                    Some(set) => Some(set),
+                    None => return Ok(None),
+                }
+            }
+        };
+        // A path that is this single property selects its typed element with the probe of
+        // `metadata::typed_path`, as the hook the declaration macro generates does: the probe
+        // makes the same choice from the instance and property types (a typed element for a
+        // shared `Rc<S>` instance, none for a value type, a contract or a class of the object
+        // model), and a setter that can fail, which has no hook, is not written here.
+        let typed = element.emit_typed.get();
+        let Ok(owner) = self.owner_path(node, &runtime) else { return Ok(None) };
+        // The type `rt::path_property` is given; `None` where it is the Rust type the
+        // declaration states for the getter, which the run-time library takes from the function.
+        let property_type = property.property_type();
+        let property_type = match self.types.handle_of(&*property_type) {
+            Some(handle) if !handle.is_object() => match self.handle_expr(node, &property_type) {
+                Ok(expr) => format!("::core::option::Option::Some({expr})"),
+                Err(error) => {
+                    let declared = runtime.declared().and_then(|declared| declared.returns);
+                    if declared != Some(handle.id()) {
+                        return Err(error);
+                    }
+                    "::core::option::Option::None".to_string()
+                }
+            },
+            _ => "::core::option::Option::Some(::ferroui_base::data::core::ValueType::object())".to_string(),
+        };
+        let cached_boxed_boolean = getter.return_type().is("System", "Boolean");
+        let get = format!("{owner}::{get}");
+        let set = match set {
+            Some(set) => format!("::core::option::Option::Some({owner}::{set})"),
+            None => "::core::option::Option::None".to_string(),
+        };
+        let name = rust_string_literal(&name);
+        let accepts_null = element.accepts_null;
+        let untyped =
+            format!("rt::typed_path_property(&builder, {name}, {property_type}, {cached_boxed_boolean}, {accepts_null}, {get}, {set})");
+        if !typed {
+            return Ok(Some(untyped));
+        }
+        // The probe is called through `&&` on purpose (autoref specialization picks the typed
+        // trait the getter's type implements). It is bound first: written inline, `(&&probe)`
+        // reads to clippy as a needless borrow in the crates that compile the generated code.
+        Ok(Some(format!(
+            "{{ #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}}; \
+             let (probe, get, set) = rt::typed_path_parts({get}, {set}); \
+             let probe = &&probe; \
+             match probe.typed_path_element(&builder, {accepts_null}, {name}, get, set) {{ \
+             ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => {untyped} }} }}"
+        )))
     }
 
     /// The builder call of one element of a binding path (`builder` is the
@@ -3036,12 +4237,20 @@ impl<'a> Emitter<'a> {
                     false => format!("builder.ferro_property(rt::property({definition}))"),
                 }
             }
-            XamlIlBindingPathElementNode::ClrProperty(e) => format!(
-                "rt::path_property(&builder, {}, {}, {})",
-                self.property_info_arguments(node, &e.property)?,
-                e.accepts_null,
-                e.emit_typed.get()
-            ),
+            XamlIlBindingPathElementNode::ClrProperty(e) => match self.typed_path_property(node, e)? {
+                Some(typed) => typed,
+                None => match self.property_info_parts(node, &e.property)? {
+                    // The declared property resolved at compile time (#603), with the option on.
+                    (markup, rest, Some(index)) => format!(
+                        "rt::declared_path_property(&builder, {markup}, {index}, {rest}, {}, {})",
+                        e.accepts_null,
+                        e.emit_typed.get()
+                    ),
+                    (markup, rest, None) => {
+                        format!("rt::path_property(&builder, {markup}, {rest}, {}, {})", e.accepts_null, e.emit_typed.get())
+                    }
+                },
+            },
             XamlIlBindingPathElementNode::ArrayIndexer(e) => {
                 let indices: Vec<String> = e.values.iter().map(|value| format!("{value}_i32")).collect();
                 format!("builder.array_element(&[{}])", indices.join(", "))
@@ -3062,9 +4271,144 @@ impl<'a> Emitter<'a> {
                 }
             }
             XamlIlBindingPathElementNode::ClrIndexer(e) => self.path_indexer(node, e)?,
-            XamlIlBindingPathElementNode::ClrMethod(_) => return Err(unsupported(node, "a binding path with a method")),
+            XamlIlBindingPathElementNode::ClrMethod(e) => {
+                if e.method.is_generic_method() { return Err(unsupported(node, "a generic method binding")); }
+                let declaring = e.method.declaring_type();
+                let name = e.method.name();
+                let ordinal = declaring.methods().into_iter().filter(|m| m.name() == name)
+                    .position(|m| m.equals(&*e.method)).ok_or_else(|| unsupported(node, "the method binding's declared overload is absent"))?;
+                let markup = self.markup_expr(node, &declaring)?;
+                format!("rt::path_method(&builder, {markup}, {}, {ordinal}, {}, ({}, {}))?", rust_string_literal(&name), e.accepts_null, node.line(), node.position())
+            },
             XamlIlBindingPathElementNode::ClrMethodAsCommand(e) => self.path_command(node, e)?,
+            XamlIlBindingPathElementNode::XBindFunction(e) => self.path_function(node, e)?,
+            XamlIlBindingPathElementNode::XBindEventHandler(e) => self.path_event_handler(node, e)?,
         })
+    }
+
+    /// The closure over the typed function of a declared method that the helpers of a
+    /// function of `{x:Bind}` take (`|this, arguments| ...`, `|arguments| ...` for a static
+    /// method): the instance, then the arguments read from the ones the path passes, in the
+    /// types the method declares, and what the method returns (`yields`), or nothing (a
+    /// `BindBack`). Returns the closure and the method.
+    fn function_method(&self, node: &Rc<dyn IXamlAstNode>, method: &Rc<dyn IXamlMethod>, yields: bool) -> EmitResult<(String, MethodInfo<'a>)> {
+        let name = method.name();
+        let runtime = self
+            .types
+            .method(method.as_ref())
+            .ok_or_else(|| unsupported(node, format!("{name}: the function is not a method of the type system of the host")))?;
+        let declared = runtime
+            .declared()
+            .filter(|declared| declared.kind == DeclaredKind::Method)
+            .ok_or_else(|| unsupported(node, format!("{name}: the function is not a method markup metadata declares")))?;
+        let emit = declared.emit().ok_or_else(|| unsupported(node, format!("{name}: the declaration has no typed function")))?;
+        let owner = self.owner_path(node, &runtime)?;
+        let count = runtime.parameters.len();
+        let mut arguments: Vec<&str> = Vec::with_capacity(count + 1);
+        if !runtime.is_static {
+            arguments.push("this");
+        }
+        arguments.extend(std::iter::repeat_n("arguments.next()?", count));
+        let call = format!("{owner}::{}({})", emit.function, arguments.join(", "));
+        let call = if emit.fallible { format!("{call}?") } else { call };
+        let body = match (yields, declared.returns) {
+            (true, Some(_)) => format!("::core::result::Result::Ok(rt::delegate_result({call}))"),
+            (true, None) => return Err(unsupported(node, format!("{name}: a function that returns nothing"))),
+            (false, Some(_)) => format!("{{ let _ = {call}; ::core::result::Result::Ok(::core::option::Option::None) }}"),
+            (false, None) => format!("{{ {call}; ::core::result::Result::Ok(::core::option::Option::None) }}"),
+        };
+        let parameter = if count == 0 { "_arguments" } else { "arguments" };
+        let closure = match runtime.is_static {
+            true => format!("|{parameter}| {body}"),
+            false => format!("|this, {parameter}| {body}"),
+        };
+        Ok((closure, runtime))
+    }
+
+    /// The value of a literal argument of a function of `{x:Bind}`, boxed as the type of its
+    /// parameter, as the interpreter boxes it.
+    fn function_literal(literal: &XBindLiteral) -> String {
+        match literal {
+            XBindLiteral::Null => "::core::option::Option::None".to_string(),
+            XBindLiteral::Boolean(value) => format!("rt::boxed({value})"),
+            XBindLiteral::Int32(value) => format!("rt::boxed({value}_i32)"),
+            XBindLiteral::Int64(value) => format!("rt::boxed({value}_i64)"),
+            XBindLiteral::Single(value) => format!("rt::boxed({})", f32_literal(*value)),
+            XBindLiteral::Double(value) => format!("rt::boxed({})", f64_literal(*value)),
+            XBindLiteral::String(value) => {
+                format!("rt::boxed(::std::string::String::from({}))", rust_string_literal(value))
+            }
+        }
+    }
+
+    /// A function of `{x:Bind}` (`XBindFunctionPathElementNode`), the element the interpreter
+    /// builds (`builder.function(...)`): `rt::path_function` (`rt::path_static_function`) over
+    /// the typed function of the declared method, with the metadata of its declaring type; each
+    /// argument a path written before the path of the binding, or a literal. A `TwoWay`
+    /// binding through it adds its `BindBack` (`rt::path_bind_back`,
+    /// `rt::path_static_bind_back`).
+    fn path_function(&mut self, node: &Rc<dyn IXamlAstNode>, function: &XBindFunctionPathElementNode) -> EmitResult<String> {
+        let name = function.method.name();
+        let (closure, method) = self.function_method(node, &function.method, true)?;
+        let declaring = method
+            .declaring_type
+            .clone()
+            .ok_or_else(|| unsupported(node, format!("{name}: the declaring type is gone")))?;
+        let markup = self.markup_expr(node, &declaring)?;
+        let mut arguments = Vec::with_capacity(function.arguments.len());
+        for argument in &function.arguments {
+            arguments.push(match argument {
+                XBindFunctionArgument::Path(path) => {
+                    let path = self.binding_path(node, path)?;
+                    format!("::ferroui_base::data::PathFunctionArgument::Path({})", path.expr)
+                }
+                XBindFunctionArgument::Literal(literal) => {
+                    format!("::ferroui_base::data::PathFunctionArgument::Value({})", Self::function_literal(literal))
+                }
+            });
+        }
+        let arguments = format!("::std::vec![{}]", arguments.join(", "));
+        let helper = if method.is_static { "rt::path_static_function" } else { "rt::path_function" };
+        let call = format!("{helper}(&builder, {markup}, {}, {arguments}, {closure})", rust_string_literal(&name));
+        let Some(bind_back) = function.bind_back.borrow().clone() else {
+            return Ok(call);
+        };
+        let bind_back_name = bind_back.method.name();
+        let (closure, method) = self.function_method(node, &bind_back.method, false)?;
+        let declaring = method
+            .declaring_type
+            .clone()
+            .ok_or_else(|| unsupported(node, format!("{bind_back_name}: the declaring type is gone")))?;
+        let markup = self.markup_expr(node, &declaring)?;
+        let value_type = self.handle_expr(node, &bind_back.value_type)?;
+        let name = rust_string_literal(&bind_back_name);
+        let bind_back_call = match method.is_static {
+            true => format!("rt::path_static_bind_back(&builder, {markup}, {name}, {value_type}, {closure})"),
+            false => {
+                let owner = match &bind_back.owner {
+                    Some(path) => format!("::core::option::Option::Some({})", self.binding_path(node, path)?.expr),
+                    None => "::core::option::Option::None".to_string(),
+                };
+                format!("rt::path_bind_back(&builder, {markup}, {name}, {owner}, {value_type}, {closure})")
+            }
+        };
+        Ok(format!("{{ let builder = {call}; {bind_back_call} }}"))
+    }
+
+    /// The method an event binding of `{x:Bind}` calls (`XBindEventHandlerPathElementNode`), the
+    /// element the interpreter builds (`builder.event_handler(...)`): `rt::path_event_handler`
+    /// (`rt::path_static_event_handler`) over the typed function of the declared method, which
+    /// reads the arguments of the event it declares (none for a method without parameters).
+    fn path_event_handler(&mut self, node: &Rc<dyn IXamlAstNode>, handler: &XBindEventHandlerPathElementNode) -> EmitResult<String> {
+        let name = handler.method.name();
+        let (closure, method) = self.function_method(node, &handler.method, false)?;
+        let declaring = method
+            .declaring_type
+            .clone()
+            .ok_or_else(|| unsupported(node, format!("{name}: the declaring type is gone")))?;
+        let markup = self.markup_expr(node, &declaring)?;
+        let helper = if method.is_static { "rt::path_static_event_handler" } else { "rt::path_event_handler" };
+        Ok(format!("{helper}(&builder, {markup}, {}, {closure})", rust_string_literal(&name)))
     }
 
     /// The call of the typed function of a method of the owner of a command, as the body
@@ -3218,22 +4562,51 @@ impl<'a> Emitter<'a> {
             {
                 self.uses_context = true;
                 let extension = &texts[0];
-                self.line(match fallible {
+                let call = match fallible {
                     true => format!(
-                        "let {local} = rt::provide_value_invoked(&context, {descriptor}, {extension}, {function}, {}, {})?;",
+                        "rt::provide_value_invoked(&context, {descriptor}, {extension}, {function}, {}, {})?",
                         node.line(),
                         node.position()
                     ),
-                    false => format!("let {local} = rt::provide_value(&context, {descriptor}, {extension}, {function});"),
-                });
+                    false => format!("rt::provide_value(&context, {descriptor}, {extension}, {function})"),
+                };
+                if self.documents.backend.uses_construction_programs() {
+                    let receiver = &arguments[0];
+                    if extension.strip_prefix('&') == Some(receiver.expr.as_str()) && is_identifier(&receiver.expr) {
+                        if let (Some((ty, object)), Some(result)) =
+                            (self.construction_type(receiver.kind), self.construction_type(self.kind_of(returned)))
+                        {
+                            let read = if object { format!("&args.object::<{ty}>()?") } else { format!("args.value::<{ty}>()?") };
+                            let invoke = if fallible {
+                                format!("rt::provide_value_invoked(args.context()?, {descriptor}, {read}, {function}, args.line, args.column)?")
+                            } else {
+                                format!("rt::provide_value(args.context()?, {descriptor}, {read}, {function})")
+                            };
+                            let wrap = if result.1 { "rt::ConstructionRegister::Object(value.upcast())" }
+                                else { "rt::ConstructionRegister::Value(Box::new(value))" };
+                            self.record_resolved_call(&call, construction::ResolvedCall {
+                                kind: construction::CallKind::ContextMember,
+                                inputs: vec![construction::CallInput::Register(receiver.expr.clone(), object)],
+                                import: format!("Call(|args| {{ let value = {invoke}; Ok(Some({wrap})) }})"),
+                                result: Some(result),
+                                line: if fallible { node.line() } else { 0 },
+                                column: if fallible { node.position() } else { 0 },
+                            });
+                        }
+                    }
+                }
+                self.line(format!("let {local} = {call};"));
             }
             descriptor => {
                 let cleared = descriptor.is_some();
                 if let Some(descriptor) = descriptor {
                     self.uses_context = true;
-                    self.line(format!("context.set_target_property({descriptor});"));
+                    self.emit_target_property(descriptor);
                 }
                 let call = invoked(format!("{function}({})", texts.join(", ")), fallible, node);
+                if self.documents.backend.uses_construction_programs() {
+                    self.record_construction_call(node, &method, &arguments, &call);
+                }
                 self.line(format!("let {local} = {call};"));
                 if cleared {
                     self.line("context.set_target_property(::core::option::Option::None);".to_string());
@@ -3248,8 +4621,20 @@ impl<'a> Emitter<'a> {
     fn set_target_property(&mut self, node: &Rc<dyn IXamlAstNode>, property: &Rc<xamlx::ast::XamlAstClrProperty>) -> EmitResult<()> {
         let descriptor = self.target_property_descriptor(node, property)?;
         self.uses_context = true;
-        self.line(format!("context.set_target_property({descriptor});"));
+        self.emit_target_property(descriptor);
         Ok(())
+    }
+
+    fn emit_target_property(&mut self, descriptor: String) {
+        let call = format!("context.set_target_property({descriptor})");
+        if self.documents.backend.uses_construction_programs() {
+            self.record_resolved_call(&call, construction::ResolvedCall {
+                kind: construction::CallKind::TargetProperty,
+                inputs: Vec::new(), result: None,
+                import: format!("TargetProperty(|| {descriptor})"), line: 0, column: 0,
+            });
+        }
+        self.line(format!("{call};"));
     }
 
     /// The provide-value target property for the property of the innermost
@@ -3429,6 +4814,27 @@ impl<'a> Emitter<'a> {
         }
         let runtime = self.types.method(method.as_ref())
             .ok_or_else(|| unsupported(node, "a method that is not a method of the run-time type system"))?;
+        // Deviation (DEVIATIONS.md, Build integration of markup): upstream parses path data
+        // when the document is loaded (`StreamGeometry.Parse`); here it is parsed now (#603) and
+        // the geometry is built from the commands the parser records.
+        if target.is_none() {
+            if let Some(commands) = path_data_literal(&method, &call.arguments.borrow()) {
+                let owner = self.owner_path(node, &runtime)?;
+                let returned = self.declared_return(node, &runtime)?;
+                let native = native_path_commands(&commands);
+                let expression = format!("{{ const COMMANDS: &[::ferroui_base::media::PathCommand] = &[{native}]; {owner}::from_commands(COMMANDS) }}");
+                if self.documents.backend.uses_construction_programs() {
+                    if let Some((ty, true)) = self.construction_type(self.kind_of(returned)) {
+                        self.record_resolved_call(&expression, construction::ResolvedCall {
+                            kind: construction::CallKind::ObjectLiteral(ferroui_markup::path_opcodes::encode(&commands)),
+                            inputs: vec![], import: "ObjectLiteral(rt::compiled_path_geometry)".into(),
+                            result: Some((ty, true)), line: 0, column: 0,
+                        });
+                    }
+                }
+                return Ok((expression, Some(returned)));
+            }
+        }
         let mut arguments = Vec::new();
         if let Some(target) = target {
             arguments.push(Typed { expr: target.expr.clone(), kind: target.kind });
@@ -3451,6 +4857,16 @@ impl<'a> Emitter<'a> {
         let returned = returned.ok_or_else(|| unsupported(node, "a method call that yields nothing"))?;
         let local = self.local_named("value");
         self.line(format!("let {local} = {call};"));
+        // A time span literal is remembered with its ticks: a member that declares a
+        // `Duration` takes it only when it is not negative.
+        if let Some(ticks) = time_span_literal(node) {
+            self.time_span_literals.insert(local.clone(), ticks);
+        }
+        // A culture literal is remembered with its text: a member that declares a `Locale`
+        // takes it only when it is a BCP-47 tag.
+        if let Some(text) = culture_literal(node) {
+            self.culture_literals.insert(local.clone(), text);
+        }
         Ok(Typed { expr: local, kind: self.kind_of(returned) })
     }
 
@@ -3587,6 +5003,20 @@ impl<'a> Emitter<'a> {
         let collection = Typed { expr: local, kind: self.kind_of(collection_type) };
         let mut arguments = vec![collection];
         arguments.extend(self.assignment_values(node, assignment)?);
+        // The adder receives the same checked object-to-reference conversion as
+        // a declared setter. An extension's result is known only when loaded;
+        // preserve the interpreter's type failure and the value's source position.
+        let values = assignment.values.borrow().clone();
+        if let (Some(last), Some(value_node), Some(parameter), Some(Some(handle))) = (
+            arguments.last_mut(),
+            values.last(),
+            add.parameters.last(),
+            add.parameter_handles.last(),
+        ) {
+            if let Some(checked) = self.checked_cast(&value_node.as_node(), last, parameter, *handle, &add)? {
+                *last = checked;
+            }
+        }
         let call = self.declared_call(node, &add, &arguments)?;
         self.line(format!("{call};"));
         Ok(())
@@ -3618,8 +5048,25 @@ impl<'a> Emitter<'a> {
         let declaring_type = field.declaring_type();
         let definition = self.types.property_definition(property, self.types.class_of(&*declaring_type))
             .map_err(|reason| unsupported(node, format!("{property_name}: {reason}")))?;
-        let call = if property.is_direct() { "get_direct_value" } else { "get_value" };
-        Ok((format!("{}.{call}({definition})", target.expr), property.property_type()))
+        let getter = if property.is_direct() { "get_direct_value" } else { "get_value" };
+        let expression = format!("{}.{getter}({definition})", target.expr);
+        let result = property.property_type();
+        if self.documents.backend.uses_construction_programs() && is_identifier(&target.expr) {
+            if let Some((ty, object)) = self.construction_type(self.kind_of(result)) {
+                let value = if object {
+                    "rt::ConstructionRegister::Object(value.upcast())"
+                } else {
+                    "rt::ConstructionRegister::Value(Box::new(value))"
+                };
+                let import = format!("Call(|args| {{ let target = args.object::<::ferroui_base::FerroObject>()?; let value = target.{getter}({definition}); Ok(Some({value})) }})");
+                self.record_resolved_call(&expression, construction::ResolvedCall {
+                    kind: construction::CallKind::Member,
+                    inputs: vec![construction::CallInput::Register(target.expr.clone(), true)],
+                    import, result: Some((ty, object)), line: 0, column: 0,
+                });
+            }
+        }
+        Ok((expression, result))
     }
 
     /// The Rust type a declared getter or method returns.
@@ -3760,7 +5207,122 @@ impl<'a> Emitter<'a> {
     /// with the failure of a fallible member as a load error at `node`.
     fn declared_call(&self, node: &Rc<dyn IXamlAstNode>, method: &MethodInfo<'a>, arguments: &[Typed<'a>]) -> EmitResult<String> {
         let (function, texts, fallible) = self.declared_call_parts(node, &method, arguments)?;
-        Ok(invoked(format!("{function}({})", texts.join(", ")), fallible, node))
+        let expression = invoked(format!("{function}({})", texts.join(", ")), fallible, node);
+        if self.documents.backend.uses_construction_programs() {
+            self.record_construction_call(node, method, arguments, &expression);
+        }
+        Ok(expression)
+    }
+
+    /// The native register representation supplied by the compiler host. A class register
+    /// preserves the FerroObject handle. A value register preserves the declared Rust type.
+    fn construction_type(&self, kind: Kind<'a>) -> Option<(String, bool)> {
+        match kind {
+            Kind::Class(class) => Some((absolute(class.rust_path()?), true)),
+            Kind::Exact { id, .. } => {
+                let ty = if id == self.types.known(Known::Object) {
+                    "::ferroui_base::metadata::MarkupValue".to_string()
+                } else if id == self.types.known(Known::RuntimeList) {
+                    "rt::RuntimeList".to_string()
+                } else if let Some(primitive) = self.types.primitive_type_name(id) {
+                    primitive.to_string()
+                } else {
+                    let markup = self.types.markup_by_handle(id)?;
+                    if markup.value() == Some(id) {
+                        markup.value_rust_type()?
+                    } else if markup.is_optional_value(id) {
+                        format!("::core::option::Option<{}>", markup.value_rust_type()?)
+                    } else {
+                        return None;
+                    }
+                };
+                Some((ty, false))
+            }
+            _ => None,
+        }
+    }
+
+    /// Reuse the resolved receiver conversion, overload and typed call ABI with register
+    /// operands. The visitor still evaluates argument expressions in their XAML order.
+    fn record_construction_call(&self, node: &Rc<dyn IXamlAstNode>, method: &MethodInfo<'a>, arguments: &[Typed<'a>], expression: &str) {
+        use construction::CallInput;
+        let mut inputs = Vec::new();
+        let mut normalized = Vec::new();
+        let mut reads = String::new();
+        let mut register = Vec::new();
+        for (i, arg) in arguments.iter().enumerate() {
+            let expr = arg.expr.as_str();
+            let name = expr.strip_suffix(".clone()").unwrap_or(expr);
+            if is_identifier(name) && !matches!(name, "false" | "true") {
+                let Some((ty, object)) = self.construction_type(arg.kind) else { return };
+                let read = if object { "object" } else { "value" };
+                let local = format!("operand_{i}");
+                reads.push_str(&format!("let {local} = args.{read}::<{ty}>()?; "));
+                inputs.push(CallInput::Register(name.to_string(), object));
+                register.push(Some(object));
+                normalized.push(Typed { expr: local, kind: arg.kind });
+            } else {
+                // Convert literals in their original expression, including the already
+                // resolved constructor overload and any coercion the host selected.
+                register.push(None);
+                normalized.push(Typed { expr: arg.expr.clone(), kind: arg.kind });
+            }
+        }
+        let Some(declared) = method.declared() else { return };
+        let result = match declared.returns {
+            Some(id) => match self.construction_type(self.kind_of(id)) {
+                Some(ty) => Some(ty),
+                None => return,
+            },
+            None => None,
+        };
+        let Ok((function, texts, fallible)) = self.declared_call_parts(node, method, &normalized) else { return };
+        let literal_pos = format!(", {}, {})?", node.line(), node.position());
+        let mut needs_context = false;
+        let Some(texts) = texts.into_iter().enumerate().map(|(i, text)| {
+            let text = text.replace(&literal_pos, ", args.line, args.column)?");
+            let source = &arguments[i].expr;
+            if matches!(source.as_str(), "rt::service_provider(&context)" | "rt::type_descriptor_context(&context)") {
+                // Both services come from the initiating document's context, including
+                // its base URI and its namespace scope at this point in execution.
+                if &text != source && text != format!("::core::option::Option::Some({source})") {
+                    return None;
+                }
+                needs_context = true;
+                return Some(text.replace("(&context)", "(args.context()?)"));
+            }
+            match register[i] {
+                Some(false) => Some(text.replace(&format!("operand_{i}"), &format!("(*operand_{i})"))),
+                Some(true) => Some(text),
+                None => construction::closed_value(&text, &mut inputs),
+            }
+        }).collect::<Option<Vec<_>>>() else { return };
+        let mut call = format!("{function}({})", texts.join(", "));
+        if fallible { call = format!("rt::invoked({call}, args.line, args.column)?"); }
+        let body = match &result {
+            Some((_, true)) => format!("Ok(Some(rt::ConstructionRegister::Object({call}.upcast())))"),
+            Some((_, false)) => format!("Ok(Some(rt::ConstructionRegister::Value(Box::new({call}))))"),
+            None => format!("{call}; Ok(None)"),
+        };
+        // Infallible getters on the same object can occur at different source positions.
+        // Their adapter and arguments are identical, so retain one resolved operation.
+        let positioned = body.contains("args.line");
+        let args = if inputs.is_empty() && !positioned && !needs_context { "_" } else { "args" };
+        let import = construction::ResolvedCall {
+            kind: if needs_context { construction::CallKind::ContextMember } else { construction::CallKind::Member },
+            inputs,
+            import: format!("Call(|{args}| {{ {reads}{body} }})"),
+            result,
+            line: if positioned { node.line() } else { 0 },
+            column: if positioned { node.position() } else { 0 },
+        };
+        self.record_resolved_call(expression, import);
+    }
+
+    fn record_resolved_call(&self, expression: &str, import: construction::ResolvedCall) {
+        self.resolved_calls.borrow_mut().entry(expression.to_string()).and_modify(|old| {
+            if old.as_ref() != Some(&import) { *old = None }
+        }).or_insert(Some(import));
     }
 
     /// The parts of [`Self::declared_call`]: the path of the typed function,
@@ -3804,7 +5366,11 @@ impl<'a> Emitter<'a> {
             let text = match self.coerce(argument, *parameter) {
                 Some(text) => text,
                 None => self.instance_argument(node, &method, index, argument, *parameter).ok_or_else(|| {
-                    unsupported(node, format!("{name}: argument {index} cannot be stated as the declared type"))
+                    let reason = match self.refused_literal(argument, *parameter) {
+                        Some(refused) => format!(": {refused}"),
+                        None => " cannot be stated as the declared type".to_string(),
+                    };
+                    unsupported(node, format!("{name}: argument {index}{reason}"))
                 })?,
             };
             // The instance is passed by reference: a local of exactly the declared type as it is.
@@ -3858,9 +5424,27 @@ impl<'a> Emitter<'a> {
             .ok_or_else(|| unsupported(node, "a name that is not text"))?
             .text();
         self.uses_name_scope = true;
+        let literal = rust_string_literal(&name);
+        // The name of a styled element, set just before (`Name`, or `x:Name` that sets it): the
+        // two statements are one call of the shared helper, which sets it and registers it.
+        let set_name = format!(
+            "    {}.set_direct_value(::ferroui_base::StyledElement::name_property(), \
+             ::core::option::Option::Some(::std::string::String::from({literal})));",
+            target.expr
+        );
+        if self.shares_element_statements(target) && self.lines.last() == Some(&set_name) {
+            self.lines.pop();
+            self.line(format!(
+                "rt::name_element(name_scope.as_ref(), &{0}, &{0}, {literal}, {1}, {2})?;",
+                target.expr,
+                node.line(),
+                node.position()
+            ));
+            return Ok(());
+        }
         self.line(format!(
             "rt::register_name_value(name_scope.as_ref(), {}, ::std::rc::Rc::new(::core::clone::Clone::clone(&{})), {}, {})?;",
-            rust_string_literal(&name),
+            literal,
             target.expr,
             node.line(),
             node.position()
@@ -3902,6 +5486,221 @@ pub fn emit_document(
     emit_function(types, root, configuration, base_uri, namespaces, function_name, document_name, &DocumentFunctions::default(), None)
 }
 
+/// The full names of the types whose objects are reflection bindings: a path of one of them
+/// names its types by text, which the type resolver of the document resolves at run time.
+const REFLECTION_BINDING_TYPES: [&str; 2] =
+    ["FerroUI.Markup.Xaml.MarkupExtensions.ReflectionBindingExtension", "FerroUI.Data.ReflectionBinding"];
+
+/// The types the reflection-binding paths of the document of `root` name, as the type
+/// resolver of a compiled document resolves them at run time (`XamlTypeResolver` of the
+/// runtime helpers): the prefix of a name by the namespace declarations in scope at the
+/// binding, then the first entry of the prefix with an assembly that declares a type of
+/// the name. A path is the text of the first constructor argument of a reflection binding or
+/// the text assigned to its `Path`. Only a class of the object model with a public Rust path
+/// is kept, as the function that yields it as a cast target; a name that resolves to
+/// anything else, or to nothing, is left to the tables of types the resolver falls back to.
+/// The types are in the order the paths name them, each once.
+pub(crate) fn reflection_path_types(
+    types: &dyn EmitTypes,
+    configuration: &TransformerConfiguration,
+    root: &Rc<dyn IXamlAstNode>,
+) -> Vec<PathType> {
+    reflection_path_types_by_unit(types, configuration, root, None).0
+}
+
+/// The types the reflection-binding paths of `root` name ([`reflection_path_types`]), split by
+/// the unit of the theme each path is in (#612, root D): the paths outside every unit, and the
+/// paths of each unit by its index. Without `units` every path is outside the units.
+///
+/// The table of the document carries only the first list and each unit pushes a table with its
+/// own, so a unit the application trims takes the classes its paths name with it: a table of
+/// the document names its types through functions, and every unit's code reaches it.
+pub(crate) fn reflection_path_types_by_unit(
+    types: &dyn EmitTypes,
+    configuration: &TransformerConfiguration,
+    root: &Rc<dyn IXamlAstNode>,
+    units: Option<&theme_units::UnitEmission>,
+) -> (Vec<PathType>, HashMap<u32, Vec<PathType>>) {
+    let reflection_types: Vec<Rc<dyn IXamlType>> =
+        REFLECTION_BINDING_TYPES.iter().filter_map(|name| configuration.type_system.find_type(name)).collect();
+    if reflection_types.is_empty() {
+        return (Vec::new(), HashMap::new());
+    }
+    let root_scope = root
+        .namespace_scope()
+        .or_else(|| root.as_value_with_manipulation_node().and_then(|group| group.value().as_node().namespace_scope()));
+    let mut paths = ReflectionPaths {
+        types,
+        configuration,
+        reflection_types,
+        root_scope,
+        scopes: Vec::new(),
+        objects: Vec::new(),
+        units,
+        unit_stack: Vec::new(),
+        found: Vec::new(),
+        by_unit: HashMap::new(),
+    };
+    // The collection never fails a document: a node it cannot read is skipped.
+    let _ = visit_node(root, &mut paths);
+    (paths.found, paths.by_unit)
+}
+
+/// The visitor of [`reflection_path_types`]: for every node on the path from the root, the
+/// namespace scope it carries and whether it is an object of a reflection binding.
+struct ReflectionPaths<'t> {
+    types: &'t dyn EmitTypes,
+    configuration: &'t TransformerConfiguration,
+    reflection_types: Vec<Rc<dyn IXamlType>>,
+    root_scope: Option<std::sync::Arc<xamlx::ast::XamlNamespaceScope>>,
+    scopes: Vec<Option<std::sync::Arc<xamlx::ast::XamlNamespaceScope>>>,
+    objects: Vec<Option<bool>>,
+    /// The units of the theme, when the document is partitioned into them, and the unit of each
+    /// node on the path from the root (an entry a merge inlined names its unit, its descendants
+    /// inherit it).
+    units: Option<&'t theme_units::UnitEmission>,
+    unit_stack: Vec<Option<u32>>,
+    /// The types of the paths outside every unit, and of the paths of each unit.
+    found: Vec<PathType>,
+    by_unit: HashMap<u32, Vec<PathType>>,
+}
+
+impl ReflectionPaths<'_> {
+    fn is_reflection_binding(&self, type_: &dyn IXamlType) -> bool {
+        self.reflection_types.iter().any(|reflection| reflection.is_assignable_from(type_))
+    }
+
+    /// The namespace declarations in scope at `node`.
+    fn aliases_at(&self, node: &Rc<dyn IXamlAstNode>) -> HashMap<String, String> {
+        node.namespace_scope()
+            .or_else(|| self.scopes.iter().rev().find_map(Clone::clone))
+            .or_else(|| self.root_scope.clone())
+            .map(|scope| scope.aliases().clone())
+            .unwrap_or_default()
+    }
+
+    /// The unit `node` belongs to: its own, as an entry a merge inlined, or its parent's.
+    fn unit_of(&self, node: &Rc<dyn IXamlAstNode>) -> Option<u32> {
+        self.units
+            .and_then(|units| units.unit_of(node))
+            .or_else(|| self.unit_stack.last().copied().flatten())
+    }
+
+    /// The types named by the path `text`, resolved with `aliases`, recorded for `unit`.
+    fn collect(&mut self, text: &str, aliases: &HashMap<String, String>, unit: Option<u32>) {
+        use ferroui_base::data::core::parsers::{BindingExpressionGrammar, Node};
+        let Ok((nodes, _)) = BindingExpressionGrammar::parse(text) else {
+            return;
+        };
+        for node in nodes {
+            let (prefix, name) = match node {
+                Node::AttachedPropertyName { namespace, type_name, .. } => (namespace, type_name),
+                Node::Ancestor { namespace, type_name: Some(type_name), .. } => (namespace.unwrap_or_default(), type_name),
+                Node::TypeCast { namespace, type_name } => (namespace, type_name),
+                _ => continue,
+            };
+            if let Some(path_type) = self.resolve(aliases, &prefix, &name) {
+                let found = match unit {
+                    Some(unit) => self.by_unit.entry(unit).or_default(),
+                    None => &mut self.found,
+                };
+                if !found.contains(&path_type) {
+                    found.push(path_type);
+                }
+            }
+        }
+    }
+
+    /// `prefix:name` as the class it names, through the first entry of the prefix with an
+    /// assembly that declares a type of the name.
+    fn resolve(&self, aliases: &HashMap<String, String>, prefix: &str, name: &str) -> Option<PathType> {
+        let xmlns = aliases.get(prefix)?;
+        let resolved = xamlx::transform::NamespaceInfoHelper::try_resolve(self.configuration, Some(xmlns.as_str()))?;
+        for info in resolved {
+            let assembly = info.assembly_name.clone().or_else(|| info.assembly.as_ref().map(|assembly| assembly.name())).unwrap_or_default();
+            if assembly.is_empty() {
+                continue;
+            }
+            let full_name = format!("{}.{name}", info.clr_namespace);
+            let found = match &info.assembly {
+                Some(declaring) => declaring.find_type(&full_name),
+                None => self.configuration.type_system.find_type_in_assembly(&full_name, &assembly),
+            };
+            let Some(found) = found else {
+                continue;
+            };
+            let path = self.types.class_of(&*found)?.rust_path()?;
+            return Some(PathType {
+                clr_namespace: info.clr_namespace,
+                assembly,
+                name: name.to_string(),
+                target: format!(
+                    "|| ::ferroui_base::data::core::expression_nodes::CastTarget::Class(<{} as ::ferroui_base::StaticType>::TYPE)",
+                    absolute(path)
+                ),
+            });
+        }
+        None
+    }
+}
+
+/// The text `node` is: a text node, or a constant of text.
+fn text_of(node: &Rc<dyn IXamlAstNode>) -> Option<String> {
+    if let Some(text) = node.cast::<XamlAstTextNode>() {
+        return Some(text.text());
+    }
+    match &node.cast::<XamlConstantNode>()?.constant {
+        XamlValue::String(text) => Some(text.clone()),
+        _ => None,
+    }
+}
+
+impl IXamlAstVisitor for ReflectionPaths<'_> {
+    fn visit(&mut self, node: Rc<dyn IXamlAstNode>) -> XamlResult<Rc<dyn IXamlAstNode>> {
+        if let Some(object) = node.cast::<XamlAstNewClrObjectNode>() {
+            let created = object.type_.borrow().get_clr_type().ok();
+            if created.is_some_and(|created| self.is_reflection_binding(&*created)) {
+                let first = object.arguments.borrow().first().and_then(|argument| text_of(&argument.as_node()));
+                if let Some(text) = first {
+                    let aliases = self.aliases_at(&node);
+                    let unit = self.unit_of(&node);
+                    self.collect(&text, &aliases, unit);
+                }
+            }
+        } else if let Some(assignment) = node.cast::<XamlPropertyAssignmentNode>() {
+            let in_binding = self.objects.iter().rev().find_map(|object| *object) == Some(true)
+                || self.is_reflection_binding(&**assignment.property.declaring_type.borrow());
+            if in_binding && assignment.property.name() == "Path" {
+                let values = assignment.values.borrow().clone();
+                for value in values {
+                    if let Some(text) = text_of(&value.as_node()) {
+                        let aliases = self.aliases_at(&node);
+                        let unit = self.unit_of(&node);
+                        self.collect(&text, &aliases, unit);
+                    }
+                }
+            }
+        }
+        Ok(node)
+    }
+
+    fn push(&mut self, node: Rc<dyn IXamlAstNode>) {
+        let unit = self.unit_of(&node);
+        self.unit_stack.push(unit);
+        self.scopes.push(node.namespace_scope());
+        let object = node.as_value_with_manipulation_node().map(|group| {
+            group.value().type_().get_clr_type().is_ok_and(|created| self.is_reflection_binding(&*created))
+        });
+        self.objects.push(object);
+    }
+
+    fn pop(&mut self) {
+        self.unit_stack.pop();
+        self.scopes.pop();
+        self.objects.pop();
+    }
+}
+
 /// The actual constructed handle of a root, including a plain model reference.
 pub(crate) fn root_value_handle_of<'a>(types: &'a dyn EmitTypes, root: &Rc<dyn IXamlAstNode>) -> Option<TypeKey<'a>> {
     let group = root.as_value_with_manipulation_node()?;
@@ -3917,9 +5716,13 @@ pub(crate) fn root_value_handle_of<'a>(types: &'a dyn EmitTypes, root: &Rc<dyn I
 /// resource include the group transformers linked) calls.
 #[derive(Default)]
 pub struct DocumentFunctions<'a> {
+    pub(super) backend: super::XamlBackend,
+    pub(super) bytecode_image: BytecodeImage,
     builds: HashMap<usize, (String, Option<TypeKey<'a>>)>,
     /// The functions the emitted documents call, in the order of the calls.
     called: std::cell::RefCell<Vec<String>>,
+    /// The units of the theme the documents are partitioned into (#568), when they have them.
+    units: Option<theme_units::UnitEmission>,
 }
 
 impl<'a> DocumentFunctions<'a> {
@@ -3940,6 +5743,16 @@ impl<'a> DocumentFunctions<'a> {
     /// The functions the documents emitted so far call.
     pub fn called(&self) -> Vec<String> {
         self.called.borrow().clone()
+    }
+
+    /// Partitions the documents emitted from now on into the units `units` (#568).
+    pub(crate) fn set_units(&mut self, units: theme_units::UnitEmission) {
+        self.units = Some(units);
+    }
+
+    /// The units of the documents, if they are partitioned.
+    pub(crate) fn units(&self) -> Option<&theme_units::UnitEmission> {
+        self.units.as_ref()
     }
 }
 
@@ -3992,6 +5805,8 @@ pub fn emit_function<'a>(
         return Err(unsupported(&root_value, "the root object is not created with a constructor"));
     }
 
+    // The paths of each unit go into tables of their own (#612, root D).
+    let unit_path_types = reflection_path_types_by_unit(types, configuration, root, documents.units());
     let mut emitter = Emitter {
         types,
         configuration,
@@ -4012,6 +5827,21 @@ pub fn emit_function<'a>(
         namespace_aliases: root.namespace_scope().or_else(|| root_value.namespace_scope()).map(|scope| scope.aliases().clone()).unwrap_or_default(),
         root_namespace_aliases: root.namespace_scope().or_else(|| root_value.namespace_scope()).map(|scope| scope.aliases().clone()).unwrap_or_default(),
         namespace_tables: Vec::new(),
+        path_types: unit_path_types.0,
+        unit_path_types: unit_path_types.1,
+        entry_path_types: None,
+        time_span_literals: HashMap::new(),
+        uri_literals: HashMap::new(),
+        culture_literals: HashMap::new(),
+        row_paths: theme_rows::RowPaths::of(types),
+        deferred_rows: HashMap::new(),
+        row_statements: HashMap::new(),
+        resolved_calls: Default::default(),
+        row_tables: Vec::new(),
+        deferred_depth: 0,
+        keyed_theme_dictionaries: HashSet::new(),
+        load_conditions: Vec::new(),
+        theme_styles: theme_styles::StylePool::new(function_name, &document_name.replace('`', "'").replace(['\r', '\n'], " ")),
     };
     // `Build`: the root object, then `Populate` with a context of its own (its name
     // scope field is filled from the parent service provider) whose root object is
@@ -4081,7 +5911,35 @@ pub fn emit_function<'a>(
     );
     local_types.insert("root".to_string(), root_type.clone());
     local_types.insert(created.expr.clone(), root_type);
-    let (body, parts) = split_into_parts(function_name, &document_text, &emitter.lines, &local_types);
+    let lines = std::mem::take(&mut emitter.lines);
+    let schedule_units = documents.units().is_some() && documents.backend.uses_construction_programs();
+    let mut rows = HashMap::new();
+    let lines = emitter.apply_row_runs(lines, |name, kind| {
+        if schedule_units { rows.insert(name.to_owned(), kind); }
+    });
+    // The entries of the units of a theme, taken out into the functions of their runs (#568).
+    let (lines, unit_runs) = match (documents.units(), types.framework_path(FrameworkType::ResourceDictionary)) {
+        (Some(units), Some(dictionary)) => theme_units::extract_runs(
+            function_name,
+            &document_text,
+            lines,
+            &local_types,
+            &format!("::ferroui_base::Ref<{}>", absolute(&dictionary)),
+            units,
+            schedule_units.then_some(theme_units::Schedule { image: &documents.bytecode_image, document: &document_constant, rows: &rows }),
+        ),
+        // Without the units there are no markers, and without the path of the dictionary they
+        // are dropped.
+        _ => (lines.into_iter().filter(|line| theme_units::unit_marker(line).is_none()).collect(), Vec::new()),
+    };
+    let calls = emitter.resolved_calls.borrow();
+    let whole = if documents.backend.uses_construction_programs() && populate.is_some() {
+        construction::document(&lines, &local_types, &calls, &documents.bytecode_image, &document_constant)
+    } else { None };
+    let (body, parts) = match whole {
+        Some(body) => (body, Vec::new()),
+        None => split_into_parts_with_backend(function_name, &document_text, &lines, &local_types, documents.backend.uses_construction_programs().then_some((&*calls, &documents.bytecode_image))),
+    };
     for line in &body {
         source.push_str(line);
         source.push('\n');
@@ -4091,10 +5949,27 @@ pub fn emit_function<'a>(
         source.push('\n');
         source.push_str(part);
     }
-    for function in &emitter.deferred_functions {
+    for run in &unit_runs {
+        source.push('\n');
+        source.push_str(run);
+    }
+    // The row tables, the packed tables of a unit with the pool of the unit (#855).
+    let prefix = emitter.function_name.to_uppercase();
+    for table in theme_rows::row_tables_in(&prefix, &emitter.row_tables, &emitter.documents.bytecode_image) {
+        source.push('\n');
+        source.push_str(&table);
+    }
+    // The tables of control themes and template bindings and the items they share.
+    for item in &emitter.theme_styles.items {
+        source.push('\n');
+        source.push_str(item);
+    }
+    // The build functions of deferred rows were cleared: their rows build them.
+    for function in emitter.deferred_functions.iter().filter(|function| !function.is_empty()) {
         source.push('\n');
         source.push_str(function);
     }
+    emitter.theme_styles.finish_selector_programs(&mut source, &documents.bytecode_image);
     Ok(source)
 }
 
@@ -4150,25 +6025,89 @@ fn statements(lines: &[String]) -> Vec<Statement<'_>> {
     statements
 }
 
+/// Length (in `char`s) of a Rust character literal starting at `chars[i] == '\''`,
+/// or `None` when `'` introduces a lifetime (`'a`, `'static`).
+pub(super) fn rust_char_literal_len(chars: &[char], i: usize) -> Option<usize> {
+    if chars.get(i) != Some(&'\'') {
+        return None;
+    }
+    match chars.get(i + 1) {
+        Some(&'\\') => match chars.get(i + 2) {
+            Some(&'u') if chars.get(i + 3) == Some(&'{') => {
+                let mut j = i + 4;
+                while j < chars.len() && (chars[j].is_ascii_hexdigit() || chars[j] == '_') {
+                    j += 1;
+                }
+                if j > i + 4 && chars.get(j) == Some(&'}') && chars.get(j + 1) == Some(&'\'') {
+                    Some(j + 2 - i)
+                } else {
+                    None
+                }
+            }
+            Some(&'x') => {
+                if chars.get(i + 3).is_some_and(char::is_ascii_hexdigit)
+                    && chars.get(i + 4).is_some_and(char::is_ascii_hexdigit)
+                    && chars.get(i + 5) == Some(&'\'')
+                {
+                    Some(6)
+                } else {
+                    None
+                }
+            }
+            Some(_) if chars.get(i + 3) == Some(&'\'') => Some(4),
+            _ => None,
+        },
+        Some(&c) if c != '\'' && c != '\n' && c != '\r' && chars.get(i + 2) == Some(&'\'') => Some(3),
+        _ => None,
+    }
+}
+
 /// The opening braces of a line of Rust minus its closing braces, outside
-/// string literals.
+/// string and character literals.
 fn brace_balance(text: &str) -> i64 {
+    let chars: Vec<char> = text.chars().collect();
     let mut balance = 0;
     let mut in_string = false;
     let mut escaped = false;
-    for character in text.chars() {
-        match (in_string, character) {
-            (true, _) if escaped => escaped = false,
-            (true, '\\') => escaped = true,
-            (true, '"') => in_string = false,
-            (true, _) => {}
-            (false, '"') => in_string = true,
-            (false, '{') => balance += 1,
-            (false, '}') => balance -= 1,
-            (false, _) => {}
+    let mut i = 0;
+    while i < chars.len() {
+        let character = chars[i];
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if character == '\\' {
+                escaped = true;
+            } else if character == '"' {
+                in_string = false;
+            }
+            i += 1;
+            continue;
         }
+        if character == '\'' {
+            if let Some(len) = rust_char_literal_len(&chars, i) {
+                i += len;
+                continue;
+            }
+        }
+        match character {
+            '"' => in_string = true,
+            '{' => balance += 1,
+            '}' => balance -= 1,
+            _ => {}
+        }
+        i += 1;
     }
     balance
+}
+
+#[cfg(test)]
+pub(crate) fn brace_balance_for_test(text: &str) -> i64 {
+    brace_balance(text)
+}
+
+#[cfg(test)]
+pub(crate) fn without_strings_for_test(text: &str) -> String {
+    theme_styles::without_strings(text)
 }
 
 /// `let name = ..` or `let name: Type = ..`: the name, and the type if the
@@ -4185,16 +6124,20 @@ fn declared_local(text: &str) -> Option<(String, Option<String>)> {
 }
 
 /// The identifiers a line of Rust names as locals: words outside string
-/// literals that are not a segment of a path or a field or method name
-/// (preceded by `::` or `.`).
+/// and character literals that are not a segment of a path or a field or
+/// method name (preceded by `::` or `.`).
 fn identifiers(text: &str) -> Vec<String> {
+    let mut chars: Vec<char> = text.chars().collect();
+    chars.push(' ');
     let mut found = Vec::new();
     let mut in_string = false;
     let mut escaped = false;
     let mut word = String::new();
     let mut before_word = ' ';
     let mut previous = ' ';
-    for character in text.chars().chain(std::iter::once(' ')) {
+    let mut i = 0;
+    while i < chars.len() {
+        let character = chars[i];
         if in_string {
             match character {
                 _ if escaped => escaped = false,
@@ -4203,7 +6146,19 @@ fn identifiers(text: &str) -> Vec<String> {
                 _ => {}
             }
             previous = character;
+            i += 1;
             continue;
+        }
+        if character == '\'' {
+            if let Some(len) = rust_char_literal_len(&chars, i) {
+                if !word.is_empty() && before_word != ':' && before_word != '.' && before_word != '\'' {
+                    found.push(std::mem::take(&mut word));
+                }
+                word.clear();
+                previous = '\'';
+                i += len;
+                continue;
+            }
         }
         if character.is_ascii_alphanumeric() || character == '_' {
             if word.is_empty() {
@@ -4220,6 +6175,7 @@ fn identifiers(text: &str) -> Vec<String> {
             }
         }
         previous = character;
+        i += 1;
     }
     found
 }
@@ -4233,15 +6189,26 @@ fn identifiers(text: &str) -> Vec<String> {
 /// A statement stays in the body when it names a local whose Rust type is
 /// not known (`local_types`, or stated by its `let`); a part never declares
 /// a local that a later statement uses. Returns the body and the parts.
+#[cfg(test)]
 fn split_into_parts(
     function_name: &str,
     document_text: &str,
     lines: &[String],
     local_types: &HashMap<String, String>,
 ) -> (Vec<String>, Vec<String>) {
+    split_into_parts_with_backend(function_name, document_text, lines, local_types, None)
+}
+
+fn split_into_parts_with_backend(
+    function_name: &str,
+    document_text: &str,
+    lines: &[String],
+    local_types: &HashMap<String, String>,
+    calls: Option<(&construction::Calls, &BytecodeImage)>,
+) -> (Vec<String>, Vec<String>) {
     let statements = statements(lines);
     if statements.len() <= SPLIT_THRESHOLD {
-        return (lines.to_vec(), Vec::new());
+        return (calls.map_or_else(|| lines.to_vec(), |(calls, image)| construction::lower(lines, local_types, calls, "", image)), Vec::new());
     }
     // The last statement that names each local declared at the top level.
     let mut last_use: HashMap<&str, usize> = HashMap::new();
@@ -4310,11 +6277,11 @@ fn split_into_parts(
             part.push_str(&format!("    {name}: {},\n", types[name]));
         }
         part.push_str(") -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {\n");
-        for statement in &statements[index..=last] {
-            for line in statement.lines {
-                part.push_str(line);
-                part.push('\n');
-            }
+        let part_lines = statements[index..=last].iter().flat_map(|s| s.lines.iter().cloned()).collect::<Vec<_>>();
+        let part_lines = if let Some((calls, image)) = calls { construction::lower(&part_lines, &types, calls, "", image) } else { part_lines };
+        for line in part_lines {
+            part.push_str(&line);
+            part.push('\n');
         }
         part.push_str("    ::core::result::Result::Ok(())\n");
         part.push_str("}\n");
@@ -4324,11 +6291,123 @@ fn split_into_parts(
         index = last + 1;
     }
     body.extend(statements[end..].iter().flat_map(|statement| statement.lines.iter().cloned()));
+    let body = if let Some((calls, image)) = calls { construction::lower(&body, &types, calls, "", image) } else { body };
     (body, parts)
 }
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "runtime")]
+    #[test]
+    fn relative_font_keeps_the_document_base_uri_in_the_setter_import() {
+        use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
+        use crate::rust_emitter::XamlBackend;
+        ferroui_markup_xaml::register_types();
+        let host = EmitterHost::runtime(&[]).unwrap();
+        let xaml = r#"<TextBlock xmlns="https://github.com/ferroui" FontFamily="/Assets/Fonts/font.ttf#Example" />"#;
+        let emit = |backend| {
+            let options = TransformOptions::default();
+            with_xaml_backend(backend, &Default::default(), || {
+                compile_documents_with(&host, &[("Views/font.xaml", xaml)], Some("ferres://Example/"), &options)
+            })
+            .pop().unwrap().source.unwrap()
+        };
+        assert!(emit(XamlBackend::Native).contains("FontFamily::__markup_new_1(context.base_uri()"));
+        let typed = emit(XamlBackend::Bytecode);
+        assert!(typed.contains("FontFamily::__markup_new_1(args.context()?.base_uri()"));
+        assert!(typed.contains("/Assets/Fonts/font.ttf#Example"));
+    }
+
+    #[cfg(feature = "runtime")]
+    #[test]
+    fn converted_image_uses_document_context_checked_cast_and_original_setter() {
+        use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
+        use crate::rust_emitter::XamlBackend;
+        ferroui_markup_xaml::register_types();
+        let host = EmitterHost::runtime(&[]).unwrap();
+        let source = r#"<Image xmlns="https://github.com/ferroui" Source="/Assets/example.png" />"#;
+        let emit = |backend| {
+            let options = TransformOptions::default();
+            with_xaml_backend(backend, &Default::default(), || {
+                compile_documents_with(&host, &[("image.xaml", source)], Some("ferres://Example/"), &options)
+            })
+            .pop().unwrap().source.unwrap()
+        };
+        let native = emit(XamlBackend::Native);
+        assert!(native.contains("rt::type_descriptor_context(&context)"));
+        assert!(native.contains("rt::cast_checked("));
+        let typed = emit(XamlBackend::Bytecode);
+        assert!(typed.contains("rt::type_descriptor_context(args.context()?)"));
+        assert!(typed.contains("rt::cast_checked(value,"));
+        assert!(typed.contains("rt::exact(value, \"FerroUI.Controls.Image.set_Source\", 0, line, column)?"));
+        assert!(!typed.lines().any(|line| line.trim_start().starts_with("let cast_")));
+    }
+
+    #[cfg(feature = "runtime")]
+    #[test]
+    fn resource_capacity_retains_the_result_of_the_resolved_resource_access() {
+        use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
+        use crate::rust_emitter::XamlBackend;
+        ferroui_markup_xaml::register_types();
+        let host = EmitterHost::runtime(&[]).unwrap();
+        for (root, property) in [("ResourceDictionary", None), ("Border", Some("Border.Resources"))] {
+            let entries = r#"<x:String x:Key="one">One</x:String><x:String x:Key="two">Two</x:String>"#;
+            let entries = property.map_or_else(|| entries.to_owned(), |p| format!("<{p}>{entries}</{p}>"));
+            let text = format!(r#"<{root} xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">{entries}</{root}>"#);
+            let emit = |backend| {
+                let options = TransformOptions::default();
+                with_xaml_backend(backend, &Default::default(), || {
+                    compile_documents_with(&host, &[("capacity.xaml", &text)], Some("ferres://Example/"), &options)
+                })
+                .pop().unwrap().source.unwrap()
+            };
+            let native = emit(XamlBackend::Native);
+            assert!(native.contains("wrapping_add(2_i32)"));
+            let compiled = emit(XamlBackend::Bytecode);
+            let adapter = compiled.lines().find(|line| line.contains("wrapping_add(additional)")).unwrap();
+            assert!(adapter.contains("rt::ConstructionImport::Call("));
+            assert!(adapter.contains("rt::is_instance(&resources,"));
+            assert!(adapter.contains("ResourceDictionary.get_Count\", 0, args.line, args.column"));
+            assert!(adapter.contains("ResourceDictionary.EnsureCapacity\", 0, args.line, args.column"));
+            assert!(adapter.contains("Box::new(resources)"));
+            if property.is_some() {
+                assert!(adapter.contains("StyledElement::__markup_get_Resources(receiver.upcast_ref"));
+            } else {
+                assert!(adapter.contains("rt::to_value(receiver.clone())"));
+            }
+        }
+    }
+
+    #[cfg(feature = "runtime")]
+    #[test]
+    fn proven_default_template_binding_skips_only_its_nonnull_binding_choice() {
+        use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
+        use crate::rust_emitter::XamlBackend;
+        ferroui_markup_xaml::register_types();
+        let host = EmitterHost::runtime(&[]).unwrap();
+        let emit = |binding: &str, backend| {
+            let text = format!(r#"<ControlTemplate xmlns="https://github.com/ferroui" TargetType="Button">
+                <ContentPresenter Content="{{TemplateBinding {binding}}}" />
+            </ControlTemplate>"#);
+            let options = TransformOptions::default();
+            with_xaml_backend(backend, &Default::default(), || {
+                compile_documents_with(&host, &[("template.xaml", &text)], Some("ferres://Example/"), &options)
+            })
+            .pop().unwrap().source.unwrap()
+        };
+        let native = emit("Content", XamlBackend::Native);
+        assert!(native.contains("__markup_ProvideValue_0"));
+        assert!(native.contains(".is_some()"));
+        let optimized = emit("Content", XamlBackend::Bytecode);
+        assert!(!optimized.contains("__markup_ProvideValue_0"));
+        assert!(!optimized.contains("::markup::TemplateBinding"));
+        assert!(!optimized.contains(" = rt::to_value(provided_"));
+        let configured = emit("Content, Mode=TwoWay", XamlBackend::Bytecode);
+        assert!(configured.contains("__markup_ProvideValue_0"));
+        assert!(configured.contains("rt::ConstructionImport::MoveToMarkup("));
+        assert!(configured.contains("rt::TypedSetterChoice {"));
+    }
+
     use super::*;
 
     #[test]
@@ -4472,5 +6551,79 @@ mod tests {
         );
         assert_eq!(brace_balance("if a { \"}\" "), 1);
         assert_eq!(declared_local("let value_0: ::x::T = f();"), Some(("value_0".to_string(), Some("::x::T".to_string()))));
+    }
+
+    /// #568: the statements every styled element of a template repeats (the intermediate root,
+    /// the parent stack, the end of the initialisation, the name), a `{CompiledBinding}` bound
+    /// to a property and the value of a `{StaticResource}` are calls of the shared helpers of
+    /// `rt` in the native output; the construction programs of the bytecode backend keep the
+    /// statements they encode.
+    #[cfg(feature = "runtime")]
+    #[test]
+    fn styled_elements_of_a_template_share_their_repeated_statements() {
+        use crate::rust_emitter::XamlBackend;
+        use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
+        ferroui_markup_xaml::register_types();
+        let host = EmitterHost::runtime(&[]).unwrap();
+        let xaml = r#"<ControlTemplate xmlns="https://github.com/ferroui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">
+            <StackPanel x:Name="PART_Root">
+                <Border Width="{CompiledBinding $parent[Button].Width}" />
+                <TextBlock Name="PART_Text" Background="{DynamicResource ExampleBrush}" />
+                <TextBlock Text="plain" Foreground="{StaticResource ExampleBrush}" />
+                <Border />
+            </StackPanel>
+        </ControlTemplate>"#;
+        let emit = |backend| {
+            let options = TransformOptions::default();
+            with_xaml_backend(backend, &Default::default(), || {
+                compile_documents_with(&host, &[("template.xaml", xaml)], Some("ferres://Example/"), &options)
+            })
+            .pop()
+            .unwrap()
+            .source
+            .unwrap()
+        };
+        let native = emit(XamlBackend::Native);
+        for shared in [
+            "rt::set_intermediate_root(&context, &stack_panel_0);",
+            "rt::push_parent(&context, &stack_panel_0);",
+            "rt::name_element(name_scope.as_ref(), &stack_panel_0, &stack_panel_0, \"PART_Root\", ",
+            "rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, \"PART_Text\", ",
+            "rt::pop_parent_end_init(&context, &stack_panel_0, ",
+            "rt::end_init(&border_1, ",
+            "rt::bind_compiled_binding(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ",
+            "rt::static_resource_value(&context, ",
+            "_property(), \"ExampleBrush\", ",
+        ] {
+            assert!(native.contains(shared), "{shared} in\n{native}");
+        }
+        // The control template itself is no styled element: only its content shares them.
+        let content = native.split("fn build_template_xaml_deferred_0(").nth(1).expect("the content of the template");
+        for inline in [
+            "context.set_intermediate_root_object(",
+            "push_parent(rt::to_value(",
+            "context.pop_parent();",
+            "try_end_init()",
+            "rt::register_name_value(",
+            "StyledElement::name_property()",
+            "CompiledBindingExtension::__markup_ProvideValue_0",
+            "StaticResourceExtension::__markup_new_1(",
+        ] {
+            assert!(!content.contains(inline), "{inline} in\n{content}");
+        }
+        let typed = emit(XamlBackend::Bytecode);
+        let helpers = [
+            "rt::set_intermediate_root(",
+            "rt::push_parent(",
+            "rt::name_element(",
+            "rt::pop_parent_end_init(",
+            "rt::end_init(",
+            "rt::bind_compiled_binding(",
+            "rt::static_resource_value(",
+        ];
+        for shared in helpers {
+            assert!(!typed.contains(shared), "{shared} in\n{typed}");
+        }
     }
 }

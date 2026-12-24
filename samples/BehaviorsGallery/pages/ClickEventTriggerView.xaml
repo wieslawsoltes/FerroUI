@@ -3,7 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:primitives="using:FerroUI.Controls.Primitives"
              xmlns:vm="using:BehaviorsGallery.ViewModels"
              x:DataType="vm:MainWindowViewModel"
              mc:Ignorable="d"
@@ -245,14 +244,14 @@
               Background="Lavender"
               CornerRadius="4"
               Focusable="True">
-        <primitives:FlyoutBase.AttachedFlyout>
+        <FlyoutBase.AttachedFlyout>
           <Flyout>
             <StackPanel Margin="10" Spacing="4">
               <TextBlock FontWeight="Bold" Text="Attached Flyout" />
               <TextBlock Text="Click the target again to close." />
             </StackPanel>
           </Flyout>
-        </primitives:FlyoutBase.AttachedFlyout>
+        </FlyoutBase.AttachedFlyout>
         <Interaction.Behaviors>
           <ClickEventTrigger>
             <ChangePropertyAction TargetObject="FlyoutStatus"

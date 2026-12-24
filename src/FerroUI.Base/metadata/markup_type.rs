@@ -32,7 +32,7 @@ use crate::{BoxedValue, TypeInfo};
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::fmt;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::{OnceLock, RwLock};
 
 /// Names a Rust type lazily. Type identities cannot be computed in constant
@@ -81,6 +81,7 @@ struct MarkupDelegateMethod {
     target: DelegateTarget,
     declaring_type: &'static MarkupType,
     method: &'static MarkupMethod,
+    identity: DelegateIdentity,
 }
 
 /// The instance the delegate of a declared method is bound to.
@@ -103,6 +104,124 @@ impl DelegateTarget {
     }
 }
 
+// A delegate compares its target by reference, even when the target overrides
+// equality. Keep only a weak identity key; this adds no new ownership edge.
+#[derive(Clone)]
+enum DelegateIdentity {
+    Null,
+    Object(crate::WeakRef<crate::FerroObject>),
+    Box(Weak<dyn crate::AnyValue>),
+}
+impl DelegateIdentity {
+    fn of(target: &DelegateTarget) -> Self {
+        match target {
+            DelegateTarget::Strong(value) => Self::value(value.clone()),
+            DelegateTarget::Weak(WeakValue::Object(object, _)) => Self::Object(object.clone()),
+            DelegateTarget::Weak(WeakValue::Reference(value)) => Self::Box(value.clone()),
+            DelegateTarget::Weak(WeakValue::Value(value)) => Self::value(Some(value.clone())),
+        }
+    }
+    fn value(value: MarkupValue) -> Self {
+        match value.and_then(ValueTypes::normalize) {
+            None => Self::Null,
+            Some(value) => match ValueTypes::as_object(&*value) {
+                Some(object) => Self::Object(object.downgrade()),
+                None => Self::Box(Rc::downgrade(&value)),
+            },
+        }
+    }
+}
+impl PartialEq for DelegateIdentity {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Null, Self::Null) => true,
+            (Self::Object(a), Self::Object(b)) => a.ptr_eq(b),
+            (Self::Box(a), Self::Box(b)) => std::ptr::addr_eq(a.as_ptr(), b.as_ptr()),
+            _ => false,
+        }
+    }
+}
+
+/// An explicit nominal delegate type and its invocation signature.
+///
+/// Declare one `static` descriptor per delegate type. Identity is the descriptor
+/// address, not its name or signature: two custom delegate types can have the
+/// same method shape. This supplies identity to erased callback values without
+/// runtime reflection. It is not a complete CLR Type/CreateDelegate model.
+pub struct MarkupDelegateType {
+    pub name: &'static str,
+    pub parameters: &'static [TypeOf],
+    pub return_type: Option<TypeOf>,
+}
+impl MarkupDelegateType {
+    pub const fn new(
+        name: &'static str,
+        parameters: &'static [TypeOf],
+        return_type: Option<TypeOf>,
+    ) -> Self {
+        Self {
+            name,
+            parameters,
+            return_type,
+        }
+    }
+    fn accepts_method(&self, method: &MarkupMethod) -> bool {
+        self.parameters.len() == method.parameters.len()
+            && self
+                .parameters
+                .iter()
+                .zip(method.parameters)
+                .all(|(a, b)| a() == b())
+            && Self::value_return_type(self.return_type) == Self::value_return_type(method.return_type)
+    }
+    // Explicit Rust `-> ()` and an omitted return both mean System.Void.
+    fn value_return_type(type_: Option<TypeOf>) -> Option<ValueType> {
+        type_.map(|t| t()).filter(|t| !t.is::<()>())
+    }
+    fn check_arguments(&self, arguments: &[MarkupValue]) -> Result<(), MarkupInvokeError> {
+        if arguments.len() != self.parameters.len() {
+            return Err(MarkupInvokeError::ArgumentCount {
+                expected: self.parameters.len(),
+                actual: arguments.len(),
+            });
+        }
+        for (index, (value, expected)) in arguments.iter().zip(self.parameters).enumerate() {
+            let expected = expected();
+            if !Self::accepts_value(value, expected) {
+                return Err(MarkupArguments::argument_error(
+                    index,
+                    expected.name(),
+                    value,
+                ));
+            }
+        }
+        Ok(())
+    }
+    fn accepts_value(value: &MarkupValue, expected: ValueType) -> bool {
+        match value.clone().and_then(ValueTypes::normalize) {
+            Some(value) => ValueTypes::try_cast(&value, expected).is_some(),
+            None => ValueTypes::accepts_null(expected),
+        }
+    }
+    fn check_result(&self, result: &MarkupValue) -> Result<(), MarkupInvokeError> {
+        let valid = match Self::value_return_type(self.return_type) {
+            Some(expected) => Self::accepts_value(result, expected),
+            None => result.is_none(),
+        };
+        if valid {
+            Ok(())
+        } else {
+            Err(MarkupInvokeError::Failed(format!(
+                "Delegate {} returned a value outside its declared signature",
+                self.name
+            )))
+        }
+    }
+}
+/// The nominal parameterless System.Action. Custom void delegates are distinct.
+pub static SYSTEM_ACTION_DELEGATE: MarkupDelegateType =
+    MarkupDelegateType::new("System.Action", &[], None);
+
 /// An untyped callback (the equivalent of a delegate instance): what an
 /// event subscription declared in metadata receives as its handler, and what
 /// a binding to a method produces.
@@ -110,11 +229,99 @@ impl DelegateTarget {
 pub struct MarkupDelegate {
     call: Rc<dyn Fn(&[MarkupValue]) -> MarkupValue>,
     method: Option<Rc<MarkupDelegateMethod>>,
+    invocation_list: Option<Rc<[MarkupDelegate]>>,
+    nominal_type: Option<&'static MarkupDelegateType>,
 }
 
 impl MarkupDelegate {
     pub fn new(f: impl Fn(&[MarkupValue]) -> MarkupValue + 'static) -> Self {
-        Self { call: Rc::new(f), method: None }
+        Self {
+            call: Rc::new(f),
+            method: None,
+            invocation_list: None,
+            nominal_type: None,
+        }
+    }
+
+    /// An explicitly typed erased callback. Arguments and result are checked by
+    /// `try_invoke`; the caller supplies the correct nominal descriptor.
+    pub fn new_typed(
+        type_: &'static MarkupDelegateType,
+        f: impl Fn(&[MarkupValue]) -> MarkupValue + 'static,
+    ) -> Self {
+        Self {
+            call: Rc::new(f),
+            method: None,
+            invocation_list: None,
+            nominal_type: Some(type_),
+        }
+    }
+
+    /// A parameterless System.Action, with its unit result enforced by Rust.
+    pub fn action(f: impl Fn() + 'static) -> Self {
+        Self::new_typed(&SYSTEM_ACTION_DELEGATE, move |_| {
+            f();
+            None
+        })
+    }
+
+    /// The declared nominal type; `None` for legacy untyped callbacks. Never
+    /// infer it from the method's argument and return shape.
+    pub fn delegate_type(&self) -> Option<&'static MarkupDelegateType> {
+        self.nominal_type
+    }
+
+    pub fn is_of_type(&self, type_: &'static MarkupDelegateType) -> bool {
+        self.nominal_type
+            .is_some_and(|own| std::ptr::eq(own, type_))
+    }
+
+    /// Binds an exact-signature method with a strong target, as a new instance
+    /// of the specified nominal delegate type. Signature variance, open-instance
+    /// delegates and a complete CLR Type/CreateDelegate API are not supplied.
+    pub fn for_typed_method(
+        type_: &'static MarkupDelegateType,
+        target: MarkupValue,
+        declaring_type: &'static MarkupType,
+        method: &'static MarkupMethod,
+    ) -> Result<Self, MarkupInvokeError> {
+        if !type_.accepts_method(method) {
+            return Err(MarkupInvokeError::Failed(format!(
+                "Method {} does not match delegate {}",
+                method.name, type_.name
+            )));
+        }
+        if !method.is_static {
+            let Some(value) = target.as_ref() else {
+                return Err(MarkupInvokeError::Failed(
+                    "An instance delegate requires a target".into(),
+                ));
+            };
+            if !declaring_type
+                .handles
+                .iter()
+                .any(|handle| ValueTypes::try_cast(value, handle()).is_some())
+            {
+                return Err(MarkupInvokeError::Failed(
+                    "Delegate target is not assignable to the declaring type".into(),
+                ));
+            }
+        }
+        let target = DelegateTarget::Strong(if method.is_static { None } else { target });
+        Ok(Self::bound_with_type(
+            target,
+            declaring_type,
+            method,
+            Some(type_),
+        ))
+    }
+
+    pub fn for_action_method(
+        target: MarkupValue,
+        declaring_type: &'static MarkupType,
+        method: &'static MarkupMethod,
+    ) -> Result<Self, MarkupInvokeError> {
+        Self::for_typed_method(&SYSTEM_ACTION_DELEGATE, target, declaring_type, method)
     }
 
     /// The delegate of a method declared in metadata, bound to `target`
@@ -124,9 +331,13 @@ impl MarkupDelegate {
     /// `method`. The delegate keeps the target alive.
     ///
     /// [`invoke`](Self::invoke) calls the method with the arguments given
-    /// (after the instance) and discards a failure;
-    /// [`try_invoke`](Self::try_invoke) reports it.
-    pub fn for_method(target: MarkupValue, declaring_type: &'static MarkupType, method: &'static MarkupMethod) -> Self {
+    /// (after the instance) and raises a failure on the dispatcher;
+    /// [`try_invoke`](Self::try_invoke) returns it.
+    pub fn for_method(
+        target: MarkupValue,
+        declaring_type: &'static MarkupType,
+        method: &'static MarkupMethod,
+    ) -> Self {
         let target = DelegateTarget::Strong(if method.is_static { None } else { target });
         Self::bound(target, declaring_type, method)
     }
@@ -157,47 +368,206 @@ impl MarkupDelegate {
         Self::bound(target, declaring_type, method)
     }
 
-    fn bound(target: DelegateTarget, declaring_type: &'static MarkupType, method: &'static MarkupMethod) -> Self {
+    fn bound(
+        target: DelegateTarget,
+        declaring_type: &'static MarkupType,
+        method: &'static MarkupMethod,
+    ) -> Self {
+        Self::bound_with_type(target, declaring_type, method, None)
+    }
+
+    fn bound_with_type(
+        target: DelegateTarget,
+        declaring_type: &'static MarkupType,
+        method: &'static MarkupMethod,
+        nominal_type: Option<&'static MarkupDelegateType>,
+    ) -> Self {
         let bound = target.clone();
         Self {
             call: Rc::new(move |arguments| match bound.get() {
-                Ok(target) => invoke_method(method, &target, arguments).ok().flatten(),
+                Ok(target) => match invoke_method(method, &target, arguments) {
+                    Ok(value) => value,
+                    Err(error) => {
+                        // The exception of the delegate of the reference: a handler named in
+                        // markup that fails (a `try fn`) reaches the dispatcher (#567).
+                        crate::threading::Dispatcher::current_dispatcher().raise_unhandled_exception(error);
+                        None
+                    }
+                },
                 Err(()) => None,
             }),
-            method: Some(Rc::new(MarkupDelegateMethod { target, declaring_type, method })),
+            method: Some(Rc::new(MarkupDelegateMethod {
+                identity: DelegateIdentity::of(&target),
+                target,
+                declaring_type,
+                method,
+            })),
+            invocation_list: None,
+            nominal_type,
         }
     }
 
-    /// Calls the callback.
+    /// Whether both handles share the same delegate allocation, independently of
+    /// target/method equality (the managed ReferenceEquals distinction).
+    pub fn ptr_eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.call, &other.call)
+    }
+
+    /// Concatenates invocation lists of handlers of the same event (`Delegate.Combine`). Null is
+    /// the identity. Explicitly typed callbacks must have the same nominal type: mixing two
+    /// nominal types, or a typed and an untyped value, is an error and combines nothing. Two
+    /// legacy untyped values retain their previous behavior; their nominal CLR identity is
+    /// unknown.
+    pub fn combine(a: Option<&Self>, b: Option<&Self>) -> Result<Option<Self>, MarkupInvokeError> {
+        match (a, b) {
+            (None, b) => Ok(b.cloned()),
+            (a, None) => Ok(a.cloned()),
+            (Some(a), Some(b)) => {
+                Self::check_compatible(a, b)?;
+                let mut list = a.invocation_list();
+                list.extend(b.invocation_list());
+                Ok(Self::from_invocations(list))
+            }
+        }
+    }
+
+    /// Removes the last contiguous equal invocation list, including one spanning
+    /// separate additions (`Delegate.Remove`). A missing/null value leaves the original
+    /// allocation. Delegates of different nominal types are an error and remove nothing.
+    pub fn remove(source: Option<&Self>, value: Option<&Self>) -> Result<Option<Self>, MarkupInvokeError> {
+        let Some(source) = source else { return Ok(None) };
+        let Some(value) = value else {
+            return Ok(Some(source.clone()));
+        };
+        Self::check_compatible(source, value)?;
+        let mut list = source.invocation_list();
+        let remove = value.invocation_list();
+        let Some(start) = list
+            .windows(remove.len())
+            .rposition(|window| window == remove)
+        else {
+            return Ok(Some(source.clone()));
+        };
+        list.drain(start..start + remove.len());
+        Ok(Self::from_invocations(list))
+    }
+
+    fn same_nominal_type(&self, other: &Self) -> bool {
+        match (self.nominal_type, other.nominal_type) {
+            (None, None) => true,
+            (Some(a), Some(b)) => std::ptr::eq(a, b),
+            _ => false,
+        }
+    }
+
+    /// The `ArgumentException` of `Delegate.Combine` and `Delegate.Remove` as a value: under
+    /// `panic = "abort"` a mismatch must not end the process.
+    fn check_compatible(a: &Self, b: &Self) -> Result<(), MarkupInvokeError> {
+        if a.same_nominal_type(b) {
+            Ok(())
+        } else {
+            Err(MarkupInvokeError::Failed("delegates must have the same nominal type".into()))
+        }
+    }
+
+    /// Ordered single-cast handlers, preserving the targets/callbacks themselves.
+    pub fn invocation_list(&self) -> Vec<Self> {
+        self.invocation_list
+            .as_ref()
+            .map_or_else(|| vec![self.clone()], |list| list.to_vec())
+    }
+
+    fn from_invocations(mut list: Vec<Self>) -> Option<Self> {
+        match list.len() {
+            0 => None,
+            1 => list.pop(),
+            _ => {
+                let method = list.last().unwrap().method.clone();
+                let nominal_type = list.last().unwrap().nominal_type;
+                let list: Rc<[Self]> = list.into();
+                let calls = list.clone();
+                Some(Self {
+                    call: Rc::new(move |args| {
+                        match calls.iter().try_fold(None, |_, item| item.try_invoke(args)) {
+                            Ok(value) => value,
+                            Err(error) => {
+                                crate::threading::Dispatcher::current_dispatcher()
+                                    .raise_unhandled_exception(error);
+                                None
+                            }
+                        }
+                    }),
+                    method,
+                    invocation_list: Some(list),
+                    nominal_type,
+                })
+            }
+        }
+    }
+
+    /// Calls the callback. For the delegate of a declared method
+    /// ([`for_method`](Self::for_method)) a failure of the call (wrong
+    /// arguments, a failing `try fn` member, such as the handler of a markup
+    /// event) goes to
+    /// [`Dispatcher::raise_unhandled_exception`](crate::threading::Dispatcher::raise_unhandled_exception)
+    /// and the result is `None`; [`try_invoke`](Self::try_invoke) returns it.
     pub fn invoke(&self, arguments: &[MarkupValue]) -> MarkupValue {
-        (self.call)(arguments)
+        if self.nominal_type.is_some() {
+            self.try_invoke(arguments).unwrap_or_else(|error| {
+                crate::threading::Dispatcher::current_dispatcher().raise_unhandled_exception(error);
+                None
+            })
+        } else {
+            (self.call)(arguments)
+        }
     }
 
     /// Calls the callback. For the delegate of a declared method
     /// ([`for_method`](Self::for_method)) a failure of the call (wrong
     /// arguments, a failing member) is returned.
     pub fn try_invoke(&self, arguments: &[MarkupValue]) -> Result<MarkupValue, MarkupInvokeError> {
-        match &self.method {
+        if let Some(type_) = self.nominal_type {
+            type_.check_arguments(arguments)?;
+        }
+        if let Some(list) = &self.invocation_list {
+            return list
+                .iter()
+                .try_fold(None, |_, item| item.try_invoke(arguments));
+        }
+        let result = match &self.method {
             Some(bound) => match bound.target.get() {
                 Ok(target) => invoke_method(bound.method, &target, arguments),
                 Err(()) => Ok(None),
             },
             None => Ok((self.call)(arguments)),
+        }?;
+        if let Some(type_) = self.nominal_type {
+            type_.check_result(&result)?;
         }
+        Ok(result)
     }
 
     /// The instance the delegate of a declared instance method is bound to
     /// (the `Target` of the managed original). `None` for a static method
     /// and for a delegate that was not created from a declared method.
     pub fn target(&self) -> MarkupValue {
-        self.method.as_ref().and_then(|bound| bound.target.get().ok().flatten())
+        self.method
+            .as_ref()
+            .and_then(|bound| bound.target.get().ok().flatten())
     }
 
     /// Whether the delegate can still call what it was created for: false
     /// once the target of the delegate of a binding source
     /// ([`for_method_of_source`](Self::for_method_of_source)) is gone.
     pub fn is_target_alive(&self) -> bool {
-        self.method.as_ref().is_none_or(|bound| bound.target.get().is_ok())
+        self.invocation_list.as_ref().map_or_else(
+            || {
+                self.method
+                    .as_ref()
+                    .is_none_or(|bound| bound.target.get().is_ok())
+            },
+            |list| list.iter().all(Self::is_target_alive),
+        )
     }
 
     /// The declared method the delegate was created from (the `Method` of
@@ -229,7 +599,22 @@ fn invoke_method(
 
 impl PartialEq for MarkupDelegate {
     fn eq(&self, other: &Self) -> bool {
-        Rc::ptr_eq(&self.call, &other.call)
+        if !self.same_nominal_type(other) {
+            return false;
+        }
+        match (&self.invocation_list, &other.invocation_list) {
+            (Some(a), Some(b)) => a == b,
+            (Some(_), None) | (None, Some(_)) => false,
+            (None, None) => match (&self.method, &other.method) {
+                (Some(a), Some(b)) => {
+                    std::ptr::eq(a.declaring_type, b.declaring_type)
+                        && std::ptr::eq(a.method, b.method)
+                        && a.identity == b.identity
+                }
+                (None, None) => Rc::ptr_eq(&self.call, &other.call),
+                _ => false,
+            },
+        }
     }
 }
 
@@ -245,11 +630,17 @@ impl fmt::Debug for MarkupDelegate {
 /// declared method; `System.Delegate` otherwise.
 impl fmt::Display for MarkupDelegate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let Some(type_) = self.nominal_type {
+            return f.write_str(type_.name);
+        }
         let Some(method) = self.method() else {
             return f.write_str("System.Delegate");
         };
-        let mut types: Vec<String> =
-            method.parameters.iter().map(|parameter| ValueTypes::type_full_name(parameter())).collect();
+        let mut types: Vec<String> = method
+            .parameters
+            .iter()
+            .map(|parameter| ValueTypes::type_full_name(parameter()))
+            .collect();
         let definition = match method.return_type {
             Some(return_type) => {
                 types.push(ValueTypes::type_full_name(return_type()));
@@ -295,39 +686,33 @@ fn untyped_markup_value(boxed: BoxedValue) -> MarkupValue {
 /// Converts an untyped value to the Rust type `T` with the assignability
 /// casts of [`ValueTypes`]. `None` if the value is not assignable to `T`.
 pub fn from_markup_value<T: Clone + 'static>(value: &MarkupValue) -> Option<T> {
-    let target = TypeId::of::<T>();
-    if target == TypeId::of::<Option<BoxedValue>>() {
-        let any: &dyn Any = value;
-        return any.downcast_ref::<T>().cloned();
+    if TypeId::of::<T>() == TypeId::of::<MarkupValue>() {
+        return (value as &dyn Any).downcast_ref().cloned();
     }
-    match value {
-        Some(boxed) => {
-            if let Some(exact) = boxed.downcast_ref::<T>() {
-                return Some(exact.clone());
-            }
-            if target == TypeId::of::<BoxedValue>() {
-                let any: &dyn Any = boxed;
-                return any.downcast_ref::<T>().cloned();
-            }
-            if let Some(cast) = ValueTypes::try_cast(boxed, ValueType::of::<T>()) {
-                return cast.downcast_ref::<T>().cloned();
-            }
-            // A handle of a base class whose object is an instance of the class `T` names:
-            // an untyped call checks its arguments against the run-time class of the object
-            // (a binding reads a member of the class of the element it found through a
-            // handle of `Control` or of the root class).
-            let object = ValueTypes::as_object(&**boxed)?;
-            let cast = match ValueTypes::from_object(target, object.clone()) {
-                Some(cast) => cast,
-                None => ValueTypes::try_convert_registered(&(Rc::new(object) as BoxedValue), ValueType::of::<T>())?,
-            };
-            cast.downcast_ref::<T>().cloned()
+    if let Some(boxed) = value {
+        if let Some(exact) = boxed.downcast_ref::<T>() {
+            return Some(exact.clone());
         }
-        None => {
-            let null = ValueTypes::try_convert(None, ValueType::of::<T>())??;
-            null.downcast_ref::<T>().cloned()
+        if TypeId::of::<T>() == TypeId::of::<BoxedValue>() {
+            return (boxed as &dyn Any).downcast_ref().cloned();
         }
     }
+    let coerced = coerce_markup_argument(value, ValueType::of::<T>())?;
+    coerced.downcast_ref::<T>().cloned()
+}
+
+// The exact-type path in a generated invoker only clones its typed argument.
+// Share null materialization and all registry/class conversions across invokers.
+#[inline(never)]
+fn coerce_markup_argument(value: &MarkupValue, target: ValueType) -> MarkupValue {
+    let Some(value) = value else { return ValueTypes::try_convert(None, target)? };
+    if let Some(cast) = ValueTypes::try_cast(value, target) {
+        return Some(cast);
+    }
+    // A base handle can carry an instance of the class the parameter names.
+    let object = ValueTypes::as_object(&**value)?;
+    ValueTypes::from_object(target.id(), object.clone())
+        .or_else(|| ValueTypes::try_convert_registered(&(Rc::new(object) as BoxedValue), target))
 }
 
 /// Maps the error of a fallible member to [`MarkupInvokeError::Failed`]; see
@@ -359,8 +744,34 @@ impl<'a> MarkupArguments<'a> {
         from_markup_value::<T>(value).ok_or_else(|| Self::argument_error(index, std::any::type_name::<T>(), value))
     }
 
+    /// Borrows an exact shared handle, or converts it with the same casts
+    /// and diagnostics as an owned argument. The declaration-time receiver
+    /// probe limits this to carriers whose clone only shares ownership.
+    pub(super) fn shared_receiver<T: Clone + 'static>(&mut self) -> Result<std::borrow::Cow<'a, T>, MarkupInvokeError> {
+        let index = self.next;
+        self.next += 1;
+        let value = &self.arguments[index];
+        if let Some(exact) = value.as_ref().and_then(|value| value.downcast_ref::<T>()) {
+            return Ok(std::borrow::Cow::Borrowed(exact));
+        }
+        // The exact-type check already failed. Do not call `from_markup_value`
+        // and repeat it: only the untyped-handle shortcut and conversion tail
+        // remain. No registry borrow is held when the accessor is invoked.
+        let converted = match value {
+            Some(boxed) if TypeId::of::<T>() == TypeId::of::<BoxedValue>() => {
+                (boxed as &dyn Any).downcast_ref::<T>().cloned()
+            }
+            _ => coerce_markup_argument(value, ValueType::of::<T>())
+                .and_then(|converted| converted.downcast_ref::<T>().cloned()),
+        };
+        converted
+            .map(std::borrow::Cow::Owned)
+            .ok_or_else(|| Self::argument_error(index, std::any::type_name::<T>(), value))
+    }
+
     /// The error of an argument that is not assignable to the type asked for.
     #[cold]
+    #[inline(never)]
     fn argument_error(index: usize, expected: &'static str, value: &MarkupValue) -> MarkupInvokeError {
         MarkupInvokeError::Argument {
             index,
@@ -549,7 +960,9 @@ pub struct MarkupProperty {
     /// forms from the accessors; the hook returns `None` (and the caller
     /// uses the untyped element) unless the instance type of the declaration
     /// is a shared reference type `Rc<S>` (notifying or not). `None` for a static
-    /// property and for a property with a fallible setter. See
+    /// property, for a property with a fallible setter and for a declaration
+    /// whose instance type cannot be such a handle (a class of the object
+    /// model, a `struct` or a contract without `this:`). See
     /// [`typed_path`](super::typed_path).
     pub typed_path_element: Option<super::typed_path::TypedPathElement>,
     /// The typed accessor functions the declaration generated for the
@@ -557,6 +970,12 @@ pub struct MarkupProperty {
     /// that is not declared.
     pub emit_get: CompilerMetadata<Option<MarkupEmit>>,
     pub emit_set: CompilerMetadata<Option<MarkupEmit>>,
+    /// The metadata of the value type of the property, when it has metadata
+    /// ([`MarkupTyped`]: `T`, `Option<T>`, `Rc<T>` or `Option<Rc<T>>`). With the tables of
+    /// types trimmed (without `full-reflection`), registering a type registers the metadata of
+    /// the value types of its properties, which a binding through the property finds by
+    /// handle. The declaration forms generate it; `|| None` otherwise.
+    pub value_markup: fn() -> Option<&'static MarkupType>,
 }
 
 /// What only the emitter of Rust source reads (the typed functions of
@@ -688,16 +1107,26 @@ pub struct MarkupField {
 /// `add` (or [`subscribe`](Self::subscribe)).
 #[derive(Clone, Copy)]
 pub struct MarkupEvent {
+    /// A static event subscribes with `(handler)`, without an instance.
+    pub is_static: bool,
     pub name: &'static str,
     /// The types of the arguments the event passes to its handlers
     /// (sender first, where the event has one).
     pub arguments: &'static [TypeOf],
-    /// Subscribes a handler: `(instance, handler)`, where the handler is a
+    /// Subscribes a handler: `(instance, handler)`, or `(handler)` for a static
+    /// event, where the handler is a
     /// [`MarkupDelegate`] called with the event arguments in untyped form.
     /// Returns the subscription as an untyped `Rc<dyn IDisposable>`
     /// ([`subscription_of`](Self::subscription_of)), or null when the event
     /// offers no way to remove the handler.
     pub add: MarkupInvoke,
+    /// Optional removal with the same receiver convention as add.
+    pub remove: Option<MarkupInvoke>,
+    /// Whether this event's accessor declarations accept a null delegate.
+    pub handler_nullable: bool,
+    /// Public add_/remove_ descriptors of a paired declaration. These are separate
+    /// from explicit methods so declaration order cannot overwrite either list.
+    pub accessor_methods: &'static [MarkupMethod],
 }
 
 impl MarkupEvent {
@@ -780,16 +1209,51 @@ impl IntoMarkupSubscription for Option<Rc<dyn IDisposable>> {
 #[derive(Clone, Copy)]
 pub struct MarkupEnumMember {
     pub name: &'static str,
-    /// The numeric value (the bits, for a flags enumeration).
+    /// The numeric value (the bits, for a flags enumeration). The member as a
+    /// value of the enumeration type is [`get`](Self::get): the conversion
+    /// of this value ([`MarkupType::enum_from_value`]), so that a member
+    /// costs no code of its own.
     pub value: i64,
-    /// The member as a value of the enumeration type.
-    pub get: fn() -> BoxedValue,
     /// The identifier of the Rust variant of a plain enumeration (the member
     /// name unless the declaration renames it), for the emitter of Rust
     /// source: the member is `<public path of the type>::<rust_variant>`.
     /// `None` for the members of a set of flags (their constants are
     /// arbitrary expressions).
     pub rust_variant: Option<&'static str>,
+}
+
+impl MarkupEnumMember {
+    /// The member as a value of the enumeration type `markup` (the
+    /// enumeration that lists it): the value of the enumeration with the
+    /// numeric value of the member. `None` only for metadata without
+    /// [`MarkupType::enum_values`].
+    pub fn get(&self, markup: &MarkupType) -> Option<BoxedValue> {
+        markup.enum_from_value(self.value)
+    }
+}
+
+/// How the values of an enumeration and its numeric values convert to one another: the casts
+/// `(TEnum)value` and `(int)value` of the managed original ([`MarkupType::enum_from_value`],
+/// [`MarkupType::enum_to_value`]).
+#[derive(Clone, Copy)]
+pub enum MarkupEnumValues {
+    /// The members of an enumeration declared with [`ferro_markup_enum!`](crate::ferro_markup_enum):
+    /// the table of its members, static values of the type in the order of
+    /// [`MarkupType::enum_members`] ([`StyledValue::MEMBERS`](crate::StyledValue::MEMBERS)). The
+    /// conversions are code that every enumeration shares: a number converts to the member that
+    /// has it (a box of the static member), a number no member has to nothing, and a value of the
+    /// type to its numeric value.
+    Members(&'static crate::EnumMembers),
+    /// The conversions of a declaration written by hand, or of a set of flags: an enumeration
+    /// that accepts numbers no member has, or values that combine members.
+    Functions {
+        /// `(TEnum)value`: the value of the enumeration with the numeric value, `None` for a number
+        /// that is not a value of the type.
+        from_value: fn(i64) -> Option<BoxedValue>,
+        /// `(int)value`: the numeric value of a value of the enumeration, `None` for a value that
+        /// is not of the type.
+        to_value: fn(&dyn crate::AnyValue) -> Option<i64>,
+    },
 }
 
 /// States that a type is an instantiation of a generic type
@@ -869,15 +1333,11 @@ pub struct MarkupType {
     pub enum_members: &'static [MarkupEnumMember],
     /// Whether an enumeration is a set of flags.
     pub is_flags: bool,
-    /// Converts a numeric value to a value of the enumeration: the cast
-    /// `(TEnum)value` of the managed original. For a plain enumeration the
-    /// value must be the value of a member; for a set of flags any
-    /// combination of the bits of its members.
-    pub enum_from_value: Option<fn(i64) -> Option<BoxedValue>>,
-    /// The numeric value of a value of the enumeration: the cast
-    /// `(int)value` of the managed original. `None` for a value that is not
-    /// of the enumeration type.
-    pub enum_to_value: Option<fn(&dyn crate::AnyValue) -> Option<i64>>,
+    /// How the values of an enumeration and its numeric values convert to one another
+    /// ([`enum_from_value`](Self::enum_from_value), [`enum_to_value`](Self::enum_to_value)): the
+    /// table of the members of a declared enumeration, or the conversions of a declaration written
+    /// by hand. `None` for every other type.
+    pub enum_values: Option<&'static MarkupEnumValues>,
     /// Explicit associated function `fn(i32) -> enum value` on the public metadata
     /// carrier, for unnamed numeric literals of an open plain enumeration.
     /// Declares support for every signed Int32 value; absent for closed enums.
@@ -906,6 +1366,13 @@ pub struct MarkupType {
     /// It can differ from `this`/`value` for external-model descriptor carriers.
     /// Compiler-only, like the typed function and public-path tables.
     pub owner_rust_name: CompilerMetadata<Option<fn() -> &'static str>>,
+    /// Registers the declared type with the untyped value conversions when the metadata
+    /// becomes known (#566): the [`ValueTypeRegistration`](crate::data::core::ValueTypeRegistration)
+    /// of the type, when it has one, made a used type ([`ValueTypes::register_used`](crate::data::core::ValueTypes::register_used)).
+    /// The declaration macros state it; it does nothing for a type without registrations. It
+    /// runs once, when the metadata is first registered: as the value type of a property of a
+    /// registered type, as a type of an application, or with the tables of types.
+    pub value_types: Option<fn()>,
 }
 
 impl MarkupType {
@@ -934,14 +1401,14 @@ impl MarkupType {
             events: &[],
             enum_members: &[],
             is_flags: false,
-            enum_from_value: None,
-            enum_to_value: None,
+            enum_values: None,
             enum_i32_factory: not_recorded(),
             attributes: &[],
             notify_property_changed: None,
             this: not_recorded(),
             value: not_recorded(),
             owner_rust_name: not_recorded(),
+            value_types: None,
         }
     }
 
@@ -1042,9 +1509,14 @@ impl MarkupType {
         self.property_attributes.iter().find(|(n, _)| *n == name).map_or(&[], |(_, attributes)| *attributes)
     }
 
+    /// Explicit methods and the public accessors of paired event declarations.
+    pub fn declared_methods(&self) -> impl Iterator<Item = &'static MarkupMethod> + 'static {
+        self.methods.iter().chain(self.events.iter().flat_map(|event| event.accessor_methods))
+    }
+
     /// The methods named `name` declared by this type.
     pub fn find_methods<'a>(&self, name: &'a str) -> impl Iterator<Item = &'static MarkupMethod> + 'a {
-        self.methods.iter().filter(move |m| m.name == name)
+        self.declared_methods().filter(move |m| m.name == name)
     }
 
     /// The static field `name` declared by this type.
@@ -1075,24 +1547,126 @@ impl MarkupType {
             .find(|m| if ignore_case { m.name.eq_ignore_ascii_case(name) } else { m.name == name })
     }
 
+    /// The value of the members of the enumeration named in `text` as its
+    /// default converter reads them (`EnumConverter`): a name in any case
+    /// with space around it, the names of flags separated by commas; `None`
+    /// when a name is of no member.
+    #[inline(never)]
+    pub fn find_enum_value(&self, text: &str) -> Option<i64> {
+        text.split(',').try_fold(0, |value, name| Some(value | self.find_enum_member(name.trim(), true)?.value))
+    }
+
+    /// The first enumeration member that `value` (a value of the enumeration
+    /// type) is: the member with its numeric value. `None` for a value of
+    /// another type and for a combination of flags that is no member.
+    pub fn find_enum_member_of(&self, value: &dyn crate::AnyValue) -> Option<&'static MarkupEnumMember> {
+        let number = self.enum_to_value(value)?;
+        self.enum_members.iter().find(|m| m.value == number)
+    }
+
+    /// Converts a numeric value to a value of the enumeration: the cast `(TEnum)value` of the
+    /// managed original ([`enum_values`](Self::enum_values)). For a declared enumeration the
+    /// number of a member converts to the member, and any other number to nothing; a declaration
+    /// written by hand may accept numbers no member has, and a set of flags combinations of its
+    /// members. `None` for a type that is no enumeration.
+    pub fn enum_from_value(&self, value: i64) -> Option<BoxedValue> {
+        match *self.enum_values? {
+            MarkupEnumValues::Members(members) => crate::ferro_property::box_enum_member(members, members.index_of(value)?),
+            MarkupEnumValues::Functions { from_value, .. } => from_value(value),
+        }
+    }
+
+    /// The numeric value of a value of the enumeration: the cast `(int)value` of the managed
+    /// original ([`enum_values`](Self::enum_values)). `None` for a value that is not of the
+    /// enumeration type, and for a type that is no enumeration.
+    pub fn enum_to_value(&self, value: &dyn crate::AnyValue) -> Option<i64> {
+        match *self.enum_values? {
+            MarkupEnumValues::Members(members) => members.number_of(value.as_any()),
+            MarkupEnumValues::Functions { to_value, .. } => to_value(value),
+        }
+    }
+
     /// Adds a type to the process-wide table of types with markup metadata,
     /// making it discoverable with [`find`](Self::find) and
     /// [`find_by_handle`](Self::find_by_handle). Registering a type again
     /// does nothing.
     ///
-    /// A crate registers its types from its `register_types()` function.
-    /// The metadata of a class of the object model needs no registration to
-    /// be reachable from its runtime type ([`TypeInfo::markup`]).
+    /// Always registers. An application registers its own types with this
+    /// function; a crate of the framework registers its table of types from
+    /// its `register_types()` function with
+    /// [`register_table`](Self::register_table). The metadata of a class of
+    /// the object model needs no registration to be reachable from its
+    /// runtime type ([`TypeInfo::markup`]).
     pub fn register(type_: &'static MarkupType) {
         Self::register_all(&[type_]);
     }
 
     /// Registers several types; see [`register`](Self::register).
+    ///
+    /// Always registers. An application registers its own types with this
+    /// function or [`register`](Self::register); a crate of the framework
+    /// registers its table of types with [`register_table`](Self::register_table).
+    #[inline(always)]
     pub fn register_all(types: &[&'static MarkupType]) {
+        Self::register_all_tables(types);
+    }
+
+    /// Registers the table of types of a crate of the framework, at start-up
+    /// from the crate's `register_types()` function; as
+    /// [`register_all`](Self::register_all). Without the feature
+    /// `full-reflection` the table is trimmed: this does nothing, and what only
+    /// the table reaches is left out of the binary. An application registers
+    /// its own types with [`register`](Self::register) or
+    /// [`register_all`](Self::register_all), which always register.
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+    #[inline(always)]
+    pub fn register_table(types: &[&'static MarkupType]) {
+        Self::register_all_tables(types);
+    }
+
+    /// Trimmed (without `full-reflection`): the table is not kept.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
+    #[inline(always)]
+    pub fn register_table(types: &[&'static MarkupType]) {
+        let _ = types;
+    }
+
+    fn register_all_tables(types: &[&'static MarkupType]) {
         let mut registry = registry().write().unwrap_or_else(|e| e.into_inner());
         for type_ in types {
             registry.insert(type_);
         }
+    }
+
+    /// Registers the metadata of a type that is used: the value type of a property, when the
+    /// property is registered ([`ferro_property!`](crate::ferro_property)). What finds metadata
+    /// by handle (the text of an enumeration member, the parsing of text) then knows the type
+    /// with the tables of types trimmed. With `full-reflection` the tables already hold
+    /// every type, and this does nothing.
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test))]
+    #[inline(always)]
+    pub fn register_used(type_: &'static MarkupType) {
+        let _ = type_;
+    }
+
+    /// Trimmed (without `full-reflection`): see the other definition.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test)))]
+    pub fn register_used(type_: &'static MarkupType) {
+        registry().write().unwrap_or_else(|e| e.into_inner()).insert(type_);
+    }
+
+    /// [`Self::register_used`] for the metadata of `T`, which is asked of the crate that
+    /// declares `T` ([`MarkupTyped::__markup`]). With the tables of types every type is
+    /// registered already and nothing is asked.
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test))]
+    #[inline(always)]
+    pub fn register_used_of<T: MarkupTyped + ?Sized>() {}
+
+    /// Trimmed (without `full-reflection`): see the other definition.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test)))]
+    #[inline]
+    pub fn register_used_of<T: MarkupTyped + ?Sized>() {
+        Self::register_used(T::__markup());
     }
 
     /// Registers the Rust type `H` as one more handle of the registered type `type_`: a
@@ -1101,10 +1675,18 @@ impl MarkupType {
     /// The crate that declares `H` also registers the casts between `H` and the handles
     /// of the type ([`ValueTypes::register_cast`]). A handle that is already known keeps
     /// its type.
+    #[inline]
     pub fn register_handle<H: 'static>(type_: &'static MarkupType) {
+        Self::register_handle_id(type_, TypeId::of::<H>());
+    }
+
+    // Synchronization and registry insertion do not depend on the Rust handle
+    // representation. The public generic facade supplies only its identity.
+    #[inline(never)]
+    fn register_handle_id(type_: &'static MarkupType, handle: TypeId) {
         let mut registry = registry().write().unwrap_or_else(|e| e.into_inner());
         registry.insert(type_);
-        registry.by_handle.entry(TypeId::of::<H>()).or_insert(type_);
+        registry.by_handle.entry(handle).or_insert(type_);
     }
 
     /// Finds a registered type by namespace and name.
@@ -1160,7 +1742,76 @@ impl fmt::Debug for MarkupType {
 pub trait MarkupTyped {
     /// The markup metadata of the type.
     const MARKUP: &'static MarkupType;
+
+    /// The markup metadata of the type, asked of the crate that declares it.
+    ///
+    /// The macros that declare metadata implement it as a function of their own crate, out of
+    /// line. Code of another crate that needs the metadata of a type it only names (the
+    /// registration of a property whose value is of the type) calls it, so the crate that
+    /// declares the type has the reference to its static. Naming the static from the other
+    /// crate (`T::MARKUP`) left a program without the definition: link-time optimization
+    /// across crates dropped the static of `Orientation`, which only the controls name, from
+    /// a browser build that trims the tables of types.
+    #[doc(hidden)]
+    fn __markup() -> &'static MarkupType {
+        Self::MARKUP
+    }
 }
+
+/// The metadata of a type, if it has metadata ([`MarkupProperty::value_markup`]): chosen
+/// where the type is named, by the method that a reference to a reference to the probe
+/// resolves to. The implementations for a type with metadata (on `&Probe`) take that receiver
+/// as it is and are found first; the one of every type (on `Probe`) after one dereference.
+#[doc(hidden)]
+pub struct __TypeMarkupProbe<T: ?Sized>(std::marker::PhantomData<fn() -> *const T>);
+
+impl<T: ?Sized> __TypeMarkupProbe<T> {
+    #[doc(hidden)]
+    pub const NEW: Self = Self(std::marker::PhantomData);
+}
+
+#[doc(hidden)]
+pub trait __TypeMarkup {
+    fn __type_markup(&self) -> Option<&'static MarkupType>;
+}
+
+impl<T: MarkupTyped> __TypeMarkup for &__TypeMarkupProbe<T> {
+    #[inline(always)]
+    fn __type_markup(&self) -> Option<&'static MarkupType> {
+        Some(T::__markup())
+    }
+}
+
+impl<T: MarkupTyped> __TypeMarkup for &__TypeMarkupProbe<Option<T>> {
+    #[inline(always)]
+    fn __type_markup(&self) -> Option<&'static MarkupType> {
+        Some(T::__markup())
+    }
+}
+
+impl<T: ?Sized + MarkupTyped> __TypeMarkup for &__TypeMarkupProbe<std::rc::Rc<T>> {
+    #[inline(always)]
+    fn __type_markup(&self) -> Option<&'static MarkupType> {
+        Some(T::__markup())
+    }
+}
+
+impl<T: ?Sized + MarkupTyped> __TypeMarkup for &__TypeMarkupProbe<Option<std::rc::Rc<T>>> {
+    #[inline(always)]
+    fn __type_markup(&self) -> Option<&'static MarkupType> {
+        Some(T::__markup())
+    }
+}
+
+#[doc(hidden)]
+pub trait __NoTypeMarkup {
+    #[inline(always)]
+    fn __type_markup(&self) -> Option<&'static MarkupType> {
+        None
+    }
+}
+
+impl<T: ?Sized> __NoTypeMarkup for __TypeMarkupProbe<T> {}
 
 #[derive(Default)]
 struct MarkupRegistry {
@@ -1187,6 +1838,19 @@ impl MarkupRegistry {
         }
         if let Some(nullable) = type_.nullable {
             self.by_nullable_handle.entry(nullable().id()).or_insert(type_);
+        }
+        // The value type is known, so it is used: its registrations with the untyped value
+        // conversions are made on every thread (#566).
+        if let Some(value_types) = type_.value_types {
+            value_types();
+        }
+        // Trimmed, the metadata of the value types of the properties is not in a table: it
+        // is registered with the type, as a binding through a property finds it by handle.
+        #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
+        for property in type_.properties.iter().chain(type_.static_properties) {
+            if let Some(value) = (property.value_markup)() {
+                self.insert(value);
+            }
         }
     }
 }

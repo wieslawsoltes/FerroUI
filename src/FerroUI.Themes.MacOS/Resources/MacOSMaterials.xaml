@@ -5,7 +5,6 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="using:System"
-                    xmlns:macos="using:FerroUI.Themes.MacOS"
                     x:ClassModifier="internal">
   <!-- A fixed, eagerly resolved pulse period. Reduce Motion removes the animated
        style instead of making an infinite animation have a zero duration. -->
@@ -32,7 +31,7 @@
       <SolidColorBrush x:Key="MacOSSidebarBackgroundBrush" Color="#A6F5F5F7" />
       <SolidColorBrush x:Key="MacOSSeparatorBrush" Color="{DynamicResource DividerStrokeColorDefault}" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static macos:MacOSTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MacOSTheme.HighContrast}">
       <SolidColorBrush x:Key="MacOSTrafficLightInactiveBrush" Color="{DynamicResource SystemColorGrayTextColor}" />
       <SolidColorBrush x:Key="MacOSSegmentBackgroundBrush" Color="{DynamicResource SystemColorWindowColor}" />
       <SolidColorBrush x:Key="MacOSSegmentSelectedBrush" Color="{DynamicResource SystemColorButtonFaceColor}" />

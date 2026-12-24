@@ -1,6 +1,7 @@
 //! Exercises the original page handlers against native Frame and animation services.
 
 use crate::connected_animation_samples::{
+    activate_item,
     content, item_control, ConnectedCardPage, ConnectedDetailPage, ConnectedFirstPage,
     ConnectedListPage, ConnectedRepeaterPage, ConnectedSecondPage,
 };
@@ -34,13 +35,8 @@ fn click(button: &Button) {
 }
 
 fn item_count(root: &Control) -> usize {
-    root.get_logical_descendants()
-        .filter_map(|child| child.cast::<Button>())
-        .filter(|button| {
-            button
-                .name()
-                .is_some_and(|name| name.starts_with("ConnectedItem"))
-        })
+    (1..=64)
+        .take_while(|index| item_control::<Control>(root, &format!("ConnectedItem{index}")).is_some())
         .count()
 }
 
@@ -49,9 +45,9 @@ fn connected_animation_initializes_all_four_source_compositions_and_original_ite
     let _application = start();
     let root = page();
     for (name, expected_type, count) in [
-        ("ConnectedCollectionFrame", ConnectedListPage::TYPE, 8),
-        ("ConnectedCardFrame", ConnectedCardPage::TYPE, 13),
-        ("ConnectedRepeaterFrame", ConnectedRepeaterPage::TYPE, 13),
+        ("ConnectedCollectionFrame", ConnectedListPage::PAGE_TYPE, 8),
+        ("ConnectedCardFrame", ConnectedCardPage::PAGE_TYPE, 13),
+        ("ConnectedRepeaterFrame", ConnectedRepeaterPage::PAGE_TYPE, 13),
     ] {
         let frame = root.get_control::<Frame>(name);
         assert_eq!(frame.current_source_page_type(), Some(expected_type));
@@ -82,7 +78,7 @@ fn connected_animation_initializes_all_four_source_compositions_and_original_ite
     assert_eq!(
         root.get_control::<Frame>("ConnectedContentFrame")
             .current_source_page_type(),
-        Some(ConnectedFirstPage::TYPE)
+        Some(ConnectedFirstPage::PAGE_TYPE)
     );
     assert_eq!(
         root.get_control::<RadioButtons>("ConfigurationPanel")
@@ -102,11 +98,10 @@ fn connected_collection_passes_selected_data_and_returns_to_the_cached_source_pa
         NavigationCacheMode::Enabled
     );
     let list = content(&frame).unwrap();
-    let third = item_control::<Button>(&list, "ConnectedItem3").unwrap();
-    click(&third);
+    activate_item(&list, 2);
     assert_eq!(
         frame.current_source_page_type(),
-        Some(ConnectedDetailPage::TYPE)
+        Some(ConnectedDetailPage::PAGE_TYPE)
     );
     assert_eq!(frame.back_stack_depth(), 1);
     let detail = content(&frame).unwrap();
@@ -162,7 +157,7 @@ fn connected_collection_description_tooltip_tracks_real_trimming_and_releases_it
     let weak_description = {
         let root = page();
         let collection = content(&root.get_control::<Frame>("ConnectedCollectionFrame")).unwrap();
-        let item = item_control::<Button>(&collection, "ConnectedItem5").unwrap();
+        let item = item_control::<Control>(&collection, "ConnectedItem5").unwrap();
         let description = item
             .get_logical_descendants()
             .filter_map(|child| child.cast::<TextBlock>())
@@ -271,7 +266,7 @@ fn connected_manual_items_accept_keyboard_activation_and_restore_the_saved_scrol
         saved.y > 0.0,
         "the real scroll presenter has a nonzero offset"
     );
-    let item = item_control::<Button>(&form, "ConnectedItem7").unwrap();
+    let item = item_control::<Control>(&form, "ConnectedItem7").unwrap();
     assert!(item.focus());
     let mut enter = KeyEventArgs::new();
     enter.key = Key::Enter;
@@ -316,7 +311,7 @@ fn connected_manual_items_accept_keyboard_activation_and_restore_the_saved_scrol
     assert!(space_up.handled());
     assert_eq!(
         frame.current_source_page_type(),
-        Some(ConnectedDetailPage::TYPE)
+        Some(ConnectedDetailPage::PAGE_TYPE)
     );
     window.close();
 }
@@ -330,7 +325,7 @@ fn connected_card_uses_selected_item_details_and_restores_its_overlay_after_retu
     let smoke = form.get_control::<Grid>("SmokeGrid");
     let destination = form.get_control::<Border>("DestinationElement");
     assert!(!smoke.is_visible());
-    click(&item_control::<Button>(&form, "ConnectedItem10").unwrap());
+    activate_item(&form, 9);
     assert!(smoke.is_visible());
     assert_eq!(
         form.get_control::<TextBlock>("CardTitle").text().as_deref(),
@@ -351,7 +346,7 @@ fn connected_card_uses_selected_item_details_and_restores_its_overlay_after_retu
     assert!(smoke.children().contains(&destination.upcast()));
     assert_eq!(
         frame.current_source_page_type(),
-        Some(ConnectedCardPage::TYPE)
+        Some(ConnectedCardPage::PAGE_TYPE)
     );
     assert_eq!(frame.back_stack_depth(), 0);
 }
@@ -369,9 +364,9 @@ fn connected_configurations_alternate_original_destinations_and_preserve_frame_h
         assert_eq!(
             frame.current_source_page_type(),
             Some(if forward {
-                ConnectedSecondPage::TYPE
+                ConnectedSecondPage::PAGE_TYPE
             } else {
-                ConnectedFirstPage::TYPE
+                ConnectedFirstPage::PAGE_TYPE
             })
         );
         let current = content(&frame).unwrap();
@@ -522,7 +517,7 @@ fn connected_capture_decodes_original_landscapes_and_propagates_the_selected_bit
     let collection = content(&frame).unwrap();
     let source = item_control::<Image>(&collection, "ConnectedImage3").unwrap();
     let source_pixels = pixels(&source, PixelSize::new(400, 268));
-    click(&item_control::<Button>(&collection, "ConnectedItem3").unwrap());
+    activate_item(&collection, 2);
     let detail = content(&frame).unwrap();
     assert_eq!(
         pixels(
@@ -540,7 +535,7 @@ fn connected_capture_decodes_original_landscapes_and_propagates_the_selected_bit
         .unwrap()
         .source()
         .unwrap();
-    click(&item_control::<Button>(&card, "ConnectedItem10").unwrap());
+    activate_item(&card, 9);
     let selected = card.get_control::<Image>("DetailImage").source().unwrap();
     assert!(
         Rc::ptr_eq(&original, &selected),

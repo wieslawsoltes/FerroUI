@@ -4,10 +4,10 @@ use crate::primitives::TemplatedControl;
 use ferroui_base::controls::NameScope;
 use ferroui_base::media::{
     subscribe_invalidated, Brushes, FontFamily, FontFeatureCollection, FontStretch, FontStyle,
-    FontWeight, IBrush,
+    FontVariationSettings, FontWeight, IBrush, Typeface,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::utilities::CultureInfo;
+use ferroui_base::reactive::Subscription;
+use ferroui_base::utilities::Locale;
 use ferroui_base::{
     ferro_class, ferro_property, AttachedProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt, Ref,
     FerroProperty, FerroPropertyChangedEventArgs, StyledElement, StyledElementImpl, StyledProperty,
@@ -34,7 +34,7 @@ mod text_element_namescope_tests;
 pub struct TextElement {
     base: StyledElement,
     inline_host: RefCell<Option<Rc<dyn IInlineHost>>>,
-    media_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    media_subscriptions: RefCell<Vec<Subscription>>,
 }
 
 ferro_class! {
@@ -69,7 +69,8 @@ impl FerroObjectImpl for TextElement {
 
         match change.property().name() {
             "Background" | "FontFamily" | "FontSize" | "FontStyle" | "FontWeight"
-            | "FontStretch" | "Foreground" | "FontFeatures" | "LetterSpacing" | "Language" => {
+            | "FontStretch" | "FontVariations" | "Foreground" | "FontFeatures" | "LetterSpacing" | "Language"
+            | "DesignTextEnvironment" => {
                 this.invalidate_format_change(change);
             }
             _ => {}
@@ -77,13 +78,6 @@ impl FerroObjectImpl for TextElement {
     }
 }
 
-impl Drop for TextElement {
-    fn drop(&mut self) {
-        for subscription in self.media_subscriptions.get_mut().drain(..) {
-            subscription.dispose();
-        }
-    }
-}
 
 impl TextElementImpl for TextElement {
     fn on_inline_host_changed(
@@ -94,17 +88,17 @@ impl TextElementImpl for TextElement {
     }
 }
 
-ferroui_base::ferro_properties! { impl TextElement {
+ferroui_base::ferro_properties! { impl TextElement, also [TextElement::register_text_scale_factor_enabled] {
     ferro_property!(
-        /// The inherited text language, represented by FerroUI's culture value.
-        /// Markup accepts a language tag, and an empty tag resolves to the
-        /// preferred application language when text is shaped.
-        pub fn language_property() -> AttachedProperty<CultureInfo> {
+        /// The inherited text language, a locale. Markup accepts a BCP-47
+        /// language tag (an IETF tag, as for a culture), and an empty tag (the
+        /// invariant culture, the unknown locale `und`) resolves to the preferred
+        /// application language when text is shaped. A locale is always a valid
+        /// XML language tag.
+        pub fn language_property() -> AttachedProperty<Locale> {
             FerroProperty::register_attached_with::<TextElement, Control, _>(
                 "Language",
-                StyledPropertyOptions::new(super::text_language::default_language())
-                    .inherits(true)
-                    .validate(|language: &CultureInfo| super::text_language::is_valid_language_tag(language.name())),
+                StyledPropertyOptions::new(super::text_language::default_language()).inherits(true),
             )
         }
     );
@@ -131,6 +125,22 @@ ferroui_base::ferro_properties! { impl TextElement {
         pub fn font_features_property() -> AttachedProperty<Option<FontFeatureCollection>> {
             FerroProperty::register_attached_with::<TextElement, TextElement, _>(
                 "FontFeatures",
+                StyledPropertyOptions::new(None).inherits(true),
+            )
+        }
+    );
+
+    ferro_property!(
+        /// Defines the `FontVariations` property (upstream dfee7f224b): the values of the
+        /// variation axes of a variable font (`wght=650, wdth=85` in markup), inherited like
+        /// the other font properties and folded into the [`Typeface`] of the text, so that
+        /// shaping and drawing use the instance of the font at those values. Each value is
+        /// clamped to its axis and an axis the font does not have is ignored; `None` gives the
+        /// design defaults. Animations interpolate it per axis
+        /// ([`FontVariationSettings::interpolate`]).
+        pub fn font_variations_property() -> AttachedProperty<Option<FontVariationSettings>> {
+            FerroProperty::register_attached_with::<TextElement, TextElement, _>(
+                "FontVariations",
                 StyledPropertyOptions::new(None).inherits(true),
             )
         }
@@ -199,6 +209,43 @@ ferroui_base::ferro_properties! { impl TextElement {
     );
 } }
 
+// `IsTextScaleFactorEnabled` is registered on its first use, and with the other properties of
+// the class only where the build looks properties up by name (#1829, `TypeInfo::LOOKUP_BY_NAME`):
+// it matters only to text scaling, which an application opts into, so an application that does
+// not links none of it.
+impl TextElement {
+    ferro_property!(for TextElement;
+        /// Defines the `IsTextScaleFactorEnabled` property (WinUI's
+        /// `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...): whether
+        /// text follows the text size of the system ([`IPlatformAccessibilitySettings::text_scale`]) and its
+        /// bold text setting ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default
+        /// and inherited, as WinUI's (it inherits through `TextFormatting`), so `False` on a page or
+        /// a control keeps the text under it at the sizes and weights it sets (#1829).
+        ///
+        /// Registered on the first use of an accessor of the property, and with the properties of
+        /// the class where the build looks properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so
+        /// that an application without text scaling links none of it.
+        ///
+        /// [`IPlatformAccessibilitySettings::text_scale`]: ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+        /// [`PlatformAccessibilityValues::bold_text_enabled`]: ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
+        pub fn is_text_scale_factor_enabled_property() -> AttachedProperty<bool> {
+            FerroProperty::register_attached_with::<TextElement, TextElement, _>(
+                "IsTextScaleFactorEnabled",
+                StyledPropertyOptions::new(true).inherits(true),
+            )
+        }
+    );
+
+    /// Registers `IsTextScaleFactorEnabled` with the properties of the class where the build
+    /// looks properties up by name; nothing otherwise (named by the `ferro_properties!` block).
+    #[inline]
+    fn register_text_scale_factor_enabled() {
+        if ferroui_base::TypeInfo::LOOKUP_BY_NAME {
+            let _ = Self::is_text_scale_factor_enabled_property();
+        }
+    }
+}
+
 impl TextElement {
     /// Finds a registered object in this element's nearest logical name scope.
     ///
@@ -254,16 +301,16 @@ impl TextElement {
     }
 
     /// Gets the assigned or inherited language before empty-tag resolution.
-    pub fn language(&self) -> CultureInfo {
+    pub fn language(&self) -> Locale {
         self.get_value(Self::language_property())
     }
 
-    pub fn set_language(&self, value: CultureInfo) {
+    pub fn set_language(&self, value: Locale) {
         self.set_value(Self::language_property(), value);
     }
 
     /// The language passed to font fallback and shaping for this element.
-    pub fn resolved_language(&self) -> CultureInfo {
+    pub fn resolved_language(&self) -> Locale {
         super::text_language::resolved_language(&self.language())
     }
 
@@ -286,7 +333,7 @@ impl TextElement {
     /// Deviation (DEVIATIONS.md, Text block): `Inline.CreateTextRunProperties` passes no
     /// culture; a run with a language gets it (WinUI's `TextElement.Language`), and one
     /// without keeps upstream's `None`, so text with Inlines shapes as plain text.
-    pub fn run_culture(&self) -> Option<CultureInfo> {
+    pub fn run_culture(&self) -> Option<Locale> {
         self.has_language().then(|| self.resolved_language())
     }
 
@@ -300,10 +347,7 @@ impl TextElement {
     }
 
     fn refresh_media_subscriptions(&self) {
-        let old = std::mem::take(&mut *self.media_subscriptions.borrow_mut());
-        for subscription in old {
-            subscription.dispose();
-        }
+        drop(self.media_subscriptions.take());
         let mut subscriptions = Vec::new();
         if let Some(features) = self.font_features() {
             let weak = self.to_ref().downgrade();
@@ -320,7 +364,7 @@ impl TextElement {
                         }
                     }
                 }
-            }).detach());
+            }));
         }
         for brush in [self.foreground(), self.background()] {
             if brush.as_ref().and_then(|brush| brush.as_object()).is_none() {
@@ -333,7 +377,7 @@ impl TextElement {
                 }
             });
             if let Some(subscription) = subscribe_invalidated(&brush, changed) {
-                subscriptions.push(subscription);
+                subscriptions.push(Subscription::new(subscription));
             }
         }
         *self.media_subscriptions.borrow_mut() = subscriptions;
@@ -364,6 +408,15 @@ impl TextElement {
 
     pub fn set_font_features(&self, value: Option<FontFeatureCollection>) {
         self.set_value(Self::font_features_property(), value)
+    }
+
+    /// The values of the variation axes of a variable font.
+    pub fn font_variations(&self) -> Option<FontVariationSettings> {
+        self.get_value(Self::font_variations_property())
+    }
+
+    pub fn set_font_variations(&self, value: Option<FontVariationSettings>) {
+        self.set_value(Self::font_variations_property(), value)
     }
 
     /// The font size.
@@ -420,6 +473,17 @@ impl TextElement {
         self.set_value(Self::letter_spacing_property(), value)
     }
 
+    /// Whether the text follows the text size and bold text settings of the system (WinUI's
+    /// `IsTextScaleFactorEnabled`): `true` by default, inherited.
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+
+    /// Sets whether the text follows the text size and bold text settings of the system.
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value)
+    }
+
     /// Gets the value of the attached `FontFamily` property on a control.
     pub fn get_font_family(control: &Control) -> FontFamily {
         control.get_value(Self::font_family_property())
@@ -438,6 +502,26 @@ impl TextElement {
     /// Sets the value of the attached `FontFeatures` property on a control.
     pub fn set_font_features_on(control: &Control, value: Option<FontFeatureCollection>) {
         control.set_value(Self::font_features_property(), value)
+    }
+
+    /// Gets the value of the attached `FontVariations` property on a control.
+    pub fn get_font_variations(control: &Control) -> Option<FontVariationSettings> {
+        control.get_value(Self::font_variations_property())
+    }
+
+    /// Sets the value of the attached `FontVariations` property on a control.
+    pub fn set_font_variations_on(control: &Control, value: Option<FontVariationSettings>) {
+        control.set_value(Self::font_variations_property(), value)
+    }
+
+    /// `typeface` with the `FontVariations` of an element that displays text (a text element
+    /// or a control with the property): the one place the property is folded into the
+    /// typeface of a text.
+    pub(crate) fn with_font_variations_of(typeface: Typeface, element: &FerroObject) -> Typeface {
+        match element.get_value(Self::font_variations_property()) {
+            None => typeface,
+            font_variations => typeface.with_font_variations(font_variations),
+        }
     }
 
     /// Gets the value of the attached `LetterSpacing` property on a control.

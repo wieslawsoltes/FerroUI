@@ -12,7 +12,7 @@
 <Styles x:Class="FerroUI.Themes.MacOS.MacOSTheme"
         xmlns="https://github.com/ferroui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:accents="using:FerroUI.Themes.MacOS.Accents">
+        xmlns:accents="using:FerroUI.Themes.MacOS.Internal.Accents">
   <Styles.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -90,7 +90,15 @@
         <MergeResourceInclude Source="/Resources/ProgressRing_themeresources.xaml" />
         <MergeResourceInclude Source="/Resources/RadioButtons_themeresources.xaml" />
         <MergeResourceInclude Source="/Resources/RatingControl_themeresources.xaml" />
+        <MergeResourceInclude Source="/Resources/PersonPicture_themeresources.xaml" />
+        <MergeResourceInclude Source="/Resources/PagerControl_themeresources.xaml" />
         <MergeResourceInclude Source="/Resources/RichEditBox_themeresources.xaml" />
+        <MergeResourceInclude Source="/Resources/GridViewItem_themeresources.xaml" />
+        <MergeResourceInclude Source="/Resources/Pivot_themeresources.xaml" />
+        <MergeResourceInclude Source="/Resources/SwipeControl_themeresources.xaml" />
+        <MergeResourceInclude Source="/Resources/ScrollView_themeresources.xaml" />
+        <MergeResourceInclude Source="/Resources/AnnotatedScrollBar_themeresources.xaml" />
+        <MergeResourceInclude Source="/Resources/BreadcrumbBar_themeresources.xaml" />
 
         <!-- The labels of the commands of the context flyout of the text controls (not part of the
              WinUI theme: WinUI takes them from the resources of the framework). -->

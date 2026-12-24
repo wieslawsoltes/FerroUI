@@ -21,8 +21,13 @@ ferroui-markup = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "emitter", "testing"] }
 xamlx = { workspace = true }
+# The test classes with properties of the Rust forms of `System.Uri` (C5 of #423) name `url::Url`.
+url = { workspace = true }
 
 [dev-dependencies]
+# The markup types of ferroui-base it registers, for the comparison of the scanned model of
+# ferroui-base with the run-time type system (`type_system_drift.rs`).
+ferroui-xaml-interactions-custom = { workspace = true }
 # The measurement of the theme documents (`emitter::repository_documents`, an ignored test)
 # compiles each theme's documents as a group, which names the types of the theme crates.
 ferroui-themes-simple = { workspace = true }

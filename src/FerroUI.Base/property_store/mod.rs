@@ -2,19 +2,29 @@
 //! styled property values.
 
 mod binding_entry;
+mod boxed_binding_entry;
+mod boxed_local_value_binding_observer;
 mod effective_value;
 mod frame_priority;
+mod hot_value;
 mod immediate_value_frame;
 mod local_value_binding_observer;
+mod setter_binding_entry;
 mod value_entry;
 mod value_frame;
 mod value_store;
 
 pub(crate) use binding_entry::{BindingEntry, BindingSource};
-pub(crate) use effective_value::{EffectiveValue, EffectiveValueDyn};
+pub(crate) use boxed_binding_entry::BoxedBindingEntry;
+pub(crate) use boxed_local_value_binding_observer::BoxedLocalValueBindingObserver;
+pub(crate) use effective_value::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
 pub(crate) use frame_priority::{FramePriority, FrameType};
+pub(crate) use hot_value::advance_metadata_generation;
+#[doc(hidden)]
+pub use hot_value::{HotStamp, HotValue};
 pub use immediate_value_frame::ImmediateValueFrame;
-pub(crate) use local_value_binding_observer::{DirectBindingObserver, LocalValueBindingObserver};
+pub(crate) use local_value_binding_observer::{DirectBindingObserver, DirectBoxedBindingObserver, LocalValueBindingObserver};
+pub(crate) use setter_binding_entry::SetterBindingEntry;
 pub(crate) use value_entry::entry_ptr_eq;
 pub use value_entry::IValueEntry;
 pub(crate) use value_frame::{frame_ptr_eq, ValueFrame, ValueFrameBase};

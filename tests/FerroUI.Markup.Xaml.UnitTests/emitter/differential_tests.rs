@@ -80,6 +80,87 @@ fn identical_lexical_scopes_share_guards_and_deferred_namespace_tables() {
         "the deferred factory uses the same interned lexical table after its declaring guard ends");
 }
 
+/// Not from upstream (#566): the type a reflection-binding path names is resolved by the
+/// compiler and written into the entry of the namespace table it is found through, so that the
+/// type resolver of the document finds it without the process-wide tables of types. The other
+/// entries of the table name no type.
+#[test]
+fn a_reflection_binding_path_names_its_type_in_the_matching_namespace_entry() {
+    let _app = xaml_test_base();
+    let document = (
+        "reflection_path_type.xaml",
+        "<StackPanel xmlns='https://github.com/ferroui'><TextBlock Text='{ReflectionBinding $parent[TextBox].Text}'/></StackPanel>",
+    );
+    let generated = generate_file(generated::ASSEMBLY_NAME, generated::ROOT_URI, &[document], &RuntimeXamlLoaderConfiguration::new(), &[]);
+    assert!(generated.documents.iter().all(|(_, error)| error.is_none()), "{:?}", generated.documents);
+    let source = generated.source;
+    let typed = "(\"FerroUI.Controls\", \"FerroUI.Controls\", &[(\"TextBox\", || ::ferroui_base::data::core::expression_nodes::CastTarget::Class(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE))])";
+    assert_eq!(source.matches(typed).count(), 1, "{source}");
+    assert_eq!(source.matches("(\"TextBox\", ||").count(), 1, "{source}");
+    // The other namespaces of an assembly are one reference to it, which the type resolver
+    // expands from the registered metadata.
+    assert!(source.contains("(\"https://github.com/ferroui\", \"FerroUI.Base\", &[])"), "{source}");
+    assert!(!source.contains("(\"FerroUI.Controls\", \"FerroUI.Base\", &[])"), "{source}");
+}
+
+/// Not from upstream (#603): a binding whose path the compiler resolves (the templated parent
+/// of a template and a registered property of its target type) is a compiled path of typed
+/// elements: no description of a plain property looked up by name (`rt::clr_property_info`), no
+/// path parsed at run time. The same binding as a reflection binding takes its relative source
+/// through the provide-value target property, `ReflectionBinding.RelativeSource`.
+#[test]
+fn a_resolvable_binding_path_emits_no_clr_property_info() {
+    let _app = xaml_test_base();
+    let document = (
+        "resolvable_binding_path.xaml",
+        "<Border xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'><Border.Resources><ControlTemplate x:Key='Template' TargetType='Button'>\
+         <Border Background='{Binding Background, RelativeSource={RelativeSource TemplatedParent}}'/>\
+         </ControlTemplate></Border.Resources></Border>",
+    );
+    let emitted = |compiled: bool| {
+        let mut configuration = RuntimeXamlLoaderConfiguration::new();
+        configuration.use_compiled_bindings_by_default = compiled;
+        let generated = generate_file(generated::ASSEMBLY_NAME, generated::ROOT_URI, &[document], &configuration, &[]);
+        assert!(generated.documents.iter().all(|(_, error)| error.is_none()), "{:?}", generated.documents);
+        generated.source
+    };
+    let compiled = emitted(true);
+    assert!(compiled.contains("builder.templated_parent()"), "{compiled}");
+    assert!(compiled.contains("builder.ferro_property(rt::property("), "{compiled}");
+    assert!(!compiled.contains("rt::clr_property_info("), "{compiled}");
+    assert!(!compiled.contains("ReflectionBinding"), "{compiled}");
+    let reflection = emitted(false);
+    assert!(reflection.contains("rt::reflection_binding_relative_source_property()"), "{reflection}");
+    assert!(!reflection.contains("rt::clr_property_info("), "{reflection}");
+}
+
+/// Not from upstream (#603): path data is parsed when the markup is compiled. The geometry is
+/// built from a constant table of the commands the parser records, so the text is not parsed
+/// when the document is loaded; text the parser refuses is still parsed at load, which reports
+/// the error as the load error it is.
+#[test]
+fn path_data_is_parsed_when_the_markup_is_compiled() {
+    let _app = xaml_test_base();
+    let emitted = |data: &str| {
+        let xaml = format!("<Path xmlns='https://github.com/ferroui' Data='{data}'/>");
+        let document = ("path_data.xaml", xaml.as_str());
+        let generated = generate_file(generated::ASSEMBLY_NAME, generated::ROOT_URI, &[document], &RuntimeXamlLoaderConfiguration::new(), &[]);
+        assert!(generated.documents.iter().all(|(_, error)| error.is_none()), "{:?}", generated.documents);
+        generated.source
+    };
+    let compiled = emitted("F1 M 0,0 L 10,10 A 5,5 0 1 0 20,0 Z");
+    assert!(compiled.contains("const COMMANDS: &[::ferroui_base::media::PathCommand] = &["), "{compiled}");
+    assert!(compiled.contains("::ferroui_base::media::PathCommand::SetFillRule(::ferroui_base::media::FillRule::NonZero)"), "{compiled}");
+    assert!(compiled.contains("::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 0.0_f64), true)"), "{compiled}");
+    assert!(compiled.contains("::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 10.0_f64), true)"), "{compiled}");
+    assert!(compiled.contains("::ferroui_base::media::SweepDirection::CounterClockwise"), "{compiled}");
+    assert!(compiled.contains("::ferroui_base::media::PathCommand::EndFigure(true)"), "{compiled}");
+    assert!(compiled.contains("::from_commands(COMMANDS)"), "{compiled}");
+    assert!(!compiled.contains("__markup_parse"), "{compiled}");
+    let refused = emitted("M 0,0 X 10");
+    assert!(refused.contains("Geometry::__markup_parse("), "{refused}");
+}
+
 #[test]
 fn scoped_resource_alias_keeps_the_fused_factory_and_its_declaration_table() {
     let _app = xaml_test_base();
@@ -92,6 +173,219 @@ fn scoped_resource_alias_keeps_the_fused_factory_and_its_declaration_table() {
     assert!(generated.source.contains(
         "rt::static_resource_content(service_provider, &rt::DocumentInfo { base_uri: BUILD_STATIC_RESOURCE_LOCAL_XAML_DOCUMENT.base_uri, namespaces: BUILD_STATIC_RESOURCE_LOCAL_XAML_XML_NAMESPACES_0 }, \"Accent\""
     ), "the fused resource factory must retain its scoped namespace provider");
+}
+
+/// Not from upstream (C5 of #423, decision O2 of docs/idiomatic-rust-signatures.md): the
+/// compiled form of the test of `xaml::ferro_intrinsics_tests`. A time span literal for a
+/// property that declares a `Duration` (`AcrylicBrush.TintTransitionDuration`) is set as the
+/// duration of the same value (`rt::duration`, which the compiler writes only for a literal
+/// that is not negative); the run-time loader sets the same value.
+#[test]
+fn a_time_span_literal_sets_a_duration_property() {
+    let _app = xaml_test_base();
+    let document = ("acrylic_brush_duration.xaml", "<AcrylicBrush xmlns='https://github.com/ferroui' TintTransitionDuration='0:0:1.5'/>");
+    let generated = generate_file(generated::ASSEMBLY_NAME, generated::ROOT_URI, &[document], &RuntimeXamlLoaderConfiguration::new(), &[]);
+    assert!(generated.documents.iter().all(|(_, error)| error.is_none()), "{:?}", generated.documents);
+    assert!(
+        generated.source.contains("SignedDuration::__markup_FromTicks_0(15000000_i64);")
+            && generated.source.contains("tint_transition_duration_property(), rt::duration(value_0));"),
+        "{}",
+        generated.source
+    );
+
+    let loaded = try_load(document.1).expect("the brush loads");
+    let brush = ValueTypes::as_object(&*loaded).and_then(|object| object.cast::<ferroui_base::media::AcrylicBrush>()).expect("a brush");
+    assert_eq!(brush.tint_transition_duration(), std::time::Duration::from_millis(1500));
+}
+
+/// Not from upstream (C5 of #423, decision O2): a negative time span literal for a property
+/// that declares a `Duration` is an error of the compiler, which names the property and the
+/// time span, and a load error of the run-time loader.
+#[test]
+fn a_negative_time_span_literal_for_a_duration_property_is_an_error() {
+    let _app = xaml_test_base();
+    let document = ("acrylic_brush_negative_duration.xaml", "<AcrylicBrush xmlns='https://github.com/ferroui' TintTransitionDuration='-0:0:1'/>");
+    let generated = generate_file(generated::ASSEMBLY_NAME, generated::ROOT_URI, &[document], &RuntimeXamlLoaderConfiguration::new(), &[]);
+    let reason = generated.documents.iter().find_map(|(_, error)| error.clone()).expect("the document is refused");
+    assert!(
+        reason.contains("TintTransitionDuration: the time span -00:00:01 is negative, and a `Duration` cannot be negative"),
+        "{reason}"
+    );
+    assert!(!generated.source.contains("tint_transition_duration_property()"), "{}", generated.source);
+
+    let error = match try_load(document.1) {
+        Ok(_) => panic!("a negative time span is not a duration"),
+        Err(error) => error,
+    };
+    let described = describe(&error);
+    assert!(described.contains("The TimeSpan -00:00:01 is negative and cannot be converted to a Duration."), "{described}");
+}
+
+/// Not from upstream (C5 of #423, step T3, decision O2): the compiled form of
+/// `xaml::ferro_intrinsics_tests::a_negative_time_span_literal_for_a_timer_property_of_the_controls_is_an_error`.
+/// The timer properties of the controls declare a `Duration`: the compiler sets a literal that
+/// is not negative with `rt::duration` and refuses a negative one, naming the property.
+#[test]
+fn a_negative_time_span_literal_for_a_timer_property_of_the_controls_is_an_error() {
+    let _app = xaml_test_base();
+    let documents = [
+        ("CaretBlinkInterval", "<TextBox xmlns='https://github.com/ferroui' CaretBlinkInterval='{}'/>"),
+        ("CaretBlinkInterval", "<TextPresenter xmlns='https://github.com/ferroui' CaretBlinkInterval='{}'/>"),
+        ("CaretBlinkInterval", "<RichEditBox xmlns='https://github.com/ferroui' CaretBlinkInterval='{}'/>"),
+        ("HideDelay", "<ScrollBar xmlns='https://github.com/ferroui' HideDelay='{}'/>"),
+        ("ShowDelay", "<ScrollBar xmlns='https://github.com/ferroui' ShowDelay='{}'/>"),
+        ("MinimumPopulateDelay", "<AutoCompleteBox xmlns='https://github.com/ferroui' MinimumPopulateDelay='{}'/>"),
+    ];
+    for (property, document) in documents {
+        let positive = document.replace("{}", "0:0:0.5");
+        let generated = generate_file(
+            generated::ASSEMBLY_NAME,
+            generated::ROOT_URI,
+            &[("control_timer_duration.xaml", positive.as_str())],
+            &RuntimeXamlLoaderConfiguration::new(),
+            &[],
+        );
+        assert!(generated.documents.iter().all(|(_, error)| error.is_none()), "{property}: {:?}", generated.documents);
+        assert!(generated.source.contains("rt::duration(value_"), "{property}: {}", generated.source);
+
+        let negative = document.replace("{}", "-0:0:1");
+        let generated = generate_file(
+            generated::ASSEMBLY_NAME,
+            generated::ROOT_URI,
+            &[("control_timer_negative_duration.xaml", negative.as_str())],
+            &RuntimeXamlLoaderConfiguration::new(),
+            &[],
+        );
+        let reason = generated.documents.iter().find_map(|(_, error)| error.clone()).expect("the document is refused");
+        assert!(
+            reason.contains(&format!("{property}: the time span -00:00:01 is negative, and a `Duration` cannot be negative")),
+            "{reason}"
+        );
+    }
+}
+
+/// A `Linked` (`support::emitter`) with the attributes `attributes`.
+fn linked(attributes: &str) -> String {
+    format!(
+        "<t:Linked xmlns='https://github.com/ferroui' xmlns:t='clr-namespace:FerroUI.Markup.Xaml.UnitTests;assembly=FerroUI.Markup.Xaml.UnitTests' {attributes}/>"
+    )
+}
+
+/// Not from upstream (C5 of #423, section 3.5 of docs/idiomatic-rust-signatures.md): the
+/// compiled form of `xaml::ferro_intrinsics_tests::a_uri_literal_sets_a_uri_ref_and_a_url_property`.
+/// A URI literal for a property that declares a `UriRef` or a `url::Url` is passed through the
+/// cast of the untyped value conversions (`rt::cast`), which the compiler writes only for a
+/// literal that is one; the run-time loader sets the same values.
+#[test]
+fn a_uri_literal_sets_a_uri_ref_and_a_url_property() {
+    use crate::support::emitter::Linked;
+    use ferroui_base::utilities::UriRef;
+
+    let _app = xaml_test_base();
+    let document = linked("Source='Values.xaml' Address='https://ferroui.net/a'");
+    let generated = generate_file(
+        generated::ASSEMBLY_NAME,
+        generated::ROOT_URI,
+        &[("linked_uris.xaml", document.as_str())],
+        &RuntimeXamlLoaderConfiguration::new(),
+        &[],
+    );
+    assert!(generated.documents.iter().all(|(_, error)| error.is_none()), "{:?}", generated.documents);
+    for accessor in ["source_property(), rt::cast(", "address_property(), rt::cast("] {
+        assert!(generated.source.contains(accessor), "{accessor}: {}", generated.source);
+    }
+
+    let loaded = try_load(&document).expect("the control loads");
+    let target = ValueTypes::as_object(&*loaded).and_then(|object| object.cast::<Linked>()).expect("a linked control");
+    assert_eq!(target.source(), Some(UriRef::Relative("Values.xaml".into())));
+    assert_eq!(target.address().as_ref().map(url::Url::as_str), Some("https://ferroui.net/a"));
+}
+
+/// Not from upstream (C5 of #423): a relative URI literal for a property that declares a
+/// `url::Url` is an error of the compiler, which names the property and the URI, and a load
+/// error of the run-time loader; so is a text the URL parser rejects, for a `UriRef` too.
+#[test]
+fn a_relative_uri_literal_for_a_url_property_is_an_error() {
+    let _app = xaml_test_base();
+    for (attributes, refused, loaded) in [
+        (
+            "Address='Values.xaml'",
+            "Address: the URI Values.xaml is relative, and a `Url` cannot be relative",
+            "The URI Values.xaml is relative and cannot be converted to a Url.",
+        ),
+        (
+            "Source='http://host:99999/'",
+            "Source: the URI http://host:99999/ is not a valid URL (invalid port number)",
+            "The URI http://host:99999/ is not a valid Url: invalid port number.",
+        ),
+    ] {
+        let document = linked(attributes);
+        let generated = generate_file(
+            generated::ASSEMBLY_NAME,
+            generated::ROOT_URI,
+            &[("linked_relative_url.xaml", document.as_str())],
+            &RuntimeXamlLoaderConfiguration::new(),
+            &[],
+        );
+        let reason = generated.documents.iter().find_map(|(_, error)| error.clone()).expect("the document is refused");
+        assert!(reason.contains(refused), "{reason}");
+
+        let error = match try_load(&document) {
+            Ok(_) => panic!("{attributes}: the URI is refused"),
+            Err(error) => error,
+        };
+        let described = describe(&error);
+        assert!(described.contains(loaded), "{described}");
+    }
+}
+
+/// Not from upstream (C5 of #423, docs/idiomatic-rust-signatures.md section 3.4): the
+/// compiled form of the test of `xaml::ferro_intrinsics_tests`. A culture literal for a
+/// property that declares a `Locale` (`RichTextBlock.Language`) is the culture of the text
+/// cast to its locale; the run-time loader sets the same value.
+#[test]
+fn a_language_literal_sets_a_locale_property() {
+    let _app = xaml_test_base();
+    let document = ("rich_text_block_language.xaml", "<RichTextBlock xmlns='https://github.com/ferroui' Language='ja-JP'/>");
+    let generated = generate_file(generated::ASSEMBLY_NAME, generated::ROOT_URI, &[document], &RuntimeXamlLoaderConfiguration::new(), &[]);
+    assert!(generated.documents.iter().all(|(_, error)| error.is_none()), "{:?}", generated.documents);
+    assert!(generated.source.contains("language_property(), rt::cast("), "{}", generated.source);
+
+    let loaded = try_load(document.1).expect("the text block loads");
+    let block = ValueTypes::as_object(&*loaded).and_then(|object| object.cast::<ferroui_controls::RichTextBlock>()).expect("a text block");
+    assert_eq!(block.language(), ferroui_base::utilities::locale!("ja-JP"));
+}
+
+/// Not from upstream (C5 of #423): a culture literal that is no BCP-47 tag (`x-private`, a
+/// private name, or `zh-CHT`, an old name), which no locale can be parsed from (L2), for a
+/// property that declares a `Locale` is an error of the compiler, which names the property and
+/// the tag, and a load error of the run-time loader, both with the error of the converter of
+/// an IETF tag.
+#[test]
+fn an_invalid_language_tag_for_a_locale_property_is_an_error() {
+    let _app = xaml_test_base();
+    for (tag, compiled, loaded) in [
+        (
+            "x-private",
+            "Language: Culture IETF Name x-private is not a recognized IETF name.",
+            "Culture IETF Name x-private is not a recognized IETF name.",
+        ),
+        ("zh-CHT", "Language: Culture IETF Name zh-CHT is not a recognized IETF name.", "Culture IETF Name zh-CHT is not a recognized IETF name."),
+    ] {
+        let xaml = format!("<RichTextBlock xmlns='https://github.com/ferroui' Language='{tag}'/>");
+        let document = ("rich_text_block_invalid_language.xaml", xaml.as_str());
+        let generated = generate_file(generated::ASSEMBLY_NAME, generated::ROOT_URI, &[document], &RuntimeXamlLoaderConfiguration::new(), &[]);
+        let reason = generated.documents.iter().find_map(|(_, error)| error.clone()).expect("the document is refused");
+        assert!(reason.contains(compiled), "{reason}");
+        assert!(!generated.source.contains("language_property()"), "{}", generated.source);
+
+        let error = match try_load(&xaml) {
+            Ok(_) => panic!("the tag {tag} is not a locale"),
+            Err(error) => error,
+        };
+        let described = describe(&error);
+        assert!(described.contains(loaded), "{described}");
+    }
 }
 
 /// A value the dump cannot read, in display form: [`UNREADABLE`] and why.
@@ -144,7 +438,7 @@ fn display_enum(value: &BoxedValue) -> Option<String> {
     if markup.kind != MarkupTypeKind::Enum {
         return None;
     }
-    let from_value = markup.enum_from_value?;
+    markup.enum_values?;
     let members: Vec<i64> = markup.enum_members.iter().map(|member| member.value).collect();
     let mut candidates: Vec<i64> = members.clone();
     if markup.is_flags && members.len() <= 16 {
@@ -155,7 +449,7 @@ fn display_enum(value: &BoxedValue) -> Option<String> {
     }
     candidates
         .into_iter()
-        .find(|candidate| from_value(*candidate).is_some_and(|converted| converted.any_value_eq(&**value)))
+        .find(|candidate| markup.enum_from_value(*candidate).is_some_and(|converted| converted.any_value_eq(&**value)))
         .map(|found| format!("{}({found})", markup.name))
 }
 
@@ -764,7 +1058,7 @@ fn documents_that_read_their_base_uri_build_equal_object_trees() {
     for name in BASE_URI_DOCUMENTS {
         let (_, xaml) = DOCUMENTS.iter().find(|(document, _)| document == name).unwrap_or_else(|| panic!("{name} is not a document of the corpus"));
         let uri = format!("{}{name}", generated::ROOT_URI);
-        let base_uri = ferroui_base::utilities::Uri::new(&uri, ferroui_base::utilities::UriKind::Absolute).expect("the URI of the document");
+        let base_uri = ferroui_base::utilities::UriRef::parse_absolute(&uri).expect("the URI of the document");
         let interpreted = match try_load_with(xaml, None, None, Some(base_uri), false) {
             Ok(root) => dump_root(&root),
             Err(error) => failure(&error),
@@ -967,6 +1261,70 @@ fn a_method_is_a_command_in_both_back_ends() {
     );
 }
 
+/// Not from upstream (#1393). A `DataTemplateSelector` subclass declared as a resource of a
+/// document selects the template of data content and of items, in both back ends: by item for
+/// the presenter and the items control whose selector has no container template, by container
+/// for the content control and the items control whose selector has one. The selector is asked
+/// with the presenter, the content control and the container of the item.
+#[test]
+fn a_template_selector_selects_by_item_and_by_container_in_both_back_ends() {
+    use crate::support::emitter::PickSelector;
+    use ferroui_base::controls::ResourceKey;
+    use ferroui_controls::presenters::ContentPresenter;
+    use ferroui_controls::{ContentControl, ItemsControl, ItemsSource, StackPanel};
+
+    let _base = xaml_test_base();
+    let name = "template_selectors.xaml";
+    let (_, xaml) = DOCUMENTS.iter().find(|(document, _)| *document == name).expect("a corpus document");
+    let run = |root: BoxedValue| -> Vec<String> {
+        let panel = ValueTypes::as_object(&*root).and_then(|object| object.cast::<StackPanel>()).expect("the root is a panel");
+        let children = panel.children().to_vec();
+        let built = |presenter: &Ref<ContentPresenter>| {
+            presenter.update_child();
+            presenter.child().map_or("nothing".to_string(), |child| child.get_type().name().to_string())
+        };
+        let mut seen = Vec::new();
+        let presenter = children[0].cast::<ContentPresenter>().expect("the presenter");
+        seen.push(format!("presenter {}", built(&presenter)));
+        let content = children[1].cast::<ContentControl>().expect("the content control");
+        content.apply_template();
+        seen.push(format!("content {}", built(&content.presenter().expect("the presenter of the template"))));
+        for (index, child) in children[2..].iter().enumerate() {
+            let items = child.cast::<ItemsControl>().expect("an items control");
+            items.set_items_source(Some(ItemsSource::from_strs(["item"])));
+            items.apply_template();
+            items.presenter().expect("the items presenter of the template").apply_template();
+            let container = items
+                .container_from_index(0)
+                .and_then(|container| container.cast::<ContentPresenter>())
+                .expect("the container of the item");
+            seen.push(format!("items {index} {}", built(&container)));
+        }
+        for key in ["ByItem", "ByContainer"] {
+            let resource = panel.try_get_resource(&ResourceKey::from(key), None).flatten().expect("the selector");
+            let selector = ValueTypes::as_object(&*resource)
+                .and_then(|object| object.cast::<PickSelector>())
+                .expect("the resource is the selector");
+            seen.push(format!("{key} asked with {}", selector.containers().join(", ")));
+        }
+        seen
+    };
+    let generated = run(build_generated(name).expect("the document is eligible").expect("the document is built"));
+    let interpreted = run(try_load(xaml).expect("the run-time loader loads the document"));
+    assert_eq!(generated, interpreted);
+    assert_eq!(
+        generated,
+        [
+            "presenter Canvas",
+            "content Border",
+            "items 0 Canvas",
+            "items 1 Border",
+            "ByItem asked with ContentPresenter, ContentPresenter",
+            "ByContainer asked with ContentControl, ContentPresenter",
+        ]
+    );
+}
+
 /// Not from upstream. The container queries of a document are the queries the run-time
 /// loader builds, in both back ends: a width, the upstream reading of `and` with an
 /// alternative after it, and two alternatives, each with the name of its container.
@@ -1092,7 +1450,7 @@ fn a_failed_end_init_is_the_error_of_the_run_time_loader() {
 #[test]
 fn compiled_documents_are_registered_by_uri() {
     use ferroui_base::platform::{AssetAssembly, IAssetLoader, StandardAssetLoader};
-    use ferroui_base::utilities::{Uri, UriKind};
+    use ferroui_base::utilities::UriRef;
     use ferroui_base::FerroLocator;
     use ferroui_markup_xaml::FerroXamlLoader;
 
@@ -1117,7 +1475,7 @@ fn compiled_documents_are_registered_by_uri() {
         .to_constant(Rc::new(StandardAssetLoader::new(Some(&AssetAssembly::new(generated::ASSEMBLY_NAME)))));
     let _registry = compiled_xaml_registry();
     generated::register_compiled_xaml();
-    let parsed = Uri::new(&uri, UriKind::Absolute).expect("an absolute URI");
+    let parsed = UriRef::parse(&uri).expect("an absolute URI");
     let loaded = FerroXamlLoader::try_load_with_service_provider(None, &parsed, None);
     ferroui_markup_xaml::FerroXamlLoader::unregister_compiled_xaml(generated::ASSEMBLY_NAME);
     match loaded {
@@ -1135,7 +1493,7 @@ fn compiled_documents_are_registered_by_uri() {
 #[test]
 fn a_compiled_document_that_fails_to_build_fails_the_load() {
     use ferroui_base::platform::{AssetAssembly, IAssetLoader, StandardAssetLoader};
-    use ferroui_base::utilities::{Uri, UriKind};
+    use ferroui_base::utilities::UriRef;
     use ferroui_base::FerroLocator;
     use ferroui_markup_xaml::FerroXamlLoader;
 
@@ -1154,7 +1512,7 @@ fn a_compiled_document_that_fails_to_build_fails_the_load() {
         .to_constant(Rc::new(StandardAssetLoader::new(Some(&AssetAssembly::new(generated::ASSEMBLY_NAME)))));
     let _registry = compiled_xaml_registry();
     generated::register_compiled_xaml();
-    let parsed = Uri::new(&uri, UriKind::Absolute).expect("an absolute URI");
+    let parsed = UriRef::parse(&uri).expect("an absolute URI");
     let loaded = FerroXamlLoader::try_load_with_service_provider(None, &parsed, None);
     FerroXamlLoader::unregister_compiled_xaml(generated::ASSEMBLY_NAME);
     let error = loaded.err().expect("the load through FerroXamlLoader fails");
@@ -1233,4 +1591,30 @@ fn the_position_map_leads_back_to_the_document() {
 fn compiled_xaml_registry() -> std::sync::MutexGuard<'static, ()> {
     static REGISTRY: std::sync::Mutex<()> = std::sync::Mutex::new(());
     REGISTRY.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// An extension result added through a declared typed Add retains the resource,
+/// rather than constructing a duplicate child. Each load still owns its own tree.
+#[test]
+fn shared_resource_collection_arguments_retain_identity_in_both_back_ends() {
+    use ferroui_controls::{Border, StackPanel};
+    let _base = xaml_test_base();
+    let name = "static_resource_collection.xaml";
+    let (_, xaml) = DOCUMENTS.iter().find(|(document, _)| *document == name).unwrap();
+    let mut previous = None;
+    for root in [
+        build_generated(name).unwrap().unwrap(), try_load(xaml).unwrap(),
+        build_generated(name).unwrap().unwrap(), try_load(xaml).unwrap(),
+    ] {
+        let panel = ValueTypes::as_object(&*root).unwrap().cast::<StackPanel>().unwrap();
+        let resource = panel.resources().try_get_resource(&"Shared".into(), None).flatten().unwrap();
+        let border = ValueTypes::as_object(&*resource).unwrap().cast::<Border>().unwrap();
+        assert_eq!(panel.children().count(), 1);
+        assert!(panel.children().get(0).ptr_eq(&border));
+        border.set_width(31.0);
+        assert_eq!(panel.children().get(0).width(), 31.0);
+        if let Some(previous) = previous.replace(border) {
+            assert!(!panel.children().get(0).ptr_eq(&previous));
+        }
+    }
 }

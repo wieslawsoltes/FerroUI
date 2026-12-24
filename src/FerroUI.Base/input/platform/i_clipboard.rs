@@ -47,4 +47,14 @@ pub trait IClipboard {
     fn try_get_in_process_data_async(
         &self,
     ) -> LocalBoxFuture<Result<Option<Rc<dyn IAsyncDataTransfer>>, ClipboardError>>;
+
+    /// The clipboard as the implementation of the framework, `None` for another implementation.
+    ///
+    /// The members that few applications use (`content_changed` and the others of
+    /// [`ClipboardExtensions`](super::ClipboardExtensions)) are reached through it rather than
+    /// declared here, so that an application that does not call them does not carry their code
+    /// (docs/binary-size.md, section 10, rule 10).
+    fn as_clipboard(&self) -> Option<&super::Clipboard> {
+        None
+    }
 }

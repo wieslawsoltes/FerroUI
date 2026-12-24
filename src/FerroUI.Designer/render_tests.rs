@@ -3,7 +3,7 @@ use crate::{
     AssetViewMode, DesignerWorkspace, NavigationPane, PreviewStatus, STARTER_XAML,
     WorkspaceViewMode,
 };
-use ferroui_base::animation::{IClock, IGlobalClock, PlayState, TimeSpan};
+use ferroui_base::animation::{IClock, IGlobalClock, PlayState, SignedDuration};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::media::imaging::{PngBitmapEncoderOptions, RenderTargetBitmap};
 use ferroui_base::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
@@ -26,7 +26,7 @@ use std::rc::Rc;
 // WinUI control transitions require the same global clock service as a running application.
 // Keep theme transitions deterministic; document animation uses its own seekable native clocks.
 struct RenderClock {
-    subject: LightweightSubject<TimeSpan>,
+    subject: LightweightSubject<SignedDuration>,
     state: Cell<PlayState>,
     now: Cell<f64>,
 }
@@ -34,11 +34,11 @@ impl RenderClock {
     fn pulse(&self) {
         let now = self.now.get() + 1.0;
         self.now.set(now);
-        self.subject.on_next(TimeSpan::from_seconds(now));
+        self.subject.on_next(SignedDuration::from_seconds(now));
     }
 }
-impl IObservable<TimeSpan> for RenderClock {
-    fn subscribe(&self, observer: Rc<dyn IObserver<TimeSpan>>) -> Rc<dyn IDisposable> {
+impl IObservable<SignedDuration> for RenderClock {
+    fn subscribe(&self, observer: Rc<dyn IObserver<SignedDuration>>) -> Rc<dyn IDisposable> {
         self.subject.subscribe(observer)
     }
 }
@@ -135,6 +135,45 @@ fn capture_current_at(
         .unwrap();
     bitmap.dispose();
     pixels
+}
+
+fn capture_easing_draft(
+    workspace: &Rc<DesignerWorkspace>,
+    clock: &RenderClock,
+    target: ferroui_designer_core::NodeId,
+    path: &Path,
+) {
+    use ferroui_base::input::{InputElement, Key, KeyEventArgs, KeyModifiers};
+    use ferroui_controls::{ContentControl, StackPanel};
+
+    workspace
+        .select_keyframes(&[(target, "Width".into(), 3.0)])
+        .unwrap();
+    let source = workspace.session().borrow().authored_source().to_owned();
+    let content = workspace
+        .control()
+        .get_control::<ContentControl>("TimelineInspectorHost")
+        .content();
+    let row = content
+        .as_ref()
+        .and_then(Control::from_boxed)
+        .and_then(|control| control.cast::<StackPanel>())
+        .unwrap();
+    let graph = row
+        .children()
+        .to_vec()
+        .into_iter()
+        .find_map(|child| child.cast::<crate::EasingPreview>())
+        .unwrap();
+    let mut nudge = KeyEventArgs::new();
+    nudge.key = Key::Up;
+    nudge.key_modifiers = KeyModifiers::SHIFT;
+    nudge.set_routed_event(Some(InputElement::key_down_event()));
+    graph.raise_event(&nudge);
+    assert!(nudge.handled());
+    capture_current_at(workspace, clock, path, Size::new(1600.0, 1040.0));
+    assert_eq!(graph.bounds().size(), Size::new(156.0, 78.0));
+    assert_eq!(workspace.session().borrow().authored_source(), source);
 }
 
 #[path = "render_layout_helpers_tests.rs"]
@@ -376,6 +415,15 @@ fn native_workspace_renders_design_manipulation_and_animation() {
         authored,
         "Timeline selection and frame-grid UI must remain view state"
     );
+    capture_easing_draft(
+        &workspace,
+        &clock,
+        target,
+        &directory.join("designer-easing-handles.png"),
+    );
+    workspace
+        .select_keyframes(&[(target, "Width".into(), 0.0), (target, "Width".into(), 3.0)])
+        .unwrap();
     window.set_width(1280.0);
     window.set_height(820.0);
     window.update_layout();
@@ -450,8 +498,11 @@ fn native_workspace_renders_design_manipulation_and_animation() {
         .control()
         .get_control::<Button>("CloseAuthoring")
         .raise_event(&RoutedEventArgs::with_event(Button::click_event()));
-    workspace.show_sharing();
-    capture(&workspace, &clock, &directory.join("designer-sharing.png"));
+    #[cfg(feature = "collaboration-client")]
+    {
+        workspace.show_sharing();
+        capture(&workspace, &clock, &directory.join("designer-sharing.png"));
+    }
     println!("Designer native render evidence: {}", directory.display());
     window.close();
     drop(window);

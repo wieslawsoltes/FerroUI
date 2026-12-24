@@ -197,13 +197,19 @@ impl TabNavigation {
     fn focused_element(e: &Element) -> Option<Element> {
         // Focus delegation is enabled only if keyboard focus is outside the
         // container
-        if !e.is_keyboard_focus_within() && e.is_focus_scope() {
+        if !e.is_keyboard_focus_within() && e.is_focus_scope() && Self::is_visible_and_enabled(e) {
             let focus_manager = FocusManager::get_focus_manager(e);
             let focused_element = focus_manager.and_then(|m| m.get_focused_element_in_scope(e));
 
             if let Some(focused_element) = focused_element {
-                // Verify if focused_element is a visual descendant of e
-                if !Self::is_focus_scope(e) && focused_element != *e && e.is_visual_ancestor_of(&focused_element) {
+                // Verify if focused_element is a visible, enabled visual descendant of e and not itself a nested focus scope
+                // FerroLean: tabNavigation_focused_element_dead_branch
+                if !Self::is_focus_scope(&focused_element)
+                    && focused_element != *e
+                    && focused_element.is_effectively_visible()
+                    && focused_element.is_effectively_enabled()
+                    && e.is_visual_ancestor_of(&focused_element)
+                {
                     return Some(focused_element);
                 }
             }

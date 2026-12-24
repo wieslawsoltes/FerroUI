@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ControlCatalog.Pages.ButtonsPage">
+  <ScrollViewer>
+    <StackPanel Spacing="12" Margin="16">
+      <TextBlock Text="Buttons &amp; Commands" FontSize="18" Foreground="#0F172A" />
+      <WrapPanel Orientation="Horizontal">
+        <Button x:Name="PrimaryButton" Content="Increment Counter" Command="{Binding IncrementCommand}" Width="180" Height="36" Margin="4" Classes="accent" />
+        <Button x:Name="ResetButton" Content="Reset State" Command="{Binding ResetCommand}" Width="140" Height="36" Margin="4" />
+        <RepeatButton x:Name="RepeatBtn" Content="Repeat Button" Width="140" Height="36" Margin="4" />
+        <ToggleButton x:Name="ToggleBtn" Content="Toggle Button" IsChecked="{Binding IsChecked, Mode=TwoWay}" Width="140" Height="36" Margin="4" />
+        <DropDownButton Content="DropDown" Width="120" Height="36" Margin="4" />
+        <SplitButton Content="SplitButton" Width="120" Height="36" Margin="4" />
+        <HyperlinkButton Content="FerroUI Docs" Margin="4" />
+      </WrapPanel>
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <CheckBox x:Name="FeatureCheckBox" Content="Enable Shared Memory" IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+        <RadioButton Content="Option A" IsChecked="True" GroupName="CatalogGroup" />
+        <RadioButton Content="Option B" GroupName="CatalogGroup" />
+        <ToggleSwitch x:Name="DarkToggle" IsChecked="{Binding IsDarkMode, Mode=TwoWay}" OnContent="Dark" OffContent="Light" />
+      </StackPanel>
+      <TextBlock x:Name="StatusBanner" Text="{Binding Greeting}" FontSize="14" Foreground="#334155" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

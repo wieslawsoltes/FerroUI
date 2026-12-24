@@ -18,7 +18,7 @@ use crate::selections::drag_drop::i_xdnd_window::IXdndWindow;
 use crate::selections::drag_drop::x11_drop_target::send_xdnd_message;
 use crate::selections::drag_drop::xdnd_action_helper::XdndActions;
 use crate::selections::drag_drop::xdnd_constants::{MIN_XDND_VERSION, XDND_VERSION};
-use crate::selections::selection_helper::{self, TaskCompletionSource};
+use crate::selections::selection_helper::{self, ResultSource};
 use crate::x11_atoms::X11Atoms;
 use crate::x11_cursor_factory::X11CursorFactory;
 use crate::x11_enum_extensions::X11EnumExtensions;
@@ -243,6 +243,7 @@ impl TargetState {
     }
 }
 
+const XK_ESCAPE: c_ulong = 0xff1b;
 const XK_SHIFT_L: c_ulong = 0xffe1;
 const XK_SHIFT_R: c_ulong = 0xffe2;
 const XK_CONTROL_L: c_ulong = 0xffe3;
@@ -282,7 +283,7 @@ pub(crate) struct Handler {
     /// pointer input from it.
     xi_opcode: Option<c_int>,
     log: bool,
-    completion_source: Rc<TaskCompletionSource<DragDropEffects>>,
+    completion_source: Rc<ResultSource<DragDropEffects>>,
     format_atoms: RefCell<Vec<Atom>>,
     pointer_grabbed: Cell<bool>,
     current_effects: Cell<DragDropEffects>,
@@ -306,7 +307,7 @@ impl Handler {
             atoms,
             xi_opcode,
             log: Logger::try_get(LogEventLevel::Verbose, LogArea::X11_PLATFORM).is_some(),
-            completion_source: TaskCompletionSource::new(),
+            completion_source: ResultSource::new(),
             format_atoms: RefCell::new(Vec::new()),
             pointer_grabbed: Cell::new(false),
             current_effects: Cell::new(DragDropEffects::NONE),
@@ -530,14 +531,33 @@ impl Handler {
 
     fn on_key(&self, key: &XKeyEvent) {
         let state = self.state();
-        let Some(target) = state.target else {
-            return;
-        };
         if state.pending_drop.is_some() {
             return;
         }
 
         let key_sym = self.host.lookup_keysym(key);
+        if key_sym == XK_ESCAPE && key.type_ == XEventName::KeyPress as i32 {
+            if let Some(target) = state.target {
+                if target.in_process {
+                    self.process_raw_drag_event(
+                        target.target_window,
+                        RawDragEventType::DragLeave,
+                        PixelPoint::new(key.x_root, key.y_root),
+                        XModifierMask::from_bits_retain(key.state as i32).to_raw_input_modifiers(),
+                    );
+                } else {
+                    self.send_xdnd_leave(&target);
+                }
+            }
+            // End the grab synchronously. A queued button release must not deliver a drop.
+            self.target_state.set(TargetState::default());
+            self.ungrab_pointer();
+            self.complete(DragDropEffects::NONE);
+            return;
+        }
+        let Some(target) = state.target else {
+            return;
+        };
 
         // If Shift/Ctrl/Alt are pressed/released, effective effects might change: update the target.
         let interesting_modifiers = match key_sym {

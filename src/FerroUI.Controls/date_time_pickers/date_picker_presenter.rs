@@ -67,6 +67,8 @@ pub struct DatePickerPresenter {
     sync_date: Cell<DateTimeOffset>,
     calendar: GregorianCalendar,
     suppress_update_selection: Cell<bool>,
+    pending_focus_method: Cell<NavigationMethod>,
+    closed_via_keyboard: Cell<bool>,
 }
 
 ferro_class!(DatePickerPresenter: PickerPresenterBase);
@@ -231,27 +233,43 @@ impl TemplatedControlImpl for DatePickerPresenter {
 
 impl InputElementImpl for DatePickerPresenter {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
-        match e.key {
-            Key::Escape => {
-                this.on_dismiss();
-                e.set_handled(true);
-            }
-            Key::Tab => {
-                let focus_manager = FocusManager::get_focus_manager(this);
-                if let Some(focus) = focus_manager.and_then(|focus_manager| focus_manager.get_focused_element()) {
-                    let next_focus = KeyboardNavigationHandler::get_next(&focus, NavigationDirection::Next);
-                    if let Some(next_focus) = next_focus {
-                        next_focus.focus_with(NavigationMethod::Tab, KeyModifiers::NONE);
-                    }
+        if !e.handled() {
+            match e.key {
+                Key::Escape => {
+                    this.closed_via_keyboard.set(true);
+                    this.on_dismiss();
                     e.set_handled(true);
                 }
+                Key::Tab => {
+                    let focus_manager = FocusManager::get_focus_manager(this);
+                    if let Some(focus) = focus_manager.and_then(|focus_manager| focus_manager.get_focused_element()) {
+                        let direction =
+                            e.key.to_navigation_direction(e.key_modifiers).unwrap_or(NavigationDirection::Next);
+                        let next_focus = KeyboardNavigationHandler::get_next(&focus, direction);
+                        if let Some(next_focus) = next_focus {
+                            next_focus.focus_with(NavigationMethod::Tab, KeyModifiers::NONE);
+                        }
+                        e.set_handled(true);
+                    }
+                }
+                Key::Left => {
+                    if this.move_selector_focus(false) {
+                        e.set_handled(true);
+                    }
+                }
+                Key::Right => {
+                    if this.move_selector_focus(true) {
+                        e.set_handled(true);
+                    }
+                }
+                Key::Enter => {
+                    this.closed_via_keyboard.set(true);
+                    this.set_current_value(Self::date_property(), this.sync_date.get());
+                    this.on_confirmed();
+                    e.set_handled(true);
+                }
+                _ => {}
             }
-            Key::Enter => {
-                this.set_current_value(Self::date_property(), this.sync_date.get());
-                this.on_confirmed();
-                e.set_handled(true);
-            }
-            _ => {}
         }
         Self::parent_on_key_down(this, e);
     }
@@ -323,6 +341,8 @@ impl DatePickerPresenter {
             sync_date: Cell::new(DateTimeOffset::default()),
             calendar: GregorianCalendar::new(),
             suppress_update_selection: Cell::new(false),
+            pending_focus_method: Cell::new(NavigationMethod::Unspecified),
+            closed_via_keyboard: Cell::new(false),
         }
     }
 
@@ -354,6 +374,13 @@ impl DatePickerPresenter {
 
     pub fn set_date(&self, value: DateTimeOffset) {
         self.set_value(Self::date_property(), value)
+    }
+
+    /// Starts a new picker transaction from the committed date, including its
+    /// full offset/time and formatting context. Reassigning the same Date does
+    /// not raise a property change after a previous selection was dismissed.
+    pub(super) fn reset_selection(&self) {
+        self.on_date_changed(self.date());
     }
 
     fn on_date_changed(&self, new_value: DateTimeOffset) {
@@ -480,11 +507,11 @@ impl DatePickerPresenter {
 
         self.suppress_update_selection.set(false);
 
-        self.set_initial_focus(&items);
+        let _ = self.set_initial_focus(&items, self.pending_focus_method.get());
     }
 
     fn set_grid(&self, items: &TemplateItems) {
-        let date_time_format = CultureInfo::current_culture().date_time_format();
+        let date_time_format = CultureInfo::current_formatting().date_time_format();
         let fmt = date_time_format.short_date_pattern();
         let mut columns = [
             (&items.month_host, if self.month_visible() { index_of_ignore_case(fmt, 'm') } else { -1 }),
@@ -530,33 +557,98 @@ impl DatePickerPresenter {
 
         configure_spacer(&items.first_spacer, column_index > 1, 1);
         configure_spacer(&items.second_spacer, column_index > 2, 3);
+        Self::set_tab_order(items);
     }
 
-    fn set_initial_focus(&self, items: &TemplateItems) {
-        let candidates = [
-            (self.month_visible(), &items.month_host, &items.month_selector),
-            (self.day_visible(), &items.day_host, &items.day_selector),
-            (self.year_visible(), &items.year_host, &items.year_selector),
+    /// The culture decides which column comes first, so Tab follows the columns on screen and not
+    /// the declaration order.
+    fn set_tab_order(items: &TemplateItems) {
+        let selectors = [
+            (&items.month_host, &items.month_selector),
+            (&items.day_host, &items.day_selector),
+            (&items.year_host, &items.year_selector),
         ];
 
-        let mut leftmost: Option<&Ref<DateTimePickerPanel>> = None;
-        let mut min_col = i32::MAX;
+        let mut tab_index = 1;
 
-        for (visible, host, selector) in candidates {
-            if !visible {
-                continue;
-            }
-
-            let col = Grid::get_column(host);
-            if col < min_col {
-                min_col = col;
-                leftmost = Some(selector);
+        for column in 0..selectors.len() as i32 * 2 {
+            for (host, selector) in selectors {
+                if host.is_visible() && Grid::get_column(host) == column {
+                    selector.set_tab_index(tab_index);
+                    tab_index += 1;
+                }
             }
         }
 
-        if let Some(leftmost) = leftmost {
-            leftmost.focus_with(NavigationMethod::Pointer, KeyModifiers::NONE);
+        items.accept_button.set_tab_index(tab_index);
+        tab_index += 1;
+
+        if let Some(dismiss_button) = &items.dismiss_button {
+            dismiss_button.set_tab_index(tab_index);
         }
+    }
+
+    pub(super) fn set_pending_focus_method(&self, method: NavigationMethod) {
+        self.pending_focus_method.set(method);
+    }
+
+    pub(super) fn take_closed_via_keyboard(&self) -> bool {
+        self.closed_via_keyboard.replace(false)
+    }
+
+    fn ordered_visible_selectors(&self, items: &TemplateItems) -> Vec<Ref<DateTimePickerPanel>> {
+        let mut columns = [
+            (self.month_visible(), Grid::get_column(&items.month_host), items.month_selector.clone()),
+            (self.day_visible(), Grid::get_column(&items.day_host), items.day_selector.clone()),
+            (self.year_visible(), Grid::get_column(&items.year_host), items.year_selector.clone()),
+        ];
+        columns.sort_by_key(|(_, col, _)| *col);
+        columns.into_iter().filter(|(visible, _, _)| *visible).map(|(_, _, selector)| selector).collect()
+    }
+
+    fn move_selector_focus(&self, forward: bool) -> bool {
+        let Some(items) = self.template_items.borrow().clone() else {
+            return false;
+        };
+        let selectors = self.ordered_visible_selectors(&items);
+        if selectors.is_empty() {
+            return false;
+        }
+        let Some(focused) = FocusManager::get_focus_manager(self).and_then(|fm| fm.get_focused_element()) else {
+            return false;
+        };
+        let current = selectors.iter().position(|selector| {
+            selector.ptr_eq(&focused) || selector.is_visual_ancestor_of(&focused)
+        });
+        let Some(index) = current else {
+            return false;
+        };
+        let next = if forward {
+            (index + 1 < selectors.len()).then_some(index + 1)
+        } else {
+            index.checked_sub(1)
+        };
+        if let Some(next_index) = next {
+            selectors[next_index].focus_with(NavigationMethod::Directional, KeyModifiers::NONE);
+        }
+        true
+    }
+
+    /// Focuses the first selector, once the popup is open.
+    pub(super) fn focus_first_selector(&self, method: NavigationMethod) -> bool {
+        self.pending_focus_method.set(method);
+        if let Some(items) = self.template_items.borrow().clone() {
+            self.set_initial_focus(&items, method)
+        } else {
+            false
+        }
+    }
+
+    fn set_initial_focus(&self, items: &TemplateItems, method: NavigationMethod) -> bool {
+        let Some(leftmost) = self.ordered_visible_selectors(items).into_iter().next() else {
+            return false;
+        };
+        leftmost.focus_with(method, KeyModifiers::NONE)
     }
 
     fn on_dismiss_button_clicked(&self) {

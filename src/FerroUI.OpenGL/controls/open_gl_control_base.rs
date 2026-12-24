@@ -1,12 +1,11 @@
 use super::open_gl_control_resources::OpenGlControlBaseResources;
-use crate::composition::task_support::start;
+use crate::composition::task_support::{join, start};
 use crate::composition::{ICompositionGlContext, OpenGlCompositionInterop};
 use crate::{GlInterface, GlVersion};
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::{CompositionSurfaceVisual, Compositor, ElementComposition};
 use ferroui_base::rendering::IPresentationSource;
 use ferroui_base::{
@@ -245,7 +244,7 @@ impl OpenGlControlBase {
 
         if generation != this.generation.get() {
             // The control was detached while we were awaiting
-            let _ = context.dispose_async().await;
+            let _ = join(context.dispose_async()).await;
             return false;
         }
         this.create_resources(&compositor, context)

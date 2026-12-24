@@ -21,6 +21,7 @@
 //! parameter and satisfies the predicate of the node. Each node exposes that lookup as
 //! `builder_method`; it fails with a `XamlTypeSystemException` when there is no such method.
 
+use super::FerroTransformErrors;
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -44,37 +45,6 @@ use crate::compiler_extensions::transformers::{
     FerroXamlIlWellKnownTypesExtensions, ScopeTypes,
 };
 use crate::compiler_extensions::XamlIlFerroPropertyHelper;
-
-/// `XamlSelectorsTransformException : XamlTransformException`.
-///
-/// Errors are values of the single [`XamlError`] type; the derived class is represented by a
-/// `XamlError::Transform` tagged with the class name, which is what
-/// `FerroXamlDiagnosticCodes::xaml_x_diagnostic_code_to_ferro` and [`Self::is`] look at.
-pub struct XamlSelectorsTransformException;
-
-impl XamlSelectorsTransformException {
-    pub const TYPE_NAME: &'static str = "XamlSelectorsTransformException";
-
-    /// `new XamlSelectorsTransformException(message, lineInfo, innerException)`.
-    pub fn new(
-        message: impl Into<String>,
-        line_info: &dyn IXamlLineInfo,
-        inner_exception: Option<XamlError>,
-    ) -> XamlError {
-        let error = match inner_exception {
-            Some(inner) => {
-                XamlError::transform_exception_with_inner(message, Some(line_info), inner)
-            }
-            None => XamlError::transform_exception(message, Some(line_info)),
-        };
-        error.with_derived_type_name(Self::TYPE_NAME)
-    }
-
-    /// `e is XamlSelectorsTransformException`.
-    pub fn is(error: &XamlError) -> bool {
-        error.is_derived_type(Self::TYPE_NAME)
-    }
-}
 
 /// `new XamlAstClrTypeReference(lineInfo, type, false)` for a `type` that may be `null`.
 ///
@@ -172,7 +142,7 @@ impl IXamlAstTransformer for FerroXamlIlSelectorTransformer {
         };
 
         if pn.values.borrow().len() != 1 {
-            return Err(XamlSelectorsTransformException::new(
+            return Err(XamlError::selectors_transform(
                 "Selector property should have exactly one value",
                 &*node,
                 None,
@@ -186,7 +156,7 @@ impl IXamlAstTransformer for FerroXamlIlSelectorTransformer {
         }
 
         let Some(tn) = value.cast::<XamlAstTextNode>() else {
-            return Err(XamlSelectorsTransformException::new(
+            return Err(XamlError::selectors_transform(
                 "Selector property should be a text node",
                 &*node,
                 None,
@@ -213,7 +183,7 @@ impl IXamlAstTransformer for FerroXamlIlSelectorTransformer {
         let parsed = match SelectorGrammar::parse(&tn.text()) {
             Ok(parsed) => parsed,
             Err(e) => {
-                return Err(XamlSelectorsTransformException::new(
+                return Err(XamlError::selectors_transform(
                     format!("Unable to parse selector: {}", e.message()),
                     &*node,
                     Some(XamlError::internal("ExpressionParseException", e.message())),
@@ -1175,6 +1145,7 @@ impl XamlIlSelectorNode for XamlIlOrSelectorNode {
                         }
                         result = current.base_type();
                     }
+                    result.as_ref()?;
                 }
             }
         }

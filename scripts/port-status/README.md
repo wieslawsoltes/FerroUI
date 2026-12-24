@@ -7,7 +7,7 @@ extraction), project list and data files:
 | Reference | Checkout | Project list | Data | Pages |
 |---|---|---|---|---|
 | `avalonia` (default) | `../Avalonia`, or `$UPSTREAM` | `scripts/api-extract/projects.json` | `docs/porting/data/` | `docs/porting/TRACKING.md`, `REMAINING.md`, `TESTS.md`, `docs/porting/tracking/` |
-| `reactive` (Rx.NET) | `/Volumes/1TB-macOS/reactive-ref/reactive`, or `$RX_UPSTREAM` | `scripts/api-extract/projects-reactive.json` | `docs/porting/data/reactive/` | `docs/porting/tracking/reactive/` |
+| `reactive` (Rx.NET) | `../reactive`, or `$RX_UPSTREAM` | `scripts/api-extract/projects-reactive.json` | `docs/porting/data/reactive/` | `docs/porting/tracking/reactive/` |
 
 The framework reference (`documents = "framework"`) writes the documents below. Another reference
 (`documents = "library"`) writes a page per project and an index, `<tracking>/TRACKING.md` (totals, projects, tests,
@@ -147,7 +147,7 @@ The files of the framework reference; another reference has the same files in it
 | Upstream | Rust evidence |
 |---|---|
 | file `Dir/Foo.cs` | `dir/foo.rs`; `` Foo`1.cs `` -> `foo.rs`; `Foo.Part.cs` -> `foo_part.rs` or `foo.rs`; `IFoo.cs` -> `i_foo.rs`, or `foo.rs` if it declares `IFoo`. Names are compared ignoring case and underscores |
-| type `Foo` | `struct` / `enum` / `union` / `trait` / `type` / `ferro_class!` named `Foo` (`Avalonia` -> `Ferro`, `Avn` -> `Frn`) in the mapped file, else anywhere in the crate; the items of a macro called with parentheses count like the items of one called with braces (`define_class!( pub struct Foo; impl Foo { .. } );`); nested `Outer.Inner` -> `Inner` in the mapped file or `OuterInner`; a static class also counts when its members exist as free items of the mapped file |
+| type `Foo` | `struct` / `enum` / `union` / `trait` / `type` / `ferro_class!` named `Foo` (`Avalonia` -> `Ferro`, `Avn` -> `Frn`) in the mapped file, else anywhere in the crate; the items of a macro called with parentheses count like the items of one called with braces (`define_class!( pub struct Foo; impl Foo { .. } );`); nested `Outer.Inner` -> `Inner` in the mapped file or `OuterInner`; a static class also counts when its members exist as free items of the mapped file, functions re-exported at the top of that file (`pub use other_crate::numbers::{parse_double, try_parse_double};`) included |
 | property / field `Foo` | fn `foo` or `get_foo` (+ `set_foo` when the setter is not private), struct field `foo`, const / variant `FOO` |
 | `FooProperty`, `FooEvent` | `foo_property()`, `foo_event()` (covers `ferro_property!`) |
 | any member `AvaloniaFoo` | the name with the framework renamed as well (`ferro_foo`, `FERRO_FOO`): rule 2 of the porting guide |

@@ -3,6 +3,11 @@
 //!
 //! ```text
 //! cargo run -p control-catalog-desktop
+//! cargo run -p control-catalog-desktop --features progpu -- --progpu
+//! cargo run -p control-catalog-desktop --features progpu -- --renderer progpu
+//! FERROUI_RENDERER=progpu cargo run -p control-catalog-desktop --features progpu
+//! cargo run -p control-catalog-desktop --no-default-features --features progpu-only
+//! FERROUI_SMOKE_DEVTOOLS=target/devtools cargo run -p control-catalog-desktop --features diagnostics
 //! FERROUI_SMOKE_EXIT_MS=3000 cargo run -p control-catalog-desktop
 //! FERROUI_SMOKE_EXIT_MS=20000 FERROUI_SMOKE_PAGES=150 cargo run -p control-catalog-desktop
 //! FERROUI_SMOKE_SCREENSHOTS=target/screenshots cargo run -p control-catalog-desktop
@@ -38,6 +43,11 @@
 //! the catalog are shown one after the other, `n` milliseconds each (the
 //! role of the `--full-headless` run of the managed original, which
 //! selects every page).
+//! `FERROUI_SMOKE_PAGE_SEQUENCE=Buttons,TextBox,Buttons` instead visits those headers
+//! in order (1500 ms each unless `FERROUI_SMOKE_PAGES` is set), without taking screenshots.
+//! Pair it with `FERROUI_SMOKE_EXIT_MS` to close the window after the sequence.
+//! `FERROUI_CATALOG_NAV_TIMING=1` prints cumulative navigation timings through `Loaded`
+//! and individual markup population times. These measure UI readiness, not GPU presentation.
 //!
 //! With `FERROUI_SMOKE_SCREENSHOTS=<directory>` pictures of some pages are
 //! written to the directory as PNG files and the main window is closed
@@ -50,6 +60,8 @@
 //! compositor of the window as it draws the frames it presents
 //! (`NN-<header>-composed.png`, a snapshot of the composition visual of the
 //! window at its render scaling). On
+//! multi-monitor systems `FERROUI_SMOKE_WINDOW_POSITION=X,Y` pins the screenshot
+//! window to a desktop position so runs use the same display and pixel density. On
 //! a screenshot run `FERROUI_SMOKE_OPEN_POPUP=combobox` (or `menu`) opens
 //! the first combo box (or the first menu item) of each page that is shown,
 //! so that a picture taken from outside (the compositor's, on Wayland) has a
@@ -76,6 +88,11 @@
 //! That run reads the screen under its own window: it is for a machine
 //! whose screen holds nothing but the run.
 //!
+//! With `FERROUI_SMOKE_MEDIA=1` the run is the media smoke run (`media_samples::smoke`, which lists
+//! its `FERROUI_SMOKE_MEDIA_*` variables): the video page plays its clip, then the camera page is
+//! checked. `FERROUI_SMOKE_MEDIA_VIDEO_MS=<n>` adds `n` milliseconds of playback after which the
+//! run prints the rate of delivered video frames (`CATALOG_VIDEO_DELIVERY`).
+//!
 //! With the command line switch `--vnc` the catalog runs on the headless
 //! platform, without a window on the screen, and a VNC server on port 5901
 //! of the loopback address shows its main window to a VNC viewer and passes
@@ -90,7 +107,7 @@
 //! yet: the command line switches `--wait-for-attach`,
 //! `--full-headless`, `--dxgi`, and of the application builder the data
 //! annotations validation, the X11, Vulkan and composition
-//! options, the Inter font, the developer tools and the native control
+//! options, the Inter font and the native control
 //! samples of `NativeControls/` for Windows and macOS
 //! (`EmbedSample.Implementation`). The one for Linux is ported
 //! (`NativeControls/Gtk`).
@@ -114,6 +131,7 @@ mod gtk_helper;
 mod linux_framebuffer;
 
 use control_catalog::App;
+mod media_samples;
 use ferroui_base::logging::LogEventLevel;
 use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions, RenderTargetBitmap};
 use ferroui_base::platform::{AlphaFormat, PixelFormat};
@@ -121,19 +139,57 @@ use ferroui_base::rendering::composition::ElementComposition;
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{PixelPoint, PixelRect, PixelSize, Ref, Size, Vector, Visual};
 use ferroui_controls::{AppBuilder, Application, ComboBox, MenuItem, ShutdownMode, TextBox, Window, WindowDecorations};
+#[cfg(any(
+    feature = "skia",
+    feature = "vello-only",
+    all(feature = "quartz", target_os = "macos"),
+    all(feature = "direct2d", windows)
+))]
 use ferroui_desktop::AppBuilderDesktopExtensions;
 use ferroui_headless_vnc::HeadlessVncPlatformExtensions;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+#[cfg(not(any(
+    feature = "skia",
+    feature = "vello-only",
+    feature = "progpu",
+    feature = "progpu-rust",
+    all(feature = "quartz", target_os = "macos"),
+    all(feature = "direct2d", windows)
+)))]
+compile_error!(
+    "Select a desktop rendering backend: skia, progpu/progpu-only, progpu-rust/progpu-rust-only, vello-only/vello-hybrid/vello-gpu, quartz on macOS, or direct2d on Windows"
+);
+
+#[cfg(feature = "animation-probe")]
+#[path = "../../scripts/perf/startup_probe.rs"]
+mod startup_probe;
+#[cfg(feature = "animation-probe")]
+#[path = "../../scripts/perf/connected_animation_probe.rs"]
+mod connected_animation_probe;
+
 fn main() -> std::process::ExitCode {
+    #[cfg(feature = "animation-probe")]
+    startup_probe::start();
     let args: Vec<String> = std::env::args().skip(1).collect();
+
+    if args.iter().any(|arg| arg == "--help" || arg == "-h") {
+        print_usage();
+        return std::process::ExitCode::SUCCESS;
+    }
 
     // Reserve the protocol writer before builder configuration can print platform diagnostics.
     #[cfg(feature = "mcp")]
     let mcp_output = args.iter().any(|arg| arg == "--mcp-stdio")
         .then(|| ferroui_mcp::reserve_stdout().expect("reserve stdout for MCP"));
-    let builder = build_ferro_app();
+    let builder = match build_ferro_app_with_args(&args) {
+        Ok(builder) => builder,
+        Err(error) => {
+            eprintln!("control-catalog-desktop: {error}");
+            return std::process::ExitCode::from(2);
+        }
+    };
     #[cfg(feature = "mcp")]
     let builder = mcp::configure(builder, &args, mcp_output);
 
@@ -155,23 +211,69 @@ fn main() -> std::process::ExitCode {
         return std::process::ExitCode::from(exit_code as u8);
     }
 
+    #[cfg(feature = "animation-probe")]
+    let exit_code = builder.start_with_classic_desktop_lifetime_with(&args, |lifetime| {
+        startup_probe::watch_lifetime(lifetime);
+        connected_animation_probe::install();
+    });
+    #[cfg(not(feature = "animation-probe"))]
     let exit_code = builder.start_with_classic_desktop_lifetime(&args);
+    #[cfg(all(windows, feature = "direct2d"))]
+    if std::env::var_os("FERROUI_D3D_STATS").is_some() {
+        eprintln!("Direct2D [surfaces, paths, images, presents, readbacks, uploads, imports, copies, errors, completed media reads, compute dispatches, compute pixels]: {:?}", ferroui_direct2d::statistics());
+    }
     // With `FERROUI_VELLO_PERF` the Vello backend says where the time of its
     // frames went.
     #[cfg(feature = "vello")]
     ferroui_vello::perf::print_summary();
-    std::process::ExitCode::from(exit_code as u8)
+    #[cfg(all(target_os = "macos", feature = "quartz-metal"))]
+    if std::env::var_os("FERROUI_METAL_STATS").is_some() {
+        eprintln!("Quartz Metal [surfaces, compute, images, presents, readbacks, uploads, errors]: {:?}", ferroui_quartz::metal_statistics());
+    }
+    if media_samples::SMOKE_FAILED.load(std::sync::atomic::Ordering::Relaxed) {
+        std::process::ExitCode::FAILURE
+    } else {
+        std::process::ExitCode::from(exit_code as u8)
+    }
 }
 
-/// The application builder of the catalog.
+/// The application builder of the catalog (reading `FERROUI_RENDERER` from the environment).
 pub fn build_ferro_app() -> AppBuilder {
-    let builder = App::with_theme_fonts(smoke_platform_options(AppBuilder::configure::<App>()).use_platform_detect());
+    build_ferro_app_with_args(&[]).unwrap_or_else(|error| panic!("control-catalog-desktop: {error}"))
+}
+
+/// The application builder of the catalog with command-line arguments (`--progpu`,
+/// `--renderer <name>`), falling back to `FERROUI_RENDERER` and then the default backend of the
+/// build (Skia by default).
+pub fn build_ferro_app_with_args(args: &[String]) -> Result<AppBuilder, String> {
+    let env_renderer = std::env::var("FERROUI_RENDERER").ok();
+    let requested = parse_renderer_request(args, env_renderer.as_deref())?;
+    build_ferro_app_with_renderer(args, requested.as_deref())
+}
+
+fn build_ferro_app_with_renderer(args: &[String], requested: Option<&str>) -> Result<AppBuilder, String> {
+    let builder = App::with_theme_fonts(configure_platform(smoke_platform_options(AppBuilder::configure::<App>())));
     #[cfg(target_os = "linux")]
     let builder = use_wayland_of_the_environment(builder);
-    #[cfg(feature = "vello")]
-    let builder = use_renderer_of_the_environment(builder);
-    builder
-        .after_setup(|_| {
+    let builder = apply_requested_renderer(builder, requested)?;
+    let active_renderer = builder.rendering_subsystem_name().unwrap_or_else(|| "Default".to_string());
+    let launch_args = args.to_vec();
+    let builder = builder
+        .after_setup(move |_| {
+            let available: Vec<String> = available_renderers().into_iter().map(str::to_string).collect();
+            let switcher: Option<std::rc::Rc<dyn Fn(&str)>> = (available.len() > 1).then(|| {
+                let launch_args = launch_args.clone();
+                std::rc::Rc::new(move |renderer: &str| relaunch_with_renderer(&launch_args, renderer))
+                    as std::rc::Rc<dyn Fn(&str)>
+            });
+            App::configure_renderers(active_renderer.clone(), available, switcher);
+            if let Ok(title) = std::env::var("FERROUI_CATALOG_TITLE") {
+                ferroui_base::threading::DispatcherTimer::run_once(move || {
+                    if let Some(window) = main_window() { window.set_title(Some(title.clone())); }
+                }, std::time::Duration::from_millis(150), ferroui_base::threading::DispatcherPriority::NORMAL).detach();
+            }
+            media_samples::install();
+            media_samples::smoke();
             #[cfg(target_os = "linux")]
             control_catalog::pages::EmbedSample::set_implementation(Some(std::rc::Rc::new(
                 embed_sample_gtk::EmbedSampleGtk::default(),
@@ -181,33 +283,78 @@ pub fn build_ferro_app() -> AppBuilder {
             smoke_run();
             #[cfg(feature = "cdp")]
             start_cdp();
-        })
-        .after_setup(attach_dev_tools)
-        .log_to_trace(LogEventLevel::Warning, &[])
+            #[cfg(feature = "automation")]
+            start_automation();
+        });
+    #[cfg(feature = "diagnostics")]
+    let builder = builder.after_setup(attach_dev_tools);
+    Ok(builder.log_to_trace(LogEventLevel::Warning, &[]))
 }
 
-/// DevTools on F12 in debug builds, as the reference (`AttachDevTools` with the startup screen 1),
-/// but on the framebuffer platform, whose lifetime has no windows.
-fn attach_dev_tools(builder: &AppBuilder) {
-    #[cfg(debug_assertions)]
-    {
-        use ferroui_diagnostics::diagnostics::DevToolsOptions;
-        use ferroui_diagnostics::DevToolsExtensions;
+#[cfg(any(
+    feature = "skia",
+    feature = "vello-only",
+    all(feature = "quartz", target_os = "macos"),
+    all(feature = "direct2d", windows)
+))]
+fn configure_platform(builder: AppBuilder) -> AppBuilder {
+    // The text size, contrast and scroll bar settings of the system (#1829, #1832).
+    builder.use_platform_detect().with_text_scaling()
+}
 
-        if std::env::args().any(|arg| arg == "--fbdev" || arg == "--drm") {
-            return;
-        }
-        if let Some(application) = builder.instance() {
-            let options = DevToolsOptions::new().with_startup_screen_index(Some(1));
-            // The pictures of a smoke run: a window large enough for every column of the grid.
-            let options = match std::env::var_os("FERROUI_SMOKE_DEVTOOLS") {
-                Some(_) => options.with_startup_screen_index(None).with_size(ferroui_base::Size::new(1600.0, 900.0)),
-                None => options,
-            };
-            application.attach_dev_tools_with_options(options);
-        }
+#[cfg(not(any(
+    feature = "skia",
+    feature = "vello-only",
+    all(feature = "quartz", target_os = "macos"),
+    all(feature = "direct2d", windows)
+)))]
+fn configure_platform(builder: AppBuilder) -> AppBuilder {
+    #[cfg(target_os = "macos")]
+    let builder = {
+        use ferroui_native::FerroNativePlatformExtensions;
+        builder.use_ferro_native()
+    };
+    #[cfg(windows)]
+    let builder = {
+        use ferroui_win32::Win32ApplicationExtensions;
+        builder.use_win32()
+    };
+    #[cfg(target_os = "linux")]
+    let builder = {
+        use ferroui_x11::FerroX11PlatformExtensions;
+        builder.use_x11()
+    };
+    #[cfg(feature = "progpu")]
+    let builder = {
+        use ferroui_progpu::ProGpuApplicationExtensions;
+        builder.use_progpu()
+    };
+    #[cfg(all(feature = "progpu-rust", not(feature = "progpu")))]
+    let builder = {
+        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+        builder.use_progpu_rust()
+    };
+    builder
+}
+
+/// Attach F12 DevTools on platforms with windows.
+#[cfg(feature = "diagnostics")]
+fn attach_dev_tools(builder: &AppBuilder) {
+    use ferroui_diagnostics::diagnostics::DevToolsOptions;
+    use ferroui_diagnostics::DevToolsExtensions;
+
+    if std::env::args().any(|arg| arg == "--fbdev" || arg == "--drm") {
+        return;
     }
-    let _ = builder;
+    if let Some(application) = builder.instance() {
+        let options = DevToolsOptions::new().with_startup_screen_index(Some(1));
+        // The pictures of a smoke run: a window large enough for every column of the grid.
+        let options = match std::env::var_os("FERROUI_SMOKE_DEVTOOLS") {
+            Some(_) => options.with_startup_screen_index(None).with_size(ferroui_base::Size::new(1600.0, 900.0)),
+            None => options,
+        };
+        application.attach_dev_tools_with_options(options);
+    }
 }
 
 /// The theme of the catalog asked for with `FERROUI_CATALOG_THEME` (`winui`, the default, `fluent`
@@ -290,22 +437,242 @@ fn use_wayland_of_the_environment(builder: AppBuilder) -> AppBuilder {
     builder.with(std::rc::Rc::new(options)).use_wayland_with_fallback()
 }
 
-/// The render backend asked for with `FERROUI_RENDERER`: `vello` (the modes
-/// of the Vello backend in their default order), `vello-hybrid`, `vello-gpu`
-/// or `vello-cpu`. Anything else, and no value, leaves the backend of the
-/// platform.
-#[cfg(feature = "vello")]
-fn use_renderer_of_the_environment(builder: AppBuilder) -> AppBuilder {
-    use ferroui_vello::{VelloApplicationExtensions, VelloOptions, VelloRenderingMode};
-    let options = match std::env::var("FERROUI_RENDERER").ok().as_deref() {
-        Some("vello") => VelloOptions::default(),
-        Some("vello-hybrid") => VelloOptions::with_rendering_mode(VelloRenderingMode::Hybrid),
-        Some("vello-gpu") => VelloOptions::with_rendering_mode(VelloRenderingMode::Gpu),
-        Some("vello-cpu") => VelloOptions::with_rendering_mode(VelloRenderingMode::Cpu),
-        _ => return builder,
+fn print_usage() {
+    let default_backend = default_renderer_name();
+    let available = available_renderer_cli_names().join(", ");
+    println!(
+        "Usage: control-catalog-desktop [OPTIONS]\n\n\
+         Options:\n\
+         \x20 --renderer <name>   Select render backend ({available}; default: {default_backend})\n\
+         \x20 --progpu            Shorthand for --renderer progpu\n\
+         \x20 --progpu-rust       Shorthand for --renderer progpu-rust\n\
+         \x20 --vnc               Run on the headless VNC server (port 5901)\n\
+         \x20 -h, --help          Show this help message\n\n\
+         Environment:\n\
+         \x20 FERROUI_RENDERER    Same values as --renderer (overridden by CLI options)"
+    );
+}
+
+fn default_renderer_name() -> &'static str {
+    if cfg!(all(feature = "quartz", target_os = "macos")) {
+        "quartz"
+    } else if cfg!(all(feature = "direct2d", windows)) {
+        "direct2d"
+    } else if cfg!(feature = "skia") {
+        "skia"
+    } else if cfg!(feature = "vello-only") {
+        "vello"
+    } else if cfg!(all(feature = "progpu-rust", not(feature = "progpu"))) {
+        "progpu-rust"
+    } else {
+        "progpu"
+    }
+}
+
+/// Display names of the render backends compiled into this binary (the default backend first).
+fn available_renderers() -> Vec<&'static str> {
+    let mut list = Vec::new();
+    if cfg!(all(feature = "quartz", target_os = "macos")) {
+        list.push("Quartz");
+    } else if cfg!(all(feature = "direct2d", windows)) {
+        list.push("Direct2D");
+    } else if cfg!(feature = "skia") {
+        list.push("Skia");
+    }
+    if cfg!(feature = "vello") && !list.contains(&"Vello") {
+        list.push("Vello");
+    }
+    if cfg!(feature = "progpu") && !list.contains(&"ProGPU") {
+        list.push("ProGPU");
+    }
+    if cfg!(feature = "progpu-rust") && !list.contains(&"ProGPU-Rust") {
+        list.push("ProGPU-Rust");
+    }
+    list
+}
+
+/// CLI option names of the render backends compiled into this binary.
+fn available_renderer_cli_names() -> Vec<&'static str> {
+    let mut list = Vec::new();
+    if cfg!(all(feature = "quartz", target_os = "macos")) {
+        list.push("quartz");
+    } else if cfg!(all(feature = "direct2d", windows)) {
+        list.push("direct2d");
+    } else if cfg!(feature = "skia") {
+        list.push("skia");
+    }
+    if cfg!(feature = "vello") {
+        list.extend(["vello", "vello-hybrid", "vello-gpu", "vello-cpu"]);
+    }
+    if cfg!(feature = "progpu") {
+        list.push("progpu");
+    }
+    if cfg!(feature = "progpu-rust") {
+        list.push("progpu-rust");
+    }
+    list
+}
+
+/// Parses `--progpu`, `--renderer <name>` / `--renderer=<name>`, falling back to `env_renderer`.
+fn parse_renderer_request(args: &[String], env_renderer: Option<&str>) -> Result<Option<String>, String> {
+    let mut cli: Option<String> = None;
+    let mut index = 0;
+    while index < args.len() {
+        let arg = args[index].as_str();
+        if arg == "--progpu" {
+            cli = Some("progpu".to_string());
+        } else if arg == "--progpu-rust" {
+            cli = Some("progpu-rust".to_string());
+        } else if arg == "--renderer" {
+            index += 1;
+            let Some(value) = args.get(index).map(|v| v.trim()).filter(|v| !v.is_empty()) else {
+                return Err(format!(
+                    "--renderer requires a backend name (available: {})",
+                    available_renderer_cli_names().join(", ")
+                ));
+            };
+            cli = Some(value.to_ascii_lowercase());
+        } else if let Some(value) = arg.strip_prefix("--renderer=") {
+            let value = value.trim();
+            if value.is_empty() {
+                return Err(format!(
+                    "--renderer requires a backend name (available: {})",
+                    available_renderer_cli_names().join(", ")
+                ));
+            }
+            cli = Some(value.to_ascii_lowercase());
+        }
+        index += 1;
+    }
+    if cli.is_some() {
+        return Ok(cli);
+    }
+    Ok(env_renderer.map(str::trim).filter(|value| !value.is_empty()).map(str::to_ascii_lowercase))
+}
+
+/// Applies the requested render backend (from CLI flags or `FERROUI_RENDERER`) to `builder`.
+/// When `requested` is `None` or `"default"`, the default backend of the build (Skia by default) stays.
+fn apply_requested_renderer(builder: AppBuilder, requested: Option<&str>) -> Result<AppBuilder, String> {
+    match requested {
+        None | Some("default") => {
+            if let Some(name) = builder.rendering_subsystem_name() {
+                if name == "ProGPU" || name == "ProGPU.Rust" {
+                    eprintln!("ControlCatalog: the {name} backend");
+                }
+            }
+            Ok(builder)
+        }
+        Some("skia") => {
+            if cfg!(all(
+                feature = "skia",
+                not(all(feature = "quartz", target_os = "macos")),
+                not(all(feature = "direct2d", windows))
+            )) {
+                Ok(builder)
+            } else {
+                Err("the Skia render backend is not built into this binary (rebuild with default features)".to_string())
+            }
+        }
+        Some("quartz") => {
+            if cfg!(all(feature = "quartz", target_os = "macos")) {
+                Ok(builder)
+            } else {
+                Err("the Quartz render backend is not built into this binary (rebuild on macOS with `--features quartz`)".to_string())
+            }
+        }
+        Some("direct2d") => {
+            if cfg!(all(feature = "direct2d", windows)) {
+                Ok(builder)
+            } else {
+                Err("the Direct2D render backend is not built into this binary (rebuild on Windows with `--no-default-features --features direct2d`)".to_string())
+            }
+        }
+        Some("progpu") => {
+            #[cfg(feature = "progpu")]
+            {
+                use ferroui_progpu::ProGpuApplicationExtensions;
+                eprintln!("ControlCatalog: the ProGPU backend");
+                return Ok(builder.use_progpu());
+            }
+            #[cfg(not(feature = "progpu"))]
+            Err("the ProGPU render backend is not built into this binary (rebuild with `--features progpu`)".to_string())
+        }
+        Some("progpu-rust") => {
+            #[cfg(feature = "progpu-rust")]
+            {
+                use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+                eprintln!("ControlCatalog: the ProGPU.Rust pure-Rust backend");
+                return Ok(builder.use_progpu_rust());
+            }
+            #[cfg(not(feature = "progpu-rust"))]
+            Err("the ProGPU.Rust render backend is not built into this binary (rebuild with `--features progpu-rust`)".to_string())
+        }
+        Some(mode @ ("vello" | "vello-hybrid" | "vello-gpu" | "vello-cpu")) => {
+            #[cfg(feature = "vello")]
+            {
+                use ferroui_vello::{VelloApplicationExtensions, VelloOptions, VelloRenderingMode};
+                let options = match mode {
+                    "vello" => VelloOptions::default(),
+                    "vello-hybrid" => VelloOptions::with_rendering_mode(VelloRenderingMode::Hybrid),
+                    "vello-gpu" => VelloOptions::with_rendering_mode(VelloRenderingMode::Gpu),
+                    "vello-cpu" => VelloOptions::with_rendering_mode(VelloRenderingMode::Cpu),
+                    _ => unreachable!(),
+                };
+                eprintln!("ControlCatalog: the Vello backend, modes {:?}", options.rendering_mode_order());
+                return Ok(builder.with(std::rc::Rc::new(options)).use_vello());
+            }
+            #[cfg(not(feature = "vello"))]
+            {
+                let _ = mode;
+                Err("the Vello render backend is not built into this binary (rebuild with `--features vello`)".to_string())
+            }
+        }
+        Some(other) => Err(format!(
+            "unknown render backend {other:?} (available in this build: {})",
+            available_renderer_cli_names().join(", ")
+        )),
+    }
+}
+
+/// Builds the argument list for relaunching this binary with `renderer`, replacing any prior
+/// `--progpu` or `--renderer` option.
+fn args_for_renderer(existing: &[String], renderer: &str) -> Vec<String> {
+    let mut next = Vec::with_capacity(existing.len() + 2);
+    let mut index = 0;
+    while index < existing.len() {
+        let arg = existing[index].as_str();
+        if arg == "--progpu" || arg == "--progpu-rust" || arg.starts_with("--renderer=") {
+            index += 1;
+            continue;
+        }
+        if arg == "--renderer" {
+            index += 2;
+            continue;
+        }
+        next.push(existing[index].clone());
+        index += 1;
+    }
+    next.push("--renderer".to_string());
+    next.push(renderer.to_ascii_lowercase());
+    next
+}
+
+fn relaunch_with_renderer(existing_args: &[String], renderer: &str) {
+    let Ok(exe) = std::env::current_exe() else {
+        eprintln!("ControlCatalog: could not determine executable path to switch renderer to {renderer}");
+        return;
     };
-    eprintln!("ControlCatalog: the Vello backend, modes {:?}", options.rendering_mode_order());
-    builder.with(std::rc::Rc::new(options)).use_vello()
+    let next_args = args_for_renderer(existing_args, renderer);
+    match std::process::Command::new(&exe).args(&next_args).env_remove("FERROUI_RENDERER").spawn() {
+        Ok(_) => {
+            if let Some(window) = main_window() {
+                window.close();
+            }
+        }
+        Err(error) => {
+            eprintln!("ControlCatalog: failed to relaunch with renderer {renderer}: {error}");
+        }
+    }
 }
 
 /// The options of a smoke run on Windows, from the environment:
@@ -363,6 +730,8 @@ fn smoke_platform_options(builder: AppBuilder) -> AppBuilder {
         Some("opengl") => options.rendering_mode = vec![FerroNativeRenderingMode::OpenGl],
         Some("metal") => options.rendering_mode = vec![FerroNativeRenderingMode::Metal],
         Some("software") => options.rendering_mode = vec![FerroNativeRenderingMode::Software],
+        #[cfg(feature = "quartz")]
+        None => options.rendering_mode = vec![if cfg!(feature = "quartz-metal") { FerroNativeRenderingMode::Metal } else { FerroNativeRenderingMode::Software }],
         _ => return builder,
     }
     println!("Rendering modes: {:?}", options.rendering_mode);
@@ -391,6 +760,7 @@ fn smoke_platform_options(builder: AppBuilder) -> AppBuilder {
     match std::env::var("FERROUI_SMOKE_RENDERING").ok().as_deref() {
         Some("glx") => options.rendering_mode = vec![X11RenderingMode::Glx],
         Some("egl") => options.rendering_mode = vec![X11RenderingMode::Egl],
+        Some("vulkan") => options.rendering_mode = vec![X11RenderingMode::Vulkan],
         Some("software") => options.rendering_mode = vec![X11RenderingMode::Software],
         _ => return builder,
     }
@@ -1118,6 +1488,13 @@ fn screenshot_run(directory: PathBuf) {
                     window.set_height(height);
                     println!("Screenshots: the window asked for a client area of {width} by {height}");
                 }
+                if let Some((x, y)) = std::env::var("FERROUI_SMOKE_WINDOW_POSITION").ok().and_then(|value| {
+                    let (x, y) = value.split_once(',')?;
+                    Some((x.trim().parse::<i32>().ok()?, y.trim().parse::<i32>().ok()?))
+                }) {
+                    window.set_position(PixelPoint::new(x, y));
+                    println!("Screenshots: the window asked for a desktop position of {x}, {y}");
+                }
                 fit_window_to_screen(&window);
                 apply_smoke_transparency(&window);
             }
@@ -1361,13 +1738,13 @@ fn accessibility_tree_run(path: PathBuf) {
     .detach();
 }
 
-/// `FERROUI_SMOKE_DEVTOOLS=<directory>` (debug builds): F12 goes to the input manager as the
+/// `FERROUI_SMOKE_DEVTOOLS=<directory>` (feature `diagnostics`): F12 goes to the input manager as the
 /// platform passes a key (a raw key down and up on the main window), which opens DevTools; the run
 /// then selects a text block in the combined tree and in the logical tree, records the click of a button of the catalog on
 /// the events page, goes from there to the button in the visual tree, shows the hot keys, and
 /// writes the frame of the DevTools window (and nothing else) an interval after each step, once it
 /// is laid out. The main window is closed at the end.
-#[cfg(debug_assertions)]
+#[cfg(feature = "diagnostics")]
 fn dev_tools_run(directory: PathBuf) {
     use ferroui_base::input::raw::{RawKeyEventArgs, RawKeyEventType};
     use ferroui_base::input::{IInputDevice, Key, RawInputModifiers, KeyDeviceType, KeyboardDevice, PhysicalKey};
@@ -1588,20 +1965,44 @@ fn dev_tools_run(directory: PathBuf) {
     .detach();
 }
 
-#[cfg(not(debug_assertions))]
+#[cfg(not(feature = "diagnostics"))]
 fn dev_tools_run(_directory: PathBuf) {
-    println!("DevTools: attached in debug builds only");
+    eprintln!("FERROUI_SMOKE_DEVTOOLS requires building control-catalog-desktop with --features diagnostics");
+    std::process::exit(1);
 }
 
 /// The smoke run asked for with `FERROUI_SMOKE_EXIT_MS`,
 /// `FERROUI_SMOKE_PAGES` and `FERROUI_SMOKE_SCREENSHOTS`.
 fn smoke_run() {
+    if std::env::var_os("FERROUI_DIAGNOSTIC_WINDOW_POSITION").is_some() {
+        DispatcherTimer::run_once(|| {
+            if let Some(window) = main_window() {
+                let report = |position| {
+                    let line = format!("CATALOG_WINDOW_POSITION {position:?}\n");
+                    print!("{line}");
+                    if let Some(path) = std::env::var_os("FERROUI_DIAGNOSTIC_WINDOW_POSITION_LOG") {
+                        use std::io::Write;
+                        if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+                            let _ = file.write_all(line.as_bytes());
+                        }
+                    }
+                };
+                report(window.position());
+                window.position_changed(move |e| report(e.point())).detach();
+            }
+        }, Duration::from_millis(150), DispatcherPriority::NORMAL).detach();
+    }
     if let Some(directory) = std::env::var_os("FERROUI_SMOKE_BACKDROP").filter(|directory| !directory.is_empty()) {
         backdrop_run(PathBuf::from(directory));
     } else if let Some(directory) = std::env::var_os("FERROUI_SMOKE_SCREENSHOTS").filter(|directory| !directory.is_empty()) {
         screenshot_run(PathBuf::from(directory));
     } else if let Some(directory) = std::env::var_os("FERROUI_SMOKE_DEVTOOLS").filter(|directory| !directory.is_empty()) {
         dev_tools_run(PathBuf::from(directory));
+    } else if let Ok(sequence) = std::env::var("FERROUI_SMOKE_PAGE_SEQUENCE") {
+        // An ordered sequence permits first-visit/revisit comparisons without screenshot work.
+        let headers = sequence.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
+        let interval = Duration::from_millis(environment_milliseconds("FERROUI_SMOKE_PAGES").unwrap_or(1500));
+        control_catalog::show_pages(headers, interval, |_, _| {}, || {});
     } else if let Some(ms) = environment_milliseconds("FERROUI_SMOKE_PAGES") {
         control_catalog::show_every_page(Duration::from_millis(ms));
     }
@@ -1630,7 +2031,7 @@ fn smoke_run() {
 
 #[cfg(test)]
 mod tests {
-    use super::client_size_that_fits;
+    use super::{args_for_renderer, build_ferro_app_with_renderer, client_size_that_fits, parse_renderer_request};
     use ferroui_base::{PixelPoint, PixelRect, Size};
 
     const CATALOG: Size = Size::new(1100.0, 800.0);
@@ -1693,6 +2094,82 @@ mod tests {
         assert_eq!(client_size_that_fits(area, PixelPoint::new(0, 0), client, client, 1.0), Some(client));
         assert_eq!(client_size_that_fits(area, PixelPoint::new(60, 30), client, client, 1.0), None);
     }
+
+    #[test]
+    fn renderer_request_parses_cli_and_environment_options() {
+        let args = |items: &[&str]| items.iter().map(|item| (*item).to_string()).collect::<Vec<_>>();
+        assert_eq!(parse_renderer_request(&[], None), Ok(None));
+        assert_eq!(parse_renderer_request(&[], Some("  ")), Ok(None));
+        assert_eq!(parse_renderer_request(&[], Some("ProGPU")), Ok(Some("progpu".to_string())));
+        assert_eq!(parse_renderer_request(&args(&["--progpu"]), None), Ok(Some("progpu".to_string())));
+        assert_eq!(parse_renderer_request(&args(&["--renderer", "ProGPU"]), None), Ok(Some("progpu".to_string())));
+        assert_eq!(parse_renderer_request(&args(&["--renderer=Skia"]), Some("progpu")), Ok(Some("skia".to_string())));
+        assert_eq!(parse_renderer_request(&args(&["--progpu", "--renderer", "skia"]), None), Ok(Some("skia".to_string())));
+        assert!(parse_renderer_request(&args(&["--renderer"]), None).is_err());
+        assert!(parse_renderer_request(&args(&["--renderer="]), None).is_err());
+    }
+
+    #[test]
+    fn relaunch_args_replace_previous_renderer_flags() {
+        let args = |items: &[&str]| items.iter().map(|item| (*item).to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            args_for_renderer(&args(&["--progpu", "--vnc"]), "Skia"),
+            args(&["--vnc", "--renderer", "skia"])
+        );
+        assert_eq!(
+            args_for_renderer(&args(&["--renderer", "skia", "--renderer=vello", "--foo"]), "ProGPU"),
+            args(&["--foo", "--renderer", "progpu"])
+        );
+    }
+
+    #[test]
+    #[cfg(all(
+        feature = "skia",
+        not(all(feature = "quartz", target_os = "macos")),
+        not(all(feature = "direct2d", windows))
+    ))]
+    fn default_renderer_is_skia() {
+        let builder = build_ferro_app_with_renderer(&[], None).expect("default builder");
+        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("Skia"));
+        assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("HarfBuzz"));
+    }
+
+    #[test]
+    #[cfg(feature = "progpu")]
+    fn progpu_option_selects_progpu_subsystems() {
+        let builder = build_ferro_app_with_renderer(&[], Some("progpu")).expect("progpu builder");
+        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("ProGPU"));
+        assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("ProGPU"));
+    }
+
+    #[test]
+    #[cfg(all(
+        feature = "progpu",
+        not(any(
+            feature = "skia",
+            feature = "vello-only",
+            all(feature = "quartz", target_os = "macos"),
+            all(feature = "direct2d", windows)
+        ))
+    ))]
+    fn progpu_only_build_defaults_to_progpu() {
+        let builder = build_ferro_app_with_renderer(&[], None).expect("progpu-only builder");
+        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("ProGPU"));
+        assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("ProGPU"));
+    }
+
+    #[test]
+    #[cfg(not(feature = "progpu"))]
+    fn progpu_option_reports_missing_feature_when_not_compiled() {
+        let error = build_ferro_app_with_renderer(&[], Some("progpu")).err().expect("error");
+        assert!(error.contains("--features progpu"), "unexpected error: {error}");
+    }
+
+    #[test]
+    fn unknown_renderer_returns_error() {
+        let error = build_ferro_app_with_renderer(&[], Some("nonexistent")).err().expect("error");
+        assert!(error.contains("unknown render backend"), "unexpected error: {error}");
+    }
 }
 
 #[cfg(feature = "cdp")]
@@ -1707,4 +2184,34 @@ fn start_cdp() {
     let server = ferroui_devtools::DevToolsServer::start(port).expect("Could not start the CDP endpoint");
     println!("FerroUI CDP: http://{}", server.local_addr());
     CDP_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
+}
+
+#[cfg(feature = "automation")]
+ferroui_base::ferro_thread_local! {
+    static AUTOMATION_SERVER: std::cell::RefCell<Option<ferroui_automation::server::AutomationServer>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(feature = "automation")]
+fn start_automation() {
+    let Ok(value) = std::env::var("FERROUI_AUTOMATION_PORT") else { return; };
+    let port: u16 = value.parse().expect("FERROUI_AUTOMATION_PORT must be a port number (0 selects a free port)");
+    let require_auth = std::env::var("FERROUI_AUTOMATION_NO_AUTH").as_deref() != Ok("1");
+    let fixed_token = std::env::var("FERROUI_AUTOMATION_TOKEN").ok().filter(|t| !t.is_empty());
+    control_catalog::register_automation_actions();
+    let server = ferroui_automation::server::AutomationServer::start_with_options(
+        ferroui_automation::server::ServerOptions {
+            port,
+            token: fixed_token,
+            require_auth,
+            ..Default::default()
+        },
+    )
+    .expect("Could not start the FerroUI automation server");
+    println!("FERROUI_AUTOMATION_ADDR={}", server.local_addr());
+    if let Some(tok) = server.token() {
+        println!("FERROUI_AUTOMATION_TOKEN={tok}");
+    }
+    let _ = std::io::Write::flush(&mut std::io::stdout());
+    AUTOMATION_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
 }

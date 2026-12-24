@@ -324,19 +324,19 @@ mod rust_paths {
 }
 
 /// Registers the Rust paths (`ferroui_base::ferro_rust_paths!`) and the markup types
-/// (`MarkupType::register_all`) of this part. Called once by `register_types`.
+/// (`MarkupType::register_table`) of this part. Called once by `register_types`.
 pub(crate) fn register() {
     rust_paths::register_rust_paths();
-    MarkupType::register_all(MARKUP_TYPES);
+    MarkupType::register_table(MARKUP_TYPES);
     ValueTypes::register_global(register_value_types);
 }
 
 /// What the untyped value conversions must know about the types of this part: the nullable forms
 /// of the enumerations and of the handles the properties hold.
 fn register_value_types() {
-    ValueTypes::register_nullable::<crate::FluidMoveScope>();
-    ValueTypes::register_nullable::<crate::LogActionLevel>();
-    ValueTypes::register_nullable::<crate::NetworkStatus>();
-    ValueTypes::register_nullable::<crate::SortDirection>();
+    ValueTypes::register_nullable_enum::<crate::FluidMoveScope>();
+    ValueTypes::register_nullable_enum::<crate::LogActionLevel>();
+    ValueTypes::register_nullable_enum::<crate::NetworkStatus>();
+    ValueTypes::register_nullable_enum::<crate::SortDirection>();
     ValueTypes::register_nullable::<crate::ScreensRef>();
 }

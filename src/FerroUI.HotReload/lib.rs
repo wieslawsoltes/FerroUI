@@ -9,6 +9,7 @@ mod handler_tests;
 mod template_state_tests;
 mod detached_context;
 mod deferred_context;
+mod editor;
 mod frame_timing;
 pub use frame_timing::record_frame_timing;
 mod input_pause;
@@ -27,6 +28,7 @@ mod root_preview;
 #[cfg(test)]
 mod root_binding_tests;
 mod styles;
+mod source_info;
 pub use panel::PanelReloadTarget;
 pub use resources::ResourceReloadTarget;
 pub use styles::StyleReloadTarget;
@@ -42,9 +44,12 @@ mod manifest;
 mod state;
 pub use identity::KEY_NAMESPACE;
 mod watcher;
+mod x_bind;
 pub use content::ContentReloadTarget;
+pub use editor::notify_editor_on_open;
 pub use contract::DocumentContract;
 use ferroui_markup_xaml::source_overlay::{with_sources, Sources};
+use ferroui_markup_xaml::xaml_error_scope;
 pub use manifest::ReloadManifest;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -58,6 +63,17 @@ pub enum ReloadError {
     Failed(String),
     RestartRequired(String),
 }
+
+impl std::fmt::Display for ReloadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Failed(message) => write!(f, "The reload failed: {message}"),
+            Self::RestartRequired(message) => write!(f, "The reload requires a restart: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for ReloadError {}
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReloadStatus {
     Applied,
@@ -101,6 +117,7 @@ pub trait ReloadTarget {
 /// Session ownership is intentionally `!Send`: callers must pump it on the UI thread.
 #[derive(Default)]
 pub struct HotReloadSession {
+    source_files: Rc<BTreeMap<String, std::path::PathBuf>>,
     watch_revision: Option<WatchRevision>,
     accepted: Rc<Sources>,
     published: Rc<std::cell::RefCell<Rc<Sources>>>,
@@ -145,8 +162,9 @@ impl HotReloadSession {
         let contract = DocumentContract::parse_with_build(&source, self.build_contracts.as_deref())?;
         if self.source_registration.is_none() {
             self.source_registration = Some(
-                ferroui_markup_xaml::source_overlay::SourceRegistration::new(&self.published)
-                    .map_err(ReloadError::Failed)?,
+                ferroui_markup_xaml::source_overlay::SourceRegistration::with_files(
+                    &self.published, self.source_files.clone(),
+                ).map_err(ReloadError::Failed)?,
             );
         }
         self.source_registration
@@ -183,11 +201,8 @@ impl HotReloadSession {
                 "Class already has a populate override".into(),
             ));
         }
-        let base = ferroui_base::utilities::Uri::try_create(
-            &uri,
-            ferroui_base::utilities::UriKind::Absolute,
-        )
-        .ok_or_else(|| ReloadError::Failed("Document URI must be absolute".into()))?;
+        let base = document_url(&uri)
+            .ok_or_else(|| ReloadError::Failed("Document URI must be absolute".into()))?;
         let sources = self.published.clone();
         let populate: ferroui_markup_xaml::PopulateOverride = Rc::new(move |sp, root| {
             let sources = sources.borrow().clone();
@@ -332,7 +347,12 @@ impl HotReloadSession {
                 .is_some_and(|revision| !revision.is_current())
     }
     pub fn apply_pending(&mut self) -> Option<ReloadOutcome> {
-        self.apply_pending_with(|| Ok(()))
+        let sources = ferroui_reload_protocol::enabled().then(|| self.pending.clone());
+        let outcome = self.apply_pending_with(|| Ok(()))?;
+        if let Some(sources) = sources {
+            editor::report(&self.source_files, &sources, &outcome);
+        }
+        Some(outcome)
     }
     /// Coordinate an external update with the markup transaction. The callback
     /// runs once, after every target commits but before accepted sources publish
@@ -581,18 +601,130 @@ impl ReloadOutcome {
 #[cfg(test)]
 mod tests;
 
-fn catch_reload<T>(action: impl FnOnce() -> Result<T, ReloadError>) -> Result<T, ReloadError> {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(action)).unwrap_or_else(|payload| {
-        if let Some(error) = payload.downcast_ref::<ReloadError>() {
-            return Err(error.clone());
+ferroui_base::ferro_thread_local! {
+    /// The open scopes of [`catch_reload`] on the thread, innermost last: the depth of the
+    /// error scope of the XAML runtime the step opened, and the first [`ReloadError`] raised in
+    /// it ([`raise_reload_error`]).
+    static RELOAD_SCOPES: std::cell::RefCell<Vec<(usize, Option<ReloadError>)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// An open scope of [`catch_reload`]; closed when dropped, also when the action panics.
+struct ReloadScope {
+    depth: usize,
+}
+
+impl ReloadScope {
+    /// Opens a scope whose step runs in the error scope of the XAML runtime that is opened
+    /// next, at `xaml_depth` ([`xaml_error_scope::depth`]).
+    fn open(xaml_depth: usize) -> Self {
+        let depth = RELOAD_SCOPES.with(|scopes| {
+            let mut scopes = scopes.borrow_mut();
+            scopes.push((xaml_depth, None));
+            scopes.len()
+        });
+        Self { depth }
+    }
+
+    /// The first error raised in the scope.
+    fn close(self) -> Option<ReloadError> {
+        let error = RELOAD_SCOPES.with(|scopes| {
+            let mut scopes = scopes.borrow_mut();
+            if scopes.len() == self.depth {
+                scopes.pop().and_then(|(_, error)| error)
+            } else {
+                None
+            }
+        });
+        std::mem::forget(self);
+        error
+    }
+}
+
+impl Drop for ReloadScope {
+    fn drop(&mut self) {
+        RELOAD_SCOPES.with(|scopes| {
+            let mut scopes = scopes.borrow_mut();
+            if scopes.len() == self.depth {
+                scopes.pop();
+            }
+        });
+    }
+}
+
+/// Raises `error` in the innermost scope of [`catch_reload`], which returns the first error
+/// raised in it (#567): a resource lookup of a candidate that has no error channel (the
+/// lookup returns a value) records why the reload cannot go on and returns its fallback, and
+/// the reload fails with the error when the action ends. An error raised after the XAML
+/// runtime reported one in the step is left out: that error ends the step, as its throw did
+/// when it unwound. Outside a scope (nothing reaches that in correct operation) the error goes
+/// to the dispatcher of the thread ([`Dispatcher::raise_unhandled_exception`]), without a panic.
+///
+/// [`Dispatcher::raise_unhandled_exception`]: ferroui_base::threading::Dispatcher::raise_unhandled_exception
+pub(crate) fn raise_reload_error(error: ReloadError) {
+    let unraised = RELOAD_SCOPES.with(|scopes| match scopes.borrow_mut().last_mut() {
+        Some((xaml_depth, scope)) => {
+            if scope.is_none() && !xaml_error_scope::has_error_at(*xaml_depth) {
+                *scope = Some(error);
+            }
+            None
         }
-        let message = payload
-            .downcast_ref::<String>()
-            .cloned()
-            .or_else(|| payload.downcast_ref::<&str>().map(|text| text.to_string()))
-            .unwrap_or_else(|| "Reload callback panicked".into());
-        Err(ReloadError::Failed(message))
-    })
+        None => Some(error),
+    });
+    if let Some(error) = unraised {
+        ferroui_base::threading::Dispatcher::current_dispatcher().raise_unhandled_exception(error);
+    }
+}
+
+/// Runs a step of a reload: its error, else the first error raised in it
+/// ([`raise_reload_error`]), else the first error the code of the application raised on the
+/// dispatcher in it ([`Dispatcher::capture_unhandled_exceptions`]: a handler or callback that
+/// returns its error, a markup delegate, an animation an animator rejects), else the first
+/// error the XAML runtime reported in it, else the error of a panic of an adapter or of an
+/// application callback (a bug, which only a build that unwinds survives).
+///
+/// [`Dispatcher::capture_unhandled_exceptions`]: ferroui_base::threading::Dispatcher::capture_unhandled_exceptions
+///
+/// The step runs in an error scope of the XAML runtime
+/// ([`with_xaml_errors`](xaml_error_scope::with_xaml_errors), #567): a deferred resource,
+/// include or template of the candidate that fails reports its error and the population stops at
+/// the next node of the loader, without unwinding. The error is `ReloadError::Failed` with the
+/// message the throw panicked with before.
+fn catch_reload<T>(action: impl FnOnce() -> Result<T, ReloadError>) -> Result<T, ReloadError> {
+    let scope = ReloadScope::open(xaml_error_scope::depth());
+    let mut outcome = None;
+    let dispatcher = ferroui_base::threading::Dispatcher::current_dispatcher();
+    // Boundary (#567): adapters and application callbacks run here, and the contract of
+    // `apply_pending_with` names their panics. Their errors reach the step as values (the
+    // capture of the dispatcher); a panic is a bug, which ends the process with
+    // `panic = "abort"`.
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        dispatcher.capture_unhandled_exceptions(|| {
+            xaml_error_scope::with_xaml_errors(|| {
+                outcome = Some(action());
+                Ok(())
+            })
+        })
+    }));
+    if let Some(error) = scope.close() {
+        return Err(error);
+    }
+    match result {
+        Ok(Err(message)) => Err(ReloadError::Failed(message)),
+        Ok(Ok(Err(error))) => Err(ReloadError::Failed(error.to_string())),
+        Ok(Ok(Ok(()))) => outcome.expect("the action of a step that returned ran"),
+        Err(payload) => {
+            if let Some(error) = payload.downcast_ref::<ReloadError>() {
+                return Err(error.clone());
+            }
+            let message = payload
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| payload.downcast_ref::<&str>().map(|text| text.to_string()))
+                .unwrap_or_else(|| "Reload callback panicked".into());
+            Err(ReloadError::Failed(message))
+        }
+    }
 }
 
 impl Drop for HotReloadSession {
@@ -603,14 +735,30 @@ impl Drop for HotReloadSession {
     }
 }
 
+/// The URL of the document `uri`, as the loaders read the URI of a document
+/// (`UriRef::parse_absolute`, C5 of #423): the scheme and the authority in lower case.
+pub(crate) fn document_url(uri: &str) -> Option<url::Url> {
+    ferroui_base::utilities::UriRef::parse_absolute(uri).ok()
+}
+
+/// The key of a document in the maps of a session: the text of its URL, so that one
+/// document reached by two spellings (`FERRES://App/Main.xaml`, `ferres://app/Main.xaml`)
+/// is one entry and the key is the text the loaders resolve includes to. The fragment
+/// stays part of the key: a document URI has none, and the maps never relied on the
+/// fragment-insensitive equality of the port `Uri` (they are keyed by text). A text that
+/// is not a URL is its own key.
 fn document_key(uri: &str) -> String {
-    ferroui_base::utilities::Uri::try_create(uri, ferroui_base::utilities::UriKind::Absolute)
-        .map(|uri| uri.absolute_uri().to_string())
-        .unwrap_or_else(|| uri.to_string())
+    document_url(uri).map(String::from).unwrap_or_else(|| uri.to_string())
+}
+
+/// The key of the document the include source `source` of the document at `base` names:
+/// the text of the URL it resolves to (`UriRef::resolve`), as the loaders resolve it.
+pub(crate) fn include_key(base: &url::Url, source: &str) -> Option<String> {
+    let reference = ferroui_base::utilities::UriRef::parse(source).ok()?;
+    reference.resolve(base).ok().map(String::from)
 }
 
 fn dependencies_of(roots: Vec<String>, sources: &Sources) -> BTreeSet<String> {
-    use ferroui_base::utilities::{Uri, UriKind};
     let mut seen = BTreeSet::new();
     let mut pending = roots;
     while let Some(uri) = pending.pop() {
@@ -623,7 +771,7 @@ fn dependencies_of(roots: Vec<String>, sources: &Sources) -> BTreeSet<String> {
         };
         let (Ok(document), Some(base)) = (
             roxmltree::Document::parse(source),
-            Uri::try_create(&key, UriKind::Absolute),
+            document_url(&key),
         ) else {
             continue;
         };
@@ -634,16 +782,8 @@ fn dependencies_of(roots: Vec<String>, sources: &Sources) -> BTreeSet<String> {
             ) {
                 continue;
             }
-            if let Some(relative) = node
-                .attribute("Source")
-                .and_then(|source| Uri::try_create(source, UriKind::RelativeOrAbsolute))
-            {
-                let absolute = if relative.is_absolute_uri() {
-                    relative
-                } else {
-                    Uri::combine(&base, &relative)
-                };
-                pending.push(absolute.absolute_uri().to_string());
+            if let Some(included) = node.attribute("Source").and_then(|source| include_key(&base, source)) {
+                pending.push(included);
             }
         }
     }

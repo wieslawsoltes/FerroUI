@@ -1,18 +1,18 @@
 //! Port of `Pages/NavigationPage/Transitions/FadeThroughTransition.cs`.
 
 use ferroui_base::animation::easings::{Easing, CubicEaseOut};
-use ferroui_base::animation::{Animation, AnimationTask, Cue, FillMode, IPageTransition, KeyFrame, TimeSpan};
+use ferroui_base::animation::{Animation, AnimationTask, Cue, FillMode, IPageTransition, KeyFrame, SignedDuration};
 use ferroui_base::media::{ITransform, ScaleTransform};
 use ferroui_base::styling::Setter;
-use ferroui_base::threading::{CancellationToken, DispatcherTask};
+use ferroui_base::threading::{CancellationToken, JoinError, JoinHandle};
 use ferroui_base::{Ref, RelativePoint, Visual};
-use mini_mvvm::start_async;
+use mini_mvvm::start_async_on_result;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// Example custom page transition: a fade through with a scale. The outgoing page fades out while scaling down; the incoming page fades in while scaling up, producing a smooth zoom-like transition.
 pub struct FadeThroughTransition {
-    duration: Cell<TimeSpan>,
+    duration: Cell<SignedDuration>,
     fade_easing: RefCell<Easing>,
 }
 
@@ -25,22 +25,22 @@ impl Default for FadeThroughTransition {
 impl FadeThroughTransition {
     /// `new FadeThroughTransition()`.
     pub fn new() -> Self {
-        Self { duration: Cell::new(TimeSpan::from_milliseconds(300.0)), fade_easing: RefCell::new(CubicEaseOut.into()) }
+        Self { duration: Cell::new(SignedDuration::from_milliseconds(300.0)), fade_easing: RefCell::new(CubicEaseOut.into()) }
     }
 
     /// `new FadeThroughTransition(duration)`.
-    pub fn with_duration(duration: TimeSpan) -> Self {
+    pub fn with_duration(duration: SignedDuration) -> Self {
         let result = Self::new();
         result.set_duration(duration);
         result
     }
 
     /// The duration of the transition.
-    pub fn duration(&self) -> TimeSpan {
+    pub fn duration(&self) -> SignedDuration {
         self.duration.get()
     }
 
-    pub fn set_duration(&self, value: TimeSpan) {
+    pub fn set_duration(&self, value: SignedDuration) {
         self.duration.set(value)
     }
 
@@ -62,10 +62,8 @@ fn set_unit_scale(visual: &Ref<Visual>) {
 
 /// `await Task.WhenAll(tasks)`: a failure to run one of the animations
 /// fails the transition.
-async fn when_all(tasks: Vec<AnimationTask>) {
-    if let Err(error) = AnimationTask::when_all(tasks).await {
-        panic!("{error}");
-    }
+async fn when_all(tasks: Vec<AnimationTask>) -> Result<(), JoinError> {
+    AnimationTask::when_all(tasks).await.map_err(|error| JoinError::Panicked(Box::new(error.to_string())))
 }
 
 impl IPageTransition for FadeThroughTransition {
@@ -75,15 +73,15 @@ impl IPageTransition for FadeThroughTransition {
         to: Option<&Ref<Visual>>,
         forward: bool,
         cancellation_token: CancellationToken,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         let duration = self.duration();
         let fade_easing = self.fade_easing();
         let from = from.cloned();
         let to = to.cloned();
 
-        start_async(async move {
-            if cancellation_token.is_cancellation_requested() {
-                return;
+        start_async_on_result(async move {
+            if cancellation_token.is_cancelled() {
+                return Ok(());
             }
 
             let mut tasks = Vec::new();
@@ -123,22 +121,23 @@ impl IPageTransition for FadeThroughTransition {
                 tasks.push(in_anim.run_async(to, cancellation_token.clone()));
             }
 
-            when_all(tasks).await;
+            when_all(tasks).await?;
 
             if let Some(to) = &to {
-                if !cancellation_token.is_cancellation_requested() {
+                if !cancellation_token.is_cancelled() {
                     to.set_opacity(1.0);
                     to.set_render_transform(None);
                 }
             }
 
             if let Some(from) = &from {
-                if !cancellation_token.is_cancellation_requested() {
+                if !cancellation_token.is_cancelled() {
                     from.set_is_visible(false);
                 }
                 from.set_opacity(1.0);
                 from.set_render_transform(None);
             }
+            Ok(())
         })
     }
 }
@@ -150,7 +149,7 @@ mod tests {
 
     #[test]
     fn defaults_and_the_constructor_with_a_duration() {
-        assert_eq!(TimeSpan::from_milliseconds(300.0), FadeThroughTransition::new().duration());
-        assert_eq!(TimeSpan::from_milliseconds(75.0), FadeThroughTransition::with_duration(TimeSpan::from_milliseconds(75.0)).duration());
+        assert_eq!(SignedDuration::from_milliseconds(300.0), FadeThroughTransition::new().duration());
+        assert_eq!(SignedDuration::from_milliseconds(75.0), FadeThroughTransition::with_duration(SignedDuration::from_milliseconds(75.0)).duration());
     }
 }

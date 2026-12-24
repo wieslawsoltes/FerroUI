@@ -29,8 +29,10 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     crate_name: "ferroui_controls_color_picker",
     xmlns_definitions: &[
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Converters" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Collections" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Primitives" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Primitives.Converters" },
     ],
     xmlns_prefixes: &[],
     metadata: &[],
@@ -58,17 +60,16 @@ const TYPES: &[&TypeInfo] = types![
 /// markup of this crate (and of the crates it is built on), and with the
 /// feature `document-assets` the theme documents as assets. Cheap and
 /// idempotent.
+///
+/// The loader table of the compiled markup answers a load of a document of the
+/// crate by its URI, and so links the build function of every public document
+/// (the Fluent and the Simple styles). An application that constructs its styles
+/// in code uses [`ColorPickerFluentTheme`](crate::ColorPickerFluentTheme), which
+/// needs no table and links the Fluent document alone (#1549).
 pub fn register_types() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        // The runtime library of compiled markup (the markup extensions the compiled
-        // documents create), and with it the controls and the base crate.
-        ferroui_markup_xaml::register_types();
-        TypeInfo::register_namespaces(NAMESPACES);
-        TypeInfo::register_all(TYPES);
-        crate::rust_paths::register_rust_paths();
-        MarkupAssembly::register(&ASSEMBLY);
-        crate::markup_types::register();
+        register_classes();
         // The theme documents as assets: what lets a document the run-time loader loads
         // include them (the tests of this crate do).
         #[cfg(any(test, feature = "document-assets"))]
@@ -76,6 +77,28 @@ pub fn register_types() {
         // The loader table of the compiled markup, which the build of the crate generates: a
         // load of a theme document by its URI builds it from its compiled markup.
         crate::compiled_markup::register();
+    });
+}
+
+/// What [`register_types`] registers except the assets and the loader table of
+/// the compiled markup: what building a compiled document of the crate needs, and
+/// what markup the run-time loader parses needs to construct the controls of the
+/// crate. An application that styles the controls with
+/// [`ColorPickerFluentTheme`](crate::ColorPickerFluentTheme) and loads its own
+/// markup at run time calls this instead of [`register_types`], so that the
+/// loader table (and with it the Simple styles) is not linked. Cheap and
+/// idempotent.
+pub fn register_classes() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        // The runtime library of compiled markup (the markup extensions the compiled
+        // documents create), and with it the controls and the base crate.
+        ferroui_markup_xaml::register_types();
+        TypeInfo::register_namespaces(NAMESPACES);
+        TypeInfo::register_table(TYPES);
+        crate::rust_paths::register_rust_paths();
+        MarkupAssembly::register_table(&ASSEMBLY);
+        crate::markup_types::register();
     });
 }
 

@@ -46,11 +46,20 @@ extern "C" {
     #[wasm_bindgen(js_namespace = FerroDOM, js_name = getDarkMode)]
     pub fn get_dark_mode(global_this: &JsObject) -> Vec<i32>;
 
+    /// The CSS system colours of the page as ARGB while the browser forces colours, in the
+    /// order of `SystemColors` (#560); empty otherwise.
+    #[wasm_bindgen(js_namespace = FerroDOM, js_name = getSystemColors)]
+    pub fn get_system_colors(global_this: &JsObject) -> Vec<u32>;
+
     #[wasm_bindgen(js_namespace = FerroDOM, js_name = getAnimationsEnabled)]
     pub fn get_animations_enabled(global_this: &JsObject) -> bool;
 
     #[wasm_bindgen(js_namespace = FerroDOM, js_name = getNavigatorLanguage)]
     pub fn get_navigator_language(global_this: &JsObject) -> Option<String>;
+
+    #[cfg(target_arch = "wasm32")]
+    #[wasm_bindgen(js_namespace = FerroDOM, js_name = getNavigatorPlatform)]
+    pub fn get_navigator_platform(global_this: &JsObject) -> Option<String>;
 
     #[wasm_bindgen(js_namespace = FerroDOM, js_name = addClass)]
     pub fn add_css_class(element: &JsObject, class_name: &str);
@@ -103,11 +112,30 @@ fn platform_settings() -> Option<std::rc::Rc<BrowserPlatformSettings>> {
     FerroLocator::current().get_service::<BrowserPlatformSettings>()
 }
 
-/// The colour scheme or the contrast preference of the page changed.
+/// The colour scheme or forced colours of the page changed (`is_high_contrast`); kept for pages
+/// that report it so, `DomHelper_ContrastChanged` reports more contrast too.
 #[wasm_bindgen(js_name = DomHelper_DarkModeChanged)]
 pub fn dark_mode_changed(is_dark_mode: bool, is_high_contrast: bool) {
     if let Some(settings) = platform_settings() {
         settings.on_color_values_changed(is_dark_mode, is_high_contrast);
+    }
+}
+
+/// The colour scheme, forced colours (`forced-colors: active`) or `prefers-contrast: more` of the
+/// page changed (not in the original, which reports more contrast as forced colours, #1833).
+#[wasm_bindgen(js_name = DomHelper_ContrastChanged)]
+pub fn contrast_changed(is_dark_mode: bool, is_forced_colors: bool, is_more_contrast: bool) {
+    if let Some(settings) = platform_settings() {
+        settings.on_media_changed(is_dark_mode, is_forced_colors, is_more_contrast);
+    }
+}
+
+/// The `prefers-reduced-motion` media query of the page changed: an accessibility change too
+/// (#1833).
+#[wasm_bindgen(js_name = DomHelper_AnimationsEnabledChanged)]
+pub fn animations_enabled_changed(enabled: bool) {
+    if let Some(settings) = platform_settings() {
+        settings.on_animations_enabled_changed(enabled);
     }
 }
 

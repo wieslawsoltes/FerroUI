@@ -105,6 +105,12 @@ the WinUI project directly (`controls/dev/Repeater` at commit
 `7e4b0c2096be402f51cc8f7d203ebf67cff183d0`, the revision the WinUI theme is
 ported from), under the same license.
 
+`templates/i_data_template_component.rs` (the phasing contract `IDataTemplateComponent`, moved
+here from `ferroui-controls-repeater`, and WinUI's `XamlBindingHelper.DataTemplateComponent`) is
+ported from the WinUI project directly (`controls/dev/Repeater` and the `ProcessBindings` and
+`Recycle` members the XAML compiler generates, `src/XamlCompiler/BuildTasks/Microsoft/Xaml/XamlCompiler/CodeGenerators/CSharpPagePass2.tt`,
+at the same commit), under the same license.
+
 `font_icon.rs`, `symbol_icon.rs` and `icon_source.rs` (WinUI's `FontIcon`, `Symbol`,
 `SymbolIcon` and the icon sources) are ported from the WinUI project directly
 (`dxaml/xcp/core/core/elements/icon.cpp`, `dxaml/xcp/dxaml/lib/*IconSource_Partial.cpp` and the
@@ -139,7 +145,11 @@ The rich text of `documents/` (the sources are listed in `documents/NOTICE.md`),
 context-menu events) are ported from the WinUI project directly (`dxaml/xcp/core/text/RichTextBlock/`,
 `dxaml/xcp/core/text/BlockLayout/`, `dxaml/xcp/dxaml/lib/RichTextBlock_Partial.cpp`,
 `RichTextBlockOverflow_Partial.cpp` and `TextControlFlyoutHelper.cpp` at the same commit), under the
-same license (`docs/porting/winui-rich-text.md`).
+same license (`docs/porting/winui-rich-text.md`). The selection drawn over the lines in
+`rich_text_block.rs` and `rich_text_layout.rs` follows `dxaml/xcp/components/text/TextHighlightRenderer.cpp`
+(the highlight behind the text) and `D2DTextDrawingContext::DrawGlyphRun` of
+`dxaml/xcp/core/native/text/Common/D2DTextDrawingContext.cpp` (the selected part of a glyph run in the
+selection foreground) at the same commit.
 
 `rich_text/` (the editor, the text object model, RTF and the rich clipboard), `rich_edit_box*.rs`,
 `rich_edit_*.rs`, `automation/provider/i_text_*.rs`, `automation/provider/rich_text_automation.rs`
@@ -158,6 +168,15 @@ under the same license. The RTF charset-to-code-page table was checked against
 (`controls/dev/RadioButtons` and `controls/dev/RatingControl` at the same commit), under the
 same license.
 
+`person_picture.rs`, `primitives/person_picture_template_settings.rs`,
+`automation/peers/person_picture_automation_peer.rs` and `utils/initials_generator.rs` (WinUI's
+`PersonPicture`, its template settings, automation peer and initials generator) are ported from the
+WinUI project directly (`controls/dev/PersonPicture` at the same commit), under the same license.
+`pager_control.rs`, `primitives/pager_control_template_settings.rs` and
+`automation/peers/pager_control_automation_peer.rs` (WinUI's `PagerControl`, its template
+settings, enumerations, event arguments and automation peer) are ported from the WinUI project
+directly (`controls/dev/PagerControl` at the same commit), under the same license.
+
 `frame.rs`, `frame_page.rs`, `navigation.rs` and `navigation/page_stack_entry.rs` (WinUI's
 `Frame`, `Page` as `FramePage`, and the navigation model of `Microsoft.UI.Xaml.Navigation`: the
 navigation and cache modes, the arguments of the navigation events, `PageStackEntry` and the
@@ -175,6 +194,50 @@ with the behaviour of `NavigationViewItemPresenter`, `NavigationViewItemHeader`,
 `NavigationViewItemSeparator` and their automation peers) are ported from the WinUI project
 directly (`controls/dev/NavigationView` with the English texts of its
 `Strings/en-us/Resources.resw`, at the same commit), under the same license.
+
+The files under `scroll_view/`, `primitives/scroll_presenter.rs` and
+`primitives/i_scroll_controller.rs` (WinUI's `ScrollView`, `ScrollBarController`,
+`ScrollPresenter`, `IScrollController`, the scrolling enumerations, options and event arguments,
+and the scroll controller requests) are ported from the WinUI project directly
+(`controls/dev/ScrollView` and `controls/dev/ScrollPresenter`, at the same commit), under the
+same license.
+
+The files under `annotated_scroll_bar/` (WinUI's `AnnotatedScrollBar`, its label, its event
+arguments and its scrolling kind) are ported from the WinUI project directly
+(`controls/dev/AnnotatedScrollBar`, at the same commit), under the same license.
+
+The files under `semantic_zoom/` (WinUI's `SemanticZoom`, `ISemanticZoomInformation`,
+`SemanticZoomLocation` and `SemanticZoomViewChangedEventArgs`),
+`list_view/list_view_base_semantic_zoom.rs` (`ListViewBase` as a view of a semantic zoom) and
+`automation/peers/semantic_zoom_automation_peer.rs` are ported from the WinUI project directly (`dxaml/xcp/dxaml/lib/SemanticZoom_Partial.cpp`,
+`SemanticZoom_Partial.h`, `SemanticZoomLocation_Partial.h`,
+`ListViewBase_Partial_SemanticZoomInformation.cpp`, the semantic zoom parts of
+`ListViewBase_Partial_Interaction.cpp` and `SemanticZoomAutomationPeer_Partial.cpp`, at the same
+commit), under the same license.
+
+The files under `breadcrumb_bar/`, `primitives/breadcrumb_bar_panel.rs` and
+`automation/peers/breadcrumb_bar_item_automation_peer.rs` (WinUI's `BreadcrumbBar`,
+`BreadcrumbBarItem`, the arguments of `ItemClicked`, `BreadcrumbLayout` as `BreadcrumbBarPanel`
+and the automation peer of the items) are ported from the WinUI project directly
+(`controls/dev/Breadcrumb` with the English texts of its `Strings/en-us/Resources.resw`, at the
+same commit), under the same license.
+
+The files under `variable_sized_wrap_grid/` (WinUI's `VariableSizedWrapGrid` and its occupancy
+map) are ported from the WinUI project directly
+(`dxaml/xcp/dxaml/lib/VariableSizedWrapGrid_Partial.cpp`, `VariableSizedWrapGrid_Partial.h`,
+`VariableSizedWrapGrid_OccupancyMap.cpp` and `WrapGrid::ComputeAlignmentOffsets` of
+`WrapGrid_Partial.cpp`, at the same commit), under the same license.
+
+The files under `ui_command/` (WinUI's `XamlUICommand`, `StandardUICommand`, its kinds,
+`KeyboardAccelerator` as the description of a gesture, the arguments of `ExecuteRequested` and
+`CanExecuteRequested`, and `CommandingHelpers`) are ported from the WinUI project directly
+(`dxaml/xcp/dxaml/lib/XamlUICommand_Partial.cpp`, `StandardUICommand_Partial.cpp`,
+`CommandingHelpers.cpp` and the English texts of `dxaml/xcp/dxaml/dllsrv/winrt/Microsoft.UI.Xaml.Common.rc`,
+at the same commit), under the same license.
+
+The files under `command_bar_flyout/` (WinUI's `CommandBarFlyout` and `CommandBarFlyoutCommandBar`)
+are ported from the WinUI project directly (`controls/dev/CommandBarFlyout`, at the same commit),
+under the same license.
 
 ## Silverlight Toolkit
 

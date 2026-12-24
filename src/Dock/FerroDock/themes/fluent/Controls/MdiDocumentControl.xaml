@@ -1,0 +1,116 @@
+<ResourceDictionary xmlns="https://github.com/ferroui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:DataType="IDocumentDock"
+                    x:CompileBindings="True">
+  <Design.PreviewWith>
+    <MdiDocumentControl Width="300" Height="400" />
+  </Design.PreviewWith>
+
+  <ControlTheme x:Key="{x:Type MdiDocumentControl}" TargetType="MdiDocumentControl">
+
+    <Setter Property="(DockProperties.IsDragEnabled)" Value="{Binding CanDrag}" />
+    <Setter Property="(DockProperties.IsDropEnabled)" Value="{Binding CanDrop}" />
+    <Setter Property="(DockProperties.DockGroup)" Value="{Binding DockGroup}" />
+    <Setter Property="CloseButtonTheme" Value="{DynamicResource ChromeButton}" />
+
+    <Setter Property="IconTemplate">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
+        <Panel />
+      </DataTemplate>
+    </Setter>
+
+    <Setter Property="HeaderTemplate">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
+        <TextBlock Text="{Binding Title}"
+                   VerticalAlignment="Center"
+                   Padding="{DynamicResource DockHeaderContentPadding}"
+                   TextTrimming="CharacterEllipsis"
+                   TextWrapping="NoWrap" />
+      </DataTemplate>
+    </Setter>
+
+    <Setter Property="ModifiedTemplate">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
+        <TextBlock VerticalAlignment="Center"
+                   Text="*"
+                   Margin="{DynamicResource DockModifiedIndicatorMargin}" />
+      </DataTemplate>
+    </Setter>
+
+    <Setter Property="CloseTemplate">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
+        <Viewbox Width="{DynamicResource DockMdiTitleIconSize}" Height="{DynamicResource DockMdiTitleIconSize}">
+          <Path x:Name="PART_ClosePath"
+                Data="{DynamicResource DockToolIconCloseGeometry}"
+                UseLayoutRounding="False"
+                Classes.active="{Binding $parent[MdiDocumentWindow].IsActive}">
+            <Path.Styles>
+              <Style Selector="Path">
+                <Setter Property="Stretch" Value="UniformToFill" />
+                <Setter Property="Fill" Value="{DynamicResource DockChromeButtonForegroundBrush}" />
+              </Style>
+              <Style Selector="Path.active">
+                <Setter Property="Fill" Value="{DynamicResource DockTabActiveForegroundBrush}" />
+              </Style>
+            </Path.Styles>
+          </Path>
+        </Viewbox>
+      </DataTemplate>
+    </Setter>
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="PART_Root"
+                Background="Transparent"
+                DockProperties.IsDropArea="True"
+                DockProperties.IsDockTarget="True"
+                DockProperties.DockAdornerHost="{Binding RelativeSource={RelativeSource Self}}">
+          <Grid>
+            <ItemsControl x:Name="PART_ItemsControl"
+                          Classes="MdiLayoutItems"
+                          IsVisible="{Binding $parent[MdiDocumentControl].HasVisibleDocuments}"
+                          ItemsSource="{Binding VisibleDockables}">
+              <ItemsControl.Styles>
+                <Style Selector="ItemsControl.MdiLayoutItems > ContentPresenter"
+                       x:DataType="IMdiDocument">
+                  <Setter Property="ZIndex" Value="{Binding MdiZIndex}" />
+                </Style>
+              </ItemsControl.Styles>
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <MdiLayoutPanel LayoutManager="{Binding $parent[MdiDocumentControl].LayoutManager}" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="IMdiDocument" x:DataType="IMdiDocument">
+                  <MdiDocumentWindow IconTemplate="{Binding $parent[MdiDocumentControl].IconTemplate}"
+                                              HeaderTemplate="{Binding $parent[MdiDocumentControl].HeaderTemplate}"
+                                              ModifiedTemplate="{Binding $parent[MdiDocumentControl].ModifiedTemplate}"
+                                              CloseTemplate="{Binding $parent[MdiDocumentControl].CloseTemplate}"
+                                              CloseButtonTheme="{Binding $parent[MdiDocumentControl].CloseButtonTheme}"
+                                              DocumentContextMenu="{DynamicResource MdiDocumentWindowContextMenu}"
+                                              MdiState="{Binding MdiState}"
+                                              ZIndex="{Binding MdiZIndex}"
+                                              DockProperties.IsDropArea="True"
+                                              DockProperties.IsDockTarget="True"
+                                              DockProperties.ShowDockIndicatorOnly="True"
+                                              DockProperties.IndicatorDockOperation="Fill"
+                                              DockProperties.DockAdornerHost="{Binding RelativeSource={RelativeSource AncestorType=MdiDocumentControl}}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ContentControl x:Name="PART_EmptyContentHost"
+                            Content="{Binding EmptyContent}"
+                            ContentTemplate="{Binding $parent[MdiDocumentControl].EmptyContentTemplate}"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            IsVisible="{Binding !$parent[MdiDocumentControl].HasVisibleDocuments}" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+</ResourceDictionary>

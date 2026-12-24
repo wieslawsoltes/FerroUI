@@ -10,8 +10,9 @@ use crate::rendering::composition::server::{ServerCompositor, ServerObjectId};
 use crate::rendering::composition::server::IServerObject;
 use crate::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
 use crate::media::{
-    AlignmentX, AlignmentY, BaselinePixelAlignment, BoxShadow, Color, EdgeMode, GradientSpreadMethod, PenLineCap,
-    PenLineJoin, RenderOptions, Stretch, TextHintingMode, TextOptions, TextRenderingMode, TileMode,
+    AlignmentX, AlignmentY, BackdropEffectBoundsSource, BackdropEffectCache, BaselinePixelAlignment, BoxShadow, Color,
+    EdgeMode, GradientSpreadMethod, PenLineCap, PenLineJoin, RenderOptions, Stretch, TextHintingMode, TextOptions,
+    TextRenderingMode, TileMode,
 };
 use crate::numerics::{Matrix3x2, Matrix4x4, Quaternion, Vector2, Vector3, Vector4};
 use crate::rendering::composition::{
@@ -19,6 +20,7 @@ use crate::rendering::composition::{
     CompositionTransparencyLevel,
 };
 use crate::rendering::{LayoutPassTiming, RendererDebugOverlays};
+use crate::utilities::ReleaseAtRest;
 use crate::{
     CornerRadius, Matrix, Point, Rect, RelativePoint, RelativeRect, RelativeScalar, RelativeUnit, RoundedRect, Size,
     Vector, Vector3D,
@@ -173,11 +175,24 @@ impl BatchStreamData {
         Self::default()
     }
 
-    /// Empties both streams, keeping their capacity for reuse.
-    pub(crate) fn reset(&mut self) {
+    /// Empties both streams. Their storage is kept for the next batch, up
+    /// to what an emptied buffer keeps
+    /// ([`RETAINED_BUFFER_BYTES`](crate::utilities::RETAINED_BUFFER_BYTES)):
+    /// the batch of the first frame of a large tree is not the size of the
+    /// ones that follow it. Tells whether they gave storage back (#836).
+    pub(crate) fn reset(&mut self) -> bool {
         self.objects.clear();
         self.structs.clear();
         self.struct_read_offset = 0;
+        let objects = self.objects.release_burst();
+        self.structs.release_burst() | objects
+    }
+
+    /// Takes the emptied streams down to what a buffer keeps at rest, once the burst is over
+    /// (#836); tells whether they gave storage back.
+    pub(crate) fn release_at_rest(&mut self) -> bool {
+        let objects = self.objects.release_at_rest();
+        self.structs.release_at_rest() | objects
     }
 }
 
@@ -356,6 +371,8 @@ impl_batch_value_for_enum!(PenLineCap as i32 { Flat, Round, Square });
 impl_batch_value_for_enum!(PenLineJoin as i32 { Bevel, Miter, Round });
 impl_batch_value_for_enum!(AlignmentX as i32 { Left, Center, Right });
 impl_batch_value_for_enum!(AlignmentY as i32 { Top, Center, Bottom });
+impl_batch_value_for_enum!(BackdropEffectBoundsSource as u8 { Layout, Subtree });
+impl_batch_value_for_enum!(BackdropEffectCache as u8 { Default, Retained, Volatile });
 impl_batch_value_for_enum!(Stretch as i32 { None, Fill, Uniform, UniformToFill });
 impl_batch_value_for_enum!(TileMode as i32 { None, FlipX, FlipY, FlipXY, Tile });
 impl_batch_value_for_enum!(GradientSpreadMethod as i32 { Pad, Reflect, Repeat });

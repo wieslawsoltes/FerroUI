@@ -2,7 +2,7 @@ use super::{
     AutomationControlType, AutomationPeer, AutomationPeerImpl, ControlAutomationPeer, ControlAutomationPeerImpl,
 };
 use crate::automation::provider::{IRangeValueProvider, ProviderAdapter};
-use crate::automation::{ElementNotEnabledError, RangeValuePatternIdentifiers};
+use crate::automation::{AutomationError, RangeValuePatternIdentifiers};
 use crate::NumericUpDown;
 use ferroui_base::utilities::Decimal;
 use ferroui_base::{
@@ -30,7 +30,7 @@ impl FerroObjectImpl for NumericUpDownAutomationPeer {
             if let Some(this) = weak.upgrade() {
                 this.owner_property_changed(e);
             }
-        });
+        }).detach();
     }
 }
 
@@ -75,7 +75,7 @@ impl IRangeValueProvider for ProviderAdapter<NumericUpDownAutomationPeer> {
         self.0.small_change()
     }
 
-    fn set_value(&self, value: f64) -> Result<(), ElementNotEnabledError> {
+    fn set_value(&self, value: f64) -> Result<(), AutomationError> {
         self.0.set_value(value)
     }
 }
@@ -132,8 +132,8 @@ impl NumericUpDownAutomationPeer {
     }
 
     /// Sets the value of the control (the range value provider contract).
-    pub fn set_value(&self, value: f64) -> Result<(), ElementNotEnabledError> {
-        self.owner().set_numeric_value(Some(Decimal::from_f64(value)));
+    pub fn set_value(&self, value: f64) -> Result<(), AutomationError> {
+        self.owner().set_current_value(NumericUpDown::value_property(), Some(Decimal::from_f64(value)));
         Ok(())
     }
 

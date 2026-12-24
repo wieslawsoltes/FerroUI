@@ -12,6 +12,9 @@ use ferroui_base::{
 #[repr(C)]
 pub struct Decorator {
     base: Control,
+    /// Not upstream: the padding, kept while the value store of the decorator is unchanged
+    /// (docs/porting/desktop-performance.md, section 9.28).
+    kept_padding: ferroui_base::property_store::HotValue<Thickness>,
 }
 
 ferro_class!(Decorator: Control);
@@ -21,6 +24,11 @@ ferro_impl_classes!(Decorator: StyledElementImpl, VisualImpl, InteractiveImpl, I
 ferroui_base::ferro_impl_classes!(Decorator: FerroObjectImpl);
 
 impl LayoutableImpl for Decorator {
+    fn measure_hold_override(this: &Self, _constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
+        let child = this.child();
+        LayoutHelper::measure_hold_with_border(child.as_deref().map(|c| -> &Layoutable { c }), this.padding(), Thickness::default())
+    }
+
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = this.child();
         LayoutHelper::measure_child(child.as_deref().map(|c| -> &Layoutable { c }), available_size, this.padding())
@@ -63,7 +71,7 @@ impl Decorator {
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: Control::construct() }
+        Self { base: Control::construct(), kept_padding: Default::default() }
     }
 
     pub fn new() -> Ref<Self> {
@@ -71,6 +79,7 @@ impl Decorator {
     }
 
     /// The decorated control.
+    #[inline]
     pub fn child(&self) -> Option<Ref<Control>> {
         self.get_value(Self::child_property())
     }
@@ -80,8 +89,9 @@ impl Decorator {
     }
 
     /// The padding to place around the child control.
+    #[inline]
     pub fn padding(&self) -> Thickness {
-        self.get_value(Self::padding_property())
+        self.kept_padding.get_for(self, || self.get_value(Self::padding_property()))
     }
 
     pub fn set_padding(&self, value: Thickness) {

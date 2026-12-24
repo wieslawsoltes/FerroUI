@@ -10,7 +10,8 @@ use crate::chrome::IWindowDrawnDecorationsTemplate;
 use crate::primitives::IPopupHost;
 use crate::selection::ISelectionModel;
 use crate::templates::{
-    IControlTemplate, IDataTemplate, IRecyclingDataTemplate, ITemplateOf, ITreeDataTemplate, ITypedDataTemplate,
+    IControlTemplate, IDataTemplate, IDataTemplateComponent, IDataTemplateSelector, IRecyclingDataTemplate, ITemplateOf,
+    ITreeDataTemplate, ITypedDataTemplate,
 };
 use crate::documents::Inline;
 use crate::{Control, Panel};
@@ -57,6 +58,21 @@ ferro_markup_type!(interface dyn IDataTemplate as "IDataTemplate" {
     handles: [Rc<dyn IDataTemplate>, Option<Rc<dyn IDataTemplate>>],
 });
 
+// WinUI's `DataTemplateSelector` contract; the class is `DataTemplateSelector`.
+ferro_markup_type!(interface dyn IDataTemplateSelector as "IDataTemplateSelector" {
+    namespace: "FerroUI.Controls.Templates",
+    handles: [Rc<dyn IDataTemplateSelector>, Option<Rc<dyn IDataTemplateSelector>>],
+    this: Rc<dyn IDataTemplateSelector>,
+    methods: [
+        try fn SelectTemplate(Option<BoxedValue>) -> Option<Rc<dyn IDataTemplate>> =>
+            |selector: &Rc<dyn IDataTemplateSelector>, item: Option<BoxedValue>| selector.try_select_template(item.as_ref()),
+        try fn SelectTemplate(Option<BoxedValue>, Option<Ref<Control>>) -> Option<Rc<dyn IDataTemplate>> =>
+            |selector: &Rc<dyn IDataTemplateSelector>, item: Option<BoxedValue>, container: Option<Ref<Control>>| {
+                selector.try_select_template_with_container(item.as_ref(), container.as_ref())
+            },
+    ],
+});
+
 ferro_markup_type!(interface dyn ITreeDataTemplate as "ITreeDataTemplate" {
     namespace: "FerroUI.Controls.Templates",
     handles: [Rc<dyn ITreeDataTemplate>, Option<Rc<dyn ITreeDataTemplate>>],
@@ -75,6 +91,19 @@ ferro_markup_type!(interface dyn ITypedDataTemplate as "ITypedDataTemplate" {
     namespace: "FerroUI.Controls.Templates",
     handles: [Rc<dyn ITypedDataTemplate>, Option<Rc<dyn ITypedDataTemplate>>],
     interfaces: [Rc<dyn IDataTemplate>],
+});
+
+// The phasing contract of a template instance (WinUI's `IDataTemplateComponent`), moved here from
+// `ferroui-controls-repeater`, which drives it and re-exports it.
+ferro_markup_type!(interface dyn IDataTemplateComponent as "IDataTemplateComponent" {
+    namespace: "FerroUI.Controls.Templates",
+    handles: [Rc<dyn IDataTemplateComponent>, Option<Rc<dyn IDataTemplateComponent>>],
+    this: Rc<dyn IDataTemplateComponent>,
+    methods: [
+        fn ProcessBindings(Option<BoxedValue>, i32, i32) -> i32 =>
+            |component: &Rc<dyn IDataTemplateComponent>, data: Option<BoxedValue>, index: i32, phase: i32| component.process_bindings(data, index, phase),
+        fn Recycle() => |component: &Rc<dyn IDataTemplateComponent>| component.recycle(),
+    ],
 });
 
 ferro_markup_type!(interface dyn IControlTemplate as "IControlTemplate" {
@@ -163,7 +192,6 @@ fn items_source_item(source: &crate::ItemsSource, index: i32) -> Result<Option<B
     }
 }
 
-/// The types declared in this file.
 // FerroUI.Controls.Notifications: the data type of the notification templates of the themes.
 ferro_markup_type!(interface dyn crate::notifications::INotification as "INotification" {
     namespace: "FerroUI.Controls.Notifications",
@@ -179,14 +207,17 @@ ferro_markup_type!(interface dyn crate::notifications::INotification as "INotifi
     ],
 });
 
+/// The types declared in this file.
 pub(super) const TYPES: &[&MarkupType] = &[
     <dyn crate::notifications::INotification as MarkupTyped>::MARKUP,
     <AddChildOf<Ref<Control>> as MarkupTyped>::MARKUP,
     <AddChildOf<Ref<Inline>> as MarkupTyped>::MARKUP,
     <dyn IDataTemplate as MarkupTyped>::MARKUP,
+    <dyn IDataTemplateSelector as MarkupTyped>::MARKUP,
     <dyn ITreeDataTemplate as MarkupTyped>::MARKUP,
     <dyn IRecyclingDataTemplate as MarkupTyped>::MARKUP,
     <dyn ITypedDataTemplate as MarkupTyped>::MARKUP,
+    <dyn IDataTemplateComponent as MarkupTyped>::MARKUP,
     <dyn IControlTemplate as MarkupTyped>::MARKUP,
     <dyn ITemplateOf<Option<Ref<Control>>> as MarkupTyped>::MARKUP,
     <dyn ITemplateOf<Ref<Control>> as MarkupTyped>::MARKUP,
@@ -197,24 +228,18 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::ItemsSource as MarkupTyped>::MARKUP,
 ];
 
-/// Registers the nullable forms of the contract handles that can be held in
-/// untyped values with the untyped value conversions of the current thread.
+/// Registers what the untyped value conversions need of the types of this file that
+/// no first use shows: the nullable forms and the casts of the types that members of
+/// markup types hold (compiled markup converts a value for such a member before it
+/// sets it, and setting it registers nothing). Every other type registers when it is
+/// first used ([`ValueTypeRegistration`](ferroui_base::data::core::ValueTypeRegistration)).
 pub(super) fn register_value_types() {
-    ValueTypes::register_nullable::<Rc<dyn crate::notifications::INotification>>();
     ValueTypes::register_nullable::<Rc<dyn IAddChild<Ref<Control>>>>();
     ValueTypes::register_nullable::<Rc<dyn IAddChild<Ref<Inline>>>>();
     ValueTypes::register_nullable::<Rc<dyn IDataTemplate>>();
-    ValueTypes::register_nullable::<Rc<dyn IControlTemplate>>();
+    ValueTypes::register_nullable::<Rc<dyn IDataTemplateSelector>>();
+    ValueTypes::register_nullable::<Rc<dyn IDataTemplateComponent>>();
     ValueTypes::register_nullable::<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>();
-    ValueTypes::register_nullable::<Rc<dyn ITemplateOf<Ref<Control>>>>();
-    ValueTypes::register_nullable::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>();
-    ValueTypes::register_nullable::<Rc<dyn IWindowDrawnDecorationsTemplate>>();
-    ValueTypes::register_nullable::<Rc<dyn ISelectionModel>>();
-    ValueTypes::register_nullable::<Rc<dyn IPopupHost>>();
-    // The data template contracts derive from the data template.
-    ValueTypes::register_nullable::<Rc<dyn ITreeDataTemplate>>();
-    ValueTypes::register_nullable::<Rc<dyn IRecyclingDataTemplate>>();
-    ValueTypes::register_nullable::<Rc<dyn ITypedDataTemplate>>();
     ValueTypes::register_cast::<Rc<dyn ITreeDataTemplate>, Rc<dyn IDataTemplate>>(|t| t.clone());
     ValueTypes::register_cast::<Rc<dyn IRecyclingDataTemplate>, Rc<dyn IDataTemplate>>(|t| t.clone());
     ValueTypes::register_cast::<Rc<dyn ITypedDataTemplate>, Rc<dyn IDataTemplate>>(|t| t.clone());
@@ -223,3 +248,80 @@ pub(super) fn register_value_types() {
     ValueTypes::register_cast::<Rc<dyn ITemplateOf<Ref<Control>>>, Rc<dyn ITemplate>>(|t| t.clone());
     ValueTypes::register_cast::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>, Rc<dyn ITemplate>>(|t| t.clone());
 }
+
+/// Registers every type of this file that registers when it is first used: what the
+/// tables of types (`full-reflection`) register at start-up.
+pub(super) fn register_value_type_table() {
+    ValueTypes::register_used::<dyn crate::notifications::INotification>();
+    ValueTypes::register_used::<dyn IControlTemplate>();
+    ValueTypes::register_used::<dyn ITemplateOf<Ref<Control>>>();
+    ValueTypes::register_used::<dyn ITemplateOf<Option<Ref<Panel>>>>();
+    ValueTypes::register_used::<dyn IWindowDrawnDecorationsTemplate>();
+    ValueTypes::register_used::<dyn ISelectionModel>();
+    ValueTypes::register_used::<dyn IPopupHost>();
+    ValueTypes::register_used::<dyn ITreeDataTemplate>();
+    ValueTypes::register_used::<dyn IRecyclingDataTemplate>();
+    ValueTypes::register_used::<dyn ITypedDataTemplate>();
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn crate::notifications::INotification {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<dyn crate::notifications::INotification>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn IControlTemplate {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<dyn IControlTemplate>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn ITemplateOf<Ref<Control>> {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<dyn ITemplateOf<Ref<Control>>>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn ITemplateOf<Option<Ref<Panel>>> {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn IWindowDrawnDecorationsTemplate {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<dyn IWindowDrawnDecorationsTemplate>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn ISelectionModel {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<dyn ISelectionModel>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn IPopupHost {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<dyn IPopupHost>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn ITreeDataTemplate {
+    fn register_value_conversions() {
+        // The data template contracts derive from the data template.
+        ValueTypes::register_nullable::<Rc<dyn ITreeDataTemplate>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn IRecyclingDataTemplate {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<dyn IRecyclingDataTemplate>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for dyn ITypedDataTemplate {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<dyn ITypedDataTemplate>>();
+    }
+}
+

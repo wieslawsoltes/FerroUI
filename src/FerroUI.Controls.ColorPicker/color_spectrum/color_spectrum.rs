@@ -47,8 +47,8 @@ pub struct ColorSpectrum {
     hsv_values: RefCell<Rc<Vec<Hsv>>>,
     pub(super) third_component: Cell<ColorComponent>,
 
-    layout_root_disposable: RefCell<Option<Rc<dyn IDisposable>>>,
-    selection_ellipse_panel_disposable: RefCell<Option<Rc<dyn IDisposable>>>,
+    layout_root_disposable: RefCell<Option<Subscription>>,
+    selection_ellipse_panel_disposable: RefCell<Option<Subscription>>,
     /// The handlers connected to the input target in `on_apply_template`
     /// (the original removes its handlers one by one with `-=`).
     input_target_disposables: RefCell<Vec<Subscription>>,
@@ -361,7 +361,7 @@ impl TemplatedControlImpl for ColorSpectrum {
         if let Some(layout_root) = &layout_root {
             let weak = this.to_ref().downgrade();
             let object: &FerroObject = layout_root;
-            let subscription = FerroObjectExtensions::get_observable(object, Visual::bounds_property()).subscribe_fn(
+            let subscription = FerroObjectExtensions::get_observable(object, Visual::bounds_property()).subscribe_fn_guard(
                 move |_| {
                     if let Some(this) = weak.upgrade() {
                         this.create_bitmaps_and_color_map();
@@ -375,7 +375,7 @@ impl TemplatedControlImpl for ColorSpectrum {
             let weak = this.to_ref().downgrade();
             let object: &FerroObject = selection_ellipse_panel;
             let subscription = FerroObjectExtensions::get_observable(object, Visual::flow_direction_property())
-                .subscribe_fn(move |_| {
+                .subscribe_fn_guard(move |_| {
                     if let Some(this) = weak.upgrade() {
                         this.update_ellipse();
                     }
@@ -549,6 +549,11 @@ impl InputElementImpl for ColorSpectrum {
 }
 
 impl ColorSpectrum {
+    fn static_constructor() {
+        // Focusable regardless of the theme, so that the tooltip with the color name can show.
+        InputElement::focusable_property().override_default_value::<ColorSpectrum>(true);
+    }
+
     /// The pseudo-class of a pressed spectrum.
     pub const PC_PRESSED: &'static str = ":pressed";
     /// The pseudo-class of a dark selection ellipse.
@@ -1075,9 +1080,8 @@ impl ColorSpectrum {
         self.focus();
 
         self.is_pointer_pressed.set(true);
-        // When the pen pointer type is available, `args.pointer().type_() == PointerType::Pen` is
-        // also a reason for a large selection (as in the original).
-        self.should_show_large_selection.set(args.pointer().type_() == PointerType::Touch);
+        self.should_show_large_selection
+            .set(matches!(args.pointer().type_(), PointerType::Touch | PointerType::Pen));
 
         let capture: Option<Ref<InputElement>> = self.input_target.borrow().clone().map(Ref::upcast);
         args.pointer().capture(capture.as_ref());
@@ -1117,7 +1121,7 @@ impl ColorSpectrum {
     /// returns.
     fn create_bitmaps_and_color_map(&self) {
         let this = self.to_ref();
-        Dispatcher::current_dispatcher().to_task_scheduler().start_local(async move {
+        Dispatcher::current_dispatcher().start_local(async move {
             Self::create_bitmaps_and_color_map_async(this).await;
         });
     }

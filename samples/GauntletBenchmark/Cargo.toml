@@ -1,0 +1,102 @@
+[package]
+name = "gauntlet-benchmark"
+description = "The gauntlet, the still wall and the patchwork of the Cranpose UI benchmark in FerroUI: a heavy animated screen, a still one and one that changes in small parts, driven frame by frame for a cross-framework comparison"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+autotests = false
+autobenches = false
+autoexamples = false
+autobins = false
+
+# The screens and the application, shared by the desktop, browser, iOS, and Android hosts and the frame gate.
+[lib]
+path = "lib.rs"
+test = false
+doctest = false
+
+[[bin]]
+name = "perf-compare-ferroui"
+path = "program.rs"
+test = false
+
+# The frame gate of the local performance gate (`scripts/perf/gate.py`): the gauntlet and the still
+# wall in a headless window, timed frame by frame. Ignored by default; see `README.md`.
+[[test]]
+name = "frame_gate"
+path = "tests/frame_gate.rs"
+
+# Platform-agnostic core: the framework, the Fluent theme, and URL parsing for font collections.
+[dependencies]
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true }
+ferroui-themes-fluent = { workspace = true }
+url = { workspace = true }
+
+# Desktop hosts alone use these; on Android, iOS, and Browser the library is hosted by
+# `samples/GauntletBenchmark.{Android,iOS,Browser}` with `default-features = false`.
+[target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "emscripten")))'.dependencies]
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false }
+ferroui-skia = { workspace = true, optional = true }
+ferroui-dawn = { workspace = true, features = ["offscreen"], optional = true }
+ferroui-vello = { workspace = true, optional = true, features = ["hybrid", "gpu"] }
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
+
+# The frame gate: the test services of the framework (a headless window over a compositor), the
+# Skia render interface and font manager and the HarfBuzz shaper, as the frame benchmarks of the
+# control catalog have them.
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-harfbuzz = { workspace = true }
+# Cross-platform Vulkan headless surface of the frame gate (`GATE_SURFACE=vulkan`).
+ferroui-vulkan = { workspace = true, features = ["offscreen"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-native = { workspace = true }
+ferroui-quartz = { workspace = true, optional = true }
+
+# The Metal surface of the frame gate (`GATE_SURFACE=metal`).
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+ferroui-metal = { workspace = true, features = ["offscreen"] }
+
+# `FRAMES_RENDERING` and Skia-free ProGPU desktop builds on Linux and Windows.
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-x11 = { workspace = true }
+ferroui-wayland = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-win32 = { workspace = true, default-features = false }
+ferroui-direct2d = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+
+[features]
+default = ["skia"]
+skia = ["ferroui-desktop/skia", "dep:ferroui-skia"]
+vulkan = ["skia", "ferroui-desktop/vulkan", "ferroui-skia?/vulkan", "ferroui-win32/vulkan"]
+graphite-vulkan = ["vulkan", "ferroui-desktop/graphite-vulkan", "ferroui-skia?/graphite-vulkan", "ferroui-win32/graphite-vulkan"]
+graphite-dawn = ["skia", "ferroui-skia?/graphite-dawn", "dep:ferroui-dawn"]
+direct2d = ["ferroui-desktop/direct2d", "dep:ferroui-direct2d"]
+direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]
+# Backwards-compatible feature for `scripts/compare-windows-gauntlet-renderers.ps1`: fixed-frame
+# measurement (`measurement.rs`) is now compiled on all platforms and active whenever
+# `PERF_MEASURE_FRAMES` (or `Launch::configure_measurement`) is set.
+renderer-measurement = ["dep:serde_json"]
+quartz = ["ferroui-desktop/quartz", "dep:ferroui-quartz"]
+quartz-metal = ["quartz", "ferroui-desktop/quartz-metal", "ferroui-quartz/metal"]
+# The Vello render backend beside Skia: `FERROUI_RENDERER=vello` (the default order of its modes),
+# `vello-hybrid`, `vello-gpu` or `vello-cpu` then chooses it at start.
+vello = ["dep:ferroui-vello"]
+# The ProGPU render backend beside Skia: `FERROUI_RENDERER=progpu` then chooses it at start. It
+# builds the native engine of the backend, which needs CMake and a C++ toolchain.
+progpu = ["dep:ferroui-progpu"]
+# The pure-Rust ProGPU render backend running in parallel with C++ `progpu`:
+# `FERROUI_RENDERER=progpu-rust` selects it at start with zero C/C++ FFI.
+progpu-rust = ["dep:ferroui-progpu-rust"]
+# The framework's work counters in the frame gate: `--features counters` prints them per frame.
+counters = ["ferroui-base/perf-counters"]

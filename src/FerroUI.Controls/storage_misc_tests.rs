@@ -2,7 +2,7 @@
 //! for these members (the helper tests of upstream are ported next to the
 //! helpers in the base crate), so none of these is a port.
 
-use crate::application_lifetimes::{ActivatedEventArgs, ActivationKind, FileActivatedEventArgs};
+use crate::application_lifetimes::{ActivatedEventArgs, ActivationKind, FileActivatedEventArgs, ProtocolActivatedEventArgs};
 use crate::border_visual::ServerBorderVisual;
 use crate::diagnostics::ToolTipDiagnostics;
 use crate::platform::{
@@ -22,12 +22,13 @@ use ferroui_base::platform::storage::{
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::server::ServerCompositionVisual;
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::utilities::Uri;
+use ferroui_base::utilities::UriRef;
 use ferroui_base::{BoxedValue, CornerRadius, FerroLocator, Rect, Ref, Size};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
+use url::Url;
 
 fn ready<T>(mut future: LocalBoxFuture<T>) -> T {
     let mut cx = Context::from_waker(Waker::noop());
@@ -113,14 +114,14 @@ impl IStorageProvider for TestStorageProvider {
 
     fn try_get_file_from_path_async(
         &self,
-        file_path: &Uri,
+        file_path: &Url,
     ) -> LocalBoxFuture<Option<Rc<dyn ferroui_base::platform::storage::IStorageFile>>> {
         self.0.try_get_file_from_path_async(file_path)
     }
 
     fn try_get_folder_from_path_async(
         &self,
-        folder_path: &Uri,
+        folder_path: &Url,
     ) -> LocalBoxFuture<Option<Rc<dyn ferroui_base::platform::storage::IStorageFolder>>> {
         self.0.try_get_folder_from_path_async(folder_path)
     }
@@ -199,11 +200,11 @@ fn storage_provider_factory_takes_precedence_over_the_platform_implementation() 
 #[derive(Default)]
 struct TestLauncher {
     succeeds: bool,
-    uris: RefCell<Vec<Uri>>,
+    uris: RefCell<Vec<Url>>,
 }
 
 impl ILauncher for TestLauncher {
-    fn launch_uri_async(&self, uri: &Uri) -> LocalBoxFuture<bool> {
+    fn launch_uri_async(&self, uri: &Url) -> LocalBoxFuture<bool> {
         self.uris.borrow_mut().push(uri.clone());
         Box::pin(std::future::ready(self.succeeds))
     }
@@ -218,7 +219,7 @@ fn launcher_without_platform_support_launches_nothing() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let target = Window::with_impl(MockWindowingPlatform::create_window_mock());
 
-    let launched = ready(target.launcher().launch_uri_async(&Uri::absolute("https://example.org/").unwrap()));
+    let launched = ready(target.launcher().launch_uri_async(&Url::parse("https://example.org/").unwrap()));
 
     assert!(!launched);
 }
@@ -231,7 +232,7 @@ fn launcher_comes_from_the_platform_implementation() {
     window_impl.setup_feature::<dyn ILauncher>(launcher.clone());
     let target = Window::with_impl(window_impl);
 
-    let uri = Uri::absolute("https://example.org/").unwrap();
+    let uri = Url::parse("https://example.org/").unwrap();
     assert!(ready(target.launcher().launch_uri_async(&uri)));
     assert_eq!(vec![uri], *launcher.uris.borrow());
 }
@@ -253,8 +254,8 @@ fn hyperlink_button_click_launches_the_navigate_uri_and_becomes_visited() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let launcher = Rc::new(TestLauncher { succeeds: true, ..TestLauncher::default() });
     let (window, target) = hyperlink_in_window(&launcher);
-    let uri = Uri::absolute("https://example.org/page").unwrap();
-    target.set_navigate_uri(Some(uri.clone()));
+    let uri = Url::parse("https://example.org/page").unwrap();
+    target.set_navigate_uri(Some(UriRef::from(uri.clone())));
     let clicks = Rc::new(Cell::new(0));
     target.click({
         let clicks = clicks.clone();
@@ -290,11 +291,48 @@ fn hyperlink_button_stays_unvisited_when_the_uri_cannot_be_launched_or_is_not_se
     assert!(!target.is_visited());
 
     // The launcher reports a failure.
-    target.set_navigate_uri(Some(Uri::absolute("unknown:thing").unwrap()));
+    target.set_navigate_uri(Some(UriRef::parse("unknown:thing").unwrap()));
     target.perform_click();
     Dispatcher::ui_thread().run_jobs(None);
     assert_eq!(1, launcher.uris.borrow().len());
     assert!(!target.is_visited());
+
+    window.close();
+}
+
+/// `NavigateUri` is a `UriRef` (decision O5 of docs/idiomatic-rust-signatures.md):
+/// a relative reference is kept as written and launches nothing, as the
+/// launchers of upstream refuse a relative URI; an absolute one is launched
+/// as its URL.
+#[test]
+fn hyperlink_button_keeps_a_relative_navigate_uri_and_launches_an_absolute_one() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let launcher = Rc::new(TestLauncher { succeeds: true, ..TestLauncher::default() });
+    let (window, target) = hyperlink_in_window(&launcher);
+
+    let relative = UriRef::parse("docs/index.html").unwrap();
+    target.set_navigate_uri(Some(relative.clone()));
+    assert_eq!(Some(relative), target.navigate_uri());
+    assert_eq!("docs/index.html", target.navigate_uri().unwrap().to_string());
+    target.perform_click();
+    Dispatcher::ui_thread().run_jobs(None);
+    assert!(launcher.uris.borrow().is_empty());
+    assert!(!target.is_visited());
+
+    // A rooted path is a relative reference too (the rule of markup).
+    target.set_navigate_uri(Some(UriRef::parse("/docs/index.html").unwrap()));
+    assert!(target.navigate_uri().unwrap().is_relative());
+    target.perform_click();
+    Dispatcher::ui_thread().run_jobs(None);
+    assert!(launcher.uris.borrow().is_empty());
+
+    let absolute = UriRef::parse("HTTPS://Example.org/Docs?q=1#top").unwrap();
+    target.set_navigate_uri(Some(absolute.clone()));
+    assert_eq!(Some(absolute), target.navigate_uri());
+    target.perform_click();
+    Dispatcher::ui_thread().run_jobs(None);
+    assert_eq!(vec![Url::parse("https://example.org/Docs?q=1#top").unwrap()], *launcher.uris.borrow());
+    assert!(target.is_visited());
 
     window.close();
 }
@@ -622,6 +660,12 @@ fn border_composition_visual_sends_the_corner_radius_to_the_server() {
     window.show();
     services.run_jobs();
 
+    // A border that draws nothing and sets nothing has no composition visual until it
+    // is asked for; the server has the visual after the next batch, with the radius.
+    assert!(!target.has_composition_visual());
+    target.composition_visual().expect("the border is attached to a composited tree");
+    services.run_jobs();
+
     let server_corner_radius = || {
         let visual = target.composition_visual().expect("the border is attached to a composited tree");
         let server = visual.compositor().server().get::<ServerCompositionVisual>(visual.server()).unwrap();
@@ -642,6 +686,7 @@ fn border_composition_visual_sends_the_corner_radius_to_the_server() {
     window.set_content(Some(Control::boxed(button.clone())));
     services.run_jobs();
     let visual = button.composition_visual().expect("the button is attached to a composited tree");
+    services.run_jobs();
     let server = visual.compositor().server().get::<ServerCompositionVisual>(visual.server()).unwrap();
     assert!(server.content_as::<ServerBorderVisual>().is_none());
 
@@ -692,6 +737,19 @@ fn file_activated_event_args_are_activated_event_args_of_the_file_kind() {
 
     let urls = UrlOpenedEventArgs::new(vec!["app://open".to_owned()]);
     assert_eq!(["app://open".to_owned()], urls.urls());
+}
+
+#[test]
+fn protocol_activated_event_args_carry_the_url_of_the_activation() {
+    let url = Url::parse("myapp://open/item?id=7").unwrap();
+    let args = ProtocolActivatedEventArgs::new(url.clone());
+    assert_eq!(ActivationKind::OpenUri, args.kind());
+    assert_eq!(&url, args.uri());
+
+    let activated = ActivatedEventArgs::from(args);
+    assert_eq!(ActivationKind::OpenUri, activated.kind());
+    assert_eq!(Some(&url), activated.as_protocol_activated().map(ProtocolActivatedEventArgs::uri));
+    assert!(activated.as_file_activated().is_none());
 }
 
 #[test]
@@ -1056,6 +1114,60 @@ mod in_process_drag_source {
     }
 
     const LEFT: RawInputModifiers = RawInputModifiers::LEFT_MOUSE_BUTTON;
+
+    fn assert_completed_drag_does_not_intercept_input(cancel_with_escape: bool) {
+        let scene = scene();
+        let mut drag = scene.start(DragDropEffects::MOVE);
+        assert_eq!(None, poll(&mut drag));
+        assert!(scene.pointer(RawPointerEventType::Move, 150.0, 50.0, LEFT));
+        assert_eq!(scene.take_events(), ["enter right payload"]);
+
+        let expected_effect = if cancel_with_escape {
+            assert!(scene.key(Key::Escape, RawInputModifiers::NONE));
+            assert_eq!(scene.take_events(), ["leave right payload"]);
+            DragDropEffects::NONE
+        } else {
+            assert!(scene.pointer(RawPointerEventType::LeftButtonUp, 150.0, 50.0, RawInputModifiers::NONE));
+            assert_eq!(scene.take_events(), ["drop right payload"]);
+            DragDropEffects::MOVE
+        };
+        assert!(scene.window_impl.cursor().is_none());
+        assert_eq!(0, scene.data.disposed.get());
+
+        // Completion wakes the future, but its dispatcher continuation need not run
+        // before the next input. Keep the subscription alive until after this input.
+        let presses = Rc::new(Cell::new(0));
+        scene.window.add_handler(InputElement::pointer_pressed_event(), {
+            let presses = presses.clone();
+            move |_, _: &PointerPressedEventArgs| presses.set(presses.get() + 1)
+        });
+        let handled = [
+            scene.key(Key::Escape, RawInputModifiers::NONE),
+            scene.key(Key::LeftCtrl, RawInputModifiers::CONTROL),
+            scene.pointer(RawPointerEventType::LeftButtonDown, 50.0, 50.0, LEFT),
+            scene.pointer(RawPointerEventType::Move, 60.0, 50.0, LEFT),
+            scene.pointer(RawPointerEventType::LeftButtonUp, 60.0, 50.0, RawInputModifiers::NONE),
+        ];
+        assert_eq!(handled, [false; 5], "a completed drag must not intercept subsequent input");
+        assert_eq!(1, presses.get(), "the next press must reach the ordinary pointer route");
+        assert!(scene.take_events().is_empty(), "a completed drag must not resume drag events");
+        assert!(scene.window_impl.cursor().is_none());
+        assert_eq!(0, scene.data.disposed.get());
+
+        assert_eq!(Some(expected_effect), poll(&mut drag));
+        assert_eq!(1, scene.data.disposed.get());
+        scene.window.close();
+    }
+
+    #[test]
+    fn dropped_drag_does_not_intercept_input_before_future_cleanup() {
+        assert_completed_drag_does_not_intercept_input(false);
+    }
+
+    #[test]
+    fn escaped_drag_does_not_intercept_input_before_future_cleanup() {
+        assert_completed_drag_does_not_intercept_input(true);
+    }
 
     #[test]
     fn drag_over_two_controls_raises_the_drag_events_and_drops() {

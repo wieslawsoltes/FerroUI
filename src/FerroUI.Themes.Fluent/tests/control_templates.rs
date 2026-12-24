@@ -163,8 +163,9 @@ fn check_control(name: &str) {
 }
 
 macro_rules! control_tests {
-    ($($test:ident => $name:literal $(, ignore = $reason:literal)?;)*) => {
+    ($($(#[$meta:meta])* $test:ident => $name:literal $(, ignore = $reason:literal)?;)*) => {
         $(
+            $(#[$meta])*
             #[test]
             $(#[ignore = $reason])?
             fn $test() {
@@ -173,7 +174,7 @@ macro_rules! control_tests {
         )*
 
         /// The controls with a test.
-        const TESTED: &[&str] = &[$($name),*];
+        const TESTED: &[&str] = &[$( $(#[$meta])* $name ),*];
     };
 }
 
@@ -193,6 +194,7 @@ control_tests! {
     combo_box_item => "ComboBoxItem";
     command_bar => "CommandBar";
     command_bar_button => "CommandBarButton";
+    command_bar_flyout_command_bar => "CommandBarFlyoutCommandBar";
     command_bar_separator => "CommandBarSeparator";
     command_bar_toggle_button => "CommandBarToggleButton";
     content_page => "ContentPage";
@@ -212,7 +214,9 @@ control_tests! {
     label => "Label";
     list_box => "ListBox";
     list_box_item => "ListBoxItem";
+    #[cfg(feature = "dialogs")]
     managed_file_chooser => "ManagedFileChooser";
+    #[cfg(feature = "dialogs")]
     managed_file_chooser_overwrite_prompt => "ManagedFileChooserOverwritePrompt";
     menu => "Menu";
     menu_flyout_presenter => "MenuFlyoutPresenter";
@@ -221,6 +225,8 @@ control_tests! {
     notification_card => "NotificationCard";
     numeric_up_down => "NumericUpDown";
     path_icon => "PathIcon";
+    font_icon => "FontIcon";
+    symbol_icon => "SymbolIcon";
     pips_pager => "PipsPager";
     progress_bar => "ProgressBar";
     radio_button => "RadioButton";
@@ -242,6 +248,7 @@ control_tests! {
     table_view => "TableView";
     table_view_cell => "TableViewCell";
     table_view_column_header => "TableViewColumnHeader";
+    table_view_group_header => "TableViewGroupHeader";
     table_view_row => "TableViewRow";
     text_box => "TextBox";
     text_selection_handle => "TextSelectionHandle";
@@ -351,6 +358,7 @@ fn command_bar_presents_its_command_lists() {
 
 /// Not from upstream: the file chooser of the theme presents its view model:
 /// the quick links, the entries of the folder and the selection.
+#[cfg(feature = "dialogs")]
 #[test]
 fn managed_file_chooser_presents_its_view_model() {
     use ferroui_base::metadata::from_markup_value;
@@ -412,6 +420,7 @@ fn managed_file_chooser_presents_its_view_model() {
 /// Not from upstream: a press on a quick link navigates to it, a double press
 /// on an entry of the folder opens it (a folder) or completes with it (a
 /// file), and a single press on an entry only selects it.
+#[cfg(feature = "dialogs")]
 #[test]
 fn managed_file_chooser_opens_quick_links_and_double_pressed_entries() {
     use ferroui_base::input::{
@@ -504,4 +513,34 @@ fn managed_file_chooser_opens_quick_links_and_double_pressed_entries() {
 
     window.close();
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// #1290: the icons draw their glyph on this theme, through the part of their template.
+#[test]
+fn font_and_symbol_icons_show_their_glyph() {
+    use ferroui_controls::{FontIcon, StackPanel, Symbol, SymbolIcon, TextBlock};
+    let _app = start_themed_application();
+    let font = FontIcon::new();
+    font.set_glyph("\u{E710}");
+    let symbol = SymbolIcon::with_symbol(Symbol::Accept);
+    let panel = StackPanel::new();
+    panel.children().add(font.clone().upcast::<Control>());
+    panel.children().add(symbol.clone().upcast::<Control>());
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(panel)));
+    window.show();
+    window.update_layout();
+    let text_of = |control: &Control| {
+        control
+            .get_visual_descendants()
+            .find_map(|visual| visual.cast::<TextBlock>())
+            .expect("the template has its text block")
+    };
+    let font_text = text_of(&font);
+    assert_eq!(font_text.text().as_deref(), Some("\u{E710}"));
+    assert!(font_text.font_family().to_string().contains("Segoe Fluent Icons"));
+    assert_eq!(font.font_size(), 20.0);
+    let symbol_text = text_of(&symbol);
+    assert_eq!(symbol_text.text(), Some(Symbol::Accept.glyph().to_string()));
+    assert!(symbol_text.font_family().to_string().contains("Segoe Fluent Icons"));
 }

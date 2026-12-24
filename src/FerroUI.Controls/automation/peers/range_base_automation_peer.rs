@@ -1,6 +1,6 @@
 use super::{AutomationPeer, AutomationPeerImpl, ControlAutomationPeer, ControlAutomationPeerImpl};
 use crate::automation::provider::{IRangeValueProvider, ProviderAdapter};
-use crate::automation::{ElementNotEnabledError, RangeValuePatternIdentifiers};
+use crate::automation::{AutomationError, RangeValuePatternIdentifiers};
 use crate::primitives::RangeBase;
 use ferroui_base::{
     ferro_class, BoxedValue, FerroObjectImpl, FerroObjectImplExt, FerroPropertyChangedEventArgs, Ref,
@@ -35,7 +35,7 @@ impl FerroObjectImpl for RangeBaseAutomationPeer {
             if let Some(this) = weak.upgrade() {
                 this.owner_property_changed(e);
             }
-        });
+        }).detach();
     }
 }
 
@@ -97,7 +97,7 @@ impl IRangeValueProvider for ProviderAdapter<RangeBaseAutomationPeer> {
         self.0.small_change()
     }
 
-    fn set_value(&self, value: f64) -> Result<(), ElementNotEnabledError> {
+    fn set_value(&self, value: f64) -> Result<(), AutomationError> {
         self.0.set_value(value)
     }
 }
@@ -141,8 +141,8 @@ impl RangeBaseAutomationPeer {
     }
 
     /// Sets the value of the control (the range value provider contract).
-    pub fn set_value(&self, value: f64) -> Result<(), ElementNotEnabledError> {
-        self.owner().set_range_value(value);
+    pub fn set_value(&self, value: f64) -> Result<(), AutomationError> {
+        self.owner().set_current_value(RangeBase::value_property(), value);
         Ok(())
     }
 }

@@ -8,12 +8,18 @@
 //! automation peer (`automation_peer_wrapper.rs`). The swipe gestures of a
 //! remote, which the reference adds on tvOS, are not ported.
 
-use crate::automation_peer_wrapper::{element_object_of, wrapper_of, AutomationPeerWrapper, ViewWrapperHost, NOT_FOUND};
+use crate::automation_peer_wrapper::{
+    accessibility_elements_of, index_of_element, object_of_child, AutomationPeerWrapper, ViewWrapperHost, NOT_FOUND,
+};
+use crate::display_link_timer::DisplayLinkTimer;
 use crate::eagl::{eagl_layer_class, EaglLayerSurface, SharedEaglLayer};
 use crate::input_handler::InputHandler;
+use crate::ios_back_gesture::IosSystemNavigationManager;
 use crate::insets_manager::InsetsManager;
 use crate::ios_launcher::IosLauncher;
 use crate::ios_platform_feedback::IosPlatformFeedback;
+#[cfg(feature = "system-pickers")]
+use crate::ios_platform_picker::IosPlatformPicker;
 use crate::metal::{FrameCapture, MetalPlatformSurface, SurfaceShared};
 use crate::native_control_host_impl::{NativeControlHostImpl, UIViewControlHandle};
 use crate::clipboard::clipboard_impl::ClipboardImpl;
@@ -27,9 +33,10 @@ use ferroui_base::input::platform::{Clipboard, IClipboard};
 use ferroui_base::input::raw::IRawInputEventArgs;
 use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodClient, TextInputOptions};
 use ferroui_base::input::IInputRoot;
+use ferroui_base::media::FlowDirection;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
+use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, PixelSize, Point, Rect, Ref, Size};
@@ -45,7 +52,7 @@ use ferroui_controls::{
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyClass, AnyObject};
 use objc2::{define_class, msg_send, sel, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly, Message};
-use objc2_foundation::{NSDictionary, NSInteger, NSNumber, NSObjectProtocol, NSSet, NSString};
+use objc2_foundation::{NSArray, NSDictionary, NSInteger, NSNumber, NSObjectProtocol, NSSet, NSString};
 #[allow(deprecated)]
 use objc2_open_gl_es::{
     kEAGLColorFormatRGBA8, kEAGLDrawablePropertyColorFormat, kEAGLDrawablePropertyRetainedBacking, EAGLDrawable,
@@ -53,7 +60,7 @@ use objc2_open_gl_es::{
 use objc2_quartz_core::{CADisplayLink, CAMetalLayer};
 use objc2_ui_kit::{
     UIEvent, UIPanGestureRecognizer, UIPasteboard, UIPress, UIPressesEvent, UIResponder, UIScreen, UIScrollTypeMask, UITouch,
-    UITraitCollection, UIView,
+    UITraitCollection, UIView, UIWindow,
 };
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -77,6 +84,7 @@ pub struct FerroViewIvars {
     controller: RefCell<Option<Rc<dyn IFerroViewController>>>,
     input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     latest_scaling: Cell<f64>,
+    last_layout_painted: Cell<Option<(PixelSize, f64)>>,
     disposed_value: Cell<bool>,
     client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
     cursor_rect: Cell<Rect>,
@@ -108,6 +116,66 @@ define_class!(
             true
         }
 
+        /// The key commands of the shortcuts of the focused element's scope
+        /// (#1859), which the shortcuts overlay of the Command key lists.
+        #[unsafe(method_id(keyCommands))]
+        fn key_commands(&self) -> Option<Retained<objc2_foundation::NSArray<objc2_ui_kit::UIKeyCommand>>> {
+            crate::ios_platform_menu::scope_key_commands_of(self)
+        }
+
+        /// A key command of the scope: its keys go to the framework as a key
+        /// press (#1859).
+        #[unsafe(method(ferroKeyCommand:))]
+        fn ferro_key_command(&self, sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_platform_menu::perform_scope_key_command(self, sender);
+        }
+
+        #[unsafe(method(canPerformAction:withSender:))]
+        fn can_perform_action(&self, action: objc2::runtime::Sel, sender: Option<&objc2::runtime::AnyObject>) -> bool {
+            // The standard edit actions of the open text menu of the platform (#1795).
+            crate::ios_text_menu::responder_can_perform(
+                // SAFETY: the method of the superclass this one overrides.
+                || unsafe { msg_send![super(self), canPerformAction: action, withSender: sender] },
+                action,
+            )
+        }
+
+        #[unsafe(method(cut:))]
+        fn text_menu_cut(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(cut:));
+        }
+
+        #[unsafe(method(copy:))]
+        fn text_menu_copy(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(copy:));
+        }
+
+        #[unsafe(method(paste:))]
+        fn text_menu_paste(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(paste:));
+        }
+
+        #[unsafe(method(selectAll:))]
+        fn text_menu_select_all(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(selectAll:));
+        }
+
+        #[unsafe(method(delete:))]
+        fn text_menu_delete(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(delete:));
+        }
+
+        /// Look Up and Share of the text menu on iOS 13 to 15 (`UIMenuItem`, #1807).
+        #[unsafe(method(ferroLookUp:))]
+        fn text_menu_look_up(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(ferroLookUp:));
+        }
+
+        #[unsafe(method(ferroShare:))]
+        fn text_menu_share(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(ferroShare:));
+        }
+
         #[unsafe(method(canResignFirstResponder))]
         fn can_resign_first_responder(&self) -> bool {
             true
@@ -136,6 +204,10 @@ define_class!(
 
         #[unsafe(method(touchesBegan:withEvent:))]
         fn touches_began(&self, touches: &NSSet<UITouch>, evt: Option<&UIEvent>) {
+            // The haptics the interaction may play are prepared as it begins (#1837).
+            if let Some(state) = self.ivars().state.get() {
+                state.top_level_impl.feedback.prepare();
+            }
             self.handle_touches(touches, evt);
         }
 
@@ -223,10 +295,32 @@ define_class!(
 
         /// The tick of the display link of inertia scrolling.
         #[unsafe(method(ferroUpdateInertiaScrolling:))]
-        fn ferro_update_inertia_scrolling(&self, _link: &CADisplayLink) {
+        fn ferro_update_inertia_scrolling(&self, link: &CADisplayLink) {
             if let Some(state) = self.ivars().state.get() {
-                state.input.update_inertia_scrolling();
+                // The time of the frame the link is preparing (#1842).
+                let elapsed = std::time::Duration::try_from_secs_f64(link.targetTimestamp() - link.timestamp())
+                    .unwrap_or_default();
+                state.input.update_inertia_scrolling(elapsed);
             }
+        }
+
+        #[unsafe(method(willMoveToWindow:))]
+        fn will_move_to_window(&self, window: Option<&UIWindow>) {
+            // SAFETY: the method of the superclass this one overrides.
+            let _: () = unsafe { msg_send![super(self), willMoveToWindow: window] };
+            if window.is_none() {
+                if let Some(state) = self.ivars().state.get() {
+                    state.input.reset_touches();
+                }
+            }
+        }
+
+        #[unsafe(method(didMoveToWindow))]
+        fn did_move_to_window(&self) {
+            // SAFETY: the method of the superclass this one overrides.
+            let _: () = unsafe { msg_send![super(self), didMoveToWindow] };
+            let screen = self.window().and_then(|window| window.windowScene()).map(|scene| scene.screen());
+            DisplayLinkTimer::warn_if_limited_to_60_hz(self.mtm(), screen.as_deref());
         }
 
         #[unsafe(method(layoutSubviews))]
@@ -239,6 +333,10 @@ define_class!(
                 }
                 let scaling = self.contentScaleFactor();
                 if self.ivars().latest_scaling.get() != scaling {
+                    objc2_quartz_core::CATransaction::begin();
+                    objc2_quartz_core::CATransaction::setDisableActions(true);
+                    self.layer().setContentsScale(scaling);
+                    objc2_quartz_core::CATransaction::commit();
                     let scaling_changed = top_level_impl.scaling_changed.borrow().clone();
                     if let Some(scaling_changed) = scaling_changed {
                         scaling_changed(scaling);
@@ -247,18 +345,18 @@ define_class!(
 
                 self.ivars().latest_scaling.set(scaling);
                 let bounds = self.bounds();
-                top_level_impl.shared.set_pending_layout((
-                    layout_pixel_size(bounds.size.width, bounds.size.height, scaling),
-                    scaling,
-                ));
-                // Cooperative resize: the frame of the new layout is rendered here, on the main
-                // thread, and presented with the transaction that gives the view its new bounds (a
-                // rotation, a size class or split view change), instead of at the next tick of the
-                // display link, which would show the old drawable stretched to the new bounds first.
-                let paint = top_level_impl.paint.borrow().clone();
-                if let Some(paint) = paint {
-                    let size = top_level_impl.client_size();
-                    paint(Rect::new(0.0, 0.0, size.width, size.height));
+                let layout = (layout_pixel_size(bounds.size.width, bounds.size.height, scaling), scaling);
+                top_level_impl.shared.set_pending_layout(layout);
+                // Cooperative resize: only run a synchronous main-thread repaint when the view's
+                // pixel size or scale actually changed (or on initial layout), avoiding 5-16 ms
+                // layoutSubviews stalls during scrolling and unrelated view-hierarchy passes.
+                if self.ivars().last_layout_painted.get() != Some(layout) {
+                    self.ivars().last_layout_painted.set(Some(layout));
+                    let paint = top_level_impl.paint.borrow().clone();
+                    if let Some(paint) = paint {
+                        let size = top_level_impl.client_size();
+                        paint(Rect::new(0.0, 0.0, size.width, size.height));
+                    }
                 }
             }
 
@@ -283,16 +381,21 @@ define_class!(
         #[unsafe(method_id(accessibilityElementAtIndex:))]
         fn get_accessibility_element_at(&self, index: NSInteger) -> Option<Retained<AnyObject>> {
             let child =
-                self.ivars().state.get().and_then(|state| state.access_wrapper.get_accessibility_element_at(index));
-            child.and_then(|child| element_object_of(&child))
+                self.ivars().state.get().and_then(|state| state.access_wrapper.get_accessibility_child_at(index));
+            child.and_then(|child| object_of_child(&child))
         }
 
         #[unsafe(method(indexOfAccessibilityElement:))]
         fn get_index_of_accessibility_element(&self, element: &AnyObject) -> NSInteger {
             match self.ivars().state.get() {
-                Some(state) => state.access_wrapper.get_index_of_accessibility_element(wrapper_of(element).as_deref()),
+                Some(state) => index_of_element(&state.access_wrapper, element),
                 None => NOT_FOUND,
             }
+        }
+
+        #[unsafe(method_id(accessibilityElements))]
+        fn accessibility_elements(&self) -> Option<Retained<NSArray<AnyObject>>> {
+            self.ivars().state.get().map(|state| accessibility_elements_of(&state.access_wrapper))
         }
     }
 
@@ -301,7 +404,7 @@ define_class!(
 
 /// The size in pixels of a view of a size in points at a scaling.
 pub(crate) fn layout_pixel_size(width: f64, height: f64, scaling: f64) -> PixelSize {
-    PixelSize::new((width * scaling) as i32, (height * scaling) as i32)
+    PixelSize::new((width * scaling).round() as i32, (height * scaling).round() as i32)
 }
 
 impl FerroView {
@@ -316,6 +419,7 @@ impl FerroView {
         let this: Retained<Self> = unsafe { msg_send![super(this), init] };
 
         let top_level_impl = TopLevelImpl::new(&this);
+        ferroui_controls::PlatformMenu::enable();
         let input = InputHandler::new(Weak::from_retained(&this), top_level_impl.clone());
         let platform_impl: Rc<dyn ITopLevelImpl> = top_level_impl.clone();
         let top_level = EmbeddableControlRoot::with_impl(platform_impl);
@@ -369,6 +473,8 @@ impl FerroView {
         // The main screen, as the reference: the view is in no window yet.
         let scale = UIScreen::mainScreen(mtm).scale();
         l.setContentsScale(scale);
+        // SAFETY: `kCAGravityTopLeft` is a Core Animation constant string.
+        l.setContentsGravity(unsafe { objc2_quartz_core::kCAGravityTopLeft });
         l.setOpaque(true);
         if let Some(eagl_layer) = SharedEaglLayer::new(l.clone()) {
             let no = NSNumber::new_bool(false);
@@ -396,11 +502,46 @@ impl FerroView {
                 EaglLayerSurface::new(Arc::new(eagl_layer), graphics, timer, top_level_impl.shared.clone());
             top_level_impl.set_surfaces(vec![surface]);
         } else if let Ok(metal_layer) = l.downcast::<CAMetalLayer>() {
-            metal_layer.setOpaque(false);
+            // Default to opaque so iOS CoreAnimation can promote the CAMetalLayer to
+            // Direct-to-Display scanout (zero compositor alpha-blend pass).
+            metal_layer.setOpaque(true);
+            // Disable implicit CALayer animations on geometry/drawable updates.
+            let null = objc2_foundation::NSNull::null();
+            let null_obj: &AnyObject = &null;
+            let keys: [&NSString; 5] = [
+                objc2_foundation::ns_string!("bounds"),
+                objc2_foundation::ns_string!("position"),
+                objc2_foundation::ns_string!("contentsScale"),
+                objc2_foundation::ns_string!("drawableSize"),
+                objc2_foundation::ns_string!("opaque"),
+            ];
+            let values: [&AnyObject; 5] = [null_obj, null_obj, null_obj, null_obj, null_obj];
+            let actions = NSDictionary::from_slices(&keys, &values);
+            // SAFETY: `setActions:` accepts an `NSDictionary<NSString*, id<CAAction>>*` where
+            // `NSNull` disables implicit animations for each named property.
+            let _: () = unsafe { msg_send![&*metal_layer, setActions: &*actions] };
             let top_level_impl = &self.state().top_level_impl;
-            let surface: Arc<dyn IPlatformRenderSurface> =
-                MetalPlatformSurface::new(metal_layer, top_level_impl.shared.clone());
-            top_level_impl.set_surfaces(vec![surface]);
+            #[cfg(feature = "dawn")]
+            let surfaces = {
+                let hooks = FerroLocator::current()
+                    .get_service::<Arc<dyn crate::dawn::IosDawnSurfaceHooks>>()
+                    .map(|h| (*h).clone());
+                let dawn_surface: Arc<dyn IPlatformRenderSurface> = crate::dawn::IosDawnSurface::from_metal_layer(
+                    metal_layer.clone(),
+                    top_level_impl.shared.clone(),
+                    hooks,
+                );
+                let metal_surface: Arc<dyn IPlatformRenderSurface> =
+                    MetalPlatformSurface::new(metal_layer, top_level_impl.shared.clone());
+                vec![metal_surface, dawn_surface]
+            };
+            #[cfg(not(feature = "dawn"))]
+            let surfaces = {
+                let surface: Arc<dyn IPlatformRenderSurface> =
+                    MetalPlatformSurface::new(metal_layer, top_level_impl.shared.clone());
+                vec![surface]
+            };
+            top_level_impl.set_surfaces(surfaces);
         }
     }
 
@@ -408,6 +549,15 @@ impl FerroView {
         if let Some(state) = self.ivars().state.get() {
             state.input.handle(touches, evt);
         }
+    }
+
+    /// Whether the layout of the top level is right to left: its leading
+    /// edge is the right one.
+    pub(crate) fn is_right_to_left(&self) -> bool {
+        self.ivars()
+            .state
+            .get()
+            .is_some_and(|state| state.top_level.flow_direction() == FlowDirection::RightToLeft)
     }
 
     fn is_current_ferro_responder(&self) -> bool {
@@ -446,6 +596,29 @@ impl FerroView {
     /// The rectangle of the caret the text input method was given.
     pub(crate) fn cursor_rect(&self) -> Rect {
         self.ivars().cursor_rect.get()
+    }
+
+    /// The text content type of the focused field of a form in the autofill of the platform
+    /// (#1819), once a text box of the view took part in it.
+    #[cfg(feature = "autofill")]
+    pub(crate) fn autofill_content_type(&self) -> Option<crate::text_input_responder::AutofillTextContentType> {
+        self.ivars().state.get()?.top_level_impl.autofill.get()?.content_type()
+    }
+
+    /// No autofill without the `autofill` feature.
+    #[cfg(not(feature = "autofill"))]
+    #[inline(always)]
+    pub(crate) fn autofill_content_type(&self) -> Option<crate::text_input_responder::AutofillTextContentType> {
+        None
+    }
+
+    /// Ends the editing of the keyboard of this view, as `set_client(None)` does: the view takes
+    /// the first responder back from the text input responder (#1819, a committed form).
+    #[cfg(feature = "autofill")]
+    pub(crate) fn end_text_input(&self) {
+        if self.is_driving_text() {
+            self.becomeFirstResponder();
+        }
     }
 
     /// The text input options the text input method was given.
@@ -487,16 +660,22 @@ impl FerroView {
         }
     }
 
-    fn reset(&self) {
-        if self.is_driving_text() {
-            self.becomeFirstResponder();
-        }
-    }
+    /// Nothing to do: asking for first responder here hid the keyboard while focus moved from
+    /// one text box to another.
+    fn reset(&self) {}
 
     fn handle_presses(&self, presses: &NSSet<UIPress>, evt: Option<&UIPressesEvent>) -> bool {
         match self.ivars().state.get() {
             Some(state) => state.input.handle_presses(presses, evt),
             None => false,
+        }
+    }
+
+    /// Sends a press of `key` with `modifiers` to the top level: the keys of
+    /// a key command, which UIKit took from the presses (#1859).
+    pub(crate) fn send_key_press(&self, key: ferroui_base::input::Key, modifiers: ferroui_base::input::KeyModifiers) {
+        if let Some(state) = self.ivars().state.get() {
+            state.input.send_key_press(key, modifiers);
         }
     }
 
@@ -547,6 +726,7 @@ impl FerroView {
     /// Releases the top-level of the view.
     pub fn dispose(&self) {
         if !self.ivars().disposed_value.replace(true) {
+            self.state().input.reset_touches();
             self.state().top_level.dispose();
         }
     }
@@ -617,7 +797,29 @@ impl ITextInputMethodImpl for ViewTextInputMethod {
 pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
-    feedback: Rc<dyn IPlatformFeedback>,
+    feedback: Rc<IosPlatformFeedback>,
+    /// The edge swipe back (#1827).
+    system_navigation: Rc<IosSystemNavigationManager>,
+    /// The pointer of the iPad over the controls (#1861); none elsewhere.
+    _pointer: Option<crate::ios_pointer_interaction::IosPointerInteraction>,
+    /// The alerts and action sheets of the platform (#1864), created on first use; the `alerts`
+    /// feature.
+    #[cfg(feature = "alerts")]
+    dialog: OnceCell<Rc<crate::ios_platform_dialog::IosPlatformDialog>>,
+    /// The share sheet (#1847), created on first use; the `share` feature.
+    #[cfg(feature = "share")]
+    share: OnceCell<Rc<crate::ios_share::IosShare>>,
+    /// The pickers of the platform (#1854), created on first use; the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
+    picker: OnceCell<Rc<IosPlatformPicker>>,
+    /// The edit menu of the system (#1795).
+    text_menu: Rc<crate::ios_text_menu::IosTextMenu>,
+    /// The password AutoFill of the system (#1819), created when a text box first takes part;
+    /// the `autofill` feature.
+    #[cfg(feature = "autofill")]
+    autofill: OnceCell<Rc<crate::ios_autofill::IosAutofill>>,
+    /// The context menus and edit menus of the menus of the framework (#1859).
+    menu: Rc<crate::ios_platform_menu::IosPlatformMenu>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -647,6 +849,22 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            system_navigation: {
+                let system_navigation = IosSystemNavigationManager::new();
+                system_navigation.set_view(Weak::from_retained(view));
+                system_navigation
+            },
+            _pointer: crate::ios_pointer_interaction::IosPointerInteraction::attach(view),
+            #[cfg(feature = "alerts")]
+            dialog: OnceCell::new(),
+            #[cfg(feature = "share")]
+            share: OnceCell::new(),
+            #[cfg(feature = "system-pickers")]
+            picker: OnceCell::new(),
+            text_menu: Rc::new(crate::ios_text_menu::IosTextMenu::new(Weak::from_retained(view))),
+            #[cfg(feature = "autofill")]
+            autofill: OnceCell::new(),
+            menu: crate::ios_platform_menu::IosPlatformMenu::new(view),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -769,8 +987,88 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(service));
         }
 
+        if feature_type == TypeId::of::<dyn ISystemNavigationManagerImpl>() {
+            let system_navigation: Rc<dyn ISystemNavigationManagerImpl> = self.system_navigation.clone();
+            return Some(Rc::new(system_navigation));
+        }
+
+        // The alerts of the platform with the `alerts` feature only: this arm names them, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "alerts")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+            let dialog = self.dialog.get_or_init(|| crate::ios_platform_dialog::IosPlatformDialog::new(self.view.clone()));
+            let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = dialog.clone();
+            return Some(Rc::new(dialog));
+        }
+
+        // The share sheet with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share = self.share.get_or_init(|| crate::ios_share::IosShare::new(self.view.clone()));
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = share.clone();
+            return Some(Rc::new(share));
+        }
+
+        // The pickers with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let picker = self.picker.get_or_init(|| IosPlatformPicker::new(self.view.clone()));
+            let picker: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = picker.clone();
+            return Some(Rc::new(picker));
+        }
+
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
-            return Some(Rc::new(self.feedback.clone()));
+            let feedback: Rc<dyn IPlatformFeedback> = self.feedback.clone();
+            return Some(Rc::new(feedback));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformMenuImpl>() {
+            let menu: Rc<dyn ferroui_base::platform::IPlatformMenuImpl> = self.menu.clone();
+            return Some(Rc::new(menu));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::ITopLevelNativeMenuExporter>() {
+            let exporter: Rc<dyn ferroui_controls::platform::ITopLevelNativeMenuExporter> =
+                Rc::new(crate::ios_platform_menu::IosNativeMenuExporter);
+            return Some(Rc::new(exporter));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
+            let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu.clone();
+            return Some(Rc::new(text_menu));
+        }
+
+        // Printing (#1889, the feature `printing`): the print sheet of the system; created when the
+        // print provider of the top level is first asked for.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(crate::ios_print_provider::IosPrintProvider::new(self.view.clone()));
+            return Some(Rc::new(provider));
+        }
+
+        // The password AutoFill with the `autofill` feature only: this arm names the autofill, so
+        // an application built without the feature links none of it.
+        #[cfg(feature = "autofill")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+            let autofill = self
+                .autofill
+                .get_or_init(|| Rc::new(crate::ios_autofill::IosAutofill::new(self.view.clone())))
+                .clone();
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = autofill;
+            return Some(Rc::new(autofill));
+        }
+
+        // The passkeys of AuthenticationServices (#1821), made for each request of the feature; with
+        // the `passkeys` feature only: this arm names the passkeys, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "passkeys")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                Rc::new(crate::ios_credentials::IosCredentials::new(self.view.clone()));
+            return Some(Rc::new(credentials));
         }
 
         None

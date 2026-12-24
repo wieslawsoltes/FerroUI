@@ -90,16 +90,25 @@ fn main() {
         excluded.push((asset_path, missing_types.trim().to_string()));
     }
 
+    // Optional managed dialogs control theme behind the default-on `dialogs` feature.
+    let include_dialogs = env::var_os("CARGO_FEATURE_DIALOGS").is_some();
+    let feature_disabled: &[&str] = if include_dialogs { &[] } else { &["/Controls/ManagedFileChooser.xaml"] };
+
     // The documents the compiled markup of the theme (`compiled_xaml.rs`) is generated from are not
     // registered: every document of the crate except the ones left out of the theme, which are not
     // compiled. Upstream's compiler removes every compiled resource from the assembly (`res.Remove()`
     // in `XamlCompilerTaskExecutor`) and answers a load by URI through the generated `!XamlLoader`
     // (`try_load` of `compiled_xaml.rs`).
-    let compiled = |asset_path: &str| !excluded.iter().any(|(path, _)| path == asset_path);
+    let compiled = |asset_path: &str| {
+        !excluded.iter().any(|(path, _)| path == asset_path) && !feature_disabled.contains(&asset_path)
+    };
 
-    let mut text = String::from("pub(crate) static ASSETS: &[(&str, &[u8])] = &[\n");
+    let mut text = String::from("#[cfg(not(test))]\npub(crate) static ASSETS: &[(&str, &[u8])] = &[\n");
     let mut documents = String::from("#[cfg(test)]\npub(crate) static DOCUMENTS: &[(&str, &[u8])] = &[\n");
     for (asset_path, path) in &assets {
+        if feature_disabled.contains(&asset_path.as_str()) {
+            continue;
+        }
         let path = path.canonicalize().unwrap_or_else(|e| panic!("cannot resolve {}: {e}", path.display()));
         println!("cargo::rerun-if-changed={}", path.display());
         let entry = format!("    ({asset_path:?}, include_bytes!({:?})),\n", path.display().to_string());
@@ -124,12 +133,25 @@ fn main() {
     // `.xamlmeta` of the crate: its type model and its compiled documents, for the crates that
     // include them. The constructor is stated: the markup metadata of the theme declares `new()` next
     // to the constructor that takes the service provider, so the compiler would pick `new()`, and
-    // upstream's class has the one constructor `FluentTheme(IServiceProvider? sp = null)`.
+    // upstream's class has the one constructor `FluentTheme(IServiceProvider? sp = null)`. It is the
+    // constructor with the units the application registered (`with_registered_parts`, #568 step 3):
+    // the loader table is reachable from `register_types()`, and the full constructor would keep
+    // every unit.
     let documents: Vec<(String, String)> = assets
         .iter()
         .filter(|(asset_path, _)| compiled(asset_path))
         .map(|(asset_path, path)| {
-            let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+            let mut text = fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+            if asset_path == "/Controls/FluentControls.xaml" && !feature_disabled.is_empty() {
+                let mut filtered = String::with_capacity(text.len());
+                for line in text.split_inclusive('\n') {
+                    let drop = feature_disabled.iter().any(|disabled| line.contains(disabled));
+                    if !drop {
+                        filtered.push_str(line);
+                    }
+                }
+                text = filtered;
+            }
             (asset_path.trim_start_matches('/').to_string(), text)
         })
         .collect();
@@ -140,7 +162,7 @@ fn main() {
             ferroui_build::XamlGroup::new("compiled_xaml")
                 .documents(&documents)
                 .class_document("FluentTheme.xaml")
-                .constructor(ferroui_build::ClassConstructor::ServiceProvider("with_service_provider")),
+                .constructor(ferroui_build::ClassConstructor::ServiceProvider("with_registered_parts")),
         )
         .run();
 

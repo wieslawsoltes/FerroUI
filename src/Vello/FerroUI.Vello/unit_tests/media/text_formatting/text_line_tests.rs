@@ -19,7 +19,7 @@ use ferroui_base::media::{
     CharacterHit, FlowDirection, FontFamily, TextAlignment, TextCollapsingCreateInfo, TextPathSegmentTrimming,
     TextTrimming, TextWrapping, Typeface,
 };
-use ferroui_base::utilities::{CultureInfo, ReadOnlyMemory};
+use ferroui_base::utilities::{current_locale, ReadOnlyMemory};
 use ferroui_base::{Point, Rect, Size};
 use ferroui_controls::testing::{UnitTestApplication, UnitTestApplicationScope};
 use std::any::Any;
@@ -1523,7 +1523,7 @@ fn should_get_text_bounds_mixed() {
         Typeface::default_typeface().glyph_typeface(),
         10.0,
         0,
-        Some(CultureInfo::current_culture()),
+        Some(current_locale()),
         0.0,
         0.0,
         None,
@@ -1802,7 +1802,7 @@ fn should_get_text_bounds_not_infinite_loop() {
         Typeface::default_typeface().glyph_typeface(),
         10.0,
         0,
-        Some(CultureInfo::current_culture()),
+        Some(current_locale()),
         0.0,
         0.0,
         None,
@@ -1811,7 +1811,7 @@ fn should_get_text_bounds_not_infinite_loop() {
         Typeface::default_typeface().glyph_typeface(),
         11.0,
         0,
-        Some(CultureInfo::current_culture()),
+        Some(current_locale()),
         0.0,
         0.0,
         None,
@@ -1926,9 +1926,18 @@ fn should_get_text_bounds_bidi() {
 
     bounds = text_line.get_text_bounds(0, 25);
 
-    assert_eq!(4, bounds.len());
+    assert_eq!(5, bounds.len());
 
     assert_eq!(text_line.width_including_trailing_whitespace(), bounds.last().unwrap().rectangle().right());
+
+    // The paragraph end takes the left-to-right paragraph level, so it closes the line as an empty
+    // left-to-right span after the trailing Hebrew word instead of joining it.
+    let end_of_paragraph_bounds = bounds.last().unwrap();
+    assert_eq!(FlowDirection::LeftToRight, end_of_paragraph_bounds.flow_direction());
+    assert_eq!(0.0, end_of_paragraph_bounds.rectangle().width);
+    let run_bounds = end_of_paragraph_bounds.text_run_bounds();
+    assert_eq!(1, run_bounds.len());
+    assert!(run_bounds[0].text_run().downcast_ref::<TextEndOfParagraph>().is_some());
 }
 
 #[test]

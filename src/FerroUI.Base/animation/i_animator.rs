@@ -1,6 +1,6 @@
-use crate::animation::{Animatable, Animation, AnimatorKeyFrame, IClock};
+use crate::animation::{Animatable, Animation, AnimationError, AnimatorKeyFrame, IClock};
 use crate::reactive::{IDisposable, IObservable};
-use crate::{FerroProperty, Ref};
+use crate::{BoxedValue, FerroProperty, Ref};
 use std::any::TypeId;
 use std::rc::Rc;
 
@@ -24,8 +24,18 @@ pub trait IAnimator: 'static {
     /// The type of the animator, by which key frames find their animator.
     fn animator_type(&self) -> TypeId;
 
+    /// Sample positions after easing within an iteration for a designer graph.
+    /// Animators with a redirected target may leave sampling unsupported.
+    fn sample_for_preview(&self, _control: &Animatable, _positions: &[f64]) -> Option<Vec<BoxedValue>> {
+        None
+    }
+
     /// Applies the animation to a control: the animation runs while
     /// `match_` is true.
+    ///
+    /// A program the animator cannot play on `control` (a property of another
+    /// value type, a target it cannot animate, a timing an instance refuses) is
+    /// an error, returned before anything is applied (#567).
     fn apply(
         self: Rc<Self>,
         animation: &Animation,
@@ -34,5 +44,5 @@ pub trait IAnimator: 'static {
         match_: Rc<dyn IObservable<bool>>,
         on_complete: Option<Rc<dyn Fn()>>,
         should_pause_on_invisible: bool,
-    ) -> Option<Rc<dyn IDisposable>>;
+    ) -> Result<Option<Rc<dyn IDisposable>>, AnimationError>;
 }

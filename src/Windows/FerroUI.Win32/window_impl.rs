@@ -243,7 +243,7 @@ mod imp {
     use ferroui_base::input::raw::IRawInputEventArgs;
     use crate::i_blur_host::{BlurEffect, ICompositionEffectsSurface};
     use crate::i_windows_surface_factory::{IWindowsSurfaceFactory, WindowsSurface};
-    use ferroui_base::input::{IInputRoot, PenDevice, PointerPressedEventArgs, TouchDevice};
+    use ferroui_base::input::{IInputRoot, PenDevice, PointerPressedEventArgs, PointerType, TouchDevice};
     use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
     use ferroui_base::platform::surfaces::{IPlatformRenderSurface, PlatformTextRenderingParameters};
     use ferroui_opengl::egl::{EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo};
@@ -376,6 +376,12 @@ mod imp {
         fn scaling(&self) -> f64 {
             f64::from_bits(self.scaling_bits.load(Ordering::Acquire))
         }
+
+        fn swap_interval(&self) -> Option<i32> {
+            // DWM presents the redirected HWND. An additional EGL vblank
+            // wait blocks the render thread between producer and draw jobs.
+            (dwm_is_composition_enabled() == Some(true)).then_some(0)
+        }
     }
 
     impl INativePlatformHandleSurface for WindowImplPlatformHandle {
@@ -418,6 +424,14 @@ mod imp {
     const MIN_HOST_BACKDROP_VERSION: Version = Version { major: 10, minor: 0, build: 22000 };
 
     /// Window implementation for the Win32 platform.
+    /// A drag of the window that waits for the left button the system emulates for a touch or a
+    /// pen.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub(crate) enum PendingDrag {
+        Move,
+        Resize(WindowEdge),
+    }
+
     pub struct WindowImpl {
         this: Weak<WindowImpl>,
         kind: WindowKind,
@@ -472,6 +486,14 @@ mod imp {
         shown: Cell<bool>,
         hidden_window_is_parent: Cell<bool>,
         ignore_wm_char: Cell<bool>,
+        /// A dead key of this window waits for the key it combines with (`_deadCharPending`).
+        dead_char_pending: Cell<bool>,
+        /// A move or resize drag that a touch or a pen asked for before the system emulated the
+        /// left button: it starts with that button (`_pendingDrag` of upstream).
+        pending_drag: Cell<Option<PendingDrag>>,
+        /// The last pointer that asked for a drag is no mouse, so its pointer down message needs
+        /// the default handling that emulates the button.
+        drag_requested_from_pointer: Cell<bool>,
         /// The language of the keyboard layout the input method was last
         /// given for this window.
         langid: Cell<u32>,
@@ -479,6 +501,10 @@ mod imp {
         /// toolkit is told when the composition ends.
         kill_focus_requested: Cell<bool>,
         input_pane: RefCell<Option<Rc<WindowsInputPane>>>,
+        /// The context menu of an edit control as the text menu of the platform (#1798), made
+        /// when a text control first asks for it; the `text-menu` feature.
+        #[cfg(feature = "text-menu")]
+        text_menu: RefCell<Option<Rc<crate::win32_text_menu::Win32TextMenu>>>,
         /// The first half of a character of two `WM_CHAR` messages.
         pending_high_surrogate: Cell<Option<u16>>,
         /// The surface of the window when it is one of a composition mode
@@ -560,10 +586,28 @@ mod imp {
             let locator = FerroLocator::current();
             let gl_platform = locator.get_service::<Arc<dyn IPlatformGraphics>>();
             let surface_factory = locator.get_service::<dyn IWindowsSurfaceFactory>();
-            let use_redirection_bitmap = match &surface_factory {
+            let use_redirection_bitmap = if Win32GlManager::platform_graphics_kind() == Some(Win32PlatformGraphicsKind::NativeDirect3D11) {
+                false
+            } else if Win32GlManager::platform_graphics_kind() == Some(Win32PlatformGraphicsKind::Dawn) {
+                #[cfg(feature = "dawn")]
+                {
+                    let mode = crate::dawn::select_win32_dawn_composition_mode(
+                        &Win32Platform::options().composition_mode,
+                        Some(Win32Platform::windows_version()),
+                        Win32Platform::windows_version() >= crate::dawn::MIN_WINUI_COMPOSITION_VERSION,
+                        Win32Platform::windows_version() >= PlatformConstants::WINDOWS8,
+                    )
+                    .unwrap_or(crate::win32_platform_options::Win32CompositionMode::RedirectionSurface);
+                    !crate::dawn::requires_no_redirection_bitmap(mode)
+                }
+                #[cfg(not(feature = "dawn"))]
+                {
+                    true
+                }
+            } else { match &surface_factory {
                 Some(surface_factory) => gl_platform.is_none() || !surface_factory.requires_no_redirection_bitmap(),
                 None => true,
-            };
+            }};
 
             let default_transparency_level = if use_redirection_bitmap {
                 WindowTransparencyLevel::none()
@@ -613,9 +657,14 @@ mod imp {
                 shown: Cell::new(false),
                 hidden_window_is_parent: Cell::new(false),
                 ignore_wm_char: Cell::new(false),
+                dead_char_pending: Cell::new(false),
+                pending_drag: Cell::new(None),
+                drag_requested_from_pointer: Cell::new(false),
                 langid: Cell::new(0),
                 kill_focus_requested: Cell::new(false),
                 input_pane: RefCell::new(None),
+                #[cfg(feature = "text-menu")]
+                text_menu: RefCell::new(None),
                 pending_high_surrogate: Cell::new(None),
                 composition_effects_surface: RefCell::new(None),
                 gl_surface_dispose: RefCell::new(None),
@@ -667,6 +716,52 @@ mod imp {
                     } else if Win32GlManager::platform_graphics_kind() == Some(Win32PlatformGraphicsKind::Wgl) {
                         let gl_surface: Arc<dyn IPlatformRenderSurface> = WglGlPlatformSurface::new(handle);
                         *this.gl_surface.borrow_mut() = Some(gl_surface);
+                    } else if Win32GlManager::platform_graphics_kind() == Some(Win32PlatformGraphicsKind::Dawn) {
+                        #[cfg(feature = "dawn")]
+                        {
+                            use crate::dawn::{
+                                select_win32_dawn_composition_mode, Win32DawnCompositionBinding, Win32DawnSurface,
+                                Win32DawnSurfaceHooks,
+                            };
+                            use crate::win32_platform_options::Win32CompositionMode;
+                            use ferroui_controls::platform::{INativePlatformHandleSurface, IPlatformHandle};
+
+                            let mode = select_win32_dawn_composition_mode(
+                                &Win32Platform::options().composition_mode,
+                                Some(Win32Platform::windows_version()),
+                                Win32Platform::windows_version() >= crate::dawn::MIN_WINUI_COMPOSITION_VERSION,
+                                Win32Platform::windows_version() >= PlatformConstants::WINDOWS8,
+                            )
+                            .unwrap_or(Win32CompositionMode::RedirectionSurface);
+                            let hwnd = IPlatformHandle::handle(&*handle) as usize;
+                            let hinstance = get_module_handle(None) as usize;
+                            let initial_size = INativePlatformHandleSurface::size(&*handle);
+                            let initial_scaling = INativePlatformHandleSurface::scaling(&*handle);
+                            let hooks = locator
+                                .get_service::<Arc<dyn Win32DawnSurfaceHooks>>()
+                                .map(|h| (*h).clone());
+                            let handle_for_metrics = handle.clone();
+                            let provider = Arc::new(move || {
+                                (
+                                    INativePlatformHandleSurface::size(&*handle_for_metrics),
+                                    INativePlatformHandleSurface::scaling(&*handle_for_metrics),
+                                    handle_for_metrics.is_ready(),
+                                )
+                            });
+                            let dawn_surface = Win32DawnSurface::with_hooks(
+                                Win32DawnCompositionBinding::Hwnd { hinstance, hwnd },
+                                mode,
+                                initial_size,
+                                initial_scaling,
+                                hooks,
+                                Some(provider),
+                            );
+                            let dispose_surface = dawn_surface.clone();
+                            *this.gl_surface.borrow_mut() = Some(dawn_surface);
+                            *this.gl_surface_dispose.borrow_mut() = Some(Arc::new(move || {
+                                ferroui_dawn::IDawnPlatformSurface::dispose(&*dispose_surface);
+                            }));
+                        }
                     }
                 }
             }
@@ -788,6 +883,55 @@ mod imp {
 
         pub(crate) fn set_ignore_wm_char(&self, value: bool) {
             self.ignore_wm_char.set(value);
+        }
+
+        pub(crate) fn dead_char_pending(&self) -> bool {
+            self.dead_char_pending.get()
+        }
+
+        pub(crate) fn set_dead_char_pending(&self, value: bool) {
+            self.dead_char_pending.set(value);
+        }
+
+        /// Takes the drag that waits on the emulated left button.
+        pub(crate) fn take_pending_drag(&self) -> Option<PendingDrag> {
+            self.pending_drag.take()
+        }
+
+        /// Forgets the drag that waits on the emulated left button: the pointer went up or lost
+        /// its capture first.
+        pub(crate) fn clear_pending_drag(&self) {
+            self.pending_drag.set(None);
+        }
+
+        /// Whether the pointer down message being handled needs the default handling for a drag,
+        /// which the next message no longer does.
+        pub(crate) fn take_drag_requested_from_pointer(&self) -> bool {
+            self.drag_requested_from_pointer.replace(false)
+        }
+
+        /// Starts a drag of the window: the move loop of the system, or the resize loop of an
+        /// edge.
+        pub(crate) fn start_drag(&self, drag: PendingDrag) {
+            let hwnd = self.hwnd.get();
+            match drag {
+                PendingDrag::Move => {
+                    // SendMessage's return value is dependent on the message send.  WM_SYSCOMMAND
+                    // and WM_LBUTTONUP return value just signify whether the WndProc handled the
+                    // message or not, so they are not interesting
+                    send_message(hwnd, WindowsMessage::WM_SYSCOMMAND, SC_MOUSEMOVE as usize, 0);
+                    send_message(hwnd, WindowsMessage::WM_LBUTTONUP, 0, 0);
+                }
+                PendingDrag::Resize(edge) => {
+                    def_window_proc(hwnd, WindowsMessage::WM_NCLBUTTONDOWN, hit_test_from_edge(edge) as usize, 0);
+                }
+            }
+        }
+
+        /// A touch or a pen asks for a drag before the system emulated the left button: the drag
+        /// waits for that button, which the move and resize loops of the system need.
+        fn waits_for_emulated_button(e: &PointerPressedEventArgs) -> bool {
+            e.pointer().type_() != PointerType::Mouse && get_key_state(VirtualKeyStates::VK_LBUTTON) >= 0
         }
 
         pub(crate) fn kill_focus_requested(&self) -> bool {
@@ -1110,7 +1254,7 @@ mod imp {
         // Here we only adjust the DWM window attributes that have to be set from the UI thread.
 
         fn set_transparency_transparent(&self) -> bool {
-            if self.composition_effects_surface.borrow().is_some() {
+            if !self.use_redirection_bitmap || self.composition_effects_surface.borrow().is_some() {
                 return true;
             }
 
@@ -2098,7 +2242,7 @@ mod imp {
                 return false;
             };
             let device: Rc<dyn IInputDevice> = WindowsKeyboardDevice::instance();
-            input(Rc::new(RawTextInputEventArgs::new(device, timestamp, self.owner(), text.to_owned())));
+            input(Rc::new(RawTextInputEventArgs::new(device, timestamp, self.owner(), text).with_input_method_origin()));
             true
         }
 
@@ -2147,6 +2291,17 @@ mod imp {
                 return Some(Rc::new(input_pane));
             }
 
+            // Without the `text-menu` feature the text controls show the menus of the framework.
+            #[cfg(feature = "text-menu")]
+            if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
+                let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self
+                    .text_menu
+                    .borrow_mut()
+                    .get_or_insert_with(|| crate::win32_text_menu::Win32TextMenu::new(self.this.clone()))
+                    .clone();
+                return Some(Rc::new(text_menu));
+            }
+
             if feature_type == TypeId::of::<dyn IScreenImpl>() {
                 let screens: Rc<dyn IScreenImpl> = self.screen.clone();
                 return Some(Rc::new(screens));
@@ -2175,6 +2330,37 @@ mod imp {
             if feature_type == TypeId::of::<dyn IClipboard>() {
                 let clipboard = FerroLocator::current().get_required_service::<dyn IClipboard>();
                 return Some(Rc::new(clipboard));
+            }
+
+            // Printing (#1887, the feature `printing`): the system's print dialogs; created when the
+            // print provider of the top level is first asked for. The provider keeps the top level
+            // (the focus root of the input root) for its managed parts: the printers of the spooler,
+            // print to PDF and the rasterizer of the window's graphics device.
+            #[cfg(feature = "printing")]
+            if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+                let top_level = self.owner.borrow().clone()?.focus_root().cast::<ferroui_controls::TopLevel>()?;
+                let provider: Rc<dyn ferroui_printing::IPrintProvider> = crate::win32_print_provider::create(&top_level);
+                return Some(Rc::new(provider));
+            }
+
+            // Passkeys through the WebAuthn API of the system (#1821); its dialogs are modal to this
+            // window. `webauthn.dll` is loaded on the first passkey call. With the `passkeys`
+            // feature only: this arm names the passkeys, so an application built without the
+            // feature links none of it.
+            #[cfg(feature = "passkeys")]
+            if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+                let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                    Rc::new(crate::win32_credentials::Win32Credentials::new(self.hwnd.get()));
+                return Some(Rc::new(credentials));
+            }
+
+            // The share UI of the system for this window (#1848), made when it is asked for, with
+            // the `share` feature only: this arm names the share, so an application built without
+            // the feature links none of it.
+            #[cfg(feature = "share")]
+            if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+                let share: Rc<dyn ferroui_base::platform::IShareImpl> = crate::win32_share::Win32Share::new(self.hwnd.get());
+                return Some(Rc::new(share));
             }
 
             None
@@ -2289,6 +2475,13 @@ mod imp {
 
         fn point_to_screen(&self, point: Point) -> PixelPoint {
             self.point_to_screen_impl(point)
+        }
+
+        fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+            if self.hwnd.get() == 0 { return None; }
+            let origin = self.point_to_screen_impl(Point::default());
+            let scale = self.scaling.get();
+            Some(ferroui_base::Matrix::new(scale, 0.0, 0.0, scale, f64::from(origin.x), f64::from(origin.y)))
         }
 
         fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
@@ -2671,15 +2864,17 @@ mod imp {
                 panic!("BeginMoveDrag Failed");
             }
 
-            let hwnd = self.hwnd.get();
+            self.drag_requested_from_pointer.set(e.pointer().type_() != PointerType::Mouse);
+            let waits = Self::waits_for_emulated_button(e);
+            let this = self.this.clone();
             Dispatcher::ui_thread().post_local(
                 move || {
-                    // SendMessage's return value is dependent on the message send.  WM_SYSCOMMAND
-                    // and WM_LBUTTONUP return value just signify whether the WndProc handled the
-                    // message or not, so they are not interesting
-
-                    send_message(hwnd, WindowsMessage::WM_SYSCOMMAND, SC_MOUSEMOVE as usize, 0);
-                    send_message(hwnd, WindowsMessage::WM_LBUTTONUP, 0, 0);
+                    let Some(this) = this.upgrade() else { return };
+                    if waits {
+                        this.pending_drag.set(Some(PendingDrag::Move));
+                    } else {
+                        this.start_drag(PendingDrag::Move);
+                    }
                 },
                 DispatcherPriority::SEND,
             );
@@ -2688,7 +2883,12 @@ mod imp {
         fn begin_resize_drag(&self, edge: WindowEdge, e: &PointerPressedEventArgs) {
             if self.window_properties.get().is_resizable {
                 e.pointer().capture(None);
-                def_window_proc(self.hwnd.get(), WindowsMessage::WM_NCLBUTTONDOWN, hit_test_from_edge(edge) as usize, 0);
+                if Self::waits_for_emulated_button(e) {
+                    self.drag_requested_from_pointer.set(true);
+                    self.pending_drag.set(Some(PendingDrag::Resize(edge)));
+                } else {
+                    self.start_drag(PendingDrag::Resize(edge));
+                }
             }
         }
 

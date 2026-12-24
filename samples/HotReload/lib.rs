@@ -12,7 +12,6 @@ use ferroui_hot_reload::{ComponentReloadTarget, ReloadManifest, ReloadTarget};
 mod development;
 mod refresh;
 mod view_builder;
-use ferroui_markup_xaml::RuntimeXamlLoaderConfiguration;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -130,13 +129,14 @@ impl ApplicationImpl for App {
         let references = Rc::new(refresh::CounterReferences::default());
         let event_references = references.clone();
         let weak_window = window.downgrade();
-        host.add_handler(Button::click_event(), move |_, args| {
+        // `_args`: only the click trace of the `patch-control` feature reads the arguments.
+        host.add_handler(Button::click_event(), move |_, _args| {
             let count = ACTION.with(|action| action.borrow().as_ref().map(|action| action()));
             #[cfg(feature = "patch-control")]
             if std::env::var_os("FERROUI_TRACE_CLICKS").is_some() {
                 eprintln!("FERROUI_COUNTER_EVENT={}", serde_json::json!({
                     "counter": count,
-                    "source_is_button": args.source().is_some_and(|source| source.cast::<Button>().is_some()),
+                    "source_is_button": _args.source().is_some_and(|source| source.cast::<Button>().is_some()),
                     "unix_ns": std::time::SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos().to_string(),
                 }));
@@ -174,7 +174,8 @@ impl ApplicationImpl for App {
                 &host,
                 uri.clone(),
                 source.clone(),
-                RuntimeXamlLoaderConfiguration::default(),
+                // The documents bind as the build compiles bindings (#604).
+                manifest.configuration(None),
             )
             .with_refresh(references),
             uri: uri.clone(),
@@ -185,6 +186,7 @@ impl ApplicationImpl for App {
         let initial = session.apply_pending().expect("initial markup revision");
         eprintln!("{initial:?}");
         if initial.status == ferroui_hot_reload::ReloadStatus::Applied {
+            ferroui_hot_reload::notify_editor_on_open(&window);
             if let Some(startup) = startup {
                 let startup = RefCell::new(Some(startup));
                 *this.startup_subscription.borrow_mut() = Some(window.opened(move || {

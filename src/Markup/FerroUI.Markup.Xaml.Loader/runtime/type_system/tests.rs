@@ -366,19 +366,81 @@ fn assemblies_expose_their_xml_namespace_definitions() {
 #[test]
 fn rust_types_without_metadata_are_opaque() {
     let ts = system();
-    let opaque = ts.resolve(ValueType::of::<std::time::Duration>());
-    assert_eq!(opaque.name(), "core::time::Duration");
-    assert!(opaque.equals(&*ts.resolve(ValueType::of::<std::time::Duration>())));
+    // `Instant`: a type of std nothing declares markup metadata for (`Duration`, the example
+    // before C5 of #423, is a time span now).
+    let opaque = ts.resolve(ValueType::of::<std::time::Instant>());
+    assert_eq!(opaque.name(), "std::time::Instant");
+    assert!(opaque.equals(&*ts.resolve(ValueType::of::<std::time::Instant>())));
     assert!(opaque.is_assignable_from(&*opaque));
     assert!(ts.well_known_types().object.is_assignable_from(&*opaque));
     assert!(!opaque.is_assignable_from(&*ts.well_known_types().object));
     assert!(!opaque.is_assignable_from(&*ts.well_known_types().string));
     assert!(opaque.methods().is_empty() && opaque.constructors().is_empty());
     // A value of the type is an instance of it.
-    let value = boxed(std::time::Duration::from_secs(1));
+    let value = boxed(std::time::Instant::now());
     assert!(ts.is_instance(&value, &*opaque));
     assert!(!ts.is_instance(&value, &*ts.well_known_types().string));
     let _ = ValueTypes::accepts_null(ValueType::of::<String>());
+}
+
+/// Not from upstream (C5 of #423): `Duration` is the other Rust form of a time span, its
+/// nullable form the other form of the nullable time span, and a duration is a value of
+/// the time span.
+#[test]
+fn a_duration_is_a_system_time_span() {
+    let ts = system();
+    let time_span = ts.get("System.TimeSpan");
+    let duration = ts.resolve(ValueType::of::<std::time::Duration>());
+    assert!(duration.equals(&*time_span));
+    assert!(ts.resolve(ValueType::of::<ferroui_base::animation::SignedDuration>()).equals(&*time_span));
+    assert_eq!(ts.resolve(ValueType::of::<Option<std::time::Duration>>()).full_name(), "System.Nullable`1[System.TimeSpan]");
+    assert!(ts
+        .resolve(ValueType::of::<Option<std::time::Duration>>())
+        .equals(&*ts.resolve(ValueType::of::<Option<ferroui_base::animation::SignedDuration>>())));
+    assert!(ts.is_instance(&boxed(std::time::Duration::from_secs(1)), &*time_span));
+    // The signed form stays the canonical handle: what markup makes of a time span.
+    assert_eq!(runtime(&time_span).handle(), Some(ValueType::of::<ferroui_base::animation::SignedDuration>()));
+}
+
+/// Not from upstream (C5 of #423): `Locale` is the other Rust form of a culture, its
+/// nullable form the other nullable form of the culture, and a locale is a value of the
+/// culture.
+#[test]
+fn a_locale_is_a_system_globalization_culture_info() {
+    use ferroui_base::utilities::{locale, Locale};
+
+    let ts = system();
+    let culture = ts.get("System.Globalization.CultureInfo");
+    assert!(ts.resolve(ValueType::of::<Locale>()).equals(&*culture));
+    assert!(ts.resolve(ValueType::of::<Option<Locale>>()).equals(&*culture));
+    assert!(ts.resolve(ValueType::of::<CultureInfo>()).equals(&*culture));
+    assert!(ts.is_instance(&boxed(locale!("ja-JP")), &*culture));
+    // The culture stays the canonical handle: what markup makes of a culture.
+    assert_eq!(runtime(&culture).handle(), Some(ValueType::of::<CultureInfo>()));
+}
+
+/// Not from upstream (C5 of #423): `UriRef` and `url::Url` are the other Rust forms of a URI,
+/// with their nullable forms, and a reference and a URL are values of `System.Uri`.
+#[test]
+fn a_uri_ref_and_a_url_are_system_uris() {
+    use ferroui_base::utilities::{Uri, UriRef};
+
+    let ts = system();
+    let uri = ts.get("System.Uri");
+    for handle in [
+        ValueType::of::<UriRef>(),
+        ValueType::of::<Option<UriRef>>(),
+        ValueType::of::<url::Url>(),
+        ValueType::of::<Option<url::Url>>(),
+        ValueType::of::<Uri>(),
+        ValueType::of::<Option<Uri>>(),
+    ] {
+        assert!(ts.resolve(handle).equals(&*uri), "{}", handle.name());
+    }
+    assert!(ts.is_instance(&boxed(UriRef::parse("Values.xaml").unwrap()), &*uri));
+    assert!(ts.is_instance(&boxed(url::Url::parse("fonts:SystemFonts").unwrap()), &*uri));
+    // The port stays the canonical handle: what markup makes of a URI.
+    assert_eq!(runtime(&uri).handle(), Some(ValueType::of::<Uri>()));
 }
 
 #[test]
@@ -532,7 +594,7 @@ fn system_types_with_registered_metadata_are_projections_of_it() {
     assert!(time_span.is_value_type());
     let parse = method(&time_span, "Parse");
     let parsed = parse.invoke(&[boxed("0:0:1.5".to_string())]).ok().flatten().expect("parsed");
-    assert_eq!(parsed.downcast_ref::<ferroui_base::animation::TimeSpan>().map(|t| t.ticks()), Some(15_000_000));
+    assert_eq!(parsed.downcast_ref::<ferroui_base::animation::SignedDuration>().map(|t| t.ticks()), Some(15_000_000));
     // Members only the metadata declares.
     assert!(time_span.methods().iter().any(|m| m.name() == "FromSeconds"));
     assert!(time_span.properties().iter().any(|p| p.name() == "Ticks"));
@@ -1055,4 +1117,58 @@ fn a_static_property_has_static_accessors_and_no_field() {
     let constant = declared.fields().into_iter().find(|f| f.name() == "Constant").expect("the field");
     assert!(constant.is_static());
     assert!(!declared.properties().iter().any(|p| p.name() == "Constant"));
+}
+
+pub struct RuntimeStaticEvents;
+ferroui_base::ferro_static_type!(RuntimeStaticEvents);
+ferroui_base::ferro_markup_type!(static RuntimeStaticEvents {
+    namespace: "Runtime.StaticEvents", type_info: RuntimeStaticEvents,
+    events: [
+        static Changed() => |handler: ferroui_base::metadata::MarkupDelegate| { handler.invoke(&[]); },
+        static try Failed() => |_: ferroui_base::metadata::MarkupDelegate| Err::<(), _>("Subscription failed"),
+    ],
+});
+
+#[test]
+fn runtime_static_event_adders_do_not_require_an_instance() {
+    use ferroui_base::metadata::{MarkupType, MarkupTyped, MarkupDelegate, MarkupInvokeError};
+    classes::register();
+    MarkupType::register(RuntimeStaticEvents::MARKUP);
+    let ts = RuntimeTypeSystem::new();
+    let type_ = ts.find_type("Runtime.StaticEvents.RuntimeStaticEvents").unwrap();
+    let calls = Rc::new(std::cell::Cell::new(0));
+    let called = calls.clone();
+    let handler = MarkupDelegate::new(move |_| { called.set(called.get() + 1); None });
+    let add = method(&type_, "add_Changed");
+    assert!(add.is_static());
+    assert_eq!(add.parameters().len(), 1);
+    add.invoke(&[boxed(handler.clone())]).unwrap();
+    assert_eq!(calls.get(), 1);
+    assert!(matches!(method(&type_, "add_Failed").invoke(&[boxed(handler)]), Err(MarkupInvokeError::Failed(_))));
+}
+
+pub struct RuntimePairedEvents;
+ferroui_base::ferro_static_type!(RuntimePairedEvents);
+ferroui_base::ferro_markup_type!(static RuntimePairedEvents {
+    namespace:"Runtime.PairedEvents",type_info:RuntimePairedEvents,
+    events:[
+        static Changed() {add:|_:Option<ferroui_base::metadata::MarkupDelegate>|{},remove:|_:Option<ferroui_base::metadata::MarkupDelegate>|{}},
+        static Failing() {try_add:|_:Option<ferroui_base::metadata::MarkupDelegate>|Err::<(),_>("add-failed"),try_remove:|_:Option<ferroui_base::metadata::MarkupDelegate>|Err::<(),_>("remove-failed")},
+    ],
+});
+#[test]
+fn runtime_paired_events_expose_and_invoke_both_accessors_including_null() {
+    use ferroui_base::metadata::{MarkupType,MarkupTyped,MarkupDelegate,MarkupInvokeError};
+    classes::register();MarkupType::register(RuntimePairedEvents::MARKUP);
+    let ts=RuntimeTypeSystem::new();let type_=ts.find_type("Runtime.PairedEvents.RuntimePairedEvents").unwrap();
+    let event=type_.events().into_iter().find(|e|e.name()=="Changed").unwrap();
+    for (name,method_) in [("add_Changed",event.add().unwrap()),("remove_Changed",event.remove().unwrap())] {
+        assert_eq!(method_.name(),name);assert!(method_.is_static());
+        assert_eq!(type_.methods().iter().filter(|m|m.name()==name).count(),1);
+        assert_eq!(method(&type_,name).invoke(&[None]),Ok(None));
+        assert_eq!(method(&type_,name).invoke(&[boxed(MarkupDelegate::new(|_|None))]),Ok(None));
+    }
+    for (name,message) in [("add_Failing","add-failed"),("remove_Failing","remove-failed")] {
+        assert_eq!(method(&type_,name).invoke(&[None]),Err(MarkupInvokeError::Failed(message.into())));
+    }
 }

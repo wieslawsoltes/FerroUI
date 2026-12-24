@@ -3,7 +3,7 @@ use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutHelper, Layoutable, LayoutableImpl};
 use ferroui_base::media::{ExperimentalAcrylicMaterial, ImmutableExperimentalAcrylicMaterial};
-use ferroui_base::reactive::{IDisposable, ObservableExt, Subscription};
+use ferroui_base::reactive::{ObservableExt, Subscription};
 use ferroui_base::rendering::composition::{
     CompositionDrawListVisual, CompositionExperimentalAcrylicVisual, Compositor,
 };
@@ -26,7 +26,7 @@ use ferroui_base::{
 #[repr(C)]
 pub struct ExperimentalAcrylicBorder {
     base: Decorator,
-    subscription: RefCell<Option<Rc<dyn IDisposable>>>,
+    subscription: RefCell<Option<Subscription>>,
     material_subscription: RefCell<Option<Subscription>>,
 }
 
@@ -59,7 +59,7 @@ impl VisualImpl for ExperimentalAcrylicBorder {
             let object: &FerroObject = &tl;
             let subscription =
                 FerroObjectExtensions::get_observable(object, TopLevel::actual_transparency_level_property())
-                    .subscribe_fn(move |x| {
+                    .subscribe_fn_guard(move |x| {
                         let (Some(tl), Some(this)) = (weak_tl.upgrade(), weak_this.upgrade()) else {
                             return;
                         };
@@ -91,10 +91,17 @@ impl VisualImpl for ExperimentalAcrylicBorder {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.update_material_subscription();
-        let subscription = this.subscription.borrow().clone();
-        if let Some(subscription) = subscription {
-            subscription.dispose();
-        }
+        drop(this.subscription.take());
+    }
+
+    /// The material is drawn by the composition visual, not by a recorded drawing: the border
+    /// has its composition visual from the moment it is in a tree.
+    fn requires_composition_visual(_this: &Self) -> bool {
+        true
+    }
+
+    fn clip_to_bounds_radius(this: &Self) -> Option<CornerRadius> {
+        Some(this.corner_radius())
     }
 
     fn create_composition_visual(this: &Self, compositor: &Rc<Compositor>) -> CompositionDrawListVisual {
@@ -168,7 +175,7 @@ impl ExperimentalAcrylicBorder {
             if let Some(this) = weak.upgrade() {
                 this.update_material_subscription();
             }
-        });
+        }).detach();
         *self.material_subscription.borrow_mut() = Some(Subscription::new(material_subscription));
         self.sync_material(Some(composition_visual));
     }

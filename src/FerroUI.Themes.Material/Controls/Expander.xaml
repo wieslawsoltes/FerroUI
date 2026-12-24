@@ -4,7 +4,7 @@
   Derived structural templates: FerroUI WinUI theme, Copyright (c) Microsoft
   Corporation, MIT; retained notices in NOTICE.md. See docs/porting/material-theme.md.
 -->
-<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:material="using:FerroUI.Themes.Material" x:ClassModifier="internal">
+<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">
   <Design.PreviewWith>
     <Border Padding="20">
       <StackPanel Spacing="20" Width="350">
@@ -39,7 +39,7 @@
         <Border x:Name="ToggleButtonGrid" CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}" MinHeight="{TemplateBinding MinHeight}" HorizontalAlignment="Stretch">
           <Panel>
             <Border x:Name="StateLayer" Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}" IsHitTestVisible="False"/>
-            <material:MaterialRipple Fill="{TemplateBinding Foreground}" CornerRadius="{TemplateBinding CornerRadius}" ReducedMotion="{DynamicResource MaterialReducedMotion}"/>
+            <MaterialRipple Fill="{TemplateBinding Foreground}" CornerRadius="{TemplateBinding CornerRadius}" ReducedMotion="{DynamicResource MaterialReducedMotion}"/>
             <Grid ColumnDefinitions="*,Auto" Margin="{TemplateBinding Padding}">
               <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" Foreground="{TemplateBinding Foreground}" RecognizesAccessKey="True"/>
               <Path x:Name="ExpandCollapseChevron" Grid.Column="1" Margin="16,0,0,0" Data="M7.41 8.59 12 13.17 16.59 8.59 18 10 12 16 6 10Z" Fill="{DynamicResource MaterialOnSurfaceVariantBrush}" Stretch="None" Width="24" Height="24" RenderTransform="rotate(0deg)" RenderTransformOrigin="50%,50%" VerticalAlignment="Center">

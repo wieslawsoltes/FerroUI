@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:data="using:FerroUI.Data"
              xmlns:models="using:ControlCatalog.Models"
              xmlns:controls="using:ControlCatalog.Controls"
              x:Class="ControlCatalog.Pages.TextBoxValidationPage">
@@ -30,20 +29,20 @@
                               StageMinHeight="120">
         <TextBox Width="300" HorizontalAlignment="Left" Text="Validation error">
           <DataValidationErrors.Error>
-            <data:DataValidationException>
+            <DataValidationException>
                     <x:Arguments>
                       <x:String>Enter a valid email address.</x:String>
                     </x:Arguments>
-                  </data:DataValidationException>
+                  </DataValidationException>
           </DataValidationErrors.Error>
         </TextBox>
         <controls:SampleSection.Code><x:String xml:space="preserve"><![CDATA[<TextBox Text="Validation error">
   <DataValidationErrors.Error>
-    <data:DataValidationException>
+    <DataValidationException>
                     <x:Arguments>
                       <x:String>Enter a valid email address.</x:String>
                     </x:Arguments>
-                  </data:DataValidationException>
+                  </DataValidationException>
   </DataValidationErrors.Error>
 </TextBox>]]></x:String></controls:SampleSection.Code>
       </controls:SampleSection>

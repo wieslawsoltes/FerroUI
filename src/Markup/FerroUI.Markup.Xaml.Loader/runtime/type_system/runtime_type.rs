@@ -18,7 +18,7 @@ use ferroui_base::metadata::{MarkupInvoke, MarkupInvokeError, MarkupType, Markup
 use ferroui_base::{BoxedValue, FerroProperty, TypeInfo};
 use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::type_system::{
-    AnonymousParameterInfo, IXamlAssembly, IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo,
+    XmlnsTypeAlias, AnonymousParameterInfo, IXamlAssembly, IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo,
     IXamlField, IXamlMember, IXamlMethod, IXamlParameterInfo, IXamlProperty, IXamlType,
     XamlPseudoType, XamlTypeId, XamlValue,
 };
@@ -1174,8 +1174,9 @@ impl IXamlProperty for RuntimeProperty {
 pub enum RuntimeFieldValue {
     /// The field declared in metadata (read with its getter).
     Declared(&'static ferroui_base::metadata::MarkupField),
-    /// The member of an enumeration, as a value of the enumeration.
-    EnumMember(fn() -> BoxedValue),
+    /// The member of an enumeration (of the enumeration that lists it), as a
+    /// value of the enumeration.
+    EnumMember(&'static MarkupType, &'static ferroui_base::metadata::MarkupEnumMember),
     /// The definition of a registered property.
     Property(&'static FerroProperty),
     /// The field has no value at run time.
@@ -1199,7 +1200,13 @@ impl RuntimeField {
     pub fn get(&self) -> Result<MarkupValue, MarkupInvokeError> {
         match &self.value {
             RuntimeFieldValue::Declared(field) => Ok(normalize_result(&self.system, (field.get)())),
-            RuntimeFieldValue::EnumMember(get) => Ok(Some(get())),
+            RuntimeFieldValue::EnumMember(markup, member) => member.get(markup).map(Some).ok_or_else(|| {
+                MarkupInvokeError::Failed(format!(
+                    "Field {}.{} has no value at run time",
+                    declaring(&self.declaring_type).full_name(),
+                    self.name
+                ))
+            }),
             RuntimeFieldValue::Property(property) => Ok(Some(Rc::new(*property))),
             RuntimeFieldValue::None => Err(MarkupInvokeError::Failed(format!(
                 "Field {}.{} has no value at run time",
@@ -1268,6 +1275,7 @@ pub struct RuntimeEvent {
     pub(crate) name: String,
     pub(crate) declaring_type: Weak<RuntimeType>,
     pub(crate) add: Option<Rc<RuntimeMethod>>,
+    pub(crate) remove: Option<Rc<RuntimeMethod>>,
 }
 
 impl IXamlMember for RuntimeEvent {
@@ -1282,6 +1290,9 @@ impl IXamlMember for RuntimeEvent {
 impl IXamlEventInfo for RuntimeEvent {
     fn add(&self) -> Option<Rc<dyn IXamlMethod>> {
         self.add.clone().map(|m| m as Rc<dyn IXamlMethod>)
+    }
+    fn remove(&self) -> Option<Rc<dyn IXamlMethod>> {
+        self.remove.clone().map(|m| m as Rc<dyn IXamlMethod>)
     }
     fn equals(&self, other: &dyn IXamlEventInfo) -> bool {
         match other.as_any().downcast_ref::<RuntimeEvent>() {
@@ -1328,6 +1339,10 @@ impl IXamlAssembly for RuntimeAssembly {
     fn custom_attributes(&self) -> Vec<Rc<dyn IXamlCustomAttribute>> {
         self.attributes.borrow().clone()
     }
+    fn xmlns_type_aliases(&self) -> Vec<XmlnsTypeAlias> {
+        let Some(assembly) = ferroui_base::metadata::MarkupAssembly::find(&self.name) else { return Vec::new() };
+        assembly.metadata.iter().filter_map(|(key, value)| XmlnsTypeAlias::from_metadata(key, value)).collect()
+    }
     fn find_type(&self, full_name: &str) -> Option<Rc<dyn IXamlType>> {
         let system = self.system.upgrade()?;
         let found = system.find_runtime_type(full_name)?;
@@ -1366,6 +1381,13 @@ pub(crate) fn to_exact(value: &MarkupValue, target: ValueType, index: usize) -> 
         Some(boxed) => ValueTypes::try_cast(boxed, target),
         None => ValueTypes::try_convert(None, target).flatten(),
     };
+    // A value of a type that is assignable to the target which its cast refuses (a negative
+    // time span for a `Duration`): the error of the cast.
+    if converted.is_none() {
+        if let Some(error) = value.as_ref().and_then(|boxed| ValueTypes::cast_error(boxed, target)) {
+            return Err(MarkupInvokeError::Failed(error));
+        }
+    }
     converted.ok_or_else(|| MarkupInvokeError::Argument {
         index,
         expected: target.name(),

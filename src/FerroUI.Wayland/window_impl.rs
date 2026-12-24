@@ -21,6 +21,7 @@ use ferroui_base::input::LocalBoxFuture;
 use ferroui_freedesktop::dbus_system_dialog::{DBusSystemDialog, ParentLeaseProvider};
 use ferroui_freedesktop::i_portal_parent_lease::IPortalParentLease;
 use crate::window_impl_text_input::WaylandTextInputMethod;
+use ferroui_base::input::platform::IClipboard;
 use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::raw::{IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType};
 use ferroui_base::input::{IInputRoot, KeyboardDevice, PointerPressedEventArgs, WindowDecorationsElementRole};
@@ -39,7 +40,7 @@ use ferroui_controls::{
     AcrylicPlatformCompensationLevels, TopLevel, WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason,
     WindowState, WindowTransparencyLevel,
 };
-use ferroui_dialogs::ManagedStorageProvider;
+use ferroui_controls::platform::managed_storage_fallback;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -57,6 +58,7 @@ pub struct WindowImpl {
     surfaces: SharedSurfaces,
     surface_proxy: RefCell<Option<WXdgTopLevelProxy>>,
     is_activated: Cell<bool>,
+    is_suspended: Cell<bool>,
     max_auto_size_hint: Cell<Size>,
     window_state: Cell<WindowState>,
     can_resize: Cell<bool>,
@@ -74,6 +76,7 @@ pub struct WindowImpl {
     app_id: RefCell<Option<String>>,
     text_input_method: RefCell<Option<Rc<WaylandTextInputMethod>>>,
     storage_provider: RefCell<Option<Rc<FallbackStorageProvider>>>,
+    native_control_host: RefCell<Option<Rc<crate::wayland_native_control_host::WaylandNativeControlHost>>>,
     server_reported_mode: Cell<DecorationMode>,
     app_requested_decoration_extension: Cell<bool>,
     resize_stack_depth: Cell<i32>,
@@ -210,6 +213,7 @@ impl WindowImpl {
             surfaces: Arc::new(Mutex::new(Vec::new())),
             surface_proxy: RefCell::new(None),
             is_activated: Cell::new(false),
+            is_suspended: Cell::new(false),
             max_auto_size_hint: Cell::new(Size::default()),
             window_state: Cell::new(WindowState::Normal),
             can_resize: Cell::new(true),
@@ -223,6 +227,7 @@ impl WindowImpl {
             app_id: RefCell::new(None),
             text_input_method: RefCell::new(None),
             storage_provider: RefCell::new(None),
+            native_control_host: RefCell::new(None),
             server_reported_mode: Cell::new(DecorationMode::ClientSide),
             app_requested_decoration_extension: Cell::new(false),
             resize_stack_depth: Cell::new(0),
@@ -330,6 +335,12 @@ impl WindowImpl {
             self.update_activation(outcome.is_activated);
         }
 
+        let is_suspended = batch.states.contains(XdgToplevelStates::SUSPENDED);
+        let was_suspended = self.is_suspended.replace(is_suspended);
+        if is_suspended && !was_suspended {
+            Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Background);
+        }
+
         if let Some(new_client_size) = outcome.client_size {
             self.base.set_client_size(new_client_size);
             if let Some(resized) = get(&self.base.resized) {
@@ -360,7 +371,7 @@ impl WindowImpl {
         // floating, unparented window is worse UX than a managed in-process picker.
         // If the probe fails (no exporter global, surface not mapped, or compositor
         // never delivers the handle), return None and let FallbackStorageProvider
-        // move on to ManagedStorageProvider. The factory is re-evaluated on every
+        // move on to the managed chooser of the theme. The factory is re-evaluated on every
         // (re)connect via FallbackStorageProvider::reset.
         let portal: StorageProviderFactory = Rc::new(move || {
             let window = portal_window.clone();
@@ -378,7 +389,7 @@ impl WindowImpl {
                 .upgrade()
                 .and_then(|window| window.base.input_root())
                 .and_then(|input_root| input_root.focus_root().cast::<TopLevel>())
-                .map(|tl| Rc::new(ManagedStorageProvider::new(Some(&tl), None)) as Rc<dyn IStorageProvider>);
+                .map(|tl| managed_storage_fallback(&tl));
             Box::pin(std::future::ready(provider))
         })]
     }
@@ -532,8 +543,26 @@ impl ISinkOwner for WindowImpl {
     }
 }
 
+/// The parent of the portal dialogs of a Wayland window: an export of its surface through
+/// `zxdg_exporter_v2` (`wayland:HANDLE`), made for each lease, for the print portal (#1891, the
+/// feature `printing`).
+#[cfg(feature = "printing")]
+struct WaylandPortalParentWindow(Weak<WindowImpl>);
+
+#[cfg(feature = "printing")]
+impl ferroui_freedesktop::IPortalParentWindow for WaylandPortalParentWindow {
+    fn acquire_portal_parent_lease(&self) -> LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
+        WindowImpl::acquire_portal_parent_lease_async(self.0.clone())
+    }
+}
+
 impl IOptionalFeatureProvider for WindowImpl {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if feature_type == TypeId::of::<dyn IClipboard>() {
+            let clipboard = FerroLocator::current().get_service::<dyn IClipboard>()?;
+            return Some(Rc::new(clipboard));
+        }
+
         if feature_type == TypeId::of::<dyn ITextInputMethodImpl>() {
             let text_input_method: Rc<dyn ITextInputMethodImpl> = self
                 .text_input_method
@@ -552,9 +581,34 @@ impl IOptionalFeatureProvider for WindowImpl {
             return Some(Rc::new(storage_provider));
         }
 
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::INativeControlHostImpl>() {
+            // Controls drawn from frames (a web view in the frame modes) start from the window;
+            // nothing is embedded (#1753).
+            let host: Rc<dyn ferroui_controls::platform::INativeControlHostImpl> = self
+                .native_control_host
+                .borrow_mut()
+                .get_or_insert_with(crate::wayland_native_control_host::WaylandNativeControlHost::new)
+                .clone();
+            return Some(Rc::new(host));
+        }
+
         if feature_type == TypeId::of::<dyn IWaylandOptionsToplevelImplFeature>() {
             let this: Rc<dyn IWaylandOptionsToplevelImplFeature> = self.this.upgrade()?;
             return Some(Rc::new(this));
+        }
+
+        // Printing (#1891, the feature `printing`): the desktop's print dialog through the print
+        // portal of `ferroui-freedesktop`, parented by an export of this window's surface; created
+        // when the print provider of the top level is first asked for. The provider keeps the top
+        // level (the focus root of the input root) for its managed parts.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let top_level = self.base.input_root()?.focus_root().cast::<TopLevel>()?;
+            let parent: Rc<dyn ferroui_freedesktop::IPortalParentWindow> =
+                Rc::new(WaylandPortalParentWindow(self.this.clone()));
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(ferroui_freedesktop::PortalPrintProvider::new(&top_level, parent));
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
@@ -674,6 +728,11 @@ impl ITopLevelImpl for WindowImpl {
 
     fn point_to_screen(&self, point: Point) -> PixelPoint {
         self.base.point_to_screen(point)
+    }
+
+    fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+        let origin = self.base.point_to_screen(Point::default());
+        Some(ferroui_base::Matrix::new(1.0, 0.0, 0.0, 1.0, f64::from(origin.x), f64::from(origin.y)))
     }
 
     fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
@@ -837,7 +896,12 @@ impl IWindowImpl for WindowImpl {
                 }
                 proxy.set_fullscreen();
             }
-            WindowState::Minimized => proxy.set_minimized(),
+            WindowState::Minimized => {
+                proxy.set_minimized();
+                ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                    ferroui_base::platform::MemoryTrimLevel::Background,
+                );
+            }
         }
     }
 

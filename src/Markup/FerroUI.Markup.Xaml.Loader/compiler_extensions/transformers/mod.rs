@@ -4,16 +4,19 @@ mod add_name_scope_registration;
 mod ferro_xaml_il_control_template_target_type_metadata_transformer;
 mod ferro_xaml_il_well_known_types;
 mod xaml_property_path_exception;
+mod transform_errors;
 
 pub use add_name_scope_registration::*;
 pub use ferro_xaml_il_control_template_target_type_metadata_transformer::*;
 pub use ferro_xaml_il_well_known_types::*;
-pub use xaml_property_path_exception::*;
+pub use transform_errors::{FerroTransformErrorKind, FerroTransformErrors};
 
 // Objects, properties, resources.
 mod ferro_x_aml_il_classes_transformer;
 mod ferro_xaml_il_add_source_info_transformer;
 mod ferro_xaml_il_classes_property_resolver;
+mod ferro_xaml_il_property_alias_transformer;
+pub use ferro_xaml_il_property_alias_transformer::FerroXamlIlPropertyAliasTransformer;
 mod ferro_xaml_il_constructor_service_provider_transformer;
 mod ferro_xaml_il_design_properties_transformer;
 mod ferro_xaml_il_ensure_resource_dictionary_capacity_transformer;
@@ -83,6 +86,10 @@ mod ferro_xaml_il_compiled_bindings_metadata_remover;
 mod ferro_xaml_il_data_context_type_transformer;
 mod ferro_xaml_il_transform_synthetic_compiled_binding_members;
 mod x_data_type_transformer;
+// `{x:Bind}` (docs/porting/x-bind.md): the parts of the three transformers above that are its own.
+pub mod x_bind;
+pub mod x_bind_directives;
+pub mod x_bind_path;
 
 pub use ferro_binding_extension_transformer::*;
 pub use ferro_xaml_il_binding_path_parser::*;
@@ -90,6 +97,7 @@ pub use ferro_xaml_il_binding_path_transformer::*;
 pub use ferro_xaml_il_compiled_bindings_metadata_remover::*;
 pub use ferro_xaml_il_data_context_type_transformer::*;
 pub use ferro_xaml_il_transform_synthetic_compiled_binding_members::*;
+pub use x_bind_directives::XBindDirectivesTransformer;
 pub use x_data_type_transformer::*;
 
 #[cfg(test)]

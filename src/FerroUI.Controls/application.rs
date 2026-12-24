@@ -18,7 +18,7 @@ use ferroui_base::styling::{
     GlobalStylesHandler, IGlobalStyles, IStyle, IStyleHost, IThemeVariantHost, IThemeVariantRoot, StyleHostRef,
     Styles, ThemeVariant,
 };
-use ferroui_base::threading::FerroSynchronizationContext;
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_property, instantiate, BoxedValue, DirectProperty, FerroLocator, FerroObject, FerroObjectImpl,
@@ -27,6 +27,7 @@ use ferroui_base::{
 };
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
 /// Encapsulates a FerroUI application.
@@ -70,6 +71,8 @@ pub struct Application {
     setup_completed: Cell<bool>,
     input_manager: RefCell<Option<Rc<InputManager>>>,
     name: RefCell<Option<String>>,
+    /// The subscription to the high contrast variant of the theme (#560).
+    high_contrast_variant_changed: RefCell<Option<Subscription>>,
 }
 
 ferro_class! {
@@ -130,7 +133,11 @@ impl ApplicationImpl for Application {
     fn initialize(_this: &Self) {}
 
     fn register_services(this: &Self) {
-        FerroSynchronizationContext::install_if_needed();
+        // The code of the application that runs outside of a dispatcher job continues at Normal,
+        // as under the synchronization context that the upstream application installs here.
+        if Dispatcher::current_priority().is_none() {
+            Dispatcher::set_current_priority(Some(DispatcherPriority::NORMAL));
+        }
         let input_manager = Rc::new(InputManager::new());
         *this.input_manager.borrow_mut() = Some(input_manager.clone());
 
@@ -226,6 +233,7 @@ impl Application {
             setup_completed: Cell::new(false),
             input_manager: RefCell::new(None),
             name: RefCell::new(None),
+            high_contrast_variant_changed: RefCell::new(None),
         }
     }
 
@@ -409,10 +417,12 @@ impl Application {
     }
 
     /// Establishes the actual theme variant of the application and keeps
-    /// it up to date with the color values of the platform settings.
+    /// it up to date with the color values of the platform settings (the theme
+    /// variant and the contrast preference of the system) and with the high
+    /// contrast variant of the theme ([`ThemeVariant::high_contrast_variant`]).
     ///
-    /// The subscription lasts as long as the platform settings do; it does
-    /// not keep the application alive.
+    /// The subscription to the platform settings lasts as long as they do;
+    /// neither subscription keeps the application alive.
     pub fn initialize_theme_variant(&self) {
         if let Some(platform_settings) = self.platform_settings() {
             let weak = self.to_ref().downgrade();
@@ -422,6 +432,13 @@ impl Application {
                 }
             }));
         }
+        let weak = self.to_ref().downgrade();
+        let subscription = ThemeVariant::high_contrast_variant_changed(Rc::new(move || {
+            if let Some(this) = weak.upgrade() {
+                this.update_actual_theme_variant();
+            }
+        }));
+        *self.high_contrast_variant_changed.borrow_mut() = Some(Subscription::new(subscription));
         self.update_actual_theme_variant();
     }
 
@@ -489,6 +506,24 @@ struct ApplicationHost {
     styles_removed: HandlerList<GlobalStylesHandler>,
     resources_changed: HandlerList<dyn Fn(&ResourcesChangedEventArgs)>,
     actual_theme_variant_changed: HandlerList<dyn Fn()>,
+    /// The results of the lookups of type keys (control themes) in the application's resources
+    /// and styles, by type and theme variant: the last resources every element of a tree looks
+    /// a control theme up in, and most types have none (an element's lookup walked the whole of
+    /// the theme's styles to find nothing). Cleared whenever the resources or the styles change:
+    /// every change of a dictionary or a style the application owns reaches it through
+    /// `notify_hosted_resources_changed`. An addition (FerroUI deviation, desktop-performance.md
+    /// section 9.21).
+    type_lookups: RefCell<HashMap<usize, Vec<(Option<ThemeVariant>, Option<ResourceValue>)>>>,
+    /// Cached string-key lookups (`(theme, result, theme_invariant)`) and pre-converted
+    /// target-typed values (`(theme, target_type_id, converted)`), cleared whenever resources
+    /// or styles change (`notify_hosted_resources_changed` / `set_resources`).
+    string_lookups: RefCell<HashMap<String, CachedStringResource>>,
+}
+
+#[derive(Default)]
+struct CachedStringResource {
+    raw: Vec<(Option<ThemeVariant>, Option<(ResourceValue, bool)>)>,
+    cast: Vec<(Option<ThemeVariant>, TypeId, Option<BoxedValue>, bool)>,
 }
 
 impl ApplicationHost {
@@ -503,6 +538,8 @@ impl ApplicationHost {
             styles_removed: HandlerList::new(),
             resources_changed: HandlerList::new(),
             actual_theme_variant_changed: HandlerList::new(),
+            type_lookups: RefCell::new(HashMap::new()),
+            string_lookups: RefCell::new(HashMap::new()),
         })
     }
 
@@ -535,7 +572,14 @@ impl ApplicationHost {
             old.remove_owner(&this);
         }
         *self.resources.borrow_mut() = Some(value.clone());
+        self.clear_resource_caches();
         value.add_owner(&this);
+        self.clear_resource_caches();
+    }
+
+    fn clear_resource_caches(&self) {
+        self.type_lookups.borrow_mut().clear();
+        self.string_lookups.borrow_mut().clear();
     }
 
     fn has_resources(&self) -> bool {
@@ -544,6 +588,95 @@ impl ApplicationHost {
     }
 
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
+        if ferroui_base::controls::resource_preview::is_active() {
+            return self.find_resource(key, theme);
+        }
+        match key {
+            ResourceKey::Type(info) => {
+                let id = *info as *const ferroui_base::TypeInfo as usize;
+                let known = self
+                    .type_lookups
+                    .borrow()
+                    .get(&id)
+                    .and_then(|results| results.iter().find(|(variant, _)| variant.as_ref() == theme).map(|(_, found)| found.clone()));
+                if let Some(found) = known {
+                    return found;
+                }
+                // Not borrowed while looking: a lookup may load a style include, which notifies.
+                let found = self.find_resource(key, theme);
+                self.type_lookups.borrow_mut().entry(id).or_default().push((theme.cloned(), found.clone()));
+                found
+            }
+            ResourceKey::String(_) => self.try_get_string_with_variance(key, theme).map(|(value, _)| value),
+            _ => self.find_resource(key, theme),
+        }
+    }
+
+    fn try_get_string_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        if ferroui_base::controls::resource_preview::is_active() {
+            return self.find_resource_with_variance(key, theme);
+        }
+        let name = key.as_str()?;
+        let known = self.string_lookups.borrow().get(name).and_then(|entry| {
+            entry.raw.iter().find(|(variant, _)| variant.as_ref() == theme).map(|(_, found)| found.clone())
+        });
+        if let Some(found) = known {
+            return found;
+        }
+        // Not borrowed while looking: resolving a deferred resource may notify or touch resources.
+        let found = self.find_resource_with_variance(key, theme);
+        self.string_lookups
+            .borrow_mut()
+            .entry(name.to_owned())
+            .or_default()
+            .raw
+            .push((theme.cloned(), found.clone()));
+        found
+    }
+
+    fn try_get_cached_resource_for_target(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+        target_type: ferroui_base::data::core::ValueType,
+        convert_color_to_brush: fn(Option<BoxedValue>) -> Option<BoxedValue>,
+    ) -> Option<(Option<BoxedValue>, bool)> {
+        if ferroui_base::controls::resource_preview::is_active() {
+            let (raw_value, inv) = self.find_resource_with_variance(key, theme)?;
+            let value = convert_color_to_brush(raw_value);
+            return Some((convert_cached_target_value(value, target_type), inv));
+        }
+        let name = key.as_str()?;
+        let target_id = target_type.id();
+        let known = self.string_lookups.borrow().get(name).and_then(|entry| {
+            entry
+                .cast
+                .iter()
+                .find(|(variant, tid, _, _)| *tid == target_id && variant.as_ref() == theme)
+                .map(|(_, _, val, inv)| (val.clone(), *inv))
+        });
+        if let Some(hit) = known {
+            return Some(hit);
+        }
+
+        let (raw_value, inv) = self.try_get_string_with_variance(key, theme)?;
+        let value = convert_color_to_brush(raw_value);
+        let converted = convert_cached_target_value(value, target_type);
+        self.string_lookups
+            .borrow_mut()
+            .entry(name.to_owned())
+            .or_default()
+            .cast
+            .push((theme.cloned(), target_id, converted.clone(), inv));
+        Some((converted, inv))
+    }
+
+    /// Looks `key` up in the resources, then in the styles.
+    fn find_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         let resources = self.resources.borrow().clone();
         if let Some(resources) = resources {
             if let Some(value) = resources.try_get_resource(key, theme) {
@@ -551,6 +684,38 @@ impl ApplicationHost {
             }
         }
         self.styles().try_get_resource(key, theme)
+    }
+
+    fn find_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        let mut saw_theme_dicts = false;
+        let resources = self.resources.borrow().clone();
+        if let Some(resources) = resources {
+            if let Some((value, inv)) = resources.try_get_resource_with_variance(key, theme) {
+                return Some((value, inv));
+            }
+            saw_theme_dicts = resources.resource_key_variance(key).1;
+        }
+        self.styles()
+            .try_get_resource_with_variance(key, theme)
+            .map(|(value, inv)| (value, inv && !saw_theme_dicts))
+    }
+
+    fn resource_key_variance(&self, key: &ResourceKey) -> (bool, bool) {
+        let resources = self.resources.borrow().clone();
+        if let Some(resources) = resources {
+            let (contains, varies) = resources.resource_key_variance(key);
+            if varies {
+                return (true, true);
+            }
+            if contains {
+                return (true, false);
+            }
+        }
+        self.styles().resource_key_variance(key)
     }
 
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
@@ -589,6 +754,51 @@ impl IResourceNode for ApplicationHost {
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         ApplicationHost::try_get_resource(self, key, theme)
     }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        ApplicationHost::resource_key_variance(self, key.0)
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        if matches!(key, ResourceKey::String(_)) {
+            self.try_get_string_with_variance(key, theme)
+        } else {
+            self.try_get_resource(key, theme).map(|value| (value, false))
+        }
+    }
+
+    fn try_get_cached_resource_for_target(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+        target_type: ferroui_base::data::core::ValueType,
+        convert_color_to_brush: fn(Option<BoxedValue>) -> Option<BoxedValue>,
+    ) -> Option<(Option<BoxedValue>, bool)> {
+        ApplicationHost::try_get_cached_resource_for_target(self, key, theme, target_type, convert_color_to_brush)
+    }
+}
+
+fn convert_cached_target_value(
+    value: Option<BoxedValue>,
+    target_type: ferroui_base::data::core::ValueType,
+) -> Option<BoxedValue> {
+    if value.as_ref().is_some_and(|v| v.is::<ferroui_base::UnsetValueType>() || v.is::<ferroui_base::DoNothingType>()) {
+        return value;
+    }
+    if let Some(cast) = value.as_ref().and_then(|v| ferroui_base::data::core::ValueTypes::try_cast(v, target_type)) {
+        return Some(cast);
+    }
+    if target_type.is::<String>() || target_type.is::<Option<String>>() {
+        return value;
+    }
+    match ferroui_base::data::core::ValueTypes::try_convert(value.as_ref(), target_type) {
+        Some(converted) => converted,
+        None => value,
+    }
 }
 
 impl IResourceHost for ApplicationHost {
@@ -597,6 +807,7 @@ impl IResourceHost for ApplicationHost {
     }
 
     fn notify_hosted_resources_changed(&self, e: ResourcesChangedEventArgs) {
+        self.clear_resource_caches();
         for (_, handler) in self.resources_changed.snapshot().iter() {
             handler(&e);
         }

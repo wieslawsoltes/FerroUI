@@ -57,9 +57,9 @@ use crate::vello_platform::VelloPlatform;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
     IDrawingContextImpl, IPlatformGraphicsContext, IRenderTarget, PlatformRenderTargetState,
-    RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::PixelSize;
+use ferroui_base::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
 use ferroui_metal::{try_get_metal_surface, IMetalDevice, IMetalPlatformSurfaceRenderTarget};
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::ProtocolObject;
@@ -95,6 +95,9 @@ pub struct VelloMetalGpu {
     /// platform waits for, and the value it was signaled with last.
     event: Option<Retained<ProtocolObject<dyn MTLSharedEvent>>>,
     signaled: Cell<u64>,
+    /// The import of images and shared events of other devices, when the platform's Metal device
+    /// can import them.
+    external_objects: Option<Rc<crate::gpu::external_objects::VelloExternalObjectsFeature>>,
 }
 
 impl VelloMetalGpu {
@@ -104,6 +107,8 @@ impl VelloMetalGpu {
     /// Fails when `wgpu` has no adapter for the device or does not accept
     /// it.
     pub fn new(metal: Rc<dyn IMetalDevice>) -> Result<Rc<Self>, VelloWgpuDeviceError> {
+        use wgpu::hal::Adapter as _;
+        let _ = ferroui_metal::install_default_metal_libraries();
         let raw_device = metal.device();
 
         // SAFETY: the contract hands out a valid `id<MTLDevice>` (or null),
@@ -118,6 +123,10 @@ impl VelloMetalGpu {
         let platform_queue: Option<Retained<ProtocolObject<dyn MTLCommandQueue>>> =
             unsafe { Retained::retain(metal.command_queue().cast()) };
         let event = mtl_device.newSharedEvent();
+        // A queue of its own, also when the platform has one (see the module): how many command
+        // buffers the queue of the platform holds is not part of the contract, and Metal does
+        // not say it. On a queue that holds 64, a frame of the hybrid mode with two dozen layers
+        // inside each other waits forever for its 65th command buffer (#2030).
         let mtl_queue: Retained<ProtocolObject<dyn MTLCommandQueue>> = mtl_device
             .newCommandQueueWithMaxCommandBufferCount(COMMAND_BUFFERS)
             .ok_or_else(|| unavailable("the Metal device of the platform made no command queue"))?;
@@ -125,6 +134,9 @@ impl VelloMetalGpu {
 
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::METAL,
+            // Avoid wgpu-hal 31's unconditional Metal ICB startup probe (6 PSOs + 2 synchronous
+            // GPU waitUntilCompleted stalls = 40-100 ms); Vello never uses multi-draw ICB lowering.
+            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
             ..wgpu::InstanceDescriptor::new_without_display_handle()
         });
 
@@ -147,12 +159,24 @@ impl VelloMetalGpu {
         // for no timestamps.
         let timestamp_period = if adapter.get_info().name.starts_with("Intel") { 83.333 } else { 1.0 };
 
-        // SAFETY: the device and the queue are the retained objects of the
-        // platform. The features and limits are the ones of the descriptor
-        // the device is created with below, which `device_descriptor` takes
-        // from this adapter.
+        // Open via the HAL adapter (honoring STRICT_WEBGPU_COMPLIANCE so IcbContext::new is
+        // skipped), then substitute Vello's own 4096-slot MTLCommandQueue.
         let hal_device = unsafe {
-            hal::metal::Device::device_from_raw(mtl_device, descriptor.required_features, &descriptor.required_limits)
+            let opened = adapter
+                .as_hal::<hal::api::Metal>()
+                .and_then(|hal_adapter| {
+                    hal_adapter
+                        .open(descriptor.required_features, &descriptor.required_limits, &descriptor.memory_hints)
+                        .ok()
+                });
+            match opened {
+                Some(open) => open.device,
+                None => hal::metal::Device::device_from_raw(
+                    mtl_device,
+                    descriptor.required_features,
+                    &descriptor.required_limits,
+                ),
+            }
         };
         // SAFETY: the queue is a queue of that device: the device made it
         // above.
@@ -171,7 +195,24 @@ impl VelloMetalGpu {
         // Layers and bitmaps of the GPU modes are drawn on this device too.
         device.prefer();
 
-        Ok(Rc::new(Self { metal, device, queue: own_queue, platform_queue, event, signaled: Cell::new(0) }))
+        // The generation of the graphics resources of this device: frames made for an earlier
+        // device are refused.
+        static GENERATIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let generation = GENERATIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let features: &dyn ferroui_base::platform::IOptionalFeatureProvider = &*metal;
+        let external_objects = features.try_get::<dyn ferroui_metal::IMetalExternalObjectsFeature>().map(|inner| {
+            Rc::new(crate::gpu::external_objects::VelloExternalObjectsFeature::new(device.clone(), generation, inner))
+        });
+
+        Ok(Rc::new(Self {
+            metal,
+            device,
+            queue: own_queue,
+            platform_queue,
+            event,
+            signaled: Cell::new(0),
+            external_objects,
+        }))
     }
 
     /// Orders what the platform commits to its queue from now on (the
@@ -288,9 +329,81 @@ impl VelloMetalGpu {
     }
 }
 
+/// Wraps an `id<MTLTexture>` made outside of the backend (a frame of a video or a camera that
+/// the platform imported) as a texture of `device` that is sampled: two dimensions, one layer and
+/// one level, `BGRA8Unorm` or `RGBA8Unorm`. The wrapped texture retains the object.
+///
+/// # Errors
+/// When the pointer is null or the texture is of another kind or format.
+pub(crate) fn wrap_external_texture(device: &Arc<VelloWgpuDevice>, raw_texture: *mut c_void) -> Result<wgpu::Texture, String> {
+    // SAFETY: the platform's imported texture hands out a valid `id<MTLTexture>` (or null) that it
+    // keeps alive while it is imported; `retain` takes a reference of its own, which the wrapped
+    // texture releases when `wgpu` drops it.
+    let texture: Retained<ProtocolObject<dyn MTLTexture>> =
+        unsafe { Retained::retain(raw_texture.cast()) }.ok_or("the imported image has no texture")?;
+    if texture.textureType() != MTLTextureType::Type2D || texture.mipmapLevelCount() != 1 || texture.sampleCount() != 1 {
+        return Err("the imported texture is not a two-dimensional texture of one level and one sample".into());
+    }
+    let format = match texture.pixelFormat() {
+        MTLPixelFormat::BGRA8Unorm => wgpu::TextureFormat::Bgra8Unorm,
+        MTLPixelFormat::RGBA8Unorm => wgpu::TextureFormat::Rgba8Unorm,
+        other => return Err(format!("the imported texture has the pixel format {other:?}")),
+    };
+    let size = wgpu::Extent3d { width: texture.width() as u32, height: texture.height() as u32, depth_or_array_layers: 1 };
+    // SAFETY: the object is a texture of two dimensions with one layer, one level and one sample,
+    // in the format and of the size it was just asked for.
+    let hal_texture = unsafe {
+        hal::metal::Device::texture_from_raw(
+            texture,
+            format,
+            MTLTextureType::Type2D,
+            1,
+            1,
+            hal::CopyExtent { width: size.width, height: size.height, depth: 1 },
+            None,
+        )
+    };
+    let descriptor = wgpu::TextureDescriptor {
+        label: Some("FerroUI Vello imported frame"),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+    };
+    // SAFETY: the texture is a texture of the Metal device this `wgpu` device was made over (the
+    // platform imports images into the device it hands out), it matches the descriptor, and its
+    // content is the producer's frame, which was complete when it was handed over: it is read as
+    // initialized memory.
+    Ok(unsafe {
+        device.device().create_texture_from_hal::<hal::api::Metal>(hal_texture, &descriptor, wgpu::TextureUses::RESOURCE)
+    })
+}
+
 impl IVelloGpu for VelloMetalGpu {
     fn device(&self) -> &Arc<VelloWgpuDevice> {
         &self.device
+    }
+
+    /// The platform's Metal device, the handle wrapping feature of the device, and the external
+    /// objects feature of the GPU when the device can import images.
+    fn try_get_feature(&self, feature_type: std::any::TypeId) -> Option<Rc<dyn std::any::Any>> {
+        use ferroui_base::platform::{
+            IExternalObjectsHandleWrapRenderInterfaceContextFeature, IExternalObjectsRenderInterfaceContextFeature,
+        };
+        if feature_type == std::any::TypeId::of::<dyn IMetalDevice>() {
+            return Some(Rc::new(self.metal.clone()));
+        }
+        if feature_type == std::any::TypeId::of::<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>() {
+            return self.metal.try_get_feature(feature_type);
+        }
+        if feature_type == std::any::TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>() {
+            let feature: Rc<dyn IExternalObjectsRenderInterfaceContextFeature> = self.external_objects.clone()?;
+            return Some(Rc::new(feature));
+        }
+        None
     }
 
     fn platform_graphics_context(&self) -> Rc<dyn IPlatformGraphicsContext> {
@@ -348,6 +461,10 @@ pub struct VelloMetalRenderTarget {
     frames: WindowFrames,
 }
 
+extern "C" {
+    fn pthread_main_np() -> std::os::raw::c_int;
+}
+
 impl VelloMetalRenderTarget {
     fn new(
         gpu: Rc<VelloMetalGpu>,
@@ -357,24 +474,29 @@ impl VelloMetalRenderTarget {
         let frames = WindowFrames::new(gpu.device.clone(), rendering_modes);
         Self { gpu, target: RefCell::new(Some(target)), frames }
     }
-}
 
-impl IRenderTarget for VelloMetalRenderTarget {
-    fn properties(&self) -> RenderTargetProperties {
-        // The frame of the window is kept by the render target (a drawable
-        // holds nothing of the frame before), and the compositor draws into
-        // it directly.
-        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
-    }
-
-    fn create_drawing_context(
+    fn try_begin_frame(
         &self,
-        _scene_info: &RenderTargetSceneInfo,
-    ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
-        let target =
-            self.target.borrow().clone().unwrap_or_else(|| panic!("VelloMetalRenderTarget has been disposed"));
+    ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
+        if self.gpu.device.is_lost() {
+            return Err(RenderTargetCorruptedError::new_with_message("The Vello Metal device was lost.").into());
+        }
+        let Some(target) = self.target.borrow().clone() else {
+            return Err(
+                RenderTargetCorruptedError::new_with_message("VelloMetalRenderTarget has been disposed.").into(),
+            );
+        };
+        let state = target.state();
+        if state.is_corrupted {
+            return Err(RenderTargetCorruptedError::new().into());
+        }
+        if !state.is_ready {
+            return Err(RenderTargetNotReadyError::new().into());
+        }
 
         let frame_start = crate::perf::frame_start();
+        // SAFETY: `pthread_main_np` is a standard macOS libc query with no preconditions.
+        let on_main_thread = unsafe { pthread_main_np() != 0 };
 
         // The session is the size of the layer at this moment: a window
         // that was resized gives a larger texture, and the frame of the
@@ -384,14 +506,27 @@ impl IRenderTarget for VelloMetalRenderTarget {
 
         if session.is_y_flipped() {
             session.dispose();
-            panic!("The Vello backend does not draw to a Metal surface whose origin is its bottom-left corner");
+            return Err(RenderTargetCorruptedError::new_with_message(
+                "The Vello backend does not draw to a Metal surface whose origin is its bottom-left corner",
+            )
+            .into());
         }
 
-        let texture = match self.gpu.wrap_texture(session.texture()) {
+        let raw_texture = session.texture();
+        let session_size = session.size();
+        if raw_texture.is_null() || session_size.width <= 0 || session_size.height <= 0 {
+            session.dispose();
+            return Err(RenderTargetNotReadyError::new_with_message("The Metal surface has no drawable.").into());
+        }
+
+        let texture = match self.gpu.wrap_texture(raw_texture) {
             Ok(texture) => texture,
             Err(error) => {
                 session.dispose();
-                panic!("Unable to draw to the Metal texture: {error}.");
+                return Err(RenderTargetCorruptedError::new_with_message(format!(
+                    "Unable to draw to the Metal texture: {error}."
+                ))
+                .into());
             }
         };
 
@@ -415,6 +550,12 @@ impl IRenderTarget for VelloMetalRenderTarget {
                     // before the session presents the drawable.
                     drop(texture);
                 });
+                // On the main thread (cooperative live resize with `presentsWithTransaction`),
+                // ensure the device's own Metal command queue has scheduled the copy before the
+                // platform queue calls `[_drawable present]` inside AppKit's `CATransaction`.
+                if on_main_thread {
+                    gpu.wait_until_scheduled();
+                }
                 // The platform presents on its own queue: it runs the
                 // presentation after the frame.
                 gpu.order_platform_after_device();
@@ -430,7 +571,30 @@ impl IRenderTarget for VelloMetalRenderTarget {
             }),
         ];
 
-        (Box::new(frame.create_drawing_context_with(disposables)), properties)
+        Ok((Box::new(frame.create_drawing_context_with(disposables)), properties))
+    }
+}
+
+impl IRenderTarget for VelloMetalRenderTarget {
+    fn properties(&self) -> RenderTargetProperties {
+        // The frame of the window is kept by the render target (a drawable
+        // holds nothing of the frame before), and the compositor draws into
+        // it directly.
+        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true, ..Default::default() }
+    }
+
+    fn try_create_drawing_context(
+        &self,
+        _scene_info: &RenderTargetSceneInfo,
+    ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
+        self.try_begin_frame()
+    }
+
+    fn create_drawing_context(
+        &self,
+        _scene_info: &RenderTargetSceneInfo,
+    ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+        self.try_begin_frame().unwrap_or_else(|error| panic!("{error}"))
     }
 
     fn platform_render_target_state(&self) -> PlatformRenderTargetState {

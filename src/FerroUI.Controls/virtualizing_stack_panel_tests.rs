@@ -13,8 +13,8 @@ use crate::templates::{
 use crate::test_support::{string_of, test_scope, TestRoot, TestScope};
 use crate::{
     Border, Button, Canvas, CanvasImpl, ContentControl, Control, ControlImpl, Decorator, IItemsList, ItemsChangedEventArgs,
-    ItemsChangedHandler, ItemsControl, ItemsControlImpl, ItemsSource, ListBox, ListBoxItem, Panel, PanelImpl,
-    ScrollViewer, TextBlock, VirtualizingPanelImpl, VirtualizingStackPanel,
+    ItemsChangedHandler, ItemsControl, ItemsControlImpl, ItemsSource, LayoutTransformControl, ListBox, ListBoxItem, Panel,
+    PanelImpl, ScrollViewer, TextBlock, VirtualizingPanelImpl, VirtualizingStackPanel,
 };
 use ferroui_base::collections::FerroList;
 use ferroui_base::data::core::Value;
@@ -25,7 +25,7 @@ use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{
     HorizontalAlignment, Layoutable, LayoutableImpl, LayoutableImplExt, Orientation, VerticalAlignment,
 };
-use ferroui_base::media::{Brushes, Colors, IBrush, SolidColorBrush};
+use ferroui_base::media::{Brushes, Colors, IBrush, RotateTransform, SolidColorBrush};
 use ferroui_base::styling::{ControlTheme, Selectors, Setter, Style};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
@@ -788,6 +788,93 @@ fn creates_initial_items(buffer_factor: f64, expected_count: i32) {
 
 theory!(creates_initial_items: creates_initial_items_1(0.0, 10); creates_initial_items_2(0.5, 20));
 
+fn clipped_layout_rotation_realizes_and_scrolls_visible_list_rows(angle: f64) {
+    let _app = app();
+    let list = ListBox::new();
+    let t = create_unrooted_target(|options| {
+        options.items_control = Some(list.clone().upcast());
+        options.item_template = Some(Some(FuncDataTemplate::for_type::<String>(
+            |value, _| {
+                let text = TextBlock::new();
+                text.set_text(Some(value));
+                text.set_font_size(8.0);
+                text.set_height(10.0);
+                Some(text.upcast())
+            },
+            false,
+        )));
+    });
+    let clipped = Border::new();
+    clipped.set_width(100.0);
+    clipped.set_height(300.0);
+    clipped.set_clip_to_bounds(true);
+    clipped.set_child(list);
+    let host = LayoutTransformControl::new();
+    host.set_layout_transform(Some(RotateTransform::with_angle(angle).into()));
+    host.set_child(clipped);
+    let row_template: Rc<dyn IControlTemplate> = FuncControlTemplate::for_type::<ListBoxItem>(|_, scope| {
+        let presenter = ContentPresenter::new();
+        presenter.set_name(Some("PART_ContentPresenter".to_string()));
+        presenter.set_width(100.0);
+        presenter.set_height(10.0);
+        for property in [
+            ContentControl::content_property().as_property(),
+            ContentControl::content_template_property().as_property(),
+        ] {
+            presenter.bind_binding(property, &TemplateBinding::new(property));
+        }
+        presenter.register_in_name_scope(&**scope).upcast()
+    });
+    let style = Style::with_setters(
+        Selectors::of_type::<ListBoxItem>(),
+        [Setter::new(TemplatedControl::template_property(), Some(row_template))],
+    );
+    let root = create_root(Some(host.clone().upcast()), Some(Size::new(300.0, 100.0)), &[style]);
+    root.execute_initial_layout_pass();
+
+    let assert_visible_rows = |first| {
+        assert_eq!(t.scroll.viewport(), Size::new(100.0, 300.0));
+        assert_eq!(t.scroll.offset(), Vector::new(0.0, first as f64 * 10.0));
+        assert_realized_control_items::<ListBoxItem>(&t.target, &t.items_control, first, 30);
+        for index in first..first + 30 {
+            let row = t.items_control.container_from_index(index).expect("a visible row is realized");
+            let text = row.find_descendant_of_type::<TextBlock>(false).expect("the row realizes its text template");
+            assert_eq!(text.text(), Some(format!("Item {index}")));
+            let physical = Rect::from_size(row.bounds().size())
+                .transform_to_aabb(row.transform_to_visual(&root).expect("the row is mounted"));
+            let visible = physical.intersect(Rect::from_size(root.client_size()));
+            assert!((physical.width - visible.width).abs() < 0.001, "row {index}: {physical:?} versus {visible:?}");
+            assert!((physical.height - visible.height).abs() < 0.001, "row {index}: {physical:?} versus {visible:?}");
+        }
+    };
+    assert_visible_rows(0);
+
+    t.scroll.set_offset(Vector::new(0.0, 200.0));
+    layout(&t.target);
+    assert_visible_rows(20);
+
+    // Retain the same native list while moving between both physical edges.
+    host.set_layout_transform(Some(RotateTransform::with_angle(-angle).into()));
+    layout(&t.target);
+    assert_visible_rows(20);
+
+    // Returning to portrait must keep the scrolled rows and their actual text,
+    // not merely restore an extent estimated from one initial container.
+    root.set_client_size(Size::new(100.0, 300.0));
+    host.set_layout_transform(Some(RotateTransform::with_angle(0.0).into()));
+    root.invalidate_measure();
+    layout(&t.target);
+    assert_visible_rows(20);
+
+    t.scroll.set_offset(Vector::default());
+    layout(&t.target);
+    assert_visible_rows(0);
+}
+
+theory!(clipped_layout_rotation_realizes_and_scrolls_visible_list_rows:
+    clipped_clockwise_layout_rotation_realizes_and_scrolls_visible_list_rows(90.0);
+    clipped_counterclockwise_layout_rotation_realizes_and_scrolls_visible_list_rows(-90.0));
+
 fn initializes_initial_control_items(buffer_factor: f64, expected_count: i32) {
     let _app = app();
     let items: Vec<Ref<Control>> = (0..100).map(|_| button(25.0, 10.0)).collect();
@@ -1299,6 +1386,128 @@ fn removing_item_of_focused_element_clears_focus(buffer_factor: f64) {
 theory!(removing_item_of_focused_element_clears_focus:
     removing_item_of_focused_element_clears_focus_1(0.0);
     removing_item_of_focused_element_clears_focus_2(0.5));
+
+/// The focus trail: Tab moves through the visual tree and cannot reach an element that is not
+/// realized, so the elements beside the one with the focus are, wherever the viewport ends.
+fn the_elements_beside_the_one_with_the_focus_stay_realized(buffer_factor: f64) {
+    let _app = app();
+    let t = create_target(|o| o.buffer_factor = buffer_factor);
+    let item_count = t.items_control.item_count();
+    let at_rest = get_realized_indexes(&t.target, &t.items_control);
+
+    // Moves the focus as Tab does, to an element that has to be realized for it, and lays out.
+    let focus = |index: i32| {
+        let element = t
+            .items_control
+            .container_from_index(index)
+            .unwrap_or_else(|| panic!("the element {index} beside the one with the focus is not realized"));
+        element.set_focusable(true);
+        assert!(element.focus(), "the element {index} takes the focus");
+        layout(&t.target);
+
+        assert!(element.is_keyboard_focus_within(), "the element {index} keeps the focus over the layout");
+        let realized = get_realized_indexes(&t.target, &t.items_control);
+        assert!(realized.windows(2).all(|pair| pair[1] == pair[0] + 1), "{index}: a range without gaps, {realized:?}");
+        for beside in [index - 1, index + 1] {
+            if (0..item_count).contains(&beside) {
+                assert!(realized.contains(&beside), "{index}: the element {beside} is realized, {realized:?}");
+            }
+        }
+        // The trail is an element on a side, and a viewport between two elements asks for one more.
+        assert!(realized.len() <= at_rest.len() + 3, "{index}: {realized:?} against {at_rest:?} at rest");
+    };
+
+    // From the last element the viewport realized to the end of the items, and back to the first.
+    let start = *at_rest.last().expect("realized elements");
+    for index in start..item_count {
+        focus(index);
+    }
+    for index in (0..item_count - 1).rev() {
+        focus(index);
+    }
+}
+
+theory!(the_elements_beside_the_one_with_the_focus_stay_realized:
+    the_elements_beside_the_one_with_the_focus_stay_realized_1(0.0);
+    the_elements_beside_the_one_with_the_focus_stay_realized_2(0.5));
+
+#[test]
+fn the_focus_trail_is_the_element_beside_the_focus_and_ends_with_it() {
+    let _app = app();
+    let t = create_target(|o| o.buffer_factor = 0.0);
+    let at_rest = get_realized_indexes(&t.target, &t.items_control);
+    let last = *at_rest.last().expect("realized elements");
+
+    // The focus inside the range realizes nothing.
+    let inside = t.items_control.container_from_index(last - 1).expect("an element of the range");
+    inside.set_focusable(true);
+    assert!(inside.focus());
+    layout(&t.target);
+    assert_eq!(at_rest, get_realized_indexes(&t.target, &t.items_control));
+
+    // The focus in the last element realizes the one after it, and only that one.
+    let focused = last_realized(&t.target);
+    focused.set_focusable(true);
+    assert!(focused.focus());
+    layout(&t.target);
+    let mut with_trail = at_rest.clone();
+    with_trail.push(last + 1);
+    assert_eq!(with_trail, get_realized_indexes(&t.target, &t.items_control));
+
+    // With the focus elsewhere the next measure has the range of the viewport again.
+    assert!(inside.focus());
+    t.target.invalidate_measure();
+    layout(&t.target);
+    assert_eq!(at_rest, get_realized_indexes(&t.target, &t.items_control));
+}
+
+/// The items of `elements` in their order; -1 for one that is not a container of the items control.
+fn indexes_of(elements: impl IntoIterator<Item = Ref<Control>>, items_control: &ItemsControl) -> Vec<i32> {
+    elements.into_iter().map(|element| items_control.index_from_container(&element)).collect()
+}
+
+#[test]
+fn tab_follows_the_items_of_the_realized_elements_and_not_the_order_they_were_made_in() {
+    let _app = app();
+    let t = create_target(|o| o.buffer_factor = 0.0);
+    let tab_order = || {
+        let children = t.target.children_in_tab_focus_order().expect("the panel names its children in tab order");
+        indexes_of(children.into_iter().filter_map(|child| child.cast::<Control>()), &t.items_control)
+    };
+    assert_eq!(get_realized_indexes(&t.target, &t.items_control), tab_order());
+
+    // Down and half the way back: the elements before those that stayed are made after them.
+    t.scroll.set_offset(Vector::new(0.0, 200.0));
+    layout(&t.target);
+    t.scroll.set_offset(Vector::new(0.0, 150.0));
+    layout(&t.target);
+
+    let realized = get_realized_indexes(&t.target, &t.items_control);
+    let visual_order = indexes_of(
+        t.target
+            .get_visual_children()
+            .iter()
+            .filter_map(|child| child.cast::<Control>())
+            .filter(|child| child.is_visible()),
+        &t.items_control,
+    );
+    assert_ne!(realized, visual_order, "the visual children are not in the order of their items");
+    assert_eq!(realized, tab_order());
+
+    // An element kept for the focus outside of the realized range is at the place of its item.
+    let focused = first_realized(&t.target);
+    focused.set_focusable(true);
+    assert!(focused.focus());
+    KeyboardNavigation::set_tab_once_active_element(&t.items_control, Some(focused.clone().upcast()));
+    t.scroll.set_offset(Vector::new(0.0, 400.0));
+    layout(&t.target);
+    let focused_index = realized[0];
+    let realized = get_realized_indexes(&t.target, &t.items_control);
+    assert!(realized[0] > focused_index, "the element with the focus left the realized range");
+    let mut with_focused = vec![focused_index];
+    with_focused.extend(realized);
+    assert_eq!(with_focused, tab_order());
+}
 
 fn scrolling_back_to_focused_element_uses_correct_element(buffer_factor: f64) {
     let _app = app();
@@ -2739,8 +2948,9 @@ fn focused_container_is_positioned_correctly_when_container_size_change_causes_i
 
 theory!(
     focused_container_is_positioned_correctly_when_container_size_change_causes_it_to_be_moved_into_visible_viewport:
+    // The last element of the viewport, 7, has the focus: the focus trail realizes 8.
     focused_container_is_positioned_correctly_when_container_size_change_causes_it_to_be_moved_into_visible_viewport_1(
-        0.0, 4, 7, 3, 6, 3, 7,
+        0.0, 4, 7, 3, 6, 3, 8,
     );
     focused_container_is_positioned_correctly_when_container_size_change_causes_it_to_be_moved_into_visible_viewport_2(
         0.5, 0, 7, 0, 7, 0, 9,
@@ -3365,4 +3575,138 @@ fn handles_recycling_control_items_inside_containers() {
     // Scroll back: issue #10825 triggered.
     scroll.set_offset(Vector::new(0.0, 2000.0));
     layout(&target);
+}
+
+// --- composition visuals of pooled rows (desktop-performance.md, 9.32) --------------------
+
+/// An items control whose rows are built once and keep what they are made of while they wait
+/// in the recycle pool: a border around a canvas.
+#[repr(C)]
+struct ItemsControlWithRows {
+    base: ItemsControl,
+}
+
+ferro_class!(ItemsControlWithRows: ItemsControl);
+ferro_impl_classes!(
+    ItemsControlWithRows: FerroObjectImpl,
+    VisualImpl,
+    LayoutableImpl,
+    InteractiveImpl,
+    InputElementImpl,
+    ControlImpl,
+    TemplatedControlImpl
+);
+
+impl StyledElementImpl for ItemsControlWithRows {
+    fn style_key_override(_this: &Self) -> &'static TypeInfo {
+        ItemsControl::TYPE
+    }
+}
+
+impl ItemsControlImpl for ItemsControlWithRows {
+    fn create_container_for_item_override(
+        _this: &Self,
+        _item: &Option<BoxedValue>,
+        _index: i32,
+        _recycle_key: Option<RecycleKey>,
+    ) -> Ref<Control> {
+        // Both draw and need a composition visual for nothing else, so each is a drawing item
+        // of the composition visual above the rows: the item is what is kept.
+        let canvas = Canvas::new();
+        canvas.set_width(100.0);
+        canvas.set_height(10.0);
+        canvas.set_background(Some(Brushes::white()));
+        let row = Border::new();
+        row.set_background(Some(Brushes::red()));
+        row.set_child(Some(canvas.upcast()));
+        row.upcast()
+    }
+
+    fn needs_container_override(_this: &Self, _item: &Option<BoxedValue>, _index: i32) -> (bool, Option<RecycleKey>) {
+        (true, Some(RecycleKey::Type(std::any::TypeId::of::<Border>())))
+    }
+}
+
+impl ItemsControlWithRows {
+    fn new() -> Ref<Self> {
+        instantiate(Self { base: ItemsControl::construct() })
+    }
+}
+
+/// What the rows of a list cost the compositor while they wait in the recycle pool of the
+/// panel (not from upstream; a counter check `composition_work` of `scripts/perf/gate.py`,
+/// the counts are asserted with the feature `perf-counters`): a row that goes to the pool
+/// in one update pass and comes back in a later one is shown by the drawing items it had,
+/// however many passes it waited, and no composition visual is made for it.
+#[test]
+fn composition_work_of_rows_that_wait_in_the_recycle_pool() {
+    use crate::compositor_hit_testing_tests::CompositorTestServices;
+    use ferroui_base::diagnostics::perf_counters::{self, PerfCounter};
+
+    let services = CompositorTestServices::new(Size::new(100.0, 100.0));
+    FerroLocator::current_mutable().bind::<dyn IKeyboardDevice>().to_constant(KeyboardDevice::new());
+
+    let items = Rc::new(FerroList::from_items((0..10).map(|x| format!("Item {x}"))));
+    let t = create_unrooted_target(|o| {
+        o.items = Some(items.clone().into());
+        o.items_control = Some(ItemsControlWithRows::new().upcast());
+    });
+    services.set_content(&t.items_control);
+    services.run_jobs();
+    assert_eq!(10, realized_containers(&t.target).len());
+
+    let round = |passes_in_the_pool: usize| {
+        let rows = realized_containers(&t.target);
+        items.remove_range(5, 5);
+        services.run_jobs();
+        assert_eq!(5, realized_containers(&t.target).len());
+        assert!(rows[5..].iter().all(|row| !row.is_attached_to_visual_tree()));
+        for _ in 0..passes_in_the_pool {
+            services.top_level().invalidate_visual();
+            services.run_jobs();
+        }
+        items.add_range((5..10).map(|x| format!("Item {x}")));
+        services.run_jobs();
+        // The rows of the pool are the rows again, in the order the pool gave them out.
+        let rows_now = realized_containers(&t.target);
+        assert_eq!(10, rows_now.len());
+        assert!(rows.iter().all(|row| rows_now.contains(row)));
+    };
+
+    let before = perf_counters::snapshot();
+    for passes_in_the_pool in 0..4 {
+        round(passes_in_the_pool);
+    }
+    let work = perf_counters::snapshot().since(&before);
+    if perf_counters::ENABLED {
+        assert_eq!(0, work.get(PerfCounter::CompositionVisualsCreated));
+        assert_eq!(0, work.get(PerfCounter::CompositionVisualsKept));
+        // Five rows of a border and its canvas, four times.
+        assert_eq!(40, work.get(PerfCounter::DrawingItemsKept));
+    }
+
+    // The pool lets go of what it kept when the panel leaves the tree.
+    items.remove_range(5, 5);
+    services.run_jobs();
+    services.top_level().set_content(None);
+    services.run_jobs();
+}
+
+#[test]
+fn recycled_containers_release_framework_assigned_data_context_and_cap_pool() {
+    let payload_weak = {
+        let payload = Rc::new(String::from("heavy-row-payload"));
+        let weak = Rc::downgrade(&payload);
+        let items = Rc::new(FerroList::from_items(vec![payload]));
+        let t = create_target(|o| o.items = Some(items.clone().into()));
+        let containers = realized_containers(&t.target);
+        assert_eq!(containers.len(), 1);
+        assert!(containers[0].data_context().is_some());
+
+        items.clear();
+        layout(t.root.as_ref().unwrap());
+        assert!(containers[0].data_context().is_none(), "recycled container must not retain old item DataContext");
+        weak
+    };
+    assert!(payload_weak.upgrade().is_none(), "cleared item payload must be dropped deterministically");
 }

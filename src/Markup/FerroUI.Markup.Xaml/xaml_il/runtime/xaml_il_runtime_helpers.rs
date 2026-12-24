@@ -10,7 +10,7 @@ use crate::{
     EagerParentStackEnumerator, IRootObjectProvider, IXamlTypeResolver, ServiceProviderExtensions, XamlLoadError,
     XamlResourceNode,
 };
-use ferroui_base::controls::{ChildNameScope, IDeferredContent, INameScope, NameScope, NameScopeRef};
+use ferroui_base::controls::{ChildNameScope, DeferredContentFailed, IDeferredContent, INameScope, NameScope, NameScopeRef};
 use ferroui_base::data::core::expression_nodes::CastTarget;
 use ferroui_base::data::core::{ValueType, ValueTypes, WeakValue};
 use ferroui_base::data::{BindingBase, BindingPriority};
@@ -125,6 +125,75 @@ pub struct DeferredContent {
     declaration: RefCell<Option<crate::reload_templates::Declaration>>,
 }
 
+/// What deferred content captures where it is declared: the name scope, the root object and
+/// the resource nodes above the declaration, all held weakly (see [`DeferredContent`]).
+///
+/// The declarations of one context share one capture while nothing it is made of changes
+/// (#1519): [`XamlIlContext::deferred_capture`](super::XamlIlContext::deferred_capture) takes
+/// it again only after a parent was pushed or popped, or the root object or the services of the
+/// context changed. The rows of a packed table share it the same way.
+#[derive(Clone)]
+pub(crate) struct DeferredCapture {
+    parent_name_scope: Option<Weak<dyn INameScope>>,
+    root_object: Option<WeakValue>,
+    parent_resource_nodes: Rc<CapturedResourceNodes>,
+}
+
+impl DeferredCapture {
+    /// The capture at `provider`: its parent stack, root object and name scope. A provider
+    /// without a parent stack or root object service is an error (#567).
+    pub(crate) fn capture(provider: &Rc<dyn IServiceProvider>) -> Result<Self, XamlLoadError> {
+        let missing = |service: &str| XamlLoadError::with_message(format!("Service {service} hasn't been registered"));
+        let parent_stack = provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>()
+            .ok_or_else(|| missing("IFerroXamlIlParentStackProvider"))?;
+        let parent_resource_nodes = XamlIlRuntimeHelpers::as_resource_nodes_stack(&parent_stack);
+        let root_object = provider.get_service_of::<Rc<dyn IRootObjectProvider>>()
+            .ok_or_else(|| missing("IRootObjectProvider"))?.root_object();
+        let parent_scope = provider.get_name_scope();
+        Ok(Self {
+            parent_name_scope: parent_scope.map(|scope| Rc::downgrade(&scope)),
+            root_object: root_object.as_ref().map(WeakValue::new),
+            parent_resource_nodes,
+        })
+    }
+
+    /// Whether the capture owns a value (a plain value as the root object or as a resource
+    /// node): content with such a capture is not built from a shared row group.
+    #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+    pub(crate) fn has_owned_values(&self) -> bool {
+        matches!(self.root_object, Some(WeakValue::Value(_)))
+            || self.parent_resource_nodes.nodes.iter().any(|node| matches!(node, WeakValue::Value(_)))
+    }
+
+    /// Owning plain-value captures must retain their original per-resource
+    /// release point, rather than living until the last row in a group is used.
+    #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+    pub(crate) fn into_deferred(self, builder: DeferredContentBuilder) -> Rc<DeferredContent> {
+        DeferredContent::new(self, builder, ValueType::object())
+    }
+
+    /// Builds content of a compiled resource row with this capture: what
+    /// [`DeferredContent::try_build_with`] does, without the content object.
+    #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+    pub(crate) fn try_build(
+        &self,
+        service_provider: Option<&Rc<dyn IServiceProvider>>,
+        builder: impl FnOnce(&Rc<dyn IServiceProvider>) -> Result<Option<BoxedValue>, XamlLoadError>,
+    ) -> Result<Option<BoxedValue>, XamlLoadError> {
+        let scope = match self.parent_name_scope.as_ref().and_then(Weak::upgrade) {
+            None => NameScopeRef::new(NameScope::new()),
+            Some(parent) => NameScopeRef::new(ChildNameScope::new(NameScopeRef(parent))),
+        };
+        let provider: Rc<dyn IServiceProvider> = DeferredParentServiceProvider::new(
+            service_provider.cloned(), self.parent_resource_nodes.alive(),
+            self.root_object.as_ref().and_then(WeakValue::upgrade), scope.clone(),
+        );
+        let result = builder(&provider)?;
+        scope.complete();
+        Ok(result)
+    }
+}
+
 /// The resource nodes above a declaration, held weakly, shared by the
 /// deferred content declared under the same parents.
 struct CapturedResourceNodes {
@@ -148,18 +217,17 @@ impl CapturedResourceNodes {
 
 impl DeferredContent {
     fn new(
-        parent_resource_nodes: Rc<CapturedResourceNodes>,
-        root_object: Option<BoxedValue>,
-        parent_name_scope: Option<NameScopeRef>,
+        capture: DeferredCapture,
         builder: DeferredContentBuilder,
         result_type: ValueType,
         #[cfg(all(feature = "hot-reload", debug_assertions))]
         event_context: crate::reload_events::DeferredEventContext,
     ) -> Rc<Self> {
+        let DeferredCapture { parent_name_scope, root_object, parent_resource_nodes } = capture;
         let content = Rc::new_cyclic(|this| Self {
             this: this.clone(),
-            parent_name_scope: parent_name_scope.map(|scope| Rc::downgrade(&scope.0)),
-            root_object: root_object.as_ref().map(WeakValue::new),
+            parent_name_scope,
+            root_object,
             parent_resource_nodes,
             builder,
             result_type,
@@ -197,12 +265,19 @@ impl DeferredContent {
 
     /// Builds the content: `Build(IServiceProvider?)`.
     ///
+    /// Inside an error scope of a load
+    /// ([`with_xaml_errors`](crate::xaml_error_scope::with_xaml_errors)), a
+    /// failure is the error of the scope and the result is empty.
+    ///
     /// # Panics
-    /// Panics if the builder fails, or if the built object is not of the
-    /// result type (the invalid cast of the managed original). Use
-    /// [`try_build_with`](Self::try_build_with) to handle both.
+    /// Outside an error scope, panics if the builder fails, or if the built
+    /// object is not of the result type (the invalid cast of the managed
+    /// original). Use [`try_build_with`](Self::try_build_with) to handle both.
     pub fn build_with(&self, service_provider: Option<&Rc<dyn IServiceProvider>>) -> DeferredResult {
-        crate::throw(self.try_build_with(service_provider))
+        crate::throw_or(self.try_build_with(service_provider), || DeferredResult {
+            result: None,
+            name_scope: NameScopeRef::new(NameScope::new()),
+        })
     }
 
     /// [`build_with`](Self::build_with) without the panic: the error of the
@@ -253,6 +328,12 @@ impl DeferredContent {
         Ok(DeferredResult { result: obj, name_scope: scope })
     }
 
+    /// The number of resource nodes the content captured.
+    #[cfg(test)]
+    pub(crate) fn captured_resource_node_count(&self) -> usize {
+        self.parent_resource_nodes.nodes.len()
+    }
+
     /// The content as the deferred content contract.
     pub fn as_deferred_content(&self) -> Rc<dyn IDeferredContent> {
         self.this.upgrade().expect("the deferred content is alive")
@@ -262,6 +343,22 @@ impl DeferredContent {
 impl IDeferredContent for DeferredContent {
     fn build(&self, service_provider: Option<&Rc<dyn IServiceProvider>>) -> Option<BoxedValue> {
         self.build_with(service_provider).result
+    }
+
+    /// A failure goes to the error scope of the load, and the content is
+    /// then not there (a deferred resource that fails stays deferred); outside
+    /// a scope it panics, as [`build`](IDeferredContent::build) does.
+    fn try_build(
+        &self,
+        service_provider: Option<&Rc<dyn IServiceProvider>>,
+    ) -> Result<Option<BoxedValue>, DeferredContentFailed> {
+        match self.try_build_with(service_provider) {
+            Ok(built) => Ok(built.result),
+            Err(error) => {
+                crate::xaml_error_scope::report_or_raise(error);
+                Err(DeferredContentFailed)
+            }
+        }
     }
 }
 
@@ -455,10 +552,12 @@ impl XamlIlRuntimeHelpers {
     }
 
     /// Creates the deferred content of a template whose result is a control.
+    ///
+    /// A provider without a parent stack or root object service is an error (#567).
     pub fn deferred_transformation_factory_v1(
         builder: DeferredContentBuilder,
         provider: &Rc<dyn IServiceProvider>,
-    ) -> Rc<DeferredContent> {
+    ) -> Result<Rc<DeferredContent>, XamlLoadError> {
         Self::deferred_transformation_factory_v2::<ferroui_base::Ref<ferroui_controls::Control>>(builder, provider)
     }
 
@@ -466,60 +565,53 @@ impl XamlIlRuntimeHelpers {
     ///
     /// The managed original returns the build function as a delegate; a
     /// function cannot be an untyped value here, so the deferred content
-    /// object stands for it.
+    /// object stands for it. A provider without a parent stack or root object
+    /// service is an error (#567).
     pub fn deferred_transformation_factory_v2<T: 'static>(
         builder: DeferredContentBuilder,
         provider: &Rc<dyn IServiceProvider>,
-    ) -> Rc<DeferredContent> {
-        Self::deferred_transformation_factory_for(ValueType::of::<T>(), builder, provider)
+    ) -> Result<Rc<DeferredContent>, XamlLoadError> {
+        Self::try_deferred_transformation_factory_for(ValueType::of::<T>(), builder, provider)
     }
 
     /// Creates deferred content whose result is a `T`: captures the
     /// resource nodes above the declaration, the root object and the name
-    /// scope from `provider`.
-    ///
-    /// # Panics
-    /// Panics if `provider` has no parent stack or root object service.
+    /// scope from `provider`. A provider without a parent stack or root object
+    /// service is an error (#567).
     pub fn deferred_transformation_factory_v3<T: 'static>(
         builder: DeferredContentBuilder,
         provider: &Rc<dyn IServiceProvider>,
-    ) -> Rc<DeferredContent> {
-        Self::deferred_transformation_factory_for(ValueType::of::<T>(), builder, provider)
+    ) -> Result<Rc<DeferredContent>, XamlLoadError> {
+        Self::try_deferred_transformation_factory_for(ValueType::of::<T>(), builder, provider)
     }
 
     /// The factory with the result type given as a value: what untyped
-    /// callers use in place of the type argument. The "any value" type
-    /// ([`ValueType::object`]) accepts every result.
-    pub fn deferred_transformation_factory_for(
-        result_type: ValueType,
-        builder: DeferredContentBuilder,
-        provider: &Rc<dyn IServiceProvider>,
-    ) -> Rc<DeferredContent> {
-        crate::throw(Self::try_deferred_transformation_factory_for(result_type, builder, provider))
-    }
-
-    /// [`deferred_transformation_factory_for`](Self::deferred_transformation_factory_for)
-    /// without panics: a provider without a parent stack or root object
-    /// service is an error. This is what untyped (metadata) callers use.
+    /// callers (the loader, metadata) use in place of the type argument. The
+    /// "any value" type ([`ValueType::object`]) accepts every result. A
+    /// provider without a parent stack or root object service is an error.
     pub fn try_deferred_transformation_factory_for(
         result_type: ValueType,
         builder: DeferredContentBuilder,
         provider: &Rc<dyn IServiceProvider>,
     ) -> Result<Rc<DeferredContent>, XamlLoadError> {
-        let missing = |service: &str| XamlLoadError::with_message(format!("Service {service} hasn't been registered"));
-        let parent_stack = provider
-            .get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>()
-            .ok_or_else(|| missing("IFerroXamlIlParentStackProvider"))?;
-        let resource_nodes = Self::as_resource_nodes_stack(&parent_stack);
-        let root_object = provider
-            .get_service_of::<Rc<dyn IRootObjectProvider>>()
-            .ok_or_else(|| missing("IRootObjectProvider"))?
-            .root_object();
-        let parent_scope = provider.get_name_scope().map(NameScopeRef);
-
-        Ok(DeferredContent::new(resource_nodes, root_object, parent_scope, builder, result_type,
+        Ok(DeferredContent::new(DeferredCapture::capture(provider)?, builder, result_type,
             #[cfg(all(feature = "hot-reload", debug_assertions))]
             crate::reload_events::DeferredEventContext::capture(&**provider),
+        ))
+    }
+
+    /// [`try_deferred_transformation_factory_for`](Self::try_deferred_transformation_factory_for)
+    /// with the context of compiled markup as the provider: the same capture, taken from the
+    /// context, which shares it among the declarations made while its parent stack, root
+    /// object and services stay the same (#1519).
+    pub(crate) fn deferred_content_in(
+        result_type: ValueType,
+        builder: DeferredContentBuilder,
+        context: &Rc<super::XamlIlContext>,
+    ) -> Result<Rc<DeferredContent>, XamlLoadError> {
+        Ok(DeferredContent::new(context.deferred_capture()?, builder, result_type,
+            #[cfg(all(feature = "hot-reload", debug_assertions))]
+            crate::reload_events::DeferredEventContext::capture(&**context),
         ))
     }
 
@@ -719,7 +811,14 @@ struct XamlTypeResolver {
 impl XamlTypeResolver {
     /// `Assembly.Load(name).GetType(namespace + "." + name)`: the type
     /// named `name` in `namespace` that the assembly declares.
+    ///
+    /// The types the compiler resolved for the entry come first: a compiled
+    /// document names the types of its reflection-binding paths, which are found
+    /// without the process-wide tables of types (which a build may leave empty).
     fn find(entry: &FerroXamlIlXmlNamespaceInfo, name: &str) -> Option<CastTarget> {
+        if let Some(resolved) = entry.find_type(name) {
+            return Some(resolved);
+        }
         let assembly = MarkupAssembly::find(&entry.clr_assembly_name())?;
         let namespace = entry.clr_namespace();
         let in_assembly =

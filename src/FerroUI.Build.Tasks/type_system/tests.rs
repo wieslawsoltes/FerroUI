@@ -12,8 +12,8 @@ use std::path::Path;
 use std::rc::Rc;
 
 use xamlx::type_system::{
-    IXamlAssembly, IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo, IXamlField, IXamlMember, IXamlMethod, IXamlParameterInfo, IXamlProperty,
-    IXamlType, IXamlTypeSystem, XamlValue,
+    IXamlCustomAttribute, IXamlField, IXamlMethod, IXamlProperty, IXamlType, IXamlTypeSystem,
+    XamlValue,
 };
 
 use super::*;
@@ -99,6 +99,23 @@ fn method(type_: &Rc<dyn IXamlType>, name: &str) -> Rc<dyn IXamlMethod> {
 
 /// The runtime library types are the ones of the shared table, with their members, and the
 /// Rust types the table lists are values of them.
+#[test]
+fn the_old_names_of_renamed_types_survive_the_model_file() {
+    let mut assembly = AssemblyModel::new("Example", "fixture");
+    assembly.metadata = vec![
+        ("FerroXmlnsTypeAlias https://example.org/old Chart".to_string(), "LiveChart".to_string()),
+        ("FerroXamlCreateSourceInfo".to_string(), "true".to_string()),
+    ];
+    let assembly = AssemblyModel::parse(&assembly.to_json()).unwrap();
+    let system = ModelTypeSystem::new(vec![assembly]);
+    let aliases = system.find_assembly("Example").expect("the assembly").xmlns_type_aliases();
+    assert_eq!(aliases.len(), 1);
+    assert_eq!(
+        (aliases[0].xml_namespace.as_str(), aliases[0].name.as_str(), aliases[0].type_name.as_str()),
+        ("https://example.org/old", "Chart", "LiveChart")
+    );
+}
+
 #[test]
 fn runtime_library_types_are_defined_from_the_table() {
     let system = fixture();
@@ -469,7 +486,7 @@ const DESIGN: &str = "::ferroui_base::design::Design";
 /// type and a static owner type with metadata declared next to it; and a crate built on it
 /// that names the types of the first through its exports.
 fn two_crates() -> Rc<ModelTypeSystem> {
-    let export = |path: &str, declared: &str| ExportModel { path: path.to_string(), declared: declared.to_string() };
+    let export = |path: &str, declared: &str| ExportModel { path: path.to_string(), declared: declared.to_string(), explicit_alias: false };
     let mut base = AssemblyModel::new("FerroUI.Base", "ferroui_base");
     base.exports = vec![
         export("::ferroui_base::Ref", "::ferroui_base::type_system::Ref"),
@@ -610,6 +627,23 @@ fn declarations_are_merged_and_found_across_crates() {
     assert!(system.type_of_model((0, 9)).equals(&*time_span));
     assert!(system.resolve("::ferroui_base::animation::TimeSpan").equals(&*time_span));
     assert_eq!(system.resolve("Option<::ferroui_base::animation::TimeSpan>").full_name(), "System.Nullable`1[System.TimeSpan]");
+    // `Duration`, the other Rust form of a time span (C5 of #423), by both of its paths.
+    for duration in ["::std::time::Duration", "::core::time::Duration"] {
+        assert!(system.resolve(duration).equals(&*time_span), "{duration}");
+        assert_eq!(system.resolve(&format!("Option<{duration}>")).full_name(), "System.Nullable`1[System.TimeSpan]");
+    }
+    // `Locale`, the other Rust form of a culture (C5 of #423), by the path of its crate and
+    // the one `ferroui_base` exports it again by; a reference type, so its `Option` is the
+    // culture too.
+    for locale in ["::icu_locale_core::Locale", "::ferroui_base::utilities::Locale"] {
+        assert_eq!(system.resolve(locale).full_name(), "System.Globalization.CultureInfo", "{locale}");
+        assert_eq!(system.resolve(&format!("Option<{locale}>")).full_name(), "System.Globalization.CultureInfo");
+    }
+    // `UriRef` and `Url`, the other Rust forms of a URI (C5 of #423), and their nullable forms.
+    for uri in ["::ferroui_base::utilities::Uri", "::ferroui_base::utilities::UriRef", "::url::Url"] {
+        assert_eq!(system.resolve(uri).full_name(), "System.Uri", "{uri}");
+        assert_eq!(system.resolve(&format!("Option<{uri}>")).full_name(), "System.Uri", "{uri}");
+    }
 
     // The handles of the table and of the classes are found by the path a crate exports
     // them by and by the path of the declaring module.
@@ -737,4 +771,36 @@ fn aliases_registered_handles_and_casts_decide_the_type_of_a_text() {
     let stack = the(&system, "Registration.PanelStack");
     assert_eq!(stack.base_type().map(|base| base.full_name()), Some("System.Object".to_string()));
     assert!(!list.is_assignable_from(&*stack));
+}
+
+#[test]
+fn static_and_instance_event_adders_keep_their_model_invocation_forms() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).with_file_name("FerroUI.Build.Scan").join("tests/fixtures/static_events/lib.rs");
+    let model = scan_crate(&ScanOptions::new("static_events_fixture", root)).model;
+    let system = ModelTypeSystem::new(vec![model]);
+    let events = the(&system, "Fixture.StaticEvents.Events").events();
+    for (event, expected) in events.iter().zip([true, true, false]) {
+        let add = event.add().unwrap();
+        assert_eq!(add.is_static(), expected);
+        assert_eq!(add.parameters().len(), 1);
+        assert_eq!(add.return_type().full_name(), "System.Void");
+    }
+}
+
+#[test]
+fn paired_event_model_projects_both_public_accessors_without_duplicate_methods() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).with_file_name("FerroUI.Build.Scan").join("tests/fixtures/paired_events/lib.rs");
+    let model=scan_crate(&ScanOptions::new("paired_events_fixture",root)).model;
+    let system=ModelTypeSystem::new(vec![model]);
+    for (name,static_) in [("Events",true),("Instance",false)] {
+        let type_=the(&system,&format!("Fixture.PairedEvents.{name}"));
+        let event=type_.events().into_iter().next().unwrap();
+        for (prefix,accessor) in [("add",event.add().unwrap()),("remove",event.remove().unwrap())] {
+            assert_eq!(accessor.name(),format!("{prefix}_Changed"));
+            assert_eq!(accessor.is_static(),static_);
+            assert_eq!(accessor.parameters().len(),1);
+            assert_eq!(accessor.return_type().full_name(),"System.Void");
+            assert_eq!(type_.methods().iter().filter(|m|m.name()==accessor.name()).count(),1);
+        }
+    }
 }

@@ -1,6 +1,6 @@
 # Build and run Ferro Desktop
 
-Use a native Linux Rust toolchain (the workspace declares Rust 1.89 or later), a C++17 compiler, pkg-config, fontconfig development files, and the development dependencies for FerroUI’s X11, Wayland (including libwayland-client and libwayland-egl) and Skia backends. The compositor seat uses libxkbcommon (on Debian/Ubuntu install `libxkbcommon-dev` and `xkb-data`). The header fetch uses Bash, curl, GNU tar, sha256sum and flock. Running the accelerated session requires a Vulkan loader and a Vulkan 1.1 driver that can present to the current Wayland or X11 display.
+Use a native Linux Rust toolchain (the workspace declares Rust 1.89 or later), a C++17 compiler, pkg-config, fontconfig development files, and the development dependencies for FerroUI’s X11, Wayland (including libwayland-client and libwayland-egl) and Skia backends. The compositor seat uses libxkbcommon (on Debian/Ubuntu install `libxkbcommon-dev` and `xkb-data`). Running the accelerated session requires a Vulkan loader and a Vulkan 1.1 driver that can present to the current Wayland or X11 display.
 
 From the repository root, build a release binary or start the shell inside your current desktop.
 
@@ -9,11 +9,12 @@ samples/LinuxDesktop/build.sh
 samples/LinuxDesktop/build.sh run
 ```
 
-The wrapper selects the Linux Graphite and Vulkan build of Skia for the desktop's dependency graph. It verifies the source-header archive for the locked rust-skia release and caches the required Skia, Vulkan and skcms headers under `$XDG_CACHE_HOME/ferroui/skia` (default `~/.cache/ferroui/skia`). Builds sharing a cache can start concurrently. To use an existing matching checkout without fetching the header archive, set `FERROUI_SKIA_HEADERS` to the source root for rust-skia/skia tag `m153-0.101.2`. The checkout must contain `include/` and `modules/skcms/`. For a fully offline build, Cargo dependencies and the corresponding native rust-skia binary must also be cached.
+By default, `build.sh` uses FerroUI's standard Linux Vulkan backend (`ferroui-skia` with published prebuilt Skia archives). Pass `--graphite` to enable `ferro-desktop`'s `graphite-vulkan` feature (`ferroui-skia/graphite-vulkan`, which compiles Skia Graphite with Vulkan support via `external/rust-skia-bindings` and requires `ninja-build` and `clang`).
 
 ```sh
-FERROUI_SKIA_HEADERS=/opt/skia-m153-0.101.2 samples/LinuxDesktop/build.sh check --offline
+samples/LinuxDesktop/build.sh check --offline
 samples/LinuxDesktop/build.sh build --profile dev
+samples/LinuxDesktop/build.sh build --graphite
 samples/LinuxDesktop/build.sh test
 ```
 

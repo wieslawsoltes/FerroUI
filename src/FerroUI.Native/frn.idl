@@ -7,9 +7,11 @@
 @clr-map long IntPtr
 @cpp-preamble @@
 #pragma once
-#include "com.h"
+#include "comimpl.h"
+#include "noarc.h"
 #include "stddef.h"
 @@
+@cpp-call-preamble START_ARP_CALL;
 
 enum FrnKey
 {
@@ -409,6 +411,7 @@ enum FrnAutomationProperty
     ExpandCollapseProvider_ExpandCollapseState,
     SelectionItemProvider_IsSelected,
     SelectionProvider_Selection,
+    TextProvider_Selection,
 }
 
 struct FrnSize
@@ -434,6 +437,12 @@ struct FrnVector
 struct FrnPoint
 {
     double X, Y;
+}
+
+// Half-open UTF-16 bounds. A negative endpoint denotes an unavailable range.
+struct FrnTextSpan
+{
+    int64_t Start, End;
 }
 
 enum FrnScreenOrientation
@@ -479,6 +488,22 @@ struct FrnColor
     byte Blue;
 }
 
+// Bounds are relative to the UTF-16 substring returned by IFrnStyledText.
+struct FrnTextStyle
+{
+    FrnTextSpan Span;
+    double FontSize;
+    int FontWeight;
+    int Script;
+    bool Italic;
+    bool Underline;
+    bool Strikethrough;
+    bool HasForeground;
+    bool HasBackground;
+    FrnColor Foreground;
+    FrnColor Background;
+}
+
 enum FrnRawMouseEventType
 {
     LeaveWindow,
@@ -522,6 +547,15 @@ enum FrnInputModifiers
     MiddleMouseButton = 64,
     XButton1MouseButton = 128,
     XButton2MouseButton = 256
+}
+
+struct FrnKeyEventInfo
+{
+    bool HasConsumedModifiers;
+    FrnInputModifiers ConsumedModifiers;
+    bool HasNativeKeyCode;
+    int NativeKeyCode;
+    u_int64_t NativeModifiers;
 }
 
 [class-enum]
@@ -664,6 +698,7 @@ enum FrnLandmarkType
     LandmarkMain,
     LandmarkNavigation,
     LandmarkSearch,
+    LandmarkCustom,
 }
 
 enum FrnWindowTransparencyMode
@@ -813,6 +848,29 @@ interface IFrnWindow : IFrnWindowBase
      HRESULT GetWindowZOrder(long*ret);
 }
 
+// Optional wheel-data extension. The original top-level callback ABI is unchanged.
+[uuid(2d952a1b-7ecd-4af0-b132-6371f7b65ec6)]
+interface IFrnTopLevelWheelEvents : IUnknown
+{
+    void RawMouseWheelEvent(u_int64_t timeStamp, FrnInputModifiers modifiers,
+                            FrnPoint point, FrnVector delta,
+                            FrnVector platformDelta, bool isPrecise);
+}
+
+// Optional extension of the top-level events, as IFrnTopLevelWheelEvents, which it takes the
+// place of: every wheel event with the phases of the scroll gesture of a trackpad (the bits of
+// NSEvent.phase and momentumPhase; both 0 for the wheel of a mouse). An event that ends a phase
+// is sent even when it scrolls by nothing. A FerroUI addition (#1842,
+// docs/porting/native-os-integration.md, section 5).
+[uuid(a460b954-b7b1-48f6-88cf-bd6e88bd5f57)]
+interface IFrnTopLevelScrollPhaseEvents : IUnknown
+{
+    void RawScrollWheelEvent(u_int64_t timeStamp, FrnInputModifiers modifiers,
+                             FrnPoint point, FrnVector delta,
+                             FrnVector platformDelta, bool isPrecise,
+                             int phase, int momentumPhase);
+}
+
 [uuid(fda9c1b3-69e0-43d7-9459-8cc97cb41f6a)]
 interface IFrnTopLevelEvents : IUnknown
 {
@@ -831,10 +889,10 @@ interface IFrnTopLevelEvents : IUnknown
                                     float yTilt
                                     );
     bool RawKeyEvent(FrnRawKeyEventType type, u_int64_t timeStamp, FrnInputModifiers modifiers,
-                          FrnKey key, FrnPhysicalKey physicalKey, [const] char* keySymbol);
+                          FrnKey key, FrnPhysicalKey physicalKey, [const] char* keySymbol,
+                          IFrnString* keyText, IFrnString* alternateKeyText, FrnKeyEventInfo info);
     bool RawTextInputEvent(u_int64_t timeStamp, [const] char* text);
     void ScalingChanged(double scaling);
-    void RunRenderPriorityJobs();
     void LostFocus();
     
     IFrnAutomationPeer* GetAutomationPeer();
@@ -843,6 +901,12 @@ interface IFrnTopLevelEvents : IUnknown
     FrnDragDropEffects DragEvent(FrnDragEventType type, FrnPoint position,
                                          FrnInputModifiers modifiers, FrnDragDropEffects effects,
                                          IFrnClipboard* clipboard, [intptr]void* dataTransferHandle);
+}
+
+[uuid(2cdb7d64-3349-468e-8c85-64ac55a94a3d)]
+interface IFrnTextInputMethodEvents : IUnknown
+{
+    bool RawTextInputMethodCommit(u_int64_t timeStamp, [const] char* text);
 }
 
 [uuid(939b6599-40a8-4710-a4c8-5d72d8f174fb)]
@@ -885,13 +949,30 @@ interface IFrnTextInputMethod : IUnknown
     void SetSelectionInSurroundingText(int start, int end);
 }
 
+// From FrnTextInputContentUsername on: the fields of the autofill of the platform (a FerroUI
+// addition, #1819). The password kinds are secure entries too.
 enum FrnTextInputContentType
 {
     FrnTextInputContentNone = 0,
     FrnTextInputContentUrl = 1,
     FrnTextInputContentEmailAddress = 2,
     FrnTextInputContentName = 3,
-    FrnTextInputContentTelephoneNumber = 4
+    FrnTextInputContentTelephoneNumber = 4,
+    FrnTextInputContentSecure = 5,
+    FrnTextInputContentUsername = 6,
+    FrnTextInputContentPassword = 7,
+    FrnTextInputContentNewPassword = 8,
+    FrnTextInputContentOneTimeCode = 9,
+    FrnTextInputContentGivenName = 10,
+    FrnTextInputContentMiddleName = 11,
+    FrnTextInputContentFamilyName = 12,
+    FrnTextInputContentFullStreetAddress = 13,
+    FrnTextInputContentStreetAddressLine1 = 14,
+    FrnTextInputContentStreetAddressLine2 = 15,
+    FrnTextInputContentAddressCity = 16,
+    FrnTextInputContentAddressState = 17,
+    FrnTextInputContentPostalCode = 18,
+    FrnTextInputContentCountryName = 19
 }
 
 // Optional extension of the text input method, as IFrnAccessibilitySettings: the vtable and IID of
@@ -1284,6 +1365,7 @@ interface IFrnApplicationCommands : IUnknown
     HRESULT HideApp();
     HRESULT ShowAll();
     HRESULT HideOthers();
+    HRESULT ShowAboutPanel([const] char* applicationName, [const] char* version);
 }
 
 [uuid(b87016f3-7eec-41de-b385-07844c268dc4)]
@@ -1360,7 +1442,7 @@ interface IFrnAutomationPeer : IUnknown
      
      bool IsValueProvider();
      IFrnString* ValueProvider_GetValue();
-     void ValueProvider_SetValue([const] char* value);
+     void ValueProvider_SetValue([const] void* value, uint64_t length);
      bool ValueProvider_IsReadOnly();
 
      IFrnString* GetHelpText();
@@ -1370,6 +1452,47 @@ interface IFrnAutomationPeer : IUnknown
      int GetHeadingLevel();
 
      FrnLiveSetting GetLiveSetting();
+
+     bool TextProvider_HasRanges();
+     bool TextProvider_IsMultiline();
+     bool TextProvider_CanSelect();
+     FrnTextSpan TextProvider_GetDocumentSpan();
+     IFrnTextSpanArray* TextProvider_GetSelection();
+     // The selected span, or else the caret: the caret part of the text accessibility, in every
+     // application (#430), where TextProvider_GetSelection is the editor's (FRN_TEXT_EDITOR).
+     FrnTextSpan TextProvider_GetSelectionSpan();
+     FrnTextSpan TextProvider_GetVisibleSpan();
+     IFrnString* TextProvider_GetString(FrnTextSpan span);
+     FrnRect TextProvider_GetBounds(FrnTextSpan span);
+     FrnTextSpan TextProvider_GetCharacterSpan(int64_t offset);
+     FrnTextSpan TextProvider_GetSpanFromPoint(FrnPoint point);
+     void TextProvider_Select(FrnTextSpan span);
+     bool TextProvider_HasLogicalLines();
+     int64_t TextProvider_GetLineForIndex(int64_t offset);
+     FrnTextSpan TextProvider_GetRangeForLine(int64_t index);
+     int64_t TextProvider_GetInsertionPointLine();
+     bool TextProvider_HasStyles();
+     FrnTextSpan TextProvider_GetStyleSpan(int64_t offset);
+     IFrnStyledText* TextProvider_GetStyledText(FrnTextSpan span);
+
+     IFrnString* GetLocalizedLandmarkType();
+}
+
+[uuid(2d816ae5-5a93-410a-91a6-e78cf916456d)]
+interface IFrnTextSpanArray : IUnknown
+{
+    uint GetCount();
+    FrnTextSpan Get(uint index);
+    FrnTextSpan GetPrimary();
+}
+
+[uuid(d3a72052-d368-4600-8451-e04bb9606f07)]
+interface IFrnStyledText : IUnknown
+{
+    IFrnString* GetText();
+    uint GetRunCount();
+    FrnTextStyle GetStyle(uint index);
+    IFrnString* GetFontName(uint index);
 }
 
 [uuid(b00af5da-78af-4b33-bfff-4ce13a6239a9)]
@@ -1431,6 +1554,22 @@ interface IFrnPowerSettings : IUnknown
     void RegisterPowerChange(IFrnActionCallback* callback);
 }
 
+// Optional extension, as IFrnAccessibilitySettings: "Increase contrast" of the accessibility
+// display options and the system colours under the effective appearance of the application,
+// which the WinUI theme takes as its high contrast colours (#560,
+// docs/porting/winui-calculator-gaps.md, section 7.4). GetSystemColor answers the colour as
+// ARGB, 0 for an unknown index: 0 windowBackgroundColor, 1 labelColor, 2 controlColor,
+// 3 controlTextColor, 4 selectedContentBackgroundColor, 5 alternateSelectedControlTextColor,
+// 6 linkColor, 7 disabledControlTextColor. The change is the accessibility notification of
+// IFrnAccessibilitySettings and the appearance notification of RegisterColorsChange. A FerroUI
+// addition.
+[uuid(a5988779-2735-4da1-887c-6e6b03239289)]
+interface IFrnContrastSettings : IUnknown
+{
+    bool GetIncreaseContrast();
+    uint GetSystemColor(int index);
+}
+
 [uuid(12edf00d-5803-4d3f-9947-b4840e5e9372)]
 interface IFrnPlatformBehaviorInhibition : IUnknown
 {
@@ -1444,4 +1583,329 @@ interface IFrnPlatformRenderTimer : IUnknown
     void Start();
     void Stop();
     bool RunsInBackground();
+}
+
+// How a button of an alert (IFrnAlerts) behaves, as bits.
+enum FrnAlertButtonFlags
+{
+    FrnAlertButtonFlagsNone = 0,
+    // Return presses it, and the alert emphasizes it.
+    FrnAlertButtonFlagsDefault = 1,
+    // Escape presses it.
+    FrnAlertButtonFlagsCancel = 2,
+    // Its action destroys data (hasDestructiveAction).
+    FrnAlertButtonFlagsDestructive = 4,
+    FrnAlertButtonFlagsEnabled = 8
+}
+
+// What an alert tells the dialog of the framework that showed it.
+[uuid(243445cd-ea72-4156-8d49-a74fab446dd7)]
+interface IFrnAlertEvents : IUnknown
+{
+    // The alert closed by the button at `index` (in the order they were added), or -1 when it
+    // closed without one; DismissAlert is not reported.
+    void Closed(int index);
+}
+
+// Optional extension of a top level, as IFrnTextMenu: an NSAlert as a sheet on the window of the
+// top level (beginSheetModalForWindow:completionHandler:), with the application's icon, for a
+// text-only ContentDialog of the framework. The buttons are added right to left, as NSAlert
+// adds them. ShowAlert fails when the view has no window. A FerroUI addition (#1864,
+// docs/porting/native-os-integration.md, section 3.9).
+[uuid(bedb8e09-5926-4f12-b3f7-1e8913adce2c)]
+interface IFrnAlerts : IUnknown
+{
+    // Drops an alert being built and starts a new one.
+    HRESULT BeginAlert([const] char* title, [const] char* message);
+    HRESULT AddAlertButton([const] char* text, int flags);
+    HRESULT ShowAlert(IFrnAlertEvents* events);
+    // Ends the sheet of the open alert; its Closed is not sent.
+    void DismissAlert();
+}
+
+// The settings of a print (IFrnPrinting), in points (1/72 inch): the paper upright and its
+// orientation, the margins, the copies and the pages (1-based, inclusive; AllPages for all), the
+// duplex (0 one-sided, 1 long edge, 2 short edge) and the printer (null for the default printer). A
+// FerroUI addition (#1888, docs/porting/printing.md).
+struct FrnPrintSettings
+{
+    double PaperWidth, PaperHeight;
+    bool Landscape;
+    double MarginLeft, MarginTop, MarginRight, MarginBottom;
+    int Copies;
+    bool Collate;
+    bool AllPages;
+    int FirstPage, LastPage;
+    int Duplex;
+}
+
+// What a print dialog or operation of IFrnPrinting reports, on the main thread.
+[uuid(2af18027-202c-452e-8cc3-f18a02b4eb3a)]
+interface IFrnPrintEvents : IUnknown
+{
+    // The page layout or print panel sheet closed: `accepted` with the settings the user chose and
+    // the printer's name (null for the default printer), else cancelled.
+    void DialogClosed(bool accepted, FrnPrintSettings settings, [const] char* printerName);
+    // The print operation ended: `success` when the pages went to the printer or to the file the
+    // panel chose, with the pages it printed (first and last, 1-based) and the copies.
+    void OperationEnded(bool success, int firstPage, int lastPage, int copies);
+}
+
+// Optional extension of the factory (IFerroNativeFactory), queried from it: the print panel, the
+// page layout and the print operation of AppKit, run as sheets on the window of `topLevel`
+// (application-modal without one). A FerroUI addition (#1888, docs/porting/printing.md).
+[uuid(1e5f3dd3-10b1-4d93-a4d7-5a7a3267c009)]
+interface IFrnPrinting : IUnknown
+{
+    // The printers: the names of NSPrinter, the default printer first.
+    HRESULT GetPrinterNames(IFrnStringArray** ppv);
+    // NSPageLayout as a sheet, starting from `settings`.
+    HRESULT ShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFrnPrintEvents* events);
+    // NSPrintPanel as a sheet (no operation), starting from `settings`; `pageCount` bounds the range.
+    HRESULT ShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, [const] char* printerName,
+                           [const] char* jobName, int pageCount, IFrnPrintEvents* events);
+    // An NSPrintOperation whose view draws the pages of the PDF document `pdf` (the pages of the
+    // job, one per sheet, each the size of the paper) into the graphics context of the printer, with
+    // the print panel first when `showPanel`; the panel shows the copies, the range and the preview.
+    HRESULT RunPrintOperation(IFrnTopLevel* topLevel, [const] void* pdf, int length, FrnPrintSettings settings,
+                              [const] char* printerName, [const] char* jobName, bool showPanel,
+                              IFrnPrintEvents* events);
+}
+
+// Why a passkey request of IFrnPasskeys did not complete (CredentialError of the framework).
+enum FrnPasskeyError
+{
+    FrnPasskeyErrorNotSupported = 0,
+    FrnPasskeyErrorCancelled = 1,
+    FrnPasskeyErrorNoCredentials = 2,
+    FrnPasskeyErrorAlreadyRegistered = 3,
+    FrnPasskeyErrorInvalidOptions = 4,
+    FrnPasskeyErrorPlatform = 5
+}
+
+// What a passkey request of IFrnPasskeys reports, on the main thread: one of Completed or Failed.
+[uuid(35418a91-33a0-4567-b0e5-18ed898a60e5)]
+interface IFrnPasskeyEvents : IUnknown
+{
+    // The credential: its id and user handle (null for none) in base64url, and the WebAuthn JSON of
+    // the result (RegistrationResponseJSON or AuthenticationResponseJSON).
+    void Completed([const] char* credentialId, [const] char* userHandle, [const] char* responseJson);
+    void Failed(FrnPasskeyError error, [const] char* message);
+}
+
+// A passkey request that runs.
+[uuid(1c50b49a-a36f-428e-bbf9-74ebb7a9278e)]
+interface IFrnPasskeyRequest : IUnknown
+{
+    // Cancels the request (ASAuthorizationController cancel, macOS 13); Failed is not sent.
+    void Cancel();
+}
+
+// Optional extension of the factory (IFerroNativeFactory), queried from it: passkeys through
+// AuthenticationServices (#1821, docs/porting/native-os-integration.md). The options are the
+// WebAuthn JSON (PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON);
+// the sheet of the system is anchored to the window of `topLevel`. AuthenticationServices is loaded
+// by the first call. A FerroUI addition.
+[uuid(cc6e1e26-a4f3-4327-80fd-98a9dd9461d3)]
+interface IFrnPasskeys : IUnknown
+{
+    bool IsPasskeySupported();
+    HRESULT CreatePasskey(IFrnTopLevel* topLevel, [const] char* optionsJson, IFrnPasskeyEvents* events,
+                          IFrnPasskeyRequest** ppv);
+    HRESULT GetPasskey(IFrnTopLevel* topLevel, [const] char* optionsJson, IFrnPasskeyEvents* events,
+                       IFrnPasskeyRequest** ppv);
+}
+
+// The patterns of NSHapticFeedbackManager (NSHapticFeedbackPattern) that IFrnHapticFeedback plays.
+enum FrnHapticFeedbackPattern
+{
+    FrnHapticFeedbackPatternGeneric = 0,
+    FrnHapticFeedbackPatternAlignment = 1,
+    FrnHapticFeedbackPatternLevelChange = 2
+}
+
+// Optional extension of a top level, as IFrnTextMenu: the haptic feedback of the Force Touch
+// trackpad (the default performer of NSHapticFeedbackManager, at the default performance time).
+// The system plays nothing where the trackpad has no haptics or the user is not touching it.
+// A FerroUI addition (#1837, docs/porting/native-os-integration.md, section 3.4).
+[uuid(43a7daeb-b5e7-48d5-a764-a21db9e12e6a)]
+interface IFrnHapticFeedback : IUnknown
+{
+    HRESULT PerformHapticFeedback(FrnHapticFeedbackPattern pattern);
+}
+
+// What the sharing service picker tells the share of the framework that showed it.
+[uuid(4abdedb3-1535-4a32-bbfb-3ea6f550c996)]
+interface IFrnShareEvents : IUnknown
+{
+    // The picker closed: `shared` when the user chose a service, with its title; not shared when
+    // the user closed it without one.
+    void Completed(bool shared, [const] char* serviceTitle);
+}
+
+// Optional extension of a top level, as IFrnTextMenu: the sharing service picker of macOS
+// (NSSharingServicePicker, showRelativeToRect:ofView:preferredEdge:) for the share UI of the
+// framework. The framework adds the items of the share (BeginShare, then text, URLs, files and
+// images), then shows the picker at the anchor, in points of the view (the device-independent
+// pixels of the top level), or at the top of the view without one. The subject is given to the
+// services that take one (mail). ShowSharePicker fails when the view has no window or no item was
+// added. A FerroUI addition (#1848, docs/porting/native-os-integration.md, section 3.6).
+[uuid(79340a27-b7e1-47d4-8d3d-6bc791a1a185)]
+interface IFrnSharePicker : IUnknown
+{
+    HRESULT BeginShare([const] char* subject);
+    HRESULT AddShareText([const] char* text);
+    // A web or application link.
+    HRESULT AddShareUrl([const] char* url);
+    // A file of the local file system, by its path.
+    HRESULT AddShareFile([const] char* path);
+    // An image, encoded (PNG).
+    HRESULT AddShareImage(void* data, int length);
+    HRESULT ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events);
+}
+
+// What the color and font panels tell the picker of the framework that opened them.
+[uuid(97650804-e372-4c5d-88e4-e7c049a8041d)]
+interface IFrnPickerPanelEvents : IUnknown
+{
+    // The color panel closed: `changed` when the user set a color in it, `argb` the last one.
+    void ColorPanelClosed(bool changed, uint argb);
+    // The font panel closed: `changed` when the user picked a font in it, the family and the
+    // size (in points, the device-independent pixels of the framework) of the last one.
+    void FontPanelClosed(bool changed, [const] char* familyName, double size);
+}
+
+// Optional extension of a top level, as IFrnTextMenu: the shared color panel (NSColorPanel,
+// continuous changes through its target and action) and the font panel (NSFontManager and
+// NSFontPanel, through the target of the font manager) as the color and font pickers of the
+// framework. One panel is the picker at a time; the panel reports its last value when the user
+// closes it. A FerroUI addition (#1855, docs/porting/native-os-integration.md, section 3.7).
+[uuid(71e5cf04-2fe8-4da8-a4a4-2266ad5036b8)]
+interface IFrnPickerPanels : IUnknown
+{
+    HRESULT ShowColorPanel(uint argb, bool showsAlpha, IFrnPickerPanelEvents* events);
+    HRESULT ShowFontPanel([const] char* familyName, double size, IFrnPickerPanelEvents* events);
+    // Closes the panel of the picker; its event is not sent.
+    void ClosePickerPanel();
+}
+
+// What a download of the URL session reports (FrnStartUrlDownload in FrnUrlSession.mm, a function of
+// its own: the fetcher of the images of the network calls it, and no object every application
+// creates names it), on the serial operation queue of the session (not the main thread): Progress
+// while the body arrives, then one of Completed or Failed. A FerroUI addition (#1906,
+// docs/porting/memory-and-lifetimes.md, section 1).
+[uuid(cbe620a4-da47-490b-b319-4373794ef29f)]
+interface IFrnUrlDownloadEvents : IUnknown
+{
+    // `received` bytes of `total` arrived; `total` is negative when the response declares no length.
+    void Progress(int64_t received, int64_t total);
+    // The response ended: `status` is its HTTP status (0 for a response that is not HTTP), `data`
+    // the `length` bytes of its body, valid for the call only.
+    void Completed(int status, [const] void* data, int length);
+    // The download failed: `code` is the code of an NSURLErrorDomain error (0 for an error of another
+    // domain), `message` its localized description. A cancelled download fails with
+    // NSURLErrorCancelled.
+    void Failed(int code, [const] char* message);
+}
+
+// A download that runs (FrnStartUrlDownload).
+[uuid(a902f411-d639-4429-a125-327e634efcdc)]
+interface IFrnUrlDownload : IUnknown
+{
+    // Cancels the data task; callable from any thread.
+    void Cancel();
+}
+
+// The commands of the context menu of a text view (IFrnTextMenu): the standard edit items, run by
+// the text control of the menu. A FerroUI addition (#1797, docs/porting/native-text-services.md).
+enum FrnTextMenuCommand
+{
+    FrnTextMenuCommandNone = 0,
+    FrnTextMenuCommandCut = 1,
+    FrnTextMenuCommandCopy = 2,
+    FrnTextMenuCommandPaste = 3,
+    FrnTextMenuCommandSelectAll = 4,
+    FrnTextMenuCommandUndo = 5,
+    FrnTextMenuCommandRedo = 6,
+    FrnTextMenuCommandDelete = 7
+}
+
+// What the context menu of a text view tells the text control it was opened for.
+[uuid(d12e7fd6-01c3-4574-8b97-8b5f5ebee541)]
+interface IFrnTextMenuEvents : IUnknown
+{
+    // The menu closed (chosen, dismissed or hidden by HideTextMenu is not reported).
+    void Closed();
+    // A standard item was chosen: after Closed when it was chosen while the menu was open.
+    void CommandInvoked(FrnTextMenuCommand command);
+    // A service returned text for the selection (NSServicesMenuRequestor): it replaces the
+    // selection. It can come after Closed.
+    void ReplaceSelection([const] char* text);
+}
+
+// Optional extension of a top level, as IFrnWindowBlurMaterial: the vtables of IFrnTopLevel and the
+// interfaces that derive from it stay unchanged. The context menu of a text view (an NSMenu with
+// Look Up, the standard edit items, Share and the Services for the selected text) for a text
+// control of the top level. The anchor is in points of the view (the device-independent pixels of
+// the top level); the menu opens at its top-left corner on the next turn of the run loop, so that
+// it never runs its tracking loop inside the caller. `commands` has the bit `1 << command` of each
+// FrnTextMenuCommand the control can run; `selectedText` is null for none; `editable` lets a
+// service replace the selection. ShowTextMenu fails when the view has no window. A FerroUI
+// addition (#1797, docs/porting/native-text-services.md).
+[uuid(8afa4913-7a94-4188-a43c-a1c172ee423d)]
+interface IFrnTextMenu : IUnknown
+{
+    HRESULT ShowTextMenu(FrnRect anchor, int commands, [const] char* selectedText, bool editable,
+                         IFrnTextMenuEvents* events);
+    // Moves a menu that is about to open; an open context menu stays where it opened.
+    void MoveTextMenu(FrnRect anchor);
+    // Closes the menu, or drops the one about to open; its Closed is not sent.
+    void HideTextMenu();
+}
+
+// The state of an item of a menu of the platform (IFrnPlatformMenu), as bits.
+enum FrnPlatformMenuItemFlags
+{
+    FrnPlatformMenuItemFlagsNone = 0,
+    FrnPlatformMenuItemFlagsEnabled = 1,
+    FrnPlatformMenuItemFlagsCheckBox = 2,
+    FrnPlatformMenuItemFlagsRadio = 4,
+    FrnPlatformMenuItemFlagsChecked = 8
+}
+
+// What a menu of the platform tells the menu of the framework it shows.
+[uuid(5d9db988-dd02-4208-8ec5-40be72aaeafa)]
+interface IFrnPlatformMenuEvents : IUnknown
+{
+    // The menu closed (chosen, dismissed, or it could not open); HidePlatformMenu is not reported.
+    void Closed();
+    // The item `id` was chosen: after Closed.
+    void ItemInvoked(int id);
+}
+
+// Optional extension of a top level, as IFrnTextMenu: an NSMenu for a MenuFlyout or a
+// ContextMenu of the framework (#1858, docs/porting/native-os-integration.md, section 3.8). The
+// framework builds the model of the next menu (BeginPlatformMenu, then the entries and the
+// images), then shows it. `parent` is -1 for the menu itself, else the id of the item whose
+// sub-menu the entry goes into; ids are unique in the menu. The anchor is in points of the view
+// (the device-independent pixels of the top level): a point opens a context menu there, a
+// rectangle a menu below it. The menu opens on the next turn of the run loop, so that it never
+// runs its tracking loop inside the caller. A FerroUI addition.
+[uuid(5547673e-ab59-461a-87b1-ce4b752b245f)]
+interface IFrnPlatformMenu : IUnknown
+{
+    // Drops the menu about to open or open (its Closed is not sent) and starts a new model;
+    // fails when the view has no window.
+    HRESULT BeginPlatformMenu();
+    HRESULT AddPlatformMenuItem(int parent, int id, [const] char* title, int flags, FrnKey key,
+                                FrnInputModifiers modifiers);
+    HRESULT AddPlatformMenuSeparator(int parent);
+    // The icon of an item: `pixels` is 8-bit RGBA with premultiplied alpha, rows of
+    // 4 * pixelWidth bytes, shown at width by height points; a template is tinted as the menu's
+    // own icons.
+    HRESULT SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
+                                     bool isTemplate, void* pixels, int length);
+    HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events);
+    // Closes the menu, or drops the one about to open; its Closed is not sent.
+    void HidePlatformMenu();
 }

@@ -3,8 +3,8 @@
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{IRoutedEventArgs, InteractiveImpl, RoutedEventArgs};
 use ferroui_base::layout::LayoutableImpl;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::utilities::{DateTime, Uri};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::utilities::{DateTime, UriRef};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, instantiate, BoxedValue, FerroObjectImpl, Ref,
     StyledElementImpl, VisualImpl,
@@ -88,6 +88,8 @@ impl AboutFerroDialog {
     /// managed original).
     pub fn new() -> Ref<Self> {
         crate::register_types();
+        // The font of the document and the loader table of the crate: made known with the first dialog.
+        crate::register_types::register_compiled_markup();
         let this = instantiate(Self::construct());
         if let Err(error) = crate::compiled_about_ferro_dialog::populate(None, &this) {
             panic!("{}: {error}", Self::DOCUMENT_URI);
@@ -112,10 +114,13 @@ impl AboutFerroDialog {
     }
 
     fn button_on_click(&self, _sender: &Option<BoxedValue>, _e: &RoutedEventArgs) {
-        let url = Uri::absolute(PROJECT_URL).expect("the project address is an absolute URI");
+        let url = UriRef::parse_absolute(PROJECT_URL).expect("the project address is a URL");
         let launcher = self.launcher();
-        Dispatcher::ui_thread().invoke_async_task_local(move || async move {
-            launcher.launch_uri_async(&url).await;
-        });
+        Dispatcher::ui_thread().spawn_local_with_priority(
+            async move {
+                launcher.launch_uri_async(&url).await;
+            },
+            DispatcherPriority::DEFAULT,
+        );
     }
 }

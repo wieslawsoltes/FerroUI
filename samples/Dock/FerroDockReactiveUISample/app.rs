@@ -9,8 +9,8 @@ use crate::{
     view_models::{MainViewThemeViewModel, MainWindowViewModel},
     views::{MainView, MainWindow},
 };
-use ferrodock_ferro::themes::IDockThemeManager;
-use ferrodock_ferro_themes_fluent::DockFluentThemeManager;
+use ferrodock::themes::IDockThemeManager;
+use ferrodock::themes::fluent::DockFluentThemeManager;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, instantiate, styling::ThemeVariant,
     FerroObjectImpl, Ref,
@@ -55,18 +55,18 @@ impl ApplicationImpl for App {
             #[cfg(debug_assertions)]
             {
                 let model = model.clone();
-                ferrodock_ferro_diagnostics::controls::RootDockDebugExtensions::attach_dock_debug(
+                ferrodock::diagnostics::controls::RootDockDebugExtensions::attach_dock_debug(
                     window.clone().upcast(),
                     Rc::new(move || {
                         model
                             .layout()
-                            .map(ferrodock_ferro::model_projection::to_root_value)
+                            .map(ferrodock::model_projection::to_root_value)
                     }),
                     None,
                 );
             }
             #[cfg(debug_assertions)]
-            ferrodock_ferro_diagnostics::DockDebugOverlayExtensions::attach_dock_debug_overlay(
+            ferrodock::diagnostics::DockDebugOverlayExtensions::attach_dock_debug_overlay(
                 window.clone().upcast(),
                 None,
             );

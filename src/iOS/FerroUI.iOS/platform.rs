@@ -14,6 +14,23 @@ pub enum IosRenderingMode {
 
     /// Enables Metal rendering for all Apple targets.
     Metal,
+
+    /// Enables Dawn (WebGPU over Metal) rendering on `CAMetalLayer` (#2419).
+    /// Requires the opt-in `dawn` feature; otherwise skipped during mode resolution.
+    Dawn,
+}
+
+impl IosRenderingMode {
+    /// Parses a rendering mode name (case-insensitive).
+    #[cfg(any(feature = "dawn", test))]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "opengl" | "gl" => Some(Self::OpenGl),
+            "metal" => Some(Self::Metal),
+            "dawn" | "webgpu" => Some(Self::Dawn),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for IosRenderingMode {
@@ -21,6 +38,7 @@ impl fmt::Display for IosRenderingMode {
         f.write_str(match self {
             IosRenderingMode::OpenGl => "OpenGl",
             IosRenderingMode::Metal => "Metal",
+            IosRenderingMode::Dawn => "Dawn",
         })
     }
 }
@@ -36,6 +54,7 @@ impl FromStr for IosRenderingMode {
         match s.trim() {
             name if name.eq_ignore_ascii_case("OpenGl") => Ok(IosRenderingMode::OpenGl),
             name if name.eq_ignore_ascii_case("Metal") => Ok(IosRenderingMode::Metal),
+            name if name.eq_ignore_ascii_case("Dawn") => Ok(IosRenderingMode::Dawn),
             name => Err(format!("Requested value '{name}' was not found.")),
         }
     }
@@ -103,13 +122,15 @@ mod uikit {
     use crate::display_link_timer::DisplayLinkTimer;
     use crate::eagl::EaglPlatformGraphics;
     use crate::ferro_app_delegate::IFerroAppDelegate;
+    use crate::image_fetcher::IosImageFetcher;
     use crate::ios_screens::IosScreens;
     use crate::metal::MetalPlatformGraphics;
     use crate::platform_settings::PlatformSettings;
     use crate::stubs::{CursorFactoryStub, PlatformIconLoaderStub, WindowingPlatformStub};
     use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
-    use ferroui_base::input::{IKeyboardDevice, Key, KeyModifiers, KeyboardDevice};
-    use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings};
+    use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
+    use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
+    use ferroui_base::platform::{ICursorFactory, IPlatformAccessibilitySettings, IPlatformGraphics, IPlatformSettings};
     use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
     use ferroui_base::threading::Dispatcher;
@@ -117,35 +138,68 @@ mod uikit {
     use ferroui_controls::application_lifetimes::IActivatableLifetime;
     use ferroui_controls::platform::{IPlatformIconLoader, IScreenImpl, IWindowingPlatform};
     use ferroui_controls::AppBuilder;
-    #[cfg(not(ferroui_docsrs))]
+    #[cfg(all(not(ferroui_docsrs), feature = "skia", not(feature = "quartz-metal")))]
     use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-    #[cfg(not(ferroui_docsrs))]
+    #[cfg(all(not(ferroui_docsrs), feature = "skia", not(feature = "quartz-metal")))]
     use ferroui_skia::SkiaApplicationExtensions;
     use std::cell::RefCell;
-    use std::collections::HashMap;
     use std::rc::Rc;
     use std::sync::Arc;
 
     /// Selects the iOS platform for an application.
     pub trait IosApplicationExtensions {
-        /// Uses the iOS platform, with the Skia renderer and the HarfBuzz
-        /// text shaper, without an application delegate (an application
+        /// Uses the iOS platform with Skia/HarfBuzz by default, or the opt-in
+        /// Quartz Metal/Core Text backend, without an application delegate (an application
         /// that embeds views in a UIKit application of its own).
         fn use_ios(&self) -> AppBuilder;
 
         /// Uses the iOS platform with the application delegate whose
         /// activations the activatable lifetime of the application reports.
         fn use_ios_with_delegate(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder;
+
+        /// Registers UIKit's `UITextChecker` as the spell checker of the application once the
+        /// platform services are set up, so that a `TextBox` with `IsSpellCheckEnabled`
+        /// underlines its misspelled words (#1261).
+        fn use_platform_spell_checker(&self) -> AppBuilder;
+
+        /// Registers `UNUserNotificationCenter` as the notification service of the application
+        /// once the platform services are set up, so that `AppNotificationManager` shows the
+        /// notifications in the notification center (#1276). Without this call
+        /// `AppNotificationManager::is_supported()` is `false`.
+        fn use_platform_app_notifications(&self) -> AppBuilder;
+
+        /// Registers the badge count of the application's icon as the badge service of the
+        /// application once the platform services are set up, so that
+        /// `BadgeNotificationManager` shows its count on the home screen (#1276). Without this
+        /// call `BadgeNotificationManager::is_supported()` is `false`.
+        fn use_platform_badge_notifications(&self) -> AppBuilder;
+
+        /// Registers the quick actions of the home screen icon as the jump list service of the
+        /// application once the platform services are set up, so that `JumpList` sets them and
+        /// reports the action the user chooses (#1276). Without this call
+        /// `JumpList::is_supported()` is `false`.
+        fn use_platform_jump_list(&self) -> AppBuilder;
     }
 
     fn use_ios(builder: &AppBuilder, app_delegate: Option<Rc<dyn IFerroAppDelegate>>) -> AppBuilder {
+        // Text follows Dynamic Type and Bold Text (#1831), as users of a phone expect of every
+        // application.
         let builder = builder
             .use_standard_runtime_platform_subsystem()
-            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS");
-        // The documentation build of docs.rs has neither (the `ferroui_docsrs` configuration of
-        // the manifest); every other build selects both.
-        #[cfg(not(ferroui_docsrs))]
+            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS")
+            // The edge swipe back of the platform reaches the application through the back
+            // navigation of the top levels (#1827), so it is in use from the start.
+            .with_back_navigation()
+            .with_controls_text_scaling();
+        #[cfg(all(not(ferroui_docsrs), feature = "quartz-metal"))]
+        let builder = {
+            use ferroui_quartz::QuartzApplicationExtensions;
+            builder.use_quartz()
+        };
+        #[cfg(all(not(ferroui_docsrs), feature = "skia", not(feature = "quartz-metal")))]
         let builder = builder.use_harfbuzz().use_skia();
+        // When built with `--no-default-features` (neither `skia` nor `quartz-metal`), the caller
+        // chains an external render backend such as `.use_progpu()` or `.use_progpu_rust()`.
         builder
     }
 
@@ -156,6 +210,24 @@ mod uikit {
 
         fn use_ios_with_delegate(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder {
             use_ios(self, Some(app_delegate))
+        }
+
+        fn use_platform_spell_checker(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| {
+                crate::IosSpellChecker::register();
+            })
+        }
+
+        fn use_platform_app_notifications(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::IosAppNotificationManager::register())
+        }
+
+        fn use_platform_badge_notifications(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::IosBadgeNotificationManager::register())
+        }
+
+        fn use_platform_jump_list(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::IosJumpList::register())
         }
     }
 
@@ -262,21 +334,6 @@ mod uikit {
             let cursor_factory: Rc<dyn ICursorFactory> = Rc::new(CursorFactoryStub);
             let windowing_platform: Rc<dyn IWindowingPlatform> = Rc::new(WindowingPlatformStub);
             let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(PlatformIconLoaderStub);
-            let key_names = HashMap::from([
-                (Key::Back, "\u{232B}".to_string()),
-                (Key::Down, "\u{2193}".to_string()),
-                (Key::End, "\u{2198}".to_string()),
-                (Key::Escape, "\u{238B}".to_string()),
-                (Key::Home, "\u{2196}".to_string()),
-                (Key::Left, "\u{2190}".to_string()),
-                (Key::Return, "\u{21A9}".to_string()),
-                (Key::PageDown, "\u{21DF}".to_string()),
-                (Key::PageUp, "\u{21DE}".to_string()),
-                (Key::Right, "\u{2192}".to_string()),
-                (Key::Space, "\u{2423}".to_string()),
-                (Key::Tab, "\u{21E5}".to_string()),
-                (Key::Up, "\u{2191}".to_string()),
-            ]);
             let render_timer: Arc<dyn IRenderTimer> = timer;
             let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
             let keyboard: Rc<dyn IKeyboardDevice> = keyboard;
@@ -291,22 +348,24 @@ mod uikit {
                 .to_constant(windowing_platform)
                 .bind::<dyn IPlatformSettings>()
                 .to_lazy(|| Platform::settings().map(|settings| settings as Rc<dyn IPlatformSettings>))
+                // The accessibility settings of the system, for text scaling, which every iOS
+                // application has (`use_ios`), and the scroll bars (#1831).
+                .bind::<dyn IPlatformAccessibilitySettings>()
+                .to_lazy(|| Platform::settings().map(|settings| settings as Rc<dyn IPlatformAccessibilitySettings>))
                 .bind::<dyn IPlatformIconLoader>()
                 .to_constant(icon_loader)
                 .bind::<dyn IScreenImpl>()
                 .to_lazy(|| Some(IosScreens::new() as Rc<dyn IScreenImpl>))
-                .bind_to_self(Rc::new(PlatformHotkeyConfiguration::new(KeyModifiers::CONTROL)))
-                .bind_to_self(Rc::new(KeyGestureFormatInfo::new(
-                    Some(key_names),
-                    "\u{2318}",
-                    "\u{2303}",
-                    "\u{2325}",
-                    "\u{21E7}",
-                )))
+                .bind_to_self(Rc::new(PlatformHotkeyConfiguration::apple()))
+                .bind_to_self(Rc::new(KeyGestureFormatInfo::apple()))
                 .bind::<Arc<dyn IRenderLoop>>()
                 .to_constant(Rc::new(render_loop))
                 .bind::<dyn IKeyboardDevice>()
                 .to_constant(keyboard);
+            // The session of the `http:` and `https:` images, made by the first one (#1906): a hook
+            // only the loading of a bitmap image reads, so that an application that loads none
+            // keeps none of it (docs/binary-size.md, section 4.36).
+            set_platform_image_fetcher(|| Some(Rc::new(IosImageFetcher::new()) as Rc<dyn IImageFetcher>));
 
             if let Some(app_delegate) = app_delegate {
                 let lifetime: Rc<dyn IActivatableLifetime> = ActivatableLifetime::new(&*app_delegate);
@@ -317,8 +376,47 @@ mod uikit {
             // the main thread, so that the frame of a new size is presented with the transaction that
             // gives the layer that size (`MetalRenderTarget::begin_rendering`), as on macOS.
             let compositor = Compositor::new(Some(graphics), true);
+            if ferroui_base::rendering::FirstFramePipelines::current()
+                == ferroui_base::rendering::FirstFramePipelines::Prewarm
+            {
+                compositor.prepare_render_interface();
+            }
             STATE.with(|state| state.borrow_mut().compositor = Some(compositor.clone()));
             locator.bind_to_self(compositor);
+
+            // Observe iOS memory warnings & background transitions globally so embedded `FerroView`
+            // apps (without `FerroAppDelegate`) still reclaim GPU/text caches under memory pressure.
+            static MEMORY_OBSERVERS: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+            MEMORY_OBSERVERS.get_or_init(|| {
+                use block2::RcBlock;
+                use objc2_foundation::{NSNotification, NSNotificationCenter};
+                use objc2_ui_kit::{
+                    UIApplicationDidEnterBackgroundNotification, UIApplicationDidReceiveMemoryWarningNotification,
+                };
+                let center = NSNotificationCenter::defaultCenter();
+                // SAFETY: notification name constants come from UIKit; the blocks live for the
+                // process lifetime and only trigger thread-safe compositor trim requests.
+                unsafe {
+                    let mem_block = RcBlock::new(|_note: std::ptr::NonNull<NSNotification>| {
+                        Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Critical);
+                    });
+                    let _ = center.addObserverForName_object_queue_usingBlock(
+                        Some(UIApplicationDidReceiveMemoryWarningNotification),
+                        None,
+                        None,
+                        &mem_block,
+                    );
+                    let bg_block = RcBlock::new(|_note: std::ptr::NonNull<NSNotification>| {
+                        Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Background);
+                    });
+                    let _ = center.addObserverForName_object_queue_usingBlock(
+                        Some(UIApplicationDidEnterBackgroundNotification),
+                        None,
+                        None,
+                        &bg_block,
+                    );
+                }
+            });
         }
 
         /// The graphics of the first mode of the options that can be
@@ -328,6 +426,12 @@ mod uikit {
             opts: &IosPlatformOptions,
         ) -> (Arc<dyn IPlatformGraphics>, Option<Arc<EaglPlatformGraphics>>, IosRenderingMode) {
             let graphics = initialize_graphics_with(opts, |rendering_mode| match rendering_mode {
+                IosRenderingMode::OpenGl
+                    if cfg!(feature = "quartz-metal")
+                        || !ferroui_base::platform::render_interface_supports_open_gl() =>
+                {
+                    None
+                }
                 IosRenderingMode::OpenGl => EaglPlatformGraphics::try_create().map(|eagl_graphics| {
                     let graphics: Arc<dyn IPlatformGraphics> = eagl_graphics.clone();
                     (graphics, Some(eagl_graphics), rendering_mode)
@@ -336,6 +440,20 @@ mod uikit {
                     let graphics: Arc<dyn IPlatformGraphics> = metal_graphics;
                     (graphics, None, rendering_mode)
                 }),
+                IosRenderingMode::Dawn if !ferroui_base::platform::render_interface_supports_dawn() => None,
+                IosRenderingMode::Dawn => {
+                    #[cfg(feature = "dawn")]
+                    {
+                        crate::dawn::IosDawnSupport::try_initialize(None, None, None).map(|dawn_graphics| {
+                            let graphics: Arc<dyn IPlatformGraphics> = dawn_graphics;
+                            (graphics, None, rendering_mode)
+                        })
+                    }
+                    #[cfg(not(feature = "dawn"))]
+                    {
+                        None
+                    }
+                }
             });
             match graphics {
                 Ok(graphics) => graphics,
@@ -360,6 +478,7 @@ mod tests {
     fn the_modes_have_the_values_of_the_reference() {
         assert_eq!(1, IosRenderingMode::OpenGl as i32);
         assert_eq!(2, IosRenderingMode::Metal as i32);
+        assert_eq!(3, IosRenderingMode::Dawn as i32);
     }
 
     #[test]
@@ -381,8 +500,10 @@ mod tests {
         assert_eq!(Ok(IosRenderingMode::OpenGl), "OpenGl".parse());
         assert_eq!(Ok(IosRenderingMode::OpenGl), " opengl ".parse());
         assert_eq!(Ok(IosRenderingMode::Metal), "METAL".parse());
+        assert_eq!(Ok(IosRenderingMode::Dawn), "dawn".parse());
+        assert_eq!(Some(IosRenderingMode::Dawn), IosRenderingMode::parse("webgpu"));
         assert_eq!(Err("Requested value 'Vulkan' was not found.".to_string()), "Vulkan".parse::<IosRenderingMode>());
-        for mode in [IosRenderingMode::OpenGl, IosRenderingMode::Metal] {
+        for mode in [IosRenderingMode::OpenGl, IosRenderingMode::Metal, IosRenderingMode::Dawn] {
             assert_eq!(Ok(mode), mode.to_string().parse());
         }
     }

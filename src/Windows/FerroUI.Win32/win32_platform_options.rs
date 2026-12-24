@@ -19,6 +19,26 @@ pub enum Win32RenderingMode {
     /// The toolkit would try to use native Windows Vulkan with GPU
     /// rendering.
     Vulkan = 4,
+    /// A native D3D11 renderer owns its device and HWND swapchain. ANGLE is not initialized.
+    Direct3D11 = 5,
+    /// Dawn (WebGPU) platform graphics on Windows (D3D12 -> D3D11 -> Vulkan, #2417).
+    Dawn = 6,
+}
+
+impl Win32RenderingMode {
+    /// Parses a Win32 rendering mode name (case-insensitive).
+    #[cfg(any(feature = "dawn", test))]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "software" | "cpu" => Some(Self::Software),
+            "angle" | "angleegl" | "angle_egl" | "angle-egl" | "egl" => Some(Self::AngleEgl),
+            "wgl" | "opengl" | "gl" => Some(Self::Wgl),
+            "vulkan" | "vk" => Some(Self::Vulkan),
+            "d3d11" | "direct3d11" | "dx11" => Some(Self::Direct3D11),
+            "dawn" | "webgpu" => Some(Self::Dawn),
+            _ => None,
+        }
+    }
 }
 
 /// Represents the DPI Awareness for the application.
@@ -91,6 +111,19 @@ pub struct Win32PlatformOptions {
     /// default settings (sharp corners).
     pub win_ui_composition_backdrop_corner_radius: Option<f32>,
 
+    /// When [`composition_mode`](Self::composition_mode) resolves to
+    /// [`Win32CompositionMode::WinUIComposition`] or
+    /// [`Win32CompositionMode::DirectComposition`], render into a DXGI
+    /// flip-model swap chain attached as the content of the visual of the
+    /// window instead of a composition drawing surface. The desktop window
+    /// manager can then use its optimized presentation modes (independent
+    /// flip) for a window that fills the screen, with less latency, at the
+    /// cost of two full-size buffers per window and, in the
+    /// Windows.UI.Composition mode, a looser synchronization of the
+    /// visual during an interactive resize. `None`, the default, lets the
+    /// framework decide (currently: off).
+    pub use_composition_swap_chain: Option<bool>,
+
     /// Render directly on the UI thread instead of using a dedicated render
     /// thread. This can be usable if your device don't have multiple cores
     /// to begin with. This setting is false by default.
@@ -120,13 +153,18 @@ impl Default for Win32PlatformOptions {
     fn default() -> Self {
         Self {
             overlay_popups: false,
-            rendering_mode: vec![Win32RenderingMode::AngleEgl, Win32RenderingMode::Software],
+            rendering_mode: if cfg!(feature = "native-d3d11") {
+                vec![Win32RenderingMode::Direct3D11]
+            } else {
+                vec![Win32RenderingMode::AngleEgl, Win32RenderingMode::Software]
+            },
             composition_mode: vec![
                 Win32CompositionMode::WinUIComposition,
                 Win32CompositionMode::DirectComposition,
                 Win32CompositionMode::RedirectionSurface,
             ],
             win_ui_composition_backdrop_corner_radius: None,
+            use_composition_swap_chain: None,
             should_render_on_ui_thread: false,
             wgl_profiles: vec![GlVersion::new(GlProfileType::OpenGL, 4, 0), GlVersion::new(GlProfileType::OpenGL, 3, 2)],
             custom_platform_graphics: None,
@@ -152,7 +190,11 @@ mod tests {
     fn the_defaults_are_those_of_the_reference() {
         let options = Win32PlatformOptions::default();
         assert!(!options.overlay_popups);
-        assert_eq!(options.rendering_mode, [Win32RenderingMode::AngleEgl, Win32RenderingMode::Software]);
+        if cfg!(feature = "native-d3d11") {
+            assert_eq!(options.rendering_mode, [Win32RenderingMode::Direct3D11]);
+        } else {
+            assert_eq!(options.rendering_mode, [Win32RenderingMode::AngleEgl, Win32RenderingMode::Software]);
+        }
         assert_eq!(
             options.composition_mode,
             [
@@ -162,6 +204,7 @@ mod tests {
             ]
         );
         assert_eq!(options.win_ui_composition_backdrop_corner_radius, None);
+        assert_eq!(options.use_composition_swap_chain, None);
         assert!(!options.should_render_on_ui_thread);
         assert_eq!(
             options.wgl_profiles,
@@ -178,6 +221,13 @@ mod tests {
         assert_eq!(Win32RenderingMode::AngleEgl as i32, 2);
         assert_eq!(Win32RenderingMode::Wgl as i32, 3);
         assert_eq!(Win32RenderingMode::Vulkan as i32, 4);
+        assert_eq!(Win32RenderingMode::Direct3D11 as i32, 5);
+        assert_eq!(Win32RenderingMode::Dawn as i32, 6);
+        assert_eq!(Win32RenderingMode::parse("dawn"), Some(Win32RenderingMode::Dawn));
+        assert_eq!(Win32RenderingMode::parse("WebGPU"), Some(Win32RenderingMode::Dawn));
+        assert_eq!(Win32RenderingMode::parse("angle-egl"), Some(Win32RenderingMode::AngleEgl));
+        assert_eq!(Win32RenderingMode::parse("d3d11"), Some(Win32RenderingMode::Direct3D11));
+        assert_eq!(Win32RenderingMode::parse("unknown"), None);
         assert_eq!(Win32CompositionMode::WinUIComposition as i32, 1);
         assert_eq!(Win32CompositionMode::DirectComposition as i32, 2);
         assert_eq!(Win32CompositionMode::LowLatencyDxgiSwapChain as i32, 3);

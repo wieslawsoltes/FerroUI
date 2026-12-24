@@ -259,6 +259,13 @@ impl<A: WeakEventArgs + ?Sized, TSubscriber: 'static> Subscription<A, TSubscribe
             }
         }
         if let Some(empty) = empty {
+            let old_count = self.count.get();
+            {
+                let mut data = self.data.borrow_mut();
+                for slot in &mut data[empty..old_count] {
+                    *slot = Descriptor::default();
+                }
+            }
             self.count.set(empty);
         }
         if self.count.get() == 0 && !prevent_destroy {

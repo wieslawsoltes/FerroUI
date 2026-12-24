@@ -1,0 +1,20 @@
+body {
+    color: var(--vscode-editor-foreground);
+    background: var(--vscode-editor-background);
+    font: var(--vscode-font-size) var(--vscode-font-family);
+    padding: 18px 22px;
+}
+
+main { max-inline-size: 64rem; margin-inline: auto; }
+h1 { margin: 0 0 4px; font-size: 1.4em; font-weight: 600; }
+header p { color: var(--vscode-descriptionForeground); margin-block: 4px; }
+section { overflow-x: auto; margin-block: 16px; }
+section:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+table { border-collapse: collapse; inline-size: 100%; text-align: start; font-variant-numeric: tabular-nums; }
+caption { text-align: start; font-weight: 600; padding-block-end: 6px; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--vscode-panel-border); vertical-align: middle; text-align: start; }
+th[scope="row"] { font-weight: normal; }
+thead { background: var(--vscode-sideBarSectionHeader-background); }
+.changed { font-weight: 600; }
+small { display: block; color: var(--vscode-descriptionForeground); overflow-wrap: anywhere; }
+caption small { font-weight: normal; }

@@ -18,9 +18,10 @@
 //! - `FERROUI_LINUXFB_DUMPS=<directory>`: the pages of
 //!   `FERROUI_SMOKE_SCREENSHOT_PAGES` are shown one after the other
 //!   (`FERROUI_LINUXFB_PAGE_MS` milliseconds each; not `FERROUI_SMOKE_PAGES`,
-//!   which starts the cycle through every page) and the content of the
-//!   framebuffer device, or the framebuffer the CRTC of the card scans
-//!   out, is written for each as raw bytes, which
+//!   which starts the cycle through every page) and, once the frame that
+//!   shows a page has been drawn, the content of the framebuffer device, or
+//!   the framebuffer the CRTC of the card scans out, is written for it as
+//!   raw bytes, which
 //!   `scripts/linuxfb/fb-to-png.py` turns into pictures; then the
 //!   application shuts down.
 

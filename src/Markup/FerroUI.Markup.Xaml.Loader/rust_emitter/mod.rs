@@ -100,6 +100,8 @@
 //! `runtime_types`) is the `emitter` feature, which adds the `runtime` feature
 //! and the accessor table of the base crate.
 
+mod bytecode_image;
+pub use bytecode_image::BytecodeImage;
 mod compiled;
 mod compiled_resources;
 pub mod emit_types;
@@ -111,19 +113,38 @@ mod runtime_host;
 #[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
 pub mod runtime_types;
 mod source;
+/// The units of a compiled theme and their graph (#568).
+mod theme_unit_graph;
+pub use theme_unit_graph::{document_references, DocumentReferences};
 mod transform;
 
 pub use compiled::{
-    class_document_group, class_of_document, compile_documents_with, generate_class_file_with, generate_file_with, ClassConstructor, ClassFile,
-    ClassGroup, CompiledDocument, EmitterHost, GeneratedFile, CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED,
+    class_document_group, class_of_document, compile_documents_with, compile_documents_with_auxiliary,
+    generate_class_file_with, generate_class_file_with_auxiliary, generate_file_with, generate_file_with_auxiliary,
+    AuxiliaryDocument, ClassConstructor, ClassFile, ClassGroup, CompiledDocument, EmitterHost, GeneratedFile,
+    CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED,
 };
 #[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
-pub use runtime_host::{compile_documents, generate_class_file, generate_file};
+pub use runtime_host::{
+    compile_documents, generate_class_file, generate_file, generate_file_with_runtime_types,
+    generate_file_with_runtime_types_auxiliary,
+};
 #[cfg(all(any(test, feature = "testing"), any(feature = "emitter", all(test, feature = "runtime"))))]
-pub use runtime_host::{transformed_class_group, transformed_tree};
-pub use transform::{transform_group, DiagnosticHandler, DocumentSource, TransformOptions, TransformedDocument, METHOD_NOT_FOUND};
+pub use runtime_host::{transformed_class_group, transformed_namespace_table, transformed_tree};
+pub use transform::{
+    transform_group, DiagnosticHandler, DocumentSource, NamespaceTable, ThemePartsTables, TransformOptions,
+    TransformedDocument, XamlBackend, METHOD_NOT_FOUND, PARTS_CONSTRUCTOR, with_xaml_backend,
+};
 pub use compiled_resources::CompiledMarkupTypeSystem;
 pub use compiled_resources::CompiledDocumentBuildMethod;
-pub use emitter::{emit_document, UnsupportedNode};
-pub use ferroui_build_scan::xaml_metadata::{DocumentModel, XamlMetadata};
-pub use source::{function_name_of, rust_string_literal};
+pub use emitter::{emit_document, set_compile_time_declared_properties, set_typed_path_properties, UnsupportedNode};
+#[cfg(test)]
+pub(crate) use emitter::{brace_balance_for_test, without_strings_for_test};
+pub use emitter::theme_styles::{
+    resolves_template_bindings, with_resolved_template_bindings, DEFAULT_RESOLVED_TEMPLATE_BINDINGS,
+};
+pub use emitter::theme_units::{with_theme_unit_plan, ThemeUnitPlan, DEFAULT_THEME_UNIT_PLAN};
+pub use emitter::theme_rows::{packed_theme_rows, with_packed_theme_rows, DEFAULT_PACKED_THEME_ROWS};
+pub use ferroui_build_scan::xaml_metadata::{DocumentModel, ThemeUnitModel, ThemeUnitsModel, XamlMetadata};
+pub use ferroui_build_scan::compiled_names::{allocate_names, function_name_of};
+pub use source::rust_string_literal;

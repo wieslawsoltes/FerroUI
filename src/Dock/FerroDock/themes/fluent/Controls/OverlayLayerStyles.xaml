@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="https://github.com/ferroui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:CompileBindings="True">
+  <ControlTheme x:Key="{x:Static OverlayLayerStyleKeys.BusyLayerThemeKey}"
+                TargetType="BusyOverlayControl" x:DataType="BusyOverlayControl"
+                BasedOn="{StaticResource {x:Type BusyOverlayControl}}" />
+  <ControlTheme x:Key="{x:Static OverlayLayerStyleKeys.DialogLayerThemeKey}"
+                TargetType="DialogOverlayControl" x:DataType="DialogOverlayControl"
+                BasedOn="{StaticResource {x:Type DialogOverlayControl}}" />
+  <ControlTheme x:Key="{x:Static OverlayLayerStyleKeys.ConfirmationLayerThemeKey}"
+                TargetType="ConfirmationOverlayControl" x:DataType="ConfirmationOverlayControl"
+                BasedOn="{StaticResource {x:Type ConfirmationOverlayControl}}" />
+</ResourceDictionary>

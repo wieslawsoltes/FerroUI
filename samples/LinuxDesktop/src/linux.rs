@@ -172,20 +172,19 @@ pub fn run() -> ExitCode {
         eprintln!("The managed FerroUI compositor requires a Wayland output host");
         return ExitCode::FAILURE;
     }
-    if !options.software && !ferroui_skia::gpu::GRAPHITE_VULKAN {
-        eprintln!("This Skia build lacks Vulkan Graphite. Install the Graphite build or start ferro-desktop --software.");
-        return ExitCode::FAILURE;
-    }
+    let graphite_vulkan = cfg!(feature = "graphite-vulkan");
     let mut vulkan = ferroui_vulkan::VulkanOptions::default();
     vulkan.vulkan_instance_creation_options.application_name = Some("Ferro Desktop".into());
-    // Graphite probes the two-plane 4:4:4 formats and chooses driver-specific workarounds.
-    vulkan
-        .vulkan_device_creation_options
-        .device_extensions
-        .extend([
-            "VK_KHR_driver_properties".into(),
-            "VK_EXT_ycbcr_2plane_444_formats".into(),
-        ]);
+    if graphite_vulkan {
+        // Graphite probes the two-plane 4:4:4 formats and chooses driver-specific workarounds.
+        vulkan
+            .vulkan_device_creation_options
+            .device_extensions
+            .extend([
+                "VK_KHR_driver_properties".into(),
+                "VK_EXT_ycbcr_2plane_444_formats".into(),
+            ]);
+    }
     let wayland_lease = if platform == Platform::Wayland && options.session {
         match wayland_commands::DisplayLease::acquire() {
             Ok(lease) => Some(lease),
@@ -226,14 +225,14 @@ pub fn run() -> ExitCode {
                     }
                     .into(),
                 ),
-                rendering_mode: if options.software {
+                rendering_mode: vec![if options.software {
                     WaylandRenderingMode::Software
                 } else {
-                    WaylandRenderingMode::Vulkan(vulkan)
-                },
+                    WaylandRenderingMode::Vulkan
+                }],
                 ..Default::default()
             };
-            builder.with(Rc::new(wayland)).use_wayland()
+            builder.with(Rc::new(wayland)).with(Rc::new(vulkan)).use_wayland()
         }
     };
     builder
@@ -271,15 +270,6 @@ pub fn run() -> ExitCode {
                         return;
                     }
                 }
-                // System Task workers post their completions to this UI dispatcher.
-                // Without the poster, GIO launches, pin edits and settings requests finish
-                // on the worker but their continuations remain queued until shutdown.
-                let previous_context = ferroui_system::threading::current_synchronization_context();
-                ferroui_system::threading::set_synchronization_context(Some(
-                    ferroui_base::threading::FerroSynchronizationContext::with_priority(
-                        ferroui_base::threading::DispatcherPriority::NORMAL,
-                    ),
-                ));
                 let themes = ThemeController::install(app, theme);
                 let catalog = Rc::new(applications.join().expect("application discovery worker"));
                 let owner = Owner::new_root();
@@ -288,8 +278,10 @@ pub fn run() -> ExitCode {
                     theme.name(),
                     if options.software {
                         "Skia CPU raster"
-                    } else {
+                    } else if graphite_vulkan {
                         "Skia Graphite Vulkan"
+                    } else {
+                        "Skia Ganesh Vulkan"
                     }
                 );
                 if options.compose {
@@ -334,7 +326,6 @@ pub fn run() -> ExitCode {
                     app.run_window(window);
                 }
                 owner.dispose();
-                ferroui_system::threading::set_synchronization_context(previous_context);
             },
             &args,
         );

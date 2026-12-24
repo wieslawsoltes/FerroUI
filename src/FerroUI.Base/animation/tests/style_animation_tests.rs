@@ -23,6 +23,36 @@ fn create_opacity_animation(from: SetterValue, to: SetterValue) -> Ref<Animation
 }
 
 #[test]
+fn brush_curve_samples_match_preview_playback() {
+    use crate::media::{immutable::ImmutableSolidColorBrush, Color};
+
+    let animation = Animation::new();
+    animation.set_duration(seconds(2.0));
+    for (time, color) in [(0.0, Color::from_rgb(0, 0, 0)), (2.0, Color::from_argb(128, 255, 128, 64))] {
+        let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(color));
+        animation.children().add(KeyFrame::with_key_time(
+            seconds(time),
+            [Setter::new(Border::background_property(), Some(brush)) as _],
+        ));
+    }
+    let target = Border::new();
+    let samples = animation
+        .sample_track_for_preview(&target, Border::background_property().as_property(), &[0.5])
+        .unwrap();
+    let brush = samples[0].downcast_ref::<Option<Rc<dyn IBrush>>>().unwrap().as_ref().unwrap();
+    let sampled = brush.as_solid_color_brush().unwrap().color();
+    assert_eq!(sampled, Color::from_argb(192, 188, 92, 44));
+    assert!(target.background().is_none());
+
+    let clock = TestClock::new();
+    let preview = animation.apply_for_preview(&target, Some(clock.as_clock()), None);
+    clock.step(SignedDuration::ZERO);
+    clock.step(seconds(1.0));
+    assert_eq!(target.background().unwrap().as_solid_color_brush().unwrap().color(), sampled);
+    preview.dispose();
+}
+
+#[test]
 fn animation_preview_final_fill_preserves_live_binding_until_disposal() {
     let animation = create_opacity_animation(
         SetterValue::Value(Rc::new(1.0_f64)),
@@ -38,7 +68,7 @@ fn animation_preview_final_fill_preserves_live_binding_until_disposal() {
     source.on_next(0.8);
     let clock = TestClock::new();
     let applied = animation.apply_for_preview(&target, Some(clock.as_clock()), None);
-    clock.step(TimeSpan::ZERO);
+    clock.step(SignedDuration::ZERO);
     clock.step(seconds(1.0));
     assert_eq!(target.opacity(), 0.0);
     assert!(target.has_local_value_binding(Visual::opacity_property().as_property()));
@@ -67,7 +97,7 @@ fn animation_preview_midway_stop_restores_local_and_regular_apply_still_commits(
     target.set_opacity(0.7);
     let clock = TestClock::new();
     let preview = animation.apply_for_preview(&target, Some(clock.as_clock()), None);
-    clock.step(TimeSpan::ZERO);
+    clock.step(SignedDuration::ZERO);
     clock.step(seconds(0.5));
     assert_eq!(target.opacity(), 0.5);
     preview.dispose();
@@ -80,7 +110,7 @@ fn animation_preview_midway_stop_restores_local_and_regular_apply_still_commits(
         None,
         true,
     );
-    clock.step(TimeSpan::ZERO);
+    clock.step(SignedDuration::ZERO);
     clock.step(seconds(1.0));
     ordinary.dispose();
     assert_eq!(
@@ -107,7 +137,7 @@ fn animation_preview_generated_transform_is_removed_after_completion() {
     assert!(target.render_transform().is_none());
     let clock = TestClock::new();
     let preview = animation.apply_for_preview(&target, Some(clock.as_clock()), None);
-    clock.step(TimeSpan::ZERO);
+    clock.step(SignedDuration::ZERO);
     clock.step(seconds(1.0));
     let group = target
         .render_transform()
@@ -151,6 +181,80 @@ fn animation_preview_failed_setup_removes_created_transform() {
     assert!(!target.is_animating(Visual::render_transform_property()));
 }
 
+/// Not from upstream (#567): `try_apply_for_preview` returns the programs the framework rejects
+/// as `Err`, with the message `apply_for_preview` panics with, and applies nothing for them.
+#[test]
+fn animation_preview_rejections_are_errors_with_the_message_of_the_panic() {
+    let rotate = || {
+        let animation = Animation::new();
+        animation.set_duration(seconds(1.0));
+        animation.children().add(KeyFrame::with_key_time(
+            seconds(1.0),
+            [Setter::new(crate::media::RotateTransform::angle_property(), 90.0) as _],
+        ));
+        animation
+    };
+    let negative_speed = rotate();
+    negative_speed.set_speed_ratio(-1.0);
+    let negative_delay = create_opacity_animation(
+        SetterValue::Value(Rc::new(1.0_f64)),
+        SetterValue::Value(Rc::new(0.0_f64)),
+    );
+    negative_delay.set_delay(seconds(-1.0));
+    let no_property = Animation::new();
+    no_property.set_duration(seconds(1.0));
+    no_property.children().add(KeyFrame::with_key_time(seconds(1.0), [Setter::empty() as _]));
+
+    let border = |css: bool| {
+        let target = Border::new();
+        if css {
+            let operations = crate::media::transformation::TransformOperations::parse("rotate(10deg)").unwrap();
+            target.set_render_transform(Some(operations as Rc<dyn crate::media::ITransform>));
+        }
+        target.upcast::<Animatable>()
+    };
+    let cases: [(&Ref<Animation>, Ref<Animatable>, &str); 5] = [
+        (&negative_speed, border(false), "SpeedRatio value cannot be negative."),
+        (&negative_delay, border(false), "Delay value cannot be negative."),
+        (&no_property, border(false), "No Setter property assigned."),
+        (&rotate(), border(true), "CSS TransformOperations"),
+        (&rotate(), crate::media::RotateTransform::new().upcast::<Animatable>(), "to type 'Visual'"),
+    ];
+    for (animation, target, expected) in cases {
+        let transform = target.downcast_ref::<Visual>().and_then(Visual::render_transform);
+        let error = animation
+            .try_apply_for_preview(&target, Some(TestClock::new().as_clock()), None)
+            .err()
+            .expect("the program is rejected");
+        assert!(error.0.contains(expected), "{error}");
+        let render_transform = target.downcast_ref::<Visual>().and_then(Visual::render_transform);
+        assert_eq!(transform.is_some(), render_transform.is_some(), "{expected}: nothing is applied");
+        let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            animation.apply_for_preview(&target, Some(TestClock::new().as_clock()), None)
+        }))
+        .err()
+        .expect("apply_for_preview panics");
+        let message = panic
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| panic.downcast_ref::<&str>().map(|text| text.to_string()));
+        assert_eq!(Some(error.0), message);
+    }
+
+    let animation = create_opacity_animation(
+        SetterValue::Value(Rc::new(1.0_f64)),
+        SetterValue::Value(Rc::new(0.0_f64)),
+    );
+    let target = Border::new();
+    let clock = TestClock::new();
+    let preview = animation.try_apply_for_preview(&target, Some(clock.as_clock()), None).unwrap();
+    clock.step(SignedDuration::ZERO);
+    clock.step(seconds(1.0));
+    assert_eq!(target.opacity(), 0.0);
+    preview.dispose();
+    assert_eq!(target.opacity(), 1.0);
+}
+
 #[test]
 fn animation_preview_completed_fill_keeps_original_program_precedence() {
     let first = create_opacity_animation(
@@ -169,8 +273,8 @@ fn animation_preview_completed_fill_keeps_original_program_precedence() {
     let later_clock = TestClock::new();
     let first_run = first.apply_for_preview(&target, Some(first_clock.as_clock()), None);
     let later_run = later.apply_for_preview(&target, Some(later_clock.as_clock()), None);
-    first_clock.step(TimeSpan::ZERO);
-    later_clock.step(TimeSpan::ZERO);
+    first_clock.step(SignedDuration::ZERO);
+    later_clock.step(SignedDuration::ZERO);
     later_clock.step(seconds(1.0));
     assert_eq!(target.opacity(), 0.75);
     first_clock.step(seconds(1.0));
@@ -220,8 +324,8 @@ fn animation_preview_shared_generated_transform_outlives_its_creator_run() {
     let scale_clock = TestClock::new();
     let rotate_run = rotate.apply_for_preview(&target, Some(rotate_clock.as_clock()), None);
     let scale_run = scale.apply_for_preview(&target, Some(scale_clock.as_clock()), None);
-    rotate_clock.step(TimeSpan::ZERO);
-    scale_clock.step(TimeSpan::ZERO);
+    rotate_clock.step(SignedDuration::ZERO);
+    scale_clock.step(SignedDuration::ZERO);
     rotate_clock.step(seconds(1.0));
     scale_clock.step(seconds(1.0));
     rotate_run.dispose();
@@ -275,7 +379,7 @@ fn animation_preview_reentrant_transform_user_retains_published_lease() {
             *capture.borrow_mut() =
                 Some(scale.apply_for_preview(&target, Some(other_clock.as_clock()), None));
         }
-    });
+    }).detach();
     let first = rotate.apply_for_preview(&target, Some(rotate_clock.as_clock()), None);
     assert!(second.borrow().is_some());
     first.dispose();
@@ -283,7 +387,7 @@ fn animation_preview_reentrant_transform_user_retains_published_lease() {
         target.render_transform().is_some(),
         "The callback's preview retains the generated transform"
     );
-    scale_clock.step(TimeSpan::ZERO);
+    scale_clock.step(SignedDuration::ZERO);
     scale_clock.step(seconds(1.0));
     let group = target
         .render_transform()
@@ -340,7 +444,7 @@ fn control_theme_applies_animation() {
     );
     let (_root, target) = create_themed_root(&animation);
 
-    clock.pulse(TimeSpan::ZERO);
+    clock.pulse(SignedDuration::ZERO);
     assert_eq!(target.opacity(), 1.0);
 
     clock.pulse(seconds(0.5));
@@ -380,7 +484,7 @@ fn control_theme_applies_animation_with_bound_key_frame_values() {
     target.set_data_context(Some(values));
     root.set_child(&target);
 
-    clock.pulse(TimeSpan::ZERO);
+    clock.pulse(SignedDuration::ZERO);
     assert_eq!(target.opacity(), 1.0);
 
     clock.pulse(seconds(0.5));
@@ -400,7 +504,7 @@ fn style_applies_animation_with_observable_key_frame_values() {
     let animation = create_opacity_animation(SetterValue::Binding(from), SetterValue::Binding(to));
     let (_root, target) = create_root(&animation, Selectors::of_type::<Border>());
 
-    clock.pulse(TimeSpan::ZERO);
+    clock.pulse(SignedDuration::ZERO);
     assert_eq!(target.opacity(), 1.0);
 
     clock.pulse(seconds(0.5));
@@ -419,7 +523,7 @@ fn style_applies_animation() {
     );
     let (_root, target) = create_root(&animation, Selectors::of_type::<Border>());
 
-    clock.pulse(TimeSpan::ZERO);
+    clock.pulse(SignedDuration::ZERO);
     assert_eq!(target.opacity(), 1.0);
 
     clock.pulse(seconds(0.5));
@@ -442,7 +546,7 @@ fn bound_key_frame_value_follows_its_source() {
 
     use crate::reactive::IObserver;
     to.on_next(Rc::new(0.5_f64));
-    clock.pulse(TimeSpan::ZERO);
+    clock.pulse(SignedDuration::ZERO);
     clock.pulse(seconds(0.5));
     assert_eq!(target.opacity(), 0.75);
 
@@ -461,7 +565,7 @@ fn animation_of_style_with_activator_runs_while_the_style_is_active() {
     animation.set_fill_mode(FillMode::None);
     let (_root, target) = create_root(&animation, Selectors::of_type::<Border>().class("foo"));
 
-    clock.pulse(TimeSpan::ZERO);
+    clock.pulse(SignedDuration::ZERO);
     clock.pulse(seconds(0.5));
     assert_eq!(target.opacity(), 1.0);
     assert!(!target.is_animating(Visual::opacity_property()));
@@ -490,7 +594,7 @@ fn animations_are_disposed_when_the_style_is_detached() {
     animation.set_fill_mode(FillMode::None);
     let (root, target) = create_root(&animation, Selectors::of_type::<Border>());
 
-    clock.pulse(TimeSpan::ZERO);
+    clock.pulse(SignedDuration::ZERO);
     clock.pulse(seconds(0.5));
     assert_eq!(target.opacity(), 0.5);
 
@@ -499,6 +603,63 @@ fn animations_are_disposed_when_the_style_is_detached() {
     assert_eq!(target.opacity(), 1.0);
     clock.pulse(seconds(0.75));
     assert_eq!(target.opacity(), 1.0);
+    assert!(!clock.has_observers());
+}
+
+/// The style instances of `target` that have extras, of all its style instances.
+fn instances_with_extras(target: &Border) -> (usize, usize) {
+    let frames = target.values().frames();
+    let instances: Vec<&crate::styling::StyleInstance> =
+        frames.iter().filter_map(|frame| frame.as_any().downcast_ref()).collect();
+    (instances.iter().filter(|instance| instance.has_extras()).count(), instances.len())
+}
+
+#[test]
+fn only_a_style_instance_with_animations_keeps_extras() {
+    // Section 9.64 of desktop-performance.md: what few instances have is not a part of every instance.
+    // A frame is its entries, its owner and its priorities; an instance adds itself, its activator, its
+    // extras, whether it is active and its source.
+    let words = std::mem::size_of::<usize>();
+    let weak = std::mem::size_of::<WeakRef<FerroObject>>();
+    let frame = std::mem::size_of::<crate::property_store::ValueFrameBase>();
+    assert!(frame <= 5 * words + weak, "{frame}");
+    let instance = std::mem::size_of::<crate::styling::StyleInstance>();
+    assert!(instance <= frame + 5 * words + weak, "{instance}");
+
+    let clock = start();
+    let animation = create_opacity_animation(
+        SetterValue::Value(Rc::new(1.0_f64)),
+        SetterValue::Value(Rc::new(0.0_f64)),
+    );
+    animation.set_fill_mode(FillMode::None);
+    let animated = Style::with_selector(Selectors::of_type::<Border>().class("foo"));
+    animated.add_animation(&animation);
+    let setters = Style::with_selector(Selectors::of_type::<Border>().class("foo"));
+    setters.add(Setter::new(Layoutable::width_property(), 12.0_f64));
+    let root = TestRoot::new();
+    root.styles().add(animated);
+    root.styles().add(setters);
+    let target = Border::new();
+    root.set_child(&target);
+
+    assert_eq!(instances_with_extras(&target), (1, 2));
+
+    // The instance without extras is activated and deactivated as the one with them.
+    clock.pulse(SignedDuration::ZERO);
+    target.classes().add("foo");
+    assert_eq!(target.width(), 12.0);
+    clock.pulse(seconds(1.0));
+    clock.pulse(seconds(1.5));
+    assert_eq!(target.opacity(), 0.5);
+    assert_eq!(instances_with_extras(&target), (1, 2));
+
+    target.classes().remove("foo");
+    assert!(target.width().is_nan());
+    assert_eq!(target.opacity(), 1.0);
+
+    root.styles().clear();
+    assert_eq!(instances_with_extras(&target), (0, 0));
+    clock.pulse(seconds(1.75));
     assert!(!clock.has_observers());
 }
 
@@ -552,7 +713,7 @@ fn animations_should_be_activated() {
 
     assert_eq!(0.0, target.double());
 
-    clock.step(TimeSpan::ZERO);
+    clock.step(SignedDuration::ZERO);
     assert_eq!(5.0, target.double());
 
     clock.step(seconds(0.5));
@@ -573,7 +734,7 @@ fn animations_with_trigger_should_be_activated_and_deactivated() {
     assert_eq!(0.0, target.double());
 
     target.classes().add("foo");
-    clock.step(TimeSpan::ZERO);
+    clock.step(SignedDuration::ZERO);
     assert_eq!(5.0, target.double());
 
     clock.step(seconds(0.5));
@@ -622,4 +783,60 @@ fn animations_with_activator_trigger_should_be_activated_and_deactivated() {
 
     border.classes().add("foo");
     assert!(border.background() == Some(blue()));
+}
+
+/// An animator of `bool` values, given explicitly for a property of another type.
+struct BoolValuesAnimator;
+
+impl crate::animation::InterpolatingAnimator for BoolValuesAnimator {
+    type Value = bool;
+
+    fn interpolate(&self, progress: f64, old_value: &bool, new_value: &bool) -> bool {
+        if progress < 0.5 { *old_value } else { *new_value }
+    }
+}
+
+#[test]
+fn an_animator_that_rejects_its_property_is_an_error_of_apply_without_a_panic() {
+    let program = || {
+        let animator: Rc<dyn crate::animation::ICustomAnimator> = Rc::new(BoolValuesAnimator);
+        let setter: Rc<dyn crate::animation::IAnimationSetter> =
+            Setter::new(crate::layout::Layoutable::width_property(), 20.0);
+        Animation::set_animator(&setter, animator);
+        let animation = Animation::new();
+        animation.set_duration(seconds(1.0));
+        animation.children().add(KeyFrame::with_key_time(seconds(1.0), [setter as _]));
+        animation
+    };
+    let expected = "Unable to animate property";
+
+    // The preview of the Designer and `try_apply` return the error of the animator.
+    let animation = program();
+    let target = Border::new();
+    let error = animation
+        .try_apply_for_preview(&target, Some(TestClock::new().as_clock()), None)
+        .err()
+        .expect("the animator rejects the property");
+    assert!(error.0.contains(expected), "{error}");
+    let error = animation
+        .try_apply(&target, Some(TestClock::new().as_clock()), Observable::single_value(true), None, true)
+        .err()
+        .expect("the animator rejects the property");
+    assert!(error.0.contains(expected), "{error}");
+
+    // `apply` raises it on the dispatcher and applies nothing.
+    let _scope = crate::threading::Dispatcher::unit_test_scope();
+    let raised = Rc::new(RefCell::new(None::<String>));
+    let seen = raised.clone();
+    let _handler = crate::threading::Dispatcher::current_dispatcher().unhandled_exception(move |args| {
+        *seen.borrow_mut() = args.exception_message().map(str::to_owned);
+        args.set_handled(true);
+    });
+    let clock = TestClock::new();
+    let applied = animation.apply(&target, Some(clock.as_clock()), Observable::single_value(true), None, true);
+    clock.step(SignedDuration::ZERO);
+    clock.step(seconds(1.0));
+    assert!(raised.take().is_some_and(|message| message.contains(expected)));
+    assert!(target.width().is_nan(), "nothing is applied");
+    applied.dispose();
 }

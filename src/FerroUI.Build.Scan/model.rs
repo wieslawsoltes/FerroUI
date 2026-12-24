@@ -28,7 +28,11 @@
 //! format 1, which are always written.
 
 use crate::json::{text_of, Fields, Json, Members};
-pub use crate::xaml_metadata::{DocumentModel, XamlMetadata};
+pub use crate::xaml_metadata::{
+    ClassReferencesModel, DocumentModel, MarkupReferencesModel, ThemeUnitModel, ThemeUnitsModel,
+    XamlMetadata,
+};
+use std::collections::BTreeSet;
 
 /// The format [`AssemblyModel::to_json`] writes.
 pub const FORMAT: i64 = 2;
@@ -338,6 +342,8 @@ pub struct MemberModel {
     pub typed_function: Option<String>,
     /// The call form (9.5.3), once it is chosen.
     pub call: Option<CallForm>,
+    pub event_remove: Option<AccessorModel>,
+    pub event_handler_nullable: bool,
 }
 
 impl MemberModel {
@@ -347,7 +353,9 @@ impl MemberModel {
             .list("parameters", &self.parameters, ParameterModel::to_json)
             .optional("return_type", self.return_type.as_ref().map(RustType::to_json))
             .flag("is_static", self.is_static)
-            .flag("fallible", self.fallible);
+            .flag("fallible", self.fallible)
+            .flag("event_handler_nullable", self.event_handler_nullable)
+            .optional("event_remove", self.event_remove.as_ref().map(AccessorModel::to_json));
         Json::object(
             attributes_to_json(members, &self.attributes)
                 .always("callable", self.callable.to_json())
@@ -368,6 +376,8 @@ impl MemberModel {
             callable: fields.optional("callable", CallableModel::from_json)?.unwrap_or_default(),
             typed_function: fields.optional_text("typed_function")?,
             call: fields.optional("call", CallForm::from_json)?,
+            event_remove: fields.optional("event_remove", AccessorModel::from_json)?,
+            event_handler_nullable: fields.flag("event_handler_nullable")?,
         })
     }
 }
@@ -663,7 +673,7 @@ pub struct TypeModel {
     /// `ferro_class_info!`): its runtime type has metadata, whatever the part lists.
     pub class_markup: bool,
     /// The crate has a list of the classes it registers (`const TYPES: &[&TypeInfo]`, which
-    /// its `register_types()` hands to `TypeInfo::register_all`) and the type is not in
+    /// its `register_types()` hands to `TypeInfo::register_table`) and the type is not in
     /// it: the type is not known by its name or by its handle until an instance of it is
     /// created. Never set for a crate without such a list, and never for a type that is
     /// not of the object model.
@@ -723,6 +733,18 @@ pub struct TypeModel {
     pub property_attributes: Vec<(String, Vec<AttributeModel>)>,
     /// `notify_property_changed: T`.
     pub notify_property_changed: Option<RustType>,
+    /// The classes the code of the class constructs (#568, step 4 of
+    /// docs/porting/theme-trimming.md): the namespace-qualified names of the classes of the
+    /// object model, of this crate or of the crates it is built on, that the file of the class
+    /// or an `impl` block of it constructs by `X::new`, `X::new_..`, `X::builder` or
+    /// `X::default`; sorted, the class itself left out. They keep the control themes of what a
+    /// class creates in code (`ListBox` creates `ListBoxItem` containers). Absent in a file: none.
+    pub creates: Vec<String>,
+    /// The targets on which no code constructs the class (#1002), as `cfg` conditions
+    /// (`target_os = "macos"`, `target_arch = "wasm32"`): a build for a matching target drops the
+    /// creates edges into the class, so the class is live there only where something names it.
+    /// Stated by the build script of its crate (`Export::not_created_on`). Absent in a file: none.
+    pub not_created_on: Vec<String>,
 }
 
 impl TypeModel {
@@ -765,6 +787,8 @@ impl TypeModel {
             attributes: Vec::new(),
             property_attributes: Vec::new(),
             notify_property_changed: None,
+            creates: Vec::new(),
+            not_created_on: Vec::new(),
         }
     }
 
@@ -933,7 +957,9 @@ impl TypeModel {
                 .list("property_attributes", &self.property_attributes, |(name, attributes)| {
                     Json::Array(vec![Json::string(name), Json::Array(attributes.iter().map(AttributeModel::to_json).collect())])
                 })
-                .optional("notify_property_changed", optional_type(&self.notify_property_changed)),
+                .optional("notify_property_changed", optional_type(&self.notify_property_changed))
+                .list("creates", &self.creates, |name| Json::string(name))
+                .list("not_created_on", &self.not_created_on, |condition| Json::string(condition)),
         )
     }
 
@@ -988,6 +1014,8 @@ impl TypeModel {
                 _ => Err("the attributes of a registered property are not a pair".to_string()),
             })?,
             notify_property_changed: fields.optional("notify_property_changed", RustType::from_json)?,
+            creates: fields.list("creates", |name| text_of(name, "a class a type creates"))?,
+            not_created_on: fields.list("not_created_on", |condition| text_of(condition, "a target a class is not created on"))?,
         })
     }
 }
@@ -1014,6 +1042,8 @@ pub struct ExportModel {
     /// The path of the declaring module and the name (`::ferroui_controls::border::Border`);
     /// a path into another crate for a type the crate exports again.
     pub declared: String,
+    /// The final segment is fixed by a `use … as …` on the re-export chain.
+    pub explicit_alias: bool,
 }
 
 /// A type alias without parameters of a crate (`pub type PageList = FerroList<Ref<Page>>;`):
@@ -1038,7 +1068,8 @@ pub struct HandleModel {
     pub type_: RustType,
 }
 
-/// A cast a crate registers between two Rust types (`ValueTypes::register_cast::<From, To>(..)`):
+/// A cast a crate registers between two Rust types (`ValueTypes::register_cast::<From, To>(..)`,
+/// or `register_boxed_cast` and `register_try_cast`, which state the same pair of types):
 /// a value of the one is a value of the other. A collection that declares an
 /// instantiation of the notifying list as its `base:` is that list only when the cast from
 /// the collection to the list is registered.
@@ -1080,9 +1111,34 @@ pub struct ValueTypeModel {
 }
 
 /// The registration functions of the untyped value conversions the scanner reads
-/// ([`ValueTypeModel`], and `cast` for [`CastModel`]), with the number of type arguments.
-pub const VALUE_REGISTRATIONS: &[(&str, usize)] =
-    &[("nullable", 1), ("reference", 1), ("object", 1), ("element_ref", 1), ("interface", 2), ("upcast", 2), ("cast", 2), ("boxed_cast", 2), ("deref", 2)];
+/// ([`ValueTypeModel`], and `cast`, `boxed_cast` and `try_cast` for [`CastModel`]), with
+/// the number of type arguments.
+pub const VALUE_REGISTRATIONS: &[(&str, usize)] = &[
+    ("nullable", 1),
+    ("reference", 1),
+    ("object", 1),
+    ("element_ref", 1),
+    ("interface", 2),
+    ("upcast", 2),
+    ("cast", 2),
+    ("boxed_cast", 2),
+    ("try_cast", 2),
+    ("deref", 2),
+];
+
+/// The registration functions that make one of the registrations of [`VALUE_REGISTRATIONS`]
+/// under a name of their own, with that registration: `register_nullable_enum::<T>()` registers
+/// `Option<T>` as the nullable form of the enumeration `T`, with its tables
+/// (docs/binary-size.md, section 4.36), as `register_nullable::<T>()` does.
+pub const VALUE_REGISTRATION_FORMS: &[(&str, &str)] = &[("nullable_enum", "nullable")];
+
+/// The registration a registration function of the untyped value conversions makes, named
+/// without `register_` (`nullable`, `nullable_enum`), and its number of type arguments: an
+/// entry of [`VALUE_REGISTRATIONS`]. `None` for a function that is no registration.
+pub fn value_registration(function: &str) -> Option<&'static (&'static str, usize)> {
+    let name = VALUE_REGISTRATION_FORMS.iter().find(|(form, _)| *form == function).map_or(function, |(_, registration)| registration);
+    VALUE_REGISTRATIONS.iter().find(|(known, _)| *known == name)
+}
 
 /// A public function of an inherent `impl` block of a type of a crate, as far as the choice
 /// of a call form reads it (9.5.3, form B).
@@ -1214,6 +1270,10 @@ pub struct AssemblyModel {
     /// The `.xamlmeta` files of the crates this crate is built on, relative to the
     /// directory of this file or absolute.
     pub dependencies: Vec<String>,
+    /// The units of the compiled themes of the classes of the crate (#568).
+    pub theme_units: Vec<ThemeUnitsModel>,
+    /// What the compiled documents of the crate name, for a crate without theme units (#568).
+    pub references: MarkupReferencesModel,
 }
 
 impl AssemblyModel {
@@ -1237,6 +1297,8 @@ impl AssemblyModel {
             functions: Vec::new(),
             documents: Vec::new(),
             dependencies: Vec::new(),
+            theme_units: Vec::new(),
+            references: MarkupReferencesModel::default(),
         }
     }
 
@@ -1245,6 +1307,8 @@ impl AssemblyModel {
         let mut model = Self::new(&metadata.name, &metadata.crate_name);
         model.documents = metadata.documents;
         model.dependencies = metadata.dependencies;
+        model.theme_units = metadata.theme_units;
+        model.references = metadata.references;
         model
     }
 
@@ -1255,6 +1319,8 @@ impl AssemblyModel {
             crate_name: self.crate_name.clone(),
             documents: self.documents.clone(),
             dependencies: self.dependencies.clone(),
+            theme_units: self.theme_units.clone(),
+            references: self.references.clone(),
         }
     }
 
@@ -1329,6 +1395,11 @@ impl AssemblyModel {
             .list("namespaces", &self.namespaces, |(module, namespace)| pair_to_json(module, namespace))
             .list("types", &self.types, TypeModel::to_json)
             .list("exports", &self.exports, |export| pair_to_json(&export.path, &export.declared))
+            .list(
+                "export_aliases",
+                &self.exports.iter().filter(|export| export.explicit_alias).collect::<Vec<_>>(),
+                |export| Json::string(&export.path),
+            )
             .list("aliases", &self.aliases, |alias| Json::Array(vec![Json::string(&alias.path), alias.target.to_json()]))
             .list("handles", &self.handles, |handle| Json::Array(vec![handle.handle.to_json(), handle.type_.to_json()]))
             .list("casts", &self.casts, |cast| Json::Array(vec![cast.from.to_json(), cast.to.to_json()]))
@@ -1342,7 +1413,11 @@ impl AssemblyModel {
                 let rules = exported.rules.iter().map(|(matcher, transcriber)| pair_to_json(matcher, transcriber)).collect();
                 Json::Array(vec![Json::string(&exported.name), Json::Array(rules)])
             })
-            .list("functions", &self.functions, FunctionsModel::to_json);
+            .list("functions", &self.functions, FunctionsModel::to_json)
+            .list("theme_units", &self.theme_units, theme_units_to_json)
+            .list("referenced_types", &self.references.types, |name| Json::string(name))
+            .list("referenced_keys", &self.references.keys, |name| Json::string(name))
+            .list("class_references", &self.references.classes, class_references_to_json);
         Json::object(members).to_text()
     }
 
@@ -1365,6 +1440,10 @@ impl AssemblyModel {
                 public: document.flag("public")?,
             })
         })?;
+        let export_aliases: BTreeSet<_> = fields
+            .list("export_aliases", |value| text_of(value, "an explicit export alias"))?
+            .into_iter()
+            .collect();
         Ok(Self {
             name: fields.text("name")?,
             crate_name: fields.text("crate_name")?,
@@ -1377,7 +1456,10 @@ impl AssemblyModel {
             metadata: fields.list("metadata", |pair| pair_from_json(pair, "an entry of the metadata"))?,
             namespaces: fields.list("namespaces", |pair| pair_from_json(pair, "an entry of the namespace table"))?,
             types: fields.list("types", TypeModel::from_json)?,
-            exports: fields.list("exports", |pair| pair_from_json(pair, "an entry of the export table").map(|(path, declared)| ExportModel { path, declared }))?,
+            exports: fields.list("exports", |pair| {
+                let (path, declared) = pair_from_json(pair, "an entry of the export table")?;
+                Ok(ExportModel { explicit_alias: export_aliases.contains(&path), path, declared })
+            })?,
             aliases: fields.list("aliases", |pair| match pair {
                 Json::Array(pair) if pair.len() == 2 => Ok(AliasModel { path: text_of(&pair[0], "the path of an alias")?, target: RustType::from_json(&pair[1])? }),
                 _ => Err("a type alias is not a pair".to_string()),
@@ -1417,8 +1499,78 @@ impl AssemblyModel {
             functions: fields.list("functions", FunctionsModel::from_json)?,
             documents,
             dependencies: fields.list("dependencies", |path| text_of(path, "a dependency"))?,
+            theme_units: fields.list("theme_units", theme_units_from_json)?,
+            references: MarkupReferencesModel {
+                types: fields.list("referenced_types", |name| text_of(name, "a referenced type"))?,
+                keys: fields.list("referenced_keys", |name| text_of(name, "a referenced key"))?,
+                classes: fields.list("class_references", class_references_from_json)?,
+            },
         })
     }
+}
+
+/// The units of the compiled theme of a class (#568) as an item of `"theme_units"`: the
+/// members the reader of format 1 reads ([`XamlMetadata::parse`]), every list written even when
+/// empty.
+fn theme_units_to_json(units: &ThemeUnitsModel) -> Json {
+    let strings = |items: &[String]| Json::Array(items.iter().map(|item| Json::string(item)).collect());
+    let unit = |unit: &ThemeUnitModel| {
+        Json::Object(vec![
+            ("name".to_string(), Json::string(&unit.name)),
+            ("index".to_string(), Json::Integer(i64::from(unit.index))),
+            ("documents".to_string(), strings(&unit.documents)),
+            ("keys".to_string(), strings(&unit.keys)),
+            ("type_keys".to_string(), strings(&unit.type_keys)),
+            ("references".to_string(), strings(&unit.references)),
+            ("types".to_string(), strings(&unit.types)),
+        ])
+    };
+    Json::Object(vec![
+        ("class".to_string(), Json::string(&units.class)),
+        ("table_path".to_string(), Json::string(&units.table_path)),
+        ("units".to_string(), Json::Array(units.units.iter().map(unit).collect())),
+    ])
+}
+
+/// What the documents of an ordinary class name (#1002) as an item of `"class_references"`: the
+/// members the reader of format 1 reads ([`XamlMetadata::parse`]).
+fn class_references_to_json(class: &ClassReferencesModel) -> Json {
+    let strings = |items: &[String]| Json::Array(items.iter().map(|item| Json::string(item)).collect());
+    Json::Object(vec![
+        ("class".to_string(), Json::string(&class.class)),
+        ("referenced_types".to_string(), strings(&class.types)),
+        ("referenced_keys".to_string(), strings(&class.keys)),
+    ])
+}
+
+/// Reads an item of `"class_references"` ([`class_references_to_json`]).
+fn class_references_from_json(value: &Json) -> Result<ClassReferencesModel, String> {
+    let fields = Fields::of(value, "the references of a class")?;
+    Ok(ClassReferencesModel {
+        class: fields.text("class")?,
+        types: fields.list("referenced_types", |name| text_of(name, "a referenced type"))?,
+        keys: fields.list("referenced_keys", |name| text_of(name, "a referenced key"))?,
+    })
+}
+
+/// Reads an item of `"theme_units"` ([`theme_units_to_json`]).
+fn theme_units_from_json(value: &Json) -> Result<ThemeUnitsModel, String> {
+    let fields = Fields::of(value, "the units of a class")?;
+    let units = fields.list("units", |unit| {
+        let unit = Fields::of(unit, "a unit")?;
+        let strings = |name: &str| unit.list(name, |item| text_of(item, name));
+        let index = unit.optional_integer("index")?.ok_or_else(|| "\"index\" is missing in a unit".to_string())?;
+        Ok(ThemeUnitModel {
+            name: unit.text("name")?,
+            index: u32::try_from(index).map_err(|_| "the index of a unit is not an unsigned integer".to_string())?,
+            documents: strings("documents")?,
+            keys: strings("keys")?,
+            type_keys: strings("type_keys")?,
+            references: strings("references")?,
+            types: strings("types")?,
+        })
+    })?;
+    Ok(ThemeUnitsModel { class: fields.text("class")?, table_path: fields.text("table_path")?, units })
 }
 
 #[cfg(test)]
@@ -1561,6 +1713,7 @@ mod tests {
         type_.attributes = vec![attribute.clone()];
         type_.property_attributes = vec![("Row".to_string(), vec![attribute])];
         type_.notify_property_changed = Some(unresolved);
+        type_.creates = vec!["Fixture.Controls.Item".to_string(), "Other.Handle".to_string()];
 
         let mut model = AssemblyModel::new("\u{30a2}\u{30bb}\u{30f3}\u{30d6}\u{30ea}", "fixture");
         model.xmlns_definitions = vec![XmlnsDefinitionModel { xml_namespace: "https://example.org/fixture".to_string(), namespace: "Fixture".to_string() }];
@@ -1568,7 +1721,11 @@ mod tests {
         model.metadata = vec![("FerroXamlCreateSourceInfo".to_string(), "true".to_string())];
         model.namespaces = vec![("fixture".to_string(), "Fixture".to_string()), ("fixture::panel".to_string(), "Fixture.Controls".to_string())];
         model.types = vec![type_, TypeModel::new("Dock", TypeKind::Enum, RustType::resolved("::fixture::Dock"), "fixture")];
-        model.exports = vec![ExportModel { path: "::fixture::Panel".to_string(), declared: "::fixture::panel::Panel".to_string() }];
+        model.exports = vec![ExportModel {
+            path: "::fixture::Panel".to_string(),
+            declared: "::fixture::panel::Panel".to_string(),
+            explicit_alias: true,
+        }];
         model.aliases = vec![AliasModel { path: "::fixture::panel::Panels".to_string(), target: RustType::resolved("Vec<::fixture::panel::Panel>") }];
         model.handles = vec![HandleModel {
             handle: RustType { text: "Option<Wrapper>".to_string(), unresolved: vec!["Wrapper".to_string()] },
@@ -1593,6 +1750,22 @@ mod tests {
             public: true,
         }];
         model.dependencies = vec!["../Other/compiled_xaml.xamlmeta".to_string()];
+        model.theme_units = vec![ThemeUnitsModel {
+            class: "Fixture.Main".to_string(),
+            table_path: "::fixture::compiled_xaml::THEME_UNITS".to_string(),
+            units: vec![
+                ThemeUnitModel { name: "ambient".to_string(), documents: vec!["Main.xaml".to_string()], ..ThemeUnitModel::default() },
+                ThemeUnitModel {
+                    name: "Controls/Panel.xaml".to_string(),
+                    index: 1,
+                    documents: vec!["Controls/Panel.xaml".to_string()],
+                    keys: vec!["PanelBackground".to_string()],
+                    type_keys: vec!["Panel".to_string()],
+                    references: vec!["Accent".to_string()],
+                    types: vec!["Border".to_string(), "Panel".to_string()],
+                },
+            ],
+        }];
         model
     }
 
@@ -1609,6 +1782,26 @@ mod tests {
         assert_eq!(empty.to_json(), "{\n  \"format\": 2,\n  \"name\": \"A\",\n  \"crate_name\": \"a\",\n  \"documents\": [],\n  \"dependencies\": []\n}\n");
     }
 
+    /// Not from upstream: the classes a type creates (#568, step 4) are written only when there
+    /// are some, and a file written before they existed reads as a type that creates nothing.
+    #[test]
+    fn creates_edges_are_optional_in_the_file() {
+        let mut model = AssemblyModel::new("A", "a");
+        let mut list = TypeModel::new("List", TypeKind::Class, RustType::resolved("::a::List"), "a");
+        list.object_model = true;
+        list.creates = vec!["A.Item".to_string()];
+        model.types = vec![list, TypeModel::new("Item", TypeKind::Class, RustType::resolved("::a::Item"), "a")];
+        let text = model.to_json();
+        assert_eq!(text.matches("\"creates\"").count(), 1, "{text}");
+        assert_eq!(AssemblyModel::parse(&text), Ok(model.clone()));
+        // A file of an earlier scanner: its types have no member "creates".
+        let older = r#"{"format": 2, "name": "A", "crate_name": "a", "documents": [], "dependencies": [],
+            "types": [{"name": "List", "kind": "class", "object_model": true, "rust_path": "::a::List", "module": "a"}]}"#;
+        let read = AssemblyModel::parse(older).expect("a file without creates edges");
+        assert_eq!(read.types.len(), 1);
+        assert!(read.types.iter().all(|type_| type_.creates.is_empty()));
+    }
+
     /// Not from upstream: the reader of format 1 (the compiler's) reads a file of format 2
     /// as the documents of the crate, and a file of format 1 is a model without types.
     #[test]
@@ -1623,6 +1816,24 @@ mod tests {
         assert_eq!(read.documents, model.documents);
         let newer = model.to_json().replacen("\"format\": 2", "\"format\": 3", 1);
         assert_eq!(AssemblyModel::parse(&newer), Err("the file has the format 3; this reader reads the formats 1 to 2".to_string()));
+    }
+
+    /// Not from upstream (#1002): the references of an ordinary class are written by both writers
+    /// and read by both readers.
+    #[test]
+    fn class_references_are_read_by_both_readers() {
+        let mut model = AssemblyModel::new("Library", "library");
+        model.references.classes.push(ClassReferencesModel {
+            class: "Library.About".to_string(),
+            types: vec!["Button".to_string()],
+            keys: vec!["AboutTitle".to_string()],
+        });
+        let text = model.to_json();
+        assert!(text.contains("\"class_references\""), "{text}");
+        assert_eq!(AssemblyModel::parse(&text), Ok(model.clone()));
+        assert_eq!(XamlMetadata::parse(&text), Ok(model.metadata()));
+        let first = model.metadata().to_json();
+        assert_eq!(AssemblyModel::parse(&first).map(|read| read.references), Ok(model.references.clone()));
     }
 
     /// Not from upstream: the checked-in `.xamlmeta` of the themes (format 1, written by the

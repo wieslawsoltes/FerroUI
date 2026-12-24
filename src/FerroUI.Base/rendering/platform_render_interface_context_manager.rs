@@ -27,6 +27,7 @@ pub struct PlatformRenderInterfaceContextManager {
     graphics: RefCell<Option<Arc<dyn IPlatformGraphics>>>,
     backend: RefCell<Option<Rc<dyn IPlatformRenderInterfaceContext>>>,
     gpu_context: RefCell<Option<OwnedDisposable<dyn IPlatformGraphicsContext>>>,
+    retired_gpu_contexts: RefCell<Vec<OwnedDisposable<dyn IPlatformGraphicsContext>>>,
     ready_state_feature: RefCell<Option<Arc<dyn IPlatformGraphicsReadyStateFeature>>>,
     /// The render interface of the platform, looked up where the manager is
     /// created: the service locator belongs to a thread, and the context may
@@ -57,11 +58,18 @@ impl PlatformRenderInterfaceContextManager {
             graphics: RefCell::new(graphics),
             backend: RefCell::new(None),
             gpu_context: RefCell::new(None),
+            retired_gpu_contexts: RefCell::new(Vec::new()),
             ready_state_feature: RefCell::new(ready_state_feature),
             render_interface: RefCell::new(FerroLocator::current().get_service::<dyn IPlatformRenderInterface>()),
             context_disposed: HandlerList::new(),
             context_created: HandlerList::new(),
         })
+    }
+
+    /// The graphics device of the platform the contexts are created for (`None` in software, or
+    /// once [`release_platform_handles`](Self::release_platform_handles) emptied it).
+    pub fn platform_graphics(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.graphics.borrow().clone()
     }
 
     /// Looks the render interface of the platform up in the service locator
@@ -104,7 +112,8 @@ impl PlatformRenderInterfaceContextManager {
         drop((graphics, ready_state_feature, render_interface));
     }
 
-    /// Raised after a lost graphics context has been released. Dropping the
+    /// Raised after a graphics context stops being active. Healthy native
+    /// resources may still be draining on its retirement path. Dropping the
     /// returned guard removes the handler; [`Subscription::detach`] keeps it
     /// for the life of the manager.
     pub fn context_disposed(&self, handler: impl Fn() + 'static) -> Subscription {
@@ -153,7 +162,11 @@ impl PlatformRenderInterfaceContextManager {
         }
 
         let gpu_context_is_lost = self.gpu_context().is_some_and(|context| context.is_lost());
-        if self.backend.borrow().is_none() || gpu_context_is_lost {
+        // A renderer can own an additional queue/context beyond the platform
+        // device (for example Quartz Metal). Its failure must also invalidate
+        // the backend even when the platform device remains healthy.
+        let backend_is_lost = self.backend.borrow().as_ref().is_some_and(|context| context.is_lost());
+        if self.backend.borrow().is_none() || gpu_context_is_lost || backend_is_lost {
             let backend = self.backend.borrow_mut().take();
             if let Some(backend) = backend {
                 backend.dispose();
@@ -161,7 +174,12 @@ impl PlatformRenderInterfaceContextManager {
 
             let gpu_context = self.gpu_context.borrow_mut().take();
             if let Some(mut gpu_context) = gpu_context {
-                gpu_context.dispose();
+                let context = gpu_context.value();
+                if !context.is_lost() && context.has_pending_resource_retirement() {
+                    self.retired_gpu_contexts.borrow_mut().push(gpu_context);
+                } else {
+                    gpu_context.dispose();
+                }
                 for (_, handler) in self.context_disposed.snapshot().iter() {
                     handler();
                 }
@@ -212,6 +230,27 @@ impl PlatformRenderInterfaceContextManager {
         self.gpu_context.borrow().as_ref().map(|context| context.value())
     }
 
+    /// Polls the active backend and healthy retired contexts without waiting.
+    /// Old contexts stay alive through external leases and actual GPU/native
+    /// cleanup. Quiet leases rely on their retirement wakeup instead of spinning.
+    pub fn poll_pending_gpu_work(&self) -> bool {
+        let mut pending = self.existing_backend_context().is_some_and(|context| context.poll_pending_gpu_work());
+        let retired = std::mem::take(&mut *self.retired_gpu_contexts.borrow_mut());
+        let mut retained = Vec::new();
+        for mut owner in retired {
+            let context = owner.value();
+            let work = context.poll_pending_gpu_work();
+            if context.is_lost() || !context.has_pending_resource_retirement() {
+                owner.dispose();
+            } else {
+                pending |= work;
+                retained.push(owner);
+            }
+        }
+        self.retired_gpu_contexts.borrow_mut().extend(retained);
+        pending
+    }
+
     /// Makes the graphics context current. Disposing the result restores the
     /// previously current context.
     pub fn ensure_current(&self) -> Rc<dyn IDisposable> {
@@ -240,6 +279,14 @@ impl PlatformRenderInterfaceContextManager {
         if let Some(backend) = backend {
             backend.dispose();
         }
+    }
+}
+
+impl Drop for PlatformRenderInterfaceContextManager {
+    fn drop(&mut self) {
+        // Final shutdown cannot keep a retirement loop. Platform disposal must
+        // quarantine any completion or storage whose retirement is unknown.
+        for mut context in self.retired_gpu_contexts.get_mut().drain(..) { context.dispose(); }
     }
 }
 
@@ -274,6 +321,8 @@ mod tests {
         id: i32,
         log: Log,
         is_lost: Cell<bool>,
+        retained_storage: Cell<bool>,
+        gpu_work: Cell<bool>,
     }
 
     impl IOptionalFeatureProvider for GraphicsContext {
@@ -283,6 +332,8 @@ mod tests {
     }
 
     impl IPlatformGraphicsContext for GraphicsContext {
+        fn has_pending_resource_retirement(&self) -> bool { self.retained_storage.get() }
+        fn poll_pending_gpu_work(&self) -> bool { self.gpu_work.get() }
         fn is_lost(&self) -> bool {
             self.is_lost.get()
         }
@@ -347,7 +398,7 @@ mod tests {
                 state: ThreadBound::new(GraphicsState {
                     log: log.clone(),
                     uses_shared_context,
-                    shared: Rc::new(GraphicsContext { id: 0, log: log.clone(), is_lost: Cell::new(false) }),
+                    shared: Rc::new(GraphicsContext { id: 0, log: log.clone(), is_lost: Cell::new(false), retained_storage: Cell::new(false), gpu_work: Cell::new(false) }),
                     created: RefCell::new(Vec::new()),
                 }),
                 ready_state,
@@ -375,6 +426,8 @@ mod tests {
                 id: self.created.borrow().len() as i32 + 1,
                 log: self.log.clone(),
                 is_lost: Cell::new(false),
+                retained_storage: Cell::new(false),
+                gpu_work: Cell::new(false),
             });
             record(&self.log, format!("graphics.create_context -> gpu{}", context.id));
             self.created.borrow_mut().push(context.clone());
@@ -413,6 +466,7 @@ mod tests {
         id: i32,
         log: Log,
         ready_to_create_render_target: Cell<bool>,
+        lost: Cell<bool>,
     }
 
     impl IOptionalFeatureProvider for BackendContext {
@@ -436,9 +490,7 @@ mod tests {
             unimplemented!()
         }
 
-        fn is_lost(&self) -> bool {
-            false
-        }
+        fn is_lost(&self) -> bool { self.lost.get() }
 
         fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
             None
@@ -467,6 +519,7 @@ mod tests {
                 id: self.backends.borrow().len() as i32 + 1,
                 log: self.log.clone(),
                 ready_to_create_render_target: Cell::new(true),
+                lost: Cell::new(false),
             });
             let gpu = match &graphics_api_context {
                 Some(context) => {
@@ -744,6 +797,22 @@ mod tests {
     }
 
     #[test]
+    fn backend_queue_loss_recreates_context_even_when_platform_device_is_healthy() {
+        let fixture=Fixture::new();
+        let graphics=Graphics::new(&fixture.log,false,None);
+        let manager=fixture.manager(Some(graphics.clone()));
+        let old=manager.value(); take(&fixture.log);
+        fixture.render_interface.backends.borrow()[0].lost.set(true);
+        assert!(!graphics.created.borrow()[0].is_lost());
+        let replacement=manager.value();
+        assert!(!Rc::ptr_eq(&old,&replacement));
+        assert_eq!(take(&fixture.log),["backend1.dispose","gpu1.dispose","ContextDisposed",
+            "graphics.create_context -> gpu2","create_backend_context(gpu2) -> backend2","ContextCreated(backend2)"]);
+        assert!(!replacement.is_lost());
+        assert!(Rc::ptr_eq(&replacement,&manager.value()));
+    }
+
+    #[test]
     fn shared_graphics_context_is_not_disposed() {
         let fixture = Fixture::new();
         let graphics = Graphics::new(&fixture.log, true, None);
@@ -798,6 +867,47 @@ mod tests {
         );
     }
 
+    #[test]
+    fn healthy_replacement_keeps_old_context_until_leases_and_native_work_retire() {
+        let fixture = Fixture::new();
+        let graphics = Graphics::new(&fixture.log, false, None);
+        let manager = fixture.manager(Some(graphics.clone()));
+        manager.value();
+        let old = graphics.created.borrow()[0].clone();
+        old.retained_storage.set(true);
+        take(&fixture.log);
+        manager.reset();
+        manager.value();
+        assert!(!take(&fixture.log).iter().any(|v| v == "gpu1.dispose"));
+        assert_eq!(manager.retired_gpu_contexts.borrow().len(), 1);
+        assert!(!manager.poll_pending_gpu_work(), "quiet leases must not spin a clock");
+        old.gpu_work.set(true);
+        assert!(manager.poll_pending_gpu_work(), "submitted work needs nonblocking polling");
+        old.gpu_work.set(false);
+        old.retained_storage.set(false);
+        assert!(!manager.poll_pending_gpu_work());
+        assert_eq!(take(&fixture.log), ["gpu1.dispose"]);
+        assert!(manager.retired_gpu_contexts.borrow().is_empty());
+        assert!(!manager.poll_pending_gpu_work());
+        assert!(take(&fixture.log).is_empty());
+    }
+    #[test]
+    fn a_retired_context_that_becomes_lost_uses_platform_quarantine_disposal() {
+        let fixture = Fixture::new();
+        let graphics = Graphics::new(&fixture.log, false, None);
+        let manager = fixture.manager(Some(graphics.clone()));
+        manager.value();
+        let old = graphics.created.borrow()[0].clone();
+        old.retained_storage.set(true);
+        manager.reset();
+        manager.value();
+        take(&fixture.log);
+        old.is_lost.set(true);
+        manager.poll_pending_gpu_work();
+        assert_eq!(take(&fixture.log), ["gpu1.dispose"]);
+        assert!(manager.retired_gpu_contexts.borrow().is_empty());
+        assert!(old.retained_storage.get(), "loss is not a completion proof");
+    }
     #[test]
     fn create_render_target_uses_the_backend() {
         let fixture = Fixture::new();

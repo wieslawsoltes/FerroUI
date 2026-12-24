@@ -358,6 +358,30 @@ impl ExploreByTouchHelper {
         false
     }
 
+    /// Gives the host view the keyboard focus of the system if it does not have it, without
+    /// focusing a virtual view; whether the host has it.
+    // Not in the library: for a host whose virtual views follow the focus of the framework.
+    pub(crate) fn ensure_host_input_focus(&self) -> bool {
+        self.host.is_focused_or_request_focus()
+    }
+
+    /// The keyboard focus moved to `virtual_view_id` (or [`INVALID_ID`]) in the framework, which
+    /// owns the input focus of the embedded root: the virtual view follows it. The accessibility
+    /// focus is not touched, and reading the state of a node never requests a focus.
+    // Not in the library, where the keyboard focus of a virtual view is only set by its actions.
+    pub(crate) fn synchronize_keyboard_focus(&self, virtual_view_id: i32) {
+        let previous = self.keyboard_focused_virtual_view_id.replace(virtual_view_id);
+        if previous == virtual_view_id {
+            return;
+        }
+        if previous != INVALID_ID {
+            self.invalidate_virtual_view(previous);
+        }
+        if virtual_view_id != INVALID_ID {
+            self.send_event_for_virtual_view(virtual_view_id, TYPE_VIEW_FOCUSED);
+        }
+    }
+
     /// Attempts to give the keyboard focus to a virtual view.
     pub(crate) fn request_keyboard_focus_for_virtual_view(&self, virtual_view_id: i32) -> bool {
         if !self.host.is_focused_or_request_focus() {

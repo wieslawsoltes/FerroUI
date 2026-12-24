@@ -62,10 +62,13 @@ const SKIPPED_DIRECTORIES: &[&str] = &["target", "tests", "examples", "build"];
 /// The build of a sample.
 pub struct SampleBuild {
     assembly_name: String,
-    default_compile_bindings: bool,
+    /// What the sample states for compiled bindings ([`Self::default_compile_bindings`]); the
+    /// default of the build without the call.
+    default_compile_bindings: Option<bool>,
     not_compared: Vec<(String, String)>,
     refused: Vec<(String, String)>,
     feature_documents: Vec<(String, String)>,
+    analyzer_config_files: Vec<String>,
 }
 
 impl SampleBuild {
@@ -74,18 +77,21 @@ impl SampleBuild {
     pub fn new(assembly_name: &str) -> Self {
         Self {
             assembly_name: assembly_name.to_string(),
-            default_compile_bindings: true,
+            default_compile_bindings: None,
             not_compared: Vec::new(),
             refused: Vec::new(),
             feature_documents: Vec::new(),
+            analyzer_config_files: Vec::new(),
         }
     }
 
     /// Whether the bindings of a document are compiled when the document does not say
-    /// (the compiled-bindings default of the upstream project file; true by default, as the
-    /// samples of the upstream repository are built).
+    /// (the compiled-bindings default of the upstream project file). Without the call the
+    /// default of the build applies: compiled bindings (#603), as the samples of the upstream
+    /// repository are built, unless the manifest of the sample says
+    /// `[package.metadata.ferroui] compile-bindings = false`, which wins over this call.
     pub fn default_compile_bindings(mut self, value: bool) -> Self {
-        self.default_compile_bindings = value;
+        self.default_compile_bindings = Some(value);
         self
     }
 
@@ -112,6 +118,15 @@ impl SampleBuild {
     /// for it (the application of a sample whose views other crates use).
     pub fn only_with_feature(mut self, feature: &str, document: &str) -> Self {
         self.feature_documents.push((feature.to_string(), document.to_string()));
+        self
+    }
+
+    /// The EditorConfig files of the sample, relative to its directory, whose
+    /// `ferro_xaml_diagnostic.<code>.severity` entries state the severity of a diagnostic of the
+    /// markup compiler (`Build::analyzer_config_files`): for a diagnostic the sample produces on
+    /// purpose.
+    pub fn analyzer_config_files(mut self, files: &[&str]) -> Self {
+        self.analyzer_config_files.extend(files.iter().map(|file| file.to_string()));
         self
     }
 
@@ -219,7 +234,14 @@ impl SampleBuild {
         let every: Vec<(&str, &str)> = documents.iter().map(|(path, text)| (path.trim_start_matches('/'), text.as_str())).collect();
         let named: Vec<(&str, &str)> =
             every.iter().copied().filter(|(name, _)| !self.refused.iter().any(|(refused, _)| refused == name)).collect();
-        let mut build = Build::from_env().type_system(TypeSystem::Model).default_compile_bindings(self.default_compile_bindings);
+        let mut build = Build::from_env().type_system(TypeSystem::Model);
+        if let Some(value) = self.default_compile_bindings {
+            build = build.default_compile_bindings(value);
+        }
+        if !self.analyzer_config_files.is_empty() {
+            let files: Vec<&str> = self.analyzer_config_files.iter().map(String::as_str).collect();
+            build = build.analyzer_config_files(&files);
+        }
         for (name, text) in &named {
             // A document that includes another one of the sample is given every document, of
             // which the compiler takes the ones it includes.

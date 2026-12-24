@@ -25,13 +25,14 @@ impl AdornerHelper {
     }
 
     /// Calculates the clip of an adorner from the clips of the adorned
-    /// element and its ancestors, in the coordinates of the adorned element.
+    /// element's ancestors, in the coordinates of the adorned element.
     pub fn calculate_adorner_clip(adorned_element: &Visual) -> Option<Ref<Geometry>> {
-        // Walk ancestor stack and calculate clip geometry relative to the current visual.
-        // If ClipToBounds = true, add extra RectangleGeometry for Bounds.Size
-
+        // Walk the ancestor stack (excluding the adorned element's own ClipToBounds so adorners
+        // that intentionally extend outside the element, such as negative-margin FocusAdorners on
+        // TemplatedControls, are not clipped by the control itself) and calculate clip geometry
+        // relative to the adorned element.
         let mut result: Option<Ref<Geometry>> = None;
-        let mut ancestor = Some(adorned_element.to_ref());
+        let mut ancestor = adorned_element.visual_parent();
 
         while let Some(visual_ancestor) = ancestor {
             let mut ancestor_clip: Option<Ref<Geometry>> = None;
@@ -88,8 +89,8 @@ struct AncestorPropertyChangesSubscription {
     visual: WeakRef<Visual>,
     include_clip: bool,
     changed: Rc<dyn Fn()>,
-    attachment_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
-    subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    attachment_subscriptions: RefCell<Vec<Subscription>>,
+    subscriptions: RefCell<Vec<Subscription>>,
     is_disposed: Cell<bool>,
 }
 
@@ -112,7 +113,7 @@ impl AncestorPropertyChangesSubscription {
             let this = this.clone();
             visual.detached_from_visual_tree(move |_| this.on_detached_from_visual_tree())
         };
-        this.attachment_subscriptions.borrow_mut().extend([attached.detach(), detached.detach()]);
+        this.attachment_subscriptions.borrow_mut().extend([attached, detached]);
 
         if visual.is_attached_to_visual_tree() {
             Self::subscribe_to_ancestors(&this);
@@ -129,17 +130,14 @@ impl AncestorPropertyChangesSubscription {
         let mut current = this.visual.upgrade();
         while let Some(visual) = current {
             let handler = this.clone();
-            let subscription = visual.property_changed(move |e| handler.on_property_changed(e));
-            this.subscriptions.borrow_mut().push(subscription);
+            let subscription = visual.property_changed(move |e| handler.on_property_changed(e)).detach();
+            this.subscriptions.borrow_mut().push(Subscription::new(subscription));
             current = visual.visual_parent();
         }
     }
 
     fn unsubscribe_from_ancestors(&self) {
-        let subscriptions = std::mem::take(&mut *self.subscriptions.borrow_mut());
-        for subscription in subscriptions {
-            subscription.dispose();
-        }
+        drop(self.subscriptions.take());
     }
 
     fn on_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
@@ -184,9 +182,6 @@ impl IDisposable for AncestorPropertyChangesSubscription {
         }
 
         self.unsubscribe_from_ancestors();
-        let subscriptions = std::mem::take(&mut *self.attachment_subscriptions.borrow_mut());
-        for subscription in subscriptions {
-            subscription.dispose();
-        }
+        drop(self.attachment_subscriptions.take());
     }
 }

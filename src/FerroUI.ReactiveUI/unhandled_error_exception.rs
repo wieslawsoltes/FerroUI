@@ -18,10 +18,6 @@ pub struct UnhandledError {
     inner_exception: Option<String>,
 }
 
-/// The name of [`UnhandledError`] before 0.5.
-#[deprecated(since = "0.5.0", note = "use `UnhandledError`")]
-pub type UnhandledErrorException = UnhandledError;
-
 impl Default for UnhandledError {
     fn default() -> Self {
         Self::new()
@@ -43,6 +39,15 @@ impl UnhandledError {
     /// (`UnhandledErrorException(string, Exception)`).
     pub fn with_inner(message: impl Into<String>, inner_exception: &dyn Error) -> Self {
         Self { message: message.into(), inner_exception: Some(inner_exception.to_string()) }
+    }
+
+    /// The exception of the default exception handler of
+    /// [`RxState`](crate::RxState) for the error of a pipeline that nothing handled:
+    /// the message that names
+    /// [`IHandleObservableErrors`](crate::IHandleObservableErrors), caused by
+    /// `inner_exception`.
+    pub fn of_broken_pipeline(inner_exception: &dyn Error) -> Self {
+        Self::with_inner(crate::rx_state::UNHANDLED_ERROR_MESSAGE, inner_exception)
     }
 
     /// The message (`Message`).

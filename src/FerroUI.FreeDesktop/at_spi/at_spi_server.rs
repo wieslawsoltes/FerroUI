@@ -16,15 +16,15 @@ use super::dbus::proxies::{OrgA11yAtspiSocketProxy, OrgA11yBusProxy};
 use super::dbus::types::AtSpiObjectReference;
 use super::handlers::at_spi_event_object_handler::AtSpiEventObjectHandler;
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::threading::Dispatcher;
+use ferroui_base::reactive::Subscription;
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::Ref;
 use ferroui_controls::automation::peers::AutomationPeer;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use zbus::proxy::CacheProperties;
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 pub struct AtSpiServer {
     weak_self: Weak<AtSpiServer>,
@@ -39,8 +39,8 @@ pub struct AtSpiServer {
     cache_handler: RefCell<Option<Rc<AtSpiCacheHandler>>>,
     app_root_event_handler: RefCell<Option<Rc<AtSpiEventObjectHandler>>>,
     registry_tracker: RefCell<Option<Rc<AtSpiRegistryEventTracker>>>,
-    app_root_registration: RefCell<Option<Rc<dyn IDisposable>>>,
-    cache_registration: RefCell<Option<Rc<dyn IDisposable>>>,
+    app_root_registration: RefCell<Option<Subscription>>,
+    cache_registration: RefCell<Option<Subscription>>,
     /// An embed call is in flight (`_embedTask`).
     embed_in_flight: Cell<bool>,
     is_embedded: Cell<bool>,
@@ -92,10 +92,8 @@ impl AtSpiServer {
 
         // No object server: the method calls of this connection are
         // answered by the loop of `AtSpiConnection`.
-        let connection = zbus::blocking::connection::Builder::address(address.as_str())
-            .and_then(|builder| builder.build())
-            .map(zbus::blocking::Connection::into_inner)
-            .map_err(|e| e.to_string())?;
+        let connection =
+            zbus::connection::Builder::address(address.as_str()).build().await.map_err(|e| e.to_string())?;
         self.start_on_connection(connection);
         Ok(())
     }
@@ -119,9 +117,12 @@ impl AtSpiServer {
         let tracker = AtSpiRegistryEventTracker::new(connection.connection().clone());
         *self.registry_tracker.borrow_mut() = Some(tracker.clone());
         // Registry tracking is best-effort; AT-SPI server remains functional without it.
-        drop(Dispatcher::ui_thread().invoke_async_task_local(move || async move {
-            tracker.initialize_async().await;
-        }));
+        drop(Dispatcher::ui_thread().spawn_local_with_priority(
+            async move {
+                tracker.initialize_async().await;
+            },
+            DispatcherPriority::DEFAULT,
+        ));
     }
 
     pub fn add_window(&self, window_peer: &Ref<AutomationPeer>) {
@@ -162,9 +163,12 @@ impl AtSpiServer {
         }
 
         let Some(this) = self.weak_self.upgrade() else { return };
-        drop(Dispatcher::ui_thread().invoke_async_task_local(move || async move {
-            this.embed_and_announce_once_async().await;
-        }));
+        drop(Dispatcher::ui_thread().spawn_local_with_priority(
+            async move {
+                this.embed_and_announce_once_async().await;
+            },
+            DispatcherPriority::DEFAULT,
+        ));
     }
 
     async fn embed_and_announce_once_async(&self) {
@@ -300,7 +304,7 @@ impl AtSpiServer {
         }
 
         if let Some(event_handler) = window_node.event_object_handler() {
-            event_handler.emit_state_changed_signal("active", i32::from(active), Value::from(0i32));
+            event_handler.emit_state_changed_signal("active", i32::from(active), Variant::from(0i32));
         }
 
         let Some(window_handler) = window_node.event_window_handler() else { return };
@@ -319,7 +323,7 @@ impl AtSpiServer {
         }
 
         if let Some(event_handler) = focused_node.event_object_handler() {
-            event_handler.emit_state_changed_signal("focused", 1, Value::from(0i32));
+            event_handler.emit_state_changed_signal("focused", 1, Variant::from(0i32));
         }
     }
 
@@ -407,7 +411,7 @@ impl AtSpiServer {
             if let (true, true, Some(event_handler)) =
                 (emit_defunct, self.has_event_listeners(), node.event_object_handler())
             {
-                event_handler.emit_state_changed_signal("defunct", 1, Value::from("0"));
+                event_handler.emit_state_changed_signal("defunct", 1, Variant::from("0"));
             }
 
             self.nodes_by_path.borrow_mut().remove(node.path());
@@ -440,7 +444,7 @@ impl AtSpiServer {
         *self.app_root_event_handler.borrow_mut() = Some(event_handler.clone());
 
         let targets: Vec<Rc<dyn DBusInterface>> = vec![accessible_handler, application_handler, event_handler];
-        *self.app_root_registration.borrow_mut() = Some(connection.register_objects(ROOT_PATH, targets));
+        *self.app_root_registration.borrow_mut() = Some(Subscription::new(connection.register_objects(ROOT_PATH, targets)));
     }
 
     fn register_cache_path(&self) {
@@ -454,15 +458,15 @@ impl AtSpiServer {
         }
 
         let targets: Vec<Rc<dyn DBusInterface>> = vec![cache_handler];
-        *self.cache_registration.borrow_mut() = Some(connection.register_objects(CACHE_PATH, targets));
+        *self.cache_registration.borrow_mut() = Some(Subscription::new(connection.register_objects(CACHE_PATH, targets)));
     }
 
     async fn get_accessibility_bus_address_async() -> String {
         let result: zbus::Result<String> = async {
-            let connection = zbus::blocking::connection::Builder::session()?.build()?.into_inner();
+            let connection = zbus::connection::Builder::session().build().await?;
             let proxy = OrgA11yBusProxy::builder(&connection)
-                .destination(BUS_NAME_A11Y)?
-                .path(PATH_A11Y)?
+                .destination(BUS_NAME_A11Y)
+                .path(PATH_A11Y)
                 .cache_properties(CacheProperties::No)
                 .build()
                 .await?;
@@ -485,8 +489,8 @@ impl AtSpiServer {
         let Some(connection) = self.a11y_connection() else { return Ok(()) };
 
         let proxy = OrgA11yAtspiSocketProxy::builder(connection.connection())
-            .destination(BUS_NAME_REGISTRY)?
-            .path(ROOT_PATH)?
+            .destination(BUS_NAME_REGISTRY)
+            .path(ROOT_PATH)
             .cache_properties(CacheProperties::No)
             .build()
             .await?;
@@ -520,7 +524,7 @@ mod path_tests {
         assert_eq!(server.allocate_node_path(), "/org/ferroui/a11y/1");
         assert_eq!(server.allocate_node_path(), "/org/ferroui/a11y/2");
         assert_eq!(node_path(17), "/org/ferroui/a11y/17");
-        assert!(zbus::zvariant::ObjectPath::try_from(node_path(17)).is_ok());
+        assert!(zbus::ObjectPath::try_from(node_path(17)).is_ok());
     }
 
     #[test]

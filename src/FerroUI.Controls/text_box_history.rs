@@ -68,7 +68,7 @@ impl TextBox {
     /// than guessing the deleted styling from the old and new strings. The
     /// application should verify that the snapshot describes the current Text.
     pub fn text_undo_state(&self) -> Option<Rc<dyn Any>> {
-        self.text_undo_state.borrow().clone()
+        self.state.text_undo_state.borrow().clone()
     }
 
     /// Associate an immutable application snapshot with the current text.
@@ -81,7 +81,7 @@ impl TextBox {
     /// after passing it here.
     pub fn set_text_undo_state(&self, value: Option<Rc<dyn Any>>) {
         // Do not hold a RefCell borrow while dropping an application object.
-        let previous = self.text_undo_state.replace(value);
+        let previous = self.state.text_undo_state.replace(value);
         drop(previous);
         if !self.is_undo_enabled() {
             return;
@@ -89,10 +89,10 @@ impl TextBox {
         // update_last_state_with alone always writes the deque's last entry.
         // It must not overwrite a future redo checkpoint when the cursor is at
         // an earlier state with coincidentally equal text.
-        if let Some(last) = self.undo_redo_helper.try_get_last_state() {
+        if let Some(last) = self.state.undo_redo_helper.try_get_last_state() {
             let current = self.capture_text_history_state();
             if last.text == current.text {
-                self.undo_redo_helper.update_last_state_with(current);
+                self.state.undo_redo_helper.update_last_state_with(current);
             }
         }
     }
@@ -102,7 +102,7 @@ impl TextBox {
     /// This is intended for synchronous `TextChanging` handlers. The later,
     /// asynchronous `TextChanged` notification runs after restoration has ended.
     pub fn is_restoring_text_history(&self) -> bool {
-        self.is_undoing_redoing.get()
+        self.state.is_undoing_redoing.get()
     }
 
     pub(super) fn capture_text_history_state(&self) -> UndoRedoState {
@@ -116,25 +116,25 @@ impl TextBox {
     }
 
     pub(super) fn restore_text_history_state(&self, state: UndoRedoState) {
-        let generation = self.text_change_generation.get();
-        let _change = self.im_client.begin_change();
+        let generation = self.state.text_change_generation.get();
+        let _change = self.state.im_client.begin_change();
 
         // Publish the payload directly, not through the public setter: Text
         // still has its outgoing value and must not update that checkpoint.
-        let previous = self.text_undo_state.replace(state.application_state);
+        let previous = self.state.text_undo_state.replace(state.application_state);
         drop(previous);
-        if self.text_change_generation.get() != generation {
+        if self.state.text_change_generation.get() != generation {
             return;
         }
         self.set_current_value(Self::text_style_overrides_property(), state.styles);
-        if self.text_change_generation.get() != generation {
+        if self.state.text_change_generation.get() != generation {
             return;
         }
         self.set_current_value(
             Self::text_paragraph_styles_property(),
             state.paragraph_styles,
         );
-        if self.text_change_generation.get() != generation {
+        if self.state.text_change_generation.get() != generation {
             return;
         }
 
@@ -143,19 +143,19 @@ impl TextBox {
         // Never apply a stale caret/selection over a newer handler-owned edit,
         // including a change away from, and then back to, the requested text.
         self.set_current_value(Self::text_property(), state.text.clone());
-        if self.text_change_generation.get().wrapping_sub(generation) > 1
+        if self.state.text_change_generation.get().wrapping_sub(generation) > 1
             || self.text() != state.text
         {
             return;
         }
-        let generation = self.text_change_generation.get();
+        let generation = self.state.text_change_generation.get();
         self.set_current_value(Self::caret_index_property(), state.caret_position);
-        if self.text_change_generation.get() != generation {
+        if self.state.text_change_generation.get() != generation {
             return;
         }
         let caret = self.caret_index();
         self.set_current_value(Self::selection_start_property(), caret);
-        if self.text_change_generation.get() != generation {
+        if self.state.text_change_generation.get() != generation {
             return;
         }
         self.set_current_value(Self::selection_end_property(), caret);

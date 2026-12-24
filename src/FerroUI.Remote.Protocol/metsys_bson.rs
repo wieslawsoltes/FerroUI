@@ -49,8 +49,10 @@ use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use uuid::Uuid;
+
 use crate::error::Error;
-use crate::guid::Guid;
+use crate::guid::uuid_from_byte_array;
 
 use self::configuration::BsonConfiguration;
 
@@ -618,6 +620,8 @@ impl DateTime {
     }
 }
 
+/// The instant of a system time, truncated to whole ticks of 100
+/// nanoseconds (towards the epoch).
 impl From<SystemTime> for DateTime {
     fn from(time: SystemTime) -> Self {
         let ticks = match time.duration_since(UNIX_EPOCH) {
@@ -625,6 +629,27 @@ impl From<SystemTime> for DateTime {
             Err(before) => -((before.duration().as_nanos() / 100) as i64),
         };
         DateTime { ticks }
+    }
+}
+
+/// The system time of the instant. Every tick is a whole number of
+/// nanoseconds, so the instant is exact; it is an error
+/// ([`Error::Argument`]) only where the platform's `SystemTime` cannot hold
+/// it (before 1970 on `wasm32-unknown-unknown`).
+impl TryFrom<DateTime> for SystemTime {
+    type Error = Error;
+
+    fn try_from(value: DateTime) -> Result<Self, Self::Error> {
+        let ticks = value.ticks.unsigned_abs();
+        let duration = std::time::Duration::new(ticks / 10_000_000, (ticks % 10_000_000) as u32 * 100);
+        let time = if value.ticks < 0 {
+            UNIX_EPOCH.checked_sub(duration)
+        } else {
+            UNIX_EPOCH.checked_add(duration)
+        };
+        time.ok_or_else(|| {
+            Error::Argument("The instant cannot be represented as a SystemTime on this platform.".to_string())
+        })
     }
 }
 
@@ -694,7 +719,7 @@ pub enum Value {
     String(String),
     Double(f64),
     Single(f32),
-    Guid(Guid),
+    Guid(Uuid),
     Regex(Regex),
     DateTime(DateTime),
     ByteArray(Vec<u8>),
@@ -800,7 +825,7 @@ pub enum ValueRef<'a> {
     String(&'a str),
     Double(f64),
     Single(f32),
-    Guid(Guid),
+    Guid(Uuid),
     Regex(&'a Regex),
     DateTime(DateTime),
     ByteArray(&'a [u8]),
@@ -867,7 +892,7 @@ bson_simple_value!(bool, Boolean, "Boolean", |v| ValueRef::Boolean(*v), Boolean)
 bson_simple_value!(String, String, "String", |v| ValueRef::String(v), String);
 bson_simple_value!(f64, Double, "Double", |v| ValueRef::Double(*v), Double);
 bson_simple_value!(f32, Single, "Single", |v| ValueRef::Single(*v), Single);
-bson_simple_value!(Guid, Guid, "Guid", |v| ValueRef::Guid(*v), Guid);
+bson_simple_value!(Uuid, Guid, "Guid", |v| ValueRef::Guid(*v), Guid);
 bson_simple_value!(Regex, Regex, "Regex", |v| ValueRef::Regex(v), Regex);
 bson_simple_value!(DateTime, DateTime, "DateTime", |v| ValueRef::DateTime(*v), DateTime);
 bson_simple_value!(Vec<u8>, ByteArray, "Byte[]", |v| ValueRef::ByteArray(v), ByteArray);
@@ -1034,7 +1059,8 @@ impl Serializer {
     }
 
     fn written(&mut self, length: i32) {
-        self.current.as_mut().expect("written without a document").digested += length;
+        let doc = self.current.as_mut().expect("written without a document");
+        doc.digested = doc.digested.checked_add(length).expect("BSON document length overflow");
     }
 
     fn write_document(&mut self, document: &ValueRef<'_>) -> Result<(), Error> {
@@ -1191,7 +1217,7 @@ impl Serializer {
                 self.written(9 + length);
             }
             ValueRef::Guid(guid) => {
-                let bytes = guid.to_byte_array();
+                let bytes = guid.to_bytes_le();
                 self.writer.extend_from_slice(&(bytes.len() as i32).to_le_bytes());
                 self.writer.push(3);
                 self.writer.extend_from_slice(&bytes);
@@ -1903,7 +1929,19 @@ impl<'r, 'a> Deserializer<'r, 'a> {
 
     /// `Read(int read)`.
     fn read_count(&mut self, read: i32) -> Result<(), Error> {
-        self.current.as_mut().ok_or(Error::NullReference)?.digested += read;
+        let doc = self.current.as_mut().ok_or(Error::NullReference)?;
+        // FerroLean: remote_bson_checked_advance_safe
+        if read < 0 {
+            return Err(Error::Overflow(format!("Negative BSON read advance: {read}")));
+        }
+        let next = doc
+            .digested
+            .checked_add(read)
+            .ok_or_else(|| Error::Overflow("BSON document digested byte count overflowed i32".to_string()))?;
+        if doc.length <= 0 || next >= doc.length {
+            return Err(Error::EndOfStream);
+        }
+        doc.digested = next;
         Ok(())
     }
 
@@ -2155,14 +2193,20 @@ impl<'r, 'a> Deserializer<'r, 'a> {
 
     fn read_binary(&mut self) -> Result<Value, Error> {
         let length = self.reader.read_int32()?;
+        if length < 0 {
+            return Err(Error::Argument("Non-negative number required. (Parameter 'count')".to_string()));
+        }
         let sub_type = self.reader.read_byte()?;
-        self.read_count(5i32.wrapping_add(length))?;
+        let advance = 5i32
+            .checked_add(length)
+            .ok_or_else(|| Error::Overflow("BSON binary length overflowed i32".to_string()))?;
+        self.read_count(advance)?;
         if sub_type == 2 {
             let count = self.reader.read_int32()?;
             return Ok(Value::ByteArray(self.reader.read_bytes(count)?));
         }
         if sub_type == 3 {
-            return Ok(Value::Guid(Guid::from_byte_array(&self.reader.read_bytes(length)?)?));
+            return Ok(Value::Guid(uuid_from_byte_array(&self.reader.read_bytes(length)?)?));
         }
         Err(BsonError::with_message(format!("No support for binary type: {}", sub_type)).into())
     }
@@ -2182,9 +2226,15 @@ impl<'r, 'a> Deserializer<'r, 'a> {
 
     fn read_string(&mut self) -> Result<String, Error> {
         let length = self.reader.read_int32()?;
-        let buffer = self.reader.read_bytes(length.wrapping_sub(1))?; //todo: again, look at fragmentation prevention
+        if length <= 0 {
+            return Err(Error::Argument("Non-negative number required. (Parameter 'count')".to_string()));
+        }
+        let buffer = self.reader.read_bytes(length - 1)?; //todo: again, look at fragmentation prevention
         self.reader.read_byte()?; //null;
-        self.read_count(4i32.wrapping_add(length))?;
+        let advance = 4i32
+            .checked_add(length)
+            .ok_or_else(|| Error::Overflow("BSON string length overflowed i32".to_string()))?;
+        self.read_count(advance)?;
 
         Ok(String::from_utf8_lossy(&buffer).into_owned())
     }
@@ -2420,10 +2470,6 @@ pub struct BsonError {
     message: Option<String>,
     inner_exception: Option<Arc<dyn std::error::Error + Send + Sync>>,
 }
-
-/// The name of [`BsonError`] before 0.5.
-#[deprecated(since = "0.5.0", note = "use `BsonError`")]
-pub type BsonException = BsonError;
 
 impl BsonError {
     pub fn new() -> BsonError {

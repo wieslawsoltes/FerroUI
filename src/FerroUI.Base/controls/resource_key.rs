@@ -65,6 +65,9 @@ impl ResourceKey {
 }
 
 impl PartialEq for ResourceKey {
+    // Inlined into the look-up of a resource dictionary with the hash below: out of line it took
+    // the look-up of the map out of line too (`HashMap::get_inner`), a call per host searched.
+    #[inline]
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
             (ResourceKey::String(a), ResourceKey::String(b)) => a == b,
@@ -78,6 +81,9 @@ impl PartialEq for ResourceKey {
 impl Eq for ResourceKey {}
 
 impl Hash for ResourceKey {
+    // Inlined into the look-up of a resource dictionary, where it runs for every host a resource
+    // is searched in (pinned: the inlining shifted with unrelated changes of the crate, #986).
+    #[inline]
     fn hash<H: Hasher>(&self, state: &mut H) {
         match self {
             ResourceKey::String(s) => {

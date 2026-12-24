@@ -102,6 +102,18 @@ pub enum Known {
     /// `Rc<FerroList<Option<BoxedValue>>>`: the shared list of the items of a
     /// [`RuntimeList`](Known::RuntimeList), which a collection handle is cast from.
     ListItems,
+    /// `std::time::Duration`: the Rust form of a time span that is not negative, which a
+    /// time span literal is written as for a member that declares it.
+    Duration,
+    /// `UriRef`: the Rust form of a URI that can be relative, which a member that declares it
+    /// takes a URI literal as.
+    UriRef,
+    /// `url::Url`: the Rust form of an absolute URI, which a member that declares it takes a
+    /// URI literal as when the literal is an absolute URL.
+    Url,
+    /// `icu_locale_core::Locale`: the Rust form of the identity of a culture, which a
+    /// culture literal of a member that declares it has to be a BCP-47 tag for.
+    Locale,
 }
 
 /// The Rust type that holds a value of a type of the type system (its handle).
@@ -192,6 +204,11 @@ pub trait EmitMarkup {
         // A metadata carrier's own path is NOT the returned model's type.
         Some(format!("::{}", value.trim_start_matches("::")))
     }
+    /// The handle is exactly Option<the constructor result>, including any inner wrappers.
+    fn is_optional_value(&self, key: TypeKey<'_>) -> bool {
+        matches!((key, self.value()), (TypeKey::Text(key), Some(TypeKey::Text(value)))
+            if key.strip_prefix("Option<").and_then(|s| s.strip_suffix('>')) == Some(value))
+    }
     fn is_flags(&self) -> bool;
     fn enum_members(&self) -> Vec<EnumMember<'_>>;
     /// Explicit associated `fn(i32) -> value` for unnamed plain-enum literals.
@@ -201,6 +218,12 @@ pub trait EmitMarkup {
     fn flags_compose(&self, value: i64) -> bool;
     /// `other` is this metadata.
     fn same(&self, other: &dyn EmitMarkup) -> bool;
+    /// The position of the plain property `name` in the list the declaration states it in (the
+    /// static properties when `is_static`), which the run-time metadata has in the same order
+    /// (#603); `None` when the type system does not know it.
+    fn property_index(&self, _name: &str, _is_static: bool) -> Option<usize> {
+        None
+    }
     fn as_any(&self) -> &dyn Any;
 
     /// The first handle.
@@ -359,6 +382,16 @@ pub enum FrameworkType {
     DynamicResourceExtension,
     /// `FerroUI.Data.TemplateBinding`.
     TemplateBinding,
+    /// `FerroUI.Controls.IResourceDictionary`.
+    IResourceDictionary,
+    /// `FerroUI.Media.SolidColorBrush`.
+    SolidColorBrush,
+    /// `FerroUI.Media.Color`.
+    Color,
+    /// `FerroUI.Thickness`.
+    Thickness,
+    /// `FerroUI.CornerRadius`.
+    CornerRadius,
 }
 
 /// The part of a type system the emitter of Rust source reads; see the module.
@@ -390,6 +423,11 @@ pub trait EmitTypes {
     /// The Rust name of a primitive type the type system defines itself (`i32`,
     /// `::std::string::String`).
     fn primitive_type_name(&self, key: TypeKey<'_>) -> Option<&'static str>;
+    /// The public Rust spelling of a value handle, including its primitive spelling.
+    /// This must not use the diagnostic name of a runtime handle: it may name private modules.
+    fn value_type_name(&self, key: TypeKey<'_>) -> Option<String> {
+        self.primitive_type_name(key).map(str::to_string)
+    }
     /// A value of the Rust type `from` is a value of `to` through the casts the crates
     /// register (a contract a class implements, a registered cast).
     fn is_assignable(&self, from: TypeKey<'_>, to: TypeKey<'_>) -> bool;

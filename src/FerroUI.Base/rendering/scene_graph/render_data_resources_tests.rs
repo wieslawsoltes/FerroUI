@@ -125,3 +125,55 @@ fn equal_by_value() -> std::sync::Arc<dyn ICustomDrawOperation> {
 
     std::sync::Arc::new(EqualByValue)
 }
+
+#[test]
+fn bitmap_interning_and_same_recording_use_underlying_bitmap_identity() {
+    use crate::media::imaging::BitmapEncoderOptions;
+    use crate::platform::{IBitmapImpl, SharedBitmapImpl};
+    use crate::rendering::composition::drawing::RenderDataStream;
+    use crate::utilities::RefCountable;
+    use crate::{PixelSize, Vector};
+    use std::io::Write;
+    use std::sync::Arc;
+
+    struct DummyBitmap;
+    impl IBitmapImpl for DummyBitmap {
+        fn dpi(&self) -> Vector {
+            Vector::new(96.0, 96.0)
+        }
+        fn pixel_size(&self) -> PixelSize {
+            PixelSize::new(32, 32)
+        }
+        fn version(&self) -> i32 {
+            1
+        }
+        fn save(&self, _stream: &mut dyn Write, _options: &BitmapEncoderOptions) -> std::io::Result<()> {
+            Ok(())
+        }
+        fn dispose(&self) {}
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+
+    let raw_a: Arc<SharedBitmapImpl> = Arc::new(DummyBitmap);
+    let bmp_a = RefCountable::create(raw_a, || {});
+    let raw_b: Arc<SharedBitmapImpl> = Arc::new(DummyBitmap);
+    let bmp_b = RefCountable::create(raw_b, || {});
+
+    let mut s1 = RenderDataStream::new();
+    s1.draw_bitmap(Some(bmp_a.clone_ref()), 1.0, Rect::new(0.0, 0.0, 32.0, 32.0), Rect::new(0.0, 0.0, 32.0, 32.0));
+    s1.draw_bitmap(Some(bmp_a.clone_ref()), 1.0, Rect::new(0.0, 0.0, 32.0, 32.0), Rect::new(32.0, 0.0, 32.0, 32.0));
+    assert_eq!(1, s1.resource_count(), "repeated draws of the same bitmap must deduplicate");
+    assert!(s1.has_retained_resources());
+
+    let mut s2 = RenderDataStream::new();
+    s2.draw_bitmap(Some(bmp_a.clone_ref()), 1.0, Rect::new(0.0, 0.0, 32.0, 32.0), Rect::new(0.0, 0.0, 32.0, 32.0));
+    s2.draw_bitmap(Some(bmp_a.clone_ref()), 1.0, Rect::new(0.0, 0.0, 32.0, 32.0), Rect::new(32.0, 0.0, 32.0, 32.0));
+    assert!(s1.same_recording(&s2), "identical bitmap recordings must compare equal");
+
+    let mut s3 = RenderDataStream::new();
+    s3.draw_bitmap(Some(bmp_b.clone_ref()), 1.0, Rect::new(0.0, 0.0, 32.0, 32.0), Rect::new(0.0, 0.0, 32.0, 32.0));
+    s3.draw_bitmap(Some(bmp_b.clone_ref()), 1.0, Rect::new(0.0, 0.0, 32.0, 32.0), Rect::new(32.0, 0.0, 32.0, 32.0));
+    assert!(!s1.same_recording(&s3), "distinct bitmaps must not compare equal");
+}

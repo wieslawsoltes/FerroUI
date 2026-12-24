@@ -21,10 +21,12 @@ mod resource_provider;
 #[doc(hidden)]
 pub mod resource_preview;
 mod resources_changed_event_args;
+mod theme_resource_key;
 
 pub use child_name_scope::ChildNameScope;
+pub(crate) use classes::IClassesChangedListener;
 pub use classes::{Classes, IPseudoClasses};
-pub use i_deferred_content::IDeferredContent;
+pub use i_deferred_content::{DeferredContentFailed, DeferredResourceGroup, IDeferredContent, IDeferredResourceGroup};
 pub use i_name_scope::{INameScope, NameScopeError, NameScopeRef, NameScopeValueError};
 pub use i_resource_dictionary::IResourceDictionary;
 pub use i_resource_host::{IResourceHost, ResourceHostRef, WeakResourceHost};
@@ -38,6 +40,9 @@ pub use resource_dictionary::ResourceDictionary;
 #[cfg(all(debug_assertions, feature = "hot-reload"))]
 pub use resource_dictionary::{ResourceDictionaryChange, ResourceDictionaryOwnership};
 pub use resource_key::{ResourceKey, ResourceKeyObject};
+#[doc(hidden)]
+pub use theme_resource_key::{check_theme_keys, ThemeKeyEntry, ThemeKeyReport};
+pub use theme_resource_key::ThemeResourceKey;
 pub use resource_node_extensions::{get_floating_resource_observable, ResourceConverter};
 pub use resource_provider::{ResourceProvider, ResourceProviderImpl, ResourceProviderImplExt, ResourceProviderVTable};
 pub use resources_changed_event_args::ResourcesChangedEventArgs;

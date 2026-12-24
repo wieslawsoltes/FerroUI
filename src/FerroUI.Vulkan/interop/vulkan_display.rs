@@ -1,6 +1,5 @@
 use super::{
-    VulkanCommandBuffer, VulkanCommandBufferPool, VulkanImage, VulkanKhrSurface, VulkanMemoryHelper,
-    VulkanSemaphore,
+    VulkanCommandBuffer, VulkanCommandBufferPool, VulkanImage, VulkanKhrSurface, VulkanMemoryHelper, VulkanSemaphore,
 };
 use crate::{
     IVulkanKhrSurfacePlatformSurface, IVulkanPlatformGraphicsContext, VulkanError, VulkanExceptionExtensions,
@@ -17,16 +16,26 @@ use std::time::Duration;
 /// needs.
 pub(crate) struct VulkanDisplay {
     context: Rc<dyn IVulkanPlatformGraphicsContext>,
-    acquire_slots: RefCell<Vec<AcquireSlot>>,
-    slot: Cell<usize>,
+    /// The frames that can be in flight at once, used in turn.
+    acquire_slots: Vec<AcquireSlot>,
+    /// Which of `acquire_slots` the next presentation uses.
+    frame_ring: Cell<FrameRing>,
+    /// The slot of the presentation that was started and not yet ended.
+    current_slot: Cell<usize>,
+    /// One semaphore for each image of the swap chain, signalled when the
+    /// commands that fill the image have run and waited for by its
+    /// presentation. An image's semaphore is signalled again only after the
+    /// image was acquired again, so the presentation that waited for it is
+    /// done with it.
+    render_finished_semaphores: RefCell<Vec<VulkanSemaphore>>,
     next_image: Cell<u32>,
     surface: RefCell<Option<VulkanKhrSurface>>,
     surface_format: Cell<vk::SurfaceFormatKHR>,
     swapchain: Cell<vk::SwapchainKHR>,
     swapchain_extent: Cell<vk::Extent2D>,
     platform_surface: Rc<dyn IVulkanKhrSurfacePlatformSurface>,
-    swapchain_images: RefCell<Vec<SwapchainImage>>,
-    disposed: Cell<bool>,
+    swapchain_images: RefCell<Vec<vk::Image>>,
+    swapchain_image_views: RefCell<Vec<vk::ImageView>>,
     command_buffer_pool: Rc<VulkanCommandBufferPool>,
     size: Cell<PixelSize>,
     /// What the swap chain was created with.
@@ -36,29 +45,79 @@ pub(crate) struct VulkanDisplay {
     state: Cell<SwapchainState>,
 }
 
-/// The acquire signal can be reused once its consuming queue submission is complete. Keep at
-/// most two frames in flight, and wait only when a slot is about to be reused.
+/// The number of frames a display can have in flight: while the GPU copies
+/// and presents one frame, the CPU prepares the next.
+pub(crate) const FRAMES_IN_FLIGHT: usize = 2;
+
+/// What one frame in flight needs of its own: the semaphore the acquired
+/// image of the swap chain signals, and the command buffer, with its fence,
+/// that copies the frame into that image. Both are made once, with the
+/// display, and reused when the slot comes round again.
 struct AcquireSlot {
     available: VulkanSemaphore,
-    last_submission: Option<Rc<VulkanCommandBuffer>>,
+    command_buffer: Rc<VulkanCommandBuffer>,
 }
 
-impl Drop for AcquireSlot {
-    fn drop(&mut self) {
+impl AcquireSlot {
+    fn new(
+        context: &Rc<dyn IVulkanPlatformGraphicsContext>,
+        pool: &VulkanCommandBufferPool,
+    ) -> Result<Self, VulkanError> {
+        let available = VulkanSemaphore::new(context.clone())?;
+        match pool.create_reusable_command_buffer() {
+            Ok(command_buffer) => Ok(Self { available, command_buffer }),
+            Err(error) => {
+                available.dispose();
+                Err(error)
+            }
+        }
+    }
+
+    /// Frees the objects of the slot; the device is idle (the dispose of
+    /// the display waited for it).
+    fn dispose(&self) {
+        self.command_buffer.dispose();
         self.available.dispose();
     }
 }
 
-/// Presentation may still be waiting on the signal after the blit fence fires. Reacquiring
-/// this particular image establishes when it is safe to signal its semaphore again.
-struct SwapchainImage {
-    handle: vk::Image,
-    finished: VulkanSemaphore,
+/// The turn of the frame slots: frame n uses slot n modulo
+/// [`FRAMES_IN_FLIGHT`]. A slot is reused only after the frames of the other
+/// slots, so a frame waits at most for the frame `FRAMES_IN_FLIGHT` before
+/// it, never for the one just submitted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct FrameRing {
+    next: usize,
 }
 
-impl Drop for SwapchainImage {
-    fn drop(&mut self) {
-        self.finished.dispose();
+impl FrameRing {
+    /// The slot of the next frame.
+    pub fn slot(self) -> usize {
+        self.next
+    }
+
+    /// The turn after the next frame was submitted.
+    pub fn advanced(self) -> Self {
+        Self { next: (self.next + 1) % FRAMES_IN_FLIGHT }
+    }
+}
+
+/// How a frame is copied into the image of the swap chain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CopyKind {
+    /// The same size and format: `vkCmdCopyImage`, the texels as they are.
+    Copy,
+    /// Another size or format: `vkCmdBlitImage`, which scales with linear
+    /// filtering and converts the format (an sRGB swap chain encodes the
+    /// frame's values; a copy would not).
+    Blit,
+}
+
+impl CopyKind {
+    /// The copy from an image of `source` size and format to one of
+    /// `destination`.
+    pub fn between(source: (PixelSize, vk::Format), destination: (PixelSize, vk::Format)) -> Self {
+        if source == destination { Self::Copy } else { Self::Blit }
     }
 }
 
@@ -215,7 +274,14 @@ impl SwapchainParameters {
             } else {
                 capabilities.current_transform
             },
-            composite_alpha: if capabilities
+            // On Android prefer OPAQUE composite alpha so SurfaceFlinger HWC can scan out directly
+            // without a full-screen alpha-blending pass; on desktop preserve PRE_MULTIPLIED for
+            // transparent windows when supported.
+            composite_alpha: if cfg!(target_os = "android")
+                && capabilities.supported_composite_alpha.contains(vk::CompositeAlphaFlagsKHR::OPAQUE)
+            {
+                vk::CompositeAlphaFlagsKHR::OPAQUE
+            } else if capabilities
                 .supported_composite_alpha
                 .contains(vk::CompositeAlphaFlagsKHR::PRE_MULTIPLIED)
             {
@@ -235,18 +301,26 @@ impl VulkanDisplay {
         parameters: SwapchainParameters,
         platform_surface: Rc<dyn IVulkanKhrSurfacePlatformSurface>,
     ) -> Result<Self, VulkanError> {
-        let command_buffer_pool = match VulkanCommandBufferPool::new(context.clone(), false) {
-            Ok(pool) => pool,
-            Err(error) => {
-                context.device_api().destroy_swapchain_khr(context.device_handle(), swapchain);
-                surface.dispose();
-                return Err(error);
+        let command_buffer_pool = VulkanCommandBufferPool::new(context.clone(), false)?;
+        let mut acquire_slots = Vec::with_capacity(FRAMES_IN_FLIGHT);
+        for _ in 0..FRAMES_IN_FLIGHT {
+            match AcquireSlot::new(&context, &command_buffer_pool) {
+                Ok(slot) => acquire_slots.push(slot),
+                Err(error) => {
+                    for slot in &acquire_slots {
+                        slot.dispose();
+                    }
+                    command_buffer_pool.dispose();
+                    return Err(error);
+                }
             }
-        };
+        }
         let display = Self {
             context,
-            acquire_slots: RefCell::new(Vec::new()),
-            slot: Cell::new(0),
+            acquire_slots,
+            frame_ring: Cell::new(FrameRing::default()),
+            current_slot: Cell::new(0),
+            render_finished_semaphores: RefCell::new(Vec::new()),
             next_image: Cell::new(0),
             surface: RefCell::new(Some(surface)),
             surface_format: Cell::new(vk::SurfaceFormatKHR::default()),
@@ -254,7 +328,7 @@ impl VulkanDisplay {
             swapchain_extent: Cell::new(parameters.extent),
             platform_surface,
             swapchain_images: RefCell::new(Vec::new()),
-            disposed: Cell::new(false),
+            swapchain_image_views: RefCell::new(Vec::new()),
             command_buffer_pool,
             size: Cell::new(PixelSize::default()),
             parameters: Cell::new(parameters),
@@ -355,46 +429,76 @@ impl VulkanDisplay {
         surface: Rc<dyn IVulkanKhrSurfacePlatformSurface>,
     ) -> Result<VulkanDisplay, VulkanError> {
         let khr_surface = VulkanKhrSurface::new(context.clone(), surface.clone());
-        let (swapchain, parameters) = match Self::create_swapchain(context, &khr_surface, None) {
-            Ok(created) => created,
-            Err(error) => {
-                khr_surface.dispose();
-                return Err(error);
-            }
-        };
+        let (swapchain, parameters) = Self::create_swapchain(context, &khr_surface, None)?;
         VulkanDisplay::new(context.clone(), khr_surface, swapchain, parameters, surface)
     }
 
+    /// Destroys the views and the semaphores of the images of the swap
+    /// chain. The callers waited for the device to be idle (a recreation of
+    /// the swap chain, the dispose of the display) or have not used them yet.
+    fn destroy_current_image_views(&self) {
+        let views = std::mem::take(&mut *self.swapchain_image_views.borrow_mut());
+        for image_view in views {
+            self.context.device_api().destroy_image_view(self.context.device_handle(), image_view);
+        }
+        for semaphore in std::mem::take(&mut *self.render_finished_semaphores.borrow_mut()) {
+            semaphore.dispose();
+        }
+    }
+
     fn create_swapchain_images(&self) -> Result<(), VulkanError> {
-        let handles = self.context.device_api()
-            .get_swapchain_images_khr(self.context.device_handle(), self.swapchain.get())
-            .throw_on_error("vkGetSwapchainImagesKHR")?;
-        if handles.is_empty() {
-            return Err(VulkanError::new("The swap chain has no images"));
-        }
-        let slot_count = handles.len().min(2);
-        let mut slots = Vec::with_capacity(slot_count);
-        for _ in 0..slot_count {
-            slots.push(AcquireSlot { available: VulkanSemaphore::new(self.context.clone())?, last_submission: None });
-        }
-        let mut images = Vec::with_capacity(handles.len());
-        for handle in handles {
-            images.push(SwapchainImage { handle, finished: VulkanSemaphore::new(self.context.clone())? });
-        }
-        // The old generation is idle before replacement. Temporaries clean themselves up on failure.
-        self.swapchain_images.replace(images);
-        self.acquire_slots.replace(slots);
-        self.slot.set(0);
+        self.destroy_current_image_views();
         let extent = self.swapchain_extent.get();
         self.size.set(PixelSize::new(extent.width as i32, extent.height as i32));
-        Ok(())
+        let images = self
+            .context
+            .device_api()
+            .get_swapchain_images_khr(self.context.device_handle(), self.swapchain.get())
+            .throw_on_error("vkGetSwapchainImagesKHR")?;
+        let format = self.surface_format()?.format;
+        let mut views = Vec::with_capacity(images.len());
+        let mut semaphores = Vec::with_capacity(images.len());
+        let created: Result<(), VulkanError> = (|| {
+            for image in &images {
+                views.push(self.create_swapchain_image_view(*image, format)?);
+                semaphores.push(VulkanSemaphore::new(self.context.clone())?);
+            }
+            Ok(())
+        })();
+        *self.swapchain_images.borrow_mut() = images;
+        // Kept also when a creation failed, so that the next recreation or the dispose destroys them.
+        *self.swapchain_image_views.borrow_mut() = views;
+        *self.render_finished_semaphores.borrow_mut() = semaphores;
+        created
+    }
+
+    fn create_swapchain_image_view(
+        &self,
+        swapchain_image: vk::Image,
+        format: vk::Format,
+    ) -> Result<vk::ImageView, VulkanError> {
+        let image_view_create_info = vk::ImageViewCreateInfo::default()
+            .subresource_range(vk::ImageSubresourceRange {
+                aspect_mask: vk::ImageAspectFlags::COLOR,
+                level_count: 1,
+                layer_count: 1,
+                ..Default::default()
+            })
+            .format(format)
+            .image(swapchain_image)
+            .view_type(vk::ImageViewType::TYPE_2D);
+        self.context
+            .device_api()
+            .create_image_view(self.context.device_handle(), &image_view_create_info)
+            .throw_on_error("vkCreateImageView")
     }
 
     fn recreate_swapchain(&self) -> Result<(), VulkanError> {
-        self.state.set(SwapchainState::OutOfDate);
         if self.surface.borrow().is_none() {
             return self.recreate_surface();
         }
+        // Allowed wait (a recreation, never a steady frame): the images, views and semaphores of the old swap
+        // chain may be destroyed only when no command uses them.
         let _ = self.context.device_api().device_wait_idle(self.context.device_handle());
         let (swapchain, parameters) = {
             let surface = self.surface.borrow();
@@ -404,20 +508,17 @@ impl VulkanDisplay {
         self.swapchain.set(swapchain);
         self.swapchain_extent.set(parameters.extent);
         self.parameters.set(parameters);
-        self.create_swapchain_images()?;
         self.state.set(SwapchainState::Current);
-        Ok(())
+        self.create_swapchain_images()
     }
 
     fn recreate_surface(&self) -> Result<(), VulkanError> {
-        let _ = self.context.device_api().device_wait_idle(self.context.device_handle());
-        self.destroy_swapchain();
-        self.surface_format.set(vk::SurfaceFormatKHR::default());
         if let Some(surface) = self.surface.borrow_mut().take() {
             surface.dispose();
         }
         *self.surface.borrow_mut() =
             Some(VulkanKhrSurface::new(self.context.clone(), self.platform_surface.clone()));
+        self.destroy_swapchain();
         self.recreate_swapchain()
     }
 
@@ -435,18 +536,23 @@ impl VulkanDisplay {
     }
 
     /// Acquires the next image of the swap chain and starts the commands
-    /// that fill it.
+    /// that fill it, in the command buffer of the next frame slot.
     pub fn start_presentation(&self) -> Result<Rc<VulkanCommandBuffer>, VulkanError> {
+        let slot_index = self.frame_ring.get().slot();
+        let slot = &self.acquire_slots[slot_index];
+        // The only wait of a steady frame, and only for the frame FRAMES_IN_FLIGHT frames back that used this slot:
+        // its semaphore and command buffer can be used again when that frame's copy has run. The frame just
+        // submitted used the other slot, so the GPU keeps it to work on while this frame is prepared.
+        slot.command_buffer.prepare_for_recording()?;
+        self.current_slot.set(slot_index);
+
         self.next_image.set(0);
         loop {
-            if let Some(previous) = self.acquire_slots.borrow_mut()[self.slot.get()].last_submission.take() {
-                previous.wait_for_completion()?;
-            }
             let (acquire_result, next_image) = self.context.device_api().acquire_next_image_khr(
                 self.context.device_handle(),
                 self.swapchain.get(),
                 u64::MAX,
-                self.acquire_slots.borrow()[self.slot.get()].available.handle(),
+                slot.available.handle(),
                 vk::Fence::null(),
             );
             self.next_image.set(next_image);
@@ -464,11 +570,8 @@ impl VulkanDisplay {
             }
         }
 
-        // If recording or submission fails, the acquire semaphore is already signalled.
-        // Retire this generation on retry rather than signal an unconsumed semaphore.
-        let retire_on_error = |_: &VulkanError| self.state.set(SwapchainState::OutOfDate);
-        let command_buffer = self.command_buffer_pool.create_command_buffer().inspect_err(retire_on_error)?;
-        command_buffer.begin_recording().inspect_err(retire_on_error)?;
+        let command_buffer = slot.command_buffer.clone();
+        command_buffer.begin_recording()?;
         VulkanMemoryHelper::transition_layout(
             &*self.context,
             &command_buffer,
@@ -483,30 +586,75 @@ impl VulkanDisplay {
     }
 
     fn current_image(&self) -> vk::Image {
-        self.swapchain_images.borrow()[self.next_image.get() as usize].handle
+        self.swapchain_images.borrow()[self.next_image.get() as usize]
     }
 
-    /// Records the copy of `image`, scaled to the size of the swap chain,
-    /// into the acquired image.
+    /// Records the copy of `image` into the acquired image: a plain copy
+    /// when the two have the same size and format ([`CopyKind`]), otherwise
+    /// a blit that scales it to the size of the swap chain and converts its
+    /// format.
     pub fn blit_image_to_current_image(&self, command_buffer: &VulkanCommandBuffer, image: &VulkanImage) {
         VulkanMemoryHelper::transition_layout(
             &*self.context,
             command_buffer,
             image.handle(),
             image.current_layout(),
-            vk::AccessFlags::COLOR_ATTACHMENT_WRITE,
+            vk::AccessFlags::NONE,
             vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
             vk::AccessFlags::TRANSFER_READ,
             image.mip_levels(),
         );
 
         let size = self.size.get();
+        let subresource = vk::ImageSubresourceLayers {
+            aspect_mask: vk::ImageAspectFlags::COLOR,
+            layer_count: 1,
+            ..Default::default()
+        };
+        match CopyKind::between((image.size(), image.format()), (size, self.surface_format.get().format)) {
+            CopyKind::Copy => {
+                let region = vk::ImageCopy {
+                    src_subresource: subresource,
+                    src_offset: vk::Offset3D::default(),
+                    dst_subresource: subresource,
+                    dst_offset: vk::Offset3D::default(),
+                    extent: vk::Extent3D { width: size.width as u32, height: size.height as u32, depth: 1 },
+                };
+                self.context.device_api().cmd_copy_image(
+                    command_buffer.handle(),
+                    image.handle(),
+                    vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+                    self.current_image(),
+                    vk::ImageLayout::TRANSFER_DST_OPTIMAL,
+                    &[region],
+                );
+            }
+            CopyKind::Blit => self.record_blit(command_buffer, image, size),
+        }
+
+        VulkanMemoryHelper::transition_layout(
+            &*self.context,
+            command_buffer,
+            image.handle(),
+            vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+            vk::AccessFlags::TRANSFER_READ,
+            image.current_layout(),
+            vk::AccessFlags::NONE,
+            image.mip_levels(),
+        );
+    }
+
+    fn record_blit(&self, command_buffer: &VulkanCommandBuffer, image: &VulkanImage, size: PixelSize) {
+        // Copy 1:1 anchored at top-left rather than stretching an old-size image across a resized
+        // swap chain (eliminates rubber-banding on OUT_OF_DATE resize races).
+        let copy_w = image.size().width.min(size.width).max(1);
+        let copy_h = image.size().height.min(size.height).max(1);
         let src_blit_region = vk::ImageBlit {
             src_offsets: [
                 vk::Offset3D::default(),
-                vk::Offset3D { x: image.size().width, y: image.size().height, z: 1 },
+                vk::Offset3D { x: copy_w, y: copy_h, z: 1 },
             ],
-            dst_offsets: [vk::Offset3D::default(), vk::Offset3D { x: size.width, y: size.height, z: 1 }],
+            dst_offsets: [vk::Offset3D::default(), vk::Offset3D { x: copy_w, y: copy_h, z: 1 }],
             src_subresource: vk::ImageSubresourceLayers {
                 aspect_mask: vk::ImageAspectFlags::COLOR,
                 layer_count: 1,
@@ -526,91 +674,84 @@ impl VulkanDisplay {
             self.current_image(),
             vk::ImageLayout::TRANSFER_DST_OPTIMAL,
             &[src_blit_region],
-            vk::Filter::LINEAR,
-        );
-
-        VulkanMemoryHelper::transition_layout(
-            &*self.context,
-            command_buffer,
-            image.handle(),
-            vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
-            vk::AccessFlags::TRANSFER_READ,
-            image.current_layout(),
-            vk::AccessFlags::COLOR_ATTACHMENT_READ | vk::AccessFlags::COLOR_ATTACHMENT_WRITE,
-            image.mip_levels(),
+            vk::Filter::NEAREST,
         );
     }
 
     /// Submits the commands and presents the acquired image.
-    pub fn end_presentation(&self, command_buffer: &Rc<VulkanCommandBuffer>) -> Result<(), VulkanError> {
+    pub fn end_presentation(&self, command_buffer: &VulkanCommandBuffer) -> Result<(), VulkanError> {
         VulkanMemoryHelper::transition_layout(
             &*self.context,
             command_buffer,
             self.current_image(),
             vk::ImageLayout::TRANSFER_DST_OPTIMAL,
-            vk::AccessFlags::TRANSFER_WRITE,
+            vk::AccessFlags::NONE,
             vk::ImageLayout::PRESENT_SRC_KHR,
             vk::AccessFlags::NONE,
             1,
         );
-        let images = self.swapchain_images.borrow();
-        let finished = &images[self.next_image.get() as usize].finished;
-        let mut slots = self.acquire_slots.borrow_mut();
-        let slot_index = self.slot.get();
-        let slot = &mut slots[slot_index];
+        let slot = &self.acquire_slots[self.current_slot.get()];
+        let render_finished = self.render_finished_semaphores.borrow();
+        let render_finished = &render_finished[self.next_image.get() as usize];
+        // The acquired image is first written by the transfer that copies the frame into it (after the layout
+        // transition, whose first stage is the transfer stage too): the transfer waits for the acquisition.
         command_buffer.submit_with(
             &[&slot.available],
-            // Include the opening layout transition as well as the transfer blit.
-            &[vk::PipelineStageFlags::ALL_COMMANDS],
-            &[finished],
+            &[vk::PipelineStageFlags::TRANSFER],
+            &[render_finished],
             None,
-        ).inspect_err(|_| self.state.set(SwapchainState::OutOfDate))?;
-        slot.last_submission = Some(command_buffer.clone());
-        self.slot.set((slot_index + 1) % slots.len());
+        )?;
+        // The slot's fence now belongs to this frame: the next frame takes the other slot.
+        self.frame_ring.set(self.frame_ring.get().advanced());
 
+        self.platform_surface.on_before_present();
         let (call_result, result) = self.context.device_api().vk_queue_present_khr(
             self.context.main_queue_handle(),
-            finished.handle(),
+            render_finished.handle(),
             self.swapchain.get(),
             self.next_image.get(),
         );
         match SwapchainResult::of_present(call_result, result) {
-            SwapchainResult::Success => Ok(()),
-            // Presented (suboptimal), or not presented because the swap chain is out of date: the
-            // frame is not a failure, and the swap chain is looked at before the next one.
-            outcome @ (SwapchainResult::Suboptimal | SwapchainResult::OutOfDate) => {
-                self.state.set(self.state.get().after(outcome));
+            SwapchainResult::Success => {
+                self.platform_surface.on_after_present();
+                Ok(())
+            }
+            // Presented (suboptimal): the swap chain is looked at before the next frame.
+            SwapchainResult::Suboptimal => {
+                self.platform_surface.on_after_present();
+                self.state.set(self.state.get().after(SwapchainResult::Suboptimal));
+                Ok(())
+            }
+            // Not presented because the swap chain is out of date: roll back staged surface
+            // state and recreate the swap chain before the next frame.
+            SwapchainResult::OutOfDate => {
+                self.platform_surface.on_present_aborted();
+                self.state.set(self.state.get().after(SwapchainResult::OutOfDate));
                 Ok(())
             }
             SwapchainResult::SurfaceLost => {
-                self.state.set(SwapchainState::OutOfDate);
+                self.platform_surface.on_present_aborted();
                 vk::Result::ERROR_SURFACE_LOST_KHR.throw_on_error("vkQueuePresentKHR")
             }
             SwapchainResult::Failed(result) => {
-                self.state.set(SwapchainState::OutOfDate);
+                self.platform_surface.on_present_aborted();
                 result.throw_on_error("vkQueuePresentKHR")
             }
         }
     }
 
     pub fn dispose(&self) {
-        if self.disposed.replace(true) {
-            return;
-        }
+        // Allowed wait (dispose): the objects of the display may be destroyed only when no command uses them.
         let _ = self.context.device_api().device_wait_idle(self.context.device_handle());
-        self.swapchain_images.borrow_mut().clear();
-        self.acquire_slots.borrow_mut().clear();
+        for slot in &self.acquire_slots {
+            slot.dispose();
+        }
+        self.destroy_current_image_views();
         self.destroy_swapchain();
         self.command_buffer_pool.dispose();
         if let Some(surface) = self.surface.borrow_mut().take() {
             surface.dispose();
         }
-    }
-}
-
-impl Drop for VulkanDisplay {
-    fn drop(&mut self) {
-        self.dispose();
     }
 }
 
@@ -634,6 +775,53 @@ mod tests {
     }
 
     const FIFO: &[vk::PresentModeKHR] = &[vk::PresentModeKHR::FIFO];
+
+    #[test]
+    fn a_frame_of_the_size_and_format_of_the_swap_chain_is_copied() {
+        let size = PixelSize::new(800, 600);
+        let bgra = vk::Format::B8G8R8A8_UNORM;
+        assert_eq!(CopyKind::between((size, bgra), (size, bgra)), CopyKind::Copy);
+        let rgba = vk::Format::R8G8B8A8_UNORM;
+        assert_eq!(CopyKind::between((size, rgba), (size, rgba)), CopyKind::Copy);
+    }
+
+    #[test]
+    fn a_frame_of_another_size_or_format_is_blitted() {
+        let size = PixelSize::new(800, 600);
+        let bgra = vk::Format::B8G8R8A8_UNORM;
+        assert_eq!(CopyKind::between((PixelSize::new(799, 600), bgra), (size, bgra)), CopyKind::Blit);
+        assert_eq!(CopyKind::between((size, bgra), (PixelSize::new(800, 601), bgra)), CopyKind::Blit);
+        // An sRGB swap chain: the blit encodes the values, a copy would take them as they are.
+        assert_eq!(CopyKind::between((size, bgra), (size, vk::Format::B8G8R8A8_SRGB)), CopyKind::Blit);
+        assert_eq!(CopyKind::between((size, vk::Format::R8G8B8A8_UNORM), (size, bgra)), CopyKind::Blit);
+    }
+
+    #[test]
+    fn the_frame_slots_take_turns() {
+        let mut ring = FrameRing::default();
+        let mut slots = Vec::new();
+        for _ in 0..2 * FRAMES_IN_FLIGHT + 1 {
+            slots.push(ring.slot());
+            ring = ring.advanced();
+        }
+        assert_eq!(slots, [0, 1, 0, 1, 0]);
+    }
+
+    #[test]
+    fn a_frame_never_waits_for_the_frame_just_submitted() {
+        // A frame waits for the fence of its slot, which the last frame of that slot signals: the frame
+        // FRAMES_IN_FLIGHT frames back, never the one before it.
+        let mut ring = FrameRing::default();
+        let mut submitted_by: [Option<usize>; FRAMES_IN_FLIGHT] = [None; FRAMES_IN_FLIGHT];
+        for frame in 0..10 {
+            let slot = ring.slot();
+            if let Some(waited_for) = submitted_by[slot] {
+                assert_eq!(frame - waited_for, FRAMES_IN_FLIGHT, "frame {frame} waits for frame {waited_for}");
+            }
+            submitted_by[slot] = Some(frame);
+            ring = ring.advanced();
+        }
+    }
 
     #[test]
     fn one_image_more_than_the_minimum_within_the_maximum() {

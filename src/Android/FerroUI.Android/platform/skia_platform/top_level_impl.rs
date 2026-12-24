@@ -23,8 +23,26 @@ use crate::platform::specific::helpers::android_motion_events_helper::{
 };
 use crate::ferro_activity::FerroActivity;
 use crate::i_android_navigation_service::IActivityNavigationService;
+#[cfg(feature = "passkeys")]
+use crate::platform::android_credentials::AndroidCredentials;
 use crate::platform::android_launcher::AndroidLauncher;
+#[cfg(feature = "alerts")]
+use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertHost};
+#[cfg(feature = "alerts")]
+use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+use crate::platform::android_drag_drop::AndroidDragDrop;
+#[cfg(feature = "autofill")]
+use crate::platform::android_autofill::{AndroidAutofill, ViewAutofill};
+use crate::platform::android_platform_menu::{AndroidPlatformMenu, ViewMenuHost};
+#[cfg(feature = "share")]
+use crate::platform::android_share::{ActivityShareHost, AndroidShare};
+#[cfg(feature = "system-pickers")]
+use crate::platform::android_platform_pickers::{AndroidPlatformPickers, ViewPickerHost};
+#[cfg(feature = "system-pickers")]
+use ferroui_base::platform::IPlatformPickerImpl;
+use crate::platform::android_text_magnifier::{AndroidTextMagnifier, ViewMagnifier};
+use crate::platform::android_text_menu::{begin_process_text, AndroidTextMenu, ViewTextMenu};
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
 use ferroui_base::input::platform::{Clipboard, IClipboard};
@@ -37,7 +55,8 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, PlatformThemeVariant,
+    ICursorImpl, IOptionalFeatureProvider, IPlatformMenuImpl, ISystemNavigationManagerImpl, ITextMagnifierImpl,
+    ITextMenuImpl, PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
@@ -82,6 +101,12 @@ impl EglSurfaceInfo {
             *last = Some((window, self.surface.size(), self.surface.scaling()));
         }
         last.as_ref().map(|(window, size, scaling)| (window.handle(), *size, *scaling))
+    }
+
+    /// Drops the retained `NativeWindow` reference once `surfaceDestroyed` has completed so the
+    /// SurfaceFlinger `BufferQueue` is not pinned while the activity is backgrounded.
+    fn clear_last(&self) {
+        *self.last.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 }
 
@@ -140,17 +165,45 @@ pub struct TopLevelImpl {
     system_navigation_manager: Rc<AndroidSystemNavigationManagerImpl>,
     native_control_host: Rc<AndroidNativeControlHostImpl>,
     feedback: Rc<AndroidPlatformFeedback>,
+    /// The floating text toolbar of the system (#1793).
+    text_menu: Rc<AndroidTextMenu>,
+    /// The autofill framework of the system (#1818), created when a text box first takes part;
+    /// the `autofill` feature.
+    #[cfg(feature = "autofill")]
+    autofill: std::cell::OnceCell<Rc<AndroidAutofill>>,
+    /// The magnifier of the system over dragged text handles, from API 28 (#1794).
+    text_magnifier: Option<Rc<AndroidTextMagnifier>>,
     clipboard: Rc<Clipboard>,
+    /// The drags over the surface view and the drags it starts.
+    drag_drop: RefCell<Option<Rc<AndroidDragDrop>>>,
     storage_provider: Option<Rc<dyn IStorageProvider>>,
     launcher: Option<Rc<AndroidLauncher>>,
     pointer_helper: AndroidMotionEventsHelper,
     insets_manager: Option<Rc<AndroidInsetsManager>>,
+    /// The Java view of the top level, for the services created on first use.
+    ferro_view: JavaObject,
+    /// The theme variant of the frame the application asked for (`set_frame_theme_variant`);
+    /// `None` follows the system.
+    frame_theme_variant: Rc<Cell<Option<PlatformThemeVariant>>>,
+    /// The dialogs of the platform, created on first use (#1864); the `alerts` feature.
+    #[cfg(feature = "alerts")]
+    platform_dialog: std::cell::OnceCell<Rc<AndroidPlatformDialog>>,
+    /// The menus of the platform, created on first use (#1860).
+    platform_menu: std::cell::OnceCell<Rc<AndroidPlatformMenu>>,
+    /// The Sharesheet of the platform, created on first use (#1847); the `share` feature.
+    #[cfg(feature = "share")]
+    share: std::cell::OnceCell<Rc<AndroidShare>>,
+    /// The pickers of the platform, created on first use (#1853); the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
+    pickers: std::cell::OnceCell<Rc<AndroidPlatformPickers>>,
     screens: Rc<AndroidScreens>,
     view: RefCell<Option<Rc<InvalidationAwareSurfaceView>>>,
     transparency_level: Cell<WindowTransparencyLevel>,
     surfaces: Vec<Arc<dyn IPlatformRenderSurface>>,
     handle: Rc<dyn IPlatformHandle>,
     input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
+    /// Where the view is on the screen, in pixels, from its last layout.
+    position: Cell<PixelPoint>,
     // The two fields of the surface view class of the reference.
     old_size: Cell<Size>,
     old_scaling: Cell<f64>,
@@ -166,6 +219,42 @@ pub struct TopLevelImpl {
 }
 
 impl TopLevelImpl {
+    /// The view was laid out at `position` on the screen (`getLocationOnScreen`), which the
+    /// conversions between the screen and the client area use.
+    pub(crate) fn set_position_on_screen(&self, position: PixelPoint) {
+        self.position.set(position);
+    }
+
+    /// The floating text toolbar of this top level (#1793).
+    pub(crate) fn text_menu(&self) -> &Rc<AndroidTextMenu> {
+        &self.text_menu
+    }
+
+    /// The autofill of this top level (#1818), when a text box has taken part.
+    #[cfg(feature = "autofill")]
+    pub(crate) fn autofill_if_created(&self) -> Option<&Rc<AndroidAutofill>> {
+        self.autofill.get()
+    }
+
+    /// The autofill of this top level, created on first use; `None` below Android 8.0 (API 26),
+    /// which has no autofill framework.
+    #[cfg(feature = "autofill")]
+    fn autofill_service(&self) -> Option<&Rc<AndroidAutofill>> {
+        if sdk_int() < 26 {
+            return None;
+        }
+        Some(self.autofill.get_or_init(|| {
+            let web_domain = AndroidPlatform::options().and_then(|options| options.autofill_web_domain.clone());
+            Rc::new(AndroidAutofill::new(Box::new(ViewAutofill::new(self.ferro_view.clone())), web_domain))
+        }))
+    }
+
+    /// A text action of another application starts from the toolbar (#1808): the request code to
+    /// start it for a result with, or `0` to start it read-only.
+    pub(crate) fn begin_process_text(&self) -> i32 {
+        begin_process_text(&self.text_menu, &self.context)
+    }
+
     /// Creates the top-level of the Java view `ferro_view` in `context`,
     /// with its surface view.
     pub(crate) fn new(ferro_view: &JavaObject, context: &JavaObject, place_on_top: bool) -> Rc<TopLevelImpl> {
@@ -184,7 +273,11 @@ impl TopLevelImpl {
             AndroidInputMethod::new(host, sdk_int())
         };
 
-        let feedback = Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone()))));
+        let feedback =
+            Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone())), sdk_int()));
+        let text_menu = Rc::new(AndroidTextMenu::new(Box::new(ViewTextMenu::new(ferro_view.clone()))));
+        let text_magnifier = AndroidTextMagnifier::is_supported(sdk_int())
+            .then(|| Rc::new(AndroidTextMagnifier::new(Box::new(ViewMagnifier::new(ferro_view.clone())))));
         let clipboard = Clipboard::new(ClipboardImpl::new(context));
         let storage_provider: Option<Rc<dyn IStorageProvider>> =
             is_activity.then(|| AndroidStorageProvider::new(context.clone()) as Rc<dyn IStorageProvider>);
@@ -208,16 +301,22 @@ impl TopLevelImpl {
                 manager
             });
 
+            let egl_info = Arc::new(EglSurfaceInfo {
+                surface: shared.clone(),
+                last: Mutex::new(None),
+            });
+            {
+                let egl_info = egl_info.clone();
+                view.surface_window_destroyed(Rc::new(move || egl_info.clear_last()));
+            }
             let gl: Arc<dyn IPlatformRenderSurface> = Arc::new(EglWindowSurface {
                 surface: shared.clone(),
-                gl: EglGlPlatformSurface::new(Arc::new(EglSurfaceInfo {
-                    surface: shared.clone(),
-                    last: Mutex::new(None),
-                })),
+                gl: EglGlPlatformSurface::new(egl_info),
             });
             let framebuffer: Arc<dyn IPlatformRenderSurface> = Arc::new(FramebufferManager::new(shared.clone()));
             let native_window: Arc<dyn IPlatformRenderSurface> = Arc::new(SurfaceViewHandle::new(shared.clone()));
 
+            ferroui_controls::PlatformMenu::enable();
             TopLevelImpl {
                 id,
                 context: context.clone(),
@@ -227,17 +326,32 @@ impl TopLevelImpl {
                 system_navigation_manager,
                 native_control_host,
                 feedback,
+                text_menu,
+                #[cfg(feature = "autofill")]
+                autofill: std::cell::OnceCell::new(),
+                text_magnifier,
                 clipboard,
+                drag_drop: RefCell::new(None),
                 storage_provider,
                 launcher,
                 pointer_helper: AndroidMotionEventsHelper::new(motion_top_level),
                 insets_manager,
+                ferro_view: ferro_view.clone(),
+                frame_theme_variant: Rc::new(Cell::new(None)),
+                #[cfg(feature = "alerts")]
+                platform_dialog: std::cell::OnceCell::new(),
+                platform_menu: std::cell::OnceCell::new(),
+                #[cfg(feature = "share")]
+                share: std::cell::OnceCell::new(),
+                #[cfg(feature = "system-pickers")]
+                pickers: std::cell::OnceCell::new(),
                 screens: AndroidScreens::new(context),
                 handle: Rc::new(AndroidViewControlHandle::new(view.view().clone())),
                 view: RefCell::new(Some(view)),
                 transparency_level: Cell::new(WindowTransparencyLevel::none()),
                 surfaces: vec![gl, framebuffer, native_window],
                 input_root: RefCell::new(None),
+                position: Cell::new(PixelPoint::default()),
                 old_size: Cell::new(Size::default()),
                 old_scaling: Cell::new(0.0),
                 focus_change: RefCell::new(None),
@@ -251,7 +365,15 @@ impl TopLevelImpl {
             }
         });
         TOP_LEVELS.with(|top_levels| top_levels.borrow_mut().insert(id, Rc::downgrade(&this)));
+        if let Some(view) = this.view() {
+            *this.drag_drop.borrow_mut() = Some(AndroidDragDrop::new(Rc::downgrade(&this), id, &view, context));
+        }
         this
+    }
+
+    /// The drag and drop of the surface view; `None` once disposed.
+    pub(crate) fn drag_drop(&self) -> Option<Rc<AndroidDragDrop>> {
+        self.drag_drop.borrow().clone()
     }
 
     /// The top-level whose surface view calls back with `handle`.
@@ -333,19 +455,19 @@ impl TopLevelImpl {
         };
         view.surface_changed(properties, format, width, height);
 
-        let new_size = view.size().to_size(view.scaling());
         let new_scaling = view.scaling();
+        let new_size = view.size().to_size(new_scaling);
 
-        if new_size != self.old_size.get() {
-            self.old_size.set(new_size);
-            self.on_resized(new_size);
-        }
         if new_scaling != self.old_scaling.get() {
             self.old_scaling.set(new_scaling);
             let scaling_changed = self.scaling_changed.borrow().clone();
             if let Some(scaling_changed) = scaling_changed {
                 scaling_changed(new_scaling);
             }
+        }
+        if new_size != self.old_size.get() {
+            self.old_size.set(new_size);
+            self.on_resized(new_size);
         }
     }
 
@@ -451,7 +573,8 @@ impl TopLevelImpl {
             let device: Rc<dyn IInputDevice> = device;
             let uptime_millis =
                 call_static_long(&JavaClass::find("android/os/SystemClock"), "uptimeMillis", "()J", &[]);
-            let args = RawTextInputEventArgs::new(device, uptime_millis as u64, input_root, text);
+            let args = RawTextInputEventArgs::new(device, uptime_millis as u64, input_root, text)
+                .with_input_method_origin();
 
             input(Rc::new(args));
         }
@@ -537,8 +660,25 @@ impl IInsetsTopLevel for TopLevelImpl {
 
 impl IDisposable for TopLevelImpl {
     fn dispose(&self) {
+        #[cfg(feature = "alerts")]
+        if let Some(dialog) = self.platform_dialog.get() {
+            dialog.dismiss();
+        }
+        if let Some(menu) = self.platform_menu.get() {
+            menu.hide();
+        }
         self.system_navigation_manager.dispose();
         self.pointer_helper.dispose();
+        let drag_drop = self.drag_drop.borrow_mut().take();
+        if let Some(drag_drop) = drag_drop {
+            drag_drop.dispose();
+        }
+        // The keyboard helper ignores the key events that still arrive after the top level is gone.
+        self.keyboard_helper.dispose();
+        #[cfg(feature = "system-pickers")]
+        if let Some(pickers) = self.pickers.get() {
+            pickers.dismiss();
+        }
         let view = self.view.borrow_mut().take();
         if let Some(view) = view {
             view.dispose();
@@ -578,6 +718,24 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(native_control_host));
         }
 
+        if feature_type == TypeId::of::<dyn ITextMenuImpl>() {
+            let text_menu: Rc<dyn ITextMenuImpl> = self.text_menu.clone();
+            return Some(Rc::new(text_menu));
+        }
+
+        // The autofill framework with the `autofill` feature only: this arm names the autofill,
+        // so an application built without the feature links none of it.
+        #[cfg(feature = "autofill")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self.autofill_service()?.clone();
+            return Some(Rc::new(autofill));
+        }
+
+        if feature_type == TypeId::of::<dyn ITextMagnifierImpl>() {
+            let text_magnifier: Rc<dyn ITextMagnifierImpl> = self.text_magnifier.clone()?;
+            return Some(Rc::new(text_magnifier));
+        }
+
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
             let feedback: Rc<dyn IPlatformFeedback> = self.feedback.clone();
             return Some(Rc::new(feedback));
@@ -593,13 +751,125 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(input_pane));
         }
 
+        // Printing (#1890, the feature `printing`): the print UI of the system shows over an
+        // activity; created when the print provider of the top level is first asked for.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            if !is_instance_of(&self.context, "android/app/Activity") {
+                return None;
+            }
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> = Rc::new(
+                crate::platform::android_print_provider::AndroidPrintProvider::new(self.context.clone()),
+            );
+            return Some(Rc::new(provider));
+        }
+
+        // Passkeys (#1821) with the `passkeys` feature only: this arm names the credential
+        // manager, so an application built without the feature links none of it.
+        #[cfg(feature = "passkeys")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            // The credential manager of the system shows its UI over an activity; created when it
+            // is asked for.
+            if !is_instance_of(&self.context, "android/app/Activity") {
+                return None;
+            }
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                Rc::new(AndroidCredentials::new(self.context.clone()));
+            return Some(Rc::new(credentials));
+        }
+
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
             let screens: Rc<dyn IScreenImpl> = self.screens.clone();
             return Some(Rc::new(screens));
         }
 
+        // The AlertDialog with the `alerts` feature only: this arm names the dialogs, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "alerts")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+            let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> =
+                self.platform_dialog.get_or_init(|| self.create_platform_dialog()).clone();
+            return Some(Rc::new(dialog));
+        }
+
+        if feature_type == TypeId::of::<dyn IPlatformMenuImpl>() {
+            let menu: Rc<dyn IPlatformMenuImpl> =
+                self.platform_menu.get_or_init(|| self.create_platform_menu()).clone();
+            return Some(Rc::new(menu));
+        }
+
+        // The Sharesheet with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = self
+                .share
+                .get_or_init(|| AndroidShare::new(Box::new(ActivityShareHost::new(self.context.clone()))))
+                .clone();
+            return Some(Rc::new(share));
+        }
+
+        // The pickers with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let pickers: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> =
+                self.pickers.get_or_init(|| self.create_pickers()).clone();
+            return Some(Rc::new(pickers));
+        }
+
         None
     }
+}
+
+#[cfg(feature = "alerts")]
+impl TopLevelImpl {
+    /// The dialogs of the platform (#1864), in the theme the frame shows.
+    fn create_platform_dialog(&self) -> Rc<AndroidPlatformDialog> {
+        let theme = self.frame_theme_variant.clone();
+        AndroidPlatformDialog::new(
+            Box::new(ViewAlertHost::new(self.ferro_view.clone())),
+            Box::new(move || is_dark_theme(theme.get())),
+        )
+    }
+}
+
+impl TopLevelImpl {
+    /// The menus of the platform (#1860), in the theme the frame shows.
+    fn create_platform_menu(&self) -> Rc<AndroidPlatformMenu> {
+        let theme = self.frame_theme_variant.clone();
+        let view = self.view.borrow().as_ref().map(Rc::downgrade);
+        AndroidPlatformMenu::new(
+            Box::new(ViewMenuHost::new(self.ferro_view.clone())),
+            Box::new(move || is_dark_theme(theme.get())),
+            Box::new(move || view.as_ref().and_then(Weak::upgrade).map_or(1.0, |view| view.scaling())),
+        )
+    }
+}
+
+#[cfg(feature = "system-pickers")]
+impl TopLevelImpl {
+    /// The pickers of the platform (#1853), in the theme the frame shows.
+    fn create_pickers(&self) -> Rc<AndroidPlatformPickers> {
+        let theme = self.frame_theme_variant.clone();
+        AndroidPlatformPickers::new(
+            Box::new(ViewPickerHost::new(self.ferro_view.clone())),
+            Box::new(move || is_dark_theme(theme.get())),
+        )
+    }
+}
+
+/// Whether the frame shows a dark theme: the variant the application asked for, else the night
+/// mode of the system.
+fn is_dark_theme(frame_theme_variant: Option<PlatformThemeVariant>) -> bool {
+    use ferroui_base::{FerroLocator, LocatorExtensions};
+
+    let variant = frame_theme_variant.or_else(|| {
+        FerroLocator::current()
+            .get_service::<dyn ferroui_base::platform::IPlatformSettings>()
+            .map(|settings| settings.get_color_values().theme_variant())
+    });
+    variant == Some(PlatformThemeVariant::Dark)
 }
 
 impl ITopLevelImpl for TopLevelImpl {
@@ -672,15 +942,33 @@ impl ITopLevelImpl for TopLevelImpl {
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Point {
-        point.to_point(self.render_scaling())
+        (point - self.position.get()).to_point(self.render_scaling())
     }
 
     fn point_to_screen(&self, point: Point) -> PixelPoint {
-        PixelPoint::from_point(point, self.render_scaling())
+        self.position.get() + PixelPoint::from_point(point, self.render_scaling())
     }
 
-    fn set_cursor(&self, _cursor: Option<Rc<dyn ICursorImpl>>) {
-        //still not implemented
+    fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
+        let Some(view) = self.view.borrow().clone() else {
+            return;
+        };
+        // No cursor is the arrow, which is the default icon of the view.
+        let icon = cursor.as_ref().and_then(|cursor| {
+            cursor.as_any().downcast_ref::<crate::cursor_factory::CursorImpl>()?.pointer_icon.clone()
+        });
+        call_static_void(
+            &JavaClass::find(PLATFORM_HELPER),
+            "setPointerIcon",
+            "(Landroid/view/View;Ljava/lang/Object;)V",
+            &[
+                JavaValue::Object(Some(view.view())),
+                JavaValue::Object(match &icon {
+                    Some(icon) => Some(icon),
+                    None => None,
+                }),
+            ],
+        );
     }
 
     fn closed(&self) -> Option<Rc<dyn Fn()>> {
@@ -744,6 +1032,7 @@ impl ITopLevelImpl for TopLevelImpl {
     }
 
     fn set_frame_theme_variant(&self, theme_variant: Option<PlatformThemeVariant>) {
+        self.frame_theme_variant.set(theme_variant);
         if let Some(insets_manager) = &self.insets_manager {
             insets_manager.set_system_bar_theme(match theme_variant {
                 Some(PlatformThemeVariant::Light) => Some(SystemBarTheme::Light),

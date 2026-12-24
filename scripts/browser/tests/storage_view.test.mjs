@@ -18,9 +18,10 @@
 //   scripts/build-browser.sh storage_view --threads
 //   node scripts/browser/tests/storage_view.test.mjs target/browser-threads/storage_view
 //
-// Three things differ there: the memory of the module is fixed, so the large write does not grow it;
-// the service worker is registered as `ferroui-sw.js?coi=1`; and one more check opens the page
-// without the headers, where that one worker has to isolate the page and stream the download.
+// Three things differ there: the shared memory grows on demand up to its maximum;
+// the service worker is registered as `ferroui-sw.js?coi=1`; and additional checks cover
+// cross-thread memory growth (invalidating views by buffer identity while keeping WebGL2 happy)
+// and one service worker isolating the page while streaming the download.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -66,11 +67,13 @@ const STUBS = `(async () => {
     return true;
 })()`;
 
+const waitForStorage = (page) => page.waitFor("globalThis.storageView?.storageViewResult && document.querySelector('canvas')");
+
 // `isolated`: whether the server sends the headers of cross-origin isolation (default: to a threaded
 // site, which cannot start without them unless its service worker adds them).
-async function start({ query = "", stubs = true, isolated = threaded } = {}) {
-    const page = await open(site, { query, width: 320, height: 200, isolated });
-    await page.waitForView(200);
+async function start({ query = "", stubs = true, isolated = threaded, initScript } = {}) {
+    const page = await open(site, { query, width: 1180, height: 800, isolated, ...(initScript ? { initScript } : {}) });
+    await waitForStorage(page);
     if (stubs) { await page.evaluate(STUBS); }
     // Runs a scenario and resolves to its outcome as an object of name/value pairs.
     page.scenario = async (name, argument = "", { timeout = 30000, userGesture = false, failing = false } = {}) => {
@@ -139,7 +142,7 @@ check("the save picker suggests the name with its extension and the written stre
 // the current buffer whichever thread grew the memory.
 const MEMORY = "storageView.wasmMemory.buffer.byteLength";
 check(threaded
-    ? "a large file written through the fixed, shared memory of a threaded module reads back unchanged"
+    ? "a large file written while the shared memory of a threaded module grows reads back unchanged"
     : "a large file written while the module memory grows reads back unchanged", async (page) => {
     const length = 3000000;
     expect(await page.evaluate("storageView.wasmMemory instanceof WebAssembly.Memory"), true, "the module exports its memory");
@@ -148,12 +151,7 @@ check(threaded
     const memoryBefore = await page.evaluate(MEMORY);
     expect((await page.scenario("large", String(length), { timeout: 60000 })).written, String(length), "written");
     const memoryAfter = await page.evaluate(MEMORY);
-    if (threaded) {
-        // scripts/build-browser.sh links a threaded module with a memory that does not grow.
-        expect(memoryAfter, memoryBefore, "size of the fixed memory after the write");
-    } else {
-        assert(memoryAfter > memoryBefore, `the module memory did not grow (${memoryBefore} bytes)`);
-    }
+    assert(memoryAfter > memoryBefore, `the module memory did not grow (${memoryBefore} bytes -> ${memoryAfter} bytes)`);
     await page.evaluate("(async () => { pickerResult.open = [await opfsHandle('saved.txt')]; })()");
     const result = await page.scenario("read_large", String(length), { timeout: 60000 });
     expect(result.length, String(length), "length read back"); expect(result.equal, "true", "content read back");
@@ -187,6 +185,23 @@ check("a failed close of a written file is reported by the next opening of that 
     assert((result.error ?? "").includes("The disk is full"), `expected the failed close, got ${JSON.stringify(result)}`);
 });
 
+check("committed writes wait for the file and report their own close failures", async (page) => {
+    expect((await page.scenario("commit_write")).committed, "true", "commit result");
+    expect(await page.evaluate("opfsText('input.txt')"), "committed", "file at return");
+    await page.evaluate(FAULTY_HANDLE("fail"));
+    const result = await page.scenario("commit_write", "", { failing: true });
+    assert((result.error ?? "").includes("The disk is full"), `expected the immediate close failure, got ${JSON.stringify(result)}`);
+    await page.evaluate("pickerResult.open = pickerResult.open.slice(0, 1)");
+    expect((await page.scenario("open_read")).content, "committed", "read after the reported failure");
+});
+
+check("a failed write callback aborts a browser file without replacing it", async (page) => {
+    const result = await page.scenario("commit_write", "abort", { failing: true });
+    assert((result.error ?? "").includes("The writer canceled"), `expected the callback failure, got ${JSON.stringify(result)}`);
+    expect(await page.evaluate("opfsText('input.txt')"), "first file", "file after abort");
+    expect((await page.scenario("open_read")).content, "first file", "read after abort");
+});
+
 check("a close that never settles does not keep other files from opening", async (page) => {
     await page.evaluate(FAULTY_HANDLE("hang"));
     expect((await page.scenario("write_then_read", "other")).content, "first file", "content of the other file");
@@ -212,8 +227,7 @@ check("a bookmark survives a reload, opens only as its kind and is released", as
     expect(saved.can_bookmark, "true", "can bookmark");
     assert(saved.bookmark.length > 0, "no bookmark");
     await page.evaluate("location.reload()");
-    await page.waitForView(200);
-    await page.waitFor("globalThis.storageView && storageView.storageViewResult");
+    await waitForStorage(page);
     const opened = await page.scenario("bookmark_open", saved.bookmark);
     expect(opened.file, "input.txt", "bookmarked file"); expect(opened.content, "first file", "content of the bookmarked file");
     expect(opened.as_folder, "false", "a file bookmark opens as a folder");
@@ -287,8 +301,18 @@ check("without the service worker none is registered, and the polyfill saves thr
 // The worker of the platform is registered for the directory of the site, and a file saved through
 // the polyfill reaches the download as a response the worker streams.
 async function expectStreamedSave(page) {
-    const registration = JSON.parse(await page.evaluate(`navigator.serviceWorker.ready.then((r) => JSON.stringify({
-        scope: r.scope, script: r.active && r.active.scriptURL, state: r.active && r.active.state }))`));
+    // `ready` resolves as soon as the registration has an active worker, which may still be
+    // activating. The wait is bounded, so a worker that never activates fails the check below.
+    const registration = JSON.parse(await page.evaluate(`navigator.serviceWorker.ready.then(async (r) => {
+        const worker = r.active;
+        if (worker && worker.state === "activating") {
+            await Promise.race([
+                new Promise((resolve) => worker.addEventListener("statechange", resolve, { once: true })),
+                new Promise((resolve) => setTimeout(resolve, 10000))
+            ]);
+        }
+        return JSON.stringify({ scope: r.scope, script: worker && worker.scriptURL, state: worker && worker.state });
+    })`));
     const origin = await page.evaluate("location.origin");
     expect(registration.scope, `${origin}/`, "scope");
     expect(registration.script, `${origin}/${SERVICE_WORKER}`, "script");
@@ -316,6 +340,26 @@ check("the service worker is registered at the root of the site and streams the 
 // address. One worker has to do both jobs, or the second registration would take the isolation,
 // and with it the shared memory of the module, away.
 if (threaded) {
+    // Cross-thread shared memory growth (#2221): a worker thread grows WebAssembly.Memory (replacing
+    // the non-resizable SharedArrayBuffer with a larger one so WebGL2 accepts views over it), then
+    // the main thread immediately reads JsValue arrays, Option<f64> (HEAP_DATA_VIEW), strings and
+    // streams, and the view remains hit-testable (WebGL2 render thread drew without errors).
+    check("shared memory grown by a worker thread refreshes wasm-bindgen views, streams and WebGL2 rendering", async (page) => {
+        await page.waitFor("storageView.storageViewIsHit(100, 100)", 30000);
+        await page.evaluate("globalThis.__bufBefore = storageView.wasmMemory.buffer;");
+        await page.evaluate("(async () => { pickerResult.open = [await opfsHandle('input.txt'), await opfsHandle('second.txt')]; })()");
+        const before = await page.evaluate(MEMORY);
+        const result = await page.scenario("worker_grow", "64", { timeout: 60000 });
+        const after = await page.evaluate(MEMORY);
+        assert(after > before, `worker thread did not grow shared memory (${before} -> ${after} bytes)`);
+        expect(await page.evaluate("storageView.wasmMemory.buffer !== globalThis.__bufBefore"), true, "buffer identity changed on growth");
+        expect(await page.evaluate("Boolean(storageView.wasmMemory.buffer.growable)"), false, "non-resizable SharedArrayBuffer for WebGL2 compatibility");
+        expect(result.count, "2", "files after worker growth");
+        expect(result.sizes, "Some(10)/true,Some(11)/true", "Option<f64> properties (HEAP_DATA_VIEW) after worker growth");
+        expect(result.content, "first file|second file", "stream + TextDecoder content after worker growth");
+        expect(page.errors.length, 0, `unexpected page errors: ${page.errors.join(" | ")}`);
+    });
+
     check("without the headers one service worker isolates the page and streams the polyfill's download", async (page) => {
         expect(await page.evaluate("self.crossOriginIsolated"), true, "the page is cross-origin isolated");
         expect(page.navigations.length, 2, `loads of the page (${page.navigations.join(", ")})`);
@@ -325,8 +369,7 @@ if (threaded) {
         // The registration of the application did not replace the worker that isolates the page:
         // a new load is still isolated, and the module starts again.
         await page.evaluate("location.reload()");
-        await page.waitForView(200);
-        await page.waitFor("globalThis.storageView && storageView.storageViewResult");
+        await waitForStorage(page);
         expect(await page.evaluate("self.crossOriginIsolated"), true, "the page is cross-origin isolated after another load");
         expect(await page.evaluate("navigator.serviceWorker.getRegistrations().then((registrations) => registrations.length)"), 1, "registrations after another load");
     }, { query: "?PreferPolyfill=true&RegisterServiceWorker=true", stubs: false, isolated: false });

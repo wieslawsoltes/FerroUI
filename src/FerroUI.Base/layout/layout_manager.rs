@@ -4,7 +4,7 @@ use super::{
     BringIntoViewRequest, EffectiveViewportChangedEventArgs, IBringIntoViewLayoutManager, ILayoutManager, ILayoutRoot,
     Layoutable,
 };
-use crate::animation::TimeSpan;
+use crate::animation::SignedDuration;
 use crate::logging::{LogArea, LogEventLevel, Logger};
 use crate::media::MediaContext;
 use crate::rendering::LayoutPassTiming;
@@ -48,8 +48,11 @@ pub struct LayoutManager {
     running: Cell<bool>,
     processing_bring_into_view_requests: Cell<bool>,
     total_pass_count: Cell<i32>,
+    last_pass_timing: Cell<Option<LayoutPassTiming>>,
     layout_updated: HandlerList<dyn Fn()>,
     layout_pass_timed: RefCell<Option<Rc<dyn Fn(LayoutPassTiming)>>>,
+    /// Whether the manager is registered to have its queues released once a burst is over (#836).
+    resting: Cell<bool>,
 }
 
 impl LayoutManager {
@@ -69,9 +72,29 @@ impl LayoutManager {
             running: Cell::new(false),
             processing_bring_into_view_requests: Cell::new(false),
             total_pass_count: Cell::new(0),
+            last_pass_timing: Cell::new(None),
             layout_updated: HandlerList::new(),
             layout_pass_timed: RefCell::new(None),
+            resting: Cell::new(false),
         })
+    }
+
+    /// After a pass over a large tree: the queues are released once the burst is over (#836,
+    /// `utilities::resting`); the manager is registered with the job of its thread the first time.
+    fn rest_after_burst(&self) {
+        crate::utilities::rest_after_burst(&self.resting, || {
+            let weak = self.this.clone();
+            move || {
+                let Some(manager) = weak.upgrade() else { return false };
+                if let Ok(mut queue) = manager.to_measure.try_borrow_mut() {
+                    queue.release_at_rest();
+                }
+                if let Ok(mut queue) = manager.to_arrange.try_borrow_mut() {
+                    queue.release_at_rest();
+                }
+                true
+            }
+        });
     }
 
     /// Whether a layout pass is currently executing.
@@ -82,6 +105,11 @@ impl LayoutManager {
     /// The number of layout passes executed so far.
     pub fn total_pass_count(&self) -> i32 {
         self.total_pass_count.get()
+    }
+
+    /// The latest completed pass's timing, when timing was requested by a log or callback.
+    pub fn last_pass_timing(&self) -> Option<LayoutPassTiming> {
+        self.last_pass_timing.get().filter(|timing| timing.pass_counter == self.total_pass_count())
     }
 
     /// The callback that receives the timing of each layout pass (C#
@@ -146,7 +174,7 @@ impl LayoutManager {
         }
 
         self.processing_bring_into_view_requests.set(true);
-        let _guard = RunningGuard(&self.processing_bring_into_view_requests);
+        let _guard = RunningGuard::flag(&self.processing_bring_into_view_requests);
 
         let is_at = |requests: &Option<Vec<Rc<dyn BringIntoViewRequest>>>, i: usize, request: &Rc<dyn BringIntoViewRequest>| {
             requests
@@ -195,6 +223,7 @@ impl LayoutManager {
 
     fn inner_layout_pass(&self) {
         for _ in 0..MAX_PASSES {
+            crate::perf_count!(LayoutPassRounds);
             self.execute_measure_pass();
             self.execute_arrange_pass();
 
@@ -226,7 +255,10 @@ impl LayoutManager {
 
         let pending = std::mem::take(&mut *self.to_arrange_after_measure.borrow_mut());
         for control in pending {
-            self.invalidate_arrange(&control);
+            // A control can move to another top level during the pass, and that one arranges it.
+            if self.is_owned_root(&control) {
+                self.invalidate_arrange(&control);
+            }
         }
     }
 
@@ -359,9 +391,6 @@ impl LayoutManager {
             Some(parent) => Self::ancestor_viewport(&parent, ancestors),
             None => Rect::from_size(control.bounds().size()),
         };
-        if control.clip_to_bounds() {
-            viewport = control.bounds().intersect(viewport);
-        }
         viewport = viewport.translate((-control.bounds().position()).into());
         if control.has_render_transform() {
             if let Some(transform) = control.render_transform() {
@@ -374,6 +403,14 @@ impl LayoutManager {
                     None => viewport = Rect::default(),
                 }
             }
+        }
+        // ClipToBounds is expressed in the control's local coordinates and
+        // moves with its render transform. Invert that transform before
+        // intersecting: a rotated layout root can have untransformed bounds
+        // entirely outside the parent's viewport while its rendered content
+        // fills the viewport.
+        if control.clip_to_bounds() {
+            viewport = Rect::from_size(control.bounds().size()).intersect(viewport);
         }
         ancestors.insert(key, viewport);
         viewport
@@ -403,6 +440,10 @@ impl ILayoutManager for LayoutManager {
             return;
         }
         assert!(self.is_owned_root(control), "Attempt to call InvalidateMeasure on wrong LayoutManager.");
+
+        if self.running.get() {
+            crate::perf_count!(LayoutMeasureInvalidatedInPass);
+        }
 
         self.to_measure.borrow_mut().enqueue(control.to_ref());
         self.queue_layout_pass();
@@ -457,7 +498,7 @@ impl ILayoutManager for LayoutManager {
 
             self.running.set(true);
             {
-                let _guard = RunningGuard(&self.running);
+                let _guard = RunningGuard::new(&self.running);
                 self.total_pass_count.set(self.total_pass_count.get() + 1);
 
                 for _ in 0..MAX_PASSES {
@@ -477,22 +518,26 @@ impl ILayoutManager for LayoutManager {
                 }
             }
 
-            self.to_measure.borrow_mut().end_loop();
-            self.to_arrange.borrow_mut().end_loop();
+            let measure_burst = self.to_measure.borrow_mut().end_loop();
+            if self.to_arrange.borrow_mut().end_loop() | measure_burst {
+                self.rest_after_burst();
+            }
 
             if capture_timing {
                 let elapsed =
                     Duration::from_millis(Self::get_timestamp().saturating_sub(starting_timestamp).max(0) as u64);
+                let timing = LayoutPassTiming::new(self.total_pass_count(), elapsed);
+                self.last_pass_timing.set(Some(timing));
                 let layout_pass_timed = self.layout_pass_timed.borrow().clone();
                 if let Some(layout_pass_timed) = layout_pass_timed {
-                    layout_pass_timed(LayoutPassTiming::new(self.total_pass_count.get(), elapsed));
+                    layout_pass_timed(timing);
                 }
 
                 if let Some(logger) = Logger::try_get(TIMING_LOG_LEVEL, LogArea::LAYOUT) {
                     logger.log_with_values(
                         Some(self as &dyn Any),
                         "Layout pass finished in {Time}",
-                        &[&TimeSpan::from(elapsed)],
+                        &[&SignedDuration::from(elapsed)],
                     );
                 }
             }
@@ -509,6 +554,8 @@ impl ILayoutManager for LayoutManager {
                 }
             }
 
+            return;
+        } else {
             return;
         }
 
@@ -530,7 +577,7 @@ impl ILayoutManager for LayoutManager {
 
         self.running.set(true);
         {
-            let _guard = RunningGuard(&self.running);
+            let _guard = RunningGuard::new(&self.running);
             Self::measure(&root);
             Self::arrange(&root);
         }
@@ -601,10 +648,41 @@ impl IBringIntoViewLayoutManager for LayoutManager {
     }
 }
 
-struct RunningGuard<'a>(&'a Cell<bool>);
+crate::ferro_thread_local! {
+    /// The layout passes in progress on this thread, of any layout manager.
+    static LAYOUT_PASSES_RUNNING: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Whether any layout manager of this thread is inside a layout pass.
+pub(crate) fn any_layout_pass_running() -> bool {
+    LAYOUT_PASSES_RUNNING.with(|running| running.get() > 0)
+}
+
+/// Clears a flag when dropped; a guard of a layout pass also counts the pass as running on the
+/// thread while it lives ([`any_layout_pass_running`]).
+struct RunningGuard<'a> {
+    flag: &'a Cell<bool>,
+    counts_pass: bool,
+}
+
+impl<'a> RunningGuard<'a> {
+    /// The guard of a layout pass.
+    fn new(running: &'a Cell<bool>) -> Self {
+        LAYOUT_PASSES_RUNNING.with(|count| count.set(count.get() + 1));
+        Self { flag: running, counts_pass: true }
+    }
+
+    /// A guard of a flag only, that is not a layout pass.
+    fn flag(flag: &'a Cell<bool>) -> Self {
+        Self { flag, counts_pass: false }
+    }
+}
 
 impl Drop for RunningGuard<'_> {
     fn drop(&mut self) {
-        self.0.set(false);
+        if self.counts_pass {
+            LAYOUT_PASSES_RUNNING.with(|count| count.set(count.get() - 1));
+        }
+        self.flag.set(false);
     }
 }

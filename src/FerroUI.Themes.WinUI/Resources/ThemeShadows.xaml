@@ -21,7 +21,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.WinUI"
                     x:ClassModifier="internal">
   <!-- Translation.Z 32: elevation 16, blur 16, offset 8; insets 16 at the sides, 8 above, 24 below. -->
   <Thickness x:Key="ThemeShadowFlyoutMargin">16,8,16,24</Thickness>

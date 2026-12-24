@@ -16,7 +16,7 @@ use std::rc::{Rc, Weak};
 
 use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::type_system::{
-    AnonymousParameterInfo, IXamlAssembly, IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo, IXamlField, IXamlMember, IXamlMethod,
+    XmlnsTypeAlias, AnonymousParameterInfo, IXamlAssembly, IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo, IXamlField, IXamlMember, IXamlMethod,
     IXamlParameterInfo, IXamlProperty, IXamlType, XamlPseudoType, XamlTypeId, XamlValue,
 };
 
@@ -974,6 +974,7 @@ pub struct ModelEvent {
     pub(crate) name: String,
     pub(crate) declaring_type: Weak<ModelType>,
     pub(crate) add: Option<Rc<ModelMethod>>,
+    pub(crate) remove: Option<Rc<ModelMethod>>,
 }
 
 impl IXamlMember for ModelEvent {
@@ -988,6 +989,9 @@ impl IXamlMember for ModelEvent {
 impl IXamlEventInfo for ModelEvent {
     fn add(&self) -> Option<Rc<dyn IXamlMethod>> {
         self.add.clone().map(|method| method as Rc<dyn IXamlMethod>)
+    }
+    fn remove(&self) -> Option<Rc<dyn IXamlMethod>> {
+        self.remove.clone().map(|m| m as Rc<dyn IXamlMethod>)
     }
     fn equals(&self, other: &dyn IXamlEventInfo) -> bool {
         match other.as_any().downcast_ref::<ModelEvent>() {
@@ -1040,6 +1044,9 @@ impl IXamlAssembly for ModelAssembly {
         };
         *self.attributes.borrow_mut() = Some(attributes.clone());
         attributes
+    }
+    fn xmlns_type_aliases(&self) -> Vec<XmlnsTypeAlias> {
+        self.system.upgrade().map_or_else(Vec::new, |system| system.assembly_type_aliases(self))
     }
     fn find_type(&self, full_name: &str) -> Option<Rc<dyn IXamlType>> {
         let system = self.system.upgrade()?;

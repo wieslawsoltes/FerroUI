@@ -12,11 +12,11 @@ use crate::media::{
     FontFallback, FontFamily, FontManager, FontManagerOptions, FontSimulations, FontStretch, FontStyle, FontWeight,
     GlyphTypeface, Typeface, UnicodeRange,
 };
-use crate::utilities::{CultureInfo, Uri};
+use crate::utilities::{Locale, UriRef};
 use crate::FerroLocator;
 
-fn uri(text: &str) -> Uri {
-    Uri::absolute(text).unwrap()
+fn uri(text: &str) -> url::Url {
+    UriRef::parse_absolute(text).unwrap()
 }
 
 /// The embedded test fonts, family "Noto Mono".
@@ -71,25 +71,25 @@ impl FontCollectionBaseImpl for InterFontCollection {
         &this.base
     }
 
-    fn key(_this: &Self) -> Uri {
+    fn key(_this: &Self) -> url::Url {
         uri("fonts:Inter")
     }
 }
 
 /// A collection implementing the interface directly.
 struct StubFontCollection {
-    key: Uri,
+    key: url::Url,
     is_disposed: std::cell::Cell<bool>,
 }
 
 impl StubFontCollection {
-    fn new(key: &Uri) -> Rc<Self> {
+    fn new(key: &url::Url) -> Rc<Self> {
         Rc::new(Self { key: key.clone(), is_disposed: std::cell::Cell::new(false) })
     }
 }
 
 impl IFontCollection for StubFontCollection {
-    fn key(&self) -> Uri {
+    fn key(&self) -> url::Url {
         self.key.clone()
     }
 
@@ -122,7 +122,7 @@ impl IFontCollection for StubFontCollection {
         font_weight: FontWeight,
         font_stretch: FontStretch,
         _family_name: Option<&str>,
-        _culture: Option<&CultureInfo>,
+        _culture: Option<&Locale>,
     ) -> Option<Typeface> {
         // Any character is matched to the default font family.
         Some(Typeface::with_style(FontFamily::new("Noto Sans"), font_style, font_weight, font_stretch))
@@ -1054,6 +1054,36 @@ fn try_get_glyph_typeface_should_use_perfect_match_in_collection_before_nearest_
     let nearest_match_typeface = get(FontWeight(650));
 
     assert!(Rc::ptr_eq(&bold_glyph_typeface, &nearest_match_typeface));
+}
+
+#[test]
+fn composite_family_keeps_a_system_alias_ahead_of_its_fallback() {
+    let backend = TestFontManagerImpl::new("Noto Mono");
+    backend.add_font(test_fonts::noto_mono().build());
+    backend.add_font(test_fonts::inter_regular().build());
+    backend.add_alias("Noto Mono Small", "Noto Mono");
+    let _scope = TestFontScope::with_font_manager(backend);
+
+    let selected = Typeface::from_name("Noto Mono Small").glyph_typeface();
+    let composite = Typeface::from_name("Noto Mono Small, Inter").glyph_typeface();
+    assert!(Rc::ptr_eq(&selected, &composite));
+    assert_eq!(Typeface::from_name("Missing Family, Inter").glyph_typeface().family_name(), "Inter");
+}
+
+/// A backend that substitutes a face for an unknown family (as Core Text does) does not stop a
+/// composite family at an uninstalled entry: the substitute is not taken for the name, and the next
+/// family is. A declared alias is still taken.
+#[test]
+fn composite_family_skips_a_substituted_face_and_keeps_an_alias() {
+    let backend = TestFontManagerImpl::new("Noto Mono");
+    backend.add_font(test_fonts::noto_mono().build());
+    backend.add_font(test_fonts::inter_regular().build());
+    backend.add_alias("Noto Mono Small", "Noto Mono");
+    backend.set_substitute(Some("Noto Mono"));
+    let _scope = TestFontScope::with_font_manager(backend);
+
+    assert_eq!(Typeface::from_name("Missing Family, Inter").glyph_typeface().family_name(), "Inter");
+    assert_eq!(Typeface::from_name("Noto Mono Small, Inter").glyph_typeface().family_name(), "Noto Mono");
 }
 
 #[test]

@@ -8,10 +8,8 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
-                    xmlns:converters="using:FerroUI.Controls.Converters"
                     x:ClassModifier="internal">
-  <converters:StringFormatConverter x:Key="ProgressBarTextFormatConverter" />
+  <StringFormatConverter x:Key="ProgressBarTextFormatConverter" />
   <ControlTheme x:Key="DefaultProgressBarStyle" TargetType="ProgressBar">
     <Setter Property="Foreground" Value="{DynamicResource MaterialPrimaryBrush}" />
     <Setter Property="Background" Value="{DynamicResource MaterialSecondaryContainerBrush}" />
@@ -26,7 +24,7 @@
                path renderer; it never paints an extra WinUI indicator. -->
           <Border x:Name="PART_Indicator" Background="Transparent" IsHitTestVisible="False"
                   HorizontalAlignment="Left" />
-          <material:MaterialProgressIndicator x:Name="MaterialIndicator"
+          <MaterialProgressIndicator x:Name="MaterialIndicator"
                      Percentage="{TemplateBinding Percentage}" IsIndeterminate="{TemplateBinding IsIndeterminate}"
                      Orientation="{TemplateBinding Orientation}" ActiveBrush="{TemplateBinding Foreground}"
                      TrackBrush="{TemplateBinding Background}" ReducedMotion="{DynamicResource MaterialReducedMotion}"
@@ -54,31 +52,31 @@
       <Setter Property="Grid.Column" Value="0" /><Setter Property="Grid.Row" Value="1" />
       <Setter Property="Margin" Value="0,8,0,0" />
     </Style>
-    <Style Selector="^.wavy /template/ material|MaterialProgressIndicator#MaterialIndicator">
+    <Style Selector="^.wavy /template/ MaterialProgressIndicator#MaterialIndicator">
       <Setter Property="IsWavy" Value="True" />
     </Style>
-    <Style Selector="^.circular /template/ material|MaterialProgressIndicator#MaterialIndicator">
+    <Style Selector="^.circular /template/ MaterialProgressIndicator#MaterialIndicator">
       <Setter Property="IsCircular" Value="True" />
     </Style>
   </ControlTheme>
   <ControlTheme x:Key="MaterialLinearProgress" TargetType="ProgressBar" BasedOn="{StaticResource DefaultProgressBarStyle}" />
   <ControlTheme x:Key="MaterialWavyLinearProgress" TargetType="ProgressBar" BasedOn="{StaticResource DefaultProgressBarStyle}">
     <Setter Property="MinHeight" Value="10" />
-    <Style Selector="^ /template/ material|MaterialProgressIndicator#MaterialIndicator"><Setter Property="IsWavy" Value="True" /></Style>
+    <Style Selector="^ /template/ MaterialProgressIndicator#MaterialIndicator"><Setter Property="IsWavy" Value="True" /></Style>
   </ControlTheme>
   <ControlTheme x:Key="MaterialCircularProgress" TargetType="ProgressBar" BasedOn="{StaticResource DefaultProgressBarStyle}">
     <Setter Property="MinHeight" Value="40" /><Setter Property="MinWidth" Value="40" />
     <Setter Property="HorizontalAlignment" Value="Left" />
-    <Style Selector="^ /template/ material|MaterialProgressIndicator#MaterialIndicator"><Setter Property="IsCircular" Value="True" /></Style>
+    <Style Selector="^ /template/ MaterialProgressIndicator#MaterialIndicator"><Setter Property="IsCircular" Value="True" /></Style>
   </ControlTheme>
   <ControlTheme x:Key="MaterialWavyCircularProgress" TargetType="ProgressBar" BasedOn="{StaticResource MaterialCircularProgress}">
     <Setter Property="MinHeight" Value="48" /><Setter Property="MinWidth" Value="48" />
-    <Style Selector="^ /template/ material|MaterialProgressIndicator#MaterialIndicator"><Setter Property="IsWavy" Value="True" /></Style>
+    <Style Selector="^ /template/ MaterialProgressIndicator#MaterialIndicator"><Setter Property="IsWavy" Value="True" /></Style>
   </ControlTheme>
   <ControlTheme x:Key="{x:Type ProgressBar}" TargetType="ProgressBar" BasedOn="{StaticResource DefaultProgressBarStyle}" />
   <!-- Loading is a RangeBase with native range automation and percentage alias.
        The indeterminate mode follows the Android seven-polygon spring sequence. -->
-  <ControlTheme x:Key="DefaultMaterialLoadingIndicatorStyle" TargetType="material:MaterialLoadingIndicator">
+  <ControlTheme x:Key="DefaultMaterialLoadingIndicatorStyle" TargetType="MaterialLoadingIndicator">
     <Setter Property="ActiveBrush" Value="{DynamicResource MaterialPrimaryBrush}" />
     <Setter Property="ContainerBrush" Value="Transparent" />
     <Setter Property="ReducedMotion" Value="{DynamicResource MaterialReducedMotion}" />
@@ -88,9 +86,9 @@
          native renderer draws its shape, container, and continuous morph. -->
     <Setter Property="Template"><ControlTemplate><Panel IsHitTestVisible="False" /></ControlTemplate></Setter>
   </ControlTheme>
-  <ControlTheme x:Key="{x:Type material:MaterialLoadingIndicator}" TargetType="material:MaterialLoadingIndicator"
+  <ControlTheme x:Key="{x:Type MaterialLoadingIndicator}" TargetType="MaterialLoadingIndicator"
                 BasedOn="{StaticResource DefaultMaterialLoadingIndicatorStyle}" />
-  <ControlTheme x:Key="MaterialContainedLoadingIndicator" TargetType="material:MaterialLoadingIndicator"
+  <ControlTheme x:Key="MaterialContainedLoadingIndicator" TargetType="MaterialLoadingIndicator"
                 BasedOn="{StaticResource DefaultMaterialLoadingIndicatorStyle}">
     <Setter Property="ContainerBrush" Value="{DynamicResource MaterialPrimaryContainerBrush}" />
     <Setter Property="ActiveBrush" Value="{DynamicResource MaterialOnPrimaryContainerBrush}" />

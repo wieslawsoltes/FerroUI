@@ -44,13 +44,28 @@ export CC_aarch64_linux_android="$FERROUI_ANDROID_TOOLCHAIN/aarch64-linux-androi
 export CXX_aarch64_linux_android="$FERROUI_ANDROID_TOOLCHAIN/aarch64-linux-android$FERROUI_ANDROID_API-clang++"
 export AR_aarch64_linux_android="$FERROUI_ANDROID_TOOLCHAIN/llvm-ar"
 
+# NDK names the 32-bit ARM compiler armv7a-linux-androideabi<api>-clang while Rust's target triple
+# is armv7-linux-androideabi.
+export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$FERROUI_ANDROID_TOOLCHAIN/armv7a-linux-androideabi$FERROUI_ANDROID_API-clang"
+export CC_armv7_linux_androideabi="$FERROUI_ANDROID_TOOLCHAIN/armv7a-linux-androideabi$FERROUI_ANDROID_API-clang"
+export CXX_armv7_linux_androideabi="$FERROUI_ANDROID_TOOLCHAIN/armv7a-linux-androideabi$FERROUI_ANDROID_API-clang++"
+export AR_armv7_linux_androideabi="$FERROUI_ANDROID_TOOLCHAIN/llvm-ar"
+
 # The C++ runtime is the static one, which is what the Skia binary is linked with: a build script
 # that compiles C++ with the cc crate would otherwise name the shared runtime, and the package would
 # have to carry libc++_shared.so.
 export CXXSTDLIB_aarch64_linux_android="c++_static"
+export CXXSTDLIB_armv7_linux_androideabi="c++_static"
 export CXXSTDLIB_x86_64_linux_android="c++_static"
 
 export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$FERROUI_ANDROID_TOOLCHAIN/x86_64-linux-android$FERROUI_ANDROID_API-clang"
 export CC_x86_64_linux_android="$FERROUI_ANDROID_TOOLCHAIN/x86_64-linux-android$FERROUI_ANDROID_API-clang"
 export CXX_x86_64_linux_android="$FERROUI_ANDROID_TOOLCHAIN/x86_64-linux-android$FERROUI_ANDROID_API-clang++"
 export AR_x86_64_linux_android="$FERROUI_ANDROID_TOOLCHAIN/llvm-ar"
+
+# Bindgen (used by wgpu-native for ProGPU on Android) needs the NDK sysroot so standard C headers
+# like <math.h> resolve when cross-compiling from macOS or Linux.
+FERROUI_ANDROID_SYSROOT="$FERROUI_ANDROID_NDK/toolchains/llvm/prebuilt/$ferroui_ndk_host/sysroot"
+export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="${BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android:+$BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android }--sysroot=$FERROUI_ANDROID_SYSROOT"
+export BINDGEN_EXTRA_CLANG_ARGS_armv7_linux_androideabi="${BINDGEN_EXTRA_CLANG_ARGS_armv7_linux_androideabi:+$BINDGEN_EXTRA_CLANG_ARGS_armv7_linux_androideabi }--sysroot=$FERROUI_ANDROID_SYSROOT"
+export BINDGEN_EXTRA_CLANG_ARGS_x86_64_linux_android="${BINDGEN_EXTRA_CLANG_ARGS_x86_64_linux_android:+$BINDGEN_EXTRA_CLANG_ARGS_x86_64_linux_android }--sysroot=$FERROUI_ANDROID_SYSROOT"

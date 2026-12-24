@@ -2,7 +2,7 @@
 //! media and rendering contracts shared by every other FerroUI crate.
 
 #[doc(hidden)]
-pub use paste::paste as __paste;
+pub use ferroui_ident_macros::ferro_idents as __paste;
 
 pub mod animation;
 pub mod collections;
@@ -55,6 +55,7 @@ mod pixel_rect;
 mod pixel_size;
 mod pixel_vector;
 mod point;
+mod property_change_handler;
 mod rect;
 mod register_types;
 mod rust_paths;
@@ -69,6 +70,7 @@ mod size;
 mod styled_element;
 mod styled_element_extensions;
 mod styled_property;
+mod styled_value;
 mod thickness;
 mod type_system;
 mod element_ref;
@@ -81,16 +83,20 @@ pub use class_binding_manager::ClassBindingManager;
 pub use corner_radius::CornerRadius;
 pub use direct_property::{DirectProperty, DirectPropertyBase};
 pub use ferro_internal_exception::FerroInternalError;
-#[allow(deprecated)]
-pub use ferro_internal_exception::FerroInternalException;
 pub use ferro_locator::{FerroLocator, IFerroDependencyResolver, LocatorExtensions, RegistrationHelper, ServiceHandle};
-pub use ferro_object::{FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroObjectVTable};
+pub use ferro_object::{FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroObjectVTable, DEVELOPMENT_OBJECT_BYTES};
 pub use ferro_object_extensions::{to_binding, FerroObjectExtensions, ObjectPropertyChangedObservable, TypedProperty};
 pub use ferro_property::{
     AnyValue, BoxedValue, DoNothingType, FerroProperty, NotifyingCallback, PropertyChangedObservable,
     PropertyValue, StyledPropertyOptions, UnsetValueType,
 };
+#[doc(hidden)]
+pub use ferro_property::{
+    __property_first_use, __NoPropertyValueType, __NoValueMarkup, __RegisterPropertyValueType, __RegisterValueMarkup,
+    __ValueMarkupProbe,
+};
 pub use ferro_property_changed_event_args::{FerroPropertyChangedEventArgs, OwnedFerroPropertyChangedEventArgs};
+pub use property_change_handler::PropertyChangeHandler;
 pub use ferro_property_metadata::{
     CoerceValueCallback, DirectPropertyMetadata, FerroPropertyMetadata, StyledPropertyMetadata,
 };
@@ -114,20 +120,22 @@ pub use relative_point::{RelativePoint, RelativeUnit};
 pub use relative_rect::RelativeRect;
 pub use relative_scalar::RelativeScalar;
 pub use render_target_corrupted_exception::RenderTargetCorruptedError;
-#[allow(deprecated)]
-pub use render_target_corrupted_exception::RenderTargetCorruptedException;
 pub use render_target_not_ready_exception::RenderTargetNotReadyError;
-#[allow(deprecated)]
-pub use render_target_not_ready_exception::RenderTargetNotReadyException;
 pub use rounded_rect::RoundedRect;
 pub use size::Size;
 pub use styled_element::{StyledElement, StyledElementImpl, StyledElementImplExt, StyledElementVTable};
 pub use styled_property::{AttachedProperty, StyledProperty};
+pub use ferroui_system::{EnumMembers, EnumValue, StyledValue};
+#[doc(no_inline)]
+pub use ferroui_system::{styled_enum, styled_value};
+#[doc(hidden)]
+pub use ferroui_system::{__styled_enum, __styled_enum_variant};
 pub use thickness::Thickness;
 pub use element_ref::ElementRef;
 pub use type_system::{
-    __forwards_to_parent, __register_class, cast_this, instantiate, parent_vtable, ClassDefaults, IntoRef, Nullable,
-    ObjectType, Ref, StaticType, Subclassable, TypeInfo, Upcast, WeakRef,
+    __change_handler_layer, __forwards_to_parent, __parent_vtable_part, __register_class, __vtable_prefix, cast_this, instantiate, parent_vtable, ClassDefaults, DefaultConstructible, IntoRef,
+    ChangeHandlerLayer, InheritedReaction, InheritedReactions, Nullable, ObjectType, Ref, StaticType, Subclassable, TypeIdentity, TypeInfo, TypeNotFound,
+    Upcast, WeakRef,
 };
 #[cfg(feature = "tagged-weak-references")]
 pub use type_system::WEAK_REFERENCE_TAG;
@@ -142,6 +150,8 @@ pub use vector3d::Vector3D;
 mod ferro_object_tests;
 #[cfg(test)]
 mod flow_direction_tests;
+#[cfg(test)]
+mod lean_formal_tests;
 
 #[cfg(test)]
 mod tree_tests;

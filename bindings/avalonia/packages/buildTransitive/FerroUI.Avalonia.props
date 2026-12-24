@@ -1,0 +1,30 @@
+<Project>
+  <PropertyGroup>
+    <FerroUIAvaloniaEnabled Condition="'$(FerroUIAvaloniaEnabled)' == ''">true</FerroUIAvaloniaEnabled>
+    <FerroUIReplaceUpstreamAvalonia Condition="'$(FerroUIReplaceUpstreamAvalonia)' == ''">true</FerroUIReplaceUpstreamAvalonia>
+    <FerroUIGenerateXamlCodeBehind Condition="'$(FerroUIGenerateXamlCodeBehind)' == ''">true</FerroUIGenerateXamlCodeBehind>
+    <FerroDeployMode Condition="'$(FerroDeployMode)' == ''">Default</FerroDeployMode>
+    <!-- Optional semicolon-separated list of RIDs to keep during portable builds/publishes (e.g. linux-x64;win-x64). Empty = keep all restored RIDs. -->
+    <FerroUINativeRids Condition="'$(FerroUINativeRids)' == ''"></FerroUINativeRids>
+    <!-- Set true to prune standalone libferroui_skia_capi when unified libferroui_avalonia is already shipped for the same RID (saves ~4 MB/RID). -->
+    <FerroUIPruneStandaloneSkiaNative Condition="'$(FerroUIPruneStandaloneSkiaNative)' == ''">false</FerroUIPruneStandaloneSkiaNative>
+  </PropertyGroup>
+
+  <!-- Optional deployment presets for .NET 11 CoreCLR Composite R2R, Partial R2R, and NativeAOT -->
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'CompositeR2R'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>true</PublishReadyToRunComposite>
+    <PublishSingleFile Condition="'$(PublishSingleFile)' == ''">true</PublishSingleFile>
+    <SelfContained Condition="'$(SelfContained)' == ''">true</SelfContained>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'PartialR2R'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'NativeAOT'">
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">false</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

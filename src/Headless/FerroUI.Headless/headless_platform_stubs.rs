@@ -5,16 +5,18 @@
 //! `ReadOnlyMemory<char>` is a slice of a string (`MemoryMarshal.TryGetString`),
 //! which has no counterpart, and nothing in the project uses it.
 
-use ferroui_base::input::platform::{ClipboardError, IClipboardImpl, IOwnedClipboardImpl};
+use ferroui_base::input::platform::{
+    ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl, OwnClipboardChanges,
+};
 use ferroui_base::input::{DataFormat, IAsyncDataTransfer, IAsyncDataTransferItem, LocalBoxFuture, StandardCursorType};
 use ferroui_base::media::fonts::OpenTypeTag;
 use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::media::{
     FontSimulations, FontStretch, FontStyle, FontWeight, GlyphTypeface, IFontMemory, IPlatformTypeface, Typeface,
 };
-use ferroui_base::platform::{IBitmapImpl, ICursorFactory, ICursorImpl, IFontManagerImpl};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::utilities::{CultureInfo, ReadOnlyMemory};
+use ferroui_base::platform::{ICursorFactory, ICursorImpl, IFontManagerImpl};
+use ferroui_base::reactive::{IDisposable, Subscription};
+use ferroui_base::utilities::{Locale, ReadOnlyMemory};
 use ferroui_base::{PixelPoint, PixelRect};
 use ferroui_controls::platform::{
     IPlatformIconLoader, IWindowIconImpl, PlatformHandle, PlatformScreen, ScreensBase, ScreensBaseImpl,
@@ -28,10 +30,12 @@ use std::rc::Rc;
 /// The font every family name resolves to.
 const BARE_MINIMUM_FONT: &[u8] = include_bytes!("BareMinimum.ttf");
 
-/// The clipboard of the headless platform: it keeps the data placed on it.
+/// The clipboard of the headless platform: it keeps the data placed on it, and reports the changes
+/// it makes (there is no other application).
 #[derive(Default)]
 pub(crate) struct HeadlessClipboardImplStub {
     data: RefCell<Option<Rc<dyn IAsyncDataTransfer>>>,
+    own_changes: OwnClipboardChanges,
 }
 
 impl IClipboardImpl for HeadlessClipboardImplStub {
@@ -46,7 +50,7 @@ impl IClipboardImpl for HeadlessClipboardImplStub {
 
     fn set_data_async(&self, data_transfer: Rc<dyn IAsyncDataTransfer>) -> LocalBoxFuture<Result<(), ClipboardError>> {
         *self.data.borrow_mut() = Some(data_transfer);
-        Box::pin(std::future::ready(Ok(())))
+        self.own_changes.report(Box::pin(std::future::ready(Ok(()))))
     }
 
     fn clear_async(&self) -> LocalBoxFuture<Result<(), ClipboardError>> {
@@ -54,11 +58,25 @@ impl IClipboardImpl for HeadlessClipboardImplStub {
         if let Some(data) = data {
             data.dispose();
         }
-        Box::pin(std::future::ready(Ok(())))
+        self.own_changes.report(Box::pin(std::future::ready(Ok(()))))
     }
 
     fn as_owned_clipboard_impl(&self) -> Option<&dyn IOwnedClipboardImpl> {
         Some(self)
+    }
+
+    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
+        Some(self)
+    }
+}
+
+impl IClipboardChangeImpl for HeadlessClipboardImplStub {
+    fn subscribe_content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        self.own_changes.subscribe(handler)
+    }
+
+    fn reports_other_applications(&self) -> bool {
+        false
     }
 }
 
@@ -365,7 +383,7 @@ impl IFontManagerImpl for HeadlessFontManagerStub {
         _font_weight: FontWeight,
         _font_stretch: FontStretch,
         _family_name: Option<&str>,
-        _culture: Option<&CultureInfo>,
+        _culture: Option<&Locale>,
     ) -> Option<Rc<dyn IPlatformTypeface>> {
         None
     }
@@ -467,7 +485,7 @@ impl IFontManagerImpl for HeadlessFontManagerWithMultipleSystemFontsStub {
         _font_weight: FontWeight,
         _font_stretch: FontStretch,
         _family_name: Option<&str>,
-        _culture: Option<&CultureInfo>,
+        _culture: Option<&Locale>,
     ) -> Option<Rc<dyn IPlatformTypeface>> {
         None
     }

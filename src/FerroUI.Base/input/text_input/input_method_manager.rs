@@ -4,7 +4,7 @@ use super::{
 };
 use crate::input::{InputElement, InputMethod};
 use crate::interactivity::{Interactive, RoutedEventHandlerToken};
-use crate::reactive::IDisposable;
+use crate::reactive::Subscription;
 use crate::{FerroProperty, Rect, Ref, WeakRef};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -21,11 +21,9 @@ fn same_input_method(a: Option<&Rc<dyn ITextInputMethodImpl>>, b: Option<&Rc<dyn
     }
 }
 
-/// Whether a client opted in to the exact-edit connection: it implements the
-/// atomic composition capability. Every other client keeps the upstream manager
-/// behaviour (`docs/porting/winui-rich-text.md`, decision D5).
+/// Whether a client needs a managed connection to its semantic input owner.
 fn uses_connection(client: &dyn TextInputMethodClient) -> bool {
-    client.input_method_editing().is_some()
+    client.input_method_editing().is_some() || client.supports_surrounding_text_edits()
 }
 
 fn is_input_options_property(property: &FerroProperty) -> bool {
@@ -49,7 +47,7 @@ fn is_input_options_property(property: &FerroProperty) -> bool {
 /// the text input method client of the element and keeps the input method
 /// informed about the client, its options and the cursor rectangle.
 ///
-/// A client that opts in to the exact-edit connection ([`uses_connection`])
+/// A client that opts in to managed editing ([`uses_connection`])
 /// also gets, as WinUI's text controls do (`docs/porting/DEVIATIONS.md`,
 /// Input): a [`TextInputMethodConnection`] to its semantic owner
 /// ([`TextInputMethodClient::input_method_owner`]), which may differ from the
@@ -70,9 +68,9 @@ pub(crate) struct TextInputMethodManager {
     /// Advanced on every change of the client or its connection, so that the
     /// option publication of a connection client never runs for a stale one.
     generation: Cell<u64>,
-    client_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    client_subscriptions: RefCell<Vec<Subscription>>,
     transform_tracker: Rc<TransformTrackingHelper>,
-    subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    subscriptions: RefCell<Vec<Subscription>>,
     disposed: Cell<bool>,
 }
 
@@ -111,7 +109,7 @@ impl TextInputMethodManager {
             })
         };
 
-        manager.subscriptions.borrow_mut().extend([matrix_changed.detach(), is_enabled_changed.detach()]);
+        manager.subscriptions.borrow_mut().extend([matrix_changed, is_enabled_changed]);
         manager
     }
 
@@ -195,10 +193,7 @@ impl TextInputMethodManager {
         if current.is_some() {
             self.retire_connection();
 
-            let subscriptions = std::mem::take(&mut *self.client_subscriptions.borrow_mut());
-            for subscription in subscriptions {
-                subscription.dispose();
-            }
+            drop(self.client_subscriptions.take());
 
             drop(self.client.replace(None));
             drop(self.owner.replace(None));
@@ -240,9 +235,9 @@ impl TextInputMethodManager {
             };
 
             self.client_subscriptions.borrow_mut().extend([
-                cursor_rectangle_changed,
-                text_view_visual_changed,
-                reset_requested,
+                Subscription::new(cursor_rectangle_changed),
+                Subscription::new(text_view_visual_changed),
+                Subscription::new(reset_requested),
             ]);
 
             if uses_connection(&*client) {
@@ -258,8 +253,8 @@ impl TextInputMethodManager {
                                 this.update_input_options(this.generation.get());
                             }
                         }
-                    });
-                    self.client_subscriptions.borrow_mut().push(options_changed);
+                    }).detach();
+                    self.client_subscriptions.borrow_mut().push(Subscription::new(options_changed));
                 }
                 self.install_connection();
             }
@@ -282,7 +277,17 @@ impl TextInputMethodManager {
 
         if let Some(im) = &im {
             match self.owner() {
-                Some(target) => im.set_options(&TextInputOptions::from_styled_element(&target)),
+                Some(target) => {
+                    let generation = self.generation.get();
+                    let options = TextInputOptions::from_styled_element(&target);
+                    let options = match self.client() {
+                        Some(client) => client.input_options(&target, options),
+                        None => options,
+                    };
+                    if !self.is_current(generation) { return; }
+                    im.set_options(&options);
+                    if !self.is_current(generation) { return; }
+                },
                 None => im.set_options(&TextInputOptions::default_options()),
             }
         }
@@ -561,14 +566,8 @@ impl TextInputMethodManager {
         }
 
         self.retire_connection();
-        let subscriptions = std::mem::take(&mut *self.subscriptions.borrow_mut());
-        for subscription in subscriptions {
-            subscription.dispose();
-        }
-        let subscriptions = std::mem::take(&mut *self.client_subscriptions.borrow_mut());
-        for subscription in subscriptions {
-            subscription.dispose();
-        }
+        drop(self.subscriptions.take());
+        drop(self.client_subscriptions.take());
         self.transform_tracker.dispose();
     }
 }

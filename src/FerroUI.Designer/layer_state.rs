@@ -4,12 +4,15 @@
 use crate::DesignerSession;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::InputElement;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::{Ref, Visual, WeakRef};
 use ferroui_designer_core::{Ast, NodeId, NodeKind};
 use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
 use std::sync::Arc;
+
+#[path = "layer_persistence.rs"]
+mod persistence;
+pub use persistence::LayerViewState;
 
 /// Source-row presentation. Direct flags can be changed on this row; inherited flags
 /// require changing their ancestor. Isolation preserves visible ancestor context.
@@ -42,6 +45,7 @@ pub enum LayerCommand {
     SelectChildren,
     SelectNextSibling,
     SelectPreviousSibling,
+    SelectPeers,
 }
 
 #[derive(Clone, Default)]
@@ -78,17 +82,19 @@ pub struct LayerEditSnapshot {
 /// without releasing another presentation owner's suppression.
 struct LayerVisualMask {
     visual: WeakRef<Visual>,
-    hit_test: Option<Rc<dyn IDisposable>>,
+    hit_test: Option<Subscription>,
 }
 impl LayerVisualMask {
     fn new(visual: &Ref<Visual>) -> Self {
         visual.add_render_suppression_request();
         let hit_test = visual.cast::<InputElement>().and_then(|input| {
-            input.set_value_with_priority(
-                InputElement::is_hit_test_visible_property(),
-                false,
-                BindingPriority::Animation,
-            )
+            input
+                .set_value_with_priority(
+                    InputElement::is_hit_test_visible_property(),
+                    false,
+                    BindingPriority::Animation,
+                )
+                .map(Subscription::new)
         });
         Self {
             visual: visual.downgrade(),
@@ -101,9 +107,7 @@ impl Drop for LayerVisualMask {
         if let Some(visual) = self.visual.upgrade() {
             visual.remove_render_suppression_request();
         }
-        if let Some(binding) = self.hit_test.take() {
-            binding.dispose();
-        }
+        drop(self.hit_test.take());
     }
 }
 
@@ -493,6 +497,16 @@ impl DesignerSession {
     }
 
     fn navigate_layers(&mut self, nodes: &[NodeId], command: LayerCommand) -> Result<(), String> {
+        let target = self.plan_layer_navigation(nodes, command)?;
+        self.select(target);
+        Ok(())
+    }
+
+    pub(crate) fn plan_layer_navigation(
+        &self,
+        nodes: &[NodeId],
+        command: LayerCommand,
+    ) -> Result<Vec<NodeId>, String> {
         let first = nodes
             .first()
             .copied()
@@ -504,11 +518,19 @@ impl DesignerSession {
                 .iter()
                 .flat_map(|node| self.canvas_children(*node))
                 .collect(),
-            LayerCommand::SelectNextSibling | LayerCommand::SelectPreviousSibling => {
+            LayerCommand::SelectNextSibling
+            | LayerCommand::SelectPreviousSibling
+            | LayerCommand::SelectPeers => {
                 let parent = self
                     .canvas_parent(first)
                     .ok_or("This layer has no selectable parent")?;
                 let siblings = self.canvas_children(parent);
+                if command == LayerCommand::SelectPeers {
+                    if siblings.contains(&first) {
+                        return Ok(siblings);
+                    }
+                    return Err("The selected layer is not available in the canvas".into());
+                }
                 let index = siblings
                     .iter()
                     .position(|node| *node == first)
@@ -525,8 +547,7 @@ impl DesignerSession {
         if target.is_empty() {
             return Err("There is no selectable layer in that direction".into());
         }
-        self.select(target);
-        Ok(())
+        Ok(target)
     }
 }
 

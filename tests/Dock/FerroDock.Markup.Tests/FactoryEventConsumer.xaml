@@ -1,7 +1,7 @@
 <local:FactoryEventConsumer xmlns="https://github.com/ferroui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:FerroDock.Markup.Tests"
-    xmlns:models="clr-namespace:FerroDock.Model.ReactiveUI;assembly=FerroDock.Model.ReactiveUI">
+    xmlns:models="clr-namespace:FerroDock.Model.ReactiveUI;assembly=FerroDock">
   <local:FactoryEventConsumer.Factory>
     <models:Factory DockableClosing="OnClosing" />
   </local:FactoryEventConsumer.Factory>

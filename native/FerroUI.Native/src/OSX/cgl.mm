@@ -42,7 +42,7 @@ public:
         CGLContextObj _savedContext;
         ComPtr<FrnGlContext> _parent;
     public:
-        SavedGlContext(CGLContextObj saved, FrnGlContext* parent)
+        SavedGlContext(CGLContextObj saved, const ComPtr<FrnGlContext>& parent)
         {
             _savedContext = saved;
             _parent = parent;
@@ -61,6 +61,8 @@ public:
     FrnGlContext(CGLContextObj context)
     {
         Context = context;
+        if (getenv("FERROUI_CGL_LIFETIME_DIAGNOSTICS"))
+            fprintf(stderr, "CGL_CONTEXT_CREATE %p\n", Context);
         CGLPixelFormatObj fmt = CGLGetPixelFormat(context);
         CGLDescribePixelFormat(fmt, 0, kCGLPFASamples, &SampleCount);
         CGLDescribePixelFormat(fmt, 0, kCGLPFAStencilSize, &StencilBits);
@@ -69,17 +71,13 @@ public:
     
     virtual HRESULT LegacyMakeCurrent() override
     {
-        START_COM_CALL;
-        
         if(CGLSetCurrentContext(Context) != 0)
             return E_FAIL;
         return S_OK;
     }
     
-    virtual HRESULT MakeCurrent(IUnknown** ppv) override
+    virtual HRESULT MakeCurrent(ComPtr<IUnknown>& ppv) override
     {
-        START_COM_CALL;
-        
         CGLContextObj saved = CGLGetCurrentContext();
         CGLLockContext(Context);
         if(CGLSetCurrentContext(Context) != 0)
@@ -87,7 +85,7 @@ public:
             CGLUnlockContext(Context);
             return E_FAIL;
         }
-        *ppv = new SavedGlContext(saved, this);
+        ppv = comnew<SavedGlContext>(saved, comself(this));
         
         return S_OK;
     }
@@ -139,13 +137,13 @@ public:
                         GLint gpuIDLow  = 0;
                         GLint gpuIDHigh = 0;
                         
-                        if(CGLDescribeRenderer(rendererInfo, 0, kCGLRPRegistryIDLow, &gpuIDLow))
+                        if(CGLDescribeRenderer(rendererInfo, i, kCGLRPRegistryIDLow, &gpuIDLow))
                             return false;
                         
-                        if(CGLDescribeRenderer(rendererInfo, 0, kCGLRPRegistryIDHigh, &gpuIDHigh))
+                        if(CGLDescribeRenderer(rendererInfo, i, kCGLRPRegistryIDHigh, &gpuIDHigh))
                             return false;
                         
-                        *value = ((uint64_t)gpuIDHigh << 32) | gpuIDLow;
+                        *value = ((uint64_t)(uint32_t)gpuIDHigh << 32) | (uint32_t)gpuIDLow;
                         return true;
                     }
                 }
@@ -164,6 +162,8 @@ public:
     
     ~FrnGlContext()
     {
+        if (getenv("FERROUI_CGL_LIFETIME_DIAGNOSTICS"))
+            fprintf(stderr, "CGL_CONTEXT_DESTROY %p\n", Context);
         CGLReleaseContext(Context);
     }
 };
@@ -185,31 +185,23 @@ public:
         return dlsym(_libgl, proc);
     }
     
-    virtual HRESULT CreateContext(IFrnGlContext* share, IFrnGlContext**ppv) override
+    virtual HRESULT CreateContext(const ComPtr<IFrnGlContext>& share, ComPtr<IFrnGlContext>& ppv) override
     {
-        START_COM_CALL;
-        
         CGLContextObj shareContext = nil;
-        if(share != nil)
-        {
-            FrnGlContext* shareCtx = dynamic_cast<FrnGlContext*>(share);
-            if(shareCtx != nil)
-                shareContext = shareCtx->Context;
-        }
+        if(auto shareCtx = share.dynamicCast<FrnGlContext>())
+            shareContext = shareCtx->Context;
         CGLContextObj ctx = ::CreateCglContext(shareContext);
         if(ctx == nil)
             return E_FAIL;
-        *ppv = new FrnGlContext(ctx);
+        ppv = comnew<FrnGlContext>(ctx);
         return S_OK;
     }
     
-    virtual HRESULT WrapContext(void* native, IFrnGlContext**ppv) override
+    virtual HRESULT WrapContext(void* native, ComPtr<IFrnGlContext>& ppv) override
     {
-        START_COM_CALL;
-        
         if(native == nil)
             return E_INVALIDARG;
-        *ppv = new FrnGlContext((CGLContextObj) native);
+        ppv = comnew<FrnGlContext>((CGLContextObj) native);
         return S_OK;
     }
     
@@ -222,8 +214,8 @@ public:
 static ComStaticPtr<FrnGlDisplay> GlDisplay(comnew<FrnGlDisplay>());
 
 
-extern IFrnGlDisplay* GetGlDisplay()
+extern ComPtr<IFrnGlDisplay> GetGlDisplay()
 {
-    return GlDisplay;
+    return GlDisplay.get();
 };
 

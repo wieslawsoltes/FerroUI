@@ -44,6 +44,7 @@
 //! The browser target has no threads; it uses the same single-thread mode
 //! with a UI-thread render timer.
 
+pub mod frames;
 pub mod animations;
 pub mod brushes;
 pub mod drawing;
@@ -58,12 +59,16 @@ pub mod server;
 pub mod testing;
 pub mod transport;
 
+mod frame_observation;
+pub use frame_observation::CompositionFrameStatus;
+
 mod alpha_mask;
 mod composition_batch;
 mod composition_cache_mode;
 mod composition_clip;
 mod composition_custom_visual;
 mod composition_custom_visual_handler;
+mod composition_draw_item;
 mod composition_draw_list_visual;
 mod composition_drawing_surface;
 mod composition_external_memory;
@@ -82,6 +87,8 @@ mod composition_solid_color_visual;
 mod composition_surface;
 mod composition_surface_visual;
 mod composition_target;
+#[cfg(any(test, feature = "frame-capture"))]
+mod frame_capture;
 mod composition_view_box;
 mod composition_visual_surface;
 mod composition_winui_factories;
@@ -95,6 +102,7 @@ mod compositor_factories;
 mod container_visual;
 mod drop_shadow;
 mod i_composition_surface;
+mod kept_composition_visuals;
 mod loaded_image_surface;
 mod shape_visual;
 mod sprite_visual;
@@ -110,6 +118,8 @@ mod i_composition_target_debug_events;
 mod i_compositor_serializable;
 mod matrix_utils;
 mod render_interface_feature;
+mod simulation;
+mod simulation_lease;
 
 pub use alpha_mask::{AlphaMask, ALPHA_MASK_MAX_SIZE};
 pub use composition_batch::{
@@ -176,8 +186,14 @@ pub use composition_solid_color_visual::CompositionSolidColorVisual;
 pub use composition_surface::CompositionSurface;
 pub use composition_surface_visual::CompositionSurfaceVisual;
 pub use composition_target::CompositionTarget;
+pub(crate) use composition_target::{holder_passes, CompositionHitTarget, HitFilters};
 pub use compositing_renderer::CompositingRenderer;
+pub(crate) use composition_draw_item::{CompositionDrawItem, CompositionEntry, DrawItemList};
+pub(crate) use kept_composition_visuals::{release_kept_composition_visuals, KeptComposition, KeptCompositionVisual};
+pub use kept_composition_visuals::KeptCompositionVisuals;
 pub use container_visual::CompositionContainerVisual;
+#[cfg(any(test, feature = "frame-capture"))]
+pub use frame_capture::{compare_framebuffers, FrameCaptureError, FrameCaptureErrorKind, FrameComparison};
 pub use element_composition_preview::ElementComposition;
 pub use theme_shadow_visual::ThemeShadowVisual;
 pub use server::RenderSurfaces;
@@ -185,12 +201,19 @@ pub use visual::CompositionVisual;
 pub use visual_collection::CompositionVisualCollection;
 pub use composition_transparency_level::CompositionTransparencyLevel;
 pub use compositor::{
-    CompositionVisualSnapshotError, Compositor, ICompositorScheduler, LocalFuture, ServerJobError, ServerJobTask,
+    CompositionVisualSnapshotError, Compositor, ICompositorScheduler, LocalFuture, RenderContextState, ServerJobError, ServerJobTask,
+    SharedCompositorClock,
 };
 pub use enums::{
     CompositionBitmapInterpolationMode, CompositionBlendMode, CompositionDropShadowSourcePolicy,
     CompositionGradientExtendMode, CompositionStretch, CompositionTileMode,
 };
+pub use simulation::{
+    CompositionSimulationContext, CompositionSimulationHandle, HarmonicEffectDriver, HarmonicWaveSimulation,
+    ICompositionSimulation, SimulationEffectUpdate, SimulationFrame, SimulationId, SimulationMode,
+    SimulationStepResult, SimulationTarget, SimulationVisualPatch,
+};
+pub use simulation_lease::SimulationVisualLease;
 pub use i_composition_object_host::{ICompositionObject, ICompositionObjectHost, PendingAnimations};
 pub use i_composition_target_debug_events::ICompositionTargetDebugEvents;
 pub use i_compositor_serializable::ICompositorSerializable;
@@ -214,6 +237,8 @@ pub use animations::{
 
 #[cfg(test)]
 mod composition_property_set_tests;
+#[cfg(test)]
+mod object_size_tests;
 #[cfg(test)]
 mod composition_batch_tests;
 #[cfg(test)]

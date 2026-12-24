@@ -22,15 +22,32 @@ default = ["desktop", "fluent"]
 # The desktop entry point (`use_platform_detect`): the platform of the operating system (macOS,
 # Windows or X11 on Linux), Skia for rendering and HarfBuzz for text shaping.
 desktop = ["dep:ferroui-desktop", "dep:ferroui-skia", "dep:ferroui-harfbuzz", "dep:ferroui-native", "dep:ferroui-win32", "dep:ferroui-x11"]
+# The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
+# text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
+# `TextMenu.UseSystemMenu`. Opt-in; Android and iOS always have theirs. With `desktop`.
+text-menu = ["ferroui-desktop?/text-menu"]
+# The autofill of the platform for the text boxes of a form on the desktop and in the browser
+# (#1819, #1820: `ferroui-desktop/autofill`, `ferroui-browser/autofill`). Android and iOS have
+# theirs by default.
+autofill = ["ferroui-desktop?/autofill", "ferroui-browser?/autofill"]
+# Passkeys for `CredentialManager` on the desktop and in the browser (#1821,
+# `ferroui-desktop/passkeys`, `ferroui-browser/passkeys`). Android and iOS have theirs by default.
+passkeys = ["ferroui-desktop?/passkeys", "ferroui-browser?/passkeys"]
+# The menus of the platform for `MenuFlyout` and `ContextMenu` on the desktop
+# (`ferroui-desktop/platform-menu`), chosen at run time by `PlatformMenu.UseSystemMenu`. Opt-in; Android and iOS always have theirs. With `desktop`.
+platform-menu = ["ferroui-desktop?/platform-menu"]
 # The themes.
-fluent = ["dep:ferroui-themes-fluent"]
-simple = ["dep:ferroui-themes-simple"]
+# The theme of the dock follows them: `fluent` and `simple` turn on the dock theme of the same name
+# when `dock` is on.
+fluent = ["dep:ferroui-themes-fluent", "ferrodock?/fluent"]
+simple = ["dep:ferroui-themes-simple", "ferrodock?/simple"]
 winui-theme = ["dep:ferroui-themes-winui"]
 macos-theme = ["dep:ferroui-themes-macos"]
 material-theme = ["dep:ferroui-themes-material"]
 # The XAML run-time library and the run-time loader of markup.
 xaml = ["dep:ferroui-markup-xaml", "dep:ferroui-markup-xaml-loader"]
-# The WinUI XAML compatibility: the importer, its loading entry points and x:Bind.
+# The WinUI XAML compatibility: the importer and its loading entry points (its x:Bind is compiled
+# by the x:Bind core of the XAML library).
 winui-xaml = ["xaml", "dep:ferroui-markup-xaml-winui"]
 # The libraries of controls beside the control set.
 color-picker = ["dep:ferroui-controls-color-picker"]
@@ -41,8 +58,16 @@ pretext = ["dep:ferroui-pretext", "dep:ferroui-pretext-layout", "dep:ferroui-pre
 livecharts = ["dep:ferroui-livecharts", "dep:ferroui-controls-livecharts"]
 treedatagrid = ["dep:ferroui-controls-treedatagrid", "dep:ferroui-treedatagrid-core"]
 dialogs = ["dep:ferroui-dialogs"]
+# The components (docs/release-components.md, section 3): the Ribbon, and the FerroBoard on-screen
+# keyboard. The FerroBoard crates are Apache-2.0, not MIT: an application that turns on `board`
+# ships code under that licence (its LICENSE and NOTICE are in the packages of those crates).
+ribbon = ["dep:ferroribbon", "dep:ferroribbon-core"]
+board = ["dep:ferroboard-controls", "dep:ferroboard-core", "dep:ferroboard-core-ferro"]
 # The developer tools (F12 on a window or an application in debug builds).
 diagnostics = ["dep:ferroui-diagnostics"]
+# The visual designer of FerroUI Designer Studio: the designer surface, its document, tools and
+# language services, as a library for an application that embeds the designer.
+designer = ["dep:ferroui-designer"]
 # Localhost CDP inspection and automation; no listener starts until explicitly requested.
 # The endpoint on native targets, the JavaScript bridge in the browser (each feature is gated to
 # its target inside the crate).
@@ -53,17 +78,47 @@ reactive = ["dep:ferroui-system", "dep:ferroui-reactive"]
 dynamic-data = ["reactive", "dep:ferroui-dynamic-data"]
 reactiveui = ["reactive", "dep:ferroui-splat", "dep:ferroui-reactiveui", "dep:ferroui-reactiveui-controls"]
 # The browser platform (wasm32-unknown-emscripten), with Skia and HarfBuzz as on the desktop.
-browser = ["dep:ferroui-browser", "dep:ferroui-skia", "dep:ferroui-harfbuzz"]
+browser = ["dep:ferroui-browser", "ferroui-browser/skia", "dep:ferroui-skia", "dep:ferroui-harfbuzz"]
+# The browser platform with Vello alone: no Skia in the module.
+browser-vello = ["dep:ferroui-browser", "ferroui-browser/vello", "dep:ferroui-harfbuzz", "vello"]
 # The Vello render backend: its CPU mode, and its two GPU modes.
 vello = ["dep:ferroui-vello"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-vello/gpu"]
+# WPF-style 3D (#608, docs/porting/media3d.md): Viewport3D and the Media3D scene model, and the 3D
+# scenes drawn by the render backends the application enables (`media3d` of `ferroui-skia` and
+# `ferroui-vello`: the CPU reference of `ferroui-render3d` until their GPU executors).
+media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d"]
+# Printing (docs/porting/printing.md): PrintDocument, PrintVisual, the print dialogs, the preview and
+# PDF output, and what it needs of the render backend (the path data of the Skia geometries for the
+# vector output of the pages, `ferroui-skia/printing`).
+printing = ["dep:ferroui-printing", "ferroui-skia?/printing", "ferroui-desktop?/printing"]
+# The share UI of the platform for `DataTransferManager` (#1848) on the desktop and in the browser.
+share = ["ferroui-desktop?/share", "ferroui-browser?/share"]
+# The pickers of the platform for the picker controls (#1855) on the desktop and in the browser.
+system-pickers = ["ferroui-desktop?/system-pickers", "ferroui-browser?/system-pickers"]
+# Docking (docs/release-components.md, section 2): the dock controls and their model; with
+# `dock-reactiveui`, the ReactiveUI docking models and their metadata; with `dock-serializer`, the
+# JSON serializer of layouts (and the metadata of the ReactiveUI models with `dock-reactiveui`).
+dock = ["dep:ferrodock", "dep:ferrodock-model"]
+dock-reactiveui = ["dock", "reactiveui", "dep:ferrodock-model-reactiveui", "ferrodock/reactiveui", "ferrodock-serializer-json?/reactiveui"]
+dock-serializer = ["dock", "dep:ferrodock-serializer-json"]
+# The scroll gestures of a trackpad on macOS (`ferroui-desktop/trackpad-scroll`, #1842).
+trackpad-scroll = ["ferroui-desktop?/trackpad-scroll"]
 # The headless platform, for tests.
 headless = ["dep:ferroui-headless"]
 # The platform graphics contracts, for a control that draws with the graphics API itself.
 opengl = ["dep:ferroui-opengl"]
 metal = ["dep:ferroui-metal"]
 vulkan = ["dep:ferroui-vulkan"]
+# Skia Graphite on Vulkan across desktop and Skia crates (#2404).
+graphite-vulkan = ["vulkan", "ferroui-desktop?/graphite-vulkan", "ferroui-skia?/graphite-vulkan"]
+# The alerts of the platform for a text-only ContentDialog on the desktop (#1864,
+# `ferroui-desktop/alerts`). Android and iOS have theirs by default.
+alerts = ["ferroui-desktop?/alerts"]
+# The haptic feedback of the platform for the controls on the desktop and in the browser (#1837,
+# #1838: `ferroui-desktop/haptics`, `ferroui-browser/haptics`). Android and iOS have theirs always.
+haptics = ["ferroui-desktop?/haptics", "ferroui-browser?/haptics"]
 
 [dependencies]
 ferroui-base.workspace = true
@@ -92,7 +147,13 @@ ferroui-controls-livecharts = { workspace = true, optional = true }
 ferroui-controls-treedatagrid = { workspace = true, optional = true }
 ferroui-treedatagrid-core = { workspace = true, optional = true }
 ferroui-dialogs = { workspace = true, optional = true }
+ferroribbon = { workspace = true, optional = true }
+ferroribbon-core = { workspace = true, optional = true }
+ferroboard-controls = { workspace = true, optional = true }
+ferroboard-core = { workspace = true, optional = true }
+ferroboard-core-ferro = { workspace = true, optional = true }
 ferroui-diagnostics = { workspace = true, optional = true }
+ferroui-designer = { workspace = true, optional = true, features = ["collaboration-client"] }
 ferroui-devtools = { workspace = true, optional = true, features = ["server"] }
 ferroui-system = { workspace = true, optional = true }
 ferroui-reactive = { workspace = true, optional = true }
@@ -103,6 +164,12 @@ ferroui-reactiveui-controls = { workspace = true, optional = true }
 ferroui-browser = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
+ferroui-media3d = { workspace = true, optional = true }
+ferroui-printing = { workspace = true, optional = true }
+ferrodock = { workspace = true, optional = true }
+ferrodock-model = { workspace = true, optional = true }
+ferrodock-model-reactiveui = { workspace = true, optional = true }
+ferrodock-serializer-json = { workspace = true, optional = true }
 ferroui-opengl = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }
@@ -125,7 +192,7 @@ required-features = ["desktop", "fluent"]
 # docs.rs documents the default features with the libraries that need no more than the host
 # (docs/release.md, section 7).
 [package.metadata.docs.rs]
-features = ["simple", "winui-theme", "xaml", "winui-xaml", "color-picker", "charts", "livecharts", "inking", "repeater", "treedatagrid", "dialogs", "diagnostics", "reactive", "dynamic-data", "reactiveui", "headless", "opengl", "metal", "vulkan"]
+features = ["simple", "winui-theme", "xaml", "winui-xaml", "color-picker", "charts", "livecharts", "inking", "repeater", "treedatagrid", "dialogs", "diagnostics", "reactive", "dynamic-data", "reactiveui", "headless", "opengl", "metal", "vulkan", "dock", "dock-reactiveui", "dock-serializer"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

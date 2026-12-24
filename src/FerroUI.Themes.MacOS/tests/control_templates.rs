@@ -29,13 +29,17 @@ use ferroui_controls::{Application, Border, Control, Window};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// The class of the controls or the dialogs assembly named `name`.
+/// The crates whose controls the theme has control themes for: the controls, the dialogs and the
+/// two crates of media controls.
+const CONTROL_CRATES: &[&str] =
+    &["ferroui_controls", "ferroui_dialogs", "ferroui_media_video_controls", "ferroui_media_camera_controls"];
+
+/// The class named `name` of one of those crates.
 fn control_type(name: &str) -> &'static TypeInfo {
     let mut found = TypeInfo::registered_types().into_iter().filter(|type_| {
-        type_.name() == name
-            && (type_.module_path().starts_with("ferroui_controls") || type_.module_path().starts_with("ferroui_dialogs"))
+        type_.name() == name && CONTROL_CRATES.iter().any(|crate_| type_.module_path().starts_with(crate_))
     });
-    let type_ = found.next().unwrap_or_else(|| panic!("{name} is not a class of the controls or the dialogs assembly"));
+    let type_ = found.next().unwrap_or_else(|| panic!("{name} is not a class of the assemblies of controls"));
     assert!(found.next().is_none(), "{name} is ambiguous");
     type_
 }
@@ -243,6 +247,11 @@ control_tests! {
     navigation_view => "NavigationView";
     frame => "Frame";
     rating_control => "RatingControl";
+    person_picture => "PersonPicture";
+    // The media controls (docs/media/ISSUE-561.md)
+    camera_capture_ui => "CameraCaptureUI";
+    media_transport_controls => "MediaTransportControls";
+    pager_control => "PagerControl";
     rich_edit_box => "RichEditBox";
     radio_buttons => "RadioButtons";
     auto_suggest_box => "AutoSuggestBox";
@@ -250,6 +259,7 @@ control_tests! {
     progress_ring => "ProgressRing";
     info_badge => "InfoBadge";
     info_bar => "InfoBar";
+    content_dialog => "ContentDialog";
     font_icon => "FontIcon";
     symbol_icon => "SymbolIcon";
     progress_bar => "ProgressBar";
@@ -265,6 +275,7 @@ control_tests! {
     table_view => "TableView";
     table_view_cell => "TableViewCell";
     table_view_column_header => "TableViewColumnHeader";
+    table_view_group_header => "TableViewGroupHeader";
     table_view_row => "TableViewRow";
     window_notification_manager => "WindowNotificationManager";
     // B5: navigation, pages, tabs and command bar
@@ -272,6 +283,7 @@ control_tests! {
     carousel_page => "CarouselPage";
     command_bar => "CommandBar";
     command_bar_button => "CommandBarButton";
+    command_bar_flyout_command_bar => "CommandBarFlyoutCommandBar";
     command_bar_separator => "CommandBarSeparator";
     command_bar_toggle_button => "CommandBarToggleButton";
     content_page => "ContentPage";
@@ -290,12 +302,30 @@ control_tests! {
     numeric_up_down => "NumericUpDown";
     pips_pager => "PipsPager";
     refresh_container => "RefreshContainer";
+    semantic_zoom => "SemanticZoom";
     refresh_visualizer => "RefreshVisualizer";
     slider => "Slider";
     split_button => "SplitButton";
     toggle_switch => "ToggleSwitch";
     tree_view => "TreeView";
     tree_view_item => "TreeViewItem";
+    list_view => "ListView";
+    list_view_item => "ListViewItem";
+    list_view_header_item => "ListViewHeaderItem";
+    grid_view => "GridView";
+    grid_view_item => "GridViewItem";
+    grid_view_header_item => "GridViewHeaderItem";
+    pivot => "Pivot";
+    pivot_header_item => "PivotHeaderItem";
+    pivot_item => "PivotItem";
+    swipe_control => "SwipeControl";
+    scroll_view => "ScrollView";
+    annotated_scroll_bar => "AnnotatedScrollBar";
+    tab_view => "TabView";
+    tab_view_item => "TabViewItem";
+    tab_view_list_view => "TabViewListView";
+    breadcrumb_bar => "BreadcrumbBar";
+    breadcrumb_bar_item => "BreadcrumbBarItem";
 }
 
 /// The window itself is themed: its template is applied when it is shown
@@ -683,5 +713,185 @@ fn a_path_icon_in_a_button_is_scaled_into_its_box() {
     assert!(visual.get_visual_descendants().any(|d| d.cast::<ferroui_controls::Viewbox>().is_some()), "the icon has the template of PI-2: {names:?}");
     let path = visual.get_visual_descendants().find_map(|d| d.cast::<Path>()).unwrap_or_else(|| panic!("the path of the icon: {names:?}"));
     assert_eq!(ferroui_base::media::Stretch::Uniform, path.stretch(), "the geometry is scaled");
+    window.close();
+}
+
+/// The pointer-over state of a NavigationViewItem is that of its row (`LayoutRoot`), as the
+/// presenter of WinUI has it: an item is under the pointer while one of the items it shows below
+/// its row is, and that must not light the row of the parent.
+#[test]
+fn navigation_view_hover_stays_on_the_row_under_the_pointer() {
+    use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
+    use ferroui_base::input::{MouseDevice, PointerOverPreProcessor, RawInputModifiers};
+    use ferroui_base::reactive::IObserver;
+    use ferroui_base::Point;
+    use ferroui_controls::{NavigationView, NavigationViewItem, NavigationViewPaneDisplayMode};
+
+    let _app = start_themed_application();
+    let navigation = NavigationView::new();
+    navigation.set_pane_display_mode(NavigationViewPaneDisplayMode::Left);
+    let parent = NavigationViewItem::new();
+    let child = NavigationViewItem::new();
+    parent.menu_items().add(Some(Control::boxed(&child)));
+    parent.set_is_expanded(true);
+    navigation.menu_items().add(Some(Control::boxed(&parent)));
+    navigation.set_selected_item(Some(Control::boxed(&child)));
+
+    let window = Window::new();
+    window.set_width(800.0);
+    window.set_height(600.0);
+    window.set_content(Some(Control::boxed(&navigation)));
+    window.show();
+    window.update_layout();
+
+    let row = |item: &NavigationViewItem| {
+        item.get_template_descendants()
+            .into_iter()
+            .find(|part| part.name().as_deref() == Some("LayoutRoot"))
+            .and_then(|part| part.cast::<Border>())
+            .expect("the item's row border")
+    };
+    let parent_row = row(&parent);
+    let child_row = row(&child);
+    let background = |row: &Border| {
+        row.background().unwrap().as_solid_color_brush().unwrap().color()
+    };
+    let parent_idle = background(&parent_row);
+    let child_idle = background(&child_row);
+    assert!(child.is_selected());
+
+    let root = window.presentation_source().input_root();
+    let pointer_over = PointerOverPreProcessor::new(root.clone());
+    let mouse = MouseDevice::new();
+    for (timestamp, row) in [(1, &parent_row), (2, &child_row), (3, &parent_row)] {
+        let position = row.translate_point(Point::new(4.0, 4.0), &window).unwrap();
+        let input = RawPointerEventArgs::new(
+            mouse.clone(),
+            timestamp,
+            root.clone(),
+            RawPointerEventType::Move,
+            position,
+            RawInputModifiers::NONE,
+        );
+        let hit = Some(row.clone().upcast());
+        input.set_input_hit_test_result(hit.clone(), hit);
+        pointer_over.on_next(Rc::new(input));
+        assert!(parent.is_pointer_over());
+        if row == &child_row {
+            assert_eq!(background(&parent_row), parent_idle, "hovering a child lit its parent");
+            assert_ne!(background(&child_row), child_idle);
+        } else {
+            assert_ne!(background(&parent_row), parent_idle);
+            assert_eq!(background(&child_row), child_idle);
+        }
+        assert!(child.is_selected());
+    }
+    window.close();
+}
+
+/// The check boxes of a list view in `Multiple` (#1424): the items of the `:multiselect`
+/// pseudo-class get the template with the check box, whose check shows the selection; the other
+/// modes keep the template of `DefaultListViewItemStyle`.
+#[test]
+fn the_items_of_a_list_in_multiple_show_check_boxes() {
+    use ferroui_controls::presenters::ContentPresenter;
+    use ferroui_controls::{ListView, ListViewSelectionMode};
+
+    let _app = start_themed_application();
+    let list = ListView::new();
+    for text in ["One", "Two", "Three"] {
+        list.items().add(Some(Rc::new(text.to_string()) as ferroui_base::BoxedValue));
+    }
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&list)));
+    window.show();
+    window.update_layout();
+
+    let part = |index: i32, name: &str| {
+        let item = list.container_from_index(index).expect("a realized item");
+        let item = item.cast::<TemplatedControl>().expect("a templated item");
+        item.get_template_descendants().into_iter().find(|element| element.name().as_deref() == Some(name))
+    };
+    assert!(part(0, "MultiSelectSquare").is_none(), "Single has no check boxes");
+
+    list.set_selection_mode(ListViewSelectionMode::Multiple);
+    list.selection().select(1);
+    window.update_layout();
+    let check_opacity = |index: i32| part(index, "MultiSelectCheck").expect("the check").opacity();
+    assert!(part(0, "MultiSelectSquare").is_some());
+    assert_eq!(check_opacity(0), 0.0);
+    assert_eq!(check_opacity(1), 1.0);
+    let presenter = part(0, "PART_ContentPresenter").and_then(|element| element.cast::<ContentPresenter>());
+    assert_eq!(presenter.expect("the content").margin().left, 28.0);
+    let square = part(1, "MultiSelectSquare").and_then(|element| element.cast::<Border>()).expect("a square");
+    assert_eq!(square.border_thickness(), Thickness::uniform(0.0), "a selected square has no border");
+
+    list.set_is_multi_select_check_box_enabled(false);
+    window.update_layout();
+    assert!(part(0, "MultiSelectSquare").is_none());
+    window.close();
+}
+
+/// The groups and the check boxes of a grid view (#1424): the `ItemsWrapGrid` of a grouped source
+/// shows a `GridViewHeaderItem` of the theme for each group, and the items of a grid in `Multiple`
+/// get the template with the overlay check box in their top right corner.
+#[test]
+fn the_groups_and_the_check_boxes_of_a_grid_view() {
+    use ferroui_base::Thickness;
+    use ferroui_controls::primitives::TemplatedControl;
+    use ferroui_controls::{
+        Border, CollectionViewGroup, Control, GridView, GridViewHeaderItem, GroupedItemsView, ItemsSource,
+        ItemsWrapGrid, ListViewSelectionMode, Window,
+    };
+
+    let _app = start_themed_application();
+    let group = |name: &str, count: usize| {
+        let items = (0..count).map(|index| Some(Rc::new(format!("{name} {index}")) as ferroui_base::BoxedValue));
+        CollectionViewGroup::new(
+            Some(Rc::new(name.to_string()) as ferroui_base::BoxedValue),
+            ItemsSource::from_items(items),
+        )
+    };
+    let grid = GridView::new();
+    grid.set_items_source(Some(ItemsSource::new(GroupedItemsView::new(vec![group("A", 3), group("B", 2)]))));
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&grid)));
+    window.show();
+    window.update_layout();
+
+    let panel = grid.items_panel_root().and_then(|panel| panel.cast::<ItemsWrapGrid>()).expect("a wrap grid");
+    let headers: Vec<_> =
+        panel.get_visual_children().iter().filter_map(|child| child.clone().cast::<GridViewHeaderItem>()).collect();
+    assert_eq!(headers.len(), 2, "a header for each group");
+    let header = headers[1].clone().cast::<TemplatedControl>().expect("a templated header");
+    assert!(header
+        .get_template_descendants()
+        .iter()
+        .any(|element| element.name().as_deref() == Some("PART_ContentPresenter")));
+    let first_of_b = grid.container_from_index(3).expect("a realized item").bounds();
+    assert!(first_of_b.y >= headers[1].bounds().bottom(), "the second group under its header");
+
+    let part = |index: i32, name: &str| {
+        let item = grid.container_from_index(index).expect("a realized item");
+        let item = item.cast::<TemplatedControl>().expect("a templated item");
+        item.get_template_descendants().into_iter().find(|element| element.name().as_deref() == Some(name))
+    };
+    assert!(part(0, "MultiSelectSquare").is_none(), "Single has no check boxes");
+    grid.set_selection_mode(ListViewSelectionMode::Multiple);
+    grid.selection().select(1);
+    window.update_layout();
+    let square = |index: i32| part(index, "MultiSelectSquare").and_then(|element| element.cast::<Border>());
+    let unselected = square(0).expect("a square");
+    assert_eq!(unselected.margin(), Thickness::new(0.0, 4.0, 4.0, 0.0), "at the selection border, top right");
+    assert_eq!(unselected.border_thickness(), Thickness::uniform(1.0));
+    assert_eq!(
+        square(1).expect("a square").border_thickness(),
+        Thickness::uniform(0.0),
+        "a selected square has no border"
+    );
+    assert_eq!(part(1, "MultiSelectCheck").expect("the check").opacity(), 1.0);
+    grid.set_selection_mode(ListViewSelectionMode::Single);
+    window.update_layout();
+    assert!(part(0, "MultiSelectSquare").is_none());
     window.close();
 }

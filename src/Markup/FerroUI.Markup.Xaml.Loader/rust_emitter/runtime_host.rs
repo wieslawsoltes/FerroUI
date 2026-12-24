@@ -14,11 +14,16 @@ use xamlx::type_system::IXamlTypeSystem;
 use crate::FerroXamlIlRuntimeCompiler;
 
 use super::compiled::{CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED};
-use super::compiled::{compile_documents_with, file_of, generate_class_file_with, ClassConstructor, ClassFile, ClassGroup, CompiledDocument, EmitterHost, GeneratedFile};
+use super::compiled::{
+    compile_documents_with_auxiliary, file_of, generate_class_file_with, AuxiliaryDocument, ClassConstructor,
+    ClassFile, ClassGroup, CompiledDocument, EmitterHost, GeneratedFile,
+};
 use super::compiled_resources::CompiledMarkupTypeSystem;
 use super::runtime_types::RuntimeEmitTypes;
-use super::source::function_name_of;
-use super::transform::{transform_group, DocumentSource, TransformOptions, TransformedDocument};
+use ferroui_build_scan::compiled_names::function_name_of;
+use super::transform::TransformOptions;
+#[cfg(any(test, feature = "testing"))]
+use super::transform::{transform_group, DocumentSource, TransformedDocument};
 use ferroui_build_scan::xaml_metadata::XamlMetadata;
 
 impl EmitterHost<'static> {
@@ -68,13 +73,15 @@ fn transform_with_runtime_types(
 /// With `root_uri` (`ferres://MyApp/`) the base URI of a document is the
 /// root URI followed by its name, the URI it is loaded by.
 ///
-/// A document whose generated functions would have the name of a function
-/// generated for an earlier document (names that differ only in case or in
-/// characters that are not letters or digits, or a name that ends in
-/// `_untyped`, `_deferred_<n>` or `_part_<n>`, the names of the functions of
-/// its untyped build, of its deferred content and of the parts of a split
-/// function) is reported instead of becoming a duplicate definition rustc
-/// rejects, and is left out of the group. A group that does not transform
+/// Documents whose generated functions would have one name (names that differ
+/// only in case or in characters that are not letters or digits, or a name
+/// that ends in `_untyped`, `_deferred_<n>` or `_part_<n>`, the names of the
+/// functions of an untyped build, of deferred content and of the parts of a
+/// split function) get names disambiguated from their paths
+/// ([`super::allocate_names`], #849); a document whose name is unique keeps
+/// the established one. A public document whose URI the loader table cannot
+/// tell from the URI of an earlier public document (they differ only in case)
+/// is reported with that document and left out of the group. A group that does not transform
 /// makes every document of it not eligible, with the error; a document with
 /// an unsupported node is reported with the node, and the others are not
 /// affected.
@@ -90,8 +97,18 @@ pub fn compile_documents(
     configuration: &RuntimeXamlLoaderConfiguration,
     dependencies: &[XamlMetadata],
 ) -> Vec<CompiledDocument> {
+    compile_with_options(documents, &[], root_uri, &TransformOptions::of(configuration), dependencies)
+}
+
+fn compile_with_options(
+    documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
+    root_uri: Option<&str>,
+    options: &TransformOptions,
+    dependencies: &[XamlMetadata],
+) -> Vec<CompiledDocument> {
     match EmitterHost::runtime(dependencies) {
-        Ok(host) => compile_documents_with(&host, documents, root_uri, &TransformOptions::of(configuration)),
+        Ok(host) => compile_documents_with_auxiliary(&host, documents, auxiliary, root_uri, options),
         Err(error) => documents
             .iter()
             .map(|(name, _)| CompiledDocument {
@@ -127,7 +144,31 @@ pub fn generate_file(
     configuration: &RuntimeXamlLoaderConfiguration,
     dependencies: &[XamlMetadata],
 ) -> GeneratedFile {
-    file_of(assembly_name, root_uri, compile_documents(documents, Some(root_uri), configuration, dependencies))
+    generate_file_with_runtime_types(assembly_name, root_uri, documents, &TransformOptions::of(configuration), dependencies)
+}
+
+/// Compiles against the registered runtime types with explicitly selected emitter options.
+pub fn generate_file_with_runtime_types(
+    assembly_name: &str,
+    root_uri: &str,
+    documents: &[(&str, &str)],
+    options: &TransformOptions,
+    dependencies: &[XamlMetadata],
+) -> GeneratedFile {
+    generate_file_with_runtime_types_auxiliary(assembly_name, root_uri, documents, &[], options, dependencies)
+}
+
+/// [`generate_file_with_runtime_types`] with auxiliary documents from other groups of the same
+/// crate supplied for compile-time `MergeResourceInclude` resolution (#2310).
+pub fn generate_file_with_runtime_types_auxiliary(
+    assembly_name: &str,
+    root_uri: &str,
+    documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
+    options: &TransformOptions,
+    dependencies: &[XamlMetadata],
+) -> GeneratedFile {
+    file_of(assembly_name, root_uri, compile_with_options(documents, auxiliary, Some(root_uri), options, dependencies))
 }
 
 /// A group of documents with owned texts as the borrowed form
@@ -149,6 +190,17 @@ pub fn transformed_tree(name: &str, xaml: &str, configuration: &RuntimeXamlLoade
     transformed.first().map(|transformed| crate::testing::objects::dump_tree(&transformed.root)).ok_or_else(|| "The document was not transformed".to_string())
 }
 
+/// The namespace table of a document as the compiler resolves it. With the `testing` feature.
+#[cfg(any(test, feature = "testing"))]
+pub fn transformed_namespace_table(
+    name: &str,
+    xaml: &str,
+    configuration: &RuntimeXamlLoaderConfiguration,
+) -> Option<super::NamespaceTable> {
+    let transformed = transform_with_runtime_types(&[(name, xaml, None, None)], configuration, &[]).ok()?;
+    transformed.into_iter().next()?.namespaces
+}
+
 /// The transformed trees of the group of the document registered for
 /// `class` (the document with every document it includes), as text, by
 /// document name: what the emitter walks for a group. With the `testing`
@@ -158,9 +210,9 @@ pub fn transformed_class_group(class: &'static ferroui_base::TypeInfo) -> Result
     let uri = crate::FerroRuntimeXamlLoader::class_document(class)
         .ok_or_else(|| format!("no document is registered for {}", class.full_name()))?;
     let group = crate::FerroRuntimeXamlLoader::document_group(&uri, &class.full_name()).map_err(|e| e.message().to_string())?;
-    let mut documents = vec![(group.uri.absolute_path().trim_start_matches('/').to_string(), group.text, Some(group.uri.to_string()), Some(class))];
+    let mut documents = vec![(group.uri.path().trim_start_matches('/').to_string(), group.text, Some(group.uri.to_string()), Some(class))];
     for (uri, text) in group.included {
-        documents.push((uri.absolute_path().trim_start_matches('/').to_string(), text, Some(uri.to_string()), None));
+        documents.push((uri.path().trim_start_matches('/').to_string(), text, Some(uri.to_string()), None));
     }
     let mut configuration = RuntimeXamlLoaderConfiguration::new();
     configuration.local_assembly = group.assembly;
@@ -212,19 +264,22 @@ pub fn generate_class_file(
     let uri = crate::FerroRuntimeXamlLoader::class_document(class)
         .ok_or_else(|| format!("no document is registered for {}", class.full_name()))?;
     // A document of a crate with compiled markup is that crate's: the include calls it there.
-    let compiled_elsewhere = |uri: &ferroui_base::utilities::Uri| {
-        let assembly = uri.absolute_uri().split_once("://").and_then(|(_, rest)| rest.split('/').next()).unwrap_or_default();
+    let compiled_elsewhere = |uri: &url::Url| {
+        let assembly = uri.as_str().split_once("://").and_then(|(_, rest)| rest.split('/').next()).unwrap_or_default();
         dependencies.iter().any(|metadata| metadata.name.to_lowercase() == assembly.to_lowercase())
     };
     let group = crate::FerroRuntimeXamlLoader::document_group_without(&uri, &class.full_name(), &compiled_elsewhere)
         .map_err(|e| e.message().to_string())?;
-    let name_of = |uri: &ferroui_base::utilities::Uri| uri.absolute_path().trim_start_matches('/').to_string();
+    let name_of = |uri: &url::Url| uri.path().trim_start_matches('/').to_string();
     let mut documents = vec![(name_of(&group.uri), group.text.clone(), Some(group.uri.to_string()))];
     for (uri, text) in &group.included {
         documents.push((name_of(uri), text.clone(), Some(uri.to_string())));
     }
     let mut configuration = RuntimeXamlLoaderConfiguration::new();
     configuration.local_assembly = group.assembly;
+    // `{Binding}` compiles as the build compiles it (#603): compiled bindings, the default of
+    // the build, unless the assembly states otherwise (`FerroUseCompiledBindingsByDefault`).
+    configuration.use_compiled_bindings_by_default = compiles_bindings_by_default(group.assembly);
     let host = EmitterHost::runtime(dependencies).map_err(|error| format!("{CLASS_GROUP_NOT_TRANSFORMED}{}", error.message()))?;
     let class = ClassGroup {
         class: FerroXamlIlRuntimeCompiler::type_system().type_of_class(class),
@@ -235,10 +290,91 @@ pub fn generate_class_file(
     generate_class_file_with(&host, &class, &TransformOptions::of(&configuration))
 }
 
+/// Whether `{Binding}` is a compiled binding in the documents of `assembly` by default: the
+/// value of its metadata entry `FerroUseCompiledBindingsByDefault` (`"True"` or `"False"`), and
+/// compiled bindings, the default of the build (#603), when it states none.
+fn compiles_bindings_by_default(assembly: Option<&'static ferroui_base::metadata::MarkupAssembly>) -> bool {
+    assembly.is_none_or(ferroui_base::metadata::MarkupAssembly::compiles_bindings_by_default)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use ferroui_build_scan::xaml_metadata::DocumentModel;
+
+    /// Not from upstream (#603): the class file of an assembly compiles its bindings unless the
+    /// assembly states otherwise, as the build does.
+    #[test]
+    fn a_class_file_compiles_bindings_unless_the_assembly_says_otherwise() {
+        use ferroui_base::metadata::MarkupAssembly;
+        static STATED_OFF: MarkupAssembly = MarkupAssembly {
+            name: "Off",
+            crate_name: "off",
+            xmlns_definitions: &[],
+            xmlns_prefixes: &[],
+            metadata: &[(MarkupAssembly::USE_COMPILED_BINDINGS_BY_DEFAULT, "False")],
+        };
+        static STATED_ON: MarkupAssembly = MarkupAssembly {
+            name: "On",
+            crate_name: "on",
+            xmlns_definitions: &[],
+            xmlns_prefixes: &[],
+            metadata: &[(MarkupAssembly::USE_COMPILED_BINDINGS_BY_DEFAULT, "True")],
+        };
+        static SILENT: MarkupAssembly = MarkupAssembly { name: "Silent", crate_name: "silent", xmlns_definitions: &[], xmlns_prefixes: &[], metadata: &[] };
+        assert!(compiles_bindings_by_default(None));
+        assert!(compiles_bindings_by_default(Some(&SILENT)));
+        assert!(compiles_bindings_by_default(Some(&STATED_ON)));
+        assert!(!compiles_bindings_by_default(Some(&STATED_OFF)));
+    }
+
+    #[test]
+    fn metadata_value_constructor_is_emitted_for_root_and_resource() {
+        ferroui_markup_xaml::register_types();
+        for xaml in [
+            "<Thickness xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'><x:Arguments><x:Double>2.5</x:Double></x:Arguments></Thickness>",
+            "<ResourceDictionary xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'><Thickness x:Key='value'><x:Arguments><x:Double>1</x:Double><x:Double>2</x:Double><x:Double>3</x:Double><x:Double>4</x:Double></x:Arguments></Thickness></ResourceDictionary>",
+        ] {
+            let docs = compile_documents(
+                &[("ValueConstructor.xaml", xaml)],
+                Some("ferres://ValueConstructorTests/"),
+                &RuntimeXamlLoaderConfiguration::new(),
+                &[],
+            );
+            assert!(docs[0].source.is_ok(), "{:?}", docs[0].source);
+        }
+    }
+
+    #[test]
+    fn object_valued_constructor_resource_emits_checked_typed_argument() {
+        ferroui_markup_xaml::register_types();
+        let xaml="<ResourceDictionary xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'><x:String x:Key='path'>Name</x:String><ReflectionBinding x:Key='binding'><x:Arguments><StaticResource ResourceKey='path'/></x:Arguments></ReflectionBinding></ResourceDictionary>";
+        let documents=compile_documents(&[("Constructor.xaml",xaml)],Some("ferres://ConstructorTests/"),&RuntimeXamlLoaderConfiguration::new(),&[]);
+        let source=documents[0].source.as_ref().unwrap();
+        assert!(source.contains("rt::cast_checked("),"{source}");
+        assert!(source.contains("rt::exact(cast_"),"{source}");
+    }
+
+    #[test]
+    fn class_file_availability_uses_actual_constructor_and_public_loader_entries() {
+        use ferroui_base::{StaticType, controls::{ResourceDictionary,ResourceProvider}};
+        ferroui_markup_xaml::register_types();
+        let host=EmitterHost::runtime(&[]).unwrap();
+        for (class,tag,loadable) in [
+            (<ResourceDictionary as StaticType>::TYPE,"ResourceDictionary",true),
+            (<ResourceProvider as StaticType>::TYPE,"ResourceProvider",false),
+        ] {
+            let class_type=crate::FerroXamlIlRuntimeCompiler::type_system().type_of_class(class);
+            let full_name=class_type.full_name();
+            let document=format!("<{tag} xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" x:Class=\"{full_name}\" />");
+            let uri=format!("ferres://Availability/{tag}.xaml");
+            let documents=vec![(format!("{tag}.xaml"),document,Some(uri.clone()))];
+            let group=ClassGroup{class:class_type,documents:&documents,constructor:None,module_path:"::availability::compiled"};
+            let file=generate_class_file_with(&host,&group,&TransformOptions::of(&RuntimeXamlLoaderConfiguration::new())).unwrap();
+            assert_eq!(file.loadable_documents(),if loadable {vec![uri]}else{vec![]});
+            assert_eq!(file.warnings.is_empty(),loadable);
+        }
+    }
 
     fn reason(compiled: &[CompiledDocument], name: &str) -> Option<String> {
         compiled.iter().find(|document| document.name == name).and_then(|document| document.source.clone().err())
@@ -260,6 +396,8 @@ mod tests {
             crate_name: "library".to_string(),
             documents: vec![document("Style.xaml", true), document("Internal/Style.xaml", false)],
             dependencies: Vec::new(),
+            theme_units: Vec::new(),
+            references: Default::default(),
         }
     }
 
@@ -312,35 +450,152 @@ mod tests {
 
     /// Not from upstream: documents whose build functions would have the same name are
     /// reported as a diagnostic of the later document, not left to rustc.
+    /// Not from upstream (#633): a `MergeResourceInclude` in the merged dictionaries of an
+    /// inline dictionary is compiled into that dictionary: the document compiles (the include
+    /// is not left as an object that needs a service provider at run time) with the entries of
+    /// the included document.
     #[test]
-    fn colliding_function_names_are_reported() {
+    fn merge_resource_include_in_an_inline_dictionary_is_compiled_into_it() {
+        let namespaces = "xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'";
+        let root = format!(
+            "<ResourceDictionary {namespaces}>\
+             <ResourceDictionary.MergedDictionaries>\
+             <ResourceDictionary><ResourceDictionary.MergedDictionaries><MergeResourceInclude Source='/Included.xaml'/></ResourceDictionary.MergedDictionaries></ResourceDictionary>\
+             </ResourceDictionary.MergedDictionaries>\
+             <x:String x:Key='OwnEntry'>own</x:String>\
+             </ResourceDictionary>"
+        );
+        let included = format!(
+            "<ResourceDictionary {namespaces} x:ClassModifier='internal'>\
+             <x:String x:Key='IncludedEntry1'>1</x:String><x:String x:Key='IncludedEntry2'>2</x:String>\
+             </ResourceDictionary>"
+        );
+        let compiled = compile_documents(
+            &[("Root.xaml", &root), ("Included.xaml", &included)],
+            Some("ferres://App/"),
+            &RuntimeXamlLoaderConfiguration::new(),
+            &[],
+        );
+        let source = compiled[0].source.clone().unwrap_or_else(|reason| panic!("Root.xaml is not eligible: {reason}"));
+        assert!(!source.contains("MergeResourceInclude"), "{source}");
+        for key in ["OwnEntry", "IncludedEntry1", "IncludedEntry2"] {
+            assert!(source.contains(key), "{key} is not compiled: {source}");
+        }
+    }
+
+    /// Not from upstream (#849): documents whose build functions would have one name (names that
+    /// differ only in case or in characters that are not letters or digits, or a name that ends in
+    /// `_untyped` or `_deferred_<n>`) are compiled with names disambiguated from their paths, and
+    /// a document whose name is unique keeps its established name. Two public documents whose
+    /// URIs differ only in case are an error that names both; a document that is not public is
+    /// not in the loader table, so its URI is not ambiguous.
+    #[test]
+    fn colliding_function_names_are_disambiguated() {
         let xaml = "<Border xmlns='https://github.com/ferroui'/>";
+        let internal = "<Border xmlns='https://github.com/ferroui' \
+                        xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' x:ClassModifier='Internal'/>";
         let documents = [
             ("a-b.xaml", xaml),
             ("a_b.xaml", xaml),
             ("Case.xaml", xaml),
             ("case.xaml", xaml),
+            ("Lower.xaml", xaml),
+            ("lower.xaml", internal),
             ("x.xaml", xaml),
             ("x.xaml_untyped", xaml),
             ("y.xaml_deferred_0", xaml),
             ("y.xaml", xaml),
+            ("unique.xaml", xaml),
         ];
-        let compiled = compile_documents(&documents, None, &RuntimeXamlLoaderConfiguration::new(), &[]);
-        for (name, other, item) in [
-            ("a_b.xaml", "a-b.xaml", "build_a_b_xaml"),
-            ("case.xaml", "Case.xaml", "build_case_xaml"),
-            ("x.xaml_untyped", "x.xaml", "build_x_xaml_untyped"),
-            ("y.xaml", "y.xaml_deferred_0", "build_y_xaml"),
-        ] {
-            let reason = reason(&compiled, name).unwrap_or_else(|| panic!("{name} is not reported"));
-            assert_eq!(
-                reason,
-                format!("the generated function `{item}` would also be defined for the document `{other}`; rename one of them")
-            );
+        let configuration = RuntimeXamlLoaderConfiguration::new();
+        let compiled = compile_documents(&documents, Some("ferres://App/"), &configuration, &[]);
+        let function = |name: &str| {
+            let document = compiled.iter().find(|document| document.name == name);
+            document.map(|document| document.function_name.clone()).unwrap_or_default()
+        };
+        let disambiguated =
+            ["a-b.xaml", "a_b.xaml", "Lower.xaml", "lower.xaml", "x.xaml", "x.xaml_untyped", "y.xaml_deferred_0", "y.xaml"];
+        for name in disambiguated {
+            assert_eq!(reason(&compiled, name), None, "{name}");
+            let (established, function) = (function_name_of(name), function(name));
+            assert!(function.starts_with(&format!("{established}_")), "{name}: {function}");
+            assert_eq!(function.len(), established.len() + 9, "{name}: {function}");
         }
-        for name in ["a-b.xaml", "Case.xaml", "x.xaml", "y.xaml_deferred_0"] {
-            let reason = reason(&compiled, name).unwrap_or_default();
-            assert!(!reason.contains("would also be defined"), "{name}: {reason}");
+        assert_ne!(function("a-b.xaml"), function("a_b.xaml"));
+        assert_eq!(function("unique.xaml"), "build_unique_xaml");
+        assert_eq!(reason(&compiled, "Case.xaml"), None);
+        let ambiguous = reason(&compiled, "case.xaml").expect("case.xaml is reported");
+        assert!(ambiguous.contains("the URI of the public document `Case.xaml`"), "{ambiguous}");
+
+        // The file of the group defines every name once.
+        let file = generate_file("App", "ferres://App/", &documents, &configuration, &[]);
+        for document in compiled.iter().filter(|document| document.source.is_ok()) {
+            let public = format!("pub fn {}(", document.function_name);
+            let internal = format!("pub(crate) fn {}(", document.function_name);
+            let count = file.source.matches(&public).count() + file.source.matches(&internal).count();
+            assert_eq!(count, 1, "{}: {}", document.name, document.function_name);
         }
+    }
+
+    /// Not from upstream (#603): with the option of compile-time declared properties on, a plain
+    /// property of a compiled binding path is written with the position of the property in its
+    /// declaration (`rt::declared_path_property`); off, the default, it is found by name at run
+    /// time (`rt::path_property`), so the checked-in files do not change.
+    #[test]
+    fn declared_properties_are_resolved_at_compile_time_with_the_option() {
+        let xaml = "<StackPanel xmlns='https://github.com/ferroui' \
+                    xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\
+                    <TextBlock x:DataType='ResourceDictionary' Text='{CompiledBinding Count}'/></StackPanel>";
+        // The by-name forms, which the typed functions of the declaration replace by default (#1492).
+        let compile = |on: bool| {
+            let typed = super::super::set_typed_path_properties(false);
+            let before = super::super::set_compile_time_declared_properties(on);
+            let configuration = RuntimeXamlLoaderConfiguration::new();
+            let compiled = compile_documents(&[("Paths.xaml", xaml)], None, &configuration, &[]);
+            super::super::set_compile_time_declared_properties(before);
+            super::super::set_typed_path_properties(typed);
+            compiled[0].source.clone().unwrap_or_else(|reason| panic!("not eligible: {reason}"))
+        };
+        let by_name = compile(false);
+        assert!(by_name.contains("rt::path_property(&builder, ") && by_name.contains("\"Count\""), "{by_name}");
+        assert!(!by_name.contains("rt::declared_path_property("), "{by_name}");
+        let resolved = compile(true);
+        let markup = <ferroui_base::controls::ResourceDictionary as ferroui_base::StaticType>::TYPE;
+        let index = ferroui_base::metadata::MarkupType::find_by_type_info(markup)
+            .and_then(|markup| markup.properties.iter().position(|property| property.name == "Count"))
+            .expect("Count is declared");
+        assert!(resolved.contains(&format!("::TYPE), {index}, \"Count\", false, ")), "{resolved}");
+        assert!(resolved.contains("rt::declared_path_property(&builder, "), "{resolved}");
+    }
+
+    /// Not from upstream (#1492): by default a plain property of a compiled binding path whose
+    /// declaration has typed accessor functions is written through them, with neither the metadata
+    /// of the declaring type nor a search of the property by name; a path that is this single
+    /// property selects the typed element first with the probe of the declaration's hook.
+    #[test]
+    fn plain_path_properties_are_written_through_the_typed_functions_of_their_declaration() {
+        let compile = |xaml: &str| {
+            let configuration = RuntimeXamlLoaderConfiguration::new();
+            let compiled = compile_documents(&[("Paths.xaml", xaml)], None, &configuration, &[]);
+            compiled[0].source.clone().unwrap_or_else(|reason| panic!("not eligible: {reason}"))
+        };
+        // A path through a property of the object model to a plain property of a value type.
+        let width = compile(
+            "<StackPanel xmlns='https://github.com/ferroui' \
+             xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' x:Name='Root'>\
+             <TextBlock x:DataType='StackPanel' Text='{CompiledBinding #Root.Bounds.Width}'/></StackPanel>",
+        );
+        assert!(width.contains("rt::typed_path_property(&builder, \"Width\", "), "{width}");
+        assert!(width.contains("::Rect::__markup_get_Width, ::core::option::Option::None)"), "{width}");
+        assert!(!width.contains("rt::path_property("), "{width}");
+        assert!(!width.contains("::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP"), "{width}");
+        // A path that is one plain property: the probe of the typed element, then the element.
+        let count = compile(
+            "<StackPanel xmlns='https://github.com/ferroui' \
+             xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>\
+             <TextBlock x:DataType='ResourceDictionary' Text='{CompiledBinding Count}'/></StackPanel>",
+        );
+        assert!(count.contains("::__markup_get_Count"), "{count}");
+        assert!(!count.contains("rt::path_property("), "{count}");
     }
 }

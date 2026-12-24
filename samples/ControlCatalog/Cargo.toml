@@ -19,11 +19,7 @@ autoexamples = false
 path = "lib.rs"
 
 [features]
-default = ["placeholder-branding"]
-# Embeds the artwork of this project (`PlaceholderAssets/`) in place of the brand assets of the
-# upstream project (see `build.rs`). On by default, for the desktop and the browser host alike;
-# without it the sample shows the assets of the upstream sample unchanged.
-placeholder-branding = []
+default = []
 # The assets other than the markup documents are not embedded in the binary: the build script
 # copies them as plain files, with a list of the files each page needs, for the host to fetch and
 # register (see build.rs). For the browser, where the WebAssembly module is downloaded and has a
@@ -53,33 +49,88 @@ macos-theme = ["dep:ferroui-themes-macos"]
 # The independently compiled Android Material 3 Expressive theme, with its bundled Roboto.
 material-theme = ["dep:ferroui-themes-material"]
 hot-reload = ["runtime-markup", "dep:ferroui-hot-reload"]
+# Opt-in cross-platform automation hooks (`catalog.list_pages`, `catalog.navigate`, etc.).
+automation = ["dep:ferroui-automation", "dep:serde_json"]
+# Opt-in Dawn (WebGPU) offscreen benchmark surface (`FERROUI_BENCH_SURFACE=dawn`) for `frame_benchmark.rs`.
+graphite-dawn = ["dep:ferroui-skia", "ferroui-skia?/graphite-dawn", "dep:ferroui-dawn"]
 runtime-markup = [
     "dep:ferroui-markup-xaml-loader",
     "ferroui-controls-color-picker/document-assets",
     "ferroui-controls-inking/document-assets",
+    "ferroui-controls-markdown/document-assets",
+    "ferroui-controls-pdf/document-assets",
     "ferroui-controls-treedatagrid/document-assets",
+    "ferroui-controls-context-help/document-assets",
+    "ferroui-controls-wizard/document-assets",
+    "ferroui-printing/document-assets",
 ]
 
 [dependencies]
+# The detachable on-screen keyboard component and its compiled markup models.
+ferroboard-core = { path = "../../components/FerroBoard/src/FerroBoard.Core" }
+ferroboard-core-ferro = { path = "../../components/FerroBoard/src/FerroBoard.Core.Ferro" }
+ferroboard-controls = { path = "../../components/FerroBoard/src/FerroBoard.Controls" }
+editor-demo = { path = "../EditorDemo", default-features = false }
+ferroui-edit.workspace = true
+ferroui-media.workspace = true
+ferroui-media-video.workspace = true
+ferroui-media-camera.workspace = true
+ferroui-media-controls.workspace = true
+ferroui-media-video-controls.workspace = true
+ferroui-media-camera-controls = { workspace = true, features = ["qr"] }
+ferroui-media-qr = { workspace = true, features = ["rust-decoder"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
 ferroui-hot-reload = { workspace = true, optional = true }
+ferroui-automation = { workspace = true, features = ["host"], optional = true }
+serde_json = { workspace = true, optional = true }
 # The compiled markup of the crate calls the typed functions of the declared members.
 ferroui-base = { workspace = true, features = ["markup-functions"] }
 ferroui-controls = { workspace = true }
 # The colour picker library (the colour picker page and the styles of App.xaml).
 ferroui-controls-color-picker = { workspace = true }
+# The WebView2 page, on the web engine of the platform.
+ferroui-controls-webview = { workspace = true }
+# The Key Tips page.
+ferroui-controls-keytips = { workspace = true }
 # The TreeDataGrid (the styles of App.xaml) and the pages of its demo, which the page TreeDataGrid
 # shows (not in the original). The demo without its feature `online`: the catalog makes no
 # network requests, and the article list of the demo shows that it cannot load.
 ferroui-controls-treedatagrid = { workspace = true }
 treedatagrid-demo = { path = "../TreeDataGridDemo", default-features = false }
+# The sections of the custom effects gallery, the pages of the section Custom effects (#455, not in
+# the original); without its default features, so that the catalog links neither the application of
+# the gallery nor its entry point.
+custom-effects = { path = "../CustomEffects", default-features = false }
 # The ItemsRepeater (the page ItemsRepeater, not in the original).
 ferroui-controls-repeater = { workspace = true }
+ferroui-controls-motion = { workspace = true }
+# Contextual help and guided workflows (the pages HelpCard, HelpOverlay and Wizard, not in the
+# original) and their styles for the theme of the catalog.
+ferroui-controls-context-help = { workspace = true }
+ferroui-controls-wizard = { workspace = true }
+# Printing and the print preview with their styles for the theme of the catalog (the pages
+# Printing and PrintPreview, not in the original), and the report of the PrintReport sample
+# without its desktop entry point.
+ferroui-printing = { workspace = true }
+print-report = { path = "../PrintReport", default-features = false }
 # The inking controls and their WinUI styles (the page Inking, not in the original).
 ferroui-controls-inking = { workspace = true }
-# The Cartesian and pie charts of the LiveCharts2 port (the pages CartesianChart and PieChart,
-# not in the original).
+# The Markdown control and its control themes (the page MarkdownTextBlock, not in the original).
+ferroui-controls-markdown = { workspace = true }
+# AnimatedIcon, AnimatedVisualPlayer and the animated visuals of WinUI (the pages AnimatedIcon and
+# AnimatedVisualPlayer, not in the original).
+ferroui-animated-visuals = { workspace = true }
+# The PDF control and its control themes, with the generated documents of its tests (the page
+# PdfView, not in the original). Without a linked PDFium the page shows why no document opens.
+ferroui-controls-pdf = { workspace = true, features = ["testing"] }
+# The Cartesian, pie, polar, Sankey and treemap charts and the geographic map of the LiveCharts2
+# port (the pages CartesianChart, PieChart, PolarChart, SankeyChart, TreemapChart and GeoMap, not
+# in the original).
 ferroui-controls-livecharts = { workspace = true }
 ferroui-livecharts = { workspace = true }
+# The MapControl (the page MapControl, not in the original), without its feature `http`: the catalog
+# makes no network requests, and the map shows the tiles bundled in `Media/MapTiles`.
+ferroui-controls-map = { workspace = true }
 # The about dialog.
 ferroui-dialogs = { workspace = true }
 ferroui-markup = { workspace = true }
@@ -88,7 +139,12 @@ ferroui-markup-xaml = { workspace = true }
 # compiled by its build, and the crate does not link the loader.
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"], optional = true }
 # The OpenGL pages: the OpenGL control and the entry points the scene of the pages draws with.
+# The pages are hidden from the side bar for now (`ViewModels/main_window_view_model_page_list.rs`).
 ferroui-opengl = { workspace = true }
+# The 3D API: `Viewport3D` and the scene classes of the pages of the section "3D". The hosts
+# (Desktop, Browser) turn on the 3D rendering of their backends (feature `media3d` of
+# `ferroui-skia` and `ferroui-vello`); without it a scene draws nothing.
+ferroui-media3d = { workspace = true }
 # The themes of the original, only with the feature `classic-themes`.
 ferroui-themes-simple = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
@@ -96,9 +152,8 @@ ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-themes-winui = { workspace = true }
 ferroui-themes-macos = { workspace = true, optional = true }
 ferroui-themes-material = { workspace = true, optional = true }
-# The Skia lease of `Pages/TabbedPage/FluidNavBar` (custom drawing on the canvas of the backend).
-ferroui-skia = { workspace = true }
-skia-safe = { workspace = true }
+ferroui-skia = { workspace = true, optional = true }
+ferroui-dawn = { workspace = true, features = ["offscreen"], optional = true }
 mini-mvvm = { path = "../MiniMvvm" }
 # The compatibility decomposition of the search keys of the pages (`PageItem::create_search_key`).
 unicode-normalization = "0.1"
@@ -110,7 +165,10 @@ unicode-normalization = "0.1"
 ferroui-build = { workspace = true }
 
 [dev-dependencies]
+ferroui-rendering-benchmarks = { path = "../../tests/FerroUI.Rendering.Benchmarks", features = ["vello"] }
 ferroui-base = { workspace = true, features = ["testing"] }
+# `url::Url`, the base URI of the recording asset loader of the tests (C5 of #423).
+url.workspace = true
 # The themes of the test applications (`tests/support.rs`): the Simple theme of the unit test
 # application and the Fluent theme of the compositor tests, with or without the feature
 # `classic-themes`.
@@ -119,17 +177,26 @@ ferroui-themes-fluent = { workspace = true }
 ferroui-controls = { workspace = true, features = ["testing"] }
 # The render interface, font manager and text shaper of the tests: the pages decode bitmaps and
 # lay out text, which the mock services of the framework tests do not.
-ferroui-skia = { workspace = true }
+# With the 3D scenes of the pages of the section "3D" (`media3d`) and the vector paths of the
+# printed pages (`printing`).
+ferroui-skia = { workspace = true, features = ["media3d", "printing"] }
 ferroui-harfbuzz = { workspace = true }
 # The Vello render backend, for the frame benchmarks: they are run once a backend and rendering mode
 # (`FERROUI_TEST_RENDERER`, tests/support.rs), on a raster framebuffer or on a Metal surface that is
 # not on screen (`FERROUI_BENCH_SURFACE`, tests/frame_benchmark.rs).
-ferroui-vello = { workspace = true, features = ["hybrid", "gpu"] }
+ferroui-vello = { workspace = true, features = ["hybrid", "gpu", "media3d"] }
+# Cross-platform offscreen Vulkan surface for frame benchmarks (`FERROUI_BENCH_SURFACE=vulkan`).
+ferroui-vulkan = { workspace = true, features = ["offscreen"] }
 # The styles of the colour picker as assets too: `App.xaml` loaded with the run-time loader includes
 # them, and the loader leaves such an include to run time only for a document the asset loader has.
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
 ferroui-controls-treedatagrid = { workspace = true, features = ["document-assets"] }
 ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
+ferroui-controls-markdown = { workspace = true, features = ["document-assets"] }
+ferroui-controls-context-help = { workspace = true, features = ["document-assets"] }
+ferroui-controls-wizard = { workspace = true, features = ["document-assets"] }
+ferroui-controls-pdf = { workspace = true, features = ["document-assets", "testing"] }
+ferroui-printing = { workspace = true, features = ["document-assets"] }
 # The run-time loader of the tests: every document is loaded with it too, and each class populated by
 # its compiled markup is compared with the class the loader populates (`tests/compiled_markup.rs`);
 # the reproductions of the gaps load markup text.
@@ -140,3 +207,6 @@ ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
 # `encoding_rs` took the published module over its size budget (pages.yml).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ferroui-controls = { workspace = true, features = ["rtf-codepages"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen-futures = "=0.4.79"

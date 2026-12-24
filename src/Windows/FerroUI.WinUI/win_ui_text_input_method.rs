@@ -64,7 +64,7 @@ mod imp {
     };
     use ferroui_base::input::{IInputDevice, IInputRoot, IKeyboardDevice, Key, KeyDeviceType, PhysicalKey, RawInputModifiers};
     use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::reactive::IDisposable;
+    use ferroui_base::reactive::Subscription;
     use ferroui_base::{Matrix, Rect as FerroRect, Ref, Visual};
     use ferroui_microcom::{ComPtr, HResult};
     use ferroui_win32::win_rt::HStringInterop;
@@ -87,7 +87,7 @@ mod imp {
         input_options: CoreTextInputOptions,
         client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
         /// The subscriptions to the events of the client.
-        client_events: RefCell<Vec<Rc<dyn IDisposable>>>,
+        client_events: RefCell<Vec<Subscription>>,
         has_focus: Cell<bool>,
         is_composing: Cell<bool>,
 
@@ -284,7 +284,9 @@ mod imp {
             }
             *self.ime_text.borrow_mut() = text;
             let text_length = length(&self.ime_text.borrow());
-            self.ime_selection.set(range(clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length)));
+            // FerroLean: core_text_range_always_ordered — WinRT CoreTextRange requires Start <= End.
+            let (s, e) = (clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length));
+            self.ime_selection.set(range(s.min(e), s.max(e)));
 
             if notify_server {
                 if let Some(edit_context) = self.edit_context.borrow().clone() {
@@ -318,7 +320,9 @@ mod imp {
             };
             let sel = client.selection();
             let text_length = length(&self.ime_text.borrow());
-            self.ime_selection.set(range(clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length)));
+            // FerroLean: core_text_range_always_ordered — WinRT CoreTextRange requires Start <= End.
+            let (s, e) = (clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length));
+            self.ime_selection.set(range(s.min(e), s.max(e)));
             let _ = edit_context.notify_selection_changed(self.ime_selection.get());
         }
 
@@ -552,7 +556,7 @@ mod imp {
                 crate::ferro_swap_chain_panel::tick_count(),
                 input_root,
                 text,
-            )));
+            ).with_input_method_origin()));
             self.suppress_client_echo.set(false);
 
             self.sync_from_client(notify_server);
@@ -576,10 +580,7 @@ mod imp {
                     return;
                 }
             }
-            let subscriptions = std::mem::take(&mut *self.client_events.borrow_mut());
-            for subscription in subscriptions {
-                subscription.dispose();
-            }
+            drop(self.client_events.take());
             if generation != self.client_generation.get() {
                 return;
             }
@@ -629,7 +630,8 @@ mod imp {
                 selection_subscription.dispose();
                 return;
             }
-            *self.client_events.borrow_mut() = vec![text_subscription, selection_subscription];
+            *self.client_events.borrow_mut() =
+                vec![Subscription::new(text_subscription), Subscription::new(selection_subscription)];
 
             let ctx = self.get_or_create_context();
             if generation != self.client_generation.get() {
@@ -686,7 +688,7 @@ mod imp {
             let Some(edit_context) = self.edit_context.borrow().clone() else {
                 return;
             };
-            let _ = edit_context.set_input_scope(legacy_scope(options.content_type));
+            let _ = edit_context.set_input_scope(legacy_scope(options.content_type.keyboard_content_type()));
         }
 
         fn reset(&self) {

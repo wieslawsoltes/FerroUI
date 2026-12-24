@@ -677,7 +677,7 @@ fn mutate_pin(shell: &Rc<Shell>, index: usize, edit: Edit) {
     let from_home = shell.scene.get_untracked() == super::Scene::Desktop
         && shell.appearance.get_untracked().layout() == Layout::BottomNavigation;
     shell.pin_editing.set(true);
-    let _task = ferroui_system::threading::tasks::spawn_local(async move {
+    let _task = ferroui_system::task::spawn_local(async move {
         let result =
             ferroui_system::threading::tasks::run(move || Ok(favorites::update(&id, edit)?)).await;
         if let Some(shell) = weak.upgrade().filter(|shell| shell.owner.is_alive()) {
@@ -701,7 +701,6 @@ fn mutate_pin(shell: &Rc<Shell>, index: usize, edit: Edit) {
                     .set(format!("Could not update pinned applications. {error}")),
             }
         }
-        Ok(())
     });
 }
 

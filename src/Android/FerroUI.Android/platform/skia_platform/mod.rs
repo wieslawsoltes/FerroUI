@@ -10,6 +10,9 @@ mod invalidation_aware_surface_view;
 mod top_level_impl;
 
 #[cfg(target_os = "android")]
-pub(crate) use invalidation_aware_surface_view::{SurfaceProperties, SurfaceViewHandle};
+pub(crate) use invalidation_aware_surface_view::SurfaceProperties;
+// The surface of the Vulkan mode (`platform/vulkan`).
+#[cfg(all(target_os = "android", any(feature = "vulkan", feature = "dawn")))]
+pub(crate) use invalidation_aware_surface_view::SurfaceViewHandle;
 #[cfg(target_os = "android")]
 pub use top_level_impl::TopLevelImpl;

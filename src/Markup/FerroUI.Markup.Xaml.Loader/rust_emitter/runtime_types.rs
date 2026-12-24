@@ -126,6 +126,10 @@ impl EmitMarkup for RuntimeMarkup {
     fn full_name(&self) -> String {
         self.0.full_name()
     }
+    fn property_index(&self, name: &str, is_static: bool) -> Option<usize> {
+        let list = if is_static { self.0.static_properties } else { self.0.properties };
+        list.iter().position(|property| property.name == name)
+    }
     fn rust_path(&self) -> Option<&str> {
         self.0.rust_path()
     }
@@ -173,6 +177,13 @@ impl EmitMarkup for RuntimeMarkup {
         };
         super::emit_types::markup_value_rust_type(value.name(), owner, &path)
     }
+    fn is_optional_value(&self, key: TypeKey<'_>) -> bool {
+        let (Some(id), Some(value)) = (id_of(key), self.0.value) else { return false };
+        self.0.handles.iter().map(|handle| handle()).any(|handle| {
+            handle.id() == id
+                && handle.name().strip_prefix("core::option::Option<").and_then(|s| s.strip_suffix('>')) == Some(value().name())
+        })
+    }
     fn is_flags(&self) -> bool {
         self.0.is_flags
     }
@@ -181,7 +192,7 @@ impl EmitMarkup for RuntimeMarkup {
     }
     fn enum_i32_factory(&self) -> Option<&str> { self.0.enum_i32_factory }
     fn flags_compose(&self, value: i64) -> bool {
-        self.0.enum_from_value.is_some_and(|from_value| from_value(value).is_some())
+        self.0.enum_from_value(value).is_some()
     }
     fn same(&self, other: &dyn EmitMarkup) -> bool {
         other.as_any().downcast_ref::<RuntimeMarkup>().is_some_and(|other| std::ptr::eq(self.0, other.0))
@@ -280,6 +291,10 @@ impl EmitTypes for RuntimeEmitTypes {
             Known::StyleQuery => TypeId::of::<ferroui_base::styling::StyleQuery>(),
             Known::RuntimeList => TypeId::of::<RuntimeList>(),
             Known::ListItems => TypeId::of::<Rc<FerroList<Option<BoxedValue>>>>(),
+            Known::Duration => TypeId::of::<std::time::Duration>(),
+            Known::UriRef => TypeId::of::<ferroui_base::utilities::UriRef>(),
+            Known::Url => TypeId::of::<url::Url>(),
+            Known::Locale => TypeId::of::<ferroui_base::utilities::Locale>(),
         })
     }
 
@@ -322,6 +337,10 @@ impl EmitTypes for RuntimeEmitTypes {
             Known::StyleQuery => TypeId::of::<Option<ferroui_base::styling::StyleQuery>>(),
             Known::RuntimeList => TypeId::of::<Option<RuntimeList>>(),
             Known::ListItems => TypeId::of::<Option<Rc<FerroList<Option<BoxedValue>>>>>(),
+            Known::Duration => TypeId::of::<Option<std::time::Duration>>(),
+            Known::UriRef => TypeId::of::<Option<ferroui_base::utilities::UriRef>>(),
+            Known::Url => TypeId::of::<Option<url::Url>>(),
+            Known::Locale => TypeId::of::<Option<ferroui_base::utilities::Locale>>(),
         })
     }
 
@@ -382,6 +401,13 @@ impl EmitTypes for RuntimeEmitTypes {
         table.iter().find(|(known, _)| *known == id).map(|(_, name)| *name)
     }
 
+    fn value_type_name(&self, key: TypeKey<'_>) -> Option<String> {
+        if let Some(primitive) = self.primitive_type_name(key) {
+            return Some(primitive.to_string());
+        }
+        rust_path_of_type(id_of(key)?).map(|path| format!("::{}", path.trim_start_matches("::")))
+    }
+
     fn is_assignable(&self, from: TypeKey<'_>, to: TypeKey<'_>) -> bool {
         match (id_of(from), id_of(to)) {
             (Some(from), Some(to)) => ValueTypes::is_assignable(ValueType::new(from, ""), ValueType::new(to, "")),
@@ -432,6 +458,13 @@ impl EmitTypes for RuntimeEmitTypes {
                 <ferroui_markup_xaml::markup_extensions::DynamicResourceExtension as MarkupTyped>::MARKUP.rust_path()
             }
             FrameworkType::TemplateBinding => <ferroui_base::data::TemplateBinding as MarkupTyped>::MARKUP.rust_path(),
+            FrameworkType::IResourceDictionary => {
+                <dyn ferroui_base::controls::IResourceDictionary as MarkupTyped>::MARKUP.rust_path()
+            }
+            FrameworkType::SolidColorBrush => ferroui_base::media::SolidColorBrush::TYPE.rust_path(),
+            FrameworkType::Color => <ferroui_base::media::Color as MarkupTyped>::MARKUP.rust_path(),
+            FrameworkType::Thickness => <ferroui_base::Thickness as MarkupTyped>::MARKUP.rust_path(),
+            FrameworkType::CornerRadius => <ferroui_base::CornerRadius as MarkupTyped>::MARKUP.rust_path(),
         };
         path.map(absolute)
     }
@@ -479,7 +512,7 @@ impl EmitTypes for RuntimeEmitTypes {
                 emit: declared.emit.map(emit_function),
                 type_: TypeKey::Id((declared.type_)().id()),
             },
-            RuntimeFieldValue::EnumMember(_) => FieldValue::EnumMember,
+            RuntimeFieldValue::EnumMember(..) => FieldValue::EnumMember,
             _ => FieldValue::Other,
         };
         Some(FieldInfo {

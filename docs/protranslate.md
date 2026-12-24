@@ -139,19 +139,21 @@ reflection-style binding path. The pure-core output remains the default.
 
 Register `ferroui_protranslate::register_types()` before runtime loading. Compiled
 applications include the adapter's exported type metadata in their normal XAML
-build; the sample demonstrates this end to end.
+build; the sample demonstrates this end to end. `ferroui-protranslate` maps its
+types and markup extensions into the default XML namespace, so no `xmlns:` prefix
+is needed once it is a dependency (the legacy `https://github.com/protranslate/xaml`
+URI remains supported as an alias):
 
 ```xml
 <StackPanel xmlns="https://github.com/ferroui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-            xmlns:pt="https://github.com/protranslate/xaml"
-            pt:Translation.AutoFlowDirection="True">
-  <TextBlock Text="{pt:Translate Title}" />
-  <TextBlock Text="{pt:T Subtitle}" />
+            Translation.AutoFlowDirection="True">
+  <TextBlock Text="{Translate Title}" />
+  <TextBlock Text="{T Subtitle}" />
   <Slider x:Name="Amount" Value="1234.5" />
-  <TextBlock Text="{pt:Format Orders.Total, Value={Binding #Amount.Value}}" />
-  <TextBlock pt:Translation.Key="OptionalLabel"
-             pt:Translation.FallbackValue="Optional label" />
+  <TextBlock Text="{Format Orders.Total, Value={Binding #Amount.Value}}" />
+  <TextBlock Translation.Key="OptionalLabel"
+             Translation.FallbackValue="Optional label" />
 </StackPanel>
 ```
 

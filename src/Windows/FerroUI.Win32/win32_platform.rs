@@ -13,7 +13,7 @@ use crate::screen_impl::ScreenImpl;
 use crate::win32_dispatcher_impl::{Win32DispatcherImpl, SIGNAL_L, SIGNAL_W};
 use crate::win32_gl_manager::Win32GlManager;
 use crate::win32_platform_options::{Win32DpiAwareness, Win32PlatformOptions};
-use crate::win32_platform_settings::{setting_change, SettingChange, Win32PlatformSettings};
+use crate::win32_platform_settings::{setting_change_of, SettingChange, Win32PlatformSettings};
 use crate::win_screen::WinScreen;
 use crate::window_impl::WindowImpl;
 use crate::wnd_proc_guard;
@@ -103,11 +103,58 @@ pub struct Win32Platform {
     /// the changes of the settings of the system. The reference asks the
     /// services for the settings and tells them when they are of this
     /// type.
-    win32_platform_settings: RefCell<Option<Rc<Win32PlatformSettings>>>,
+    pub(crate) win32_platform_settings: RefCell<Option<Rc<Win32PlatformSettings>>>,
     /// The render timer, when it is the timer of the sleep loop, whose rate
     /// follows the displays.
     sleep_loop_render_timer: RefCell<Option<Arc<SleepLoopRenderTimer>>>,
     shutdown_requested: HandlerList<dyn Fn(&ShutdownRequestedEventArgs)>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::win32_platform_settings::SPI_SETHIGHCONTRAST;
+
+    #[test]
+    fn contrast_notifications_refresh_the_native_settings_cache() {
+        let _ui_settings = crate::win32_platform_settings::ui_settings_test_lock();
+        let platform = Win32Platform::instance();
+        let settings = Win32PlatformSettings::new();
+        let previous = platform.win32_platform_settings.replace(Some(settings.clone()));
+        let color_reports = Rc::new(RefCell::new(Vec::new()));
+        let reported_values = color_reports.clone();
+        let _color_subscription = settings.color_values_changed(Rc::new(move |values| {
+            reported_values.borrow_mut().push(*values);
+        }));
+        let accessibility_reports = Rc::new(Cell::new(0));
+        let _accessibility_subscription = settings.accessibility_settings_changed(Rc::new({
+            let reports = accessibility_reports.clone();
+            move || reports.set(reports.get() + 1)
+        }));
+        let hwnd = platform.handle();
+
+        // Send the message to this thread's own window. The desktop settings
+        // are only read during the test.
+        send_message(hwnd, WindowsMessage::WM_SETTINGCHANGE, 0, 0);
+        assert!(color_reports.borrow().is_empty());
+        assert_eq!(accessibility_reports.get(), 0);
+
+        send_message(hwnd, WindowsMessage::WM_SETTINGCHANGE, SPI_SETHIGHCONTRAST, 0);
+        wnd_proc_guard::resume_pending();
+        assert_eq!(color_reports.borrow().len(), 1);
+        assert_eq!(accessibility_reports.get(), 1);
+        let reported = color_reports.borrow()[0];
+        assert_eq!(reported, settings.get_color_values());
+        println!("Native contrast setting after WM_SETTINGCHANGE: {reported:?}");
+
+        send_message(hwnd, WindowsMessage::WM_SYSCOLORCHANGE, 0, 0);
+        send_message(hwnd, WindowsMessage::WM_THEMECHANGED, 0, 0);
+        wnd_proc_guard::resume_pending();
+        let reports = color_reports.borrow();
+        assert!(reports.windows(2).all(|pair| pair[0] != pair[1]), "duplicate snapshots are suppressed");
+        assert_eq!(reports.last().copied(), Some(settings.get_color_values()));
+        platform.win32_platform_settings.replace(previous);
+    }
 }
 
 impl Win32Platform {
@@ -290,6 +337,15 @@ impl Win32Platform {
         // The helper of the non-pumping wait is bound here by the
         // reference: the base library has no contract for it.
 
+        // The fetcher of http and https images (#1906) on WinHTTP, made on first use, after a
+        // fetcher the application binds in the locator. A hook only the loading of a bitmap image
+        // reads, so that an application that loads none keeps none of it (docs/binary-size.md,
+        // section 4.36).
+        ferroui_base::media::imaging::set_platform_image_fetcher(|| {
+            crate::win32_image_fetcher::WinHttpImageFetcher::new()
+                .map(|fetcher| Rc::new(fetcher) as Rc<dyn ferroui_base::media::imaging::IImageFetcher>)
+        });
+
         let platform_graphics: Option<Arc<dyn IPlatformGraphics>> = match &options.custom_platform_graphics {
             Some(custom_platform_graphics) => {
                 if !options.custom_platform_graphics_is_compatible() {
@@ -318,6 +374,11 @@ impl Win32Platform {
         Self::update_timer_fps();
 
         let compositor = Compositor::new(platform_graphics, false);
+        if ferroui_base::rendering::FirstFramePipelines::current()
+            == ferroui_base::rendering::FirstFramePipelines::Prewarm
+        {
+            compositor.prepare_render_interface();
+        }
         COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(KeptForTheProcess::new(compositor.clone())));
         locator.bind_to_self(compositor);
     }
@@ -349,12 +410,21 @@ impl Win32Platform {
             }
         }
 
+        if msg == WindowsMessage::WM_CLIPBOARDUPDATE {
+            crate::clipboard_impl::on_clipboard_update();
+        }
+
         if msg == WindowsMessage::WM_DISPLAYCHANGE {
             let screen = self.screen.borrow().clone();
             if let Some(screen) = screen {
                 screen.on_changed();
             }
+            crate::direct_x::DxgiConnection::on_display_change();
             Self::update_timer_fps();
+        }
+
+        if msg == WindowsMessage::WM_COMPACTING {
+            Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Critical);
         }
 
         if msg == WindowsMessage::WM_SETTINGCHANGE {
@@ -367,13 +437,14 @@ impl Win32Platform {
                 // SAFETY: the second parameter of this message names the
                 // setting that changed, or is null.
                 let changed_setting = unsafe { read_setting_name(l_param) };
-                match setting_change(changed_setting.as_deref()) {
+                match setting_change_of(w_param, changed_setting.as_deref()) {
                     Some(SettingChange::ColorValues) => {
                         win32_platform_settings.on_color_values_changed();
                         // The transparency effects setting is announced with the colours.
                         win32_platform_settings.on_accessibility_settings_changed();
                     }
                     Some(SettingChange::Language) => win32_platform_settings.on_language_changed(),
+                    Some(SettingChange::Accessibility) => win32_platform_settings.on_accessibility_settings_changed(),
                     None => {}
                 }
             }
@@ -383,6 +454,15 @@ impl Win32Platform {
                 if let Some(screen) = self.screen.borrow().clone() {
                     screen.on_changed();
                 }
+            }
+        }
+
+        if msg == WindowsMessage::WM_SYSCOLORCHANGE || msg == WindowsMessage::WM_THEMECHANGED {
+            // The system colours changed (a contrast theme was edited or switched, #560): the
+            // colour values carry them while high contrast is on.
+            let win32_platform_settings = self.win32_platform_settings.borrow().clone();
+            if let Some(win32_platform_settings) = win32_platform_settings {
+                win32_platform_settings.on_color_values_changed();
             }
         }
 
@@ -409,15 +489,15 @@ impl Win32Platform {
         let Some(instance) = Self::try_instance() else {
             return;
         };
+        let Some(timer) = instance.sleep_loop_render_timer.borrow().clone() else {
+            return;
+        };
         let Some(screen) = instance.screen.borrow().clone() else {
             return;
         };
         let max_display_frequency =
             screen.all_platform_screens().iter().map(|screen: &Rc<WinScreen>| screen.frequency()).max().unwrap_or(0).max(60);
-        let timer = instance.sleep_loop_render_timer.borrow().clone();
-        if let Some(timer) = timer {
-            timer.set_desired_fps(max_display_frequency);
-        }
+        timer.set_desired_fps(max_display_frequency);
     }
 
     fn create_message_window() -> isize {

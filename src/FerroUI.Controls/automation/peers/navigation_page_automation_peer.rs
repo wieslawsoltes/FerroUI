@@ -1,8 +1,8 @@
 use super::{
-    AutomationControlType, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer, ControlAutomationPeerImpl,
+    content_display_name, AutomationControlType, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer,
+    ControlAutomationPeerImpl,
 };
 use crate::NavigationPage;
-use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{ferro_class, instantiate, FerroObjectImpl, Ref};
 
 /// An automation peer which represents a [`NavigationPage`].
@@ -26,7 +26,7 @@ impl AutomationPeerImpl for NavigationPageAutomationPeer {
         let mut result = Self::parent_get_name_core(this);
 
         if result.as_deref().is_none_or(str::is_empty) {
-            result = this.owner().header().map(|header| ValueTypes::to_display_string(Some(&header)));
+            result = this.owner().header().and_then(|header| content_display_name(&header));
         }
 
         if result.as_deref().is_none_or(str::is_empty) {
@@ -34,7 +34,7 @@ impl AutomationPeerImpl for NavigationPageAutomationPeer {
                 .owner()
                 .current_page()
                 .and_then(|current_page| current_page.header())
-                .map(|header| ValueTypes::to_display_string(Some(&header)));
+                .and_then(|header| content_display_name(&header));
         }
 
         result

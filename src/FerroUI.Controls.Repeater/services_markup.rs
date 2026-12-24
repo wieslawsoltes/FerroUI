@@ -69,29 +69,6 @@ ferro_markup_type!(interface dyn IElementFactory as "IElementFactory" {
     ],
 });
 
-ferro_markup_type!(interface dyn IDataTemplateSelector as "IDataTemplateSelector" {
-    namespace: "FerroUI.Controls.Repeater",
-    handles: [Rc<dyn IDataTemplateSelector>, Option<Rc<dyn IDataTemplateSelector>>],
-    this: Rc<dyn IDataTemplateSelector>,
-    methods: [
-        try fn SelectTemplate(Option<BoxedValue>) -> Option<Rc<dyn IDataTemplate>> =>
-            |selector: &Rc<dyn IDataTemplateSelector>, item: Option<BoxedValue>| selector.try_select_template(item.as_ref()),
-        try fn SelectTemplate(Option<BoxedValue>, Option<Ref<Control>>) -> Option<Rc<dyn IDataTemplate>> =>
-            |selector: &Rc<dyn IDataTemplateSelector>, item: Option<BoxedValue>, owner: Option<Ref<Control>>| selector.try_select_template_with_container(item.as_ref(), owner.as_ref()),
-    ],
-});
-
-ferro_markup_type!(interface dyn IDataTemplateComponent as "IDataTemplateComponent" {
-    namespace: "FerroUI.Controls.Repeater",
-    handles: [Rc<dyn IDataTemplateComponent>, Option<Rc<dyn IDataTemplateComponent>>],
-    this: Rc<dyn IDataTemplateComponent>,
-    methods: [
-        fn ProcessBindings(Option<BoxedValue>, i32, i32) -> i32 =>
-            |component: &Rc<dyn IDataTemplateComponent>, data: Option<BoxedValue>, index: i32, phase: i32| component.process_bindings(data, index, phase),
-        fn Recycle() => |component: &Rc<dyn IDataTemplateComponent>| component.recycle(),
-    ],
-});
-
 ferro_markup_type!(class ItemTemplateWrapper {
     namespace: "FerroUI.Controls.Repeater",
     handles: [Rc<ItemTemplateWrapper>, Option<Rc<ItemTemplateWrapper>>],
@@ -236,8 +213,6 @@ const TYPES: &[&MarkupType] = &[
     <ElementFactoryRecycleArgs as MarkupTyped>::MARKUP,
     <SelectTemplateEventArgs as MarkupTyped>::MARKUP,
     <dyn IElementFactory as MarkupTyped>::MARKUP,
-    <dyn IDataTemplateSelector as MarkupTyped>::MARKUP,
-    <dyn IDataTemplateComponent as MarkupTyped>::MARKUP,
     <ItemTemplateWrapper as MarkupTyped>::MARKUP,
     <ElementFactoryTemplatesMetadata as MarkupTyped>::MARKUP,
     <ItemCollectionTransitionOperation as MarkupTyped>::MARKUP,
@@ -251,7 +226,7 @@ const TYPES: &[&MarkupType] = &[
 ];
 
 pub(crate) fn register_types() {
-    MarkupType::register_all(TYPES);
+    MarkupType::register_table(TYPES);
     #[cfg(any(test, feature = "testing"))]
     MarkupType::register_all(&[<RepeaterTestHooks as MarkupTyped>::MARKUP]);
     ValueTypes::register_global(register_value_types);
@@ -265,8 +240,6 @@ fn register_value_types() {
     ValueTypes::register_nullable::<ElementFactoryRecycleArgs>();
     ValueTypes::register_nullable::<SelectTemplateEventArgs>();
     ValueTypes::register_nullable::<Rc<dyn IElementFactory>>();
-    ValueTypes::register_nullable::<Rc<dyn IDataTemplateSelector>>();
-    ValueTypes::register_nullable::<Rc<dyn IDataTemplateComponent>>();
     ValueTypes::register_nullable::<Rc<ItemTemplateWrapper>>();
     ValueTypes::register_nullable::<ElementFactoryTemplates>();
     ValueTypes::register_nullable::<Rc<ItemCollectionTransition>>();

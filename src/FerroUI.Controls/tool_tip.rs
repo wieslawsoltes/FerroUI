@@ -59,6 +59,21 @@ impl ControlImpl for ToolTip {
 
 ferroui_base::ferro_impl_classes!(ToolTip: FerroObjectImpl);
 
+/// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
+/// `KeyboardAcceleratorPlacementMode`); see [`ToolTip::keyboard_accelerator_placement_mode_property`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(i32)]
+pub enum KeyboardAcceleratorPlacementMode {
+    /// The tooltip shows the key gesture of the element's `HotKey` when the element has no
+    /// tooltip of its own.
+    Auto = 0,
+    /// The tooltip does not show the keyboard accelerator. FerroUI's default (WinUI's is `Auto`).
+    #[default]
+    Hidden = 1,
+}
+
+ferroui_base::ferro_markup_enum!(KeyboardAcceleratorPlacementMode { Auto, Hidden }, { namespace: "FerroUI.Controls" });
+
 impl ToolTip {
     /// The pseudoclasses set by the class.
     pub const PSEUDO_CLASSES: PseudoClassesAttribute = PseudoClassesAttribute::new(&[PC_OPEN]);
@@ -151,6 +166,20 @@ ferroui_base::ferro_properties! { impl ToolTip {
     );
 
     ferro_property!(
+        /// Defines the `ToolTip.KeyboardAcceleratorPlacementMode` property: with `Auto`, a
+        /// control with a `HotKey` and no `ToolTip.Tip` shows its key gesture in its tooltip, as
+        /// WinUI shows the keyboard accelerator of an element (`UIElement.
+        /// KeyboardAcceleratorPlacementMode`). `Hidden` by default, so that tooltips do not change
+        /// unless an application asks for it (DEVIATIONS.md, ToolTip).
+        pub fn keyboard_accelerator_placement_mode_property() -> AttachedProperty<KeyboardAcceleratorPlacementMode> {
+            FerroProperty::register_attached::<ToolTip, Control, _>(
+                "KeyboardAcceleratorPlacementMode",
+                KeyboardAcceleratorPlacementMode::Hidden,
+            )
+        }
+    );
+
+    ferro_property!(
         /// Stores the current [`ToolTip`] instance in the control (internal
         /// upstream).
         pub fn tool_tip_property() -> AttachedProperty<Option<Ref<ToolTip>>> {
@@ -196,6 +225,12 @@ impl ToolTip {
     fn static_constructor() {
         // The subscription lives as long as the property.
         Self::is_open_property().changed().subscribe(Self::is_open_changed).detach();
+        // What follows the properties of the tool tips from outside the class, subscribed when
+        // the class is initialised rather than when the services and the top-level are (#612).
+        crate::tool_tip_service::tool_tips_in_use();
+        crate::top_level::TopLevel::tool_tips_in_use();
+        TIP_OF.set(Some(Self::get_tip));
+        TIP_PROPERTY.set(Some(Self::tip_property().as_property()));
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
@@ -218,6 +253,33 @@ impl ToolTip {
     /// to be displayed in the tooltip of `element`.
     pub fn get_tip(element: &Control) -> Option<BoxedValue> {
         element.get_value(Self::tip_property())
+    }
+
+    /// Gets whether the tooltip of `element` shows its keyboard accelerator (WinUI's
+    /// `KeyboardAcceleratorPlacementMode`).
+    pub fn get_keyboard_accelerator_placement_mode(element: &Control) -> KeyboardAcceleratorPlacementMode {
+        element.get_value(Self::keyboard_accelerator_placement_mode_property())
+    }
+
+    /// Sets whether the tooltip of `element` shows its keyboard accelerator (WinUI's
+    /// `KeyboardAcceleratorPlacementMode`).
+    pub fn set_keyboard_accelerator_placement_mode(element: &Control, value: KeyboardAcceleratorPlacementMode) {
+        element.set_value(Self::keyboard_accelerator_placement_mode_property(), value)
+    }
+
+    /// The content the tooltip of `element` shows: its `ToolTip.Tip`, or else, with
+    /// `KeyboardAcceleratorPlacementMode` `Auto`, the key gesture of its `HotKey` (WinUI's
+    /// keyboard accelerator tooltip, which a tooltip of the element's own replaces).
+    pub fn get_effective_tip(element: &Control) -> Option<BoxedValue> {
+        Self::get_tip(element).or_else(|| Self::keyboard_accelerator_tip(element))
+    }
+
+    fn keyboard_accelerator_tip(element: &Control) -> Option<BoxedValue> {
+        if Self::get_keyboard_accelerator_placement_mode(element) != KeyboardAcceleratorPlacementMode::Auto {
+            return None;
+        }
+        let gesture = crate::HotKeyManager::get_hot_key(element)?;
+        Some(Rc::new(gesture.to_string()) as BoxedValue)
     }
 
     /// Sets the value of the `ToolTip.Tip` attached property: the content
@@ -389,7 +451,7 @@ impl ToolTip {
                 return;
             }
 
-            let Some(tip) = Self::get_tip(control) else {
+            let Some(tip) = Self::get_effective_tip(control) else {
                 control.set_current_value(Self::is_open_property(), false);
                 return;
             };
@@ -631,4 +693,22 @@ impl IPopupHostProvider for ToolTipPopupHostProvider {
     fn popup_host_changed(&self, handler: Rc<dyn Fn(Option<&Rc<dyn IPopupHost>>)>) -> Rc<dyn IDisposable> {
         self.0.popup_host_changed(move |host| handler(host)).detach()
     }
+}
+
+ferroui_base::ferro_thread_local! {
+    /// [`ToolTip::get_tip`], stated by the static constructor of the class.
+    static TIP_OF: std::cell::Cell<Option<fn(&Control) -> Option<BoxedValue>>> = const { std::cell::Cell::new(None) };
+    static TIP_PROPERTY: std::cell::Cell<Option<&'static FerroProperty>> = const { std::cell::Cell::new(None) };
+}
+
+/// The tip of `control` for code outside the class that only reads it (the help text of an
+/// automation peer): `None` before the class is initialised on the thread, as no control has a
+/// tip then, and without naming the class, so that such code does not link it (#612).
+pub(crate) fn tip_if_any(control: &Control) -> Option<BoxedValue> {
+    TIP_OF.get().and_then(|tip| tip(control))
+}
+
+/// Recognizes a changed tip without initializing or linking the ToolTip class (#612).
+pub(crate) fn is_tip_property(property: &FerroProperty) -> bool {
+    TIP_PROPERTY.get().is_some_and(|tip| tip == property)
 }

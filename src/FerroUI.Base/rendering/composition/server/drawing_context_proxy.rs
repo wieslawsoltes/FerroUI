@@ -7,7 +7,7 @@ use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::{BoxShadows, Color, IBrush, IExperimentalAcrylicMaterial, IPen, RenderOptions, TextOptions};
 use crate::platform::{
     IBitmapImpl, IDrawingContextImpl, IDrawingContextImplWithEffects, IDrawingContextImplWithFragments,
-    IDrawingContextLayerImpl, IDrawingFragment,
+    IDrawingContextImplWithScene3D, IDrawingContextLayerImpl, IDrawingFragment,
     IDrawingContextWithAcrylicLikeSupport, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterfaceRegion,
 };
 use crate::{Matrix, PixelSize, Point, Rect, RoundedRect};
@@ -217,6 +217,11 @@ impl IDrawingContextImpl for CompositorDrawingContextProxy {
         self.inner.clear(color);
     }
 
+    fn draw_color(&mut self, color: Color, blend: crate::media::imaging::BitmapBlendingMode) {
+        self.flush();
+        self.inner.draw_color(color, blend);
+    }
+
     fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
         self.flush();
         self.inner.draw_bitmap(source, opacity, source_rect, dest_rect);
@@ -276,6 +281,14 @@ impl IDrawingContextImpl for CompositorDrawingContextProxy {
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
         self.inner.create_layer(size)
+    }
+
+    fn create_temporary_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
+        self.inner.create_temporary_layer(size)
+    }
+
+    fn prefers_bounded_effect_targets(&self) -> bool {
+        self.inner.prefers_bounded_effect_targets()
     }
 
     fn push_clip(&mut self, clip: Rect) {
@@ -396,6 +409,13 @@ impl IDrawingContextImpl for CompositorDrawingContextProxy {
         }
     }
 
+    fn as_drawing_context_impl_with_scene_3d(&mut self) -> Option<&mut dyn IDrawingContextImplWithScene3D> {
+        match self.inner.as_drawing_context_impl_with_scene_3d() {
+            Some(_) => Some(self),
+            None => None,
+        }
+    }
+
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
@@ -404,6 +424,13 @@ impl IDrawingContextImpl for CompositorDrawingContextProxy {
         self.flush();
         debug_assert!(self.transform_stack.is_empty());
         self.transform_stack.clear();
+    }
+}
+
+impl IDrawingContextImplWithScene3D for CompositorDrawingContextProxy {
+    fn draw_scene_3d(&mut self, frame: &crate::rendering::scene3d::Scene3DFrame) -> bool {
+        self.flush();
+        self.inner.as_drawing_context_impl_with_scene_3d().is_some_and(|scenes| scenes.draw_scene_3d(frame))
     }
 }
 
@@ -474,6 +501,26 @@ impl crate::platform::IDrawingContextImplWithLayerEffects for CompositorDrawingC
             Some(layers) => layers.pop_multiply_layer(),
             None => self.inner.pop_layer(),
         }
+    }
+
+    fn push_convolve_matrix_layer(&mut self, bounds: Rect, convolution: &crate::media::ConvolveMatrix) {
+        self.flush();
+        match self.inner.as_drawing_context_impl_with_layer_effects() {
+            Some(layers) => layers.push_convolve_matrix_layer(bounds, convolution),
+            None => self.inner.push_layer(bounds),
+        }
+    }
+
+    fn pop_convolve_matrix_layer(&mut self) {
+        self.flush();
+        match self.inner.as_drawing_context_impl_with_layer_effects() {
+            Some(layers) => layers.pop_convolve_matrix_layer(),
+            None => self.inner.pop_layer(),
+        }
+    }
+
+    fn evaluates_lighting(&mut self, lighting: &crate::platform::LightingParameters) -> bool {
+        self.inner.as_drawing_context_impl_with_layer_effects().is_some_and(|layers| layers.evaluates_lighting(lighting))
     }
 
     fn draw_lighting(&mut self, rect: Rect, lighting: &crate::platform::LightingParameters) -> bool {

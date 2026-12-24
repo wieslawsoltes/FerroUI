@@ -1,11 +1,10 @@
 use super::{
-    AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer,
-    ControlAutomationPeerImpl,
+    content_display_name, AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt,
+    ControlAutomationPeer, ControlAutomationPeerImpl,
 };
 use crate::automation::provider::{IExpandCollapseProvider, ProviderAdapter};
-use crate::automation::{ElementNotEnabledError, ExpandCollapsePatternIdentifiers, ExpandCollapseState};
+use crate::automation::{AutomationError, ExpandCollapsePatternIdentifiers, ExpandCollapseState};
 use crate::DrawerPage;
-use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{
     ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt, FerroPropertyChangedEventArgs, Ref,
 };
@@ -31,7 +30,7 @@ impl FerroObjectImpl for DrawerPageAutomationPeer {
             if let Some(this) = weak.upgrade() {
                 this.owner_property_changed(e);
             }
-        });
+        }).detach();
     }
 }
 
@@ -46,7 +45,7 @@ impl AutomationPeerImpl for DrawerPageAutomationPeer {
         let mut result = Self::parent_get_name_core(this);
 
         if result.as_deref().is_none_or(str::is_empty) {
-            result = this.owner().header().map(|header| ValueTypes::to_display_string(Some(&header)));
+            result = this.owner().header().and_then(|header| content_display_name(&header));
         }
 
         result
@@ -66,11 +65,11 @@ impl IExpandCollapseProvider for ProviderAdapter<DrawerPageAutomationPeer> {
         self.0.shows_menu()
     }
 
-    fn expand(&self) -> Result<(), ElementNotEnabledError> {
+    fn expand(&self) -> Result<(), AutomationError> {
         self.0.expand()
     }
 
-    fn collapse(&self) -> Result<(), ElementNotEnabledError> {
+    fn collapse(&self) -> Result<(), AutomationError> {
         self.0.collapse()
     }
 }
@@ -104,14 +103,14 @@ impl DrawerPageAutomationPeer {
     }
 
     /// Closes the drawer (the expand and collapse provider contract).
-    pub fn collapse(&self) -> Result<(), ElementNotEnabledError> {
-        self.owner().set_is_open(false);
+    pub fn collapse(&self) -> Result<(), AutomationError> {
+        self.owner().set_current_value(DrawerPage::is_open_property(), false);
         Ok(())
     }
 
     /// Opens the drawer (the expand and collapse provider contract).
-    pub fn expand(&self) -> Result<(), ElementNotEnabledError> {
-        self.owner().set_is_open(true);
+    pub fn expand(&self) -> Result<(), AutomationError> {
+        self.owner().set_current_value(DrawerPage::is_open_property(), true);
         Ok(())
     }
 

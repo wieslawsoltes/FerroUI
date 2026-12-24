@@ -35,6 +35,7 @@ mod runtime_xaml_loader_configuration;
 mod runtime_xaml_loader_document;
 #[doc(hidden)]
 pub mod xaml_error_scope;
+mod xaml_conditions;
 mod xaml_load_exception;
 mod xaml_types;
 
@@ -43,15 +44,16 @@ pub use extensions::ServiceProviderExtensions;
 pub use populate_overrides::{PopulateOverride, PopulateOverrideGuard};
 pub use ferro_xaml_loader::{CompiledXamlLoader, FerroXamlLoader, IRuntimeXamlLoader};
 pub use markup_extension::MarkupExtension;
-pub use object_casts::{FromXamlObject, XamlResourceNode};
+pub use object_casts::{resource_key_of, FromXamlObject, XamlResourceNode};
 pub use register_types::{register_types, ASSEMBLY};
 pub use runtime_xaml_loader_configuration::{
     RuntimeXamlDiagnostic, RuntimeXamlDiagnosticSeverity, RuntimeXamlLoaderConfiguration, XamlDiagnosticFunc,
 };
 pub use runtime_xaml_loader_document::RuntimeXamlLoaderDocument;
+pub use xaml_conditions::{
+    evaluate_xaml_condition, register_xaml_condition, xaml_conditions_generation, IXamlCondition,
+};
 pub use xaml_load_exception::XamlLoadError;
-#[allow(deprecated)]
-pub use xaml_load_exception::XamlLoadException;
 pub use xaml_types::{IProvideValueTarget, IRootObjectProvider, IUriContext, IXamlTypeResolver};
 
 /// Includes the compiled markup the build script of the crate generated
@@ -80,15 +82,20 @@ macro_rules! identity_eq {
 }
 pub(crate) use identity_eq;
 
-/// The equivalent of an exception thrown through an untyped (metadata)
-/// call: metadata invokers have no error channel for methods, so the error
-/// of a fallible member surfaces as a panic that carries its message, or,
-/// inside a scope of [`xaml_error_scope::with_xaml_errors`], as the error of
-/// the scope.
-pub(crate) fn throw<T>(result: Result<T, XamlLoadError>) -> T {
+/// The equivalent of an exception thrown out of a member without an error
+/// channel (a contract the framework calls, such as the build of a deferred
+/// resource or a template): inside a scope of
+/// [`xaml_error_scope::with_xaml_errors`] the error goes to the scope; outside
+/// one it goes to the dispatcher of the thread
+/// ([`xaml_error_scope::report_or_raise`]). The member returns `fallback()`,
+/// what it produces when there is nothing (no resource, no content) (#567).
+pub(crate) fn throw_or<T>(result: Result<T, XamlLoadError>, fallback: impl FnOnce() -> T) -> T {
     match result {
         Ok(value) => value,
-        Err(error) => xaml_error_scope::throw(error),
+        Err(error) => {
+            xaml_error_scope::report_or_raise(error);
+            fallback()
+        }
     }
 }
 

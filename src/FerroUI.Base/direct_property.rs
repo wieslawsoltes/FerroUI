@@ -1,32 +1,31 @@
 use crate::data::{BindingPriority, BindingValue};
-use crate::ferro_property::{FerroPropertyInit, PropertyRoutes};
+use crate::ferro_property::{
+    convert_property_value, take_boxed_value, unpack_binding_value, FerroPropertyInit, PropertyRoutes,
+};
 use crate::ferro_property_metadata::MetadataTable;
-use crate::property_store::{EffectiveValueDyn, IValueEntry};
+use crate::property_store::IValueEntry;
 use crate::reactive::{IDisposable, IObservable};
 use crate::{
     BoxedValue, ObjectType, DirectPropertyMetadata, DoNothingType, FerroObject, FerroProperty,
     FerroPropertyMetadata, FerroPropertyRegistry, PropertyValue, TypeInfo, UnsetValueType,
 };
 use std::any::Any;
-use std::cell::OnceCell;
 use std::ops::Deref;
 use std::rc::Rc;
-
-/// The owner-specific accessors of a direct property.
-pub(crate) trait DirectPropertyAccessor<T> {
-    fn invoke_getter(&self, instance: &FerroObject) -> T;
-    fn invoke_setter(&self, instance: &FerroObject, value: BindingValue<T>);
-}
 
 /// Base class for direct properties.
 ///
 /// Holds everything about a direct property that does not depend on the type
-/// of its owner.
+/// of its owner. Because every `ObjectType` is `#[repr(C)]` with `FerroObject`
+/// at offset 0, the owner-typed getter and setter function pointers are stored
+/// directly (checked via `owner`) instead of generating a per-`(TOwner, T)`
+/// `DirectPropertyAccessor` trait vtable and shim.
 pub struct DirectPropertyBase<T: PropertyValue> {
     base: FerroProperty,
     owner: &'static TypeInfo,
     metadata: MetadataTable<DirectPropertyMetadata<T>>,
-    accessor: OnceCell<&'static dyn DirectPropertyAccessor<T>>,
+    getter: unsafe fn(&FerroObject) -> T,
+    setter: Option<unsafe fn(&FerroObject, T)>,
 }
 
 impl<T: PropertyValue> Deref for DirectPropertyBase<T> {
@@ -38,14 +37,55 @@ impl<T: PropertyValue> Deref for DirectPropertyBase<T> {
 }
 
 impl<T: PropertyValue> DirectPropertyBase<T> {
-    /// Converts an untyped value of another type to the value type of the
-    /// property with the implicit conversions of the managed original
-    /// (the `TryConvert` of the property, see
-    /// [`ValueTypes::try_convert_implicit`](crate::data::core::ValueTypes::try_convert_implicit)).
-    fn convert_untyped(value: &dyn Any) -> Option<T> {
-        let converted = crate::data::core::ValueTypes::try_convert_implicit(value, std::any::TypeId::of::<T>())?;
-        let converted: &dyn crate::AnyValue = &*converted;
-        converted.downcast_ref::<T>().cloned()
+    // These fields depend on the value type and owner identity, but not the
+    // owner's Rust type. Keep their construction shared across owner types.
+    #[cold]
+    #[inline(never)]
+    fn new(
+        name: &str,
+        owner_type: &'static TypeInfo,
+        getter: unsafe fn(&FerroObject) -> T,
+        setter: Option<unsafe fn(&FerroObject, T)>,
+        metadata: DirectPropertyMetadata<T>,
+    ) -> Self {
+        let base = FerroProperty::new::<T>(
+            name,
+            owner_type,
+            FerroPropertyInit { inherits: false, is_attached: false, is_direct: true, is_read_only: setter.is_none() },
+            None,
+        );
+        Self {
+            base,
+            owner: owner_type,
+            metadata: MetadataTable::new(owner_type, metadata),
+            getter,
+            setter,
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn for_added_owner(
+        source: &Self,
+        source_owner_type: &'static TypeInfo,
+        owner_type: &'static TypeInfo,
+        getter: unsafe fn(&FerroObject) -> T,
+        setter: Option<unsafe fn(&FerroObject, T)>,
+        metadata: Option<DirectPropertyMetadata<T>>,
+    ) -> Self {
+        let metadata = metadata.map(|mut m| {
+            use crate::ferro_property_metadata::PropertyMetadata;
+            m.merge(&source.metadata.get(source_owner_type));
+            m.freeze();
+            m
+        });
+        Self {
+            base: FerroProperty::for_added_owner(&source.base, owner_type, setter.is_none()),
+            owner: owner_type,
+            metadata: MetadataTable::for_added_owner(&source.metadata, owner_type, metadata),
+            getter,
+            setter,
+        }
     }
 
     /// The untyped base of the property.
@@ -60,21 +100,24 @@ impl<T: PropertyValue> DirectPropertyBase<T> {
         self.owner
     }
 
-    #[inline]
-    fn accessor(&self) -> &'static dyn DirectPropertyAccessor<T> {
-        *self.accessor.get().expect("property is not fully registered")
-    }
-
     /// Gets the value of the property on the instance.
     #[inline]
     pub(crate) fn invoke_getter(&self, instance: &FerroObject) -> T {
-        self.accessor().invoke_getter(instance)
+        check_owner(&self.base, self.owner, instance);
+        // SAFETY: `check_owner` verified `instance` derives from `self.owner`, which is
+        // `#[repr(C)]` with `FerroObject` at offset 0.
+        unsafe { (self.getter)(instance) }
     }
 
     /// Sets the value of the property on the instance.
     #[inline]
     pub(crate) fn invoke_setter(&self, instance: &FerroObject, value: BindingValue<T>) {
-        self.accessor().invoke_setter(instance, value)
+        let Some(setter) = self.setter else { read_only(&self.base) };
+        if let Some(value) = value.into_option() {
+            check_owner(&self.base, self.owner, instance);
+            // SAFETY: `check_owner` verified `instance` derives from `self.owner`.
+            unsafe { setter(instance, value) };
+        }
     }
 
     /// Gets the unset value for the property on the specified type.
@@ -119,10 +162,6 @@ impl<T: PropertyValue> DirectPropertyBase<T> {
 }
 
 impl<T: PropertyValue> PropertyRoutes for DirectPropertyBase<T> {
-    fn create_effective_value(&'static self, _o: &FerroObject) -> Rc<dyn EffectiveValueDyn> {
-        panic!("direct properties have no effective value");
-    }
-
     fn route_clear_value(&'static self, o: &FerroObject) {
         o.clear_direct_value(self);
     }
@@ -155,7 +194,7 @@ impl<T: PropertyValue> PropertyRoutes for DirectPropertyBase<T> {
         } else if value.is::<DoNothingType>() {
         } else if let Some(v) = value.downcast_ref::<T>() {
             o.set_direct_value(this, v.clone());
-        } else if let Some(v) = Self::convert_untyped(value) {
+        } else if let Some(v) = convert_property_value::<T>(self, value) {
             o.set_direct_value(this, v);
         } else {
             self.invalid_value();
@@ -177,10 +216,13 @@ impl<T: PropertyValue> PropertyRoutes for DirectPropertyBase<T> {
             // An untyped entry (a binding expression): the value is already
             // converted to the property type, or is a marker. Data validation
             // is reported separately by the expression's sink.
-            if let Some(value) = boxed.downcast_ref::<T>() {
-                self.invoke_setter(o, BindingValue::new(value.clone()));
-            } else if boxed.is::<UnsetValueType>() {
-                self.invoke_setter(o, BindingValue::new(self.get_unset_value_for(o)));
+            let value = match boxed.downcast_ref::<T>() {
+                Some(value) => Some(value.clone()),
+                None if boxed.is::<UnsetValueType>() => Some(self.get_unset_value_for(o)),
+                None => None,
+            };
+            if let Some(value) = value {
+                self.invoke_setter(o, BindingValue::new(value));
             }
         }
     }
@@ -226,13 +268,19 @@ impl<T: PropertyValue> PropertyRoutes for DirectPropertyBase<T> {
         value.downcast_ref::<T>().map(|value| Rc::new(value.clone()) as BoxedValue)
     }
 
-    fn route_create_binding_entry(
-        &'static self,
-        _o: &FerroObject,
-        _frame: std::rc::Weak<dyn crate::property_store::ValueFrame>,
-        _source: Rc<dyn IObservable<BoxedValue>>,
-    ) -> Rc<dyn IValueEntry> {
-        panic!("direct properties have no value entries");
+    fn route_enable_data_validation(&'static self, owner: &FerroObject) -> Option<bool> {
+        self.get_metadata_for(owner).enable_data_validation()
+    }
+
+    fn route_unpack_binding_value(&'static self, value: &dyn Any) -> Option<BindingValue<BoxedValue>> {
+        unpack_binding_value::<T>(value)
+    }
+
+    fn route_set_direct_binding_value(&'static self, o: &FerroObject, value: BindingValue<BoxedValue>) {
+        let kind = value.value_type();
+        let (value, error) = value.into_value_and_error();
+        let value = value.and_then(take_boxed_value::<T>);
+        o.set_direct_value_unchecked(self, BindingValue::from_notification_parts(kind, value, error));
     }
 }
 
@@ -253,25 +301,34 @@ impl<TOwner: ObjectType, T: PropertyValue> Deref for DirectProperty<TOwner, T> {
 }
 
 impl<TOwner: ObjectType, T: PropertyValue> DirectProperty<TOwner, T> {
+    #[inline(always)]
+    fn erase_getter(getter: fn(&TOwner) -> T) -> unsafe fn(&FerroObject) -> T {
+        // SAFETY: `TOwner` is `Sized` and `#[repr(C)]` with `FerroObject` at offset 0, so
+        // `&TOwner` and `&FerroObject` have identical thin-pointer ABI. Callers check
+        // `instance.get_type().is_assignable_to(TOwner::TYPE)` before invoking.
+        unsafe { std::mem::transmute::<fn(&TOwner) -> T, unsafe fn(&FerroObject) -> T>(getter) }
+    }
+
+    #[inline(always)]
+    fn erase_setter(setter: Option<fn(&TOwner, T)>) -> Option<unsafe fn(&FerroObject, T)> {
+        // SAFETY: same thin-pointer ABI guarantee as `erase_getter`.
+        setter.map(|s| unsafe { std::mem::transmute::<fn(&TOwner, T), unsafe fn(&FerroObject, T)>(s) })
+    }
+
     pub(crate) fn create(
         name: &str,
         getter: fn(&TOwner) -> T,
         setter: Option<fn(&TOwner, T)>,
         metadata: DirectPropertyMetadata<T>,
     ) -> &'static Self {
-        let base = FerroProperty::new::<T>(
-            name,
-            TOwner::TYPE,
-            FerroPropertyInit { inherits: false, is_attached: false, is_direct: true, is_read_only: setter.is_none() },
-            None,
-        );
         Self::leak(Self {
-            base: DirectPropertyBase {
-                base,
-                owner: TOwner::TYPE,
-                metadata: MetadataTable::new(TOwner::TYPE, metadata),
-                accessor: OnceCell::new(),
-            },
+            base: DirectPropertyBase::new(
+                name,
+                TOwner::TYPE,
+                Self::erase_getter(getter),
+                Self::erase_setter(setter),
+                metadata,
+            ),
             getter,
             setter,
         })
@@ -279,7 +336,6 @@ impl<TOwner: ObjectType, T: PropertyValue> DirectProperty<TOwner, T> {
 
     fn leak(property: Self) -> &'static Self {
         let property: &'static Self = Box::leak(Box::new(property));
-        let _ = property.base.accessor.set(property);
         property.base.base.set_routes(&property.base);
         property
     }
@@ -304,51 +360,47 @@ impl<TOwner: ObjectType, T: PropertyValue> DirectProperty<TOwner, T> {
         setter: Option<fn(&TNewOwner, T)>,
         metadata: Option<DirectPropertyMetadata<T>>,
     ) -> &'static DirectProperty<TNewOwner, T> {
-        let metadata = metadata.map(|mut m| {
-            use crate::ferro_property_metadata::PropertyMetadata;
-            m.merge(&self.base.metadata.get(TOwner::TYPE));
-            m.freeze();
-            m
-        });
         let result = DirectProperty::<TNewOwner, T>::leak(DirectProperty {
-            base: DirectPropertyBase {
-                base: FerroProperty::for_added_owner(&self.base.base, TNewOwner::TYPE, setter.is_none()),
-                owner: TNewOwner::TYPE,
-                metadata: MetadataTable::for_added_owner(&self.base.metadata, TNewOwner::TYPE, metadata),
-                accessor: OnceCell::new(),
-            },
+            base: DirectPropertyBase::for_added_owner(
+                &self.base,
+                TOwner::TYPE,
+                TNewOwner::TYPE,
+                DirectProperty::<TNewOwner, T>::erase_getter(getter),
+                DirectProperty::<TNewOwner, T>::erase_setter(setter),
+                metadata,
+            ),
             getter,
             setter,
         });
         FerroPropertyRegistry::instance().register(TNewOwner::TYPE, result);
         result
     }
+}
 
-    fn owner_of<'a>(&self, instance: &'a FerroObject) -> &'a TOwner {
-        instance.downcast_ref::<TOwner>().unwrap_or_else(|| {
-            panic!(
-                "property '{}' is registered on {}, which {} does not derive from",
-                self.name(),
-                TOwner::TYPE,
-                instance.get_type()
-            )
-        })
+// The owner check and failures of the accessors, compiled once instead of once for each owner and value type.
+
+#[inline]
+fn check_owner(property: &FerroProperty, owner: &'static TypeInfo, instance: &FerroObject) {
+    if !owner.is_assignable_from(instance.get_type()) {
+        not_an_owner(property, owner, instance);
     }
 }
 
-impl<TOwner: ObjectType, T: PropertyValue> DirectPropertyAccessor<T> for DirectProperty<TOwner, T> {
-    fn invoke_getter(&self, instance: &FerroObject) -> T {
-        (self.getter)(self.owner_of(instance))
-    }
+#[cold]
+#[inline(never)]
+fn not_an_owner(property: &FerroProperty, owner: &'static TypeInfo, instance: &FerroObject) -> ! {
+    panic!(
+        "property '{}' is registered on {}, which {} does not derive from",
+        property.name(),
+        owner,
+        instance.get_type()
+    )
+}
 
-    fn invoke_setter(&self, instance: &FerroObject, value: BindingValue<T>) {
-        let Some(setter) = self.setter else {
-            panic!("The property {} is readonly.", self.name());
-        };
-        if let Some(value) = value.into_option() {
-            setter(self.owner_of(instance), value);
-        }
-    }
+#[cold]
+#[inline(never)]
+pub(crate) fn read_only(property: &FerroProperty) -> ! {
+    panic!("The property {} is readonly.", property.name())
 }
 
 /// Type-erased view of a direct property used by the registry.

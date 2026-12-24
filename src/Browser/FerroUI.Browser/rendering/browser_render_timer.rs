@@ -33,6 +33,7 @@ struct TimerPlatform {
     /// Whether the page has a render thread.
     render_worker_exists: fn() -> bool,
     run_animation_frames: fn(),
+    set_animation_frames_active: fn(bool),
     current_thread: fn() -> usize,
     run_on_thread: RunOnThread,
     now: fn() -> f64,
@@ -57,6 +58,7 @@ impl BrowserRenderTimer {
             TimerPlatform {
                 render_worker_exists: RenderWorker::exists,
                 run_animation_frames: timer_helper::run_animation_frames,
+                set_animation_frames_active: timer_helper::set_animation_frames_active,
                 current_thread: thread_proxy::current_thread,
                 run_on_thread: thread_proxy::run_on_thread,
                 now: timer_helper::now,
@@ -108,7 +110,10 @@ impl BrowserRenderTimer {
 
     fn render_frame_callback(&self, timestamp: f64) {
         let tick = self.tick.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        let Some(tick) = tick else { return };
+        let Some(tick) = tick else {
+            (self.platform.set_animation_frames_active)(false);
+            return;
+        };
         let time = Duration::from_secs_f64(timestamp.max(0.0) / 1000.0);
         if !self.runs_in_background {
             tick(time);
@@ -151,7 +156,20 @@ impl IRenderTimer for BrowserRenderTimer {
             self.start_on_this_thread();
         }
 
+        let active = value.is_some();
         *self.tick.lock().unwrap_or_else(PoisonError::into_inner) = value;
+        if self.started.load(Ordering::Acquire) {
+            let thread = self.thread.load(Ordering::Acquire);
+            if !self.runs_in_background || thread == (self.platform.current_thread)() {
+                (self.platform.set_animation_frames_active)(active);
+            } else if active && thread != 0 {
+                let set_active = self.platform.set_animation_frames_active;
+                let _ = (self.platform.run_on_thread)(
+                    thread,
+                    Box::new(move || set_active(true)),
+                );
+            }
+        }
     }
 
     fn runs_in_background(&self) -> bool {
@@ -283,6 +301,7 @@ mod tests {
         TimerPlatform {
             render_worker_exists: no_render_worker,
             run_animation_frames: count_frame_loop,
+            set_animation_frames_active: |_| {},
             current_thread: test_thread,
             run_on_thread,
             now: quarter_of_a_second,

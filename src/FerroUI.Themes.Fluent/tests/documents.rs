@@ -15,7 +15,7 @@ use super::support::*;
 use crate::{assets, FluentTheme};
 use ferroui_base::controls::{ResourceDictionary, ResourceKey};
 use ferroui_base::metadata::from_markup_value;
-use ferroui_base::styling::{Styles, ThemeVariant};
+use ferroui_base::styling::ThemeVariant;
 use ferroui_base::Ref;
 
 /// The documents that only load as part of the group of the theme: they
@@ -39,13 +39,11 @@ fn check_document(path: &str) {
 
     let theme = FluentTheme::new();
     if GROUP_DOCUMENTS.contains(&path) {
-        // Loaded with the theme: the theme document is the theme itself, the list of the control
-        // themes is its only style.
-        assert_eq!(1, theme.count());
-        let controls = theme.get(0);
-        let controls = controls.as_object().and_then(|object| object.downcast_ref::<Styles>()).expect("styles");
+        // Loaded with the theme: the control themes are merged into the theme's own resource
+        // dictionary (`MergeResourceInclude`).
+        assert_eq!(0, theme.count());
         assert!(!theme.resources().keys().is_empty());
-        assert!(controls.resources().keys().iter().any(|key| matches!(key, ResourceKey::Type(_))));
+        assert!(theme.resources().keys().iter().any(|key| matches!(key, ResourceKey::Type(_))));
         return;
     }
 
@@ -80,8 +78,9 @@ fn check_document(path: &str) {
 }
 
 macro_rules! document_tests {
-    ($($name:ident => $path:literal $(, ignore = $reason:literal)?;)*) => {
+    ($($(#[$meta:meta])* $name:ident => $path:literal $(, ignore = $reason:literal)?;)*) => {
         $(
+            $(#[$meta])*
             #[test]
             $(#[ignore = $reason])?
             fn $name() {
@@ -90,7 +89,7 @@ macro_rules! document_tests {
         )*
 
         /// The documents with a test, and whether the test is ignored.
-        const TESTED: &[(&str, bool)] = &[$(($path, false $(|| !$reason.is_empty())?)),*];
+        const TESTED: &[(&str, bool)] = &[$( $(#[$meta])* ($path, false $(|| !$reason.is_empty())?) ),*];
     };
 }
 
@@ -124,14 +123,17 @@ document_tests! {
     controls_expander => "/Controls/Expander.xaml";
     controls_fluent_controls => "/Controls/FluentControls.xaml";
     controls_flyout_presenter => "/Controls/FlyoutPresenter.xaml";
+    controls_font_icon => "/Controls/FontIcon.xaml";
     controls_grid_splitter => "/Controls/GridSplitter.xaml";
     controls_group_box => "/Controls/GroupBox.xaml";
     controls_headered_content_control => "/Controls/HeaderedContentControl.xaml";
     controls_hyperlink_button => "/Controls/HyperlinkButton.xaml";
+    controls_icon_resources => "/Controls/IconResources.xaml";
     controls_items_control => "/Controls/ItemsControl.xaml";
     controls_label => "/Controls/Label.xaml";
     controls_list_box => "/Controls/ListBox.xaml";
     controls_list_box_item => "/Controls/ListBoxItem.xaml";
+    #[cfg(feature = "dialogs")]
     controls_managed_file_chooser => "/Controls/ManagedFileChooser.xaml";
     controls_menu => "/Controls/Menu.xaml";
     controls_menu_flyout_presenter => "/Controls/MenuFlyoutPresenter.xaml";
@@ -156,6 +158,7 @@ document_tests! {
     controls_slider => "/Controls/Slider.xaml";
     controls_split_button => "/Controls/SplitButton.xaml";
     controls_split_view => "/Controls/SplitView.xaml";
+    controls_symbol_icon => "/Controls/SymbolIcon.xaml";
     controls_tab_control => "/Controls/TabControl.xaml";
     controls_tab_item => "/Controls/TabItem.xaml";
     controls_tab_strip => "/Controls/TabStrip.xaml";

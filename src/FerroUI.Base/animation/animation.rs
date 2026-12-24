@@ -1,23 +1,56 @@
-use crate::animation::cancellation::register_local;
 use crate::animation::easings::Easing;
-use crate::animation::i_page_transition::continuation_context;
+use crate::animation::i_page_transition::continuation_priority;
 use crate::animation::key_frame::KeyFrameTimingMode;
 use crate::animation::{
     Animatable, AnimationError, AnimationTask, AnimatorFactory, AnimatorKeyFrame, Cue, FillMode,
-    IAnimator, IClock, IterationCount, KeyFrames, PlaybackBehavior, PlaybackDirection, TimeSpan,
+    IAnimator, IClock, IterationCount, KeyFrames, PlaybackBehavior, PlaybackDirection, SignedDuration,
 };
 use crate::data::{BindingMode, BindingPriority};
 use crate::reactive::{
     CompositeDisposable, Disposable, IDisposable, IObservable, Observable, SerialDisposable,
 };
-use crate::threading::CancellationToken;
+use crate::threading::{CancellationToken, Dispatcher};
 use crate::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate, DirectProperty,
+    ferro_class, ferro_impl_classes, ferro_property, instantiate, BoxedValue, DirectProperty,
     DirectPropertyMetadata, FerroObject, FerroObjectImpl, FerroProperty, Ref, Visual, WeakRef,
 };
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+
+/// The rejection of a setter without a property.
+const NO_SETTER_PROPERTY: &str = "No Setter property assigned.";
+
+/// The rejection of a preview of the transform animator on a CSS `TransformOperations` value.
+const CSS_TRANSFORM_TARGET: &str = "The native component animator cannot target an existing CSS \
+    TransformOperations value; use a native TransformGroup or a registered transform animator.";
+
+fn validate_transform_tracks(
+    tracks: impl IntoIterator<Item = (TypeId, &'static FerroProperty)>,
+) -> Result<(), AnimationError> {
+    use crate::animation::animators::{TransformAnimator, TransformListAnimator};
+    let mut components = false;
+    let mut render_transform = false;
+    for (kind, property) in tracks {
+        components |= kind == TypeId::of::<TransformAnimator>();
+        render_transform |= kind == TypeId::of::<TransformListAnimator>()
+            && property == Visual::render_transform_property().as_property();
+    }
+    if components && render_transform {
+        return Err(AnimationError(
+            "Choose a whole RenderTransform track or transform component tracks for this clip".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// The rejection of a property no animator is registered for.
+fn no_animator_message(property: &'static FerroProperty) -> String {
+    format!(
+        "No animator registered for the property {property}. Add an animator to the \
+         Animation.Animators collection that matches this property to animate it."
+    )
+}
 
 struct PreviewTransform {
     target: WeakRef<Visual>,
@@ -39,14 +72,15 @@ crate::ferro_thread_local! {
 #[repr(C)]
 pub struct Animation {
     base: FerroObject,
-    duration: Cell<TimeSpan>,
+    duration: Cell<SignedDuration>,
     iteration_count: Cell<IterationCount>,
     playback_direction: Cell<PlaybackDirection>,
     playback_behavior: Cell<PlaybackBehavior>,
     fill_mode: Cell<FillMode>,
+    fill_at_animation_priority: Cell<bool>,
     easing: RefCell<Easing>,
-    delay: Cell<TimeSpan>,
-    delay_between_iterations: Cell<TimeSpan>,
+    delay: Cell<SignedDuration>,
+    delay_between_iterations: Cell<SignedDuration>,
     speed_ratio: Cell<f64>,
     children: KeyFrames,
     preview_values: RefCell<Option<Rc<CompositeDisposable>>>,
@@ -92,7 +126,7 @@ crate::ferro_properties! {
 impl Animation {
     direct_cell_property!(
         /// Defines the `Duration` property: the active time of one iteration.
-        duration_property, "Duration", TimeSpan, duration, set_duration, duration, TimeSpan::ZERO
+        duration_property, "Duration", SignedDuration, duration, set_duration, duration, SignedDuration::ZERO
     );
 
     direct_cell_property!(
@@ -121,13 +155,13 @@ impl Animation {
 
     direct_cell_property!(
         /// Defines the `Delay` property: the initial delay time.
-        delay_property, "Delay", TimeSpan, delay, set_delay, delay, TimeSpan::ZERO
+        delay_property, "Delay", SignedDuration, delay, set_delay, delay, SignedDuration::ZERO
     );
 
     direct_cell_property!(
         /// Defines the `DelayBetweenIterations` property.
-        delay_between_iterations_property, "DelayBetweenIterations", TimeSpan, delay_between_iterations,
-        set_delay_between_iterations, delay_between_iterations, TimeSpan::ZERO
+        delay_between_iterations_property, "DelayBetweenIterations", SignedDuration, delay_between_iterations,
+        set_delay_between_iterations, delay_between_iterations, SignedDuration::ZERO
     );
 
     ferro_property!(for Animation;
@@ -158,14 +192,15 @@ impl Animation {
     pub fn construct() -> Self {
         Self {
             base: FerroObject::construct(),
-            duration: Cell::new(TimeSpan::ZERO),
+            duration: Cell::new(SignedDuration::ZERO),
             iteration_count: Cell::new(IterationCount::new(1)),
             playback_direction: Cell::new(PlaybackDirection::Normal),
             playback_behavior: Cell::new(PlaybackBehavior::Auto),
             fill_mode: Cell::new(FillMode::None),
+            fill_at_animation_priority: Cell::new(false),
             easing: RefCell::new(Easing::default()),
-            delay: Cell::new(TimeSpan::ZERO),
-            delay_between_iterations: Cell::new(TimeSpan::ZERO),
+            delay: Cell::new(SignedDuration::ZERO),
+            delay_between_iterations: Cell::new(SignedDuration::ZERO),
             speed_ratio: Cell::new(1.0),
             children: KeyFrames::new(),
             preview_values: RefCell::new(None),
@@ -174,6 +209,16 @@ impl Animation {
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())
+    }
+
+    /// Retain forward fill at animation priority. Cancelling playback or removing
+    /// the animation's style restores the underlying value and its binding.
+    pub fn set_fill_at_animation_priority(&self, retain: bool) {
+        self.fill_at_animation_priority.set(retain);
+    }
+
+    pub(crate) fn keeps_fill_at_animation_priority(&self) -> bool {
+        self.fill_at_animation_priority.get() || self.is_preview()
     }
 
     /// The easing function to be used for this animation.
@@ -203,6 +248,7 @@ impl Animation {
     fn interpret_keyframes(
         &self,
         control: &Animatable,
+        only_property: Option<&'static FerroProperty>,
     ) -> (Vec<Rc<dyn IAnimator>>, Vec<Rc<dyn IDisposable>>, bool) {
         let mut handler_list: Vec<((TypeId, &'static FerroProperty), AnimatorFactory)> = Vec::new();
         let mut animator_key_frames: Vec<Ref<AnimatorKeyFrame>> = Vec::new();
@@ -212,8 +258,11 @@ impl Animation {
         for keyframe in self.children.snapshot().iter() {
             for setter in keyframe.setters().snapshot().iter() {
                 let Some(property) = setter.property() else {
-                    panic!("No Setter property assigned.");
+                    panic!("{NO_SETTER_PROPERTY}");
                 };
+                if only_property.is_some_and(|only| only != property) {
+                    continue;
+                }
 
                 if property == Visual::is_visible_property().as_property() {
                     animates_visibility = true;
@@ -223,9 +272,7 @@ impl Animation {
                     .or_else(|| Animation::get_animator_type(property));
 
                 let Some((type_, factory)) = handler else {
-                    panic!(
-                        "No animator registered for the property {property}. Add an animator to the Animation.Animators collection that matches this property to animate it."
-                    );
+                    panic!("{}", no_animator_message(property));
                 };
 
                 if !handler_list
@@ -298,6 +345,10 @@ impl Animation {
     /// `on_complete` runs when the animation ends by itself.
     /// `is_manually_started` tells an animation started by code from one
     /// started by a style. Disposing the result removes the animation.
+    ///
+    /// A program an animator rejects ([`IAnimator::apply`]) goes to
+    /// [`Dispatcher::raise_unhandled_exception`] and applies nothing (#567);
+    /// [`try_apply`](Self::try_apply) returns it.
     pub fn apply(
         &self,
         control: &Animatable,
@@ -306,7 +357,39 @@ impl Animation {
         on_complete: Option<Rc<dyn Fn()>>,
         is_manually_started: bool,
     ) -> Rc<dyn IDisposable> {
-        let (animators, mut subscriptions, animates_visibility) = self.interpret_keyframes(control);
+        match self.try_apply(control, clock, match_, on_complete, is_manually_started) {
+            Ok(applied) => applied,
+            Err(error) => {
+                Dispatcher::current_dispatcher().raise_unhandled_exception(error);
+                Disposable::empty()
+            }
+        }
+    }
+
+    /// [`apply`](Self::apply) that returns the rejection of an animator (the
+    /// type of its property, its target, the timing of an instance) before
+    /// anything is left applied (#567).
+    pub fn try_apply(
+        &self,
+        control: &Animatable,
+        clock: Option<Rc<dyn IClock>>,
+        match_: Rc<dyn IObservable<bool>>,
+        on_complete: Option<Rc<dyn Fn()>>,
+        is_manually_started: bool,
+    ) -> Result<Rc<dyn IDisposable>, AnimationError> {
+        let (animators, mut subscriptions, animates_visibility) = self.interpret_keyframes(control, None);
+        // The steps applied before a rejection are removed with it.
+        let reject = |subscriptions: Vec<Rc<dyn IDisposable>>, error: AnimationError| {
+            for subscription in subscriptions {
+                subscription.dispose();
+            }
+            Err(error)
+        };
+        if let Err(error) = validate_transform_tracks(animators.iter().filter_map(|animator| {
+            Some((animator.animator_type(), animator.property()?))
+        })) {
+            return reject(subscriptions, error);
+        }
 
         let should_pause_on_invisible = match self.playback_behavior.get() {
             PlaybackBehavior::Auto => !(animates_visibility || is_manually_started),
@@ -315,14 +398,17 @@ impl Animation {
         };
 
         if animators.len() == 1 {
-            let subscription = animators[0].clone().apply(
+            let subscription = match animators[0].clone().apply(
                 self,
                 control,
                 clock,
                 match_,
                 on_complete,
                 should_pause_on_invisible,
-            );
+            ) {
+                Ok(subscription) => subscription,
+                Err(error) => return reject(subscriptions, error),
+            };
 
             if let Some(subscription) = subscription {
                 self.retain_preview_subscription(&subscription);
@@ -330,13 +416,13 @@ impl Animation {
             }
         } else {
             // The completion action runs once every animator has completed,
-            // through the synchronization context that is current now.
+            // in a job of the dispatcher at the priority that is current now.
             let remaining = Rc::new(Cell::new(animators.len()));
             let schedule_on_complete = on_complete.map(|on_complete| {
-                let context = continuation_context();
+                let (dispatcher, priority) = (Dispatcher::current_dispatcher(), continuation_priority());
                 Rc::new(move || {
                     let on_complete = on_complete.clone();
-                    context.post_local(move || on_complete());
+                    dispatcher.post_local(move || on_complete(), priority);
                 })
             });
 
@@ -358,14 +444,17 @@ impl Animation {
                         action
                     });
 
-                let subscription = animator.clone().apply(
+                let subscription = match animator.clone().apply(
                     self,
                     control,
                     clock.clone(),
                     match_.clone(),
                     animator_on_complete,
                     should_pause_on_invisible,
-                );
+                ) {
+                    Ok(subscription) => subscription,
+                    Err(error) => return reject(subscriptions, error),
+                };
 
                 if let Some(subscription) = subscription {
                     self.retain_preview_subscription(&subscription);
@@ -380,20 +469,10 @@ impl Animation {
             }
         }
 
-        Rc::new(CompositeDisposable::from_disposables(subscriptions))
+        Ok(Rc::new(CompositeDisposable::from_disposables(subscriptions)))
     }
 
-    /// Applies an isolated snapshot using the framework animators, retaining final fill
-    /// and automatically created transforms at animation priority. Disposing the result
-    /// restores the control's underlying values and bindings, including after completion.
-    /// This is intended for interactive authoring and inspection; ordinary `apply` retains
-    /// its application semantics, including committing forward fill to a local value.
-    pub fn apply_for_preview(
-        &self,
-        control: &Animatable,
-        clock: Option<Rc<dyn IClock>>,
-        on_complete: Option<Rc<dyn Fn()>>,
-    ) -> Rc<dyn IDisposable> {
+    fn preview_snapshot(&self) -> (Ref<Animation>, Rc<CompositeDisposable>) {
         let preview = Animation::new();
         preview.set_duration(self.duration());
         preview.set_iteration_count(self.iteration_count());
@@ -409,6 +488,62 @@ impl Animation {
             .add_range(self.children().snapshot().iter().cloned());
         let values = Rc::new(CompositeDisposable::new());
         *preview.preview_values.borrow_mut() = Some(values.clone());
+        (preview, values)
+    }
+
+    /// Evaluate one property's native animator at normalized positions in the
+    /// authored iteration. Temporary setter bindings read from the target and
+    /// the samples are returned without applying them to the target property.
+    pub fn sample_track_for_preview(
+        &self,
+        control: &Animatable,
+        property: &'static FerroProperty,
+        positions: &[f64],
+    ) -> Result<Vec<BoxedValue>, AnimationError> {
+        if !positions.iter().all(|position| (0.0..=1.0).contains(position)) {
+            return Err(AnimationError("Sample positions must be within the authored iteration".into()));
+        }
+        let (preview, bindings) = self.preview_snapshot();
+        let samples = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let (animators, _, _) = preview.interpret_keyframes(control, Some(property));
+            let [animator] = animators.as_slice() else { return None; };
+            let easing = self.easing();
+            let positions = positions.iter().map(|&position| easing.ease(position)).collect::<Vec<_>>();
+            animator.sample_for_preview(control, &positions)
+        }));
+        bindings.dispose();
+        samples.map_err(|_| AnimationError("The native animator could not sample this track".into()))?
+            .ok_or_else(|| AnimationError("The selected property has no native track sampler".into()))
+    }
+
+    /// Applies an isolated snapshot using the framework animators, retaining final fill
+    /// and automatically created transforms at animation priority. Disposing the result
+    /// restores the control's underlying values and bindings, including after completion.
+    /// This is intended for interactive authoring and inspection; ordinary `apply` retains
+    /// its application semantics, including committing forward fill to a local value.
+    pub fn apply_for_preview(
+        &self,
+        control: &Animatable,
+        clock: Option<Rc<dyn IClock>>,
+        on_complete: Option<Rc<dyn Fn()>>,
+    ) -> Rc<dyn IDisposable> {
+        match self.apply_for_preview_core(control, clock, on_complete) {
+            Ok(applied) => applied,
+            Err(error) => panic!("{error}"),
+        }
+    }
+
+    fn apply_for_preview_core(
+        &self,
+        control: &Animatable,
+        clock: Option<Rc<dyn IClock>>,
+        on_complete: Option<Rc<dyn Fn()>>,
+    ) -> Result<Rc<dyn IDisposable>, AnimationError> {
+        let (preview, values) = self.preview_snapshot();
+        // Boundary (#567): a catch that cleans up and raises the same panic again, not an error
+        // flow. The setup runs animators and application observers; disposing of the steps
+        // after the catch, not in a drop guard, keeps a panic of a disposable from aborting
+        // the process while the first one unwinds.
         let applied = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             // The application transform animator currently returns an empty subscription
             // for CSS operation lists. A designer must surface that capability boundary
@@ -425,13 +560,13 @@ impl Animation {
                                 setter.property().and_then(Animation::get_animator_type)
                             });
                             if handler.is_some_and(|(kind, _)| kind == TypeId::of::<crate::animation::animators::TransformAnimator>()) {
-                                panic!("The native component animator cannot target an existing CSS TransformOperations value; use a native TransformGroup or a registered transform animator.");
+                                panic!("{CSS_TRANSFORM_TARGET}");
                             }
                         }
                     }
                 }
             }
-            preview.apply(
+            preview.try_apply(
                 control,
                 clock,
                 Observable::single_value(true),
@@ -440,7 +575,12 @@ impl Animation {
             )
         }));
         let applied = match applied {
-            Ok(applied) => applied,
+            Ok(Ok(applied)) => applied,
+            Ok(Err(error)) => {
+                // An animator rejected the program: what was set up before it goes.
+                values.dispose();
+                return Err(error);
+            }
             Err(error) => {
                 // A redirected transform can be created before a later animator validates
                 // its timing or target. Remove every completed setup step on failure.
@@ -448,13 +588,82 @@ impl Animation {
                 std::panic::resume_unwind(error);
             }
         };
-        Disposable::create(move || {
+        Ok(Disposable::create(move || {
             // Mark the scope disposed before unsubscribing: ordinary forward-fill teardown
             // must not author a final value while a preview is being removed.
             values.dispose();
             applied.dispose();
             drop(preview);
-        })
+        }))
+    }
+
+    /// [`apply_for_preview`](Self::apply_for_preview), with the programs the framework rejects
+    /// as `Err` instead of a panic (#567): a setter without a property, a property no animator
+    /// is registered for, a CSS `TransformOperations` target of the transform animator, a
+    /// transform animation of a target that is not a `Visual`, and a negative speed ratio,
+    /// delay, duration or delay between iterations (or an iteration count above `i64::MAX`).
+    /// The error has the message `apply_for_preview` panics with; nothing is applied then.
+    ///
+    /// What an animator checks itself as it is applied ([`IAnimator::apply`]: an animator
+    /// given explicitly for a property of another value type, the checks of an application's
+    /// animator) is `Err` too, and what was set up before it is removed.
+    pub fn try_apply_for_preview(
+        &self,
+        control: &Animatable,
+        clock: Option<Rc<dyn IClock>>,
+        on_complete: Option<Rc<dyn Fn()>>,
+    ) -> Result<Rc<dyn IDisposable>, AnimationError> {
+        self.validate_for_preview(control)?;
+        self.apply_for_preview_core(control, clock, on_complete)
+    }
+
+    /// The first rejection of [`try_apply_for_preview`](Self::try_apply_for_preview), in the
+    /// order `apply_for_preview` meets them: the CSS target, the key frames
+    /// (`interpret_keyframes`), then each animator as it is applied (the target of the
+    /// transform animator, the timing of the instance it creates).
+    fn validate_for_preview(&self, control: &Animatable) -> Result<(), AnimationError> {
+        let transform_animator = TypeId::of::<crate::animation::animators::TransformAnimator>();
+        let visual = control.downcast_ref::<Visual>();
+        let css_target = visual.is_some_and(|visual| {
+            visual
+                .render_transform()
+                .is_some_and(|value| value.as_any().is::<crate::media::transformation::TransformOperations>())
+        });
+        let keyframes = self.children.snapshot();
+        if css_target {
+            for keyframe in keyframes.iter() {
+                for setter in keyframe.setters().snapshot().iter() {
+                    let handler = Animation::get_animator(setter)
+                        .or_else(|| setter.property().and_then(Animation::get_animator_type));
+                    if handler.is_some_and(|(kind, _)| kind == transform_animator) {
+                        return Err(AnimationError(CSS_TRANSFORM_TARGET.to_string()));
+                    }
+                }
+            }
+        }
+        let mut animators: Vec<(TypeId, &'static FerroProperty)> = Vec::new();
+        for keyframe in keyframes.iter() {
+            for setter in keyframe.setters().snapshot().iter() {
+                let Some(property) = setter.property() else {
+                    return Err(AnimationError(NO_SETTER_PROPERTY.to_string()));
+                };
+                let Some((kind, _)) = Animation::get_animator(setter).or_else(|| Animation::get_animator_type(property))
+                else {
+                    return Err(AnimationError(no_animator_message(property)));
+                };
+                if !animators.contains(&(kind, property)) {
+                    animators.push((kind, property));
+                }
+            }
+        }
+        validate_transform_tracks(animators.iter().copied())?;
+        for (kind, _) in animators {
+            if kind == transform_animator && visual.is_none() {
+                return Err(AnimationError(crate::animation::animators::not_a_visual_message(control)));
+            }
+            crate::animation::animation_instance::validate_timing(self)?;
+        }
+        Ok(())
     }
 
     pub(crate) fn retain_preview_subscription(&self, subscription: &Rc<dyn IDisposable>) {
@@ -542,7 +751,7 @@ impl Animation {
         clock: Option<Rc<dyn IClock>>,
         cancellation_token: CancellationToken,
     ) -> AnimationTask {
-        if cancellation_token.is_cancellation_requested() {
+        if cancellation_token.is_cancelled() {
             return AnimationTask::completed();
         }
 
@@ -567,9 +776,8 @@ impl Animation {
                 if let Some(subscriptions) = subscriptions {
                     subscriptions.dispose();
                 }
-                let cancellation: Option<
-                    crate::animation::cancellation::LocalCancellationRegistration,
-                > = cancellation.borrow_mut().take();
+                let cancellation: Option<crate::threading::CancellationGuard> =
+                    cancellation.borrow_mut().take();
                 if let Some(cancellation) = cancellation {
                     cancellation.dispose();
                 }
@@ -587,8 +795,11 @@ impl Animation {
         // which case there is nothing left to dispose on cancellation.
         *subscriptions.borrow_mut() = Some(applied);
 
-        let registration = register_local(&cancellation_token, move || finish());
-        if !run.is_completed() || !cancellation_token.is_cancellation_requested() {
+        // Runs on this thread: at once when the token is canceled here (or was already), in a
+        // dispatcher job when it is canceled on another thread (the dispatcher is the schedule of
+        // its thread).
+        let registration = cancellation_token.register_local(move || finish());
+        if !run.is_completed() || !cancellation_token.is_cancelled() {
             *cancellation.borrow_mut() = Some(registration);
         }
 

@@ -1,6 +1,7 @@
 use crate::metadata::TemplatePartAttribute;
 use crate::platform::{
-    IInputPane, IInsetsManager, IPlatformHandle, IScreenImpl, ITopLevelImpl, PlatformThemeVariant, SafeAreaChangedArgs,
+    IInputPane, IInsetsManager, IPlatformHandle, IScreenImpl, ITopLevelImpl, InputPaneState, InputPaneStateEventArgs,
+    PlatformThemeVariant, SafeAreaChangedArgs,
 };
 use crate::presentation_source::{try_get_service, ITopLevelRenderer, PresentationSource};
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
@@ -25,15 +26,17 @@ use ferroui_base::layout::{ILayoutManager, LayoutHelper, LayoutManager, Layoutab
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::media::{Brushes, IBrush, MediaContext, SolidColorBrush};
 use ferroui_base::platform::{
-    IOptionalFeatureProvider, IPlatformBehaviorInhibition, IPlatformSettings, ISystemNavigationManagerImpl,
+    BackGestureEventArgs, IOptionalFeatureProvider, IPlatformBehaviorInhibition, IPlatformSettings,
+    ISystemNavigationManagerImpl,
 };
-use ferroui_base::reactive::{AnonymousObserver, Disposable, IDisposable, Subscription};
+use ferroui_base::reactive::{AnonymousObserver, Disposable, Subscription};
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
 use ferroui_base::rendering::{IHitTester, IRenderer, RendererDiagnostics};
 use ferroui_base::styling::{
     Container, ContainerSizing, IGlobalStyles, IStyle, IStyleHost, IThemeVariantHost, StyleHostRef, ThemeVariant,
 };
-use ferroui_base::threading::{Dispatcher, DispatcherTask};
+use ferroui_base::threading::Dispatcher;
+use ferroui_system::task::JoinHandle;
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, AttachedProperty, DirectProperty,
@@ -47,6 +50,46 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 type PlatformImplBindings = HashMap<usize, Vec<Rc<dyn Fn()>>>;
+
+ferroui_base::ferro_thread_local! {
+    /// What runs when a top level closes, as the autofill states when its first form opens
+    /// ([`TopLevel::set_closing_handler`]).
+    #[cfg(any(feature = "autofill", test))]
+    static TOP_LEVEL_CLOSING: Cell<Option<fn(&TopLevel)>> = const { Cell::new(None) };
+    /// What of a focused control is kept above the input pane, as the text box class states when
+    /// it is initialised ([`TopLevel::set_input_pane_focus_rect`]).
+    static INPUT_PANE_FOCUS_RECT: Cell<Option<fn(&Control) -> Option<Rect>>> = const { Cell::new(None) };
+    /// Pads the main view of a top level for the input pane (`AutoInputPanePadding`, #1810): set
+    /// by [`TopLevel::enable_input_pane_padding`] when a platform creates its input pane, so that
+    /// an application of a platform without one (a desktop application) does not keep it.
+    static INPUT_PANE_PADDING: Cell<Option<InputPanePadding>> = const { Cell::new(None) };
+    /// Pads the main view of a top level for the safe area and the input pane: set by
+    /// [`TopLevel::enable_insets_padding`] when a platform creates its insets manager or its input
+    /// pane, so that an application of a platform with neither (a desktop application) does not
+    /// keep the padding.
+    static INSETS_PADDING: Cell<Option<fn(&TopLevel)>> = const { Cell::new(None) };
+}
+
+/// The padding of the main view of a top level for the safe area and the input pane, and what it
+/// observes: created by the padding of a platform that has insets or an input pane, so that a top
+/// level of a desktop application keeps one empty field for it.
+#[derive(Default)]
+struct InsetsPadding {
+    /// The padding set on the main view.
+    padding: Option<Subscription>,
+    /// The subscription to the safe area of the insets manager.
+    safe_area: Option<Subscription>,
+    /// The subscription to the state of the input pane, while the content pads itself for it
+    /// (`AutoInputPanePadding`, #1810).
+    input_pane: Option<Subscription>,
+    /// The attached `InputPaneAwareDecorator`s: while there is one, it makes room for the input
+    /// pane and the main view is not padded for it as well (#1810).
+    input_pane_aware_views: u32,
+}
+
+/// Adds the padding of the main view `child` for the input pane to `padding` (the safe area
+/// padding, if any) and observes the input pane ([`TopLevel::enable_input_pane_padding`]).
+type InputPanePadding = fn(&TopLevel, &Control, Option<ferroui_base::Thickness>) -> Option<ferroui_base::Thickness>;
 
 /// Base class for top-level widgets.
 ///
@@ -62,9 +105,17 @@ pub struct TopLevel {
     access_key_handler: RefCell<Option<Rc<dyn IAccessKeyHandler>>>,
     keyboard_navigation_handler: RefCell<Option<Rc<dyn IKeyboardNavigationHandler>>>,
     global_styles: RefCell<Option<Rc<dyn IGlobalStyles>>>,
-    global_styles_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    global_styles_subscriptions: RefCell<Vec<Subscription>>,
     application_theme_host: RefCell<Option<Rc<dyn IThemeVariantHost>>>,
     application_theme_subscription: RefCell<Option<Subscription>>,
+    /// The Template-priority value entry keeping `ActualThemeVariant` in sync with
+    /// `application_theme_host`; replaced (disposing the superseded frame) on every switch so
+    /// `ImmediateValueFrame`s never accumulate on `TopLevel`.
+    application_theme_value: RefCell<Option<Subscription>>,
+    /// The subscriptions to the colour values of the platform and to the high contrast variant
+    /// of the theme (#560): a root resolves its variant again, the frame of the high contrast
+    /// variant follows the system colours.
+    theme_settings_subscriptions: RefCell<Vec<Subscription>>,
     back_gesture_subscription: RefCell<Option<Subscription>>,
     resources_changed_subscription: RefCell<Option<Subscription>>,
     platform_impl_bindings: RefCell<PlatformImplBindings>,
@@ -84,8 +135,8 @@ pub struct TopLevel {
     source: OnceCell<Rc<PresentationSource>>,
     top_level_host: OnceCell<Ref<TopLevelHost>>,
     platform_impl: RefCell<Option<Rc<dyn ITopLevelImpl>>>,
-    insets_paddings: RefCell<Option<Subscription>>,
-    insets_subscription: RefCell<Option<Subscription>>,
+    /// The padding of the main view for the safe area and the input pane ([`InsetsPadding`]).
+    insets_padding: RefCell<Option<Box<InsetsPadding>>>,
     opened: HandlerList<dyn Fn()>,
     closed: HandlerList<dyn Fn()>,
     scaling_changed: HandlerList<dyn Fn()>,
@@ -152,6 +203,7 @@ impl StyledElementImpl for TopLevel {
 
     fn is_theme_variant_root(this: &Self) -> bool {
         this.application_theme_host.borrow().is_none()
+            || this.requested_theme_variant().is_some_and(|variant| variant != ThemeVariant::default())
     }
 }
 
@@ -183,6 +235,11 @@ impl TemplatedControlImpl for TopLevel {
 
 impl TopLevelImpl for TopLevel {
     fn handle_closed(this: &Self) {
+        // The forms of the window are submitted with it (#1817), while their fields are there.
+        #[cfg(any(feature = "autofill", test))]
+        if let Some(closing) = TOP_LEVEL_CLOSING.get() {
+            closing(this);
+        }
         this.disconnect_system_backdrop();
         let source = this.presentation_source().clone();
         source.dispose();
@@ -203,12 +260,14 @@ impl TopLevelImpl for TopLevel {
         }
         this.scaling.set(1.0);
 
-        for subscription in this.global_styles_subscriptions.borrow_mut().drain(..) {
-            subscription.dispose();
-        }
+        drop(this.global_styles_subscriptions.take());
         if let Some(subscription) = this.application_theme_subscription.borrow_mut().take() {
             subscription.dispose();
         }
+        if let Some(entry) = this.application_theme_value.borrow_mut().take() {
+            entry.dispose();
+        }
+        drop(this.theme_settings_subscriptions.take());
 
         if let Some(subscription) = this.back_gesture_subscription.borrow_mut().take() {
             subscription.dispose();
@@ -322,9 +381,14 @@ impl TopLevel {
     }
 }
 
+// `AutoInputPanePadding` is registered on its first use, not with the class: an application
+// without an input pane does not link it (#1810). With the tables of types, reflection over
+// `TopLevel` registers and finds it as it does the other attached properties.
 ferroui_base::ferro_properties! { impl TopLevel, also [
     TopLevel::system_bar_color_property,
     TopLevel::auto_safe_area_padding_property,
+], on_first_use [
+    TopLevel::auto_input_pane_padding_property,
 ] {
     ferro_property!(
         /// Defines the `ClientSize` property.
@@ -399,6 +463,16 @@ impl TopLevel {
     );
 
     ferro_property!(for TopLevel;
+        /// Defines the AutoInputPanePadding attached property: whether the main view of the
+        /// top-level gets bottom padding for the part of it the input pane (the soft keyboard)
+        /// covers, so that the focused element can be scrolled above it (#1810). Not in the
+        /// original.
+        pub fn auto_input_pane_padding_property() -> AttachedProperty<bool> {
+            FerroProperty::register_attached::<TopLevel, Control, _>("AutoInputPanePadding", true)
+        }
+    );
+
+    ferro_property!(for TopLevel;
         /// Defines the AutoSafeAreaPadding attached property.
         pub fn auto_safe_area_padding_property() -> AttachedProperty<bool> {
             FerroProperty::register_attached::<TopLevel, Control, _>("AutoSafeAreaPadding", true)
@@ -412,13 +486,43 @@ impl TopLevel {
         }
     );
 
+    ferro_routed_event!(
+        /// Defines the `BackGestureStarted` event: a back gesture of the platform starts.
+        pub fn back_gesture_started_event() -> RoutedEvent<BackGestureEventArgs> {
+            RoutedEvent::register::<TopLevel, _>("BackGestureStarted", RoutingStrategies::BUBBLE)
+        }
+    );
+
+    ferro_routed_event!(
+        /// Defines the `BackGestureProgressed` event: a running back gesture moves.
+        pub fn back_gesture_progressed_event() -> RoutedEvent<BackGestureEventArgs> {
+            RoutedEvent::register::<TopLevel, _>("BackGestureProgressed", RoutingStrategies::BUBBLE)
+        }
+    );
+
+    ferro_routed_event!(
+        /// Defines the `BackGestureCancelled` event: a running back gesture is cancelled.
+        pub fn back_gesture_cancelled_event() -> RoutedEvent<BackGestureEventArgs> {
+            RoutedEvent::register::<TopLevel, _>("BackGestureCancelled", RoutingStrategies::BUBBLE)
+        }
+    );
+
     fn static_constructor() {
         KeyboardNavigation::tab_navigation_property().override_default_value::<TopLevel>(KeyboardNavigationMode::Cycle);
         Container::sizing_property().override_default_value::<TopLevel>(ContainerSizing::WidthAndHeight);
 
         Layoutable::affects_measure::<TopLevel>(&[Self::client_size_property().as_property()]);
 
-        Self::system_bar_color_property().changed().add_class_handler::<Control>(|view, e| {
+        // The colour concerns a top level and the control right below one: the handler does
+        // nothing for any other control, and says so.
+        let concerns = |object: &ferroui_base::FerroObject| {
+            // SAFETY: the condition of a class handler is only asked for objects of its class
+            // (`add_class_handler_where`), which have a `Control` at offset zero.
+            let view = unsafe { ferroui_base::cast_this::<ferroui_base::FerroObject, Control>(object) };
+            view.downcast_ref::<TopLevel>().is_some()
+                || view.parent().is_some_and(|parent| parent.downcast_ref::<TopLevel>().is_some())
+        };
+        Self::system_bar_color_property().changed().add_class_handler_where::<Control>(concerns, |view, e| {
             let (_, new_value) = e.get_old_and_new_value::<Option<Ref<SolidColorBrush>>>();
             if let Some(color_brush) = new_value {
                 if let Some(insets_manager) =
@@ -442,7 +546,73 @@ impl TopLevel {
                 top_level.invalidate_child_insets_padding();
             }
         }).detach();
+    }
 
+    /// Makes the top levels of the thread pad their main view for the input pane (the soft
+    /// keyboard) while `AutoInputPanePadding` is on, and scroll the focused element above it
+    /// (#1810). The platforms that have an input pane call it when they create it
+    /// ([`InputPaneBase`](crate::platform::InputPaneBase) does); another implementation of
+    /// [`IInputPane`] calls it itself. Only an application of such a platform keeps the padding:
+    /// a desktop application without an input pane does not.
+    pub fn enable_input_pane_padding() {
+        Self::enable_insets_padding();
+        if INPUT_PANE_PADDING.get().is_none() {
+            INPUT_PANE_PADDING.set(Some(Self::start_input_pane_padding));
+        }
+    }
+
+    /// Makes the top levels of the thread pad their main view for the safe area
+    /// (`AutoSafeAreaPadding`) and, once [`enable_input_pane_padding`](Self::enable_input_pane_padding)
+    /// is called, for the input pane. The platforms that have insets call it when they create their
+    /// insets manager ([`InsetsManagerBase`](crate::platform::InsetsManagerBase) does); another
+    /// implementation of [`IInsetsManager`] calls it itself. Only an application of such a platform
+    /// keeps the padding: a desktop application without insets does not.
+    pub fn enable_insets_padding() {
+        if INSETS_PADDING.get().is_none() {
+            INSETS_PADDING.set(Some(Self::pad_child_for_insets));
+        }
+    }
+
+    /// The first padding for the input pane on the thread ([`INPUT_PANE_PADDING`]): from now on the
+    /// main views follow `AutoInputPanePadding`, as the property is used then (its first use,
+    /// unless reflection registered it before) and not when the platform creates its input pane.
+    fn start_input_pane_padding(
+        &self,
+        child: &Control,
+        padding: Option<ferroui_base::Thickness>,
+    ) -> Option<ferroui_base::Thickness> {
+        INPUT_PANE_PADDING.set(Some(Self::pad_for_input_pane));
+        Self::auto_input_pane_padding_property().changed().add_class_handler::<Control>(|view, _| {
+            let top_level = view
+                .to_ref()
+                .cast::<TopLevel>()
+                .or_else(|| view.parent().and_then(|parent| parent.cast::<TopLevel>()));
+            if let Some(top_level) = top_level {
+                top_level.invalidate_child_insets_padding();
+            }
+        }).detach();
+        self.pad_for_input_pane(child, padding)
+    }
+
+    /// States what runs when a top level closes: the autofill does when its first form opens
+    /// (#1817), so that the top level names nothing of it and an application without one does
+    /// not keep it.
+    #[cfg(any(feature = "autofill", test))]
+    pub(crate) fn set_closing_handler(closing: fn(&TopLevel)) {
+        TOP_LEVEL_CLOSING.set(Some(closing));
+    }
+
+    /// States what of a focused control is kept above the input pane: the text box class does when
+    /// it is initialised, so that the top level names no text control and an application without
+    /// one does not keep them (#1810).
+    #[cfg(any(feature = "text-menu", test))]
+    pub(crate) fn set_input_pane_focus_rect(rect: fn(&Control) -> Option<Rect>) {
+        INPUT_PANE_FOCUS_RECT.set(Some(rect));
+    }
+
+    /// Follows `ToolTip.ServiceEnabled`, from the initialisation of the tool tip class on the
+    /// thread (no element has the property before it): called by its static constructor.
+    pub(crate) fn tool_tips_in_use() {
         // The subscription lives as long as the property.
         ToolTip::service_enabled_property().changed().subscribe(Self::on_tool_tip_service_enabled_changed).detach();
     }
@@ -499,6 +669,8 @@ impl TopLevel {
             global_styles_subscriptions: RefCell::new(Vec::new()),
             application_theme_host: RefCell::new(None),
             application_theme_subscription: RefCell::new(None),
+            application_theme_value: RefCell::new(None),
+            theme_settings_subscriptions: RefCell::new(Vec::new()),
             back_gesture_subscription: RefCell::new(None),
             resources_changed_subscription: RefCell::new(None),
             platform_impl_bindings: RefCell::new(HashMap::new()),
@@ -516,8 +688,7 @@ impl TopLevel {
             source: OnceCell::new(),
             top_level_host: OnceCell::new(),
             platform_impl: RefCell::new(Some(platform_impl)),
-            insets_paddings: RefCell::new(None),
-            insets_subscription: RefCell::new(None),
+            insets_padding: RefCell::new(None),
             opened: HandlerList::new(),
             closed: HandlerList::new(),
             scaling_changed: HandlerList::new(),
@@ -673,16 +844,21 @@ impl TopLevel {
                     }
                 }
             }));
-            self.global_styles_subscriptions.borrow_mut().extend([added, removed]);
+            self.global_styles_subscriptions
+                .borrow_mut()
+                .extend([Subscription::new(added), Subscription::new(removed)]);
         }
 
         let application_theme_host = self.application_theme_host.borrow().clone();
         if let Some(host) = &application_theme_host {
-            let _ = self.set_value_with_priority(
-                Self::actual_theme_variant_property(),
-                host.actual_theme_variant(),
-                BindingPriority::Template,
-            );
+            let entry = self
+                .set_value_with_priority(
+                    Self::actual_theme_variant_property(),
+                    host.actual_theme_variant(),
+                    BindingPriority::Template,
+                )
+                .map(Subscription::new);
+            *self.application_theme_value.borrow_mut() = entry;
             let weak_host = Rc::downgrade(host);
             let subscription = host.actual_theme_variant_changed(Rc::new({
                 let weak = weak.clone();
@@ -696,12 +872,13 @@ impl TopLevel {
         } else {
             ThemeVariant::update_actual_theme_variant(self);
         }
+        self.subscribe_theme_settings();
 
         self.create_platform_impl_binding(Self::actual_theme_variant_property(), {
             let weak = weak.clone();
             move |variant: Option<ThemeVariant>| {
                 if let Some(platform_impl) = weak.upgrade().and_then(|this| this.platform_impl()) {
-                    platform_impl.set_frame_theme_variant(variant.as_ref().and_then(to_platform_theme_variant));
+                    platform_impl.set_frame_theme_variant(frame_theme_variant(variant.as_ref()));
                 }
             }
         });
@@ -767,10 +944,20 @@ impl TopLevel {
                     if let Some(this) = weak.upgrade() {
                         e.set_routed_event(Some(Self::back_requested_event()));
                         let e = e.clone();
-                        let _ = Dispatcher::ui_thread().invoke_local(move || this.raise_event(&*e));
+                        // With back navigation in use (#1824) the navigation controls take an
+                        // unhandled system back; otherwise the event alone is raised, as before.
+                        let _ = Dispatcher::ui_thread().invoke_local(move || match crate::back_navigation::stated() {
+                            Some(stated) => (stated.raise_system_back_requested)(&this, &e),
+                            None => this.raise_event(&*e),
+                        });
                     }
                 }
             }));
+            // The back gesture of the platform, once back navigation is in use (it connects the
+            // top levels made before it when a navigation control registers).
+            if let Some(stated) = crate::back_navigation::stated() {
+                (stated.connect)(self, &system_navigation_manager);
+            }
         }
 
         let input_manager = self.input_manager.borrow().clone();
@@ -805,6 +992,9 @@ impl TopLevel {
                     key_event.physical_key = raw_key_event_args.physical_key();
                     key_event.key_device_type = raw_key_event_args.key_device_type();
                     key_event.key_symbol = raw_key_event_args.key_symbol();
+                    // Deviation (12.2.0, `8dae868308`): the key text, consumed modifiers and
+                    // platform data are not copied here. The event only matches the back gesture,
+                    // which reads none of them, and the texts would be cloned on every key down.
 
                     back_requested = hotkeys.back.iter().any(|key| key.matches(Some(&key_event)));
                 }
@@ -813,6 +1003,7 @@ impl TopLevel {
             back_requested = pointer_event_args.type_() == RawPointerEventType::XButton1Down;
         }
 
+        // A back from input raises `BackRequested` only, as in WinUI (#1824).
         if back_requested {
             let back_requested_event_args = Rc::new(RoutedEventArgs::with_event(Self::back_requested_event()));
             let this = self.to_ref();
@@ -970,6 +1161,38 @@ impl TopLevel {
         self.add_handler(Self::back_requested_event(), handler)
     }
 
+    /// Occurs when a back gesture of the platform starts (predictive back on Android, the edge
+    /// swipe on iOS). Handling it keeps the navigation controls from showing the way back.
+    pub fn back_gesture_started(
+        &self,
+        handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
+        self.add_handler(Self::back_gesture_started_event(), handler)
+    }
+
+    /// Occurs when a running back gesture of the platform moves.
+    pub fn back_gesture_progressed(
+        &self,
+        handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
+        self.add_handler(Self::back_gesture_progressed_event(), handler)
+    }
+
+    /// Occurs when a running back gesture of the platform is cancelled; a completed gesture
+    /// raises `BackRequested`.
+    pub fn back_gesture_cancelled(
+        &self,
+        handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
+        self.add_handler(Self::back_gesture_cancelled_event(), handler)
+    }
+
     /// The layout manager of the top-level.
     pub fn layout_manager(&self) -> Rc<LayoutManager> {
         self.presentation_source().layout_manager().clone()
@@ -992,7 +1215,7 @@ impl TopLevel {
     /// Calls `on_value` with the value of `property` now and whenever the
     /// property changes, for as long as the top-level has a platform
     /// implementation (private protected upstream: for derived classes).
-    pub fn create_platform_impl_binding<T: ferroui_base::PropertyValue>(
+    pub fn create_platform_impl_binding<T: ferroui_base::StyledValue>(
         &self,
         property: &'static StyledProperty<T>,
         on_value: impl Fn(T) + 'static,
@@ -1094,12 +1317,22 @@ impl TopLevel {
         control.get_value(Self::auto_safe_area_padding_property())
     }
 
+    /// Enables or disables the bottom padding of the main view for the input pane (#1810).
+    pub fn set_auto_input_pane_padding(control: &Control, value: bool) {
+        control.set_value(Self::auto_input_pane_padding_property(), value);
+    }
+
+    /// Gets if the main view is padded for the input pane.
+    pub fn get_auto_input_pane_padding(control: &Control) -> bool {
+        control.get_value(Self::auto_input_pane_padding_property())
+    }
+
     /// The scaling factor to use in rendering.
     pub fn render_scaling(&self) -> f64 {
         self.scaling.get()
     }
 
-    fn optional_feature<T: ?Sized + 'static>(&self) -> Option<Rc<T>> {
+    pub(crate) fn optional_feature<T: ?Sized + 'static>(&self) -> Option<Rc<T>> {
         let platform_impl = self.platform_impl()?;
         let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
         provider.try_get::<T>()
@@ -1205,69 +1438,173 @@ impl TopLevel {
     /// supported the request will have no effect.
     ///
     /// Like the asynchronous method of the reference, the request is sent to
-    /// the platform before this returns; the returned task completes, from
-    /// a dispatcher job unless the platform completed at once, when the
-    /// platform has applied it. Disposing the result starts the request
-    /// that lifts the inhibition and returns without waiting for the
-    /// platform to complete it.
+    /// the platform before this returns; the returned handle ends, in a
+    /// dispatcher job unless the platform completed at once, when the
+    /// platform has applied it. Dropping (or disposing) the guard it gives
+    /// starts the request that lifts the inhibition and returns without
+    /// waiting for the platform to complete it (#1911);
+    /// [`Subscription::detach`] keeps the inhibition until the handle it gives is disposed.
     pub fn request_platform_inhibition(
         &self,
         type_: PlatformInhibitionType,
         reason: &str,
-    ) -> DispatcherTask<Rc<dyn IDisposable>> {
+    ) -> JoinHandle<Subscription> {
         let platform_behavior_inhibition = self.optional_feature::<dyn IPlatformBehaviorInhibition>();
         let reason = reason.to_owned();
 
-        Dispatcher::ui_thread().to_task_scheduler().start_local(async move {
+        Dispatcher::ui_thread().start_local(async move {
             let Some(platform_behavior_inhibition) = platform_behavior_inhibition else {
-                return Disposable::create(|| {});
+                return Subscription::new(Disposable::create(|| {}));
             };
 
             match type_ {
                 PlatformInhibitionType::AppSleep => {
                     platform_behavior_inhibition.set_inhibit_app_sleep(true, &reason).await;
-                    Disposable::create(move || {
+                    Subscription::new(Disposable::create(move || {
                         let lifted = platform_behavior_inhibition.set_inhibit_app_sleep(false, &reason);
-                        drop(Dispatcher::ui_thread().to_task_scheduler().start_local(lifted));
-                    })
+                        drop(Dispatcher::ui_thread().start_local(lifted));
+                    }))
                 }
             }
         })
     }
 
     /// Enqueues a callback to be called on the next animation tick.
-    pub fn request_animation_frame(&self, action: impl FnOnce(ferroui_base::animation::TimeSpan) + 'static) {
+    pub fn request_animation_frame(&self, action: impl FnOnce(ferroui_base::animation::SignedDuration) + 'static) {
         Dispatcher::ui_thread().verify_access();
         MediaContext::instance().request_animation_frame(action);
     }
 
     fn invalidate_child_insets_padding(&self) {
+        if let Some(pad) = INSETS_PADDING.get() {
+            pad(self);
+        }
+    }
+
+    /// Takes a subscription of the padding of the main view out of [`InsetsPadding`] and disposes
+    /// of it.
+    fn dispose_insets_subscription(&self, subscription: fn(&mut InsetsPadding) -> &mut Option<Subscription>) {
+        let taken = self.insets_padding.borrow_mut().as_mut().and_then(|padding| subscription(padding).take());
+        if let Some(taken) = taken {
+            taken.dispose();
+        }
+    }
+
+    /// Stores a subscription of the padding of the main view in [`InsetsPadding`].
+    fn set_insets_subscription(
+        &self,
+        subscription: fn(&mut InsetsPadding) -> &mut Option<Subscription>,
+        value: Option<Subscription>,
+    ) {
+        let mut padding = self.insets_padding.borrow_mut();
+        *subscription(padding.get_or_insert_with(Default::default)) = value;
+    }
+
+    /// The padding of the main view for the safe area and the input pane ([`INSETS_PADDING`]).
+    fn pad_child_for_insets(&self) {
         let Some(child) = self.content().and_then(|content| Control::from_boxed(&content)) else { return };
-        let Some(insets_manager) = self.insets_manager() else { return };
-
-        if let Some(subscription) = self.insets_subscription.borrow_mut().take() {
-            subscription.dispose();
-        }
-        if let Some(insets_paddings) = self.insets_paddings.borrow_mut().take() {
-            insets_paddings.dispose();
+        let insets_manager = self.insets_manager();
+        let input_pane_padding = INPUT_PANE_PADDING.get();
+        if insets_manager.is_none() && input_pane_padding.is_none() {
+            return;
         }
 
-        if child.get_value(Self::auto_safe_area_padding_property()) {
-            let weak = self.to_ref().downgrade();
-            let subscription = insets_manager.safe_area_changed(Rc::new(move |_: &SafeAreaChangedArgs| {
-                if let Some(this) = weak.upgrade() {
-                    this.invalidate_child_insets_padding();
-                }
-            }));
-            *self.insets_subscription.borrow_mut() = Some(Subscription::new(subscription));
+        self.dispose_insets_subscription(|padding| &mut padding.safe_area);
+        self.dispose_insets_subscription(|padding| &mut padding.padding);
+
+        let mut padding = None;
+        if let Some(insets_manager) = insets_manager {
+            if child.get_value(Self::auto_safe_area_padding_property()) {
+                let weak = self.to_ref().downgrade();
+                let subscription = insets_manager.safe_area_changed(Rc::new(move |_: &SafeAreaChangedArgs| {
+                    if let Some(this) = weak.upgrade() {
+                        this.invalidate_child_insets_padding();
+                    }
+                }));
+                self.set_insets_subscription(|padding| &mut padding.safe_area, Some(Subscription::new(subscription)));
+                padding = Some(insets_manager.safe_area_padding());
+            }
+        }
+        if let Some(input_pane_padding) = input_pane_padding {
+            padding = input_pane_padding(self, &child, padding);
+        }
+        if let Some(padding) = padding {
             // lower priority, so it can be redefined by user
-            let insets_paddings = child.set_value_with_priority(
-                TemplatedControl::padding_property(),
-                insets_manager.safe_area_padding(),
-                BindingPriority::Style,
-            );
-            *self.insets_paddings.borrow_mut() = insets_paddings.map(Subscription::new);
+            let insets_paddings =
+                child.set_value_with_priority(TemplatedControl::padding_property(), padding, BindingPriority::Style);
+            self.set_insets_subscription(|padding| &mut padding.padding, insets_paddings.map(Subscription::new));
         }
+    }
+
+    /// The padding of the main view for the input pane ([`INPUT_PANE_PADDING`]): observes the
+    /// pane while `AutoInputPanePadding` is on and adds the part of the client area it covers to
+    /// the bottom of `padding`.
+    fn pad_for_input_pane(
+        &self,
+        child: &Control,
+        mut padding: Option<ferroui_base::Thickness>,
+    ) -> Option<ferroui_base::Thickness> {
+        self.dispose_insets_subscription(|padding| &mut padding.input_pane);
+        if !child.get_value(Self::auto_input_pane_padding_property()) {
+            return padding;
+        }
+        let Some(input_pane) = self.input_pane() else { return padding };
+        let weak = self.to_ref().downgrade();
+        let subscription = input_pane.state_changed(Rc::new(move |_: &InputPaneStateEventArgs| {
+            if let Some(this) = weak.upgrade() {
+                this.invalidate_child_insets_padding();
+                this.bring_focus_above_input_pane();
+            }
+        }));
+        self.set_insets_subscription(|padding| &mut padding.input_pane, Some(Subscription::new(subscription)));
+        let input_pane_aware_views =
+            self.insets_padding.borrow().as_ref().map_or(0, |padding| padding.input_pane_aware_views);
+        // The part of the client area the pane covers, from its top to the bottom.
+        let covered = if input_pane.state() == InputPaneState::Open && input_pane_aware_views == 0 {
+            let occluded = input_pane.occluded_rect();
+            let height = self.client_size().height;
+            if occluded.height > 0.0 { (height - occluded.y).clamp(0.0, occluded.height) } else { 0.0 }
+        } else {
+            0.0
+        };
+        if covered > 0.0 {
+            let base = padding.unwrap_or_default();
+            padding = Some(ferroui_base::Thickness::new(base.left, base.top, base.right, base.bottom.max(covered)));
+        }
+        padding
+    }
+
+    /// An `InputPaneAwareDecorator` was attached to (`true`) or detached from (`false`) this
+    /// top level: while one is attached it makes room for the input pane itself.
+    pub(crate) fn input_pane_aware_view_attached(&self, attached: bool) {
+        {
+            let mut padding = self.insets_padding.borrow_mut();
+            let padding = padding.get_or_insert_with(Default::default);
+            let count = padding.input_pane_aware_views;
+            padding.input_pane_aware_views = if attached { count + 1 } else { count.saturating_sub(1) };
+        }
+        self.invalidate_child_insets_padding();
+    }
+
+    /// After the main view made room for the input pane, the focused element is scrolled into view
+    /// above it, as a platform text field is (#1810): a single-line text box whole, the caret line
+    /// of a multi-line one, or the focused control.
+    fn bring_focus_above_input_pane(&self) {
+        let weak = self.to_ref().downgrade();
+        Dispatcher::ui_thread().post_local(
+            move || {
+                let Some(this) = weak.upgrade() else { return };
+                let Some(focused) = this.focus_manager().get_focused_element() else { return };
+                let Some(control) = focused.cast::<Control>() else { return };
+                // A single-line text box is shown whole, the caret line of a multi-line one
+                // (`set_input_pane_focus_rect`), another control whole.
+                match INPUT_PANE_FOCUS_RECT.get().and_then(|rect| rect(&control)) {
+                    Some(rect) => control.bring_into_view_rect(rect.inflate(8.0)),
+                    None => control.bring_into_view(),
+                }
+            },
+            ferroui_base::threading::DispatcherPriority::LOADED,
+        );
     }
 
     /// Handles a paint notification from the platform implementation;
@@ -1419,12 +1756,58 @@ impl TopLevel {
         self.renderer().set_platform_specific_scene_info(scene_info);
     }
 
+    /// Follows the contrast setting of the platform (#560): a top level that resolves its own
+    /// theme revisits that choice when the platform colours or the high contrast variant
+    /// of the theme change. The frame of a top level in the high contrast
+    /// variant follows the window colour of the system colours (light for "High Contrast
+    /// White"), which can change while the variant stays. With text scaling enabled
+    /// ([`AppBuilder::with_controls_text_scaling`](crate::AppBuilder::with_controls_text_scaling)) it also follows
+    /// the text size and bold text settings of the platform (#1829, `text_scaling`).
+    fn subscribe_theme_settings(&self) {
+        let weak = self.to_ref().downgrade();
+        let on_change: Rc<dyn Fn()> = Rc::new(move || {
+            let Some(this) = weak.upgrade() else { return };
+            if this.is_theme_variant_root() {
+                ThemeVariant::update_actual_theme_variant(&this);
+            }
+            let variant = this.get_value(Self::actual_theme_variant_property());
+            if variant.is_some() && variant == ThemeVariant::high_contrast_variant() {
+                if let Some(platform_impl) = this.platform_impl() {
+                    platform_impl.set_frame_theme_variant(frame_theme_variant(variant.as_ref()));
+                }
+            }
+        });
+        let mut subscriptions = Vec::with_capacity(2);
+        if let Some(platform_settings) = self.platform_settings() {
+            let on_change = on_change.clone();
+            let subscription = platform_settings.color_values_changed(Rc::new(move |_| on_change()));
+            subscriptions.push(Subscription::new(subscription));
+            // The text size and bold text settings of the system (#1829), where the application
+            // enabled text scaling: read now, before the first layout, and the text laid out
+            // again on each change. Called through what enabling stated, so that an application
+            // that does not enable it links none of it.
+            if let Some(subscription) = crate::text_scaling::subscribe_if_enabled(self, &platform_settings) {
+                subscriptions.push(subscription);
+            }
+        }
+        subscriptions.push(Subscription::new(ThemeVariant::high_contrast_variant_changed(on_change)));
+        *self.theme_settings_subscriptions.borrow_mut() = subscriptions;
+    }
+
     fn global_actual_theme_variant_changed(&self, sender: &dyn IThemeVariantHost) {
-        let _ = self.set_value_with_priority(
-            Self::actual_theme_variant_property(),
-            sender.actual_theme_variant(),
-            BindingPriority::Template,
-        );
+        // Set the new value first so `ActualThemeVariant` transitions directly from old -> new
+        // without transiently falling back to `Default`, then dispose the superseded frame entry.
+        let next = self
+            .set_value_with_priority(
+                Self::actual_theme_variant_property(),
+                sender.actual_theme_variant(),
+                BindingPriority::Template,
+            )
+            .map(Subscription::new);
+        let prev = std::mem::replace(&mut *self.application_theme_value.borrow_mut(), next);
+        if let Some(prev) = prev {
+            prev.dispose();
+        }
     }
 
     /// Records a popup opened directly in this top level (internal
@@ -1465,16 +1848,11 @@ impl Drop for TopLevel {
 /// The frame theme variant of a theme variant: light and dark map to
 /// themselves, a custom variant to what it inherits from, and the default
 /// variant to nothing (follow the system).
-fn to_platform_theme_variant(theme_variant: &ThemeVariant) -> Option<PlatformThemeVariant> {
-    if *theme_variant == ThemeVariant::light() {
-        Some(PlatformThemeVariant::Light)
-    } else if *theme_variant == ThemeVariant::dark() {
-        Some(PlatformThemeVariant::Dark)
-    } else if let Some(inherit_variant) = theme_variant.inherit_variant() {
-        to_platform_theme_variant(&inherit_variant)
-    } else {
-        None
-    }
+/// The variant of the frame of a top level for its actual theme variant: the light or dark
+/// variant it is or inherits, and for the high contrast variant the one of the system colours
+/// ([`ThemeVariant::frame_theme_variant`]).
+fn frame_theme_variant(theme_variant: Option<&ThemeVariant>) -> Option<PlatformThemeVariant> {
+    ThemeVariant::frame_theme_variant(theme_variant)
 }
 
 fn to_composition_transparency_level(level: WindowTransparencyLevel) -> CompositionTransparencyLevel {
@@ -1497,8 +1875,8 @@ fn to_composition_transparency_level(level: WindowTransparencyLevel) -> Composit
 struct TopLevelCloseable(Ref<TopLevel>);
 
 impl ferroui_base::input::ICloseable for TopLevelCloseable {
-    fn closed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.0.closed(move || handler()).detach()
+    fn closed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        self.0.closed(move || handler())
     }
 }
 

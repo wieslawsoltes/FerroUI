@@ -19,7 +19,7 @@ use xamlx::{xaml_ast_node_members, xaml_line_info_impl};
 use super::{
     FerroSyntheticCompiledBindingProperty, FerroXamlIlTargetTypeMetadataNode,
     FerroXamlIlWellKnownTypesExtensions, ScopeTypes, SyntheticCompiledBindingPropertyName,
-    XamlBindingsTransformException,
+    FerroTransformErrors,
 };
 
 /// `BindingExpressionGrammar.INode`: a node of a parsed binding path.
@@ -35,6 +35,9 @@ pub enum BindingExpressionNode {
     VisualAncestor(VisualAncestorBindingExpressionNode),
     LogicalAncestor(LogicalAncestorBindingExpressionNode),
     TemplatedParent(TemplatedParentBindingExpressionNode),
+    /// The path of an `{x:Bind}`, in the grammar of WinUI's compiled bindings
+    /// ([`super::x_bind_path`]), resolved by [`super::x_bind::transform_path`].
+    XBind(Rc<super::x_bind_path::XBindPath>),
 }
 
 impl BindingExpressionNode {
@@ -49,8 +52,8 @@ impl BindingExpressionNode {
     }
 }
 
-/// Parses the path of every compiled binding extension (its first constructor argument or its
-/// `Path` property) and merges the long-form source properties (`ElementName`,
+/// Parses the path of every compiled binding extension and of every `{x:Bind}` (its first
+/// constructor argument or its `Path` property) and merges the long-form source properties (`ElementName`,
 /// `RelativeSource`) into it, leaving a [`ParsedBindingPathNode`] in place of the path text.
 pub struct FerroXamlIlBindingPathParser;
 
@@ -64,12 +67,18 @@ impl IXamlAstTransformer for FerroXamlIlBindingPathParser {
             return Ok(node);
         };
         let types = context.try_get_ferro_types()?;
-        if !binding
-            .type_()
-            .get_clr_type()?
-            .equals(&*types.compiled_binding_extension)
-        {
+        let binding_type = binding.type_().get_clr_type()?;
+        let is_x_bind = super::x_bind::is_x_bind_extension(&binding_type);
+        if !is_x_bind && !binding_type.equals(&*types.compiled_binding_extension) {
             return Ok(node);
+        }
+        if is_x_bind {
+            // The root source of an `x:Bind` in a typed template is its item.
+            super::x_bind::prepare_scope(context, &binding)?;
+            // An `x:Bind` of an event subscribes its handler through the bindings of its root.
+            super::x_bind::prepare_event(context, &binding)?;
+            // The mode of the nearest `x:DefaultBindMode` when the binding names none.
+            super::x_bind::apply_default_mode(context, &binding)?;
         }
 
         let converted_node =
@@ -79,7 +88,10 @@ impl IXamlAstTransformer for FerroXamlIlBindingPathParser {
         let first_argument = binding.arguments.borrow().first().cloned();
         if let Some(binding_path_text) = first_argument.and_then(|a| a.cast::<XamlAstTextNode>())
         {
-            let mut nodes = Self::get_binding_path(&binding_path_text)?;
+            let mut nodes = match is_x_bind {
+                true => super::x_bind::parse_path(&binding_path_text)?,
+                false => Self::get_binding_path(&binding_path_text)?,
+            };
 
             if let Some(converted_node) = &converted_node {
                 let index = nodes.iter().take_while(|x| x.is_transform_node()).count();
@@ -105,7 +117,10 @@ impl IXamlAstTransformer for FerroXamlIlBindingPathParser {
             if let Some(binding_path_assignment) = binding_path_assignment {
                 let first_value = binding_path_assignment.values.borrow().first().cloned();
                 if let Some(path_value) = first_value.and_then(|v| v.cast::<XamlAstTextNode>()) {
-                    let mut nodes = Self::get_binding_path(&path_value)?;
+                    let mut nodes = match is_x_bind {
+                        true => super::x_bind::parse_path(&path_value)?,
+                        false => Self::get_binding_path(&path_value)?,
+                    };
 
                     if nodes.len() == 1 && nodes[0].is_empty_expression_node() {
                         binding_path_assignment.values.borrow_mut().remove(0);
@@ -248,7 +263,7 @@ impl FerroXamlIlBindingPathParser {
                         Some(value) => &**value,
                         None => &**element_name_property,
                     };
-                    return Err(XamlBindingsTransformException::new(
+                    return Err(XamlError::bindings_transform(
                         format!("Invalid ElementName '{description}'."),
                         line_info,
                         None,
@@ -258,7 +273,7 @@ impl FerroXamlIlBindingPathParser {
         }
 
         if source_property.is_some() && converted_node.is_some() {
-            return Err(XamlBindingsTransformException::new(
+            return Err(XamlError::bindings_transform(
                 "Only one of ElementName, Source, or RelativeSource specified as a binding source. Only one property is allowed.",
                 &**binding,
                 None,
@@ -269,8 +284,8 @@ impl FerroXamlIlBindingPathParser {
             context,
             relative_source_property.as_ref(),
         )? {
-            if converted_node.is_some() {
-                return Err(XamlBindingsTransformException::new(
+            if converted_node.is_some() || source_property.is_some() {
+                return Err(XamlError::bindings_transform(
                     "Only one of ElementName, Source, or RelativeSource specified as a binding source. Only one property is allowed.",
                     &**binding,
                     None,
@@ -297,7 +312,7 @@ impl FerroXamlIlBindingPathParser {
                 Some("FindAncestor") => {
                     let ancestor_level = match Self::find_property_value(
                         &relative_source_object,
-                        "FindAncestor",
+                        "AncestorLevel",
                     )?
                     .and_then(|x| x.values.borrow().first().cloned())
                     .and_then(|v| v.cast::<XamlAstTextNode>())
@@ -339,7 +354,7 @@ impl FerroXamlIlBindingPathParser {
                             {
                                 Some(type_extension_node.value().get_clr_type()?)
                             } else {
-                                return Err(XamlBindingsTransformException::new(
+                                return Err(XamlError::bindings_transform(
                                     "Unsupported node for AncestorType property",
                                     &*relative_source_object,
                                     None,
@@ -350,7 +365,7 @@ impl FerroXamlIlBindingPathParser {
 
                     if ancestor_type.is_none() {
                         if tree_type == "Visual" {
-                            return Err(XamlBindingsTransformException::new(
+                            return Err(XamlError::bindings_transform(
                                 "AncestorType must be set for RelativeSourceMode.FindAncestor when searching the visual tree.",
                                 &*relative_source_object,
                                 None,
@@ -374,7 +389,7 @@ impl FerroXamlIlBindingPathParser {
                                 .and_then(|level| styled_parents.get(level).cloned());
 
                             if ancestor_type.is_none() {
-                                return Err(XamlBindingsTransformException::new(
+                                return Err(XamlError::bindings_transform(
                                     "Unable to resolve implicit ancestor type based on XAML tree.",
                                     &*relative_source_object,
                                     None,
@@ -401,7 +416,7 @@ impl FerroXamlIlBindingPathParser {
                             ));
                         }
                         _ => {
-                            return Err(XamlBindingsTransformException::new(
+                            return Err(XamlError::bindings_transform(
                                 format!("Unknown tree type '{tree_type}'."),
                                 &**binding,
                                 None,
@@ -422,7 +437,7 @@ impl FerroXamlIlBindingPathParser {
                         .filter_map(|n| n.cast::<FerroXamlIlTargetTypeMetadataNode>())
                         .find(|x| x.scope_type == ScopeTypes::ControlTemplate);
                     let Some(content_template_node) = content_template_node else {
-                        return Err(XamlBindingsTransformException::new(
+                        return Err(XamlError::bindings_transform(
                             "A binding with a TemplatedParent RelativeSource has to be in a ControlTemplate.",
                             &**binding,
                             None,
@@ -439,7 +454,7 @@ impl FerroXamlIlBindingPathParser {
                     ));
                 }
                 _ => {
-                    return Err(XamlBindingsTransformException::new(
+                    return Err(XamlError::bindings_transform(
                         format!(
                             "Unknown RelativeSource mode '{}'.",
                             mode.as_deref().unwrap_or_default()
@@ -479,7 +494,7 @@ impl FerroXamlIlBindingPathParser {
         if let Some(me) = value.cast::<XamlMarkupExtensionNode>() {
             let me_type = me.type_().get_clr_type()?;
             if !me_type.equals(&**relative_source) {
-                return Err(XamlBindingsTransformException::new(
+                return Err(XamlError::bindings_transform(
                     format!(
                         "Expected an object of type 'FerroUI.Data.RelativeSource'. Found a object of type '{}'",
                         me_type.get_fqn()
@@ -503,7 +518,7 @@ impl FerroXamlIlBindingPathParser {
         if let Some(on) = value.cast::<XamlAstObjectNode>() {
             let on_type = on.type_().get_clr_type()?;
             if !on_type.equals(&**relative_source) {
-                return Err(XamlBindingsTransformException::new(
+                return Err(XamlError::bindings_transform(
                     format!(
                         "Expected an object of type 'FerroUI.Data.RelativeSource'. Found a object of type '{}'",
                         on_type.get_fqn()

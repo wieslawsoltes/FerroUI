@@ -11,7 +11,6 @@ mod animation_task;
 mod animator_driven_transition;
 mod animator_key_frame;
 mod animator_transition_observable;
-mod cancellation;
 mod clock;
 mod clock_base;
 mod composite_page_transition;
@@ -33,6 +32,8 @@ mod iteration_count;
 mod key_frame;
 mod key_frames;
 mod key_spline;
+/// The timing of WinUI's timelines (#443, VSM-3).
+mod timeline_timing;
 mod page_slide;
 mod page_transition_item;
 mod play_state;
@@ -79,13 +80,17 @@ pub use iteration_count::{IterationCount, IterationType};
 pub use key_frame::KeyFrame;
 pub use key_frames::KeyFrames;
 pub use key_spline::{KeySpline, KeySplineSolver};
+pub use timeline_timing::{
+    from_to_by, interpolate, key_frame_segment, ClockState, FillBehavior, KeyFrameEase, KeyFrameSegment, RepeatBehavior,
+    TimelineDuration, TimelineSample, TimelineTiming,
+};
 pub use page_slide::{PageSlide, SlideAxis};
 pub use page_transition_item::PageTransitionItem;
 pub use play_state::PlayState;
 pub use playback_behavior::PlaybackBehavior;
 pub use playback_direction::PlaybackDirection;
 pub use spring::Spring;
-pub use time_span::{NegativeTimeSpanError, TimeSpan};
+pub use time_span::{NegativeDurationError, SignedDuration};
 pub use transition::{apply_transition, Transition};
 pub use transition_base::{TransitionBase, TransitionBaseImpl, TransitionBaseImplExt, TransitionBaseVTable};
 pub use transition_instance::TransitionInstance;

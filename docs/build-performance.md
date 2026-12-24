@@ -80,12 +80,18 @@ script. It is no longer a build-script input or a rustc `include_bytes!` input.
 Ordinary assets still use their existing file-backed embedding. Default branding,
 runtime markup, separate assets, and document-test table placement are preserved.
 
-The regression fixture executes the actual source functions and asset-emission
-loop in small Cargo projects. It checks source and geometry edits, file creation
+Since the catalog's artwork is its own assets (`samples/ControlCatalog/Assets`)
+and the resource `AppIcon` of `App.xaml` holds the project's mark, the build script
+transforms no document and writes no `OUT_DIR/placeholder`: every asset is embedded
+from its file and watched as it is. The regression fixture described next
+(`scripts/build-perf/catalog-inputs.py`) tested the substitution and is retired with it.
+
+The regression fixture executed the actual source functions and asset-emission
+loop in small Cargo projects. It checked source and geometry edits, file creation
 and deletion, ordinary binary assets, escaping and Unicode, feature modes, and
-deleted generated intermediates. In particular it forces rustc to recompile a
-consumer while the build script stays fresh and its intermediate remains absent;
-the resulting program must still return the exact asset bytes.
+deleted generated intermediates. In particular it forced rustc to recompile a
+consumer while the build script stayed fresh and its intermediate remained absent;
+the resulting program had to return the exact asset bytes.
 
 The real catalog benchmark uses three independent population/immediate-repeat
 pairs of `control-catalog --lib` with default features. It cleans only that
@@ -196,6 +202,66 @@ platform and Rust tests. The [audited CI record](build-performance-follow-up.md)
 identifies its measured revision and preserves all six emitted bundle/source-map
 comparisons. A changed validation contract is benchmarked again by the workflow.
 
+### Feature coherence and single-unit native builds
+
+When two commands in the same workspace (for example a headless library test, a dock runtime, and a
+desktop application) resolve different Cargo feature sets for a shared leaf crate such as
+`bitflags`, `percent-encoding`, `syn`, `serde`, or `winnow`, Cargo invalidates and recompiles every
+downstream framework crate (`ferroui-base`, `ferroui-controls`, `ferroui-themes-winui`) on every
+switch between commands.
+
+FerroUI keeps these feature sets coherent across native target graphs and guards against
+regressions in CI:
+
+- **Unified native leaf features**: `ferroui-base` enables `bitflags/std` and `percent-encoding`'s
+  default `std` feature under `cfg(not(target_os = "emscripten"))`, keeping `wasm32-unknown-emscripten`
+  neutral; `ferroui-build-scan` aligns `syn` v2 with `bindgen` (`extra-traits`, `full`, `visit`,
+  `visit-mut`); Linux host build dependencies align `syn` v3 (`full`, `visit-mut`), `serde`, and
+  `winnow` with `zbus_macros`/`async-trait`.
+- **Single native `ferroui-base` unit**: `ferroui-markup-xaml-loader` scopes `ferroui-base/full-themes`
+  to its `runtime` feature and aligns its `compiler` feature on `ferroui-base/markup-functions`,
+  collapsing native builds of `ferroui-themes-winui` from two separate `ferroui-base` library units
+  (host and target) to one shared unit.
+- **CI coherence guard**: `python3 scripts/ci/check_feature_coherence.py --check-wasm` runs in the
+  `conventions` job of CI and fails if any shared crate in the `ferroui-base` subgraph splits
+  across target groups or if a native-only leaf feature leaks into `wasm32-unknown-emscripten`.
+  Note that `uuid` in `ferroui-remote-protocol` is intentionally left minimal so the headless C ABI
+  (`ferroui-capi --no-default-features`) preserves its strict zero-`serde`/zero-`getrandom` allowlist.
+
+### Optional theme and Skia subsystem features
+
+Applications that do not use every bundled subsystem can drop unused dependency subgraphs at
+compile time without breaking default callers:
+
+- `ferroui-themes-winui` defaults to `["dialogs", "media-controls"]`. Setting
+  `default-features = false` drops `ferroui-dialogs`, `ferroui-media-video-controls`, and
+  `ferroui-media-camera-controls` (and omits their resource dictionary merges during `build.rs`),
+  reducing its normal dependency graph from 63 to 53 crates.
+- `ferroui-themes-fluent` defaults to `["dialogs"]`. Setting `default-features = false` drops
+  `ferroui-dialogs` (including `sysinfo` and `windows` 0.61 on Windows).
+- `ferroui-skia` defaults to `["opengl", "metal", "vulkan-interop"]`. Applications targeting a
+  single GPU backend or software rasterization can select only the backend interop crates they use
+  (for example `default-features = false, features = ["metal"]` on macOS or
+  `default-features = false` for software-only headless rendering).
+
+### Developer CLI (`cargo-ferro`) and CI setup action
+
+`src/tools/cargo-ferro` is a zero-dependency pure-`std` CLI wrapper that keeps stock Cargo as the
+build engine while automating local build hygiene:
+
+```sh
+cargo install --offline --path src/tools/cargo-ferro
+cargo ferro doctor                   # verify Rust, sccache, native SDKs, browser toolchain
+cargo ferro coherence --check-wasm   # check workspace feature coherence
+cargo ferro test --incremental-pkg my-app -- -p my-app
+cargo ferro build --target web -- my-app-browser
+```
+
+For CI workflows outside `.github/workflows/app.yml`, `.github/actions/setup-ferro` provides a
+composite action covering `test`, `desktop`, and `web` targets, single job-start disk pruning
+(`min-free-gb`), per-runner isolated `CARGO_TARGET_DIR` (`isolate-target-dir`), worktree-safe
+`sccache`, and optional `cargo-ferro` installation.
+
 ### Reuse exact compression measurements
 
 ```sh
@@ -235,10 +301,8 @@ python3 scripts/build-perf/sample-freshness.py \
   --baseline ../FerroUI-baseline --candidate . --output target/build-perf/freshness \
   --repetitions 3
 
-# Catalog input controls and three independent first-repeat pairs.
+# Three independent first-repeat pairs of the catalog.
 # These outputs must be outside both source trees; native Skia dependencies are needed.
-python3 scripts/build-perf/catalog-inputs.py \
-  --baseline ../FerroUI-baseline --candidate . --output ../catalog-input-evidence
 python3 scripts/build-perf/catalog-freshness.py \
   --baseline ../FerroUI-baseline --candidate . --output ../catalog-repeat-evidence \
   --repetitions 3 --jobs 4
@@ -290,9 +354,25 @@ purpose acknowledges it with the label `build-output-changes`. With the label:
 - `catalog-freshness.py`, `sample-freshness.py`, `compare.py` (source mode) and `scanner.py`
   (source mode) run with `--accept-output-changes`. They compare the outputs of each revision
   with its own first sample, which keeps every build deterministic. They still compare the
-  dependency graph, features and profiles across revisions, and the runtime results of the
+  dependency graph, features (but see below) and profiles across revisions, and the runtime results of the
   sample fixture with the baseline's. The generated files that differ from the baseline are
   listed in the summary of the job instead of failing it.
+- `compare.py`, `sample-freshness.py` and `catalog-freshness.py` also accept a change of features: a pull request that
+  enables a feature of a crate on purpose (for example the feature `type-tables` of
+  `ferroui-base`, docs/binary-size.md section 4.6) builds the same units with the same profiles,
+  some with other features. Every other field of a unit and each revision's
+  repetition of its own graph are still required; the units built with other features are
+  listed in the summary of the job.
+- `compare.py`, `catalog-freshness.py`, and the real sample workload in `sample-freshness.py` also accept a change of the set of units. A pull request
+  that gives the measured package a dependency (a crate of controls a theme now has templates
+  for, for example) builds units the baseline does not. The units both revisions build keep
+  their profiles, each revision repeats its own graph, and the units that are added or no longer
+  built are listed in the summary of the job, which says that the two medians are then of
+  different workloads.
+- `sample-freshness.py` also accepts samples whose files the pull request changes (a demo's
+  markup, for example): the changed files are listed in `changed_sample_inputs` of its report,
+  and the repeated builds still compare each revision's unchanged rebuild of its own samples.
+  Without the label, changed sample files fail the job.
 - The optimized-build-tools legs of `compare.py` and `scanner.py` compare the candidate built
   with optimized build tools with the candidate built from source (both checkouts are the head
   of the pull request), strictly. The equivalence of the two modes is checked as before; the

@@ -83,10 +83,12 @@ class OutputAcceptanceTests(unittest.TestCase):
             root = Path(temporary)
             source, target, out = root / "source", root / "target", root / "target/generated"
             (out / "placeholder").mkdir(parents=True)
+            (out / "scanned").mkdir(parents=True)
             (out / "placeholder/App.xaml").write_bytes(b"<Application />\r\n")
             (out / "model.xamlmeta").write_text('{"model": 1}')
             (out / "assets.rs").write_text("first representation")
             (out / "xamlmeta-scan.txt").write_text("1 millisecond")
+            (out / "scanned/xamlmeta-scan.txt").write_text("2 milliseconds")
             (out / "unfamiliar.bin").write_bytes(b"opaque meaningful bytes")
             package = f"path+file://{source}/samples/ControlCatalog#control-catalog@0.1.0"
             messages = [{"reason": "build-script-executed", "package_id": package, "out_dir": str(out)}]
@@ -94,6 +96,7 @@ class OutputAcceptanceTests(unittest.TestCase):
             first = catalog.snapshot_outputs(messages, source, target, root / "one", metadata, package, helpers)
             (out / "assets.rs").write_text("equivalent different representation")
             (out / "xamlmeta-scan.txt").write_text("987 milliseconds")
+            (out / "scanned/xamlmeta-scan.txt").write_text("654 milliseconds")
             second = catalog.snapshot_outputs(messages, source, target, root / "two", metadata, package, helpers)
             self.assertEqual(first["first_party_semantic_files"], second["first_party_semantic_files"])
             self.assertEqual(first["generated_rust_and_metadata"], second["generated_rust_and_metadata"])
@@ -104,6 +107,7 @@ class OutputAcceptanceTests(unittest.TestCase):
             (out / "placeholder/App.xaml").write_bytes(b"<Application />\n")
             fourth = catalog.snapshot_outputs(messages, source, target, root / "four", metadata, package, helpers)
             self.assertNotEqual(third["first_party_semantic_files"], fourth["first_party_semantic_files"])
+            self.assertEqual(catalog.file_role(PACKAGE, PACKAGE, "scanned/xamlmeta-scan.txt"), "timing-diagnostic")
             self.assertEqual(catalog.file_role(PACKAGE, PACKAGE, "nested/xamlmeta-scan.txt"), "additional-first-party-output-compared")
             self.assertEqual(catalog.file_role("other", PACKAGE, "assets.rs"), "generated-semantic-output")
 
@@ -188,10 +192,49 @@ class AcknowledgedOutputChangeTests(unittest.TestCase):
             self.assertFalse(result["same_generated_rust_and_metadata"])
 
     def test_a_changed_graph_still_fails(self):
+        # An acknowledged output change does not hide other units or other profiles.
         with tempfile.TemporaryDirectory() as directory:
             base = self.pair(directory, "baseline", {"a.rs": ["1"]})
             other = record()
-            other["units"][1]["features"] = ["extra"]
+            other["units"][1]["profile"] = {"opt_level": "3"}
             cand = self.pair(directory, "candidate", {"a.rs": ["1"]}, other)
             result = catalog.compare_evidence(base, cand, catalog.first_of_revision([base, cand], "candidate"))
             self.assertFalse(result["same_units_features_profiles"])
+
+    def test_an_acknowledged_added_unit_is_compared_within_its_revision(self):
+        # A pull request that gives the catalog a dependency builds more units: accepted with the
+        # acknowledgement while the units of both revisions keep their profiles and each pair of
+        # the revision repeats the graph of the revision's first pair.
+        with tempfile.TemporaryDirectory() as directory:
+            base = self.pair(directory, "baseline", {"a.rs": ["1"]})
+            more = record()
+            more["units"].append({"package": "registry+source#added@1.0.0", "name": "added", "kind": ["lib"],
+                                  "features": [], "profile": {"opt_level": "0"}, "fresh": True})
+            cand = self.pair(directory, "candidate", {"a.rs": ["1"]}, more)
+            first = catalog.first_of_revision([base, cand], "candidate")
+            self.assertTrue(catalog.compare_evidence(base, cand, first)["same_units_features_profiles"])
+            self.assertEqual(catalog.unit_changes(base["population"], cand["population"]),
+                             {"added": ["registry+source#added@1.0.0 added lib"], "removed": []})
+            # A later pair of the revision without the unit does not repeat the revision's graph.
+            again = self.pair(directory, "candidate", {"a.rs": ["1"]})
+            self.assertFalse(catalog.compare_evidence(base, again, first)["same_units_features_profiles"])
+            # Without the acknowledgement the added unit fails.
+            self.assertFalse(catalog.compare_evidence(base, cand)["same_units_features_profiles"])
+
+    def test_an_acknowledged_feature_change_is_compared_within_its_revision(self):
+        # A pull request that removes a feature of the catalog builds its units with other
+        # features: accepted with the acknowledgement, as long as each pair of the revision
+        # repeats the graph of the revision's first pair.
+        with tempfile.TemporaryDirectory() as directory:
+            base = self.pair(directory, "baseline", {"a.rs": ["1"]})
+            other = record()
+            other["units"][0]["features"] = ["default"]
+            cand = self.pair(directory, "candidate", {"a.rs": ["1"]}, other)
+            first = catalog.first_of_revision([base, cand], "candidate")
+            self.assertTrue(catalog.compare_evidence(base, cand, first)["same_units_features_profiles"])
+            drift = record()
+            drift["units"][0]["features"] = ["default", "extra"]
+            again = self.pair(directory, "candidate", {"a.rs": ["1"]}, drift)
+            self.assertFalse(catalog.compare_evidence(base, again, first)["same_units_features_profiles"])
+            # Without the acknowledgement the feature change fails.
+            self.assertFalse(catalog.compare_evidence(base, cand)["same_units_features_profiles"])

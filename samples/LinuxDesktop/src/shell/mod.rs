@@ -204,7 +204,7 @@ impl Shell {
             .and_then(|s| s.compositor())
             .map(|c| c.display());
         let weak = Rc::downgrade(self);
-        let _task = tasks::spawn_local(async move {
+        let _task = ferroui_system::task::spawn_local(async move {
             let result = tasks::run(move || {
                 Ok(match (action, display) {
                     (Some(action), display) => {
@@ -235,7 +235,6 @@ impl Shell {
                         .set(format!("Could not open application. {error}")),
                 }
             }
-            Ok(())
         });
     }
 }

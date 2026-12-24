@@ -18,9 +18,10 @@ use ferroui_base::input::{IKeyboardDevice, KeyModifiers, KeyboardDevice};
 use ferroui_base::platform::{ICursorFactory, IPlatformSettings, ManagedDispatcherImpl};
 use ferroui_base::rendering::IRenderLoop;
 use ferroui_base::threading::{Dispatcher, IDispatcherImpl};
-use ferroui_base::FerroLocator;
+use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::platform::{IMountedVolumeInfoProvider, IPlatformIconLoader, IScreenImpl, IWindowingPlatform};
 use ferroui_freedesktop::{DBusPlatformSettings, LinuxMountedVolumeInfoProvider};
+use ferroui_vulkan::VulkanOptions;
 use ferroui_x11::x11_icon_loader::X11IconLoader;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -49,7 +50,15 @@ impl WaylandPlatform {
         // Instead we do full startup sequence with the worker on its thread and wait for it
         // to get to the globals, which is the point where we can make an informed decision
         // about wl_display being usable.
-        let worker_options = options.for_worker();
+        let mut worker_options = options.for_worker();
+        worker_options.render_interface_supports_open_gl =
+            ferroui_base::platform::render_interface_supports_open_gl();
+        worker_options.render_interface_supports_vulkan =
+            ferroui_base::platform::render_interface_supports_vulkan();
+        worker_options.render_interface_supports_dawn =
+            ferroui_base::platform::render_interface_supports_dawn();
+        worker_options.vulkan_options =
+            FerroLocator::current().get_service::<VulkanOptions>().map(|vulkan_options| (*vulkan_options).clone());
         let connection = match WaylandWorker::probe(&worker_options) {
             Ok(connection) => connection,
             Err(error) => return Some(FerroWaylandError::with_inner("Unable to connect to Wayland display", error)),

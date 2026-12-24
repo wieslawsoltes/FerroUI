@@ -1,0 +1,58 @@
+[package]
+name = "ferroui-skia-capi"
+description = "High-performance shared-memory C ABI for FerroUI's Skia build, powering 100% API-compatible FerroUI.SkiaSharp v3/v4 + Graphite (.NET 11) and zero-copy Avalonia.Skia custom draw operations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+publish = false
+
+[lib]
+name = "ferroui_skia_capi"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+skia-safe.workspace = true
+# Optional raw skia-bindings access for Graphite Vulkan backend textures & context options
+# (enabled automatically on Apple Graphite targets or with `graphite-vulkan`, mirroring FerroUI.Skia).
+skia-bindings = { version = "=0.153.3", default-features = false, optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+skia-safe = { workspace = true, features = ["gl", "vulkan"] }
+
+[target.'cfg(windows)'.dependencies]
+skia-safe = { workspace = true, features = ["gl"] }
+
+[target.'cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))'.dependencies]
+skia-safe = { workspace = true, features = ["graphite", "metal"] }
+skia-bindings = { version = "=0.153.3", default-features = false }
+
+[target.'cfg(all(target_vendor = "apple", ferro_skia_apple_ganesh))'.dependencies]
+skia-safe = { workspace = true, features = ["gl", "metal"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+skia-safe = { workspace = true, features = ["gl"] }
+
+[target.'cfg(target_os = "emscripten")'.dependencies]
+skia-safe = { workspace = true, features = ["gl"] }
+
+[features]
+# Optional Graphite on Vulkan (compiles Skia from source with FerroUI's patched skia-bindings).
+graphite-vulkan = ["skia-safe/vulkan", "skia-safe/graphite", "dep:skia-bindings"]
+# Optional Graphite on Google Dawn / WebGPU (compiles Skia from source with FerroUI's patched
+# `skia-bindings` via `FERROUI_SKIA_DAWN=1` or `skia-bindings/dawn`).
+graphite-dawn = ["skia-safe/graphite", "dep:skia-bindings"]
+# Optional Apple Ganesh OpenGL + Metal without `RUSTFLAGS="--cfg ferro_skia_apple_ganesh"` (#2423).
+ganesh-apple = ["skia-safe/ganesh", "skia-safe/gl", "skia-safe/metal"]
+# Optional native libwebp encoding/decoding via skia-safe (off by default to use prebuilt skia-bindings archives).
+webp = ["skia-safe/webp"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ferro_skia_apple_ganesh)"] }
+
+[package.metadata.release]
+publish = false

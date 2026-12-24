@@ -479,6 +479,7 @@ fn repeated_native_hotspot_instances_require_an_isolated_definition_stage() {
     let mut configuration =
         PreviewStageConfiguration::new("Definition", URI, PreviewEnvironment::default());
     configuration.target = crate::PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, template).unwrap(),
         options: crate::DefinitionPreviewOptions::default(),
     };

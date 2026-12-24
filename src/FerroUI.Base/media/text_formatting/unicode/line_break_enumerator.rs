@@ -12,12 +12,31 @@ const DOT_CIRCLE: u32 = 0x25CC;
 pub struct LineBreakEnumerator<'a> {
     text: &'a [u16],
     state: LineBreakState,
+    /// The text index from which no further opportunity is searched for; `usize::MAX` for none.
+    limit: usize,
+    after_space: bool,
+    limit_reached: bool,
 }
 
 impl<'a> LineBreakEnumerator<'a> {
     #[inline]
     pub fn new(text: &'a [u16]) -> Self {
-        Self { text, state: LineBreakState::new() }
+        Self::with_limit(text, usize::MAX)
+    }
+
+    /// An enumerator that stops at text index `limit`. Whitespace and the break that ends it are
+    /// still resolved, as whitespace hangs on the line however long it is.
+    // Out of line: the state is large, and a call at each of the many places that make an
+    // enumerator is smaller than a copy of its initialization there.
+    #[inline(never)]
+    pub(crate) fn with_limit(text: &'a [u16], limit: usize) -> Self {
+        Self { text, state: LineBreakState::new(), limit, after_space: false, limit_reached: false }
+    }
+
+    /// Whether enumeration stopped at the limit, before a break opportunity or the end of the text.
+    #[inline]
+    pub(crate) fn limit_reached(&self) -> bool {
+        self.limit_reached
     }
 
     /// The text being enumerated (a public field upstream).
@@ -39,11 +58,49 @@ impl<'a> LineBreakEnumerator<'a> {
         loop {
             self.state.read(self.text);
 
+            if self.limit != usize::MAX {
+                let current = &self.state.current;
+                let is_space = current.line_break_class == LineBreakClass::Space;
+                if current.start as usize >= self.limit && !current.end_of_text && !self.after_space && !is_space {
+                    self.limit_reached = true;
+                    return None;
+                }
+                self.after_space = is_space;
+            }
+
             if let Some(result) = execute_rules(self.text, &mut self.state) {
                 return Some(result);
             }
         }
     }
+}
+
+impl LineBreakEnumerator<'_> {
+    /// The first required break of `text`: the first break the enumerator gives whose
+    /// [`LineBreak::required`] is set, found without the rules. A break is required after a hard
+    /// line break only (classes BK, CR, LF and NL: U+000A to U+000D, U+0085, U+2028 and U+2029;
+    /// CR LF breaks once, after the LF), so the text is scanned for those characters; a text
+    /// without one has no required break (the break at the end of such a text is not required).
+    pub fn first_required(text: &[u16]) -> Option<LineBreak> {
+        let at = text.iter().position(|&unit| is_hard_break(unit))?;
+        let pair = text[at] == 0x000D && text.get(at + 1) == Some(&0x000A);
+        let position_wrap = (at + 1 + usize::from(pair)) as i32;
+        // As `get_line_break` measures: up to the character before the break and the spaces before
+        // it, for a CR or LF; a break of another class is measured with its character.
+        let position_measure = match text[at] {
+            0x000D if pair => find_prior_non_whitespace(text, at as i32),
+            0x000A | 0x000D => find_prior_non_whitespace(text, position_wrap),
+            _ => position_wrap,
+        };
+        Some(LineBreak::new(position_measure.max(0) as usize, position_wrap as usize, true))
+    }
+}
+
+/// Whether `unit` is a character of a hard line break class (BK, CR, LF, NL); all are in the
+/// basic plane, and no surrogate is one.
+#[inline(always)]
+fn is_hard_break(unit: u16) -> bool {
+    matches!(unit, 0x000A..=0x000D | 0x0085 | 0x2028 | 0x2029)
 }
 
 impl Iterator for LineBreakEnumerator<'_> {
@@ -83,7 +140,11 @@ fn get_line_break(text: &[u16], state: &mut LineBreakState, is_required: bool) -
 
     match state.current.line_break_class {
         LineBreakClass::Space | LineBreakClass::CarriageReturn | LineBreakClass::LineFeed => {
-            if state.previous_class() == LineBreakClass::CarriageReturn {
+            // FerroLean: line_break_measure_no_underflow — only rewind across CR for CRLF pairs,
+            // never for CR+SP or CR+CR where previous CR belongs to the prior line.
+            if state.current.line_break_class == LineBreakClass::LineFeed
+                && state.previous_class() == LineBreakClass::CarriageReturn
+            {
                 position_measure = find_prior_non_whitespace(text, state.previous().start);
             } else {
                 position_measure = find_prior_non_whitespace(text, position_measure);
@@ -201,6 +262,11 @@ fn regional_indicator(_text: &[u16], state: &mut LineBreakState) -> RuleResult {
         if state.regional_indicator % 2 == 0 {
             state.regional_indicator = 0;
         }
+    } else {
+        // LB30a counts the regional indicators of one sequence: `sot (RI RI)* RI x RI` and
+        // `[^RI] (RI RI)* RI x RI`. An indicator alone earlier in the text does not pair the
+        // ones of a later sequence the other way.
+        state.regional_indicator = 0;
     }
 
     RuleResult::Pass

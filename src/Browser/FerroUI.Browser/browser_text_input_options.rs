@@ -55,7 +55,7 @@ impl BrowserTextInputOptions {
             Some(Scope::Url) => "url",
             Some(Scope::Search | Scope::SearchIncremental | Scope::Maps) => "search",
             Some(_) => "text",
-            None => match options.content_type {
+            None => match options.content_type.keyboard_content_type() {
                 TextInputContentType::Digits => "tel",
                 TextInputContentType::Pin => "numeric",
                 TextInputContentType::Number => "decimal",
@@ -76,7 +76,7 @@ impl BrowserTextInputOptions {
                 )
             )
             || matches!(
-                options.content_type,
+                options.content_type.keyboard_content_type(),
                 TextInputContentType::Password | TextInputContentType::Pin
             );
         let enter_key_hint = match options.return_key_type {

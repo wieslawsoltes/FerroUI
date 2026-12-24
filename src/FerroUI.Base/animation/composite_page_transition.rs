@@ -1,20 +1,31 @@
 use crate::animation::i_page_transition::start_async;
 use crate::animation::{IPageTransition, IProgressPageTransition, PageTransitionItem};
-use crate::threading::{CancellationToken, DispatcherTask};
+use crate::threading::CancellationToken;
+use ferroui_system::task::{JoinError, JoinHandle};
 use crate::{Ref, Visual};
 use std::cell::RefCell;
 use std::rc::Rc;
 
 /// Defines a composite page transition that can be used to combine
 /// multiple transitions, which all run at the same time.
-#[derive(Default)]
 pub struct CompositePageTransition {
     page_transitions: RefCell<Vec<Rc<dyn IPageTransition>>>,
 }
 
+impl Default for CompositePageTransition {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CompositePageTransition {
     pub fn new() -> Self {
-        Self::default()
+        // The casts of the transition to `IPageTransition` (its `ValueTypeRegistration`), which
+        // compiled markup needs before it sets a transition, are registered with the first one
+        // made (#612): every transition of the type is made here.
+        static CASTS: std::sync::Once = std::sync::Once::new();
+        CASTS.call_once(crate::data::core::ValueTypes::register_used::<Self>);
+        Self { page_transitions: RefCell::new(Vec::new()) }
     }
 
     /// The transitions to be executed.
@@ -39,8 +50,8 @@ impl IPageTransition for CompositePageTransition {
         to: Option<&Ref<Visual>>,
         forward: bool,
         cancellation_token: CancellationToken,
-    ) -> DispatcherTask<()> {
-        let transition_tasks: Vec<DispatcherTask<()>> = self
+    ) -> JoinHandle<()> {
+        let transition_tasks: Vec<JoinHandle<()>> = self
             .page_transitions()
             .iter()
             .map(|transition| transition.start(from, to, forward, cancellation_token.clone()))
@@ -48,13 +59,19 @@ impl IPageTransition for CompositePageTransition {
         start_async(async move {
             let mut canceled = false;
             for task in transition_tasks {
-                // A failed transition re-raises its failure here, which
-                // fails the composite.
-                canceled |= task.await.is_err();
+                match task.await {
+                    Ok(()) => {}
+                    // A failed transition fails the composite with its failure (the payload of
+                    // its panic, or the error it reported), without a panic (#567).
+                    Err(error @ JoinError::Panicked(_)) => return Err(error),
+                    Err(JoinError::Canceled) => canceled = true,
+                }
             }
             if canceled {
-                panic!("{}", crate::threading::OperationCanceledError);
+                // The payload a `panic!` with the message had (#567).
+                return Err(JoinError::Panicked(Box::new(crate::threading::Canceled.to_string())));
             }
+            Ok(())
         })
     }
 

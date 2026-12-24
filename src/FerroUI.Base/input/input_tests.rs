@@ -182,6 +182,7 @@ struct TestHost {
     input_manager: Rc<InputManager>,
     pointer_over: RefCell<Option<Rc<PointerOverPreProcessor>>>,
     screen_offset: Cell<PixelPoint>,
+    continuous_screen_transform: Cell<Option<Matrix>>,
     input_method: RefCell<Option<Rc<dyn text_input::ITextInputMethodImpl>>>,
 }
 
@@ -200,6 +201,7 @@ impl TestHost {
             input_manager: Rc::new(InputManager::new()),
             pointer_over: RefCell::new(None),
             screen_offset: Cell::new(PixelPoint::new(0, 0)),
+            continuous_screen_transform: Cell::new(None),
             input_method: RefCell::new(None),
         });
 
@@ -274,6 +276,9 @@ impl Drop for TestHost {
 }
 
 impl IPresentationSource for TestHost {
+    fn client_to_screen_transform(&self) -> Option<Matrix> {
+        self.continuous_screen_transform.get()
+    }
     fn root_visual(&self) -> Option<Ref<Visual>> {
         Some(self.root.clone().upcast())
     }
@@ -491,7 +496,7 @@ fn direct_properties_raise_change_notifications() {
     let target = TestControl::new("target");
     let changes = log();
     let recorded = changes.clone();
-    target.property_changed(move |e| recorded.borrow_mut().push(e.property().name().to_string()));
+    target.property_changed(move |e| recorded.borrow_mut().push(e.property().name().to_string())).detach();
 
     target.set_is_pointer_over(true);
     target.set_is_keyboard_focus_within(true);
@@ -601,6 +606,88 @@ fn keypresses_should_be_sent_to_focused_element() {
 
     assert_eq!(*raised.borrow(), [(Key::A, KeyModifiers::CONTROL, Some("a".to_string()))]);
     assert!(!args.handled());
+}
+
+/// Sends a raw key event set up by `initialize` to a focused control and returns the routed one
+/// (upstream 12.2.0 `KeyEventArgsPlatformInfoTests`).
+fn send_key_with_info(
+    type_: RawKeyEventType,
+    key: Key,
+    modifiers: RawInputModifiers,
+    physical_key: PhysicalKey,
+    key_symbol: Option<&str>,
+    initialize: impl FnOnce(&RawKeyEventArgs),
+) -> KeyEventArgs {
+    let target = KeyboardDevice::new();
+    let focused = TestControl::new("focused");
+    let root = TestRoot::new();
+    let received = Rc::new(RefCell::new(None));
+    target.set_focused_element(Some(&focused.clone().upcast()), NavigationMethod::Unspecified, KeyModifiers::NONE);
+    let down = received.clone();
+    focused.key_down(move |_, e| *down.borrow_mut() = Some(e.clone()));
+    let up = received.clone();
+    focused.key_up(move |_, e| *up.borrow_mut() = Some(e.clone()));
+    let args = RawKeyEventArgs::new(
+        target.clone(),
+        0,
+        root.host.as_input_root(),
+        type_,
+        key,
+        modifiers,
+        physical_key,
+        key_symbol.map(str::to_string),
+        KeyDeviceType::Keyboard,
+    );
+    initialize(&args);
+    target.process_raw_event(&args);
+    let received = received.borrow_mut().take();
+    received.expect("the key event was raised")
+}
+
+#[test]
+fn raw_key_info_reaches_the_key_event_args() {
+    let info = PlatformKeyInfo::new(KnownPlatformKeyInfoFormats::WIN32)
+        .with_scan_code(0x2C)
+        .with_virtual_key(0x5A)
+        .with_modifiers(0x8);
+    for type_ in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
+        let received = send_key_with_info(type_, Key::Z, RawInputModifiers::CONTROL, PhysicalKey::Z, None, |e| {
+            e.set_key_text(Some("\x1a".to_string()));
+            e.set_alternate_key_text(Some("z".to_string()));
+            e.set_consumed_modifiers(Some(RawInputModifiers::SHIFT));
+            e.set_platform_key_info(Some(info));
+        });
+        assert_eq!(received.key_text.as_deref(), Some("\x1a"));
+        assert_eq!(received.alternate_key_text.as_deref(), Some("z"));
+        assert_eq!(received.consumed_modifiers, Some(KeyModifiers::SHIFT));
+        assert_eq!(received.platform_key_info, Some(info));
+        assert_eq!(received.unconsumed_modifiers(), KeyModifiers::CONTROL);
+    }
+}
+
+#[test]
+fn key_text_keeps_a_nul_char_and_unreported_consumed_modifiers_stay_none() {
+    let (down, ctrl) = (RawKeyEventType::KeyDown, RawInputModifiers::CONTROL);
+    let received = send_key_with_info(down, Key::Space, ctrl, PhysicalKey::Space, Some(" "), |e| {
+        e.set_key_text(Some("\0".to_string()))
+    });
+    assert_eq!(received.key_text.as_deref(), Some("\0"));
+    // Not reported is different from nothing consumed.
+    assert_eq!(received.consumed_modifiers, None);
+    assert_eq!(received.unconsumed_modifiers(), KeyModifiers::CONTROL);
+}
+
+#[test]
+fn a_native_key_code_of_zero_differs_from_an_unavailable_one() {
+    // macOS reports the A key as key code 0.
+    let received =
+        send_key_with_info(RawKeyEventType::KeyDown, Key::A, RawInputModifiers::NONE, PhysicalKey::A, Some("a"), |e| {
+            e.set_platform_key_info(Some(
+                PlatformKeyInfo::new(KnownPlatformKeyInfoFormats::MACOS).with_scan_code(0).with_virtual_key(0),
+            ))
+        });
+    let info = received.platform_key_info.expect("platform key info");
+    assert_eq!((info.scan_code, info.virtual_key, info.modifiers), (Some(0), Some(0), None));
 }
 
 #[test]
@@ -1070,6 +1157,37 @@ fn capture_is_transferred_to_parent_when_control_removed() {
 }
 
 #[test]
+fn implicit_capture_stays_implicit_when_the_release_handler_replaces_its_source() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let replacement = TestControl::new("replacement").at(0.0, 0.0, 100.0, 200.0);
+    let next_pressed = Rc::new(Cell::new(false));
+    let pressed = next_pressed.clone();
+    replacement.pointer_pressed(move |_, _| pressed.set(true));
+
+    let canvas = tree.canvas.downgrade();
+    let panel = tree.panel.downgrade();
+    let pointer = device.pointer().clone();
+    tree.canvas.pointer_released(move |_, _| {
+        let canvas = canvas.upgrade().unwrap();
+        let panel = panel.upgrade().unwrap();
+        panel.remove_child(&canvas);
+        assert_eq!(pointer.captured(), Some(panel.clone().upcast()));
+        assert_eq!(pointer.capture_source(), CaptureSource::Implicit);
+        panel.add_child(&replacement);
+    });
+
+    let host = &tree.root.host;
+    host.pointer(&device, RawPointerEventType::LeftButtonDown, OVER_CANVAS, 0);
+    host.pointer(&device, RawPointerEventType::LeftButtonUp, OVER_CANVAS, 10);
+    assert!(device.pointer().captured().is_none());
+
+    host.pointer(&device, RawPointerEventType::LeftButtonDown, OVER_CANVAS, 20);
+    assert!(next_pressed.get());
+    host.pointer(&device, RawPointerEventType::LeftButtonUp, OVER_CANVAS, 30);
+}
+
+#[test]
 fn raw_press_is_routed_to_hit_tested_element_and_captures_it() {
     let device = MouseDevice::new();
     let tree = pointer_tree();
@@ -1164,6 +1282,26 @@ fn click_count_follows_double_tap_time_and_size() {
 }
 
 #[test]
+fn click_count_should_restart_when_the_pressed_button_changes() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let counts = Rc::new(RefCell::new(Vec::new()));
+    let recorded = counts.clone();
+    tree.root.root.pointer_pressed(move |_, e| recorded.borrow_mut().push(e.click_count()));
+
+    let host = &tree.root.host;
+    let press = |down, up, timestamp: u64| {
+        host.pointer(&device, down, OVER_CANVAS, timestamp);
+        host.pointer(&device, up, OVER_CANVAS, timestamp);
+    };
+    press(RawPointerEventType::RightButtonDown, RawPointerEventType::RightButtonUp, 1000);
+    press(RawPointerEventType::LeftButtonDown, RawPointerEventType::LeftButtonUp, 1050);
+    press(RawPointerEventType::LeftButtonDown, RawPointerEventType::LeftButtonUp, 1100);
+
+    assert_eq!(*counts.borrow(), [1, 1, 2]);
+}
+
+#[test]
 fn click_count_is_zero_without_platform_settings() {
     let device = MouseDevice::new();
     let tree = pointer_tree();
@@ -1198,6 +1336,155 @@ fn wheel_is_routed_to_element_under_pointer() {
     tree.root.host.input(args);
 
     assert_eq!(*deltas.borrow(), [(Vector::new(0.0, 1.0), 42)]);
+}
+
+#[test]
+fn platform_wheel_delta_survives_routing_capture_and_clone() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    device
+        .pointer()
+        .capture(Some(&tree.canvas.clone().upcast()));
+    let received = Rc::new(RefCell::new(Vec::new()));
+    let sink = received.clone();
+    tree.canvas.pointer_wheel_changed(move |_, e| {
+        sink.borrow_mut().push(e.clone());
+        e.set_handled(true);
+    });
+    let normalized = Vector::new(0.0, 0.3);
+    // Normalization maps these distinct raw values to the same double.
+    let below = f64::from_bits(15.0_f64.to_bits() - 1);
+    assert_eq!(below / 50.0, 15.0 / 50.0);
+    for (index, raw_y) in [15.0, below].into_iter().enumerate() {
+        let original = PlatformWheelDelta::MacOS {
+            delta: Vector::new(2.25, raw_y),
+            is_precise: true,
+        };
+        let args = Rc::new(
+            RawMouseWheelEventArgs::new(
+                device.clone(),
+                index as u64,
+                tree.root.host.as_input_root(),
+                OVER_DECORATOR,
+                normalized,
+                RawInputModifiers::SHIFT,
+            )
+            .with_platform_delta(original),
+        );
+        tree.root.host.input(args.clone());
+        assert!(args.handled());
+        assert_eq!(args.delta(), normalized);
+        assert_eq!(args.platform_delta(), Some(original));
+    }
+    device.pointer().capture(None);
+    let received = received.borrow();
+    assert_eq!(received.len(), 2);
+    for (index, raw_y) in [15.0, below].into_iter().enumerate() {
+        let e = &received[index];
+        assert_eq!(e.delta(), normalized);
+        assert_eq!(e.timestamp(), index as u64);
+        assert_eq!(e.key_modifiers(), KeyModifiers::SHIFT);
+        assert_eq!(
+            e.platform_delta(),
+            Some(PlatformWheelDelta::MacOS {
+                delta: Vector::new(2.25, raw_y),
+                is_precise: true,
+            })
+        );
+    }
+}
+
+// The phases of a trackpad gesture are the `trackpad-scroll` feature
+// (`cargo test -p ferroui-base --features trackpad-scroll`).
+#[cfg(feature = "trackpad-scroll")]
+#[test]
+fn the_end_of_a_trackpad_gesture_raises_scroll_gesture_ended_and_no_wheel_of_zero() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let wheels = Rc::new(RefCell::new(Vec::new()));
+    let ended = Rc::new(RefCell::new(Vec::new()));
+    let sink = wheels.clone();
+    // Under the pointer is the decorator in the border, in the panel.
+    tree.panel.pointer_wheel_changed(move |_, e| sink.borrow_mut().push((e.delta(), e.gesture())));
+    let sink = ended.clone();
+    tree.panel.add_handler(InputElement::scroll_gesture_ended_event(), move |_, e| sink.borrow_mut().push(e.id()));
+    let send = |delta: Vector, phase: PointerWheelPhase| {
+        let gesture = PointerWheelGesture { id: 5, phase, velocity: Vector::new(0.0, 100.0) };
+        tree.root.host.input(Rc::new(
+            RawMouseWheelEventArgs::new(
+                device.clone(),
+                0,
+                tree.root.host.as_input_root(),
+                OVER_DECORATOR,
+                delta,
+                RawInputModifiers::NONE,
+            )
+            .with_gesture(gesture),
+        ));
+    };
+    send(Vector::new(0.0, 0.2), PointerWheelPhase::Changed);
+    // An end that still scrolls: the wheel event, then the end.
+    send(Vector::new(0.0, 0.1), PointerWheelPhase::Ended);
+    // An end that scrolls by nothing: only the end.
+    send(Vector::default(), PointerWheelPhase::MomentumEnded);
+    let gesture = |phase| Some(PointerWheelGesture { id: 5, phase, velocity: Vector::new(0.0, 100.0) });
+    assert_eq!(
+        *wheels.borrow(),
+        [
+            (Vector::new(0.0, 0.2), gesture(PointerWheelPhase::Changed)),
+            (Vector::new(0.0, 0.1), gesture(PointerWheelPhase::Ended)),
+        ]
+    );
+    assert_eq!(*ended.borrow(), [5, 5]);
+}
+
+#[test]
+fn win32_wheel_data_retains_protocol_scalar_through_device_routing() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let received = Rc::new(RefCell::new(Vec::new()));
+    let sink = received.clone();
+    tree.border.pointer_wheel_changed(move |_, e| {
+        sink.borrow_mut().push(e.clone());
+        e.set_handled(true);
+    });
+    for value in [120.0, -120.0] {
+        let original = PlatformWheelDelta::Win32 { delta: Vector::new(value, 0.0) };
+        let args = Rc::new(RawMouseWheelEventArgs::new(
+            device.clone(), 42, tree.root.host.as_input_root(), OVER_DECORATOR,
+            Vector::new(-1.0, 0.0), RawInputModifiers::NONE,
+        ).with_platform_delta(original));
+        tree.root.host.input(args.clone());
+        assert!(args.handled());
+    }
+    let received = received.borrow();
+    assert_eq!(received.len(), 2);
+    for (e, value) in received.iter().zip([120.0, -120.0]) {
+        assert_eq!(e.delta(), Vector::new(-1.0, 0.0));
+        assert_eq!(e.platform_delta(), Some(PlatformWheelDelta::Win32 { delta: Vector::new(value, 0.0) }));
+    }
+}
+
+#[test]
+fn platform_wheel_delta_is_optional_for_existing_backends() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let received = Rc::new(RefCell::new(Vec::new()));
+    let sink = received.clone();
+    tree.border
+        .pointer_wheel_changed(move |_, e| sink.borrow_mut().push(e.platform_delta()));
+    let args = Rc::new(RawMouseWheelEventArgs::new(
+        device,
+        42,
+        tree.root.host.as_input_root(),
+        OVER_DECORATOR,
+        Vector::new(-1.0, 0.0),
+        RawInputModifiers::NONE,
+    ));
+    assert_eq!(args.platform_delta(), None);
+    tree.root.host.input(args.clone());
+    assert!(!args.handled());
+    assert_eq!(*received.borrow(), [None]);
 }
 
 #[test]
@@ -1627,6 +1914,10 @@ impl MouseTestHelper {
     }
 
     fn down(&self, target: &Ref<TestControl>, mouse_button: MouseButton, click_count: i32) {
+        self.down_at(target, mouse_button, Self::midpoint_relative_to_root(target), click_count);
+    }
+
+    fn down_at(&self, target: &Ref<TestControl>, mouse_button: MouseButton, position: Point, click_count: i32) {
         self.pressed_buttons.set(self.pressed_buttons.get() | Self::convert(mouse_button));
         let kind = match mouse_button {
             MouseButton::Left => PointerUpdateKind::LeftButtonPressed,
@@ -1642,7 +1933,7 @@ impl MouseTestHelper {
             target,
             self.pointer.clone(),
             &Self::get_root(target),
-            Self::midpoint_relative_to_root(target),
+            position,
             self.timestamp(),
             props,
             KeyModifiers::NONE,
@@ -1906,6 +2197,139 @@ fn tapped_should_not_be_raised_when_released_far_from_press() {
     mouse.up(&tree.border, MouseButton::Left, Some(Point::new(80.0, 80.0)));
 
     assert!(!raised.get());
+}
+
+#[test]
+fn tapped_should_be_raised_after_hold_duration_when_hold_with_mouse_is_disabled() {
+    let _scope = crate::threading::Dispatcher::unit_test_scope();
+    let mouse = MouseTestHelper::new();
+    let tree = gesture_tree();
+    let result = log();
+    add_gesture_handlers(&tree, &result, false);
+
+    mouse.down(&tree.border, MouseButton::Left, 1);
+    // The pointer is held longer than the hold duration before being released.
+    let timers = crate::threading::Dispatcher::snapshot_timers_for_unit_tests();
+    assert_eq!(timers.len(), 1);
+    force_fire(&timers[0]);
+    mouse.up(&tree.border, MouseButton::Left, None);
+
+    assert_eq!(*result.borrow(), ["bp", "dp", "br", "dr", "bt", "dt"]);
+}
+
+#[test]
+fn tapped_should_not_be_raised_for_drag() {
+    let mouse = MouseTestHelper::new();
+    let tree = gesture_tree();
+    let (raised, handler) = raised_flag();
+    tree.root.root.tapped(handler);
+
+    mouse.down_at(&tree.border, MouseButton::Left, Point::new(10.0, 10.0), 1);
+    mouse.move_to(&tree.border, Point::new(60.0, 60.0));
+    mouse.up(&tree.border, MouseButton::Left, Some(Point::new(60.0, 60.0)));
+
+    assert!(!raised.get());
+}
+
+#[test]
+fn tapped_should_be_raised_when_the_target_moves_under_the_pointer() {
+    let mouse = MouseTestHelper::new();
+    let tree = gesture_tree();
+    let (raised, handler) = raised_flag();
+    tree.root.root.tapped(handler);
+    let position = Point::new(50.0, 50.0);
+
+    mouse.down_at(&tree.border, MouseButton::Left, position, 1);
+    // A layout between press and release, as a slider moving its thumb to the pointer.
+    let _ = tree.border.clone().at(30.0, 0.0, 100.0, 100.0);
+    mouse.up(&tree.border, MouseButton::Left, Some(position));
+
+    assert!(raised.get());
+}
+
+#[test]
+fn right_tapped_should_be_raised_when_pointer_moves_within_tap_size() {
+    let mouse = MouseTestHelper::new();
+    let tree = gesture_tree();
+    let (raised, handler) = raised_flag();
+    tree.root.root.right_tapped(handler);
+
+    mouse.down_at(&tree.border, MouseButton::Right, Point::new(50.0, 50.0), 1);
+    mouse.move_to(&tree.border, Point::new(52.0, 52.0));
+    mouse.up(&tree.border, MouseButton::Right, Some(Point::new(52.0, 52.0)));
+
+    assert!(raised.get());
+}
+
+#[test]
+fn right_tapped_should_not_be_raised_for_drag() {
+    let mouse = MouseTestHelper::new();
+    let tree = gesture_tree();
+    let (raised, handler) = raised_flag();
+    tree.root.root.right_tapped(handler);
+
+    mouse.down_at(&tree.border, MouseButton::Right, Point::new(50.0, 50.0), 1);
+    mouse.move_to(&tree.border, Point::new(100.0, 100.0));
+    mouse.up(&tree.border, MouseButton::Right, Some(Point::new(100.0, 100.0)));
+
+    assert!(!raised.get());
+}
+
+#[test]
+fn tapped_should_not_be_raised_on_double_tapped_release() {
+    let mouse = MouseTestHelper::new();
+    let tree = gesture_tree();
+    let result = log();
+    add_gesture_handlers(&tree, &result, false);
+
+    mouse.click(&tree.border, MouseButton::Left);
+    mouse.down(&tree.border, MouseButton::Left, 2);
+    mouse.up(&tree.border, MouseButton::Left, None);
+
+    assert_eq!(*result.borrow(), ["bp", "dp", "br", "dr", "bt", "dt", "bp", "dp", "bdt", "ddt", "br", "dr"]);
+}
+
+#[test]
+fn double_tapped_should_be_raised_after_control_changes() {
+    let mouse = MouseTestHelper::new();
+    let border1 = TestControl::new("border1").at(0.0, 0.0, 100.0, 100.0);
+    let border2 = TestControl::new("border2").at(0.0, 0.0, 100.0, 100.0);
+    border2.set_is_visible(false);
+    let panel = TestControl::new("panel").at(0.0, 0.0, 100.0, 100.0).with_children(&[&border1, &border2]);
+    let _root = TestRoot::with_child(&panel);
+    let result = log();
+
+    let recorded = result.clone();
+    let (first, second) = (border1.clone(), border2.clone());
+    border1.double_tapped(move |_, _| {
+        recorded.borrow_mut().push("dt1".to_string());
+        first.set_is_visible(false);
+        second.set_is_visible(true);
+    });
+    let recorded = result.clone();
+    border2.double_tapped(move |_, _| recorded.borrow_mut().push("dt2".to_string()));
+
+    mouse.click(&border1, MouseButton::Left);
+    mouse.down(&border1, MouseButton::Left, 2);
+    mouse.up(&border1, MouseButton::Left, None);
+    mouse.down(&border2, MouseButton::Left, 3);
+    mouse.up(&border2, MouseButton::Left, None);
+    mouse.down(&border2, MouseButton::Left, 4);
+
+    assert_eq!(*result.borrow(), ["dt1", "dt2"]);
+}
+
+#[test]
+fn double_tapped_should_not_be_raised_when_click_count_is_reset() {
+    let mouse = MouseTestHelper::new();
+    let tree = gesture_tree();
+    let result = log();
+    add_gesture_handlers(&tree, &result, false);
+
+    mouse.click(&tree.border, MouseButton::Left);
+    mouse.click(&tree.border, MouseButton::Left);
+
+    assert_eq!(*result.borrow(), ["bp", "dp", "br", "dr", "bt", "dt", "bp", "dp", "br", "dr", "bt", "dt"]);
 }
 
 #[test]
@@ -2872,6 +3296,25 @@ fn ordered_stack(children: &[&Ref<TestControl>], order: &[&Ref<TestControl>]) ->
     result
 }
 
+/// An element that names its children in tab order has no focusable children when those
+/// children are disabled, as an element whose visual children are disabled has none: tab
+/// navigation does not enter it.
+#[test]
+fn disabled_children_in_tab_focus_order_are_not_focusable_children() {
+    let (before, b1, b2, after) = (button("before"), button("b1"), button("b2"), button("after"));
+    let target = ordered_stack(&[&b1, &b2], &[&b2, &b1]);
+    target.set_is_tab_stop(false);
+    let _root = stack_with(KeyboardNavigationMode::Cycle, &[&before, &target, &after]);
+    assert!(FocusHelpers::can_have_focusable_children(Some(&element(&target))));
+    b1.set_is_enabled(false);
+    b2.set_is_enabled(false);
+    assert!(!FocusHelpers::can_have_focusable_children(Some(&element(&target))));
+    assert_eq!(next_of(&before, Next), Some("after"));
+    b1.set_is_enabled(true);
+    assert!(FocusHelpers::can_have_focusable_children(Some(&element(&target))));
+    assert_eq!(next_of(&before, Next), Some("b1"));
+}
+
 #[test]
 fn tab_follows_the_children_in_tab_focus_order() {
     let (before, b1, b2, b3, after) = (button("before"), button("b1"), button("b2"), button("b3"), button("after"));
@@ -3202,6 +3645,136 @@ fn arrow_key_should_focus_element() {
 }
 
 #[test]
+fn xy_focus_right_vision_cone_is_symmetric_with_left() {
+    use crate::input::navigation::XYFocusAlgorithms;
+    use crate::Rect;
+
+    let origin = Rect::new(200.0, 200.0, 60.0, 40.0);
+    // Candidate 40px horizontally away and shifted 30px upward: inside an outward 45-degree cone
+    // from origin.top (dy=30 <= dx=40), both to the Left and symmetrically to the Right (#2447).
+    let left_upper = Rect::new(100.0, 130.0, 60.0, 40.0);
+    let right_upper = Rect::new(300.0, 130.0, 60.0, 40.0);
+    let left_ok = XYFocusAlgorithms::should_candidate_be_considered_for_ranking(
+        origin,
+        left_upper,
+        500.0,
+        NavigationDirection::Left,
+        Rect::default(),
+        false,
+    );
+    let right_ok = XYFocusAlgorithms::should_candidate_be_considered_for_ranking(
+        origin,
+        right_upper,
+        500.0,
+        NavigationDirection::Right,
+        Rect::default(),
+        false,
+    );
+    assert!(left_ok, "upper-left candidate within 45 deg of origin top is in Left cone");
+    assert_eq!(left_ok, right_ok, "Right vision cone must mirror Left vision cone");
+}
+
+#[test]
+fn xy_focus_ancestor_override_fires_when_spatial_search_returns_none() {
+    let keyboard = real_focus();
+    let current = button("current").at(20.0, 500.0, 100.0, 40.0);
+    let pane = TestControl::new("pane").at(0.0, 0.0, 150.0, 600.0).with_children(&[&current]);
+    // Target is far above and outside the 45-degree Right cone of `current`, so spatial search
+    // yields None, yet `pane`'s XYFocus.Right override must still route focus to `target` (#2447).
+    let target = button("target").at(200.0, 20.0, 80.0, 32.0);
+    let outer = TestControl::new("outer").at(0.0, 0.0, 600.0, 600.0).with_children(&[&pane, &target]);
+    let root = TestRoot::with_child(&outer);
+    XYFocus::set_navigation_modes(&root.root, XYFocusNavigationModes::ENABLED);
+    XYFocus::set_right(&pane, Some(target.clone().upcast()));
+    let handler = KeyboardNavigationHandler::new();
+    handler.set_owner(&element(&root.root));
+
+    current.focus();
+    assert!(key_down(&keyboard, &root, Key::Right, RawInputModifiers::NONE));
+    assert!(target.is_focused(), "ancestor XYFocus.Right override fires even when spatial candidate is None");
+}
+
+#[test]
+fn xy_focus_engagement_gamepad_enter_engages_escape_releases_and_scopes_navigation() {
+    let keyboard = real_focus();
+    let left_btn = button("left").at(0.0, 0.0, 50.0, 50.0);
+    let inner_a = button("inner_a").at(0.0, 0.0, 40.0, 40.0);
+    let inner_b = button("inner_b").at(50.0, 0.0, 40.0, 40.0);
+    let host = button("host").at(70.0, 0.0, 100.0, 50.0).with_children(&[&inner_a, &inner_b]);
+    let right_btn = button("right").at(190.0, 0.0, 50.0, 50.0);
+    let outer = TestControl::new("outer")
+        .at(0.0, 0.0, 260.0, 100.0)
+        .with_children(&[&left_btn, &host, &right_btn]);
+    let root = TestRoot::with_child(&outer);
+    XYFocus::set_navigation_modes(&root.root, XYFocusNavigationModes::ENABLED);
+    XYFocus::set_is_focus_engagement_enabled(&host, true);
+    let handler = KeyboardNavigationHandler::new();
+    handler.set_owner(&element(&root.root));
+
+    // should_use_focus_engagement applies only to Gamepad/Remote, never Keyboard even under ENABLED.
+    assert!(navigation::XYFocusHelpers::should_use_focus_engagement(&host, KeyDeviceType::Gamepad));
+    assert!(navigation::XYFocusHelpers::should_use_focus_engagement(&host, KeyDeviceType::Remote));
+    assert!(!navigation::XYFocusHelpers::should_use_focus_engagement(&host, KeyDeviceType::Keyboard));
+
+    let send_gamepad = |key: Key| -> bool {
+        let raw = RawKeyEventArgs::new(
+            keyboard.clone(),
+            0,
+            root.host.input_root(),
+            RawKeyEventType::KeyDown,
+            key,
+            RawInputModifiers::NONE,
+            PhysicalKey::None,
+            None,
+            KeyDeviceType::Gamepad,
+        );
+        keyboard.process_raw_event(&raw);
+        raw.handled()
+    };
+
+    // Unengaged host: gamepad Right moves past host to right_btn.
+    assert!(host.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    assert!(!XYFocus::get_is_focus_engaged(&host));
+    assert!(!host.classes().contains(":focus-engaged"));
+    assert!(send_gamepad(Key::Right));
+    assert!(right_btn.is_focused());
+
+    // Return to host and engage with Gamepad A (Key::Enter).
+    assert!(host.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    assert!(send_gamepad(Key::Enter));
+    assert!(XYFocus::get_is_focus_engaged(&host));
+    assert!(host.classes().contains(":focus-engaged"));
+
+    // Focus an inner button; XYFocus stays scoped inside the engaged host and cannot escape to right_btn.
+    assert!(inner_a.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    assert!(XYFocus::get_is_focus_engaged(&host), "moving focus inside engaged host keeps engagement");
+    assert!(send_gamepad(Key::Right));
+    assert!(inner_b.is_focused(), "engaged XYFocus moves between descendants");
+    assert!(!send_gamepad(Key::Right), "engaged XYFocus cannot leave host for right_btn");
+    assert!(inner_b.is_focused());
+
+    // Gamepad B (Key::Escape) releases host, restores focus to host with :focus-visible, and handles the key.
+    assert!(send_gamepad(Key::Escape));
+    assert!(!XYFocus::get_is_focus_engaged(&host));
+    assert!(!host.classes().contains(":focus-engaged"));
+    assert!(host.is_focused());
+    assert!(host.classes().contains(":focus-visible"));
+
+    // Programmatic focus leaving an engaged subtree auto-disengages.
+    XYFocus::set_is_focus_engaged(&host, true);
+    assert!(XYFocus::get_is_focus_engaged(&host));
+    assert!(left_btn.focus());
+    assert!(!XYFocus::get_is_focus_engaged(&host));
+
+    // Disabling IsFocusEngagementEnabled while engaged auto-disengages.
+    assert!(host.focus());
+    XYFocus::set_is_focus_engaged(&host, true);
+    assert!(XYFocus::get_is_focus_engaged(&host));
+    XYFocus::set_is_focus_engagement_enabled(&host, false);
+    assert!(!XYFocus::get_is_focus_engaged(&host));
+}
+
+#[test]
 #[should_panic(expected = "owner has already been set")]
 fn keyboard_navigation_handler_owner_can_only_be_set_once() {
     let root = TestRoot::new();
@@ -3276,8 +3849,8 @@ impl ICommand for TestCommand {
         }
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn crate::reactive::IDisposable> {
-        crate::reactive::Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> crate::reactive::Subscription {
+        crate::reactive::Subscription::new(crate::reactive::Disposable::empty())
     }
 }
 
@@ -3826,9 +4399,9 @@ impl IMainMenu for FakeMenu {
         self.times_open_called.set(self.times_open_called.get() + 1);
     }
 
-    fn closed(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Rc<dyn crate::reactive::IDisposable> {
+    fn closed(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> crate::reactive::Subscription {
         self.closed.add(handler);
-        crate::reactive::Disposable::empty()
+        crate::reactive::Subscription::new(crate::reactive::Disposable::empty())
     }
 }
 
@@ -4041,6 +4614,125 @@ fn open_main_menu_on_alt_key_up(focus_menu: bool) {
     assert_eq!(menu.times_open_called.get(), 1);
 }
 
+/// A root with a handler and a menu, for the sequences of Alt with another modifier.
+fn alt_chord_fixture() -> (TestRoot, Rc<AccessKeyHandler>, Rc<FakeMenu>, Rc<KeyboardDevice>) {
+    let keyboard = real_focus();
+    let target = AccessKeyHandler::new();
+    let menu = FakeMenu::new();
+    let root = TestRoot::with_child(&button("menu"));
+    target.set_owner(&element(&root.root));
+    target.set_main_menu(Some(menu.clone()));
+    (root, target, menu, keyboard)
+}
+
+const ALT_CHORD_MODIFIERS: [(Key, KeyModifiers); 6] = [
+    (Key::LeftShift, KeyModifiers::SHIFT),
+    (Key::RightShift, KeyModifiers::SHIFT),
+    (Key::LeftCtrl, KeyModifiers::CONTROL),
+    (Key::RightCtrl, KeyModifiers::CONTROL),
+    (Key::LWin, KeyModifiers::META),
+    (Key::RWin, KeyModifiers::META),
+];
+
+#[test]
+fn should_not_open_main_menu_on_alt_key_up_when_alt_is_pressed_with_another_modifier() {
+    for (modifier_key, modifier) in ALT_CHORD_MODIFIERS {
+        let (root, _target, menu, _keyboard) = alt_chord_fixture();
+        raise_key(&root.root, true, modifier_key, None, modifier);
+        raise_key(&root.root, true, Key::LeftAlt, None, modifier | KeyModifiers::ALT);
+        raise_key(&root.root, false, Key::LeftAlt, None, modifier);
+        raise_key(&root.root, false, modifier_key, None, KeyModifiers::NONE);
+        assert_eq!(menu.times_open_called.get(), 0, "{modifier_key:?}");
+    }
+}
+
+#[test]
+fn should_open_main_menu_on_alt_key_up_after_alt_was_pressed_with_another_modifier() {
+    let (root, _target, menu, _keyboard) = alt_chord_fixture();
+    raise_key(&root.root, true, Key::LeftShift, None, KeyModifiers::SHIFT);
+    raise_key(&root.root, true, Key::LeftAlt, None, KeyModifiers::SHIFT | KeyModifiers::ALT);
+    raise_key(&root.root, false, Key::LeftAlt, None, KeyModifiers::SHIFT);
+    raise_key(&root.root, false, Key::LeftShift, None, KeyModifiers::NONE);
+
+    raise_key(&root.root, true, Key::LeftAlt, None, KeyModifiers::ALT);
+    raise_key(&root.root, false, Key::LeftAlt, None, KeyModifiers::NONE);
+
+    assert_eq!(menu.times_open_called.get(), 1);
+}
+
+#[test]
+fn should_open_main_menu_on_alt_key_up_after_chord_whose_alt_key_up_was_missed() {
+    let (root, _target, menu, _keyboard) = alt_chord_fixture();
+    // Shift+Alt+Tab: the window is deactivated before it receives any key up.
+    raise_key(&root.root, true, Key::LeftShift, None, KeyModifiers::SHIFT);
+    raise_key(&root.root, true, Key::LeftAlt, None, KeyModifiers::SHIFT | KeyModifiers::ALT);
+
+    raise_key(&root.root, true, Key::LeftAlt, None, KeyModifiers::ALT);
+    raise_key(&root.root, false, Key::LeftAlt, None, KeyModifiers::NONE);
+
+    assert_eq!(menu.times_open_called.get(), 1);
+}
+
+#[test]
+fn should_not_open_main_menu_on_alt_key_up_when_modifier_is_released_before_alt() {
+    for (modifier_key, modifier) in ALT_CHORD_MODIFIERS {
+        let (root, _target, menu, _keyboard) = alt_chord_fixture();
+        raise_key(&root.root, true, modifier_key, None, modifier);
+        raise_key(&root.root, true, Key::LeftAlt, None, modifier | KeyModifiers::ALT);
+        raise_key(&root.root, false, modifier_key, None, KeyModifiers::ALT);
+        raise_key(&root.root, false, Key::LeftAlt, None, KeyModifiers::NONE);
+        assert_eq!(menu.times_open_called.get(), 0, "{modifier_key:?}");
+    }
+}
+
+#[test]
+fn should_not_open_main_menu_on_alt_key_up_when_alt_repeats_after_modifier_is_released() {
+    let (root, _target, menu, _keyboard) = alt_chord_fixture();
+    raise_key(&root.root, true, Key::LeftShift, None, KeyModifiers::SHIFT);
+    raise_key(&root.root, true, Key::LeftAlt, None, KeyModifiers::SHIFT | KeyModifiers::ALT);
+    raise_key(&root.root, false, Key::LeftShift, None, KeyModifiers::ALT);
+    raise_key(&root.root, true, Key::LeftAlt, None, KeyModifiers::ALT);
+    raise_key(&root.root, false, Key::LeftAlt, None, KeyModifiers::NONE);
+
+    assert_eq!(menu.times_open_called.get(), 0);
+}
+
+#[test]
+fn should_not_open_main_menu_on_alt_gr_key_up() {
+    let (root, _target, menu, _keyboard) = alt_chord_fixture();
+    // Windows reports AltGr as LeftCtrl+RightAlt.
+    raise_key(&root.root, true, Key::LeftCtrl, None, KeyModifiers::CONTROL);
+    raise_key(&root.root, true, Key::RightAlt, None, KeyModifiers::CONTROL | KeyModifiers::ALT);
+    raise_key(&root.root, false, Key::LeftCtrl, None, KeyModifiers::ALT);
+    raise_key(&root.root, false, Key::RightAlt, None, KeyModifiers::NONE);
+
+    assert_eq!(menu.times_open_called.get(), 0);
+}
+
+#[test]
+fn should_show_access_keys_when_alt_is_pressed_with_another_modifier() {
+    for (modifier_key, modifier) in ALT_CHORD_MODIFIERS {
+        let (root, _target, _menu, _keyboard) = alt_chord_fixture();
+        raise_key(&root.root, true, modifier_key, None, modifier);
+        raise_key(&root.root, true, Key::LeftAlt, None, modifier | KeyModifiers::ALT);
+        assert!(root.root.get_value(AccessKeyHandler::show_access_key_property()), "{modifier_key:?}");
+    }
+}
+
+#[test]
+fn should_close_open_main_menu_when_alt_is_pressed_with_another_modifier() {
+    for (modifier_key, modifier) in ALT_CHORD_MODIFIERS {
+        let (root, _target, menu, _keyboard) = alt_chord_fixture();
+        menu.is_open.set(true);
+        raise_key(&root.root, true, modifier_key, None, modifier);
+        raise_key(&root.root, true, Key::LeftAlt, None, modifier | KeyModifiers::ALT);
+        raise_key(&root.root, false, Key::LeftAlt, None, modifier);
+        raise_key(&root.root, false, modifier_key, None, KeyModifiers::NONE);
+        assert_eq!(menu.times_close_called.get(), 1, "{modifier_key:?}");
+        assert_eq!(menu.times_open_called.get(), 0, "{modifier_key:?}");
+    }
+}
+
 #[test]
 fn should_open_main_menu_on_alt_key_up() {
     open_main_menu_on_alt_key_up(true);
@@ -4078,6 +4770,9 @@ fn access_key_markers_are_hidden_on_pointer_press_and_other_keys_cancel_the_menu
 use gesture_recognizers::{
     PinchGestureRecognizer, PullGestureRecognizer, ScrollGestureRecognizer, SwipeGestureRecognizer,
 };
+
+#[path = "gesture_orientation_tests.rs"]
+mod gesture_orientation_tests;
 
 /// Raises touch pointer events directly on elements.
 struct TouchTestHelper {
@@ -4806,7 +5501,6 @@ impl super::platform::IPlatformDragSource for TestDragSource {
 
 #[test]
 fn do_drag_drop_goes_through_the_platform_drag_source() {
-    use std::future::Future;
     use std::task::{Context, Poll, Waker};
 
     fn ready(mut future: LocalBoxFuture<DragDropEffects>) -> DragDropEffects {
@@ -4909,6 +5603,8 @@ struct TestTextClient {
     preedit: RefCell<Vec<Option<String>>>,
     /// Whether the client opts in to the exact-edit connection.
     uses_connection: bool,
+    /// Whether the client supports surrounding-text edits (without composition).
+    surrounding_edits: bool,
     /// The owner the client names (`input_method_owner`).
     owner: RefCell<Option<Ref<InputElement>>>,
     /// The focus destinations that belong to the client's editing UI.
@@ -4925,6 +5621,13 @@ impl TestTextClient {
         Self::with_connection(name, view, true)
     }
 
+    /// A client that supports surrounding-text edits only, as the code editor does.
+    fn surrounding_edits_only(name: &'static str, view: &Ref<TestControl>) -> Rc<Self> {
+        let mut client = Self::with_connection(name, view, false);
+        Rc::get_mut(&mut client).expect("a new client").surrounding_edits = true;
+        client
+    }
+
     fn with_connection(name: &'static str, view: &Ref<TestControl>, uses_connection: bool) -> Rc<Self> {
         Rc::new(Self {
             events: TextInputMethodClientEvents::new(),
@@ -4934,6 +5637,7 @@ impl TestTextClient {
             selection: Cell::new(TextSelection::default()),
             preedit: RefCell::new(Vec::new()),
             uses_connection,
+            surrounding_edits: false,
             owner: RefCell::new(None),
             retained: RefCell::new(Vec::new()),
         })
@@ -4960,6 +5664,9 @@ impl TextInputMethodClient for TestTextClient {
     }
     fn input_method_editing(&self) -> Option<&dyn text_input::TextInputMethodEditing> {
         self.uses_connection.then_some(self as &dyn text_input::TextInputMethodEditing)
+    }
+    fn supports_surrounding_text_edits(&self) -> bool {
+        self.surrounding_edits
     }
     fn input_method_owner(&self) -> Option<Ref<InputElement>> {
         self.owner.borrow().clone()
@@ -5477,3 +6184,112 @@ fn geometry_hit_test_finds_the_elements_intersecting_a_region() {
 
     scope.dispose();
 }
+
+// --- interactive effects (#455, E7) ----------------------------------------------------------
+
+#[path = "effect_input_tests.rs"]
+mod effect_input_tests;
+
+#[test]
+fn ferro_precise_pointer_position_crosses_roots_without_pixel_quantization() {
+    let _scope = crate::threading::Dispatcher::unit_test_scope();
+    let a = TestRoot::new();
+    let b = TestRoot::new();
+    a.host.screen_offset.set(PixelPoint::new(80, 90));
+    a.host
+        .continuous_screen_transform
+        .set(Some(Matrix::new(1., 0., 0., 1., 80., 90.)));
+    b.host
+        .continuous_screen_transform
+        .set(Some(Matrix::IDENTITY));
+    let e = PointerEventArgs::new(
+        Some(InputElement::pointer_moved_event()),
+        a.root.clone(),
+        Pointer::new(31, PointerType::Mouse, true),
+        Some(&a.root),
+        Point::new(10.25, 15.75),
+        0,
+        PointerPointProperties::NONE,
+        KeyModifiers::NONE,
+    );
+    assert_eq!(
+        e.try_get_position_precise(Some(&b.root)),
+        Some(Point::new(90.25, 105.75))
+    );
+    assert_eq!(e.get_position(Some(&b.root)), Point::new(90., 105.)); // existing API unchanged
+    assert_eq!(
+        e.try_get_position_precise(None),
+        Some(Point::new(10.25, 15.75))
+    );
+}
+#[test]
+fn ferro_precise_pointer_position_respects_both_desktop_scales_and_local_transforms() {
+    let _scope = crate::threading::Dispatcher::unit_test_scope();
+    for from in [1., 1.25, 1.5, 2., 3.] {
+        for to in [1., 1.25, 1.5, 2., 3.] {
+            let a = TestRoot::new();
+            let child = TestControl::new("target").at(2.5, 3.25, 40., 40.);
+            let b = TestRoot::with_child(&child);
+            a.host
+                .continuous_screen_transform
+                .set(Some(Matrix::new(from, 0., 0., from, 100.5, -50.25)));
+            b.host
+                .continuous_screen_transform
+                .set(Some(Matrix::new(to, 0., 0., to, -20.25, 40.5)));
+            let e = PointerEventArgs::new(
+                Some(InputElement::pointer_moved_event()),
+                a.root.clone(),
+                Pointer::new(32, PointerType::Mouse, true),
+                Some(&a.root),
+                Point::new(10.25, 15.75),
+                0,
+                PointerPointProperties::NONE,
+                KeyModifiers::NONE,
+            );
+            let result = e.try_get_position_precise(Some(&child)).unwrap();
+            let expected = Point::new(
+                (10.25 * from + 100.5 + 20.25) / to - 2.5,
+                (15.75 * from - 50.25 - 40.5) / to - 3.25,
+            );
+            assert!(
+                (result.x - expected.x).abs() < 1e-12 && (result.y - expected.y).abs() < 1e-12,
+                "{from} -> {to}: {result:?} != {expected:?}"
+            );
+        }
+    }
+}
+#[test]
+fn ferro_precise_pointer_position_reports_unsupported_detached_and_singular_roots() {
+    let _scope = crate::threading::Dispatcher::unit_test_scope();
+    let a = TestRoot::new();
+    let b = TestRoot::new();
+    let e = PointerEventArgs::new(
+        Some(InputElement::pointer_moved_event()),
+        a.root.clone(),
+        Pointer::new(33, PointerType::Mouse, true),
+        Some(&a.root),
+        Point::new(10.25, 15.75),
+        0,
+        PointerPointProperties::NONE,
+        KeyModifiers::NONE,
+    );
+    assert!(e.try_get_position_precise(Some(&b.root)).is_none());
+    assert_eq!(
+        e.try_get_position_precise(Some(&a.root)),
+        Some(Point::new(10.25, 15.75))
+    );
+    a.host
+        .continuous_screen_transform
+        .set(Some(Matrix::IDENTITY));
+    b.host
+        .continuous_screen_transform
+        .set(Some(Matrix::create_scale(0., 0.)));
+    assert!(e.try_get_position_precise(Some(&b.root)).is_none());
+    assert!(
+        e.try_get_position_precise(Some(&TestControl::new("detached")))
+            .is_none()
+    );
+}
+
+#[path = "focus_eligibility_tests.rs"]
+mod focus_eligibility_tests;

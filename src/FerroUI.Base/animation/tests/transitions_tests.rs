@@ -33,7 +33,7 @@ fn check_transitions_interpolation_positive_bounds_clamp() {
     border.set_opacity(0.0);
 
     clock.pulse(seconds(0.0));
-    clock.pulse(TimeSpan::from_milliseconds(1001.0));
+    clock.pulse(SignedDuration::from_milliseconds(1001.0));
 
     assert_eq!(border.opacity(), 0.0);
 }
@@ -53,9 +53,9 @@ fn record(
 #[test]
 fn transition_instance_with_zero_duration_is_completed_on_first_tick() {
     let clock = TestClock::new();
-    let (values, completed) = record(&TransitionInstance::new(clock.as_clock(), TimeSpan::ZERO, TimeSpan::ZERO));
+    let (values, completed) = record(&TransitionInstance::new(clock.as_clock(), SignedDuration::ZERO, SignedDuration::ZERO));
 
-    clock.pulse(TimeSpan::from_milliseconds(10.0));
+    clock.pulse(SignedDuration::from_milliseconds(10.0));
 
     assert_eq!(*values.borrow(), vec![0.0, 1.0]);
     assert!(completed.get());
@@ -66,12 +66,12 @@ fn transition_instance_properly_calculates_delay_and_duration_values() {
     let clock = TestClock::new();
     let (values, completed) = record(&TransitionInstance::new(
         clock.as_clock(),
-        TimeSpan::from_milliseconds(30.0),
-        TimeSpan::from_milliseconds(70.0),
+        SignedDuration::from_milliseconds(30.0),
+        SignedDuration::from_milliseconds(70.0),
     ));
 
     for _ in 0..=10 {
-        clock.pulse(TimeSpan::from_milliseconds(10.0));
+        clock.pulse(SignedDuration::from_milliseconds(10.0));
     }
 
     let round = |v: f64| (v * 10_000.0).round() / 10_000.0;
@@ -89,10 +89,10 @@ fn transition_instance_properly_calculates_delay_and_duration_values() {
 fn transition_instance_with_delay_but_zero_duration_is_completed_after_delay() {
     let clock = TestClock::new();
     let (values, completed) =
-        record(&TransitionInstance::new(clock.as_clock(), TimeSpan::from_milliseconds(30.0), TimeSpan::ZERO));
+        record(&TransitionInstance::new(clock.as_clock(), SignedDuration::from_milliseconds(30.0), SignedDuration::ZERO));
 
     for _ in 0..=4 {
-        clock.pulse(TimeSpan::from_milliseconds(10.0));
+        clock.pulse(SignedDuration::from_milliseconds(10.0));
     }
 
     // One iteration sooner than the test above, because the start of the
@@ -134,4 +134,40 @@ fn double_transition_animates_attached_control() {
     clock.step(seconds(1.0));
     assert_eq!(border.opacity(), 0.0);
     assert!(!border.is_animating(Visual::opacity_property()));
+}
+
+#[test]
+fn only_an_object_with_transitions_keeps_data_for_them() {
+    // Two flags and one word beside the object: what transitions need is behind the word.
+    let words = std::mem::size_of::<usize>();
+    assert!(std::mem::size_of::<crate::animation::Animatable>() <= std::mem::size_of::<FerroObject>() + 2 * words);
+
+    let clock = TestClock::new();
+    let border = Border::new();
+    border.set_clock(Some(clock.as_clock()));
+
+    // A property change, a detach and an attach, and a report outside a transition make no data
+    // on an object without transitions.
+    border.set_opacity(0.5);
+    border.disable_transitions();
+    border.enable_transitions();
+    border.report_transition_interruption_state(Rc::new(1.0_f64));
+    assert!(border.take_transition_interruption_state::<f64>().is_none());
+    assert!(!border.has_transition_data());
+
+    // The first transitions the object is given make it, and the transitions run with it.
+    let transitions = opacity_transitions();
+    let transition = transitions.snapshot()[0].clone();
+    border.set_transitions(Some(transitions));
+    assert!(border.has_transition_data());
+    assert!(border.try_get_transition_instance(&transition).is_none());
+
+    border.set_opacity(0.0);
+    assert!(border.try_get_transition_instance(&transition).is_some());
+
+    // Without its transitions the object keeps the data and runs none.
+    border.set_transitions(None);
+    assert!(border.try_get_transition_instance(&transition).is_none());
+    border.set_opacity(1.0);
+    assert_eq!(border.opacity(), 1.0);
 }

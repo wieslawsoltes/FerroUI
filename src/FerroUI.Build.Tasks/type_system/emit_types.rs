@@ -126,6 +126,10 @@ pub struct ModelMarkup {
     enum_i32_factory: Option<String>,
     /// The members of an enumeration: name, value and Rust variant.
     enum_members: Vec<(String, Option<i64>, Option<String>)>,
+    /// The names of the plain properties and of the static properties, in the order of the
+    /// declaration (#603).
+    properties: Vec<String>,
+    static_properties: Vec<String>,
     /// The questions the metadata could not answer, for the host.
     unanswered: Rc<RefCell<Vec<String>>>,
 }
@@ -133,6 +137,10 @@ pub struct ModelMarkup {
 impl EmitMarkup for ModelMarkup {
     fn full_name(&self) -> String {
         self.full_name.clone()
+    }
+    fn property_index(&self, name: &str, is_static: bool) -> Option<usize> {
+        let list = if is_static { &self.static_properties } else { &self.properties };
+        list.iter().position(|property| property == name)
     }
     fn rust_path(&self) -> Option<&str> {
         self.rust_path.as_deref()
@@ -333,6 +341,10 @@ const KNOWN: &[(Known, &str)] = &[
     (Known::StyleQuery, "::ferroui_base::styling::StyleQuery"),
     (Known::RuntimeList, "::ferroui_markup_xaml::xaml_il::runtime::RuntimeList"),
     (Known::ListItems, "::std::rc::Rc<::ferroui_base::collections::FerroList<Option<::ferroui_base::BoxedValue>>>"),
+    (Known::Duration, "::std::time::Duration"),
+    (Known::UriRef, "::ferroui_base::utilities::UriRef"),
+    (Known::Url, "::url::Url"),
+    (Known::Locale, "::icu_locale_core::Locale"),
 ];
 
 /// The primitive types generated code names by their name, and `String` by its path.
@@ -380,8 +392,15 @@ fn public_value_rust_type(set: &ModelSet, value: &str) -> String {
     for (end, character) in value.char_indices().chain(std::iter::once((value.len(), ' '))) {
         if !separator(character) { continue; }
         let component = &value[start..end];
-        let path = set.position_of_rust_type(component).and_then(|position| public_path(set.type_at(position)));
-        result.push_str(path.as_deref().unwrap_or(component));
+        // A contract's model key includes `dyn`, while its exported path names
+        // only the trait. Keep the existing qualifier and resolve the full model key.
+        let key = if value[..start].ends_with("dyn ") {
+            format!("dyn {component}")
+        } else {
+            component.to_owned()
+        };
+        let path = set.position_of_rust_type(&key).and_then(|position| public_path(set.type_at(position)));
+        result.push_str(path.as_deref().or_else(|| set.exported_path(component)).unwrap_or(component));
         if end < value.len() { result.push(character); }
         start = end + character.len_utf8();
     }
@@ -721,6 +740,8 @@ impl ModelEmitTypes {
             is_flags: declared.is_flags,
             enum_i32_factory: declared.enum_i32_factory.clone(),
             enum_members: declared.enum_members.iter().map(|member| (member.name.clone(), member.value, member.rust_variant.clone())).collect(),
+            properties: declared.properties.iter().map(|property| property.name.clone()).collect(),
+            static_properties: declared.static_properties.iter().map(|property| property.name.clone()).collect(),
             unanswered: self.unanswered.clone(),
         });
         self.markups.insert(position, markup.clone());
@@ -893,7 +914,7 @@ impl ModelEmitTypes {
     /// | Registration | Casts |
     /// |---|---|
     /// | `register_cast::<A, B>` | `A` to `B`: any two types |
-    /// | `register_nullable::<T>` | `T` to `Option<T>` |
+    /// | `register_nullable::<T>`, `register_nullable_enum::<T>` | `T` to `Option<T>` |
     /// | `register_reference::<T>` | between `T`, `Rc<T>` and `Option<Rc<T>>` |
     /// | `register_object::<T>` | `Ref<T>` to `Option<Ref<T>>` |
     /// | `register_element_ref::<T>` | between `Ref<T>`, `ElementRef<T>` and their nullable forms |
@@ -1074,6 +1095,17 @@ impl EmitTypes for ModelEmitTypes {
         PRIMITIVES.iter().find(|(primitive, _)| *primitive == text).map(|(_, name)| *name)
     }
 
+    fn value_type_name(&self, key: TypeKey<'_>) -> Option<String> {
+        if let Some(primitive) = self.primitive_type_name(key) {
+            return Some(primitive.to_string());
+        }
+        let text = text_of(key)?;
+        if let Some((_, declared)) = self.set().find_rust_type(text) {
+            return public_path(declared);
+        }
+        self.set().public_type_name(text)
+    }
+
     fn is_assignable(&self, from: TypeKey<'_>, to: TypeKey<'_>) -> bool {
         let (Some(from), Some(to)) = (text_of(from), text_of(to)) else { return false };
         if self.stated_assignable(from, to) {
@@ -1142,6 +1174,11 @@ impl EmitTypes for ModelEmitTypes {
             FrameworkType::StaticResourceExtension => "FerroUI.Markup.Xaml.MarkupExtensions.StaticResourceExtension",
             FrameworkType::DynamicResourceExtension => "FerroUI.Markup.Xaml.MarkupExtensions.DynamicResourceExtension",
             FrameworkType::TemplateBinding => "FerroUI.Data.TemplateBinding",
+            FrameworkType::IResourceDictionary => "FerroUI.Controls.IResourceDictionary",
+            FrameworkType::SolidColorBrush => "FerroUI.Media.SolidColorBrush",
+            FrameworkType::Color => "FerroUI.Media.Color",
+            FrameworkType::Thickness => "FerroUI.Thickness",
+            FrameworkType::CornerRadius => "FerroUI.CornerRadius",
         };
         public_path(self.set().type_at(self.system.named(full_name)?))
     }

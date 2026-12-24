@@ -1,6 +1,5 @@
-<rxui:ReactiveUserControlBase xmlns="https://github.com/ferroui"
+<ReactiveUserControlBase xmlns="https://github.com/ferroui"
                               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                              xmlns:rxui="using:ReactiveUI.FerroUI"
                               xmlns:vm="using:ReactiveUIExample.ViewModels"
                               x:Class="ReactiveUIExample.Views.MetricsView"
                               x:DataType="vm:MetricsViewModel">
@@ -13,13 +12,13 @@
       </StackPanel>
 
       <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
-        <rxui:ViewModelViewHost Grid.Column="0"
+        <ViewModelViewHost Grid.Column="0"
                                 ViewContract="performance"
                                 ViewModel="{Binding ProcessorCard}" />
-        <rxui:ViewModelViewHost Grid.Column="1"
+        <ViewModelViewHost Grid.Column="1"
                                 ViewContract="memory"
                                 ViewModel="{Binding MemoryCard}" />
-        <rxui:ViewModelViewHost Grid.Column="2"
+        <ViewModelViewHost Grid.Column="2"
                                 ViewContract="memory"
                                 ViewModel="{Binding ManagedCard}" />
       </Grid>
@@ -71,4 +70,4 @@
       </Border>
     </StackPanel>
   </ScrollViewer>
-</rxui:ReactiveUserControlBase>
+</ReactiveUserControlBase>

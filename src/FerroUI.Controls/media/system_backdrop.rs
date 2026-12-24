@@ -8,7 +8,7 @@ use ferroui_base::media::{
     BrushImpl, IBrush, XamlCompositionBrushBase, XamlCompositionBrushBaseImpl,
 };
 use ferroui_base::platform::{ColorContrastPreference, IPlatformSettings};
-use ferroui_base::reactive::{IDisposable, Subscription};
+use ferroui_base::reactive::Subscription;
 use ferroui_base::rendering::composition::system_backdrops::{
     DesktopAcrylicController, ICompositionSupportsSystemBackdrop, MicaController, MicaKind, PlatformSystemBackdrop,
     SystemBackdropConfiguration, SystemBackdropController, SystemBackdropSupport, SystemBackdropTheme,
@@ -148,14 +148,14 @@ impl ICompositionSupportsSystemBackdrop for TopLevelBackdropTarget {
 /// popup of the window (an overlay) it shows the material as in-app acrylic
 /// of the window behind it (winui-materials.md).
 pub struct ElementBackdropTarget {
-    element: WeakRef<crate::primitives::TemplatedControl>,
+    element: WeakRef<crate::Control>,
     brush: RefCell<Option<Rc<CompositionBrush>>>,
     host_brush: Ref<SystemBackdropHostBrush>,
     background: RefCell<Option<Subscription>>,
 }
 
 impl ElementBackdropTarget {
-    pub(crate) fn new(element: &crate::primitives::TemplatedControl) -> Rc<ElementBackdropTarget> {
+    pub(crate) fn new(element: &crate::Control) -> Rc<ElementBackdropTarget> {
         Rc::new(ElementBackdropTarget {
             element: element.to_ref().downgrade(),
             brush: RefCell::new(None),
@@ -177,6 +177,13 @@ impl ICompositionSupportsSystemBackdrop for ElementBackdropTarget {
             previous.dispose();
         }
         let Some(element) = self.element.upgrade() else { return };
+        // An element without a template draws the brush itself.
+        if let Some(backdrop_element) = element.cast::<crate::SystemBackdropElement>() {
+            let host: Option<Rc<dyn IBrush>> = brush.is_some().then(|| self.host_brush.clone().into());
+            backdrop_element.set_backdrop_brush(host);
+            return;
+        }
+        let Some(element) = element.cast::<crate::primitives::TemplatedControl>() else { return };
         if brush.is_some() {
             let host: Rc<dyn IBrush> = self.host_brush.clone().into();
             *self.background.borrow_mut() = element.set_value_with_priority(
@@ -211,7 +218,7 @@ impl ICompositionSupportsSystemBackdrop for ElementBackdropTarget {
 /// window (the system backdrop of a menu flyout presenter, of a popup in a
 /// window).
 pub(crate) fn connect_element_backdrop(
-    element: &crate::primitives::TemplatedControl,
+    element: &crate::Control,
     backdrop: &Ref<SystemBackdrop>,
     target: &Rc<ElementBackdropTarget>,
 ) -> bool {
@@ -239,7 +246,7 @@ pub(crate) struct ElementSystemBackdrop {
 impl ElementSystemBackdrop {
     /// Connects `backdrop` to `element` (after disconnecting the backdrop
     /// it was connected to).
-    pub(crate) fn connect(&self, element: &crate::primitives::TemplatedControl, backdrop: Option<Ref<SystemBackdrop>>) {
+    pub(crate) fn connect(&self, element: &crate::Control, backdrop: Option<Ref<SystemBackdrop>>) {
         self.disconnect();
         let Some(backdrop) = backdrop else { return };
         let target = self.target.borrow_mut().get_or_insert_with(|| ElementBackdropTarget::new(element)).clone();
@@ -265,7 +272,8 @@ impl ElementSystemBackdrop {
 struct PerTargetConfiguration {
     target: Rc<dyn ICompositionSupportsSystemBackdrop>,
     configuration: Rc<SystemBackdropConfiguration>,
-    subscriptions: Vec<Rc<dyn IDisposable>>,
+    /// Held for their drop: removing the entry removes its handlers.
+    _subscriptions: Vec<Subscription>,
 }
 
 /// The base of the system backdrops of the object model (WinUI
@@ -342,7 +350,7 @@ impl SystemBackdropImpl for SystemBackdrop {
         let window = activation_window(xaml_root);
         configuration.set_is_input_active(window.as_ref().is_none_or(|window| window.is_active()));
 
-        let mut subscriptions: Vec<Rc<dyn IDisposable>> = Vec::new();
+        let mut subscriptions: Vec<Subscription> = Vec::new();
         let notify = {
             let backdrop = this.to_ref().downgrade();
             let target = Rc::downgrade(connected_target);
@@ -362,15 +370,15 @@ impl SystemBackdropImpl for SystemBackdrop {
                     configuration.set_theme(theme_of(&root));
                     notify();
                 }
-            }).detach());
+            }));
         }
         if let Some(settings) = FerroLocator::current().get_service::<dyn IPlatformSettings>() {
             let configuration = configuration.clone();
             let notify = notify.clone();
-            subscriptions.push(settings.color_values_changed(Rc::new(move |values| {
+            subscriptions.push(Subscription::new(settings.color_values_changed(Rc::new(move |values| {
                 configuration.set_is_high_contrast(values.contrast_preference() == ColorContrastPreference::High);
                 notify();
-            })));
+            }))));
         }
         if let Some(window) = window {
             for active in [true, false] {
@@ -381,13 +389,13 @@ impl SystemBackdropImpl for SystemBackdrop {
                     notify();
                 };
                 let subscription = if active { window.activated(handler) } else { window.deactivated(handler) };
-                subscriptions.push(subscription.detach());
+                subscriptions.push(subscription);
             }
         }
         this.configurations.borrow_mut().push(PerTargetConfiguration {
             target: connected_target.clone(),
             configuration,
-            subscriptions,
+            _subscriptions: subscriptions,
         });
     }
 
@@ -397,11 +405,7 @@ impl SystemBackdropImpl for SystemBackdrop {
             let index = configurations.iter().position(|entry| same_target(&entry.target, disconnected_target));
             index.map(|index| configurations.remove(index))
         };
-        if let Some(entry) = removed {
-            for subscription in entry.subscriptions {
-                subscription.dispose();
-            }
-        }
+        drop(removed);
     }
 
     fn on_default_system_backdrop_configuration_changed(

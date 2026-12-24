@@ -1,11 +1,10 @@
 //! The four original ConnectedAnimation compositions, using the native service.
 //!
-//! ListView/GridView/ItemsRepeater containers are explicitly composed from native
-//! panels and buttons. The sample calls ConnectedAnimationService directly; it
-//! does not add container shims. Frame navigation, cached source pages, selected
-//! data, coordinated details, return configuration, scroll and focus are real.
+//! The containers are the source's: a ListView, a GridView and an ItemsRepeater with a uniform
+//! grid. The sample calls ConnectedAnimationService directly. Frame navigation, cached source
+//! pages, selected data, coordinated details, return configuration, scroll and focus are real.
 
-use ferroui_base::input::InputElementImpl;
+use ferroui_base::input::{InputElement, InputElementImpl, Key, KeyEventArgs, TappedEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, Orientation};
 use ferroui_base::media::{Stretch, TextTrimming, TextWrapping};
@@ -23,8 +22,10 @@ use ferroui_controls::navigation::{NavigationCacheMode, NavigationError, Navigat
 use ferroui_controls::primitives::TemplatedControlImpl;
 use ferroui_controls::{
     Border, Button, ContentControlImpl, Control, ControlImpl, Frame, FramePage, FramePageImpl,
-    Grid, Image, Panel, RadioButtons, ScrollViewer, StackPanel, TextBlock, ToolTip, TopLevel,
+    Grid, GridView, Image, ItemsSource, ListView, ListViewBase, RadioButtons, ScrollIntoViewAlignment,
+    ScrollViewer, StackPanel, TextBlock, ToolTip, TopLevel,
 };
+use ferroui_controls_repeater::ItemsRepeater;
 use ferroui_markup_xaml::XamlLoadError;
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
 use std::cell::{Cell, RefCell};
@@ -41,6 +42,9 @@ macro_rules! connected_page {
             InteractiveImpl, InputElementImpl, ControlImpl, TemplatedControlImpl, ContentControlImpl,
             FramePageImpl);
         impl $name {
+            /// The page type of the page, created by the page factory the sample registers.
+            pub(crate) const PAGE_TYPE: ferroui_controls::PageType = ferroui_controls::PageType::for_factory::<$name>();
+
             fn with_content(content: Ref<Control>) -> Ref<FramePage> {
                 let page = instantiate(Self { base: FramePage::construct() });
                 page.set_content(Some(Control::boxed(content)));
@@ -67,7 +71,7 @@ struct GalleryItem {
 }
 
 // The original CustomDataObject supplies these texts and cycles them for 13 items.
-const DESCRIPTIONS: [&str; 8] = [
+pub(crate) const DESCRIPTIONS: [&str; 8] = [
     "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer id facilisis lectus. Cras nec convallis ante, quis pulvinar tellus. Integer dictum accumsan pulvinar. Pellentesque eget enim sodales sapien vestibulum consequat.",
     "Nullam eget mattis metus. Donec pharetra, tellus in mattis tincidunt, magna ipsum gravida nibh, vitae lobortis ante odio vel quam.",
     "Quisque accumsan pretium ligula in faucibus. Mauris sollicitudin augue vitae lorem cursus condimentum quis ac mauris. Pellentesque quis turpis non nunc pretium sagittis. Nulla facilisi. Maecenas eu lectus ante. Proin eleifend vel lectus non tincidunt. Fusce condimentum luctus nisi, in elementum ante tincidunt nec.",
@@ -149,14 +153,102 @@ pub(crate) fn content(frame: &Frame) -> Option<Ref<Control>> {
         .and_then(Control::from_boxed)
 }
 
-/// Programmatically composed item children keep ordinary names and logical ancestry.
+/// An item of a composition by name: the items of a ListView and a GridView are logical children,
+/// and those of an ItemsRepeater are found in its source, realized or not.
 pub(crate) fn item_control<T: ferroui_base::ObjectType>(
     root: &Control,
     name: &str,
 ) -> Option<Ref<T>> {
+    let named = |candidate: &Ref<Control>| {
+        std::iter::once(candidate.clone().upcast::<ferroui_base::StyledElement>())
+            .chain(candidate.get_logical_descendants())
+            .find(|child| child.name().as_deref() == Some(name))
+            .and_then(|child| child.cast::<T>())
+    };
     root.get_logical_descendants()
         .find(|child| child.name().as_deref() == Some(name))
         .and_then(|child| child.cast::<T>())
+        .or_else(|| {
+            let repeater = root.find_control::<Control>("CollectionItems")?.cast::<ItemsRepeater>()?;
+            let source = repeater.items_source()?;
+            (0..source.count())
+                .filter_map(|index| source.get_at(index))
+                .filter_map(|item| Control::from_boxed(&item))
+                .find_map(|item| named(&item))
+        })
+}
+
+/// What activating an item of a composition does, kept on the root of the composition: a click of
+/// the ListView or GridView, or a tap or Enter on an item of the ItemsRepeater.
+struct ItemActivation(Rc<dyn Fn(usize)>);
+
+impl PartialEq for ItemActivation {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+/// Activates an item as its container would, without needing a realized container.
+#[cfg(test)]
+pub(crate) fn activate_item(form: &Control, index: usize) {
+    let activation = form.tag().expect("the activation of the composition");
+    let activation = activation.downcast_ref::<ItemActivation>().expect("an item activation");
+    (activation.0)(index);
+}
+
+/// The index an item keeps in its tag.
+fn item_index(item: &Control) -> Option<usize> {
+    item.tag()?.downcast_ref::<usize>().copied()
+}
+
+/// `ItemClick` of a ListView or GridView.
+fn wire_item_click(list: &ListViewBase, activate: &Rc<dyn Fn(usize)>) {
+    let activate = activate.clone();
+    list.item_click(move |_, args| {
+        let index = args.clicked_item().as_ref().and_then(Control::from_boxed).and_then(|item| item_index(&item));
+        if let Some(index) = index {
+            activate(index);
+        }
+    })
+    .detach();
+}
+
+/// `Item_Tapped` and `Item_KeyDown` of the ItemsRepeater page: its items take the focus themselves.
+fn wire_tile_activation(tile: &Ref<Control>, index: usize, activate: &Rc<dyn Fn(usize)>) {
+    tile.set_focusable(true);
+    tile.set_is_tab_stop(true);
+    let on_tap = activate.clone();
+    tile.add_handler(InputElement::tapped_event(), move |_, e: &TappedEventArgs| {
+        on_tap(index);
+        e.set_handled(true);
+    });
+    // As a button: Enter activates on the way down, Space on the way up.
+    let on_key = activate.clone();
+    tile.add_handler(InputElement::key_down_event(), move |_, e: &KeyEventArgs| {
+        if e.key == Key::Enter {
+            on_key(index);
+            e.set_handled(true);
+        } else if e.key == Key::Space {
+            e.set_handled(true);
+        }
+    });
+    let on_key = activate.clone();
+    tile.add_handler(InputElement::key_up_event(), move |_, e: &KeyEventArgs| {
+        if e.key == Key::Space {
+            on_key(index);
+            e.set_handled(true);
+        }
+    });
+}
+
+/// Scrolls a ListView or GridView to its item, and focuses the container once it is realized.
+fn return_to_item(list: &ListViewBase, index: usize) {
+    let item = list.items().get_at(index);
+    list.scroll_into_view_with_alignment(&item, ScrollIntoViewAlignment::Default);
+    list.update_layout();
+    if let Some(container) = list.container_from_index(index as i32) {
+        container.focus();
+    }
 }
 
 fn service(source: &Visual) -> Ref<ConnectedAnimationService> {
@@ -215,63 +307,58 @@ fn wire_trimmed_description(description: &Ref<TextBlock>) {
     }).detach();
 }
 
-fn item_button(
-    item: &GalleryItem,
-    index: usize,
-    tile: bool,
-) -> (Ref<Button>, Ref<Image>, Option<String>) {
-    let button = Button::new();
-    button.set_name(Some(format!("ConnectedItem{}", index + 1)));
-    button.set_tag(Some(Rc::new(index)));
-    button.set_padding(Thickness::uniform(0.0));
-    button.set_horizontal_alignment(HorizontalAlignment::Stretch);
-    button.set_horizontal_content_alignment(HorizontalAlignment::Stretch);
-    AutomationProperties::set_name(&button, Some(&item.title));
+/// The `DataTemplate` of the source's ListView.
+fn list_item(item: &GalleryItem, index: usize) -> (Ref<Control>, Ref<Image>, Option<String>) {
     let image = Image::new();
     image.set_name(Some(format!("ConnectedImage{}", index + 1)));
     image.set_width(150.0);
-    image.set_height(if tile { 90.0 } else { 100.0 });
-    image.set_stretch(if tile {
-        Stretch::UniformToFill
-    } else {
-        Stretch::Fill
-    });
+    image.set_height(100.0);
+    image.set_stretch(Stretch::Fill);
     // A decoder failure stays visible in the composition, without disabling
     // its navigation or replacing the original asset with a fabricated bitmap.
     let image_error = load_image(&image, item).err();
     let body = StackPanel::new();
-    body.set_orientation(if tile {
-        Orientation::Vertical
-    } else {
-        Orientation::Horizontal
-    });
-    body.set_spacing(if tile { 4.0 } else { 12.0 });
+    body.set_name(Some(format!("ConnectedItem{}", index + 1)));
+    body.set_tag(Some(Rc::new(index)));
+    body.set_orientation(Orientation::Horizontal);
+    body.set_spacing(12.0);
+    body.set_margin(Thickness::new(0.0, 12.0, 0.0, 12.0));
+    body.set_horizontal_alignment(HorizontalAlignment::Stretch);
+    AutomationProperties::set_name(&body, Some(&item.title));
     body.children().add(image.clone());
     let labels = StackPanel::new();
     labels.set_spacing(4.0);
     let title = text(&item.title);
-    title.set_font_size(if tile { 14.0 } else { 20.0 });
+    title.set_font_size(20.0);
     labels.children().add(title);
-    if !tile {
-        labels.children().add(text(&format!(
-            "Views: {}   Likes: {}",
-            item.views, item.likes
-        )));
-        let description = text(item.description);
-        description.set_max_width(500.0);
-        description.set_max_lines(2);
-        description.set_text_wrapping(TextWrapping::Wrap);
-        description.set_text_trimming(<dyn TextTrimming>::character_ellipsis());
-        wire_trimmed_description(&description);
-        labels.children().add(description);
-    } else {
-        button.set_width(150.0);
-        button.set_height(120.0);
-        button.set_margin(Thickness::uniform(4.0));
-    }
+    labels.children().add(text(&format!("Views: {}   Likes: {}", item.views, item.likes)));
+    let description = text(item.description);
+    description.set_max_width(500.0);
+    description.set_max_lines(2);
+    description.set_text_wrapping(TextWrapping::Wrap);
+    description.set_text_trimming(<dyn TextTrimming>::character_ellipsis());
+    wire_trimmed_description(&description);
+    labels.children().add(description);
     body.children().add(labels);
-    button.set_content(Some(Control::boxed(body)));
-    (button, image, image_error)
+    (body.upcast(), image, image_error)
+}
+
+/// The `DataTemplate` of the source's GridView and ItemsRepeater.
+fn tile_item(
+    item: &GalleryItem,
+    index: usize,
+    height: f64,
+) -> Result<(Ref<Control>, Ref<Image>, Option<String>), NavigationError> {
+    let tile = parse(include_str!("Pages/ConnectedTile.xaml"))?;
+    tile.set_name(Some(format!("ConnectedItem{}", index + 1)));
+    tile.set_tag(Some(Rc::new(index)));
+    tile.set_height(height);
+    AutomationProperties::set_name(&tile, Some(&item.title));
+    let image = tile.get_control::<Image>("TileImage");
+    image.set_name(Some(format!("ConnectedImage{}", index + 1)));
+    let image_error = load_image(&image, item).err();
+    tile.get_control::<TextBlock>("TileTitle").set_text(Some(&item.title));
+    Ok((tile, image, image_error))
 }
 
 struct CollectionState {
@@ -292,15 +379,13 @@ impl CollectionState {
         self.animation.clear();
         self.selected.set(Some(index));
         if let Some(current) = content(&frame) {
-            self.scroll_position.set(
-                current
-                    .get_control::<ScrollViewer>("CollectionScroll")
-                    .offset(),
-            );
+            if let Some(scroll) = current.find_control::<ScrollViewer>("CollectionScroll") {
+                self.scroll_position.set(scroll.offset());
+            }
         }
         let animation = service(source).prepare_to_animate("ForwardConnectedAnimation", source);
         self.animation.replace(animation);
-        if let Err(error) = frame.navigate(ConnectedDetailPage::TYPE, Some(Rc::new(index))) {
+        if let Err(error) = frame.navigate(ConnectedDetailPage::PAGE_TYPE, Some(Rc::new(index))) {
             self.animation.clear();
             self.report(&format!("Could not open item: {error}"));
         }
@@ -333,19 +418,35 @@ fn collection_page(state: &Rc<CollectionState>) -> Result<Ref<FramePage>, Naviga
     } else {
         include_str!("Pages/ConnectedCollection.xaml")
     })?;
-    let panel = root.get_control::<Panel>("CollectionItems");
+    let weak_state = Rc::downgrade(state);
+    let weak_root = root.downgrade();
+    let activate: Rc<dyn Fn(usize)> = Rc::new(move |index| {
+        let (Some(state), Some(root)) = (weak_state.upgrade(), weak_root.upgrade()) else {
+            return;
+        };
+        if let Some(image) = item_control::<Image>(&root, &format!("ConnectedImage{}", index + 1)) {
+            state.open(index, &image);
+        }
+    });
+    root.set_tag(Some(Rc::new(ItemActivation(activate.clone())) as ferroui_base::BoxedValue));
     let mut image_errors = Vec::new();
-    for (index, item) in state.items.iter().enumerate() {
-        let (button, image, error) = item_button(item, index, state.tiles);
-        image_errors.extend(error);
-        let weak_state = Rc::downgrade(state);
-        let weak_image = image.downgrade();
-        button.click(move |_, _| {
-            if let (Some(state), Some(image)) = (weak_state.upgrade(), weak_image.upgrade()) {
-                state.open(index, &image);
-            }
-        });
-        panel.children().add(button);
+    if state.tiles {
+        let mut tiles = Vec::with_capacity(state.items.len());
+        for (index, item) in state.items.iter().enumerate() {
+            let (tile, _, error) = tile_item(item, index, 120.0)?;
+            image_errors.extend(error);
+            wire_tile_activation(&tile, index, &activate);
+            tiles.push(Some(Control::boxed(tile)));
+        }
+        root.get_control::<ItemsRepeater>("CollectionItems").set_items_source(Some(ItemsSource::from(tiles)));
+    } else {
+        let list = root.get_control::<ListView>("CollectionItems");
+        for (index, item) in state.items.iter().enumerate() {
+            let (body, _, error) = list_item(item, index);
+            image_errors.extend(error);
+            list.items().add(Some(Control::boxed(body)));
+        }
+        wire_item_click(&list, &activate);
     }
     show_image_errors(
         &root.get_control::<TextBlock>("CollectionImageErrors"),
@@ -410,9 +511,9 @@ fn wire_collection(
     });
     frame.set_cache_size(1)?;
     let source_type = if tiles {
-        ConnectedRepeaterPage::TYPE
+        ConnectedRepeaterPage::PAGE_TYPE
     } else {
-        ConnectedListPage::TYPE
+        ConnectedListPage::PAGE_TYPE
     };
     let factory_state = state.clone();
     frame.register_page_factory(
@@ -421,7 +522,7 @@ fn wire_collection(
     )?;
     let factory_state = state.clone();
     frame.register_page_factory(
-        ConnectedDetailPage::TYPE,
+        ConnectedDetailPage::PAGE_TYPE,
         Rc::new(move || detail_page(&factory_state)),
     )?;
     let weak_state = Rc::downgrade(&state);
@@ -438,7 +539,7 @@ fn wire_collection(
         let Some(index) = state.selected.get() else {
             return;
         };
-        if event.source_page_type() == ConnectedDetailPage::TYPE {
+        if event.source_page_type() == ConnectedDetailPage::PAGE_TYPE {
             if let Some(animation) = state.animation.current() {
                 let image = current.get_control::<Image>("DetailedImage");
                 let panel = current.get_control::<StackPanel>("CoordinatedPanel");
@@ -446,24 +547,24 @@ fn wire_collection(
             }
             state.report(&format!("{} · details", state.items[index].title));
         } else if event.navigation_mode() == NavigationMode::Back {
-            let scroll = current.get_control::<ScrollViewer>("CollectionScroll");
             if state.tiles {
-                scroll.set_offset(state.scroll_position.get());
+                current
+                    .get_control::<ScrollViewer>("CollectionScroll")
+                    .set_offset(state.scroll_position.get());
+            } else {
+                return_to_item(&current.get_control::<ListView>("CollectionItems"), index);
             }
-            if let Some(item) =
-                item_control::<Button>(&current, &format!("ConnectedItem{}", index + 1))
-            {
-                if !state.tiles {
-                    item.bring_into_view();
+            current.update_layout();
+            if let (Some(animation), Some(target)) = (
+                state.animation.current(),
+                item_control::<Image>(&current, &format!("ConnectedImage{}", index + 1)),
+            ) {
+                animation.try_start(&target);
+            }
+            if state.tiles {
+                if let Some(item) = item_control::<Control>(&current, &format!("ConnectedItem{}", index + 1)) {
+                    item.focus();
                 }
-                current.update_layout();
-                if let (Some(animation), Some(target)) = (
-                    state.animation.current(),
-                    item_control::<Image>(&current, &format!("ConnectedImage{}", index + 1)),
-                ) {
-                    animation.try_start(&target);
-                }
-                item.focus();
             }
             state.report(&format!("Returned to {}", state.items[index].title));
         }
@@ -481,7 +582,7 @@ fn wire_collection(
 fn wire_simple(root: &Ref<Control>) -> Result<(), NavigationError> {
     let frame = root.get_control::<Frame>("ConnectedContentFrame");
     frame.register_page_factory(
-        ConnectedFirstPage::TYPE,
+        ConnectedFirstPage::PAGE_TYPE,
         Rc::new(|| {
             Ok(ConnectedFirstPage::with_content(parse(include_str!(
                 "Pages/NavigationSample1.xaml"
@@ -489,7 +590,7 @@ fn wire_simple(root: &Ref<Control>) -> Result<(), NavigationError> {
         }),
     )?;
     frame.register_page_factory(
-        ConnectedSecondPage::TYPE,
+        ConnectedSecondPage::PAGE_TYPE,
         Rc::new(|| {
             Ok(ConnectedSecondPage::with_content(parse(include_str!(
                 "Pages/NavigationSample2.xaml"
@@ -518,7 +619,7 @@ fn wire_simple(root: &Ref<Control>) -> Result<(), NavigationError> {
                 return;
             };
             current_animation.clear();
-            let forward = frame.current_source_page_type() == Some(ConnectedFirstPage::TYPE);
+            let forward = frame.current_source_page_type() == Some(ConnectedFirstPage::PAGE_TYPE);
             let source = current.get_control::<Grid>(if forward {
                 "SourceElement"
             } else {
@@ -542,9 +643,9 @@ fn wire_simple(root: &Ref<Control>) -> Result<(), NavigationError> {
             next.set_configuration(configuration);
             current_animation.replace(next.clone());
             let target = if forward {
-                ConnectedSecondPage::TYPE
+                ConnectedSecondPage::PAGE_TYPE
             } else {
-                ConnectedFirstPage::TYPE
+                ConnectedFirstPage::PAGE_TYPE
             };
             match frame.navigate(target, None) {
                 Ok(_) => {
@@ -567,61 +668,61 @@ fn wire_simple(root: &Ref<Control>) -> Result<(), NavigationError> {
     root.detached_from_visual_tree(move |_| {
         animation.clear();
     }).detach();
-    frame.navigate(ConnectedFirstPage::TYPE, None)?;
+    frame.navigate(ConnectedFirstPage::PAGE_TYPE, None)?;
     Ok(())
 }
 
 fn wire_cards(root: &Ref<Control>) -> Result<(), NavigationError> {
     let frame = root.get_control::<Frame>("ConnectedCardFrame");
     frame.register_page_factory(
-        ConnectedCardPage::TYPE,
+        ConnectedCardPage::PAGE_TYPE,
         Rc::new(|| {
             let cards = parse(include_str!("Pages/ConnectedCards.xaml"))?;
             let items = Rc::new(data(13));
             let selected = Rc::new(Cell::new(None::<usize>));
             let active = Rc::new(ActiveAnimation::default());
-            let panel = cards.get_control::<Panel>("CardItems");
-            let mut image_errors = Vec::new();
+            let grid = cards.get_control::<GridView>("CardItems");
+            let mut image_errors: Vec<String> = Vec::new();
+            let mut item_errors: Vec<Option<String>> = Vec::with_capacity(items.len());
             for (index, item) in items.iter().enumerate() {
-                let (button, _, image_error) = item_button(item, index, true);
+                let (tile, _, image_error) = tile_item(item, index, 110.0)?;
+                tile.set_margin(Thickness::uniform(4.0));
                 image_errors.extend(image_error.clone());
-                let weak_cards = cards.downgrade();
-                let weak_button = button.downgrade();
-                let selected = selected.clone();
-                let active = active.clone();
-                let items = items.clone();
-                button.click(move |_, _| {
-                    let (Some(cards), Some(button)) = (weak_cards.upgrade(), weak_button.upgrade())
-                    else {
-                        return;
-                    };
-                    active.clear();
-                    selected.set(Some(index));
-                    let animation =
-                        service(&button).prepare_to_animate("forwardAnimation", &button);
-                    active.replace(animation.clone());
-                    let item = &items[index];
-                    let image = cards.get_control::<Image>("DetailImage");
-                    // The identical already-decoded item image is shared with the detail view.
-                    if let Some(source) =
-                        item_control::<Image>(&button, &format!("ConnectedImage{}", index + 1))
-                    {
-                        image.set_source(source.source());
-                    }
-                    AutomationProperties::set_name(&image, Some(&item.title));
-                    let errors: Vec<_> = image_error.iter().cloned().collect();
-                    show_image_errors(&cards.get_control::<TextBlock>("DetailImageError"), &errors);
-                    cards
-                        .get_control::<TextBlock>("CardTitle")
-                        .set_text(Some(&item.title));
-                    cards
-                        .get_control::<TextBlock>("CardDescription")
-                        .set_text(Some(item.description));
-                    cards.get_control::<Grid>("SmokeGrid").set_is_visible(true);
-                    animation.try_start(&cards.get_control::<Border>("DestinationElement"));
-                });
-                panel.children().add(button);
+                item_errors.push(image_error);
+                grid.items().add(Some(Control::boxed(tile)));
             }
+            let weak_cards = cards.downgrade();
+            let open_selected = selected.clone();
+            let open_active = active.clone();
+            let open_items = items.clone();
+            // `TipsGrid_ItemClick`.
+            let activate: Rc<dyn Fn(usize)> = Rc::new(move |index| {
+                let Some(cards) = weak_cards.upgrade() else {
+                    return;
+                };
+                let Some(tile) = item_control::<Control>(&cards, &format!("ConnectedItem{}", index + 1)) else {
+                    return;
+                };
+                open_active.clear();
+                open_selected.set(Some(index));
+                let animation = service(&tile).prepare_to_animate("forwardAnimation", &tile);
+                open_active.replace(animation.clone());
+                let item = &open_items[index];
+                let image = cards.get_control::<Image>("DetailImage");
+                // The identical already-decoded item image is shared with the detail view.
+                if let Some(source) = item_control::<Image>(&tile, &format!("ConnectedImage{}", index + 1)) {
+                    image.set_source(source.source());
+                }
+                AutomationProperties::set_name(&image, Some(&item.title));
+                let errors: Vec<_> = item_errors[index].iter().cloned().collect();
+                show_image_errors(&cards.get_control::<TextBlock>("DetailImageError"), &errors);
+                cards.get_control::<TextBlock>("CardTitle").set_text(Some(&item.title));
+                cards.get_control::<TextBlock>("CardDescription").set_text(Some(item.description));
+                cards.get_control::<Grid>("SmokeGrid").set_is_visible(true);
+                animation.try_start(&cards.get_control::<Border>("DestinationElement"));
+            });
+            cards.set_tag(Some(Rc::new(ItemActivation(activate.clone())) as ferroui_base::BoxedValue));
+            wire_item_click(&grid, &activate);
             show_image_errors(
                 &cards.get_control::<TextBlock>("CardImageErrors"),
                 &image_errors,
@@ -636,7 +737,7 @@ fn wire_cards(root: &Ref<Control>) -> Result<(), NavigationError> {
                 let smoke = cards.get_control::<Grid>("SmokeGrid");
                 let destination = cards.get_control::<Border>("DestinationElement");
                 let Some(target) =
-                    item_control::<Button>(&cards, &format!("ConnectedItem{}", index + 1))
+                    item_control::<Control>(&cards, &format!("ConnectedItem{}", index + 1))
                 else {
                     return;
                 };
@@ -658,13 +759,13 @@ fn wire_cards(root: &Ref<Control>) -> Result<(), NavigationError> {
                         }
                     }
                 }).detach();
-                target.bring_into_view();
+                let grid = cards.get_control::<GridView>("CardItems");
+                return_to_item(&grid, index);
                 cards.update_layout();
                 if !animation.try_start(&target) {
                     smoke.set_is_visible(false);
                     smoke.children().add(destination);
                 }
-                target.focus();
             });
             cards.detached_from_visual_tree(move |_| {
                 active.clear();
@@ -672,7 +773,7 @@ fn wire_cards(root: &Ref<Control>) -> Result<(), NavigationError> {
             Ok(ConnectedCardPage::with_content(cards))
         }),
     )?;
-    frame.navigate(ConnectedCardPage::TYPE, None)?;
+    frame.navigate(ConnectedCardPage::PAGE_TYPE, None)?;
     Ok(())
 }
 

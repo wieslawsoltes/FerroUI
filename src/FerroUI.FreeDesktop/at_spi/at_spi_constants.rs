@@ -3,7 +3,7 @@
 #![allow(dead_code)]
 
 use super::at_spi_state::AtSpiState;
-use ferroui_base::utilities::CultureInfo;
+use ferroui_base::utilities::{current_ui_locale, CultureInfo};
 
 // D-Bus paths
 pub(crate) const ROOT_PATH: &str = "/org/a11y/atspi/accessible/root";
@@ -77,7 +77,8 @@ pub(crate) fn build_state_set(states: &[AtSpiState]) -> Vec<u32> {
 }
 
 pub(crate) fn resolve_locale() -> String {
-    locale_from_culture_name(CultureInfo::current_ui_culture().name())
+    // The name of the culture of the locale: empty for the invariant culture, `und`.
+    locale_from_culture_name(CultureInfo::from(&current_ui_locale()).name())
 }
 
 pub(crate) fn locale_from_culture_name(culture: &str) -> String {
@@ -119,9 +120,9 @@ mod tests {
     #[test]
     fn the_paths_of_the_port_do_not_name_the_reference() {
         assert_eq!(APP_PATH_PREFIX, "/org/ferroui/a11y");
-        assert!(zbus::zvariant::ObjectPath::try_from(format!("{APP_PATH_PREFIX}/1")).is_ok());
+        assert!(zbus::ObjectPath::try_from(format!("{APP_PATH_PREFIX}/1")).is_ok());
         for path in [ROOT_PATH, CACHE_PATH, NULL_PATH, REGISTRY_PATH, PATH_A11Y] {
-            assert!(zbus::zvariant::ObjectPath::try_from(path).is_ok());
+            assert!(zbus::ObjectPath::try_from(path).is_ok());
         }
     }
 }

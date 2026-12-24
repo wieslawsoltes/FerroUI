@@ -3,7 +3,7 @@
 
 use super::interaction_tracker_inertia_modifier::InteractionTrackerInertiaModifier;
 use super::visual_interaction_source::VisualInteractionSource;
-use crate::animation::{PlaybackDirection, TimeSpan};
+use crate::animation::{PlaybackDirection, SignedDuration};
 use crate::media::MediaContext;
 use crate::numerics::Vector3;
 use crate::rendering::composition::animations::{
@@ -346,9 +346,11 @@ fn clamp_vector(value: Vector3, min: Vector3, max: Vector3) -> Vector3 {
 }
 
 /// The rubber band of an overpan: the displayed distance past a boundary
-/// for a pulled distance `x`, approaching [`OVERPAN_LIMIT`].
+/// for a pulled distance `x`, approaching [`OVERPAN_LIMIT`]. The rubber band of
+/// the scroll physics ([`rubber_band_distance`](crate::input::rubber_band_distance)),
+/// which the scroll viewers of iOS and macOS show against their viewport.
 fn rubber_band(x: f32) -> f32 {
-    OVERPAN_LIMIT * (1.0 - 1.0 / (1.0 + 0.55 * x / OVERPAN_LIMIT))
+    crate::input::rubber_band_distance(f64::from(x), f64::from(OVERPAN_LIMIT)) as f32
 }
 
 fn rubber_band_scalar(raw: f32, min: f32, max: f32) -> f32 {
@@ -1182,8 +1184,8 @@ impl InteractionTracker {
     // --- states -------------------------------------------------------------
 
     fn stop_runs(&self) {
-        drop(self.inertia.borrow_mut().take());
-        drop(self.custom.borrow_mut().take());
+        drop(self.inertia.take());
+        drop(self.custom.take());
     }
 
     fn enter_idle(&self, request_id: i32) {
@@ -1338,7 +1340,7 @@ impl InteractionTracker {
         });
     }
 
-    fn on_animation_frame(&self, now: TimeSpan) {
+    fn on_animation_frame(&self, now: SignedDuration) {
         self.frame_requested.set(false);
         let now = now.total_seconds();
         let elapsed = match self.last_frame_time.replace(Some(now)) {

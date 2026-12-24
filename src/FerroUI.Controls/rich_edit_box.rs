@@ -24,7 +24,6 @@ use crate::{
     Application, ContentControl, ContextMenuEventArgs, Control, ControlImpl, Decorator, Panel, RichEditBoxTextPresenter,
     RichTextBlock, TextBox, TopLevel,
 };
-use ferroui_base::animation::TimeSpan;
 use ferroui_base::input::platform::{
     ClipboardError, ClipboardErrorKind, IClipboard, PlatformHotkeyConfiguration,
 };
@@ -44,7 +43,7 @@ use ferroui_base::media::{
     subscribe_invalidated, Brushes, FontStyle, FontWeight, IBrush, TextAlignment,
     TextDecorationCollection, TextDecorationLocation, TextDecorations, TextWrapping,
 };
-use ferroui_base::reactive::{CompositeDisposable, Disposable, IDisposable, Subscription};
+use ferroui_base::reactive::{CompositeDisposable, Disposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
@@ -58,6 +57,7 @@ use ferroui_base::metadata::{MarkupType, MarkupTyped};
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::rc::Rc;
+use std::time::Duration;
 
 #[path = "rich_edit_box_format_commands.rs"]
 mod format_commands;
@@ -319,7 +319,7 @@ pub struct RichEditBox {
     header_presenter: RefCell<Option<Ref<ContentPresenter>>>,
     description_presenter: RefCell<Option<Ref<ContentPresenter>>>,
     placeholder_presenter: RefCell<Option<Ref<TextBlock>>>,
-    selection_brush_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    selection_brush_subscriptions: RefCell<Vec<Subscription>>,
     context_flyout_closed_subscription: RefCell<Option<Subscription>>,
     flyout_focus_subscription: RefCell<Option<Subscription>>,
     context_menu_request_generation: Cell<u64>,
@@ -572,7 +572,7 @@ impl FerroObjectImpl for RichEditBox {
             || property == Self::selection_highlight_color_when_not_focused_property().as_property()
         {
             this.refresh_selection_brush_subscriptions();
-            this.text_presenter.invalidate_document_layout();
+            this.text_presenter.invalidate_selection_visual();
         }
     }
 }
@@ -605,7 +605,7 @@ impl InputElementImpl for RichEditBox {
         this.im_client.raise_cursor_rectangle_changed();
         this.reset_caret_blink();
         this.ensure_caret_visible();
-        this.text_presenter.invalidate_document_layout();
+        this.text_presenter.invalidate_selection_visual();
     }
     fn on_lost_focus(this: &Self, event: &FocusChangedEventArgs) {
         Self::parent_on_lost_focus(this, event);
@@ -668,6 +668,16 @@ impl InputElementImpl for RichEditBox {
             }
             return;
         }
+        if ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement(this, event.key_device_type)
+            && !ferroui_base::input::navigation::XYFocus::get_is_focus_engaged(this)
+            && event.key_modifiers.is_empty()
+            && matches!(
+                event.key,
+                Key::Left | Key::Right | Key::Up | Key::Down | Key::Enter | Key::Escape
+            )
+        {
+            return;
+        }
         let keymap = Application::current()
             .and_then(|app| app.platform_settings())
             .map(|settings| settings.hotkey_configuration())
@@ -699,7 +709,7 @@ impl InputElementImpl for RichEditBox {
             match event.key {
                 Key::Back => {
                     if !this.is_read_only() {
-                        this.handle_edit(this.delete_backward(whole_word));
+                        this.handle_edit(this.delete_backward_or_end_list(whole_word));
                     }
                 }
                 Key::Delete => {
@@ -714,13 +724,19 @@ impl InputElementImpl for RichEditBox {
                         if event.key_modifiers.contains(KeyModifiers::SHIFT) {
                             this.handle_edit(this.insert_line_break());
                         } else {
-                            this.handle_edit(this.insert_text("\n"));
+                            this.handle_edit(this.insert_paragraph_break());
                         }
                     }
                 }
-                Key::Tab if this.accepts_tab() => {
+                Key::Tab
+                    if this.accepts_tab()
+                        && !event
+                            .key_modifiers
+                            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::META) =>
+                {
                     if !this.is_read_only() {
-                        this.handle_edit(this.insert_text("\t"));
+                        let outdent = event.key_modifiers.contains(KeyModifiers::SHIFT);
+                        this.handle_edit(this.insert_tab_or_change_list_level(outdent));
                     }
                 }
                 _ => {
@@ -787,7 +803,7 @@ ferroui_base::ferro_properties! { impl RichEditBox {
     pub fn selection_foreground_brush_property() -> StyledProperty<Option<Rc<dyn IBrush>>> { RichTextBlock::selection_foreground_brush_property().add_owner::<RichEditBox>() }
     pub fn caret_brush_property() -> StyledProperty<Option<Rc<dyn IBrush>>> { RichTextBlock::caret_brush_property().add_owner::<RichEditBox>() }
     pub fn letter_spacing_property() -> StyledProperty<f64> { RichTextBlock::letter_spacing_property().add_owner::<RichEditBox>() }
-    pub fn language_property() -> StyledProperty<ferroui_base::utilities::CultureInfo> { RichTextBlock::language_property().add_owner::<RichEditBox>() }
+    pub fn language_property() -> StyledProperty<ferroui_base::utilities::Locale> { RichTextBlock::language_property().add_owner::<RichEditBox>() }
     pub fn text_alignment_property() -> StyledProperty<TextAlignment> { RichTextBlock::text_alignment_property().add_owner::<RichEditBox>() }
     pub fn text_wrapping_property() -> StyledProperty<TextWrapping> { RichTextBlock::text_wrapping_property().add_owner::<RichEditBox>() }
     pub fn line_height_property() -> StyledProperty<f64> { RichTextBlock::line_height_property().add_owner::<RichEditBox>() }
@@ -796,8 +812,10 @@ ferroui_base::ferro_properties! { impl RichEditBox {
     pub fn text_decorations_property() -> StyledProperty<Option<TextDecorationCollection>> { RichTextBlock::text_decorations_property().add_owner::<RichEditBox>() }
     pub fn is_read_only_property() -> StyledProperty<bool> { FerroProperty::register::<RichEditBox, _>("IsReadOnly", false) }
     pub fn accepts_return_property() -> StyledProperty<bool> { FerroProperty::register::<RichEditBox, _>("AcceptsReturn", true) }
+    /// Defines the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert a tab or adjust
+    /// list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard focus out of the editor.
     pub fn accepts_tab_property() -> StyledProperty<bool> { FerroProperty::register::<RichEditBox, _>("AcceptsTab", false) }
-    pub fn caret_blink_interval_property() -> StyledProperty<TimeSpan> { TextBox::caret_blink_interval_property().add_owner::<RichEditBox>() }
+    pub fn caret_blink_interval_property() -> StyledProperty<Duration> { TextBox::caret_blink_interval_property().add_owner::<RichEditBox>() }
     pub fn max_length_property() -> StyledProperty<i32> { FerroProperty::register_with::<RichEditBox, _>("MaxLength", StyledPropertyOptions::new(0).validate(|value| *value >= 0)) }
     pub fn clipboard_copy_format_property() -> StyledProperty<RichEditClipboardFormat> { FerroProperty::register::<RichEditBox, _>("ClipboardCopyFormat", RichEditClipboardFormat::AllFormats) }
     pub fn disabled_formatting_accelerators_property() -> StyledProperty<DisabledFormattingAccelerators> { FerroProperty::register::<RichEditBox, _>("DisabledFormattingAccelerators", DisabledFormattingAccelerators::NONE) }
@@ -838,11 +856,16 @@ ferroui_base::ferro_properties! { impl RichEditBox {
 impl RichEditBox {
     fn static_constructor() {
         InputElement::focusable_property().override_default_value::<RichEditBox>(true);
+        ferroui_base::input::navigation::XYFocus::is_focus_engagement_enabled_property()
+            .override_default_value::<RichEditBox>(true);
         InputElement::context_requested_event().add_class_handler_with::<RichEditBox>(
             Self::on_context_requested,
             RoutingStrategies::BUBBLE,
             false,
         ).detach();
+        // The text menu of the platform, through the context flyout's handler (#1800).
+        #[cfg(any(feature = "text-menu", test))]
+        crate::TextMenu::register_text_control(Self::show_text_menu_for, None);
         InputElement::text_input_method_client_requested_event().add_class_handler::<RichEditBox>(
             |this, event| {
                 if !this.is_read_only() && event.source().as_ref() == Some(&this.to_ref().upcast())
@@ -1020,10 +1043,10 @@ impl RichEditBox {
     pub fn letter_spacing(&self) -> f64 {
         self.get_value(Self::letter_spacing_property())
     }
-    pub fn language(&self) -> ferroui_base::utilities::CultureInfo {
+    pub fn language(&self) -> ferroui_base::utilities::Locale {
         self.get_value(Self::language_property())
     }
-    pub fn set_language(&self, value: ferroui_base::utilities::CultureInfo) {
+    pub fn set_language(&self, value: ferroui_base::utilities::Locale) {
         self.set_value(Self::language_property(), value);
     }
     pub fn set_letter_spacing(&self, value: f64) {
@@ -1221,7 +1244,7 @@ impl RichEditBox {
             return;
         }
         self.pseudo_classes().set(":flyout-focus", value);
-        self.text_presenter.invalidate_document_layout();
+        self.text_presenter.invalidate_selection_visual();
         let previous = self.flyout_focus_subscription.take();
         if let Some(previous) = previous {
             previous.dispose();
@@ -1276,7 +1299,7 @@ impl RichEditBox {
         self.editor().checkpoint();
         self.im_client.request_reset();
         self.stop_caret_blink();
-        self.text_presenter.invalidate_document_layout();
+        self.text_presenter.invalidate_selection_visual();
     }
 
     pub(crate) fn selection_is_visible(&self) -> bool {
@@ -1288,10 +1311,7 @@ impl RichEditBox {
         })
     }
     fn refresh_selection_brush_subscriptions(&self) {
-        let old = std::mem::take(&mut *self.selection_brush_subscriptions.borrow_mut());
-        for subscription in old {
-            subscription.dispose();
-        }
+        drop(self.selection_brush_subscriptions.take());
         let mut subscriptions = Vec::new();
         for brush in [
             self.selection_highlight_color(),
@@ -1302,11 +1322,11 @@ impl RichEditBox {
                 &brush,
                 Rc::new(move || {
                     if let Some(owner) = weak.upgrade() {
-                        owner.text_presenter.invalidate_document_layout();
+                        owner.text_presenter.invalidate_selection_visual();
                     }
                 }),
             ) {
-                subscriptions.push(subscription);
+                subscriptions.push(Subscription::new(subscription));
             }
         }
         *self.selection_brush_subscriptions.borrow_mut() = subscriptions;
@@ -1331,10 +1351,10 @@ impl RichEditBox {
         self.set_value(Self::is_read_only_property(), value);
     }
     /// The framework caret period. Zero or a negative interval keeps the caret steady.
-    pub fn caret_blink_interval(&self) -> TimeSpan {
+    pub fn caret_blink_interval(&self) -> Duration {
         self.get_value(Self::caret_blink_interval_property())
     }
-    pub fn set_caret_blink_interval(&self, value: TimeSpan) {
+    pub fn set_caret_blink_interval(&self, value: Duration) {
         self.set_value(Self::caret_blink_interval_property(), value);
     }
     pub fn accepts_return(&self) -> bool {
@@ -1909,7 +1929,7 @@ impl RichEditBox {
         self.caret_phase.set(active);
         self.invalidate_text_view();
         let interval = self.caret_blink_interval();
-        if !active || interval <= TimeSpan::ZERO || self.editor().is_composing() {
+        if !active || interval.is_zero() || self.editor().is_composing() {
             return;
         }
         let timer = timer.unwrap_or_else(|| {
@@ -1927,16 +1947,15 @@ impl RichEditBox {
                     this.caret_phase.set(false);
                     timer.stop();
                 }
-            });
+            }).detach();
             *self.caret_timer.borrow_mut() = Some(timer.clone());
             timer
         });
         // The dispatcher uses signed millisecond due times. Keep submillisecond
         // values from spinning the UI queue and bound unusually long intervals.
-        let duration = interval.to_duration().unwrap_or_default();
-        timer.set_interval(duration.clamp(
-            std::time::Duration::from_millis(1),
-            std::time::Duration::from_millis(i32::MAX as u64),
+        timer.set_interval(interval.clamp(
+            Duration::from_millis(1),
+            Duration::from_millis(i32::MAX as u64),
         ));
         timer.start();
     }
@@ -1992,6 +2011,42 @@ impl RichEditBox {
         let editor = self.editor();
         self.synchronize_editor_selection(&editor)?;
         editor.insert_fragment(fragment, EditKind::Paste)
+    }
+    /// Enter: a paragraph break, or the end of the list in an empty list paragraph (#1257).
+    pub(crate) fn insert_paragraph_break(&self) -> Result<bool, EditError> {
+        let editor = self.editor();
+        self.synchronize_editor_selection(&editor)?;
+        if editor.end_list_on_enter()? {
+            return Ok(true);
+        }
+        self.insert_text("\n")
+    }
+    /// Backspace: at the start of a list paragraph it removes the paragraph's marker (#1257).
+    pub(crate) fn delete_backward_or_end_list(&self, whole_word: bool) -> Result<bool, EditError> {
+        let editor = self.editor();
+        self.synchronize_editor_selection(&editor)?;
+        if !whole_word && editor.remove_list_on_backspace()? {
+            return Ok(true);
+        }
+        editor.delete_backward(whole_word)
+    }
+    /// Moves the list paragraphs of the selection `delta` levels deeper or shallower, between
+    /// level 1 and 9, as one undo unit (a FerroUI addition: what Tab and Shift+Tab do in a list,
+    /// #1257). Returns whether a level changed.
+    pub fn change_list_level(&self, delta: i32) -> Result<bool, EditError> {
+        let editor = self.editor();
+        self.synchronize_editor_selection(&editor)?;
+        editor.change_list_level(delta)
+    }
+    /// Tab and Shift+Tab: one list level deeper or shallower at the start of a list paragraph
+    /// or over several paragraphs of a list (#1257), a tab otherwise.
+    pub(crate) fn insert_tab_or_change_list_level(&self, outdent: bool) -> Result<bool, EditError> {
+        let editor = self.editor();
+        self.synchronize_editor_selection(&editor)?;
+        if editor.tab_changes_list_level() {
+            return editor.change_list_level(if outdent { -1 } else { 1 });
+        }
+        self.insert_text("\t")
     }
     pub fn delete_backward(&self, whole_word: bool) -> Result<bool, EditError> {
         let editor = self.editor();
@@ -2602,14 +2657,45 @@ pub(crate) const MARKUP_TYPES: &[&MarkupType] = &[
     <crate::automation::provider::TextEditChangeType as MarkupTyped>::MARKUP,
 ];
 
-/// Registers the nullable forms of the value types of [`MARKUP_TYPES`].
+/// Registers what the untyped value conversions need of the types of this file that
+/// no first use shows: the nullable forms and the casts of the types that members of
+/// markup types hold (compiled markup converts a value for such a member before it
+/// sets it, and setting it registers nothing). Every other type registers when it is
+/// first used ([`ValueTypeRegistration`](ferroui_base::data::core::ValueTypeRegistration)).
 pub(crate) fn register_value_types() {
     use ferroui_base::data::core::ValueTypes;
-    ValueTypes::register_nullable::<RichEditCharacterCasing>();
-    ValueTypes::register_nullable::<DisabledFormattingAccelerators>();
-    ValueTypes::register_nullable::<crate::automation::provider::TextEditChangeType>();
     ValueTypes::register_nullable::<RoutedEvent<RichEditCompositionEventArgs>>();
     ValueTypes::register_nullable::<RoutedEvent<RichEditBoxSelectionChangingEventArgs>>();
     ValueTypes::register_nullable::<RoutedEvent<RichEditBoxTextChangingEventArgs>>();
+}
+
+/// Registers every type of this file that registers when it is first used: what the
+/// tables of types (`full-reflection`) register at start-up.
+pub(crate) fn register_value_type_table() {
+    use ferroui_base::data::core::ValueTypes;
+    ValueTypes::register_used::<RichEditCharacterCasing>();
+    ValueTypes::register_used::<DisabledFormattingAccelerators>();
+    ValueTypes::register_used::<crate::automation::provider::TextEditChangeType>();
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for RichEditCharacterCasing {
+    fn register_value_conversions() {
+        use ferroui_base::data::core::ValueTypes;
+        ValueTypes::register_nullable_enum::<RichEditCharacterCasing>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for DisabledFormattingAccelerators {
+    fn register_value_conversions() {
+        use ferroui_base::data::core::ValueTypes;
+        ValueTypes::register_nullable::<DisabledFormattingAccelerators>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::automation::provider::TextEditChangeType {
+    fn register_value_conversions() {
+        use ferroui_base::data::core::ValueTypes;
+        ValueTypes::register_nullable_enum::<crate::automation::provider::TextEditChangeType>();
+    }
 }
 

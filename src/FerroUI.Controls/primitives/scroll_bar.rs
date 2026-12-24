@@ -3,7 +3,6 @@ use super::{
 };
 use crate::metadata::{PseudoClassesAttribute, TemplatePartAttribute};
 use crate::{Button, ControlImpl, ScrollViewer};
-use ferroui_base::animation::TimeSpan;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::{
     ContextRequestedEventArgs, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs,
@@ -13,9 +12,10 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
-use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+use ferroui_base::platform::{IPlatformAccessibilitySettings, IPlatformSettings};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_base::utilities::HandlerList;
+use ferroui_base::utilities::{HandlerList, OptionCell};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, DirectProperty, FerroObject, FerroObjectExtensions,
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Ref, Size, StaticType,
@@ -23,7 +23,7 @@ use ferroui_base::{
     WeakRef,
 };
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 const PC_VERTICAL: &str = ":vertical";
@@ -63,18 +63,21 @@ enum DelayedAction {
 #[repr(C)]
 pub struct ScrollBar {
     base: RangeBase,
-    line_up_button: RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>,
-    line_down_button: RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>,
-    page_up_button: RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>,
-    page_down_button: RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>,
-    timer: RefCell<Option<Rc<DispatcherTimer>>>,
-    timer_action: Cell<Option<DelayedAction>>,
-    is_expanded: Cell<bool>,
-    owner_subscriptions: RefCell<Option<Vec<Rc<dyn IDisposable>>>>,
-    owner: RefCell<Option<WeakRef<ScrollViewer>>>,
-    is_dragging: Cell<bool>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): the parts, the timer,
+    // the owner and its subscriptions are read by cloning or taking and written whole, so they
+    // are cells without a borrow flag, and the small fields are together at the end.
+    line_up_button: OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
+    line_down_button: OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
+    page_up_button: OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
+    page_down_button: OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
+    timer: OptionCell<Rc<DispatcherTimer>>,
+    owner_subscriptions: OptionCell<Box<Vec<Subscription>>>,
+    owner: OptionCell<WeakRef<ScrollViewer>>,
     last_right_click_position: Cell<Point>,
     scroll: HandlerList<dyn Fn(&ScrollEventArgs)>,
+    timer_action: Cell<Option<DelayedAction>>,
+    is_expanded: Cell<bool>,
+    is_dragging: Cell<bool>,
 }
 
 ferro_class!(ScrollBar: RangeBase);
@@ -126,6 +129,12 @@ impl VisualImpl for ScrollBar {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.attach_to_scroll_viewer();
+        // Not upstream (#1832): the scroll bars of a platform that always shows them are expanded
+        // from the start, and those of the tree follow the changes of the setting.
+        follow_platform_scroll_bars(e.root_visual());
+        if this.allow_auto_hide() && platform_shows_scroll_bars() {
+            this.update_is_expanded_state();
+        }
     }
 }
 
@@ -238,7 +247,7 @@ impl InputElementImpl for ScrollBar {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);
 
-        if this.allow_auto_hide() {
+        if this.auto_hides() {
             this.expand_after_delay();
         }
     }
@@ -246,7 +255,7 @@ impl InputElementImpl for ScrollBar {
     fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_exited(this, e);
 
-        if this.allow_auto_hide() && !this.is_dragging.get() {
+        if this.auto_hides() && !this.is_dragging.get() {
             this.collapse_after_delay();
         }
     }
@@ -263,13 +272,13 @@ impl InputElementImpl for ScrollBar {
 impl TemplatedControlImpl for ScrollBar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         for slot in [&this.line_up_button, &this.line_down_button, &this.page_up_button, &this.page_down_button] {
-            let previous = slot.borrow_mut().take();
+            let previous = slot.take();
             if let Some((button, token)) = previous {
                 button.remove_handler(Button::click_event(), token);
             }
         }
 
-        let attach = |slot: &RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>,
+        let attach = |slot: &OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
                       name: &str,
                       action: fn(&ScrollBar)| {
             if let Some(button) = e.name_scope().find_as::<Button>(name) {
@@ -279,7 +288,7 @@ impl TemplatedControlImpl for ScrollBar {
                         action(&this);
                     }
                 });
-                *slot.borrow_mut() = Some((button, token));
+                slot.set(Some((button, token)));
             }
         };
 
@@ -341,15 +350,15 @@ ferroui_base::ferro_properties! { impl ScrollBar {
 
     ferro_property!(
         /// Defines the `HideDelay` property.
-        pub fn hide_delay_property() -> StyledProperty<TimeSpan> {
-            FerroProperty::register::<ScrollBar, _>("HideDelay", TimeSpan::from_seconds(2.0))
+        pub fn hide_delay_property() -> StyledProperty<Duration> {
+            FerroProperty::register::<ScrollBar, _>("HideDelay", Duration::from_secs(2))
         }
     );
 
     ferro_property!(
         /// Defines the `ShowDelay` property.
-        pub fn show_delay_property() -> StyledProperty<TimeSpan> {
-            FerroProperty::register::<ScrollBar, _>("ShowDelay", TimeSpan::from_seconds(0.5))
+        pub fn show_delay_property() -> StyledProperty<Duration> {
+            FerroProperty::register::<ScrollBar, _>("ShowDelay", Duration::from_millis(500))
         }
     );
 } }
@@ -379,18 +388,18 @@ impl ScrollBar {
     pub fn construct() -> Self {
         Self {
             base: RangeBase::construct(),
-            line_up_button: RefCell::new(None),
-            line_down_button: RefCell::new(None),
-            page_up_button: RefCell::new(None),
-            page_down_button: RefCell::new(None),
-            timer: RefCell::new(None),
-            timer_action: Cell::new(None),
-            is_expanded: Cell::new(false),
-            owner_subscriptions: RefCell::new(None),
-            owner: RefCell::new(None),
-            is_dragging: Cell::new(false),
+            line_up_button: OptionCell::new(),
+            line_down_button: OptionCell::new(),
+            page_up_button: OptionCell::new(),
+            page_down_button: OptionCell::new(),
+            timer: OptionCell::new(),
+            owner_subscriptions: OptionCell::new(),
+            owner: OptionCell::new(),
             last_right_click_position: Cell::new(Point::default()),
             scroll: HandlerList::new(),
+            timer_action: Cell::new(None),
+            is_expanded: Cell::new(false),
+            is_dragging: Cell::new(false),
         }
     }
 
@@ -447,21 +456,21 @@ impl ScrollBar {
 
     /// Determines how long the hide delay will be after the user stops
     /// interacting with the scrollbar.
-    pub fn hide_delay(&self) -> TimeSpan {
+    pub fn hide_delay(&self) -> Duration {
         self.get_value(Self::hide_delay_property())
     }
 
-    pub fn set_hide_delay(&self, value: TimeSpan) {
+    pub fn set_hide_delay(&self, value: Duration) {
         self.set_value(Self::hide_delay_property(), value)
     }
 
     /// Determines how long the show delay will be when the user starts
     /// interacting with the scrollbar.
-    pub fn show_delay(&self) -> TimeSpan {
+    pub fn show_delay(&self) -> Duration {
         self.get_value(Self::show_delay_property())
     }
 
-    pub fn set_show_delay(&self, value: TimeSpan) {
+    pub fn set_show_delay(&self, value: Duration) {
         self.set_value(Self::show_delay_property(), value)
     }
 
@@ -493,16 +502,11 @@ impl ScrollBar {
     }
 
     fn owner(&self) -> Option<Ref<ScrollViewer>> {
-        self.owner.borrow().as_ref().and_then(WeakRef::upgrade)
+        self.owner.upgrade()
     }
 
     fn dispose_owner_subscriptions(&self) {
-        let subscriptions = self.owner_subscriptions.borrow_mut().take();
-        if let Some(subscriptions) = subscriptions {
-            for subscription in subscriptions {
-                subscription.dispose();
-            }
-        }
+        drop(self.owner_subscriptions.take());
     }
 
     /// Tries to attach to the templated parent if it is a [`ScrollViewer`]
@@ -515,7 +519,7 @@ impl ScrollBar {
         let owner = self.templated_parent().and_then(|parent| parent.cast::<ScrollViewer>());
 
         let Some(owner) = owner else {
-            *self.owner.borrow_mut() = None;
+            self.owner.set(None);
             self.dispose_owner_subscriptions();
             return;
         };
@@ -546,71 +550,71 @@ impl ScrollBar {
 
         let priority = BindingPriority::Template;
         let source: &FerroObject = &owner;
-        let mut subscriptions: Vec<Rc<dyn IDisposable>> = Vec::new();
+        let mut subscriptions: Vec<Subscription> = Vec::new();
 
         if !self.is_set(RangeBase::maximum_property().as_property()) {
-            subscriptions.push(self.bind_typed(
+            subscriptions.push(Subscription::new(self.bind_typed(
                 RangeBase::maximum_property(),
                 FerroObjectExtensions::get_observable_with(source, ScrollViewer::scroll_bar_maximum_property(), extract_vector.clone()),
                 priority,
-            ));
+            )));
         }
         if !self.is_set(RangeBase::value_property().as_property()) {
-            subscriptions.push(self.bind_typed(
+            subscriptions.push(Subscription::new(self.bind_typed(
                 RangeBase::value_property(),
                 FerroObjectExtensions::get_observable_with(source, ScrollViewer::offset_property(), extract_vector),
                 priority,
-            ));
+            )));
         }
         if !self.is_set(ScrollViewer::is_deferred_scrolling_enabled_property().as_property()) {
-            subscriptions.push(self.bind_typed(
+            subscriptions.push(Subscription::new(self.bind_typed(
                 ScrollViewer::is_deferred_scrolling_enabled_property(),
                 FerroObjectExtensions::get_observable(source, ScrollViewer::is_deferred_scrolling_enabled_property()),
                 priority,
-            ));
+            )));
         }
         if !self.is_set(Self::viewport_size_property().as_property()) {
-            subscriptions.push(self.bind_typed(
+            subscriptions.push(Subscription::new(self.bind_typed(
                 Self::viewport_size_property(),
                 FerroObjectExtensions::get_observable_with(source, ScrollViewer::viewport_property(), extract_size.clone()),
                 priority,
-            ));
+            )));
         }
         if !self.is_set(Self::visibility_property().as_property()) {
-            subscriptions.push(self.bind_typed(
+            subscriptions.push(Subscription::new(self.bind_typed(
                 Self::visibility_property(),
                 FerroObjectExtensions::get_observable(source, visibility_source),
                 priority,
-            ));
+            )));
         }
         if !self.is_set(Self::allow_auto_hide_property().as_property()) {
-            subscriptions.push(self.bind_typed(
+            subscriptions.push(Subscription::new(self.bind_typed(
                 Self::allow_auto_hide_property(),
                 FerroObjectExtensions::get_observable(source, ScrollViewer::allow_auto_hide_property()),
                 priority,
-            ));
+            )));
         }
         if !self.is_set(RangeBase::large_change_property().as_property()) {
-            subscriptions.push(self.bind_typed(
+            subscriptions.push(Subscription::new(self.bind_typed(
                 RangeBase::large_change_property(),
                 FerroObjectExtensions::get_observable_with(source, ScrollViewer::large_change_property(), extract_size.clone()),
                 priority,
-            ));
+            )));
         }
         if !self.is_set(RangeBase::small_change_property().as_property()) {
-            subscriptions.push(self.bind_typed(
+            subscriptions.push(Subscription::new(self.bind_typed(
                 RangeBase::small_change_property(),
                 FerroObjectExtensions::get_observable_with(source, ScrollViewer::small_change_property(), extract_size),
                 priority,
-            ));
+            )));
         }
 
-        *self.owner.borrow_mut() = Some(owner.downgrade());
-        *self.owner_subscriptions.borrow_mut() = Some(subscriptions);
+        self.owner.set(Some(owner.downgrade()));
+        self.owner_subscriptions.set(Some(Box::new(subscriptions)));
     }
 
-    fn invoke_after_delay(&self, handler: DelayedAction, delay: TimeSpan) {
-        let existing = self.timer.borrow().clone();
+    fn invoke_after_delay(&self, handler: DelayedAction, delay: Duration) {
+        let existing = self.timer.get();
         let timer = match existing {
             Some(timer) => {
                 timer.stop();
@@ -630,21 +634,27 @@ impl ScrollBar {
                     }
 
                     sender_timer.stop();
-                });
-                *self.timer.borrow_mut() = Some(timer.clone());
+                }).detach();
+                self.timer.set(Some(timer.clone()));
                 timer
             }
         };
 
         self.timer_action.set(Some(handler));
-        timer.set_interval(delay.to_duration().unwrap_or(Duration::ZERO));
+        timer.set_interval(delay);
 
         timer.start();
     }
 
+    /// Whether the scroll bar collapses while it is not used: `AllowAutoHide`, unless the
+    /// platform asks for scroll bars that are always shown (not upstream, #1832).
+    fn auto_hides(&self) -> bool {
+        self.allow_auto_hide() && !platform_shows_scroll_bars()
+    }
+
     fn update_is_expanded_state(&self) {
-        if !self.allow_auto_hide() {
-            let timer = self.timer.borrow().clone();
+        if !self.auto_hides() {
+            let timer = self.timer.get();
             if let Some(timer) = timer {
                 timer.stop();
             }
@@ -714,7 +724,7 @@ impl ScrollBar {
     fn on_thumb_drag_complete(&self, _e: &VectorEventArgs) {
         self.is_dragging.set(false);
 
-        if self.allow_auto_hide() && !self.is_pointer_over() {
+        if self.auto_hides() && !self.is_pointer_over() {
             self.collapse_after_delay();
         }
 
@@ -835,3 +845,101 @@ impl ScrollBar {
         self.get_template_descendants().into_iter().find_map(|visual| visual.cast::<Track>())
     }
 }
+
+/// The scroll bar setting of the platform as the scroll bars of the UI thread follow it (not
+/// upstream, #1832, `auto_hide_scroll_bars` of
+/// [`IPlatformAccessibilitySettings::get_accessibility_values`]). It is read, followed and
+/// applied by the scroll bars alone, so an application without scroll bars links none of it.
+struct PlatformScrollBars {
+    /// Whether the platform asks for scroll bars that are always shown: `None` until a scroll
+    /// bar of the thread first asks, so a window without scroll bars reads nothing.
+    shows: Cell<Option<bool>>,
+    /// The roots of the trees the scroll bars of the thread were attached to (the top levels and
+    /// the popup roots): the trees a change of the setting updates. A root that is gone is
+    /// dropped when the setting changes or a new root is added.
+    roots: RefCell<Vec<WeakRef<Visual>>>,
+}
+
+ferroui_base::ferro_thread_local! {
+    static PLATFORM_SCROLL_BARS: PlatformScrollBars = const {
+        PlatformScrollBars { shows: Cell::new(None), roots: RefCell::new(Vec::new()) }
+    };
+}
+
+/// Whether the platform asks for scroll bars that are always shown (`false` where it does not
+/// say): the scroll bars then stay expanded as with `AllowAutoHide="False"`. Read from the
+/// platform settings on first use and kept per UI thread; each change of the setting updates it.
+fn platform_shows_scroll_bars() -> bool {
+    match PLATFORM_SCROLL_BARS.with(|state| state.shows.get()) {
+        Some(shows) => shows,
+        None => read_platform_scroll_bars(),
+    }
+}
+
+/// Reads the setting for the thread when a scroll bar first asks for it, and from then on
+/// follows its changes (WinUI's `ScrollViewer` on `UISettings.AutoHideScrollBarsChanged`, which
+/// the platform raises as an accessibility settings change): on each change of the setting the
+/// scroll bars of the trees the thread's scroll bars were attached to expand, or collapse again,
+/// as `AllowAutoHide` and the setting say; a change of another accessibility setting changes
+/// nothing. The subscription holds the settings weakly and lasts as long as they do. The setting
+/// is one of the accessibility settings of the platform
+/// ([`IPlatformAccessibilitySettings::current`]); a platform without them never asks for scroll
+/// bars that are always shown.
+#[cold]
+#[inline(never)]
+fn read_platform_scroll_bars() -> bool {
+    let settings = <dyn IPlatformAccessibilitySettings>::current();
+    let shows = settings.as_ref().is_some_and(|settings| !settings.get_accessibility_values().auto_hide_scroll_bars);
+    PLATFORM_SCROLL_BARS.with(|state| state.shows.set(Some(shows)));
+    if let Some(settings) = settings {
+        let weak_settings: Weak<dyn IPlatformAccessibilitySettings> = Rc::downgrade(&settings);
+        // Dropping the handle keeps the subscription for the life of the settings.
+        drop(IPlatformSettings::accessibility_settings_changed(&*settings, Rc::new(move || {
+            if let Some(settings) = weak_settings.upgrade() {
+                platform_scroll_bars_changed(!settings.get_accessibility_values().auto_hide_scroll_bars);
+            }
+        })));
+    }
+    shows
+}
+
+/// Keeps `root`, the root of a tree a scroll bar is attached to, among the trees a change of the
+/// setting updates.
+fn follow_platform_scroll_bars(root: &Ref<Visual>) {
+    PLATFORM_SCROLL_BARS.with(|state| {
+        let mut roots = state.roots.borrow_mut();
+        if !roots.iter().any(|known| known.points_to(root)) {
+            roots.retain(|known| known.upgrade().is_some());
+            roots.push(root.downgrade());
+        }
+    });
+}
+
+/// Updates the scroll bars of the thread for a new value of the setting.
+fn platform_scroll_bars_changed(shows: bool) {
+    let roots: Vec<Ref<Visual>> = PLATFORM_SCROLL_BARS.with(|state| {
+        if state.shows.replace(Some(shows)) == Some(shows) {
+            return Vec::new();
+        }
+        let mut roots = state.roots.borrow_mut();
+        roots.retain(|root| root.upgrade().is_some());
+        let live: Vec<Ref<Visual>> = roots.iter().filter_map(WeakRef::upgrade).collect();
+        live
+    });
+    for root in roots {
+        update_scroll_bars(&root);
+    }
+}
+
+/// Expands or collapses the scroll bars of `root` and of the visuals under it for a new setting.
+fn update_scroll_bars(root: &Visual) {
+    for visual in root.get_self_and_visual_descendants() {
+        if let Some(scroll_bar) = visual.cast::<ScrollBar>() {
+            scroll_bar.update_is_expanded_state();
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "scroll_bar_platform_tests.rs"]
+mod platform_tests;

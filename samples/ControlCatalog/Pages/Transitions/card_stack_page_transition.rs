@@ -2,13 +2,13 @@
 
 use ferroui_base::animation::{
     Animation, AnimationTask, Cue, IPageTransition, IProgressPageTransition, KeyFrame, PageSlide, PageTransitionItem,
-    SlideAxis, TimeSpan,
+    SlideAxis, SignedDuration,
 };
 use ferroui_base::media::{ITransform, RotateTransform, ScaleTransform, TransformGroup, TranslateTransform};
 use ferroui_base::styling::Setter;
-use ferroui_base::threading::{CancellationToken, DispatcherTask};
+use ferroui_base::threading::{CancellationToken, JoinError, JoinHandle};
 use ferroui_base::{Ref, RelativePoint, RelativeUnit, Visual};
-use mini_mvvm::start_async;
+use mini_mvvm::start_async_on_result;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -22,7 +22,7 @@ const FAR_PEEK_ANGLE: f64 = 7.0;
 /// away while the next page scales up underneath.
 ///
 /// The class of the original derives from `PageSlide`; here the slide is the field `base`,
-/// which [`page_slide`](Self::page_slide) gives access to.
+/// which [`as_page_slide`](IPageTransition::as_page_slide) gives access to.
 pub struct CardStackPageTransition {
     base: PageSlide,
     max_swipe_angle: Cell<f64>,
@@ -55,10 +55,8 @@ fn set_group(visual: &Ref<Visual>, group: Ref<TransformGroup>) {
 }
 
 /// `await Task.WhenAll(tasks)`: a failure to run one of the animations fails the transition.
-async fn when_all(tasks: Vec<AnimationTask>) {
-    if let Err(error) = AnimationTask::when_all(tasks).await {
-        panic!("{error}");
-    }
+async fn when_all(tasks: Vec<AnimationTask>) -> Result<(), JoinError> {
+    AnimationTask::when_all(tasks).await.map_err(|error| JoinError::Panicked(Box::new(error.to_string())))
 }
 
 impl CardStackPageTransition {
@@ -69,7 +67,7 @@ impl CardStackPageTransition {
 
     /// `new CardStackPageTransition(duration, orientation)`: `duration` is the duration of
     /// the animation and `orientation` the axis on which the animation occurs.
-    pub fn with_duration(duration: TimeSpan, orientation: SlideAxis) -> Self {
+    pub fn with_duration(duration: SignedDuration, orientation: SlideAxis) -> Self {
         Self::from_slide(PageSlide::with_duration(duration, orientation))
     }
 
@@ -77,19 +75,9 @@ impl CardStackPageTransition {
         Self { base, max_swipe_angle: Cell::new(15.0), back_card_scale: Cell::new(0.05), back_card_offset: Cell::new(0.0) }
     }
 
-    /// The slide this transition derives from: its duration, orientation, easings and fill
-    /// mode.
-    pub fn page_slide(&self) -> &PageSlide {
-        &self.base
-    }
-
     /// The maximum rotation angle (degrees) applied to the top card.
     pub fn max_swipe_angle(&self) -> f64 {
         self.max_swipe_angle.get()
-    }
-
-    pub fn set_max_swipe_angle(&self, value: f64) {
-        self.max_swipe_angle.set(value)
     }
 
     /// The scale reduction applied to the back card (0.05 = 5%).
@@ -97,17 +85,9 @@ impl CardStackPageTransition {
         self.back_card_scale.get()
     }
 
-    pub fn set_back_card_scale(&self, value: f64) {
-        self.back_card_scale.set(value)
-    }
-
     /// The vertical offset (pixels) applied to the back card.
     pub fn back_card_offset(&self) -> f64 {
         self.back_card_offset.get()
-    }
-
-    pub fn set_back_card_offset(&self, value: f64) {
-        self.back_card_offset.set(value)
     }
 
     fn update_visible_items(
@@ -318,7 +298,7 @@ impl IPageTransition for CardStackPageTransition {
         to: Option<&Ref<Visual>>,
         forward: bool,
         cancellation_token: CancellationToken,
-    ) -> DispatcherTask<()> {
+    ) -> JoinHandle<()> {
         let orientation = self.base.orientation();
         let duration = self.base.duration();
         let fill_mode = self.base.fill_mode();
@@ -330,9 +310,9 @@ impl IPageTransition for CardStackPageTransition {
         let from = from.cloned();
         let to = to.cloned();
 
-        start_async(async move {
-            if cancellation_token.is_cancellation_requested() {
-                return;
+        start_async_on_result(async move {
+            if cancellation_token.is_cancelled() {
+                return Ok(());
             }
 
             let mut tasks = Vec::new();
@@ -408,16 +388,16 @@ impl IPageTransition for CardStackPageTransition {
                 tasks.push(animation.run_async(to, cancellation_token.clone()));
             }
 
-            when_all(tasks).await;
+            when_all(tasks).await?;
 
             if let Some(from) = &from {
-                if !cancellation_token.is_cancellation_requested() {
+                if !cancellation_token.is_cancelled() {
                     from.set_is_visible(false);
                 }
             }
 
             if let Some(to) = &to {
-                if !cancellation_token.is_cancellation_requested() {
+                if !cancellation_token.is_cancelled() {
                     let (scale, translate) = Self::ensure_back_transforms(to);
                     scale.set_scale_x(1.0);
                     scale.set_scale_y(1.0);
@@ -425,6 +405,7 @@ impl IPageTransition for CardStackPageTransition {
                     translate.set_y(0.0);
                 }
             }
+            Ok(())
         })
     }
 
@@ -527,11 +508,11 @@ mod tests {
         assert_eq!(15.0, transition.max_swipe_angle());
         assert_eq!(0.05, transition.back_card_scale());
         assert_eq!(0.0, transition.back_card_offset());
-        assert_eq!(SlideAxis::Horizontal, transition.page_slide().orientation());
+        assert_eq!(SlideAxis::Horizontal, transition.base.orientation());
 
-        let transition = CardStackPageTransition::with_duration(TimeSpan::from_seconds(0.5), SlideAxis::Vertical);
-        assert_eq!(TimeSpan::from_seconds(0.5), transition.page_slide().duration());
-        assert_eq!(SlideAxis::Vertical, transition.page_slide().orientation());
+        let transition = CardStackPageTransition::with_duration(SignedDuration::from_seconds(0.5), SlideAxis::Vertical);
+        assert_eq!(SignedDuration::from_seconds(0.5), transition.base.duration());
+        assert_eq!(SlideAxis::Vertical, transition.base.orientation());
     }
 
     #[test]
@@ -550,7 +531,7 @@ mod tests {
         let transition = CardStackPageTransition::new();
         assert_eq!(10.0, transition.get_viewport_stack_offset(100.0));
         assert_eq!(18.0, transition.get_viewport_stack_offset(1000.0));
-        transition.set_back_card_offset(24.0);
+        transition.back_card_offset.set(24.0);
         assert_eq!(24.0, transition.get_viewport_stack_offset(1000.0));
     }
 }

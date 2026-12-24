@@ -75,6 +75,9 @@ impl FerroObjectImpl for StyleBase {}
 
 impl StyleBaseImpl for StyleBase {
     fn set_parent(this: &Self, parent: Option<&Ref<StyleBase>>) {
+        // The style leaves the theme it was nested in; the collection it is added to reports
+        // the change to the theme it joins.
+        this.structure_changed();
         *this.parent.borrow_mut() = parent.map(Ref::downgrade);
     }
 
@@ -235,6 +238,30 @@ impl StyleBase {
         self.children().add(style)
     }
 
+    /// Whether `parent` is the parent style of the style.
+    pub(super) fn is_child_of(&self, parent: &StyleBase) -> bool {
+        self.parent.borrow().as_ref().is_some_and(|weak| weak.points_at(parent))
+    }
+
+    /// The nested styles of the control theme the style is part of changed in what a plan of
+    /// the theme is made from (`theme_candidates`): a collection of nested styles, a selector,
+    /// a parent. A style that is in no theme reports nothing.
+    pub(super) fn structure_changed(&self) {
+        /// More than the depth a plan follows, so every style of a plan reaches its theme.
+        const MAX_ANCESTORS: usize = 64;
+        if let Some(theme) = self.downcast_ref::<super::ControlTheme>() {
+            return theme.plans_changed();
+        }
+        let Some(mut current) = self.parent() else { return };
+        for _ in 0..MAX_ANCESTORS {
+            if let Some(theme) = current.downcast_ref::<super::ControlTheme>() {
+                return theme.plans_changed();
+            }
+            let Some(parent) = current.parent() else { return };
+            current = parent;
+        }
+    }
+
     #[inline]
     pub(crate) fn has_children(&self) -> bool {
         self.children.get().is_some_and(|c| !c.is_empty())
@@ -243,6 +270,64 @@ impl StyleBase {
     #[inline]
     pub(crate) fn has_setters_or_animations(&self) -> bool {
         self.setters.get().is_some_and(|s| !s.is_empty()) || self.animations.get().is_some_and(|a| !a.is_empty())
+    }
+
+    #[doc(hidden)]
+    pub fn resource_key_variance(&self, key: &ResourceKey) -> (bool, bool) {
+        if let Some(resources) = self.resources.borrow().as_ref() {
+            let (contains, varies) = resources.resource_key_variance(key);
+            if varies {
+                return (true, true);
+            }
+            if contains {
+                return (true, false);
+            }
+        }
+        if let Some(children) = self.children.get() {
+            if !children.is_empty() {
+                for child in children.snapshot().iter() {
+                    let (contains, varies) = child.resource_key_variance((key,));
+                    if varies {
+                        return (true, true);
+                    }
+                    if contains {
+                        return (true, false);
+                    }
+                }
+            }
+        }
+        (false, false)
+    }
+
+    #[doc(hidden)]
+    pub fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme_variant: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        let mut saw_theme_dicts = false;
+        let resources = self.resources.borrow().clone();
+        if let Some(resources) = resources {
+            if let Some((result, inv)) = resources.try_get_resource_with_variance(key, theme_variant) {
+                return Some((result, inv));
+            }
+            saw_theme_dicts = resources.resource_key_variance(key).1;
+        }
+
+        if let Some(children) = self.children.get() {
+            if !children.is_empty() {
+                for child in children.snapshot().iter() {
+                    if let Some((result, inv)) = child.try_get_resource_with_variance(key, theme_variant) {
+                        return Some((result, inv && !saw_theme_dicts));
+                    }
+                    if !saw_theme_dicts && child.resource_key_variance((key,)).1 {
+                        saw_theme_dicts = true;
+                    }
+                }
+            }
+        }
+
+        None
     }
 
     /// Tries to find a resource in the style's resources and then in its
@@ -305,6 +390,7 @@ impl StyleBase {
                 let instance = StyleInstance::new(self.to_ref().downgrade(), activator, type_);
 
                 let setters = self.setters.get().map(FerroList::snapshot).unwrap_or_default();
+                instance.reserve(setters.len());
                 for setter in setters.iter() {
                     let setter_instance = setter.clone().instance(&instance, target);
                     can_share_instance &= setter_instance.is_setter;
@@ -405,6 +491,18 @@ impl IResourceNode for StyleBaseHandle {
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         self.0.try_get_resource(key, theme)
     }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        self.0.resource_key_variance(key.0)
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        self.0.try_get_resource_with_variance(key, theme)
+    }
 }
 
 impl IResourceProvider for StyleBaseHandle {
@@ -434,6 +532,17 @@ impl IResourceProvider for StyleBaseHandle {
 }
 
 impl IStyle for StyleBaseHandle {
+    fn indexed_style(&self) -> Option<&super::Style> {
+        self.0.downcast_ref::<super::Style>()
+    }
+
+    fn children_for_target<'a>(&self, target: &'a crate::StyledElement) -> super::StyleCandidates<'a> {
+        match self.0.children.get() {
+            Some(children) => children.candidates(target),
+            None => super::StyleCandidates::all(empty_styles()),
+        }
+    }
+
     fn children(&self) -> Rc<Vec<Rc<dyn IStyle>>> {
         match self.0.children.get() {
             Some(children) => children.snapshot(),

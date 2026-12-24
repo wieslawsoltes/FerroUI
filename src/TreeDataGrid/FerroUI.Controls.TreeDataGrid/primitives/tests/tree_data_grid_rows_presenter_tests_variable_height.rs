@@ -204,7 +204,7 @@ fn scroll_to_bottom() {
     let _app = start_app();
     let t = default_target();
 
-    let _subscription = t.scroll.property_changed(|_| {});
+    let _subscription = t.scroll.property_changed(|_| {}).detach();
 
     layout(&t.target);
 

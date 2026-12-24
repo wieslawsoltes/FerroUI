@@ -3,6 +3,9 @@ use super::*;
 use crate::{LayerCommand, LayerEditSnapshot};
 use ferroui_controls::{MenuItem, ToolTip};
 
+#[path = "workspace_layer_authoring.rs"]
+mod authoring;
+
 impl DesignerWorkspace {
     /// Runs a command against the current authored selection. Presentation commands do not
     /// flush a pending source buffer or create document/undo/collaboration operations.
@@ -35,6 +38,7 @@ impl DesignerWorkspace {
     }
 
     pub(super) fn connect_layer_commands(self: &Rc<Self>) {
+        self.connect_authored_layer_commands();
         for (name, command) in layer_commands() {
             let weak = Rc::downgrade(self);
             self.root.get_control::<MenuItem>(name).click(move |_, _| {

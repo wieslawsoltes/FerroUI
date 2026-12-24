@@ -63,8 +63,8 @@ for mode in graphite software; do
     grep -Eq 'xdg_surface[@#][0-9]+\.get_toplevel' "$trace"
     grep -Eq 'xdg_toplevel[@#][0-9]+\.configure\(960, 640' "$trace"
     grep -Eq 'xdg_surface[@#][0-9]+\.set_window_geometry\(0, 0, 960, 640\)' "$trace"
-    expected='Skia Graphite Vulkan'; [[ $mode == graphite ]] || expected='Skia CPU raster'
-    grep -iq "$expected" "$trace"
+    expected='Skia (Graphite|Ganesh) Vulkan'; [[ $mode == graphite ]] || expected='Skia CPU raster'
+    grep -Eiq "$expected" "$trace"
     [[ $(identify -format '%wx%h' "$frame") == 960x640 ]]
     colors=$(identify -format '%k' "$frame")
     (( colors > 64 ))

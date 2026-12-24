@@ -7,7 +7,7 @@ use super::{
     CalendarWeekRule, CultureInfo, DateTime, DateTimeKind, DateTimeOffset, DateTimeStyles, DayOfWeek,
     GregorianCalendar, IsoWeek, TestCultureDataProvider,
 };
-use crate::animation::TimeSpan;
+use crate::animation::SignedDuration;
 use std::rc::Rc;
 
 /// The cultures of the tables, with the test culture data registered, the
@@ -16,6 +16,7 @@ fn cultures() -> [CultureInfo; 4] {
     TestCultureDataProvider::register();
     let (year, month, day) = net::NOW;
     let now = DateTime::new_with_time(year, month, day, 12, 0, 0).specify_kind(DateTimeKind::Utc);
+    let now = std::time::SystemTime::try_from(now).unwrap();
     DateTime::set_utc_now_provider(Some(Rc::new(move || now)));
     net::CULTURES.map(CultureInfo::get_culture_info)
 }
@@ -67,9 +68,11 @@ fn date_time_format_info_matches() {
             "DayNames" => info.day_names().join("|"),
             "AbbreviatedDayNames" => info.abbreviated_day_names().join("|"),
             "ShortestDayNames" => info.shortest_day_names().join("|"),
-            // The genitive names equal the plain ones in these cultures; they are not modelled.
-            "MonthNames" | "MonthGenitiveNames" => info.month_names().join("|"),
-            "AbbreviatedMonthNames" | "AbbreviatedMonthGenitiveNames" => info.abbreviated_month_names().join("|"),
+            "MonthNames" => info.month_names().join("|"),
+            "AbbreviatedMonthNames" => info.abbreviated_month_names().join("|"),
+            // The genitive names equal the plain ones in these cultures.
+            "MonthGenitiveNames" => info.month_genitive_names().join("|"),
+            "AbbreviatedMonthGenitiveNames" => info.abbreviated_month_genitive_names().join("|"),
             "RFC1123Pattern" => info.rfc1123_pattern().to_owned(),
             "SortableDateTimePattern" => info.sortable_date_time_pattern().to_owned(),
             "UniversalSortableDateTimePattern" => info.universal_sortable_date_time_pattern().to_owned(),
@@ -160,7 +163,7 @@ fn date_time_offset_formatting_matches() {
     let cultures = cultures();
     let mut mismatches = Vec::new();
     for &(culture, ticks, offset_minutes, format, expected) in net::FORMAT_OFFSET {
-        let offset = TimeSpan::from_ticks(offset_minutes as i64 * TimeSpan::TICKS_PER_MINUTE);
+        let offset = SignedDuration::from_ticks(offset_minutes as i64 * SignedDuration::TICKS_PER_MINUTE);
         let value = DateTimeOffset::from_ticks(ticks, offset);
         let actual = value.try_to_string_format(format, &cultures[culture as usize]).ok();
         if actual.as_deref() != expected {
@@ -303,13 +306,13 @@ fn time_span_formatting_matches() {
     let mut mismatches = Vec::new();
     for &(culture, ticks, format, expected) in net::TIME_SPAN_FORMAT {
         // The decimal separator of every recorded culture is `.`, so no row depends on the culture.
-        let actual = TimeSpan::from_ticks(ticks).try_to_string_format(format).ok();
+        let actual = SignedDuration::from_ticks(ticks).try_to_string_format(format).ok();
         if actual.as_deref() != expected {
             mismatches.push(format!("{:?} {ticks} {format:?}: {actual:?}, .NET {expected:?}", net::CULTURES[culture as usize]));
         }
     }
     for &(ticks, days, hours, minutes, seconds, milliseconds, total_hours) in net::TIME_SPAN_PARTS {
-        let value = TimeSpan::from_ticks(ticks);
+        let value = SignedDuration::from_ticks(ticks);
         let actual = (value.days(), value.hours(), value.minutes(), value.seconds(), value.milliseconds(), value.total_hours());
         if actual != (days, hours, minutes, seconds, milliseconds, total_hours) {
             mismatches.push(format!("{ticks}: components {actual:?}"));

@@ -1,50 +1,19 @@
 //! Port of `CompilerExtensions/Transformers/FerroBindingExtensionTransformer.cs`.
 
+use super::FerroTransformErrors;
 use std::cell::Cell;
 use std::rc::Rc;
 
 use xamlx::ast::{
-    IXamlAstNode, IXamlAstTypeReference, IXamlAstValueNode, IXamlAstVisitor, IXamlLineInfo,
-    XamlAstNodeExtensions, XamlAstObjectNode, XamlAstTextNode, XamlAstXmlDirective,
-    XamlAstXmlTypeReference, XamlValueWithSideEffectNodeBase,
+    IXamlAstNode, IXamlAstTypeReference, IXamlAstValueNode, IXamlAstVisitor, XamlAstNodeExtensions,
+    XamlAstObjectNode, XamlAstTextNode, XamlAstXmlDirective, XamlAstXmlTypeReference,
+    XamlValueWithSideEffectNodeBase,
 };
 use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::transform::{AstTransformationContext, IXamlAstTransformer};
 use xamlx::{xaml_ast_node_members, xaml_line_info_impl, XamlNamespaces};
 
 use super::FERRO_XML_NAMESPACE;
-
-/// `XamlBindingsTransformException : XamlTransformException`.
-///
-/// Errors are values of the single [`XamlError`] type; the derived class is represented by a
-/// `XamlError::Transform` tagged with the class name, which is what
-/// `FerroXamlDiagnosticCodes::xaml_x_diagnostic_code_to_ferro` (code `FRN2100`) and
-/// [`Self::is`] look at.
-pub struct XamlBindingsTransformException;
-
-impl XamlBindingsTransformException {
-    pub const TYPE_NAME: &'static str = "XamlBindingsTransformException";
-
-    /// `new XamlBindingsTransformException(message, lineInfo, innerException)`.
-    pub fn new(
-        message: impl Into<String>,
-        line_info: &dyn IXamlLineInfo,
-        inner_exception: Option<XamlError>,
-    ) -> XamlError {
-        let error = match inner_exception {
-            Some(inner) => {
-                XamlError::transform_exception_with_inner(message, Some(line_info), inner)
-            }
-            None => XamlError::transform_exception(message, Some(line_info)),
-        };
-        error.with_derived_type_name(Self::TYPE_NAME)
-    }
-
-    /// `e is XamlBindingsTransformException`.
-    pub fn is(error: &XamlError) -> bool {
-        error.is_derived_type(Self::TYPE_NAME)
-    }
-}
 
 /// Handles the `x:CompileBindings` directive and turns the `Binding` type reference into
 /// `CompiledBinding` or `ReflectionBinding`.
@@ -101,7 +70,7 @@ impl IXamlAstTransformer for FerroBindingExtensionTransformer {
                         .cast::<XamlAstTextNode>()
                         .and_then(|text| try_parse_boolean(&text.text()));
                     let Some(compile_bindings) = compile_bindings else {
-                        return Err(XamlBindingsTransformException::new(
+                        return Err(XamlError::bindings_transform(
                             "The value of x:CompileBindings must be a literal boolean value.",
                             &*values[0],
                             None,
@@ -123,6 +92,10 @@ impl IXamlAstTransformer for FerroBindingExtensionTransformer {
         // Convert the <Binding> tag to either a CompiledBinding or ReflectionBinding tag.
 
         if let Some(tref) = node.cast::<XamlAstXmlTypeReference>() {
+            // `x:Bind` is `XBind` of the framework namespace (docs/porting/x-bind.md).
+            if super::x_bind::is_x_bind_reference(&tref) {
+                super::x_bind::map_type_reference(&tref);
+            }
             if tref.name() == "Binding"
                 && tref.xml_namespace().as_deref() == Some(FERRO_XML_NAMESPACE)
             {

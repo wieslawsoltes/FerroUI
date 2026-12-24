@@ -291,6 +291,82 @@ fn focus_should_be_cleared_when_control_is_effectively_hidden() {
 }
 
 #[test]
+fn try_move_focus_skips_disabled_elements() {
+    for direction in [NavigationDirection::Next, NavigationDirection::Previous] {
+        let _app = UnitTestApplication::start(real_focus());
+        let (target1, target2, target3) = (Button::new(), Button::new(), Button::new());
+        target2.set_is_enabled(false);
+        let panel = StackPanel::new();
+        for target in [&target1, &target2, &target3] {
+            panel.children().add(target);
+        }
+        let _root = TestRoot::with_child(&panel);
+
+        let focus_manager = FocusManager::get_focus_manager(&target1).unwrap();
+        let (start, expected) = if direction == NavigationDirection::Next {
+            (&target1, &target3)
+        } else {
+            (&target3, &target1)
+        };
+        start.focus();
+
+        let expected: Ref<InputElement> = expected.clone().upcast();
+        assert!(focus_manager.find_next_element(direction, None).is_some_and(|next| next == expected));
+        assert!(focus_manager.try_move_focus(direction, None));
+        assert!(focus_manager.get_focused_element().is_some_and(|focused| focused == expected));
+    }
+}
+
+#[test]
+fn try_move_focus_skips_children_of_disabled_container() {
+    for direction in [NavigationDirection::Next, NavigationDirection::Previous] {
+        let _app = UnitTestApplication::start(real_focus());
+        let (target1, inside, target3) = (Button::new(), Button::new(), Button::new());
+        let container = StackPanel::new();
+        container.set_is_enabled(false);
+        container.children().add(&inside);
+        let panel = StackPanel::new();
+        panel.children().add(&target1);
+        panel.children().add(&container);
+        panel.children().add(&target3);
+        let _root = TestRoot::with_child(&panel);
+
+        let focus_manager = FocusManager::get_focus_manager(&target1).unwrap();
+        let (start, expected) = if direction == NavigationDirection::Next {
+            (&target1, &target3)
+        } else {
+            (&target3, &target1)
+        };
+        start.focus();
+
+        let expected: Ref<InputElement> = expected.clone().upcast();
+        assert!(focus_manager.try_move_focus(direction, None));
+        assert!(focus_manager.get_focused_element().is_some_and(|focused| focused == expected));
+    }
+}
+
+#[test]
+fn find_first_focusable_element_and_find_last_focusable_element_skip_disabled_elements() {
+    let _app = UnitTestApplication::start(real_focus());
+    let (first, target2, target3, last) = (Button::new(), Button::new(), Button::new(), Button::new());
+    first.set_is_enabled(false);
+    last.set_is_enabled(false);
+    let panel = StackPanel::new();
+    for target in [&first, &target2, &target3, &last] {
+        panel.children().add(target);
+    }
+    let _root = TestRoot::with_child(&panel);
+
+    let focus_manager = FocusManager::get_focus_manager(&target2).unwrap();
+    target2.focus();
+
+    let (expected_first, expected_last): (Ref<InputElement>, Ref<InputElement>) =
+        (target2.clone().upcast(), target3.clone().upcast());
+    assert!(focus_manager.find_first_focusable_element().is_some_and(|element| element == expected_first));
+    assert!(focus_manager.find_last_focusable_element().is_some_and(|element| element == expected_last));
+}
+
+#[test]
 fn focus_should_be_cleared_when_control_is_disabled() {
     let _app = UnitTestApplication::start(real_focus());
     let target = Button::new();
@@ -1311,4 +1387,30 @@ fn focus_should_not_be_restored_to_detached_control() {
     // When window is activated, focus should be empty
     assert!(keyboard_focused_element().is_none());
     assert!(window.focus_manager().get_focused_element().is_none());
+}
+
+#[test]
+fn pointer_focus_policy_preserves_explicit_focus_and_inherits_to_new_children() {
+    let _app = UnitTestApplication::start(real_focus());
+    let editor = button("editor");
+    let parent = StackPanel::new();
+    parent.set_allow_focus_on_interaction(false);
+    let child = button("new child");
+    parent.children().add(child.clone());
+    let root_panel = stack_panel(&[&editor, &parent]);
+    let _root = TestRoot::with_child(root_panel);
+    assert!(editor.focus());
+    assert!(!child.focus_with(NavigationMethod::Pointer, KeyModifiers::NONE));
+    assert_eq!(keyboard_focused_element(), Some(editor.clone().upcast()));
+    assert!(child.focus(), "explicit focus stays available");
+    assert!(editor.focus());
+    child.set_allow_focus_on_interaction(true);
+    assert!(child.focus_with(NavigationMethod::Pointer, KeyModifiers::NONE));
+    child.clear_value(InputElement::allow_focus_on_interaction_property());
+    assert!(!child.allow_focus_on_interaction());
+    assert!(editor.focus());
+    // The lower-level keyboard entry point follows the same policy.
+    KeyboardDevice::instance().unwrap().set_focused_element(
+        Some(&child.clone().upcast()), NavigationMethod::Pointer, KeyModifiers::NONE);
+    assert_eq!(keyboard_focused_element(), Some(editor.upcast()));
 }

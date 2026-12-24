@@ -116,7 +116,7 @@ impl PanelReloadTarget {
     }
     /// Claims an initially populated literal root attribute for reversible reload.
     /// See ComponentReloadTarget::with_owned_root_property for the ownership contract.
-    pub fn with_owned_root_property<T: ferroui_base::PropertyValue>(
+    pub fn with_owned_root_property<T: ferroui_base::StyledValue>(
         mut self,
         property: &'static ferroui_base::StyledProperty<T>,
     ) -> Self {
@@ -137,7 +137,7 @@ impl PanelReloadTarget {
     /// attribute is unchanged. Call immediately after initial population. Dynamic
     /// resources, bindings and application overrides require another adapter or restart.
     /// Property callbacks must support reversible assignment.
-    pub fn with_owned_root_static_resource_property<T: ferroui_base::PropertyValue>(
+    pub fn with_owned_root_static_resource_property<T: ferroui_base::StyledValue>(
         mut self,
         property: &'static ferroui_base::StyledProperty<T>,
     ) -> Self {
@@ -155,7 +155,7 @@ impl PanelReloadTarget {
 
     /// Claims a literal or synchronous root binding with the same ownership and
     /// context contract as ComponentReloadTarget::with_owned_root_binding_property.
-    pub fn with_owned_root_binding_property<T: ferroui_base::PropertyValue>(
+    pub fn with_owned_root_binding_property<T: ferroui_base::StyledValue>(
         mut self,
         property: &'static ferroui_base::StyledProperty<T>,
     ) -> Self {
@@ -212,6 +212,7 @@ impl PreparedReload for Change {
             .children()
             .insert_range(self.index, self.new.clone());
         NameScope::set_name_scope(&self.root, self.new_scope.clone());
+        crate::x_bind::refresh(&self.root);
         if let Some(refresh) = &mut self.refresh {
             refresh.commit()?;
         }
@@ -243,6 +244,7 @@ impl PreparedReload for Change {
             context.restore();
         }
         NameScope::set_name_scope(&self.root, self.old_scope.clone());
+        crate::x_bind::refresh(&self.root);
         if let Some(refresh) = &mut self.refresh {
             refresh.rollback();
         }
@@ -359,22 +361,26 @@ impl ReloadTarget for PanelReloadTarget {
             },
             self.handlers.is_some(),
         )?;
-        let uri = ferroui_base::utilities::Uri::try_create(
-            &self.uri,
-            ferroui_base::utilities::UriKind::Absolute,
-        )
+        let uri = crate::document_url(&self.uri)
         .ok_or_else(|| ReloadError::Failed("Invalid panel URI".into()))?;
         let bindings = ferroui_markup_xaml_loader::binding_capture::BindingCaptureScope::new(
             self.uri.clone(),
             self.properties.iter().filter_map(|property| property.binding_property()),
         );
         let mut document = RuntimeXamlLoaderDocument::with_base_uri(Some(uri), &prepared);
+        if prepared != *source && self.configuration.create_source_info() {
+            document.set_authored_source(source);
+        }
         document.service_provider = Some(crate::root_resources::services(&root.clone().upcast(), self.resources.as_ref(), self.styles.as_ref()));
-        let candidate_root = (self.styles.is_some() || self.resources.is_some() || self.handlers.is_some()).then(|| crate::root_preview::create(&prepared)).transpose()?;
-        let _preview = candidate_root.as_ref().map(|candidate| crate::root_preview::install(
+        // The `{x:Bind}` bindings of the document root read the live root (#525, X7): the
+        // candidate is compiled against it as its code-behind.
+        let x_bind = crate::x_bind::uses_x_bind(&prepared);
+        let owned = self.styles.is_some() || self.resources.is_some() || self.handlers.is_some();
+        let candidate_root = (owned || x_bind).then(|| crate::root_preview::create(&prepared)).transpose()?;
+        let _preview = candidate_root.as_ref().filter(|_| owned).map(|candidate| crate::root_preview::install(
             &root.clone().upcast(), candidate, self.resources.as_ref(), self.styles.as_ref(),
         ));
-        let code = self.handlers.as_ref().map(|_| ferroui_markup_xaml::reload_events::ReloadCodeBehind::new(
+        let code = (self.handlers.is_some() || x_bind).then(|| ferroui_markup_xaml::reload_events::ReloadCodeBehind::new(
             &root.clone().upcast::<ferroui_base::StyledElement>().upcast(), &candidate_root.as_ref().unwrap().clone().upcast(),
         ));
         if let Some(code) = &code { document.service_provider = Some(code.services(document.service_provider.take().unwrap())); }
@@ -423,6 +429,7 @@ impl ReloadTarget for PanelReloadTarget {
         properties.insert(dynamic_index, crate::deferred_context::prepare_dynamic(
             &dynamic, &candidate.clone().upcast(), &root.clone().upcast(),
         ));
+        properties.extend(crate::source_info::prepare_root(root.clone().upcast(), &candidate));
         let handlers = self.handlers.as_ref().zip(code.as_ref()).map(|(owner, code)| owner.prepare(code)).transpose()?;
         let refresh = self
             .refresh

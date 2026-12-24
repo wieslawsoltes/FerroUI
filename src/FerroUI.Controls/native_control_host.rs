@@ -7,7 +7,7 @@ use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl};
 use ferroui_base::platform::IOptionalFeatureProvider;
-use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
@@ -29,11 +29,11 @@ pub struct NativeControlHost {
     native_control_handle: RefCell<Option<Rc<dyn IPlatformHandle>>>,
     queued_for_destruction: Cell<bool>,
     queued_for_move_resize: Cell<bool>,
-    property_changed_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    property_changed_subscriptions: RefCell<Vec<Subscription>>,
     /// The subscriptions to the changes of the render transforms of the
     /// host and of its visual ancestors (not upstream: see
     /// `subscribe_render_transforms`).
-    render_transform_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    render_transform_subscriptions: RefCell<Vec<Subscription>>,
     native_control_handle_changed: HandlerList<dyn Fn()>,
 }
 
@@ -46,6 +46,10 @@ ferro_class! {
         /// Destroys the native control. The default destroys a handle that
         /// can be destroyed.
         fn destroy_native_control_core(this, control: Rc<dyn IPlatformHandle>);
+        /// Whether the native control is shown in the bounds of the host. A host that draws the
+        /// content of the native control itself (the frame modes of a web view) keeps it attached
+        /// and hidden. The default shows it.
+        fn is_native_control_shown(this) -> bool;
     }
 }
 ferro_class_info!(NativeControlHost { new: NativeControlHost::new });
@@ -69,8 +73,8 @@ impl VisualImpl for NativeControlHost {
                 if let Some(this) = weak.upgrade() {
                     this.property_changed_handler(e);
                 }
-            });
-            this.property_changed_subscriptions.borrow_mut().push(subscription);
+            }).detach();
+            this.property_changed_subscriptions.borrow_mut().push(Subscription::new(subscription));
 
             visual = current.get_visual_parent();
         }
@@ -82,10 +86,7 @@ impl VisualImpl for NativeControlHost {
     // As upstream, the base implementation is not called.
     fn on_detached_from_visual_tree(this: &Self, _e: &VisualTreeAttachmentEventArgs) {
         *this.current_root.borrow_mut() = None;
-        let subscriptions = std::mem::take(&mut *this.property_changed_subscriptions.borrow_mut());
-        for subscription in subscriptions {
-            subscription.dispose();
-        }
+        drop(this.property_changed_subscriptions.take());
         this.unsubscribe_render_transforms();
         this.update_host();
     }
@@ -97,6 +98,10 @@ impl NativeControlHostImpl for NativeControlHost {
             panic!("Operation is not valid due to the current state of the object.");
         };
         current_host.create_default_child(parent)
+    }
+
+    fn is_native_control_shown(_this: &Self) -> bool {
+        true
     }
 
     fn destroy_native_control_core(_this: &Self, control: Rc<dyn IPlatformHandle>) {
@@ -237,11 +242,11 @@ impl NativeControlHost {
                 render_transform.as_ref().and_then(|render_transform| render_transform.as_mutable_transform())
             {
                 let weak = self.to_ref().downgrade();
-                subscriptions.push(mutable_transform.changed(Rc::new(move || {
+                subscriptions.push(Subscription::new(mutable_transform.changed(Rc::new(move || {
                     if let Some(this) = weak.upgrade() {
                         this.enqueue_for_move_resize();
                     }
-                })));
+                }))));
             }
 
             visual = current.get_visual_parent();
@@ -250,10 +255,7 @@ impl NativeControlHost {
     }
 
     fn unsubscribe_render_transforms(&self) {
-        let subscriptions = std::mem::take(&mut *self.render_transform_subscriptions.borrow_mut());
-        for subscription in subscriptions {
-            subscription.dispose();
-        }
+        drop(self.render_transform_subscriptions.take());
     }
 
     fn update_host(&self) {
@@ -377,7 +379,7 @@ impl NativeControlHost {
         let attachment = self.attachment.borrow().clone();
 
         match bounds {
-            Some(bounds) if self.is_effectively_visible() => {
+            Some(bounds) if self.is_effectively_visible() && self.is_native_control_shown() => {
                 if bounds.width == 0.0 && bounds.height == 0.0 {
                     return false;
                 }

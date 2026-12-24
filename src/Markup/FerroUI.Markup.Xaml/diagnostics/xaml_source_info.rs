@@ -3,15 +3,20 @@
 use crate::object_casts::{as_object, resource_key_of};
 use crate::{FromXamlObject, XamlLoadError};
 use ferroui_base::controls::{IResourceDictionary, ResourceDictionary, ResourceKey};
-use ferroui_base::utilities::{Uri, UriExtensions, UriKind};
+use ferroui_base::utilities::UriExtensions;
 use ferroui_base::{
-    ferro_markup_type, ferro_properties, ferro_static_type, AnyValue, AttachedProperty, BoxedValue, FerroObject,
+    ferro_markup_type, ferro_properties, ferro_static_type, AttachedProperty, BoxedValue, FerroObject,
     FerroProperty, WeakRef,
 };
+use ferroui_controls::templates::{IControlTemplate, IDataTemplate};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt;
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
+use url::Url;
+
+mod value_identity;
 
 /// Represents source location information for an element within a XAML
 /// file.
@@ -19,10 +24,14 @@ use std::rc::{Rc, Weak};
 /// This type is instantiated through the XAML compiler.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct XamlSourceInfo {
-    source_uri: Option<Uri>,
+    source_uri: Option<Url>,
+    loader_uri: Option<Arc<str>>,
     line_number: i32,
     line_position: i32,
+    source_revision: Option<u64>,
 }
+
+ferroui_base::styled_value!(XamlSourceInfo);
 
 ferro_static_type!(XamlSourceInfo);
 
@@ -58,27 +67,48 @@ impl DictionaryKey {
 type KeyedSourceInfo = (DictionaryKey, HashMap<ResourceKey, XamlSourceInfo>);
 
 ferroui_base::ferro_thread_local! {
-    /// The source info of objects that are not part of the class model,
-    /// keyed by identity and held weakly.
-    static SOURCE_INFO: RefCell<HashMap<usize, (Weak<dyn AnyValue>, Option<XamlSourceInfo>)>> =
-        RefCell::new(HashMap::new());
     /// The source info of the entries of resource dictionaries.
     static KEYED_SOURCE_INFO: RefCell<HashMap<usize, KeyedSourceInfo>> = RefCell::new(HashMap::new());
-}
-
-fn identity(obj: &BoxedValue) -> usize {
-    Rc::as_ptr(obj) as *const () as usize
 }
 
 impl XamlSourceInfo {
     /// Initializes a new instance with the specified line, column, and file
     /// path.
     pub fn new(line: i32, column: i32, file_path: Option<&str>) -> Self {
-        Self { line_number: line, line_position: column, source_uri: file_path.and_then(file_uri) }
+        Self {
+            line_number: line,
+            line_position: column,
+            source_uri: file_path.and_then(file_uri),
+            loader_uri: None,
+            source_revision: None,
+        }
     }
 
-    /// The full path of the source file containing the XAML element.
-    pub fn source_uri(&self) -> Option<&Uri> {
+    /// Associate the location with the XAML text from which this object was built.
+    pub fn with_source_revision(mut self, revision: u64) -> Self {
+        self.source_revision = Some(revision);
+        self
+    }
+
+    /// The source text's development reload fingerprint, when emitted by the compiler.
+    pub fn source_revision(&self) -> Option<u64> {
+        self.source_revision
+    }
+
+    /// Associate the location with the resource address used to load the document.
+    pub fn with_loader_uri(mut self, uri: impl Into<Arc<str>>) -> Self {
+        self.loader_uri = Some(uri.into());
+        self
+    }
+
+    /// The packaged loader address, when the source was loaded as a resource.
+    pub fn loader_uri(&self) -> Option<&str> {
+        self.loader_uri.as_deref()
+    }
+
+    /// The full path of the source file containing the XAML element: the
+    /// file URL of the path the element was loaded from.
+    pub fn source_uri(&self) -> Option<&Url> {
         self.source_uri.as_ref()
     }
 
@@ -104,11 +134,7 @@ impl XamlSourceInfo {
         if let Some(object) = as_object(obj) {
             object.set_value(Self::xaml_source_info_property(), info);
         } else {
-            SOURCE_INFO.with(|table| {
-                let mut table = table.borrow_mut();
-                table.retain(|_, (object, _)| object.strong_count() > 0);
-                table.insert(identity(obj), (Rc::downgrade(obj), info));
-            });
+            value_identity::set(obj, info);
         }
     }
 
@@ -140,18 +166,32 @@ impl XamlSourceInfo {
     /// object, if available.
     pub fn get_xaml_source_info(obj: &BoxedValue) -> Option<XamlSourceInfo> {
         if let Some(object) = as_object(obj) {
-            object.get_value(Self::xaml_source_info_property())
+            Self::for_object(&object)
         } else {
-            SOURCE_INFO.with(|table| {
-                let table = table.borrow();
-                let (object, info) = table.get(&identity(obj))?;
-                // The address of a dead object may have been reused.
-                if object.strong_count() == 0 {
-                    return None;
-                }
-                info.clone()
-            })
+            value_identity::get(obj)
         }
+    }
+
+    /// Return compiler source information for a framework object.
+    pub fn for_object(object: &FerroObject) -> Option<Self> {
+        object.get_value(Self::xaml_source_info_property())
+    }
+
+    /// Return compiler source information for the actual XAML template used
+    /// by a control, independent of the boxed handle that created it.
+    pub fn for_control_template(template: &Rc<dyn IControlTemplate>) -> Option<Self> {
+        value_identity::for_control_template(template)
+    }
+
+    /// Return compiler source information for the effective data template handle.
+    pub fn for_data_template(template: &Rc<dyn IDataTemplate>) -> Option<Self> {
+        value_identity::for_data_template(template)
+    }
+
+    /// Keeps a markup source location with the shared `Rc<T>` allocation.
+    /// Register plain reference types whose constructor or assignment drops the original box.
+    pub fn register_shared_value<T: PartialEq + 'static>() {
+        value_identity::register_shared_value::<T>();
     }
 
     /// Retrieves the XAML source information associated with the specified
@@ -172,8 +212,10 @@ impl XamlSourceInfo {
     }
 }
 
-/// `new UriBuilder("file", "") { Path = filePath }.Uri`.
-fn file_uri(file_path: &str) -> Option<Uri> {
+/// `new UriBuilder("file", "") { Path = filePath }.Uri`: the text is made
+/// here, as the builder does, and parsed as a URL (which escapes what else a
+/// path cannot hold).
+fn file_uri(file_path: &str) -> Option<Url> {
     let mut path = file_path.replace('\\', "/");
     if !path.starts_with('/') {
         path.insert(0, '/');
@@ -189,7 +231,7 @@ fn file_uri(file_path: &str) -> Option<Uri> {
             c => escaped.push(c),
         }
     }
-    Uri::try_create(&escaped, UriKind::Absolute)
+    Url::parse(&escaped).ok()
 }
 
 /// Returns a string that represents the current object:
@@ -197,7 +239,8 @@ fn file_uri(file_path: &str) -> Option<Uri> {
 impl fmt::Display for XamlSourceInfo {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let file_path = match &self.source_uri {
-            Some(uri) => UriExtensions::get_unescape_absolute_path(uri),
+            // `Uri.AbsolutePath`, unescaped.
+            Some(uri) => UriExtensions::unescape_data_string(uri.path()),
             None => "(unknown)".to_string(),
         };
         write!(f, "{}:{},{}", file_path, self.line_number, self.line_position)
@@ -222,7 +265,7 @@ ferro_markup_type!(class XamlSourceInfo {
         },
     ],
     properties: [
-        SourceUri: Option<Uri> { get: |info: &XamlSourceInfo| info.source_uri().cloned() },
+        SourceUri: Option<Url> { get: |info: &XamlSourceInfo| info.source_uri().cloned() },
         LineNumber: i32 { get: XamlSourceInfo::line_number },
         LinePosition: i32 { get: XamlSourceInfo::line_position },
     ],
@@ -263,8 +306,13 @@ mod tests {
         let info = XamlSourceInfo::new(3, 7, Some("/src/My View.xaml"));
         assert_eq!(info.line_number(), 3);
         assert_eq!(info.line_position(), 7);
-        assert_eq!(info.source_uri().unwrap().absolute_uri(), "file:///src/My%20View.xaml");
+        assert_eq!(info.source_uri().unwrap().as_str(), "file:///src/My%20View.xaml");
         assert_eq!(info.to_string(), "/src/My View.xaml:3,7");
+
+        // A drive path, and the characters the builder escapes.
+        let info = XamlSourceInfo::new(1, 1, Some(r"C:\Views\A #1?.xaml"));
+        assert_eq!(info.source_uri().unwrap().as_str(), "file:///C:/Views/A%20%231%3F.xaml");
+        assert_eq!(info.to_string(), "/C:/Views/A #1?.xaml:1,1");
 
         let unknown = XamlSourceInfo::new(1, 2, None);
         assert!(unknown.source_uri().is_none());
@@ -303,6 +351,44 @@ mod tests {
         XamlSourceInfo::set_xaml_source_info(&a, Some(info.clone()));
         assert_eq!(XamlSourceInfo::get_xaml_source_info(&a), Some(info));
         assert_eq!(XamlSourceInfo::get_xaml_source_info(&b), None);
+    }
+
+    #[test]
+    fn source_info_of_registered_shared_values_survives_the_original_box() {
+        #[derive(PartialEq)]
+        struct Column;
+        XamlSourceInfo::register_shared_value::<Column>();
+        let column = Rc::new(Column);
+        let original: BoxedValue = Rc::new(column.clone());
+        let info = XamlSourceInfo::new(10, 4, Some("/columns.xaml")).with_source_revision(27);
+        XamlSourceInfo::set_xaml_source_info(&original, Some(info.clone()));
+        drop(original);
+        let native: BoxedValue = column.clone();
+        let wrapper: BoxedValue = Rc::new(Some(column.clone()));
+        assert_eq!(XamlSourceInfo::get_xaml_source_info(&native), Some(info.clone()));
+        assert_eq!(XamlSourceInfo::get_xaml_source_info(&wrapper), Some(info));
+        assert_eq!(XamlSourceInfo::get_xaml_source_info(&(Rc::new(Column) as BoxedValue)), None);
+        let weak = Rc::downgrade(&column);
+        drop((column, native, wrapper));
+        assert!(weak.upgrade().is_none());
+    }
+
+    #[test]
+    fn a_control_template_stamp_outlives_the_builders_boxed_handle() {
+        let template = crate::templates::ControlTemplate::new();
+        let handle = template.as_control_template();
+        let weak = Rc::downgrade(&template);
+        let boxed: BoxedValue = Rc::new(template);
+        let info = XamlSourceInfo::new(12, 7, Some("/templates.xaml")).with_source_revision(77);
+        XamlSourceInfo::set_xaml_source_info(&boxed, Some(info.clone()));
+        drop(boxed);
+
+        assert_eq!(XamlSourceInfo::for_control_template(&handle), Some(info.clone()));
+        let typed: BoxedValue = Rc::new(Some(handle.clone()));
+        assert_eq!(XamlSourceInfo::get_xaml_source_info(&typed), Some(info));
+        drop(typed);
+        drop(handle);
+        assert!(weak.upgrade().is_none());
     }
 
     #[test]

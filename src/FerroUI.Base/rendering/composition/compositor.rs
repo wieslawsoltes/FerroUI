@@ -7,14 +7,15 @@ use crate::animation::easings::{IEasing, SplineEasing};
 use crate::animation::KeySpline;
 use crate::media::imaging::Bitmap;
 use crate::platform::IPlatformGraphics;
-use crate::reactive::{Disposable, Subscription};
+use crate::reactive::{Disposable, IDisposable, Subscription};
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::{IRenderLoop, IRenderLoopTask};
 use crate::threading::{Dispatcher, DispatcherPriority};
-use crate::utilities::HandlerList;
+use crate::utilities::{HandlerList, ReleaseAtRest};
+use rustc_hash::FxHashSet;
 use crate::{FerroLocator, LocatorExtensions};
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -27,16 +28,27 @@ pub trait ICompositorScheduler {
 }
 
 static NEXT_COMPOSITOR_KEY: AtomicU64 = AtomicU64::new(1);
+static NEXT_TRIM_CALLBACK_KEY: AtomicU64 = AtomicU64::new(1);
 
 crate::ferro_thread_local! {
     /// The compositors of this thread by key: lets `Send` callbacks that
     /// come back to the thread find their compositor.
     static COMPOSITORS: RefCell<HashMap<u64, Weak<Compositor>>> = RefCell::new(HashMap::new());
+    /// Application and subsystem memory-trim listeners (web resource caches, web fonts,
+    /// virtual image pipelines) invoked alongside compositor GPU trims on the UI thread.
+    static MEMORY_TRIM_CALLBACKS: RefCell<HashMap<u64, Rc<dyn Fn(crate::platform::MemoryTrimLevel)>>> =
+        RefCell::new(HashMap::new());
 }
 
 fn find_compositor(key: u64) -> Option<Rc<Compositor>> {
     COMPOSITORS.with(|compositors| compositors.borrow().get(&key).and_then(Weak::upgrade))
 }
+
+/// Lifecycle of the active render-interface context. Notifications are delivered
+/// in order on the owning compositor dispatcher after the native event. A lost
+/// context's GPU work is not thereby declared complete.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RenderContextState { Lost, Created }
 
 /// The compositor: manages the composition objects of the UI thread and
 /// commits their changes to the server compositor in batches.
@@ -66,10 +78,15 @@ pub struct Compositor {
     clock: CompositorClock,
     next_commit: RefCell<Option<Arc<CompositionBatch>>>,
     object_serialization_queue: RefCell<VecDeque<Rc<dyn ICompositorSerializable>>>,
-    object_serialization_hash_set: RefCell<HashSet<*const ()>>,
+    object_serialization_hash_set: RefCell<FxHashSet<*const ()>>,
     invoke_before_commit_write: RefCell<VecDeque<Box<dyn FnOnce()>>>,
     invoke_before_commit_read: RefCell<VecDeque<Box<dyn FnOnce()>>>,
     dispose_on_next_batch: RefCell<Vec<PendingDisposal>>,
+    /// The position, plus one, of each id's entry in `dispose_on_next_batch` (0: none), indexed by
+    /// the id: queueing a disposal finds an earlier entry of the same object in constant time, where
+    /// a search of the list made a frame that replaces many draw lists quadratic (FerroUI deviation,
+    /// docs/porting/desktop-performance.md, section 9).
+    dispose_on_next_batch_index: RefCell<Vec<u32>>,
     pending_creations: RefCell<Vec<(ServerObjectId, ServerObjectFactory)>>,
     next_server_object_id: Cell<u32>,
     /// The ids that can be handed out again: each was released by a batch
@@ -85,10 +102,19 @@ pub struct Compositor {
     scheduler: Weak<dyn ICompositorScheduler>,
     dispatcher: Arc<Dispatcher>,
     after_commit: HandlerList<dyn Fn()>,
+    render_context_changed: HandlerList<dyn Fn(RenderContextState)>,
     default_easing: Rc<dyn IEasing>,
     /// The open scoped batches and the batch of the current frame (WinUI
     /// `CompositionScopedBatch` and `CompositionCommitBatch`).
     animation_batches: super::composition_batch::CompositorBatches,
+    /// Active composition simulations plugged into the compositor clock.
+    simulations: super::simulation::CompositionSimulationHost,
+    /// Whether the compositor is registered to have its buffers released once a burst is over
+    /// (#836).
+    resting: Cell<bool>,
+    /// Whether a server object disposal occurred since the last idle GPU trim, so `rest_after_burst`
+    /// triggers at most one `MemoryTrimLevel::Idle` pass without looping commits.
+    idle_trim_pending: Cell<bool>,
 }
 
 /// The render loop task of a compositor. The loop may tick on any thread;
@@ -130,6 +156,37 @@ impl IRenderLoopTask for ServerCompositorLoopTask {
 /// by both threads.
 pub type SharedCompositorClock = Arc<dyn Fn() -> Duration + Send + Sync>;
 
+#[inline(never)]
+fn create_server(
+    gpu: Option<Arc<dyn IPlatformGraphics>>,
+    options: Option<CompositionOptions>,
+    server_clock: CompositorClock,
+) -> (
+    Arc<BatchQueue>,
+    Arc<super::server::ReadbackIndices>,
+    Arc<super::server::LockedServerCompositor>,
+    u64,
+) {
+    let options = options
+        .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
+        .unwrap_or_default();
+    let batches = Arc::new(BatchQueue::default());
+    let readback = Arc::new(super::server::ReadbackIndices::new());
+    let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
+        gpu,
+        options,
+        batches.clone(),
+        readback.clone(),
+        server_clock,
+    )));
+    let key = NEXT_COMPOSITOR_KEY.fetch_add(1, Ordering::SeqCst);
+    (batches, readback, server, key)
+}
+
+fn to_compositor_clock(clock: SharedCompositorClock) -> CompositorClock {
+    Rc::new(move || clock())
+}
+
 /// The render loop task of a compositor in the render-thread mode: the
 /// thread that ticks renders, under the compositor lock.
 struct RenderThreadLoopTask {
@@ -141,6 +198,10 @@ struct RenderThreadLoopTask {
     /// Set by the compositor when it is dropped, where `confined`: the next
     /// tick releases the server graph instead of rendering.
     release_requested: AtomicBool,
+    /// Set by `Compositor::prepare_render_interface()` when `confined` so the
+    /// render thread creates its GPU context and triggers pipeline prewarm
+    /// while the UI thread builds the first screen.
+    prewarm_requested: AtomicBool,
     removal_posted: AtomicBool,
     render_loop: std::sync::Weak<dyn IRenderLoop>,
     dispatcher: Arc<Dispatcher>,
@@ -151,6 +212,12 @@ impl RenderThreadLoopTask {
     /// tick. From then on no frame is rendered.
     fn request_release(&self) {
         self.release_requested.store(true, Ordering::SeqCst);
+    }
+
+    /// Asks the render thread to eagerly create its graphics backend context
+    /// on the next tick.
+    fn request_prewarm(&self) {
+        self.prewarm_requested.store(true, Ordering::Release);
     }
 
     /// Takes the task out of the render loop once the graph is released. A
@@ -182,11 +249,31 @@ impl IRenderLoopTask for RenderThreadLoopTask {
         // The request is read inside the lock: the compositor sets it before
         // it enters the lock to take its handles back, so a frame either
         // ends before that or does not start.
-        let rendered = self
-            .server
-            .try_with(|server| (!self.release_requested.load(Ordering::SeqCst)).then(|| server.render()));
+        let rendered = self.server.try_with(|server| {
+            if self.release_requested.load(Ordering::SeqCst) {
+                return None;
+            }
+            if self.prewarm_requested.swap(false, Ordering::AcqRel) {
+                let render_interface = server.render_interface();
+                if render_interface.is_ready() {
+                    render_interface.ensure_valid_backend_context();
+                }
+            }
+            Some((server.render(), server.take_late_batch_tick_request()))
+        });
         match rendered {
-            Some(Some(wants_next_tick)) => wants_next_tick,
+            Some(Some((wants_next_tick, late_batch))) => {
+                // A batch came while the tick presented the frame before it:
+                // the batch is drawn now, not a display frame later
+                // (desktop-performance.md, section 9.51). The request made
+                // inside the tick is served right after it.
+                if late_batch {
+                    if let Some(render_loop) = self.render_loop.upgrade().filter(|l| l.runs_in_background()) {
+                        render_loop.request_frame_out_of_turn();
+                    }
+                }
+                wants_next_tick
+            }
             Some(None) => {
                 // The last job of the render thread: the graph, and with it
                 // every render target and the graphics context, is dropped
@@ -231,39 +318,29 @@ impl Compositor {
         options: Option<CompositionOptions>,
         clock: Option<SharedCompositorClock>,
     ) -> Rc<Compositor> {
-        let options = options
-            .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
-            .unwrap_or_default();
         // The clock is read by both threads. Each side has a handle of its
         // own to it: the server graph may be released by the render thread.
-        let clock = clock.unwrap_or_else(|| {
+        let clock = clock.or_else(|| render_loop.compositor_clock()).unwrap_or_else(|| {
             let origin = std::time::Instant::now();
             Arc::new(move || origin.elapsed())
         });
-        let server_clock: CompositorClock = {
-            let clock = clock.clone();
-            Rc::new(move || clock())
-        };
-        let clock: CompositorClock = Rc::new(move || clock());
-        let batches = Arc::new(BatchQueue::default());
-        let readback = Arc::new(super::server::ReadbackIndices::new());
-        let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
-            gpu,
-            options,
-            batches.clone(),
-            readback.clone(),
-            server_clock,
-        )));
-        let key = NEXT_COMPOSITOR_KEY.fetch_add(1, Ordering::SeqCst);
+        let server_clock = to_compositor_clock(clock.clone());
+        let clock = to_compositor_clock(clock);
+        let (batches, readback, server, key) = create_server(gpu, options, server_clock);
         // The condition of the reference for a thread of the compositor that
         // never renders (`UseUiThreadForSynchronousCommits: false`,
         // `Loop.RunsInBackground: true`).
         let confined = !use_ui_thread_for_synchronous_commits && render_loop.runs_in_background();
+        let release_loop = Arc::downgrade(&render_loop);
+        server.set_release_wakeup(Arc::new(move || {
+            if let Some(render_loop) = release_loop.upgrade() { render_loop.wakeup(); }
+        }));
         let task = Arc::new_cyclic(|this| RenderThreadLoopTask {
             this: this.clone(),
             server: server.clone(),
             confined,
             release_requested: AtomicBool::new(false),
+            prewarm_requested: AtomicBool::new(false),
             removal_posted: AtomicBool::new(false),
             render_loop: Arc::downgrade(&render_loop),
             dispatcher: dispatcher.clone(),
@@ -334,24 +411,12 @@ impl Compositor {
         options: Option<CompositionOptions>,
         clock: Option<CompositorClock>,
     ) -> Rc<Compositor> {
-        let options = options
-            .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
-            .unwrap_or_default();
-        let clock = clock.unwrap_or_else(|| {
+        let clock = clock.or_else(|| render_loop.compositor_clock().map(to_compositor_clock)).unwrap_or_else(|| {
             let platform_impl = dispatcher.platform_impl();
             let origin = platform_impl.now();
             Rc::new(move || Duration::from_millis((platform_impl.now() - origin).max(0) as u64))
         });
-        let batches = Arc::new(BatchQueue::default());
-        let readback = Arc::new(super::server::ReadbackIndices::new());
-        let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
-            gpu,
-            options,
-            batches.clone(),
-            readback.clone(),
-            clock.clone(),
-        )));
-        let key = NEXT_COMPOSITOR_KEY.fetch_add(1, Ordering::SeqCst);
+        let (batches, readback, server, key) = create_server(gpu, options, clock.clone());
         let loop_task: Arc<dyn IRenderLoopTask> = Arc::new(ServerCompositorLoopTask {
             key,
             dispatcher: dispatcher.clone(),
@@ -372,6 +437,15 @@ impl Compositor {
             dispatcher,
             key,
         )
+    }
+
+    /// The graphics device the compositor renders with (`None` for a compositor that renders
+    /// without one, in software, or once its graphics are released). Work that renders off screen
+    /// on the GPU of a window (the raster pages of printing) makes a backend context of its own
+    /// for this device. Read from the render interface of the server, which holds the device, so
+    /// that a compositor keeps no second handle to it. Not from upstream.
+    pub fn platform_graphics(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.with_server(|server| server.render_interface().platform_graphics())
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -403,10 +477,11 @@ impl Compositor {
             clock,
             next_commit: RefCell::new(None),
             object_serialization_queue: RefCell::new(VecDeque::new()),
-            object_serialization_hash_set: RefCell::new(HashSet::new()),
+            object_serialization_hash_set: RefCell::new(FxHashSet::default()),
             invoke_before_commit_write: RefCell::new(VecDeque::new()),
             invoke_before_commit_read: RefCell::new(VecDeque::new()),
             dispose_on_next_batch: RefCell::new(Vec::new()),
+            dispose_on_next_batch_index: RefCell::new(Vec::new()),
             pending_creations: RefCell::new(Vec::new()),
             next_server_object_id: Cell::new(0),
             free_server_object_ids: RefCell::new(Vec::new()),
@@ -417,13 +492,29 @@ impl Compositor {
             scheduler: Rc::downgrade(scheduler),
             dispatcher,
             after_commit: HandlerList::new(),
+            render_context_changed: HandlerList::new(),
             default_easing: Rc::new(SplineEasing::with_key_spline(KeySpline::with_points(0.25, 0.1, 0.25, 1.0))),
             animation_batches: super::composition_batch::CompositorBatches::new(),
+            simulations: super::simulation::CompositionSimulationHost::new(),
+            resting: Cell::new(false),
+            idle_trim_pending: Cell::new(false),
         });
         COMPOSITORS.with(|compositors| {
             let mut compositors = compositors.borrow_mut();
             compositors.retain(|_, c| c.strong_count() > 0);
             compositors.insert(key, Rc::downgrade(&compositor));
+        });
+        let dispatcher = compositor.dispatcher.clone();
+        compositor.with_server(|server| {
+            server.set_context_change_handler(Arc::new(move |state| {
+                dispatcher.post(move || {
+                    if let Some(compositor) = find_compositor(key) {
+                        for (_, handler) in compositor.render_context_changed.snapshot().iter() {
+                            handler(state);
+                        }
+                    }
+                }, DispatcherPriority::SEND);
+            }));
         });
         render_loop.add(loop_task);
         compositor
@@ -437,6 +528,58 @@ impl Compositor {
     /// The open scoped batches and the batch of the current frame.
     pub(crate) fn animation_batches(&self) -> &super::composition_batch::CompositorBatches {
         &self.animation_batches
+    }
+
+    /// The simulation host attached to this compositor.
+    pub(crate) fn simulations(&self) -> &super::simulation::CompositionSimulationHost {
+        &self.simulations
+    }
+
+    /// Registers a simulation (physics, springs, harmonic waves, audio-reactive,
+    /// custom procedural, etc.) on this compositor's frame loop.
+    ///
+    /// Dropping the returned [`CompositionSimulationHandle`](super::CompositionSimulationHandle)
+    /// unregisters the simulation unless [`detach`](super::CompositionSimulationHandle::detach)
+    /// is called.
+    pub fn register_simulation(
+        &self,
+        simulation: impl super::ICompositionSimulation,
+    ) -> super::CompositionSimulationHandle {
+        self.register_boxed_simulation(Box::new(simulation))
+    }
+
+    /// Registers a boxed [`ICompositionSimulation`](super::ICompositionSimulation)
+    /// on this compositor's frame loop.
+    pub fn register_boxed_simulation(
+        &self,
+        simulation: Box<dyn super::ICompositionSimulation>,
+    ) -> super::CompositionSimulationHandle {
+        self.dispatcher.verify_access();
+        self.simulations.register(&self.this(), simulation)
+    }
+
+    /// Number of simulations currently registered on this compositor.
+    pub fn simulation_count(&self) -> usize {
+        self.simulations.count()
+    }
+
+    /// Modes of all non-paused simulations currently registered on this compositor.
+    pub fn active_simulation_modes(&self) -> Vec<super::SimulationMode> {
+        self.simulations.active_modes()
+    }
+
+    /// Wakes all non-paused simulations so idle simulations step on the next frame.
+    pub fn wake_simulations(&self) {
+        self.dispatcher.verify_access();
+        self.simulations.wake_all(&self.this());
+    }
+
+    /// Steps all active simulations deterministically by `dt_seconds`.
+    ///
+    /// Useful for headless unit tests, deterministic scrubbing, and custom frame loops.
+    pub fn step_simulations(&self, dt_seconds: f64) -> super::SimulationStepResult {
+        self.dispatcher.verify_access();
+        self.simulations.step_all(&self.this(), dt_seconds, self.clock_elapsed())
     }
 
     /// The render loop the server compositor is driven by.
@@ -484,7 +627,7 @@ impl Compositor {
     /// that this thread asks for and jobs of the render thread use (see
     /// [`LockBound`](super::server::LockBound)). `server` is what
     /// [`with_server`](Self::with_server) or a job hands out.
-    pub(crate) fn bind_to_lock<T>(&self, server: &ServerCompositor, value: T) -> super::server::LockBound<T> {
+    pub(crate) fn bind_to_lock<T: 'static>(&self, server: &ServerCompositor, value: T) -> super::server::LockBound<T> {
         super::server::LockBound::new(&self.server, server, value)
     }
 
@@ -500,7 +643,42 @@ impl Compositor {
             !self.is_confined_to_render_thread(),
             "a compositor that is confined to its render thread is not rendered by the thread of the compositor"
         );
-        self.server.with(|server| server.render())
+        self.server.with(|server| {
+            let another_tick = server.render();
+            // A frame a layer holds back is presented here: the caller is
+            // at a synchronous point, and expects what it committed on
+            // screen when this returns (section 9.33 of
+            // desktop-performance.md).
+            if server.has_pending_frames() {
+                server.render()
+            } else {
+                another_tick
+            }
+        })
+    }
+
+    /// Makes the context of the render interface now, on this thread and under the compositor
+    /// lock, where the first frame would make it otherwise. Not from upstream: a backend that
+    /// has work to do as soon as its context exists (the pipelines of a record, compiled on
+    /// threads while the application builds its first screen) is given that head start
+    /// (desktop-performance.md, section 9.83). Returns whether a context exists afterwards;
+    /// nothing is made when the platform graphics are not ready yet or when only the render
+    /// thread may touch the context.
+    pub fn prepare_render_interface(&self) -> bool {
+        if let Some(task) = &self.confined_loop_task {
+            task.request_prewarm();
+            self.render_loop.request_frame_out_of_turn();
+            self.render_loop.wakeup();
+            return true;
+        }
+        self.server.with(|server| {
+            let render_interface = server.render_interface();
+            if !render_interface.is_ready() {
+                return false;
+            }
+            render_interface.ensure_valid_backend_context();
+            true
+        })
     }
 
     /// Whether the thread that ticks the render loop renders the frames,
@@ -576,13 +754,24 @@ impl Compositor {
         let next_commit = CompositionBatch::new();
         *self.next_commit.borrow_mut() = Some(next_commit.clone());
         let pending = self.pending_batch.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        match pending {
+        // Upstream holds the request back until the batch before is
+        // processed. Here it is held back until the render thread accepts
+        // that batch, which is the signal the media context starts its next
+        // render pass on: the changes of that pass ask for their commit in
+        // the pass, and the pass commits them. Held back until the batch
+        // was processed, the request reached the scheduler after the pass,
+        // and a second pass, with a second animation frame, was needed to
+        // commit what the first one changed (desktop-performance.md,
+        // section 9.46). The signal is read here, not only followed by a
+        // continuation: the order in which the continuations of a batch run
+        // does not decide which pass commits.
+        match pending.filter(|pending| !pending.accepted().is_completed()) {
             Some(pending) => {
-                // The previous batch has not been processed yet: ask for
-                // the commit once it has been.
+                // The render thread has not taken the previous batch yet:
+                // ask for the commit once it has.
                 let key = self.key;
                 let dispatcher = self.dispatcher.clone();
-                pending.processed().on_completed(move || {
+                pending.accepted().on_completed(move || {
                     dispatcher.post(
                         move || {
                             if let Some(compositor) = find_compositor(key) {
@@ -603,22 +792,88 @@ impl Compositor {
         self.request_composition_batch_commit_async()
     }
 
+    /// Asks for a commit unless one is requested already: what the callers
+    /// that do not need the batch use, since every change of a composition
+    /// object asks (not from upstream: no handle to the batch is taken and
+    /// released per change; desktop-performance.md, section 9.28).
+    #[inline]
+    pub(crate) fn ensure_commit_requested(&self) {
+        self.dispatcher.verify_access();
+        if self.next_commit.borrow().is_none() {
+            self.request_composition_batch_commit_async();
+        }
+    }
+
+    /// After the commit of the first frame of a large tree: what it filled (the queue of the
+    /// objects to serialize, its set, the pooled streams) is released once the burst is over
+    /// (#836, `utilities::resting`); the compositor is registered with the job of its thread the
+    /// first time.
+    fn rest_after_burst(&self) {
+        crate::utilities::rest_after_burst(&self.resting, || {
+            let weak = self.this.clone();
+            move || {
+                let Some(compositor) = weak.upgrade() else { return false };
+                if let Ok(mut queue) = compositor.object_serialization_queue.try_borrow_mut() {
+                    queue.release_at_rest();
+                }
+                if let Ok(mut queued) = compositor.object_serialization_hash_set.try_borrow_mut() {
+                    queued.release_at_rest();
+                }
+                let _ = compositor.batches.release_pool_at_rest();
+                if compositor.idle_trim_pending.replace(false) {
+                    compositor.trim_memory(crate::platform::MemoryTrimLevel::Idle);
+                    Compositor::notify_memory_trim_callbacks(crate::platform::MemoryTrimLevel::Idle);
+                }
+                true
+            }
+        });
+    }
+
     /// Serializes the pending changes into a batch and hands it to the
     /// server compositor.
     pub fn commit(&self) -> Arc<CompositionBatch> {
-        let result = self.commit_core();
+        let (result, committed) = self.prepare_commit();
+        self.enqueue_batch(committed);
+        self.finish_commit();
+        result
+    }
+
+    /// Serializes the pending changes and renders them on this thread while holding the server
+    /// compositor lock so a background render loop cannot steal the synchronous batch between
+    /// enqueueing and rendering (e.g. macOS AppKit `updateLayer` live resize).
+    ///
+    /// # Panics
+    ///
+    /// When the compositor is confined to its render thread.
+    pub(crate) fn commit_and_render_on_this_thread(&self) -> Arc<CompositionBatch> {
+        assert!(
+            !self.is_confined_to_render_thread(),
+            "a compositor that is confined to its render thread is not rendered by the thread of the compositor"
+        );
+        let (result, committed) = self.prepare_commit();
+        self.server.with(|server| {
+            let _ = self.batches.enqueue(committed);
+            let _ = server.render();
+            if server.has_pending_frames() {
+                let _ = server.render();
+            }
+        });
+        self.finish_commit();
+        result
+    }
+
+    fn finish_commit(&self) {
         if !self.invoke_before_commit_write.borrow().is_empty() {
-            self.request_commit_async();
+            self.ensure_commit_requested();
         }
         if !self.after_commit.is_empty() {
             for (_, handler) in self.after_commit.snapshot().iter() {
                 handler();
             }
         }
-        result
     }
 
-    fn commit_core(&self) -> Arc<CompositionBatch> {
+    fn prepare_commit(&self) -> (Arc<CompositionBatch>, CommittedBatch) {
         self.dispatcher.verify_access();
 
         let commit = self.next_commit.borrow_mut().get_or_insert_with(CompositionBatch::new).clone();
@@ -665,10 +920,24 @@ impl Compositor {
                 serialized.push(object);
             }
             let _ = objects_written;
-            self.object_serialization_hash_set.borrow_mut().clear();
+            {
+                // Both are empty here. They keep their storage for the next
+                // commit, up to what an emptied buffer keeps: the commit of
+                // the first frame of a large tree serializes every object of
+                // it.
+                let mut burst = self.object_serialization_queue.borrow_mut().release_burst();
+                let mut queued = self.object_serialization_hash_set.borrow_mut();
+                queued.clear();
+                burst |= queued.release_burst();
+                drop(queued);
+                if burst {
+                    self.rest_after_burst();
+                }
+            }
             drop(serialized);
 
             disposed = std::mem::take(&mut *self.dispose_on_next_batch.borrow_mut());
+            self.clear_disposal_index(&disposed);
             if !disposed.is_empty() {
                 writer.write_marker(BatchMarker::RenderThreadDisposeStart);
                 writer.write(disposed.len() as i32);
@@ -704,12 +973,21 @@ impl Compositor {
             }
         }
 
-        self.enqueue_batch(CommittedBatch { batch: commit.clone(), changes, committed_at: self.clock_elapsed() });
+        crate::perf_count!(CompositionBatchesCommitted);
+        crate::diagnostics::perf_counters::add(
+            crate::diagnostics::perf_counters::PerfCounter::CompositionBatchObjects,
+            changes.objects.len() as u64,
+        );
+        crate::diagnostics::perf_counters::add(
+            crate::diagnostics::perf_counters::PerfCounter::CompositionBatchValueBytes,
+            changes.structs.len() as u64,
+        );
+        let committed = CommittedBatch { batch: commit.clone(), changes, committed_at: self.clock_elapsed() };
 
         *self.pending_batch.lock().unwrap_or_else(|e| e.into_inner()) = Some(commit.clone());
         let pending_batch = self.pending_batch.clone();
         let sequence_id = commit.sequence_id();
-        commit.processed().on_completed(move || {
+        commit.accepted().on_completed(move || {
             let mut pending = pending_batch.lock().unwrap_or_else(|e| e.into_inner());
             if pending.as_ref().is_some_and(|p| p.sequence_id() == sequence_id) {
                 *pending = None;
@@ -720,7 +998,7 @@ impl Compositor {
         // batch of the frame is ended.
         self.animation_batches.on_commit();
 
-        commit
+        (commit, committed)
     }
 
     fn write_pending_creations(&self, writer: &mut BatchStreamWriter<'_>) {
@@ -759,8 +1037,15 @@ impl Compositor {
     }
 
     fn enqueue_batch(&self, batch: CommittedBatch) {
-        self.batches.enqueue(batch);
+        let late = self.batches.enqueue(batch);
         self.render_loop.wakeup();
+        // The tick of this display frame has come and gone with nothing to
+        // draw: a render thread draws the batch now, not a display frame
+        // later (desktop-performance.md, section 9.33). One tick out of turn
+        // at most per such tick, so no display frame gets a second frame.
+        if late && self.render_thread && self.render_loop.runs_in_background() {
+            self.render_loop.request_frame_out_of_turn();
+        }
     }
 
     /// Disposes a server object in a batch of its own, outside of the
@@ -776,14 +1061,22 @@ impl Compositor {
     /// would never be disposed.
     pub(crate) fn oob_dispose(&self, server: ServerObjectId) -> Arc<CompositionBatch> {
         // A disposal that was queued for the next batch is done here.
-        self.dispose_on_next_batch.borrow_mut().retain_mut(|entry| {
-            if entry.id == server {
-                entry.dispose = false;
-                entry.release
-            } else {
-                true
+        {
+            let mut list = self.dispose_on_next_batch.borrow_mut();
+            self.clear_disposal_index(&list);
+            list.retain_mut(|entry| {
+                if entry.id == server {
+                    entry.dispose = false;
+                    entry.release
+                } else {
+                    true
+                }
+            });
+            let mut index = self.dispose_on_next_batch_index.borrow_mut();
+            for (position, entry) in list.iter().enumerate() {
+                index[entry.id.index()] = position as u32 + 1;
             }
-        });
+        }
         let pending_creation = {
             let mut creations = self.pending_creations.borrow_mut();
             creations.iter().position(|(id, _)| *id == server).map(|index| creations.remove(index))
@@ -826,7 +1119,7 @@ impl Compositor {
         };
         self.server_object_id_in_use.borrow_mut()[id.index()] = true;
         self.pending_creations.borrow_mut().push((id, Box::new(factory)));
-        self.request_commit_async();
+        self.ensure_commit_requested();
         id
     }
 
@@ -837,14 +1130,15 @@ impl Compositor {
         if self.object_serialization_hash_set.borrow_mut().insert(key) {
             self.object_serialization_queue.borrow_mut().push_back(composition_object);
         }
-        self.request_commit_async();
+        self.ensure_commit_requested();
     }
 
     /// Disposes a server object with the next batch, and releases it: the
     /// server compositor drops it and its id can be reused.
     pub fn dispose_on_next_batch(&self, obj: ServerObjectId) {
         if self.queue_disposal(obj, true, true) {
-            self.request_commit_async();
+            self.idle_trim_pending.set(true);
+            self.ensure_commit_requested();
         }
     }
 
@@ -856,7 +1150,7 @@ impl Compositor {
     /// server object.
     pub(crate) fn dispose_and_keep_on_next_batch(&self, obj: ServerObjectId) {
         if self.queue_disposal(obj, true, false) {
-            self.request_commit_async();
+            self.ensure_commit_requested();
         }
     }
 
@@ -883,7 +1177,11 @@ impl Compositor {
             return false;
         }
         let Ok(mut list) = self.dispose_on_next_batch.try_borrow_mut() else { return false };
-        match list.iter_mut().find(|entry| entry.id == obj) {
+        let mut index = self.dispose_on_next_batch_index.borrow_mut();
+        if index.len() <= obj.index() {
+            index.resize(obj.index() + 1, 0);
+        }
+        match index[obj.index()].checked_sub(1).and_then(|position| list.get_mut(position as usize)) {
             Some(entry) => {
                 let changed = (dispose && !entry.dispose) || (release && !entry.release);
                 entry.dispose |= dispose;
@@ -892,8 +1190,86 @@ impl Compositor {
             }
             None => {
                 list.push(PendingDisposal { id: obj, dispose, release });
+                index[obj.index()] = list.len() as u32;
                 true
             }
+        }
+    }
+
+    /// Forgets the positions of `entries` in the disposal index.
+    fn clear_disposal_index(&self, entries: &[PendingDisposal]) {
+        let mut index = self.dispose_on_next_batch_index.borrow_mut();
+        for entry in entries {
+            if let Some(slot) = index.get_mut(entry.id.index()) {
+                *slot = 0;
+            }
+        }
+    }
+
+    /// Requests that the render thread trim GPU caches and pools at `level`.
+    pub fn trim_memory(&self, level: crate::platform::MemoryTrimLevel) {
+        self.dispatcher.verify_access();
+        self.post_server_job(move |server| server.trim_memory(level), true);
+    }
+
+    /// Registers a UI-thread callback invoked whenever [`Self::trim_all_on_current_thread`],
+    /// [`Self::request_memory_trim`], or a post-disposal idle settle trims memory.
+    ///
+    /// Dropping or disposing the returned [`Subscription`] unregisters the callback cleanly.
+    pub fn register_memory_trim_callback(
+        callback: impl Fn(crate::platform::MemoryTrimLevel) + 'static,
+    ) -> Subscription {
+        let key = NEXT_TRIM_CALLBACK_KEY.fetch_add(1, Ordering::Relaxed);
+        let cb: Rc<dyn Fn(crate::platform::MemoryTrimLevel)> = Rc::new(callback);
+        MEMORY_TRIM_CALLBACKS.with(|callbacks| {
+            callbacks.borrow_mut().insert(key, cb);
+        });
+        Subscription::new(Disposable::create(move || {
+            let _ = MEMORY_TRIM_CALLBACKS.try_with(|callbacks| {
+                callbacks.borrow_mut().remove(&key);
+            });
+        }))
+    }
+
+    fn notify_memory_trim_callbacks(level: crate::platform::MemoryTrimLevel) {
+        let snapshot: Vec<Rc<dyn Fn(crate::platform::MemoryTrimLevel)>> = MEMORY_TRIM_CALLBACKS
+            .try_with(|callbacks| callbacks.borrow().values().cloned().collect())
+            .unwrap_or_default();
+        for cb in snapshot {
+            cb(level);
+        }
+    }
+
+    /// Trims GPU and renderer caches for every live compositor belonging to the current UI thread,
+    /// and notifies registered memory-trim callbacks (such as web resource, font, and image caches).
+    pub fn trim_all_on_current_thread(level: crate::platform::MemoryTrimLevel) {
+        let compositors: Vec<Rc<Compositor>> = COMPOSITORS.with(|map| {
+            let mut map = map.borrow_mut();
+            map.retain(|_, c| c.strong_count() > 0);
+            map.values().filter_map(Weak::upgrade).collect()
+        });
+        for compositor in compositors {
+            compositor.trim_memory(level);
+        }
+        Self::notify_memory_trim_callbacks(level);
+    }
+
+    /// Schedules a memory trim on the UI thread (safe to invoke from OS memory-pressure callbacks
+    /// on background threads).
+    pub fn request_memory_trim(level: crate::platform::MemoryTrimLevel) {
+        let Some(ui) = Dispatcher::try_get_ui_thread() else {
+            return;
+        };
+        if ui.check_access() {
+            Self::trim_all_on_current_thread(level);
+        } else {
+            let priority = match level {
+                crate::platform::MemoryTrimLevel::Critical => DispatcherPriority::DEFAULT,
+                crate::platform::MemoryTrimLevel::Background | crate::platform::MemoryTrimLevel::Idle => {
+                    DispatcherPriority::BACKGROUND
+                }
+            };
+            ui.post(move || Self::trim_all_on_current_thread(level), priority);
         }
     }
 
@@ -901,7 +1277,7 @@ impl Compositor {
     pub fn request_composition_update(&self, action: impl FnOnce() + 'static) {
         self.dispatcher.verify_access();
         self.invoke_before_commit_write.borrow_mut().push_back(Box::new(action));
-        self.request_commit_async();
+        self.ensure_commit_requested();
     }
 
     /// Posts a job that runs on the render thread with the next batch:
@@ -915,7 +1291,7 @@ impl Compositor {
             &self.pending_server_compositor_jobs
         };
         list.borrow_mut().push(PendingServerJob::Job(Box::new(job)));
-        self.request_commit_async();
+        self.ensure_commit_requested();
     }
 
     /// Posts a job that runs on the render thread with the next batch and
@@ -936,7 +1312,7 @@ impl Compositor {
             &self.pending_server_compositor_jobs
         };
         list.borrow_mut().push(PendingServerJob::ObjectJob(target, Box::new(job)));
-        self.request_commit_async();
+        self.ensure_commit_requested();
     }
 
     /// [`invoke_server_job_async`](Self::invoke_server_job_async) with a job
@@ -1139,14 +1515,36 @@ impl Compositor {
         })
     }
 
+    /// Subscribe to graphics context loss/recreation without a polling clock.
+    /// Dispose the subscription on this compositor's dispatcher. Handlers may
+    /// unsubscribe or request new interop; the old context is never reused.
+    pub fn render_context_changed(&self, handler: impl Fn(RenderContextState) + 'static) -> Rc<dyn IDisposable> {
+        self.dispatcher.verify_access();
+        let token = self.render_context_changed.add(Rc::new(handler));
+        let weak = self.this.clone();
+        Disposable::create(move || {
+            if let Some(compositor) = weak.upgrade() {
+                compositor.dispatcher.verify_access();
+                compositor.render_context_changed.remove(token);
+            }
+        })
+    }
+
     /// Whether an object is queued for serialization (for unit tests).
     pub fn unit_test_is_registered_for_serialization(&self, serializable: &dyn ICompositorSerializable) -> bool {
         self.object_serialization_hash_set.borrow().contains(&serializable.serialization_key())
     }
 
     /// The compositor registered in the service locator, if any.
+    /// Returns the default compositor registered in the service locator, or the
+    /// active UI-thread compositor if the platform backend creates compositors
+    /// per top-level without registering one in `FerroLocator`.
     pub fn try_get_default_compositor() -> Option<Rc<Compositor>> {
-        FerroLocator::current().get_service::<Compositor>()
+        FerroLocator::current().get_service::<Compositor>().or_else(|| {
+            COMPOSITORS.with(|compositors| {
+                compositors.borrow().values().find_map(Weak::upgrade)
+            })
+        })
     }
 }
 
@@ -1316,6 +1714,22 @@ impl<T: Send + 'static> ServerJobTask<T> {
         self.complete(ServerJobOutcome::Faulted(error))
     }
 
+    /// A task whose job has not run, completed with [`complete_for_tests`](Self::complete_for_tests):
+    /// for the tests of the layers above, which play the render thread (the feature `testing`).
+    #[cfg(feature = "testing")]
+    pub fn pending_for_tests() -> Self {
+        Self::new()
+    }
+
+    /// Completes a task of [`pending_for_tests`](Self::pending_for_tests) as its job would.
+    #[cfg(feature = "testing")]
+    pub fn complete_for_tests(&self, outcome: Result<T, ServerJobError>) {
+        match outcome {
+            Ok(result) => self.set_result(result),
+            Err(error) => self.set_exception(error),
+        }
+    }
+
     /// Whether the job has run.
     pub fn is_completed(&self) -> bool {
         !matches!(*self.shared.outcome.lock().unwrap(), ServerJobOutcome::Running)
@@ -1400,3 +1814,7 @@ impl<T: Send + 'static> std::future::Future for ServerJobResult<T> {
         std::task::Poll::Pending
     }
 }
+
+#[cfg(test)]
+#[path = "pending_disposals_tests.rs"]
+mod pending_disposals_tests;

@@ -53,6 +53,24 @@ fn test_host() -> (Rc<TestHost>, ResourceHostRef) {
 // --- ResourceDictionary ------------------------------------------------------
 
 #[test]
+fn dictionary_provider_exposes_same_mutable_dictionary_and_non_dictionary_does_not() {
+    let target = ResourceDictionary::new();
+    let provider: Rc<dyn IResourceProvider> = target.clone().into();
+    let dictionary = provider.resource_dictionary().unwrap();
+    let again = provider.resource_dictionary().unwrap();
+    let expected: Rc<dyn IResourceDictionary> = target.clone().into();
+    assert!(*dictionary == *expected);
+    assert!(*dictionary == *again);
+    dictionary.set(key("entry"), Some(Rc::new("first".to_string())));
+    assert_eq!(string(target.try_get_value(&key("entry"))).as_deref(), Some("first"));
+    target.set("entry", Some(Rc::new("second".to_string())));
+    assert_eq!(string(dictionary.try_get_value(&key("entry"))).as_deref(), Some("second"));
+    let style: Ref<crate::styling::StyleBase> = Style::new().upcast();
+    let style: Rc<dyn IResourceProvider> = style.into();
+    assert!(style.resource_dictionary().is_none());
+}
+
+#[test]
 fn can_add_null_value() {
     let target = ResourceDictionary::new();
     target.add("null", None);
@@ -809,4 +827,75 @@ fn name_scope_locator_tracks_late_registration() {
     let r = results.clone();
     NameScopeLocator::track(&scope, "foo").subscribe_fn(move |element| r.borrow_mut().push(element.is_some()));
     assert_eq!(*results.borrow(), vec![true, true]);
+}
+
+#[test]
+fn a_notification_is_newer_than_the_moments_before_it_was_made() {
+    let before = ResourcesChangedEventArgs::last_sequence_number();
+    let e = ResourcesChangedEventArgs::create();
+    assert_eq!(ResourcesChangedEventArgs::last_sequence_number(), e.sequence_number);
+    assert!(e.is_newer_than(before));
+    assert!(!e.is_newer_than(e.sequence_number));
+    assert!(!e.is_newer_than(ResourcesChangedEventArgs::create().sequence_number));
+
+    // The numbers wrap: the first number after the largest is newer.
+    assert!(ResourcesChangedEventArgs::new(i32::MIN).is_newer_than(i32::MAX));
+    // Arguments that `create` did not number are newer than any moment.
+    assert!(ResourcesChangedEventArgs::default().is_newer_than(e.sequence_number));
+}
+
+#[test]
+fn resource_dictionary_variance_is_per_key_and_does_not_materialize_inactive_variants() {
+    let root = ResourceDictionary::new();
+    let light = ResourceDictionary::new();
+    let dark = ResourceDictionary::new();
+    let merged = ResourceDictionary::new();
+
+    // Deferred item in Dark variant must NOT be materialized while querying in Light mode.
+    let dark_builds = Rc::new(Cell::new(0));
+    let builds = dark_builds.clone();
+    dark.add_deferred_fn("ThemeBrush", move |_| {
+        builds.set(builds.get() + 1);
+        Some(Rc::new("dark-brush".to_string()) as BoxedValue)
+    });
+    light.add("ThemeBrush", Some(Rc::new("light-brush".to_string()) as BoxedValue));
+
+    // A key that only exists in Dark variant (deferred) shadows merged when switching to Dark.
+    let dark_only_builds = Rc::new(Cell::new(0));
+    let builds2 = dark_only_builds.clone();
+    dark.add_deferred_fn("DarkOverride", move |_| {
+        builds2.set(builds2.get() + 1);
+        Some(Rc::new("dark-override".to_string()) as BoxedValue)
+    });
+    merged.add("DarkOverride", Some(Rc::new("fallback".to_string()) as BoxedValue));
+    merged.add("StaticMetric", Some(Rc::new(12_i32) as BoxedValue));
+
+    root.add_theme_dictionary(ThemeVariant::light(), light);
+    root.add_theme_dictionary(ThemeVariant::dark(), dark);
+    root.merged_dictionaries().add(merged.into());
+
+    // Flat merged key not present in any theme dictionary is theme-invariant.
+    let (val, inv) = root
+        .try_get_resource_with_variance(&ResourceKey::from("StaticMetric"), Some(&ThemeVariant::light()))
+        .expect("StaticMetric found");
+    assert_eq!(val.as_deref().and_then(|v| v.downcast_ref::<i32>()).copied(), Some(12));
+    assert!(inv, "StaticMetric must be theme-invariant even when sibling ThemeDictionaries exist");
+    assert!(!root.may_vary_by_theme(&ResourceKey::from("StaticMetric")));
+
+    // Theme-varying key returns inv == false without building Dark variant.
+    let (_, inv_brush) = root
+        .try_get_resource_with_variance(&ResourceKey::from("ThemeBrush"), Some(&ThemeVariant::light()))
+        .expect("ThemeBrush found");
+    assert!(!inv_brush);
+    assert!(root.may_vary_by_theme(&ResourceKey::from("ThemeBrush")));
+    assert_eq!(dark_builds.get(), 0, "Dark deferred ThemeBrush must not materialize in Light mode");
+
+    // Key falling through to merged in Light, but overridden in Dark, returns inv == false
+    // without materializing the Dark deferred entry.
+    let (_, inv_override) = root
+        .try_get_resource_with_variance(&ResourceKey::from("DarkOverride"), Some(&ThemeVariant::light()))
+        .expect("DarkOverride fallback found");
+    assert!(!inv_override, "DarkOverride varies in Dark and must not be marked invariant");
+    assert!(root.may_vary_by_theme(&ResourceKey::from("DarkOverride")));
+    assert_eq!(dark_only_builds.get(), 0, "Dark deferred DarkOverride must not materialize in Light mode");
 }

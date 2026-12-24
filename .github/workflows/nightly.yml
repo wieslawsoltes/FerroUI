@@ -38,6 +38,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           targets: aarch64-pc-windows-msvc
@@ -133,8 +135,15 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           cargo fetch --locked --target aarch64-pc-windows-msvc
-          info="$(ls "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/skia-bindings-*/.cargo_vcs_info.json | head -n 1)"
-          version="$(basename "$(dirname "$info")" | sed 's/^skia-bindings-//')"
+          if [ -f external/rust-skia-bindings/.cargo_vcs_info.json ]; then
+            # The workspace patches skia-bindings with a copy of the published crate (the Graphite
+            # Metal fix): its revision and version are the published crate's.
+            info=external/rust-skia-bindings/.cargo_vcs_info.json
+            version="$(sed -n 's/^version = "\(.*\)"$/\1/p' external/rust-skia-bindings/Cargo.toml | head -n 1)"
+          else
+            info="$(ls "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/skia-bindings-*/.cargo_vcs_info.json | head -n 1)"
+            version="$(basename "$(dirname "$info")" | sed 's/^skia-bindings-//')"
+          fi
           hash="$(grep -o '"sha1": *"[0-9a-f]*"' "$info" | grep -o '[0-9a-f]\{40\}' | cut -c1-20)"
           echo "skia-bindings $version, commit $hash"
           for key in jpegd-jpege-pdf ganesh-gl-jpegd-jpege-pdf; do
@@ -173,6 +182,8 @@ jobs:
           sway --version
           useradd -m tester
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:

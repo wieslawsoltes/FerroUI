@@ -1,6 +1,6 @@
 use crate::entry_points::{gl_entry_points, or_else, GetProcAddress};
 use crate::gl_consts::*;
-use crate::{GlBasicInfoInterface, GlExtensionEntryPoint, GlMinVersionEntryPoint, GlVersion};
+use crate::{GlBasicInfoInterface, GlExtensionEntryPoint, GlMinVersionEntryPoint, GlVersion, OpenGlError};
 use std::collections::HashSet;
 use std::ffi::{c_char, c_void, CString};
 use std::ops::Deref;
@@ -22,11 +22,25 @@ impl GlContextInfo {
     ///
     /// # Safety
     /// See [`GlBasicInfoInterface::new`].
+    ///
+    /// # Panics
+    /// Panics when a required entry point cannot be resolved; see
+    /// [`GlContextInfo::try_create`].
     pub unsafe fn create(version: GlVersion, get_proc_address: &GetProcAddress) -> GlContextInfo {
         // SAFETY: the caller upholds the contract of the loader.
-        let basic_info_interface = unsafe { GlBasicInfoInterface::new(get_proc_address) };
+        unsafe { Self::try_create(version, get_proc_address) }.unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    /// Describes the current context, asking it for its extensions; fails when
+    /// a required entry point cannot be resolved.
+    ///
+    /// # Safety
+    /// See [`GlBasicInfoInterface::new`].
+    pub unsafe fn try_create(version: GlVersion, get_proc_address: &GetProcAddress) -> Result<GlContextInfo, OpenGlError> {
+        // SAFETY: the caller upholds the contract of the loader.
+        let basic_info_interface = unsafe { GlBasicInfoInterface::try_new(get_proc_address) }?;
         let exts = basic_info_interface.get_extensions();
-        GlContextInfo::new(version, exts.into_iter().collect())
+        Ok(GlContextInfo::new(version, exts.into_iter().collect()))
     }
 
     /// The version of the API.
@@ -88,6 +102,10 @@ gl_entry_points! {
     required safe pub fn flush() = get("glFlush");
 
     required safe pub fn finish() = get("glFinish");
+
+    optional safe pub fn fence_sync(condition: u32, flags: u32) -> isize = get("glFenceSync");
+    optional safe pub fn client_wait_sync(sync: isize, flags: u32, timeout: u64) -> u32 = get("glClientWaitSync");
+    optional safe pub fn delete_sync(sync: isize) = get("glDeleteSync");
 
     required unsafe pub fn read_pixels(x: i32, y: i32, width: i32, height: i32, format: i32, type_: i32, data: *mut c_void)
         = get("glReadPixels");
@@ -240,6 +258,32 @@ gl_entry_points! {
     required unsafe pub fn uniform_matrix4fv(location: i32, count: i32, transpose: u8, value: *const c_void)
         = get("glUniformMatrix4fv");
 
+    // What the 3D executor needs on top (feature `scene3d`, #608 D8). Optional: an application
+    // without 3D scenes runs on a context without them.
+    optional unsafe pub fn get_uniform_block_index(program: i32, name: *const c_char) -> u32
+        = get("glGetUniformBlockIndex");
+    optional safe pub fn uniform_block_binding(program: i32, index: u32, binding: u32)
+        = get("glUniformBlockBinding");
+    optional safe pub fn bind_buffer_range(target: i32, index: u32, buffer: i32, offset: isize, size: isize)
+        = get("glBindBufferRange");
+    optional unsafe pub fn buffer_sub_data(target: i32, offset: isize, size: isize, data: *const c_void)
+        = get("glBufferSubData");
+    optional safe pub fn blend_func_separate(source_rgb: i32, destination_rgb: i32, source_a: i32, destination_a: i32)
+        = get("glBlendFuncSeparate");
+    optional safe pub fn blend_equation(mode: i32) = get("glBlendEquation");
+    optional safe pub fn cull_face(mode: i32) = get("glCullFace");
+    optional safe pub fn front_face(mode: i32) = get("glFrontFace");
+    optional safe pub fn color_mask(red: u8, green: u8, blue: u8, alpha: u8) = get("glColorMask");
+    optional safe pub fn scissor(x: i32, y: i32, width: i32, height: i32) = get("glScissor");
+    optional safe pub fn disable_vertex_attrib_array(index: i32) = get("glDisableVertexAttribArray");
+    optional safe pub fn renderbuffer_storage_multisample(
+        target: i32,
+        samples: i32,
+        internal_format: i32,
+        width: i32,
+        height: i32
+    ) = get("glRenderbufferStorageMultisample");
+
     required safe pub fn enable(what: i32) = get("glEnable");
 
     required safe pub fn disable(what: i32) = get("glDisable");
@@ -282,14 +326,14 @@ gl_entry_points! {
 impl GlInterface {
     /// # Safety
     /// See [`GlBasicInfoInterface::new`].
-    unsafe fn with_info(info: GlContextInfo, get_proc_address: GetProcAddress) -> Self {
+    unsafe fn with_info(info: GlContextInfo, get_proc_address: GetProcAddress) -> Result<Self, OpenGlError> {
         // SAFETY: the caller upholds the contract of the loader.
-        let base = unsafe { GlBasicInfoInterface::new(&get_proc_address) };
+        let base = unsafe { GlBasicInfoInterface::try_new(&get_proc_address) }?;
         let version = base.get_string(GL_VERSION);
         let renderer = base.get_string(GL_RENDERER);
         let vendor = base.get_string(GL_VENDOR);
-        let gl = GlEntryPoints::load(&get_proc_address, &info);
-        Self { base, get_proc_address, version, vendor, renderer, context_info: info, gl }
+        let gl = GlEntryPoints::load(&get_proc_address, &info)?;
+        Ok(Self { base, get_proc_address, version, vendor, renderer, context_info: info, gl })
     }
 
     /// Resolves the entry points of the current context, which implements
@@ -303,11 +347,23 @@ impl GlInterface {
     /// of that implementation is current.
     ///
     /// # Panics
-    /// Panics when a required entry point cannot be resolved.
+    /// Panics when a required entry point cannot be resolved; see
+    /// [`GlInterface::try_new`].
     pub unsafe fn new(version: GlVersion, get_proc_address: GetProcAddress) -> Self {
         // SAFETY: the caller upholds the contract of the loader.
+        unsafe { Self::try_new(version, get_proc_address) }.unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    /// Resolves the entry points of the current context, which implements
+    /// `version` of the API; fails when a required entry point cannot be
+    /// resolved, as when the context is older than the version or lost.
+    ///
+    /// # Safety
+    /// See [`GlInterface::new`].
+    pub unsafe fn try_new(version: GlVersion, get_proc_address: GetProcAddress) -> Result<Self, OpenGlError> {
+        // SAFETY: the caller upholds the contract of the loader.
         unsafe {
-            let info = GlContextInfo::create(version, &get_proc_address);
+            let info = GlContextInfo::try_create(version, &get_proc_address)?;
             Self::with_info(info, get_proc_address)
         }
     }
@@ -483,6 +539,13 @@ impl GlInterface {
         unsafe { self.get_uniform_location(program, b.as_ptr()) }
     }
 
+    /// The index of a uniform block of the program.
+    pub fn get_uniform_block_index_string(&self, program: i32, name: &str) -> u32 {
+        let b = Self::c_string(name);
+        // SAFETY: `b` is a NUL-terminated string that outlives the call.
+        unsafe { self.get_uniform_block_index(program, b.as_ptr()) }
+    }
+
     /// Deletes one buffer object.
     pub fn delete_buffer(&self, buffer: i32) {
         // SAFETY: `buffer` is valid for the one name read.
@@ -526,6 +589,23 @@ impl GlInterface {
         });
         // SAFETY: the caller upholds the contract of the loader.
         unsafe { GlInterface::new(version, loader) }
+    }
+
+    /// [`GlInterface::from_native_utf8_get_proc_address`] that fails, instead
+    /// of panicking, when a required entry point cannot be resolved.
+    ///
+    /// # Safety
+    /// See [`GlInterface::from_native_utf8_get_proc_address`].
+    pub unsafe fn try_from_native_utf8_get_proc_address(
+        version: GlVersion,
+        get_proc_address: impl Fn(*const c_char) -> *const c_void + 'static,
+    ) -> Result<GlInterface, OpenGlError> {
+        let loader: GetProcAddress = Rc::new(move |s: &str| {
+            let name = Self::c_string(s);
+            get_proc_address(name.as_ptr())
+        });
+        // SAFETY: the caller upholds the contract of the loader.
+        unsafe { GlInterface::try_new(version, loader) }
     }
 }
 
@@ -584,6 +664,17 @@ mod tests {
         let fake = FakeGl::install(GlVersion::new(GlProfileType::OpenGLES, 3, 0));
         fake.remove("glBindFramebuffer");
         fake.interface();
+    }
+
+    #[test]
+    fn try_new_reports_a_missing_required_entry_point_as_an_error() {
+        let fake = FakeGl::install(GlVersion::new(GlProfileType::OpenGLES, 3, 0));
+        fake.remove("glBindFramebuffer");
+        // SAFETY: the loader of the fake resolves to functions of this crate.
+        let error = unsafe { GlInterface::try_new(fake.version(), fake.loader()) }.err().unwrap();
+
+        assert_eq!("Unable to find an entry point named 'bind_framebuffer'.", error.message());
+        assert_eq!(None, error.error_code());
     }
 
     #[test]

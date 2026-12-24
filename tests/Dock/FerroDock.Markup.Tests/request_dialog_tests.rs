@@ -1,10 +1,10 @@
 use crate::service_overlay_tests::{descendants, Environment, ASSEMBLY};
-use ferrodock_controls_recycling::to_recycling_value;
-use ferrodock_ferro::controls::overlays::{
+use ferrodock::controls::recycling::to_recycling_value;
+use ferrodock::controls::overlays::{
     ConfirmationDialogControl, ConfirmationOverlayControl, DialogOverlayControl, DialogShellControl,
 };
 use ferrodock_model::services::*;
-use ferrodock_model_reactiveui_services::overlays::services::*;
+use ferrodock_model_reactiveui::services::overlays::services::*;
 use ferroui_base::input::{PhysicalKey, RawInputModifiers};
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{Ref, Thickness};
@@ -16,7 +16,7 @@ fn run(test: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let _environment = Environment::new();
@@ -112,12 +112,12 @@ fn compiled_request_template_displays_original_native_content_and_close_button_c
         assert!(close.is_visible());
         shell.set_title(Some("Changed title".into()));
         assert_eq!(title.text().as_deref(), Some("Changed title"));
-        assert!(!task.is_completed());
+        assert!(!task.is_finished());
         press(&window, &close);
         assert!(!service.has_dialogs());
         assert!(!overlay.is_overlay_visible());
-        assert!(task.is_completed_successfully());
-        assert!(task.result().unwrap().is_none());
+        assert!(matches!(task.result(), Some(Ok(_))));
+        assert!(task.result().unwrap().unwrap().is_none());
         window.close();
     });
 }
@@ -182,10 +182,10 @@ fn compiled_confirmation_template_buttons_complete_true_and_false_through_headle
             let card = shell.visual_children().get(0).cast::<Border>().unwrap();
             assert_eq!(card.padding(), Thickness::uniform(20.0));
             assert_eq!(card.max_width(), 440.0);
-            assert!(!task.is_completed());
+            assert!(!task.is_finished());
             press(&window, &buttons[usize::from(confirm)]);
-            assert!(task.is_completed_successfully());
-            assert_eq!(task.result().unwrap(), confirm);
+            assert!(matches!(task.result(), Some(Ok(_))));
+            assert_eq!(task.result().unwrap().unwrap(), confirm);
             assert!(!service.has_confirmations());
             assert!(!overlay.is_overlay_visible());
         }
@@ -195,8 +195,8 @@ fn compiled_confirmation_template_buttons_complete_true_and_false_through_headle
 #[test]
 fn original_default_layers_are_fresh_per_host_and_bind_all_six_original_services() {
     run(|| {
-        use ferrodock_ferro::controls::overlays::{BusyOverlayControl, OverlayHost};
-        use ferrodock_model_reactiveui_services::overlays::hosting::HostOverlayServicesAdapter;
+        use ferrodock::controls::overlays::{BusyOverlayControl, OverlayHost};
+        use ferrodock_model_reactiveui::services::overlays::hosting::HostOverlayServicesAdapter;
         let (grid, window) =
             load_path("ferres://ferrodock_markup_tests/DefaultOverlayConsumer.xaml");
         let first = grid.children().get(0).cast::<OverlayHost>().unwrap();
@@ -303,7 +303,7 @@ fn original_default_layers_are_fresh_per_host_and_bind_all_six_original_services
             .filter_map(|c| c.cast::<Button>())
             .collect();
         press(&window, &buttons[1]);
-        assert!(task.result().unwrap());
+        assert!(task.result().unwrap().unwrap());
         first.set_data_context(Some(Rc::new(second_services.clone())));
         update(&window);
         assert!(Rc::ptr_eq(

@@ -5,9 +5,10 @@ use crate::presenters::ContentPresenter;
 use crate::primitives::{AdornerLayer, TemplatedControlImpl, Thumb, ThumbImpl, ThumbImplExt};
 use crate::templates::ITemplateOf;
 use crate::{
-    ColumnDefinition, Control, ControlImpl, Decorator, DefinitionBase, Grid, GridLength, GridUnitType, RowDefinition,
+    ColumnDefinition, Control, ControlImpl, Decorator, DefinitionBase, Grid, GridLength, GridUnitType, HapticFeedback,
+    HapticFeedbackType, RowDefinition,
 };
-use ferroui_base::input::navigation::XYFocusHelpers;
+use ferroui_base::input::navigation::{XYFocus, XYFocusHelpers};
 use ferroui_base::input::{
     Cursor, FocusChangedEventArgs, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, PointerEventArgs,
     StandardCursorType, VectorEventArgs,
@@ -20,7 +21,7 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroProperty, Ref, Size,
     StyledElement, StyledElementImpl, StyledProperty, VisualImpl,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 /// Indicates whether a [`GridSplitter`] resizes columns or rows.
@@ -108,6 +109,11 @@ struct ResizeData {
 
     /// The current layout scaling factor.
     scaling: f64,
+
+    /// Not upstream (#1835): the preview offset of the last drag delta, and whether its change
+    /// was held at a limit of the definitions, for the haptic feedback of the drag.
+    last_offset: f64,
+    at_limit: bool,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -121,7 +127,6 @@ ferroui_base::ferro_thread_local! {
 pub struct GridSplitter {
     base: Thumb,
     resize_data: RefCell<Option<ResizeData>>,
-    is_focus_engaged: Cell<bool>,
 }
 
 ferro_class! {
@@ -187,16 +192,16 @@ impl InputElementImpl for GridSplitter {
     }
 
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
-        let using_xy_navigation = XYFocusHelpers::is_allowed_xy_navigation_mode(this, Some(e.key_device_type));
-        let allow_arrow_keys = this.is_focus_engaged.get() || !using_xy_navigation;
+        let using_engagement = XYFocusHelpers::should_use_focus_engagement(this, e.key_device_type);
+        let is_engaged = XYFocus::get_is_focus_engaged(this);
+        let allow_arrow_keys = is_engaged || !using_engagement;
 
         match e.key {
-            Key::Enter if using_xy_navigation => {
-                this.is_focus_engaged.set(!this.is_focus_engaged.get());
+            Key::Enter if using_engagement && is_engaged => {
+                XYFocus::set_is_focus_engaged(this, false);
                 e.set_handled(true);
             }
             Key::Escape => {
-                this.is_focus_engaged.set(false);
                 if this.has_resize_data() {
                     this.cancel_resize();
                     e.set_handled(true);
@@ -250,21 +255,22 @@ impl ThumbImpl for GridSplitter {
             // Set the translation of the adorner to the distance from the
             // thumb. There is no adorner when the grid has no adorner layer.
             if let Some(adorner) = &resize_data.adorner {
+                let change =
+                    if resize_data.resize_direction == GridResizeDirection::Columns { horizontal_change } else { vertical_change };
+                let offset = f64::min(f64::max(change, resize_data.min_change), resize_data.max_change);
                 if resize_data.resize_direction == GridResizeDirection::Columns {
-                    adorner.set_offset_x(f64::min(
-                        f64::max(horizontal_change, resize_data.min_change),
-                        resize_data.max_change,
-                    ));
+                    adorner.set_offset_x(offset);
                 } else {
-                    adorner.set_offset_y(f64::min(
-                        f64::max(vertical_change, resize_data.min_change),
-                        resize_data.max_change,
-                    ));
+                    adorner.set_offset_y(offset);
                 }
+                let stepped = offset != resize_data.last_offset;
+                this.drag_snapped(offset, stepped, offset != change);
             }
         } else {
             // Directly update the grid.
-            this.move_splitter(horizontal_change, vertical_change);
+            if let Some((applied, at_limit)) = this.move_splitter(horizontal_change, vertical_change) {
+                this.drag_snapped(0.0, applied != 0.0, at_limit);
+            }
         }
     }
 
@@ -361,9 +367,13 @@ ferroui_base::ferro_properties! { impl GridSplitter {
 } }
 
 impl GridSplitter {
+    fn static_constructor() {
+        XYFocus::is_focus_engagement_enabled_property().override_default_value::<GridSplitter>(true);
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: Thumb::construct(), resize_data: RefCell::new(None), is_focus_engaged: Cell::new(false) }
+        Self { base: Thumb::construct(), resize_data: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
@@ -532,6 +542,8 @@ impl GridSplitter {
             original_definition2_length: GridLength::default(),
             original_definition1_actual_length: 0.0,
             original_definition2_actual_length: 0.0,
+            last_offset: 0.0,
+            at_limit: false,
         });
 
         // Unable to resize: no data is kept.
@@ -782,11 +794,31 @@ impl GridSplitter {
         }
     }
 
+    /// Not upstream (#1835): the haptic feedback of a drag that moved by a `DragIncrement` greater
+    /// than one, or that reached a limit of the definitions; `stepped` is whether the splitter
+    /// moved, `at_limit` whether the change was held at a limit.
+    fn drag_snapped(&self, offset: f64, stepped: bool, at_limit: bool) {
+        let reached_limit = {
+            let mut resize_data = self.resize_data.borrow_mut();
+            let Some(resize_data) = resize_data.as_mut() else {
+                return;
+            };
+            let reached_limit = at_limit && !resize_data.at_limit;
+            resize_data.last_offset = offset;
+            resize_data.at_limit = at_limit;
+            reached_limit
+        };
+        if reached_limit || (stepped && self.drag_increment() > 1.0) {
+            HapticFeedback::perform(self, HapticFeedbackType::Alignment);
+        }
+    }
+
     /// Moves the splitter by the given deltas in the horizontal and vertical
-    /// directions.
-    fn move_splitter(&self, horizontal_change: f64, vertical_change: f64) {
+    /// directions. Returns the change it applied and whether a limit of the definitions held
+    /// it, when it resized them.
+    fn move_splitter(&self, horizontal_change: f64, vertical_change: f64) -> Option<(f64, bool)> {
         let Some(resize_data) = self.resize_data.borrow().clone() else {
-            return;
+            return None;
         };
 
         // Calculate the offset to adjust the splitter. If layout rounding is
@@ -826,19 +858,22 @@ impl GridSplitter {
             {
                 self.cancel_resize();
 
-                return;
+                return None;
             }
 
             let (min, max) = Self::get_delta_constraints(&resize_data);
 
             // Constrain the delta to the Min/MaxWidth of the columns.
+            let requested = delta;
             delta = f64::min(f64::max(delta, min), max);
 
             let definition1_length_new = actual_length1 + delta;
             let definition2_length_new = actual_length1 + actual_length2 - definition1_length_new;
 
             Self::set_lengths(&resize_data, definition1_length_new, definition2_length_new);
+            return Some((delta, delta != requested));
         }
+        None
     }
 
     /// Moves the splitter using the keyboard (does not show the preview).
@@ -882,14 +917,18 @@ ferro_impl_classes!(
     ControlImpl
 );
 
-impl LayoutableImpl for PreviewAdorner {
-    fn arrange_override(this: &Self, final_size: Size) -> Size {
-        // Adorners always get clipped to the owner control. In this case we
-        // want to constrain the size to the splitter size but draw on top
-        // of the parent grid.
-        this.set_clip(None::<Ref<Geometry>>);
+// States what it overrides: the class keeps the measure of its base class, and with it
+// the hold of that measure (section 9.57 of `docs/porting/desktop-performance.md`).
+ferroui_base::ferro_overrides! {
+    impl LayoutableImpl for PreviewAdorner {
+        fn arrange_override(this: &Self, final_size: Size) -> Size {
+            // Adorners always get clipped to the owner control. In this case we
+            // want to constrain the size to the splitter size but draw on top
+            // of the parent grid.
+            this.set_clip(None::<Ref<Geometry>>);
 
-        Self::parent_arrange_override(this, final_size)
+            Self::parent_arrange_override(this, final_size)
+        }
     }
 }
 

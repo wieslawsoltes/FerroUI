@@ -14,31 +14,23 @@ The setting persists as an appearance ID in `$XDG_CONFIG_HOME/ferro-desktop/appe
 
 ## Desktop panels
 
-Windows Start remembers the selected **All apps** view. With the search field focused, **Ctrl+1** selects Grid, **Ctrl+2** selects the alphabetical List and **Ctrl+3** selects Category. Each category tile shows icons from installed desktop entries. Use the arrow keys and **Enter** to open a category, and **Alt+Left** to go back. Typing a query searches the full catalog. [Start in Category view](screenshots/windows-launcher.webp) · [Start in List view](screenshots/windows-start-list.webp)
+Windows Start remembers the selected **All apps** view. With the search field focused, **Ctrl+1** selects Grid, **Ctrl+2** selects the alphabetical List and **Ctrl+3** selects Category. Each category tile shows icons from installed desktop entries. Use the arrow keys and **Enter** to open a category, and **Alt+Left** to go back. Typing a query searches the full catalog.
 
 Start, Spotlight and the Material app drawer share recent launches for the current shell session. An app moves to the front when its launch succeeds. **Clear** empties the history across all three profiles.
 
-Pinned and running windows share an app button when the client identifies its installed desktop entry. The shell reads xdg-shell app IDs, Sway client metadata and X11 resource classes. Selecting a pin launches the application if it has no window on this workspace. On Windows, clicking a single running window activates or minimizes it. Selecting a group opens its windows above the taskbar. Use the arrow keys and Enter to activate a window, Delete to close it, or Escape to dismiss the picker. In Ferro’s compositor, hovering the button opens live previews of the clients without taking their keyboard focus. Delegated sessions show window titles. The Dock and Material taskbar cycle through a running app’s windows. [Live Windows taskbar previews](screenshots/windows-taskbar-group.webp) The macOS Dock marks running apps with a dot, and its menu bar shows the focused application alongside Spotlight, Control Center and the clock.
+Pinned and running windows share an app button when the client identifies its installed desktop entry. The shell reads xdg-shell app IDs, Sway client metadata and X11 resource classes. Selecting a pin launches the application if it has no window on this workspace. On Windows, clicking a single running window activates or minimizes it. Selecting a group opens its windows above the taskbar. Use the arrow keys and Enter to activate a window, Delete to close it, or Escape to dismiss the picker. In Ferro’s compositor, hovering the button opens live previews of the clients without taking their keyboard focus. Delegated sessions show window titles. The Dock and Material taskbar cycle through a running app’s windows. The macOS Dock marks running apps with a dot, and its menu bar shows the focused application alongside Spotlight, Control Center and the clock.
 
 The Android profile reserves 48 logical pixels for the status strip and 72 for its tablet taskbar. The time opens the calendar, the bell opens notifications and the controls button opens Quick Settings. Swipe up on empty home wallpaper to open all apps, or swipe down to open notifications. Swipe up from the bottom handle and release to show Home, or pause before releasing to open recent windows. Mouse drags work as well as touch and pen. The app grid and recents buttons provide keyboard-accessible alternatives.
 
-The Material Home row shows up to five installed apps, with fewer slots on narrow outputs. Saved favorites appear first. Empty slots can show recent launches, each marked by a ring in the wallpaper’s accent color. Hold or right-click an app to pin or remove it, or to invoke a shortcut declared by its desktop entry. The Menu key opens the same actions on a focused shortcut. Holding empty wallpaper opens **Wallpaper & style** and **Suggest apps on Home**. That preference persists across restarts. The taskbar takes over when a client is visible on the current workspace. In portrait, the Garden flower scales with the output width and the foliage stays at the lower edge. [360 × 640 Home in light mode](screenshots/material-home-portrait.webp)
+The Material Home row shows up to five installed apps, with fewer slots on narrow outputs. Saved favorites appear first. Empty slots can show recent launches, each marked by a ring in the wallpaper’s accent color. Hold or right-click an app to pin or remove it, or to invoke a shortcut declared by its desktop entry. The Menu key opens the same actions on a focused shortcut. Holding empty wallpaper opens **Wallpaper & style** and **Suggest apps on Home**. That preference persists across restarts. The taskbar takes over when a client is visible on the current workspace. In portrait, the Garden flower scales with the output width and the foliage stays at the lower edge.
 
-| Home with a suggested OpenSCAD launch | Inkscape’s installed desktop action |
-| --- | --- |
-| [![Three saved favorites and OpenSCAD above Material Home search](screenshots/material-home-favorites.webp)](screenshots/material-home-favorites.webp) | [![Open a New Window action anchored above Inkscape](screenshots/material-app-shortcuts.webp)](screenshots/material-app-shortcuts.webp) |
-
-On macOS, the **Window** menu lists the session’s windows and offers commands for the focused client. Right-click a Dock app to select one of its windows or change whether the app stays in the Dock. [Window menu with two native clients](screenshots/macos-window-menu.webp) · [Dock menu for a running app](screenshots/macos-dock-menu.webp)
+On macOS, the **Window** menu lists the session’s windows and offers commands for the focused client. Right-click a Dock app to select one of its windows or change whether the app stays in the Dock.
 
 ## Spotlight
 
 Spotlight opens as a single search field. Typing unfolds the results beneath it. The top hit favors an exact application name, then a name prefix, then a name substring. Desktop IDs and descriptions also participate in the search. On a narrow output, the selected application’s details move below the list.
 
 Use **↓** or the Applications button to browse the catalog from an empty field. **⌘1** and **Ctrl+1** select Applications. The arrow and page keys navigate results while the field retains text input. Click a result to inspect its description, desktop ID, category, available actions and matching windows. **Return** or a double-click activates its most recently focused window, or launches it through GIO if it has no windows. Choose a window by title to switch directly to it. If the desktop entry provides Quick Actions, **Tab** from the search field focuses its first action and **Return** runs it.
-
-| Spotlight search field | OpenSCAD result and its open document window |
-| --- | --- |
-| ![Compact Spotlight field](screenshots/macos-spotlight-field.webp) | ![Installed OpenSCAD app with its Orbital bracket document window](screenshots/macos-launcher.webp) |
 
 ## Materials in the desktop scene
 
@@ -51,10 +43,6 @@ Use **↓** or the Applications button to browse the catalog from an empty field
 In the FerroUI compositor, wallpaper, client buffers and chrome share the scene. Backdrop brushes sample the content underneath as it changes. Windowed previews can sample their wallpaper. Independent Wayland layer surfaces and separate notification windows use solid theme brushes because client pixels belong to another render target. The acrylic effect graph also observes FerroUI's platform transparency and energy-saving policy.
 
 ## System controls
-
-| Windows quick actions | macOS Control Center | Android Quick Settings |
-| --- | --- | --- |
-| ![Three WinUI quick actions and the native sound slider](screenshots/quick-settings.webp) | ![Wi-Fi and Bluetooth modules, Focus, appearance and Sound](screenshots/macos-control-center.webp) | ![Android shade with time, tonal tiles and the media volume slider](screenshots/material-quick-settings.webp) |
 
 Windows opens a compact quick-action grid above the taskbar. On macOS the connectivity module groups Wi-Fi and Bluetooth next to Focus and Dark mode. Android opens its two-column shade below the status strip. Each profile uses the shell's notification service for Do Not Disturb and the active theme for color mode. High Contrast preserves the selected Windows accessibility mode.
 
@@ -69,12 +57,6 @@ The appearance chooser offers **Light** and **Dark** for macOS and Material. Wit
 In the Windows profile, **Appearance** offers the native WinUI 3 Light, Dark and High Contrast variants. Radio buttons select the color mode, and a toggle switch sets Normal or Compact density. While the chooser has focus, **L**, **D** and **H** select the color mode and **C** toggles density. The choices persist separately in `$XDG_CONFIG_HOME/ferro-desktop/windows-style`. Returning from the macOS or Material profile restores the selected Windows settings.
 
 The shell keeps the WinUI theme instance when changing color or density. The requested theme variant selects its compiled resource dictionaries, and the theme's density property selects the compact control resources. The taskbar, popups, status messages and text resolve their brushes through those dictionaries. Shell flyouts use the WinUI flyout acrylic brush and the shared WinUI theme shadow with the same 32-unit Z translation as the control template. FerroUI applies the material policy and composition shadow recipe to the available backing surface. High Contrast also removes the decorative wallpaper. Compact mode reduces the taskbar's screen reservation from 52 to 42 logical pixels, including on managed Wayland outputs.
-
-These captures show the same managed Wayland session and native terminal.
-
-| Dark with Compact density | High Contrast with Compact density |
-| --- | --- |
-| ![Dark Windows personalization with acrylic flyout and compact taskbar](screenshots/winui-dark-compact.webp) | ![High Contrast Windows personalization and compact taskbar](screenshots/winui-high-contrast.webp) |
 
 The Windows notification indicator uses the themed InfoBadge with the actual unread count. Shell status uses InfoBar, and the initial device query in Quick Settings uses ProgressRing. GTK, Qt and other native clients continue to own their control trees.
 

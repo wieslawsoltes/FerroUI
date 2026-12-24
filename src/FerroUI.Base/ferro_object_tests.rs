@@ -105,7 +105,7 @@ fn set_value_sets_value_and_raises_property_changed() {
         assert_eq!(e.get_old_and_new_value::<String>(), ("foodefault".to_string(), "newvalue".to_string()));
         assert_eq!(e.priority(), BindingPriority::LocalValue);
         r.set(r.get() + 1);
-    });
+    }).detach();
     target.set_value(Class1::foo_property(), "newvalue".to_string());
     assert_eq!(target.get_value(Class1::foo_property()), "newvalue");
     assert_eq!(raised.get(), 1);
@@ -123,6 +123,20 @@ fn clear_value_reverts_to_default() {
     target.clear_value(Class1::foo_property());
     assert!(!target.is_set(Class1::foo_property()));
     assert_eq!(target.get_value(Class1::foo_property()), "foodefault");
+}
+
+#[test]
+fn untyped_unset_at_style_priority_clears_only_a_direct_property() {
+    let target = Class1::new();
+    let styled = Class1::foo_property();
+    let direct = Class1::direct_property();
+    target.set_value(styled, "local".to_owned());
+
+    target.set_value_untyped(styled, &UnsetValueType, BindingPriority::Style);
+    target.set_value_untyped(direct, &UnsetValueType, BindingPriority::Style);
+
+    assert_eq!(target.get_value(styled), "local");
+    assert_eq!(target.get_direct_value(direct), "");
 }
 
 #[test]
@@ -311,4 +325,225 @@ fn objects_report_the_dispatcher_of_their_thread() {
     assert!(!Arc::ptr_eq(&replacement, &dispatcher));
     assert!(Arc::ptr_eq(object.dispatcher(), &dispatcher));
     assert!(Arc::ptr_eq(FerroObject::new().dispatcher(), &replacement));
+}
+
+// Native borrowed reads are deliberately separate from the cloning property getter.
+mod borrowed_values {
+    use super::*;
+
+    #[derive(PartialEq)]
+    struct Counted {
+        clones: Rc<Cell<usize>>,
+        text: String,
+    }
+
+    crate::styled_value!(Counted);
+    impl Clone for Counted {
+        fn clone(&self) -> Self {
+            self.clones.set(self.clones.get() + 1);
+            Self { clones: self.clones.clone(), text: self.text.clone() }
+        }
+    }
+    ferro_property!(fn counted_property() -> StyledProperty<Counted> {
+        FerroProperty::register::<Class1, _>("BorrowedCounted", Counted {
+            clones: Rc::new(Cell::new(0)), text: String::new(),
+        })
+    });
+
+    #[test]
+    fn borrowed_reads_do_not_clone_payloads_and_allow_other_property_access() {
+        let object = Class1::new();
+        let clones = Rc::new(Cell::new(0));
+        object.set_value(counted_property(), Counted { clones: clones.clone(), text: "😀".repeat(8192) });
+        clones.set(0);
+        for _ in 0..64 { std::hint::black_box(object.get_value(counted_property())); }
+        assert_eq!(clones.get(), 64);
+        clones.set(0);
+        for _ in 0..64 {
+            let bytes = object.with_value(counted_property(), |value| {
+                object.set_value(Class1::foo_property(), "other property".into());
+                value.text.len()
+            });
+            assert_eq!(bytes, 32768);
+        }
+        assert_eq!(clones.get(), 0);
+    }
+
+    #[test]
+    fn borrowed_reads_follow_default_style_current_local_clear_and_inheritance() {
+        let parent = Class1::new();
+        let object = Class1::new();
+        object.set_inheritance_parent(&parent);
+        let property = Class1::baz_property();
+        let read = || object.with_value(property, |value| value.clone());
+        assert_eq!(read(), object.get_value(property));
+        parent.set_value(property, "inherited".into());
+        assert_eq!(read(), "inherited");
+        let style = object.set_value_with_priority(property, "style".into(), BindingPriority::Style).unwrap();
+        assert_eq!(read(), "style");
+        object.set_current_value(property, "current".into());
+        assert_eq!(read(), "current");
+        object.set_value(property, "local".into());
+        assert_eq!(read(), "local");
+        object.clear_value(property);
+        assert_eq!(read(), "style");
+        style.dispose();
+        assert_eq!(read(), "inherited");
+        parent.clear_value(property);
+        assert_eq!(read(), "bazdefault");
+    }
+
+    #[test]
+    fn same_value_mutation_panics_and_releases_the_read_borrow() {
+        let object = Class1::new();
+        object.set_value(Class1::foo_property(), "initial".into());
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            object.with_value(Class1::foo_property(), |_| object.set_value(Class1::foo_property(), "nested".into()));
+        }));
+        assert!(result.is_err());
+        object.set_value(Class1::foo_property(), "after".into());
+        assert_eq!(object.with_value(Class1::foo_property(), String::len), 5);
+    }
+}
+
+#[test]
+fn instance_data_preserves_slots_identity_and_reentrant_old_value_drops() {
+    use std::{cell::Cell, rc::Rc};
+    struct Slot {
+        owner: crate::WeakRef<FerroObject>,
+        drops: Rc<Cell<usize>>,
+    }
+    impl Drop for Slot {
+        fn drop(&mut self) {
+            let owner = self.owner.upgrade().unwrap();
+            assert_eq!(*owner.instance_data::<usize>().unwrap(), 27);
+            owner.set_instance_data(Some(Rc::new(31_i32)));
+            self.drops.set(self.drops.get() + 1);
+        }
+    }
+    let owner = FerroObject::new();
+    let drops = Rc::new(Cell::new(0));
+    owner.set_instance_data(Some(Rc::new(27_usize)));
+    owner.set_instance_data(Some(Rc::new(Slot {
+        owner: owner.to_weak(),
+        drops: drops.clone(),
+    })));
+    owner.set_instance_data::<Slot>(None);
+    assert_eq!(drops.get(), 1);
+    assert_eq!(*owner.instance_data::<i32>().unwrap(), 31);
+    assert!(owner.instance_data::<Slot>().is_none());
+    owner.set_instance_data::<usize>(None);
+    owner.set_instance_data::<i32>(None);
+    assert_eq!(drops.get(), 1);
+}
+
+/// The object-owned data slots live in the rare part of the value store, not in every object: an
+/// object is as large as before the slots existed. The size is that of the build that ships: what
+/// the debug build of hot reload adds (`DEVELOPMENT_OBJECT_BYTES`) is taken off. A build with
+/// tagged weak references (the tracing of leak tests) adds a word to every weak handle and is not
+/// measured.
+#[test]
+#[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
+fn instance_data_adds_nothing_to_an_object() {
+    assert_eq!(
+        std::mem::size_of::<FerroObject>() - crate::DEVELOPMENT_OBJECT_BYTES,
+        FERRO_OBJECT_SIZE,
+        "size_of::<FerroObject>() without the fields of a development build"
+    );
+    let owner = FerroObject::new();
+    // Asking for, or removing, a slot of an object that never held one allocates nothing.
+    assert!(owner.instance_data::<u8>().is_none());
+    assert!(owner.set_instance_data::<u8>(None).is_none());
+    assert!(!owner.values_have_rare_part());
+    owner.set_instance_data(Some(Rc::new(3_u8)));
+    assert_eq!(*owner.instance_data::<u8>().unwrap(), 3);
+    assert!(owner.values_have_rare_part());
+}
+
+/// The bytes of a `FerroObject` on a 64-bit target: 248 before the slots, 216 since its
+/// inheritance children are made with the first one (section 9.107).
+#[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
+const FERRO_OBJECT_SIZE: usize = 216;
+
+#[test]
+fn dropping_the_property_changed_guard_unsubscribes_and_detach_keeps_it() {
+    // #1911: the guard ends the subscription when it is dropped.
+    let target = Class1::new();
+    let count = Rc::new(Cell::new(0));
+    let counter = count.clone();
+    let guard = target.property_changed(move |_| counter.set(counter.get() + 1));
+    target.set_value(Class1::foo_property(), "one".to_string());
+    assert_eq!(1, count.get());
+    drop(guard);
+    target.set_value(Class1::foo_property(), "two".to_string());
+    assert_eq!(1, count.get());
+
+    // A detached handle keeps the handler until it is disposed.
+    let counter = count.clone();
+    let handle = target.property_changed(move |_| counter.set(counter.get() + 1)).detach();
+    target.set_value(Class1::foo_property(), "three".to_string());
+    assert_eq!(2, count.get());
+    handle.dispose();
+    target.set_value(Class1::foo_property(), "four".to_string());
+    assert_eq!(2, count.get());
+}
+
+#[test]
+fn property_changed_for_filters_and_preserves_interleaved_order_and_hears_inherited() {
+    let foo_id = Class1::foo_property().id();
+    let baz_prop = Class1::baz_property();
+    let baz_id = baz_prop.id();
+
+    // Test `hears_inherited` on a plain FerroObject (ChangeHandlerLayer::Absent).
+    let plain = FerroObject::new();
+    let sub_plain_foo = plain.property_changed_for(foo_id, |_| {});
+    assert!(!plain.hears_inherited(baz_prop));
+
+    let sub_plain_baz = plain.property_changed_for(baz_id, |_| {});
+    assert!(plain.hears_inherited(baz_prop));
+    sub_plain_baz.dispose();
+    assert!(!plain.hears_inherited(baz_prop));
+
+    let sub_plain_wild = plain.property_changed(|_| {});
+    assert!(plain.hears_inherited(baz_prop));
+    sub_plain_wild.dispose();
+    assert!(!plain.hears_inherited(baz_prop));
+    sub_plain_foo.dispose();
+
+    // Interleave wildcard + filtered listeners and verify exact registration order is preserved.
+    let target = Class1::new();
+    let log = Rc::new(RefCell::new(Vec::<(&'static str, u32)>::new()));
+    let l1 = log.clone();
+    let sub_foo = target.property_changed_for(foo_id, move |e| {
+        l1.borrow_mut().push(("foo", e.property().id()));
+    });
+    let l2 = log.clone();
+    let sub_wild = target.property_changed(move |e| {
+        l2.borrow_mut().push(("wild", e.property().id()));
+    });
+    let l3 = log.clone();
+    let sub_foo2 = target.property_changed_for(foo_id, move |e| {
+        l3.borrow_mut().push(("foo2", e.property().id()));
+    });
+    let l4 = log.clone();
+    let sub_baz = target.property_changed_for(baz_id, move |e| {
+        l4.borrow_mut().push(("baz", e.property().id()));
+    });
+
+    target.set_value(Class1::foo_property(), "hello".to_string());
+    assert_eq!(*log.borrow(), vec![("foo", foo_id), ("wild", foo_id), ("foo2", foo_id)]);
+
+    log.borrow_mut().clear();
+    target.set_value(Class1::baz_property(), "world".to_string());
+    assert_eq!(*log.borrow(), vec![("wild", baz_id), ("baz", baz_id)]);
+
+    sub_wild.dispose();
+
+    log.borrow_mut().clear();
+    target.set_value(Class1::foo_property(), "again".to_string());
+    assert_eq!(*log.borrow(), vec![("foo", foo_id), ("foo2", foo_id)]);
+
+    sub_foo.dispose();
+    sub_foo2.dispose();
+    sub_baz.dispose();
 }

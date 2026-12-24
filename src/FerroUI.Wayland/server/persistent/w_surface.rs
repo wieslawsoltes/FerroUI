@@ -569,6 +569,12 @@ mod imp {
             self.frame_callback = Some(wl_surface.frame(globals.queue_handle(), self.id));
         }
 
+        /// A frame callback staged before an EGL swap that failed is never committed: it is
+        /// dropped, so the next frame stages one again (upstream 070c3be990).
+        pub fn on_buffer_attach_aborted(&mut self) {
+            self.frame_callback = None;
+        }
+
         fn on_frame_done(&mut self, callback: &WlCallback) {
             self.worker.wakeup_render_loop();
             // A popup that was created again has dropped the callback of its last frame: the
@@ -655,13 +661,8 @@ mod imp {
         /// acknowledged yet (not in the reference): the UI thread answers a configure with
         /// its serial some time later, and a popup that was created again in between has
         /// another `xdg_surface`, for which that serial is a protocol error.
-        configure_serials: Vec<(u32, PixelSize)>,
-        /// Role geometry is sealed with the serial, then becomes usable when the UI
-        /// accepts that configure. Later configure events may already be in flight.
-        offered_geometry: PixelSize,
-        acknowledged_geometry: Option<PixelSize>,
-        /// Client choice for any axis the compositor leaves unspecified.
-        client_logical_size: Size,
+        configure_serials: Vec<u32>,
+        initial_configure_acknowledged: bool,
         // True once we've attached a buffer + acked the initial configure
         // following the most recent OnConnected — i.e. the surface is now
         // *mapped* in xdg-shell terms.
@@ -694,9 +695,7 @@ mod imp {
                 layer_surface: None,
                 pending_ack_serial: None,
                 configure_serials: Vec::new(),
-                offered_geometry: PixelSize::default(),
-                acknowledged_geometry: None,
-                client_logical_size: Size::new(640.0, 480.0),
+                initial_configure_acknowledged: false,
                 mapped: false,
                 pending_child_popups: Vec::new(),
                 children_to_attach: Vec::new(),
@@ -792,15 +791,14 @@ mod imp {
             if self.configure_serials.len() >= KEPT {
                 self.configure_serials.remove(0);
             }
-            self.configure_serials.push((serial, self.offered_geometry));
+            self.configure_serials.push(serial);
         }
 
         fn connect_base(&mut self, cx: &ConnectionContext<'_>) {
             self.surface.on_connected(cx);
             self.pending_ack_serial = None;
             self.configure_serials.clear();
-            self.offered_geometry = PixelSize::default();
-            self.acknowledged_geometry = None;
+            self.initial_configure_acknowledged = false;
             self.mapped = false;
         }
 
@@ -817,8 +815,7 @@ mod imp {
             }
             self.pending_ack_serial = None;
             self.configure_serials.clear();
-            self.offered_geometry = PixelSize::default();
-            self.acknowledged_geometry = None;
+            self.initial_configure_acknowledged = false;
             self.mapped = false;
             self.pending_child_popups.clear();
             self.children_to_attach.clear();
@@ -833,36 +830,21 @@ mod imp {
         /// configure of an object that is gone (a popup that was created again, a connection
         /// that was lost), and acknowledging it would be a protocol error.
         pub fn set_pending_ack_serial(&mut self, serial: u32) {
-            let Some(index) = self.configure_serials.iter().position(|&(known, _)| known == serial) else {
+            let Some(index) = self.configure_serials.iter().position(|known| *known == serial) else {
                 return;
             };
             // The serials before it are answered with it.
-            self.acknowledged_geometry = Some(self.configure_serials[index].1);
             self.configure_serials.drain(..=index);
+            self.initial_configure_acknowledged = true;
             self.pending_ack_serial = Some(serial);
         }
 
         pub fn state(&self) -> PlatformRenderTargetState {
-            if self.acknowledged_geometry.is_some() {
+            if self.initial_configure_acknowledged {
                 self.surface.state()
             } else {
                 PlatformRenderTargetState::NOT_READY_WILL_WAKEUP_RENDER_LOOP
             }
-        }
-
-        /// Extent for renderers drawing without a layout scene. XDG configures describe
-        /// window geometry in logical units, excluding the shadows of the client.
-        pub(crate) fn negotiated_scene(&self) -> Option<RenderTargetSceneInfo> {
-            // Layer-shell configures the entire surface, not the XDG window geometry.
-            let shadows = if self.xdg_surface.is_some() { self.shadow_extents() } else { Thickness::default() };
-            let logical_size = crate::window_impl::configured_client_size(
-                self.acknowledged_geometry?, self.client_logical_size, shadows,
-            );
-            let scaling = self.surface.current_scale();
-            let size = PixelSize::from_size_ceiling(logical_size, scaling);
-            let mut scene = RenderTargetSceneInfo::new(size, scaling, Default::default());
-            scene.logical_size = logical_size;
-            Some(scene)
         }
 
         pub fn on_before_new_buffer_attached(&mut self, globals: &WaylandGlobals, scene_info: &RenderTargetSceneInfo) {
@@ -871,7 +853,6 @@ mod imp {
                 if let Some(layer) = &self.layer_surface { layer.ack_configure(serial); }
             }
 
-            self.client_logical_size = scene_info.logical_size;
             self.maybe_emit_window_geometry(scene_info.size, scene_info.scaling, scene_info.logical_size);
 
             self.surface.on_before_new_buffer_attached(globals, scene_info);
@@ -1034,7 +1015,7 @@ mod imp {
             self.basic_init_completed.take();
             self.shell.configure_serials.clear();
             self.shell.pending_ack_serial = None;
-            self.shell.acknowledged_geometry = None;
+            self.shell.initial_configure_acknowledged = false;
             self.shell.mapped = false;
             self.top_level_event_sink.on_layer_closed();
         }
@@ -1170,8 +1151,10 @@ mod imp {
             // sees the new constraints take effect. A commit without an
             // attach is well-defined: it promotes the double-buffered values
             // without redrawing.
-            if let Some(wl_surface) = self.shell.surface.wl_surface() {
-                wl_surface.commit();
+            if self.shell.can_commit_out_of_band() {
+                if let Some(wl_surface) = self.shell.surface.wl_surface() {
+                    wl_surface.commit();
+                }
             }
         }
 
@@ -1341,6 +1324,10 @@ mod imp {
             self.shell.on_before_new_buffer_attached(globals, scene_info);
         }
 
+        fn on_buffer_attach_aborted(&mut self) {
+            self.shell.surface.on_buffer_attach_aborted();
+        }
+
         // Toplevels/popups attach one buffer per frame inside the throttled render loop, which flushes
         // naturally, so no eager roundtrip is needed (it would stall the render loop).
         fn enforce_buffer_creation_roundtrip(&self) -> bool {
@@ -1474,7 +1461,6 @@ mod imp {
             globals: Option<&WaylandGlobals>,
             has_attached_children: bool,
         ) -> PopupAttach {
-            self.shell.client_logical_size = positioner.size;
             let previous = self.positioner.replace(positioner);
             let rect = positioner.anchor_rect;
             self.placement.requested_anchor_rect = Some((rect.x, rect.y, rect.width, rect.height));
@@ -1551,8 +1537,7 @@ mod imp {
 
             self.shell.pending_ack_serial = None;
             self.shell.configure_serials.clear();
-            self.shell.offered_geometry = PixelSize::default();
-            self.shell.acknowledged_geometry = None;
+            self.shell.initial_configure_acknowledged = false;
             self.shell.mapped = false;
             self.shell.last_window_geometry = None;
             self.shell.surface.forget_frame_callback();
@@ -1693,6 +1678,10 @@ mod imp {
             self.shell.on_before_new_buffer_attached(globals, scene_info);
         }
 
+        fn on_buffer_attach_aborted(&mut self) {
+            self.shell.surface.on_buffer_attach_aborted();
+        }
+
         fn enforce_buffer_creation_roundtrip(&self) -> bool {
             false
         }
@@ -1717,7 +1706,6 @@ mod imp {
             match event {
                 xdg_popup::Event::Configure { x, y, width, height } => {
                     popup.pending_batch.geometry = Some(PixelRect::new(x, y, width, height));
-                    popup.shell.offered_geometry = PixelSize::new(width, height);
                 }
                 xdg_popup::Event::PopupDone => popup.popup_event_sink.on_popup_done(),
                 // Repositioned(token) acks a previous Reposition request. We don't
@@ -1836,7 +1824,6 @@ mod imp {
                             .or_else(|| g.outputs.outputs().first()).map(|o| o.logical_size())
                     }).unwrap_or(PixelSize::new(1, 1));
                     window.pending_batch.size = role.config.configured_size(width, height, fallback);
-                    window.shell.offered_geometry = window.pending_batch.size;
                     window.shell.note_configure_serial(serial);
                     window.on_configure_batch_complete(serial, state.globals.as_ref());
                 }
@@ -1890,7 +1877,6 @@ mod imp {
                 }
                 xdg_toplevel::Event::Configure { width, height, states } => {
                     top_level.pending_batch.size = PixelSize::new(width, height);
-                    top_level.shell.offered_geometry = top_level.pending_batch.size;
                     top_level.pending_batch.states = XdgConfigureBatch::parse_states(&states);
                 }
                 xdg_toplevel::Event::Close => top_level.top_level_event_sink.on_close(),

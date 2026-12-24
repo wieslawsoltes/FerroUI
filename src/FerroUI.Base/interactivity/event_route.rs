@@ -33,7 +33,10 @@ fn give_back(mut route: Vec<RouteItem>) {
     // Dropping the items releases element references and can therefore run
     // arbitrary drop code: do it before touching the pool.
     route.clear();
-    POOL.with(|pool| {
+    if route.capacity() > 256 {
+        route.shrink_to(64);
+    }
+    let _ = POOL.try_with(|pool| {
         let mut pool = pool.borrow_mut();
         if pool.len() < POOL_SIZE {
             pool.push(route);
@@ -122,6 +125,21 @@ impl EventRoute {
         }
     }
 
+    /// Delivers the local snapshot assembled by `Interactive::raise_event_local`.
+    pub(crate) fn raise_event_local(&self, source: &Ref<Interactive>, e: &dyn IRoutedEventArgs) {
+        e.set_source(source);
+        e.set_route(RoutingStrategies::DIRECT);
+        if let Some(route) = &self.route {
+            self.event.invoke_raised(source, e);
+            for entry in route {
+                if let Some(handler) = &entry.handler {
+                    handler(source, e);
+                }
+            }
+        }
+        self.event.invoke_route_finished(e);
+    }
+
     fn raise_event_impl(&self, e: &dyn IRoutedEventArgs) {
         let Some(route) = &self.route else { return };
 
@@ -136,12 +154,15 @@ impl EventRoute {
             // If we've got to a new control then call any `raised` listeners
             // (the class handlers).
             if last_target != Some(&entry.target) {
-                self.event.invoke_raised(&entry.target, e);
-
                 // If this is a direct event and we've already raised events
-                // then we're finished.
-                if e.route() == RoutingStrategies::DIRECT && last_target.is_some() {
+                // then we're finished before notifying any second target.
+                if route_strategy == RoutingStrategies::DIRECT && last_target.is_some() {
                     return;
+                }
+
+                self.event.invoke_raised(&entry.target, e);
+                if e.route() != route_strategy {
+                    e.set_route(route_strategy);
                 }
 
                 last_target = Some(&entry.target);
@@ -149,8 +170,11 @@ impl EventRoute {
 
             // Raise the event handler.
             if let Some(handler) = &entry.handler {
-                if entry.routes.contains(e.route()) && (!e.handled() || entry.handled_events_too) {
+                if entry.routes.contains(route_strategy) && (!e.handled() || entry.handled_events_too) {
                     handler(&entry.target, e);
+                    if e.route() != route_strategy {
+                        e.set_route(route_strategy);
+                    }
                 }
             }
         }

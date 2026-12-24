@@ -1,122 +1,149 @@
-use super::BindingSource;
-use crate::data::{BindingValue, BindingValueType};
-use crate::reactive::{IDisposable, IObserver, ObservableError, Subscription};
-use crate::{BoxedValue, DirectPropertyBase, FerroObject, PropertyValue, Ref, StyledProperty, WeakRef};
+use crate::data::{BindingError, BindingNotification, BindingValue, BindingValueType};
+use crate::ferro_property::BoxedPayloadSlot;
+use crate::reactive::{IDisposable, IObservable, IObserver, ObservableError, Subscription};
+use crate::{
+    BoxedValue, DirectPropertyBase, FerroObject, FerroProperty, PropertyValue, StyledProperty, StyledValue, WeakRef,
+};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
+/// The source keeps its observer weakly. The value store holds the observer
+/// for the binding lifetime, and its subscription guard detaches on drop.
+pub(super) struct LocalBindingState {
+    // Release the source while the remaining observer fields are still alive.
+    subscription: RefCell<Option<Subscription>>,
+    pub(super) owner: WeakRef<FerroObject>,
+    has_data_validation: bool,
+    stopped: Cell<bool>,
+}
+
+pub(super) enum ClearValidation {
+    BeforeRemoval,
+    AfterRemoval,
+    Keep,
+}
+
+impl LocalBindingState {
+    pub(super) fn new(owner: &FerroObject, has_data_validation: bool) -> Self {
+        Self { subscription: RefCell::new(None), owner: owner.to_weak(), has_data_validation, stopped: Cell::new(false) }
+    }
+
+    pub(super) fn started(&self, subscription: Rc<dyn IDisposable>) {
+        let subscription = Subscription::new(subscription);
+        if !self.is_stopped() {
+            self.subscription.replace(Some(subscription));
+        }
+    }
+
+    pub(super) fn is_stopped(&self) -> bool {
+        self.stopped.get()
+    }
+
+    pub(super) fn stop(&self, property: &'static FerroProperty, this: &dyn IDisposable, clear: ClearValidation) {
+        let was_stopped = self.stopped.replace(true);
+        drop(self.subscription.take());
+        if !was_stopped {
+            self.complete_core(property, this, clear);
+        }
+    }
+
+    pub(super) fn validate(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        kind: BindingValueType,
+        error: Option<BindingError>,
+    ) {
+        if self.has_data_validation && !self.is_stopped() {
+            owner.on_update_data_validation(property, kind, error);
+        }
+    }
+
+    pub(super) fn completed(&self, property: &'static FerroProperty, this: &dyn IDisposable, clear: ClearValidation) {
+        if !self.stopped.replace(true) {
+            self.complete_core(property, this, clear);
+        }
+    }
+
+    fn complete_core(&self, property: &'static FerroProperty, this: &dyn IDisposable, clear: ClearValidation) {
+        let Some(owner) = self.owner.upgrade() else { return };
+        if self.has_data_validation && matches!(clear, ClearValidation::BeforeRemoval) {
+            owner.on_update_data_validation(property, BindingValueType::UNSET_VALUE, None);
+        }
+        owner.values().on_local_value_binding_completed(&owner, property, this);
+        if self.has_data_validation && matches!(clear, ClearValidation::AfterRemoval) {
+            owner.on_update_data_validation(property, BindingValueType::UNSET_VALUE, None);
+        }
+    }
+}
+
 /// Observes a binding source and writes its values to a styled property with
 /// local value priority.
-pub(crate) struct LocalValueBindingObserver<T: PropertyValue> {
-    this: Weak<LocalValueBindingObserver<T>>,
-    owner: WeakRef<FerroObject>,
+pub(crate) struct LocalValueBindingObserver<T: StyledValue> {
+    state: LocalBindingState,
     property: &'static StyledProperty<T>,
-    has_data_validation: bool,
-    subscription: RefCell<Option<Subscription>>,
     default_value: RefCell<Option<T>>,
 }
 
-impl<T: PropertyValue> LocalValueBindingObserver<T> {
+impl<T: StyledValue> LocalValueBindingObserver<T> {
     pub fn new(owner: &FerroObject, property: &'static StyledProperty<T>) -> Rc<Self> {
         let has_data_validation = property.get_metadata_for(owner).enable_data_validation().unwrap_or(false);
-        Rc::new_cyclic(|this| Self {
-            this: this.clone(),
-            owner: owner.to_weak(),
+        Rc::new(Self {
+            state: LocalBindingState::new(owner, has_data_validation),
             property,
-            has_data_validation,
-            subscription: RefCell::new(None),
             default_value: RefCell::new(None),
         })
     }
 
-    pub fn start(&self, source: BindingSource<T>) {
-        let this = &self.this;
-        let subscription = match source {
-            BindingSource::Typed(source) => source.subscribe(Rc::new(Typed(this.clone()))),
-            BindingSource::Value(source) => source.subscribe(Rc::new(Value(this.clone()))),
-            BindingSource::Untyped(source) => source.subscribe(Rc::new(Untyped(this.clone()))),
-        };
-        *self.subscription.borrow_mut() = Some(Subscription::new(subscription));
+    pub(crate) fn start_typed(self: &Rc<Self>, source: Rc<dyn IObservable<T>>) {
+        self.state.started(source.subscribe(Rc::new(Typed(Rc::downgrade(self)))));
     }
 
-    fn cached_default_value(&self, owner: &Ref<FerroObject>) -> T {
-        if let Some(v) = &*self.default_value.borrow() {
-            return v.clone();
-        }
-        let value = self.property.get_default_value_for(owner);
-        *self.default_value.borrow_mut() = Some(value.clone());
-        value
+    pub(crate) fn start_value(self: &Rc<Self>, source: Rc<dyn IObservable<BindingValue<T>>>) {
+        self.state.started(source.subscribe(Rc::new(Value(Rc::downgrade(self)))));
     }
 
     fn completed(&self) {
-        let Some(owner) = self.owner.upgrade() else { return };
-        if self.has_data_validation {
-            owner.on_update_data_validation(self.property, BindingValueType::UNSET_VALUE, None);
-        }
-        let this: Rc<dyn IDisposable> = self.this.upgrade().expect("observer is alive");
-        owner.values().on_local_value_binding_completed(&owner, self.property, &this);
+        self.state.completed(self.property, self, ClearValidation::BeforeRemoval);
     }
 
     fn next(&self, mut value: T) {
-        let Some(owner) = self.owner.upgrade() else { return };
+        if self.state.is_stopped() { return; }
+        let Some(owner) = self.state.owner.upgrade() else { return };
         if !self.property.is_valid(&value) {
-            value = self.cached_default_value(&owner);
+            value = self.property.binding_default(&owner, &self.default_value);
         }
         owner.values().set_local_value(&owner, self.property, value);
-        if self.has_data_validation {
-            owner.on_update_data_validation(self.property, BindingValueType::VALUE, None);
-        }
+        self.state.validate(&owner, self.property, BindingValueType::VALUE, None);
     }
 
-    fn next_value(&self, mut value: BindingValue<T>) {
-        if value.value_type() == BindingValueType::DO_NOTHING {
+    fn next_value(&self, value: BindingValue<T>) {
+        let kind = value.value_type();
+        if self.state.is_stopped() || kind == BindingValueType::DO_NOTHING {
             return;
         }
-        let Some(owner) = self.owner.upgrade() else { return };
-        let original_type = value.value_type();
-        // Revert to the default value if the binding value fails validation, or
-        // if there was no value (though not if there was a data validation error).
-        if (value.has_value() && !self.property.is_valid(value.value()))
-            || (!value.has_value() && value.value_type() != BindingValueType::DATA_VALIDATION_ERROR)
-        {
-            value = value.with_value(self.cached_default_value(&owner));
-        }
-        let error = value.error().cloned();
-        if let Some(v) = value.into_option() {
+        let Some(owner) = self.state.owner.upgrade() else { return };
+        let (value, error) = value.into_value_and_error();
+        let value = match value {
+            Some(v) if self.property.is_valid(&v) => Some(v),
+            None if kind == BindingValueType::DATA_VALIDATION_ERROR => None,
+            _ => Some(self.property.binding_default(&owner, &self.default_value)),
+        };
+        if let Some(v) = value {
             owner.values().set_local_value(&owner, self.property, v);
         }
-        if self.has_data_validation {
-            owner.on_update_data_validation(self.property, original_type, error);
-        }
+        self.state.validate(&owner, self.property, kind, error);
     }
 }
 
-impl<T: PropertyValue> IDisposable for LocalValueBindingObserver<T> {
+impl<T: StyledValue> IDisposable for LocalValueBindingObserver<T> {
     fn dispose(&self) {
-        if let Some(s) = self.subscription.take() {
-            s.dispose();
-        }
-        self.completed();
+        self.state.stop(self.property, self, ClearValidation::BeforeRemoval);
     }
 }
 
-// Deviation (DEVIATIONS.md, Property system): the source holds its observers,
-// and the observer its subscription to the source: in the managed original the observer is the object that subscribes
-// itself, and the collector frees the two when the object of the value store
-// is gone, the binding disposed or not. Here the observers the source holds
-// are objects of their own that hold this one weakly, the value store holds
-// it for as long as the binding lasts, and it leaves its source when it is
-// dropped with the store (as `BindingEntry` does).
-impl<T: PropertyValue> Drop for LocalValueBindingObserver<T> {
-    fn drop(&mut self) {
-        if let Some(subscription) = self.subscription.get_mut().take() {
-            subscription.dispose();
-        }
-    }
-}
-
-struct Typed<T: PropertyValue>(Weak<LocalValueBindingObserver<T>>);
-impl<T: PropertyValue> IObserver<T> for Typed<T> {
+struct Typed<T: StyledValue>(Weak<LocalValueBindingObserver<T>>);
+impl<T: StyledValue> IObserver<T> for Typed<T> {
     fn on_next(&self, value: T) {
         if let Some(observer) = self.0.upgrade() {
             observer.next(value)
@@ -134,30 +161,11 @@ impl<T: PropertyValue> IObserver<T> for Typed<T> {
     }
 }
 
-struct Value<T: PropertyValue>(Weak<LocalValueBindingObserver<T>>);
-impl<T: PropertyValue> IObserver<BindingValue<T>> for Value<T> {
+struct Value<T: StyledValue>(Weak<LocalValueBindingObserver<T>>);
+impl<T: StyledValue> IObserver<BindingValue<T>> for Value<T> {
     fn on_next(&self, value: BindingValue<T>) {
         if let Some(observer) = self.0.upgrade() {
             observer.next_value(value)
-        }
-    }
-    fn on_error(&self, _error: ObservableError) {
-        if let Some(observer) = self.0.upgrade() {
-            observer.completed()
-        }
-    }
-    fn on_completed(&self) {
-        if let Some(observer) = self.0.upgrade() {
-            observer.completed()
-        }
-    }
-}
-
-struct Untyped<T: PropertyValue>(Weak<LocalValueBindingObserver<T>>);
-impl<T: PropertyValue> IObserver<BoxedValue> for Untyped<T> {
-    fn on_next(&self, value: BoxedValue) {
-        if let Some(observer) = self.0.upgrade() {
-            observer.next_value(observer.property.from_untyped(value.as_any()))
         }
     }
     fn on_error(&self, _error: ObservableError) {
@@ -174,57 +182,33 @@ impl<T: PropertyValue> IObserver<BoxedValue> for Untyped<T> {
 
 /// Observes a binding source and writes its values to a direct property.
 pub(crate) struct DirectBindingObserver<T: PropertyValue> {
-    this: Weak<DirectBindingObserver<T>>,
-    owner: WeakRef<FerroObject>,
+    state: LocalBindingState,
     property: &'static DirectPropertyBase<T>,
-    has_data_validation: bool,
-    /// Whether the source produces untyped values.
-    is_untyped: Cell<bool>,
-    subscription: RefCell<Option<Subscription>>,
 }
 
 impl<T: PropertyValue> DirectBindingObserver<T> {
     pub fn new(owner: &FerroObject, property: &'static DirectPropertyBase<T>) -> Rc<Self> {
         let has_data_validation = property.get_metadata_for(owner).enable_data_validation().unwrap_or(false);
-        Rc::new_cyclic(|this| Self {
-            this: this.clone(),
-            owner: owner.to_weak(),
-            property,
-            has_data_validation,
-            is_untyped: Cell::new(false),
-            subscription: RefCell::new(None),
-        })
+        Rc::new(Self { state: LocalBindingState::new(owner, has_data_validation), property })
     }
 
-    pub fn start(&self, source: BindingSource<T>) {
-        let this = &self.this;
-        self.is_untyped.set(matches!(source, BindingSource::Untyped(_)));
-        let subscription = match source {
-            BindingSource::Typed(source) => source.subscribe(Rc::new(DirectTyped(this.clone()))),
-            BindingSource::Value(source) => source.subscribe(Rc::new(DirectValue(this.clone()))),
-            BindingSource::Untyped(source) => source.subscribe(Rc::new(DirectUntyped(this.clone()))),
-        };
-        *self.subscription.borrow_mut() = Some(Subscription::new(subscription));
+    pub(crate) fn start_typed(self: &Rc<Self>, source: Rc<dyn IObservable<T>>) {
+        self.state.started(source.subscribe(Rc::new(DirectTyped(Rc::downgrade(self)))));
     }
 
-    /// `disposing` is true when the binding is disposed, false when its
-    /// source completes or fails.
-    fn completed(&self, disposing: bool) {
-        let Some(owner) = self.owner.upgrade() else { return };
-        let this: Rc<dyn IDisposable> = self.this.upgrade().expect("observer is alive");
-        owner.values().on_local_value_binding_completed(&owner, self.property, &this);
-        // As upstream: a binding to an untyped source only clears the data
-        // validation state when it is disposed, not when its source completes.
-        if self.has_data_validation && (disposing || !self.is_untyped.get()) {
-            owner.on_update_data_validation(self.property.as_property(), BindingValueType::UNSET_VALUE, None);
-        }
+    pub(crate) fn start_value(self: &Rc<Self>, source: Rc<dyn IObservable<BindingValue<T>>>) {
+        self.state.started(source.subscribe(Rc::new(DirectValue(Rc::downgrade(self)))));
+    }
+
+    fn completed(&self) {
+        self.state.completed(self.property.as_property(), self, ClearValidation::AfterRemoval);
     }
 
     fn next_value(&self, value: BindingValue<T>) {
-        if value.value_type() == BindingValueType::DO_NOTHING {
+        if self.state.is_stopped() || value.value_type() == BindingValueType::DO_NOTHING {
             return;
         }
-        if let Some(owner) = self.owner.upgrade() {
+        if let Some(owner) = self.state.owner.upgrade() {
             owner.set_direct_value_unchecked(self.property, value);
         }
     }
@@ -232,20 +216,7 @@ impl<T: PropertyValue> DirectBindingObserver<T> {
 
 impl<T: PropertyValue> IDisposable for DirectBindingObserver<T> {
     fn dispose(&self) {
-        if let Some(s) = self.subscription.take() {
-            s.dispose();
-        }
-        self.completed(true);
-    }
-}
-
-// As `LocalValueBindingObserver`: the source holds this observer weakly, and
-// it leaves its source when it is dropped with its value store.
-impl<T: PropertyValue> Drop for DirectBindingObserver<T> {
-    fn drop(&mut self) {
-        if let Some(subscription) = self.subscription.get_mut().take() {
-            subscription.dispose();
-        }
+        self.state.stop(self.property.as_property(), self, ClearValidation::AfterRemoval);
     }
 }
 
@@ -258,12 +229,12 @@ impl<T: PropertyValue> IObserver<T> for DirectTyped<T> {
     }
     fn on_error(&self, _error: ObservableError) {
         if let Some(observer) = self.0.upgrade() {
-            observer.completed(false)
+            observer.completed()
         }
     }
     fn on_completed(&self) {
         if let Some(observer) = self.0.upgrade() {
-            observer.completed(false)
+            observer.completed()
         }
     }
 }
@@ -277,34 +248,92 @@ impl<T: PropertyValue> IObserver<BindingValue<T>> for DirectValue<T> {
     }
     fn on_error(&self, _error: ObservableError) {
         if let Some(observer) = self.0.upgrade() {
-            observer.completed(false)
+            observer.completed()
         }
     }
     fn on_completed(&self) {
         if let Some(observer) = self.0.upgrade() {
-            observer.completed(false)
+            observer.completed()
         }
     }
 }
 
-struct DirectUntyped<T: PropertyValue>(Weak<DirectBindingObserver<T>>);
-impl<T: PropertyValue> IObserver<BoxedValue> for DirectUntyped<T> {
-    fn on_next(&self, value: BoxedValue) {
+/// Observes a binding source of untyped values and writes its values to a
+/// direct property.
+///
+/// The observer is not typed: values stay boxed until the typed write of the
+/// direct property, which is the `route_set_direct_binding_value` of the
+/// property. Its other operations do not depend on the value type.
+pub(crate) struct DirectBoxedBindingObserver {
+    state: LocalBindingState,
+    property: &'static FerroProperty,
+}
+
+impl DirectBoxedBindingObserver {
+    /// `property` is the direct property as registered for the owner.
+    pub(crate) fn new(owner: &FerroObject, property: &'static FerroProperty) -> Rc<Self> {
+        let has_data_validation = property.routes().route_enable_data_validation(owner).unwrap_or(false);
+        Rc::new(Self { state: LocalBindingState::new(owner, has_data_validation), property })
+    }
+
+    pub(crate) fn start(self: &Rc<Self>, source: Rc<dyn IObservable<BoxedValue>>) {
+        self.state.started(source.subscribe(Rc::new(DirectBoxed(Rc::downgrade(self)))));
+    }
+
+    /// `disposing` is true when the binding is disposed, false when its
+    /// source completes or fails.
+    fn completed(&self, disposing: bool) {
+        // Untyped direct bindings clear validation only on explicit disposal.
+        let clear = if disposing { ClearValidation::AfterRemoval } else { ClearValidation::Keep };
+        self.state.completed(self.property, self, clear);
+    }
+
+    /// Interprets an untyped value: a value of the property's value type, the
+    /// unset and do-nothing markers, a `BindingValue` of the value type or a
+    /// binding notification, in that order. Any other value is a binding
+    /// error; there is no implicit conversion.
+    fn resolve(&self, value: &BoxedValue) -> BindingValue<BoxedValue> {
         use crate::{DoNothingType, UnsetValueType};
-        let Some(observer) = self.0.upgrade() else { return };
-        let value = if let Some(v) = value.downcast_ref::<T>() {
-            BindingValue::new(v.clone())
+        let property = self.property;
+        let any = value.as_any();
+        if any.type_id() == property.property_type() {
+            BindingValue::new(crate::ferro_property::own_box(property, value, any))
         } else if value.is::<UnsetValueType>() {
             BindingValue::unset()
         } else if value.is::<DoNothingType>() {
             BindingValue::do_nothing()
-        } else if let Some(v) = value.downcast_ref::<BindingValue<T>>() {
-            v.clone()
-        } else if let Some(n) = value.downcast_ref::<crate::data::BindingNotification>() {
-            n.to_binding_value(observer.property.property_type_name())
+        } else if let Some(v) = property.routes().route_unpack_binding_value(value.as_any()) {
+            v
+        } else if let Some(n) = value.downcast_ref::<BindingNotification>() {
+            let mut slot = BoxedPayloadSlot::new(property);
+            let (kind, error) = n.resolve_binding_value(property.property_type_name(), &mut slot);
+            BindingValue::from_notification_parts(kind, slot.into_value(), error)
         } else {
-            BindingValue::binding_error(crate::data::BindingError::message("Invalid value type."))
-        };
+            BindingValue::binding_error(BindingError::message("Invalid value type."))
+        }
+    }
+
+    fn next_value(&self, value: BindingValue<BoxedValue>) {
+        if self.state.is_stopped() || value.value_type() == BindingValueType::DO_NOTHING {
+            return;
+        }
+        if let Some(owner) = self.state.owner.upgrade() {
+            self.property.routes().route_set_direct_binding_value(&owner, value);
+        }
+    }
+}
+
+impl IDisposable for DirectBoxedBindingObserver {
+    fn dispose(&self) {
+        self.state.stop(self.property, self, ClearValidation::AfterRemoval);
+    }
+}
+
+struct DirectBoxed(Weak<DirectBoxedBindingObserver>);
+impl IObserver<BoxedValue> for DirectBoxed {
+    fn on_next(&self, value: BoxedValue) {
+        let Some(observer) = self.0.upgrade() else { return };
+        let value = observer.resolve(&value);
         observer.next_value(value)
     }
     fn on_error(&self, _error: ObservableError) {

@@ -11,23 +11,54 @@ publish = false
 [lib]
 path = "lib.rs"
 
+[[test]]
+name = "dawn_colink"
+path = "dawn_colink_tests.rs"
+required-features = ["graphite-dawn"]
+
 # The one crate that links both render backends: an application has one.
 [dependencies]
 ferroui-base.workspace = true
-ferroui-skia.workspace = true
+# With the 3D scenes (scene3d_scenes.rs): the CPU reference of `ferroui-render3d` in each backend.
+ferroui-skia = { workspace = true, features = ["media3d"] }
+# Opt-in Dawn (WebGPU) offscreen surface for Skia Graphite Dawn + ProGPU/Vello co-link tests (#2422).
+ferroui-dawn = { workspace = true, features = ["offscreen"], optional = true }
 # With every rendering mode: the harness compares them (modes.rs).
-ferroui-vello = { workspace = true, features = ["hybrid", "gpu"] }
+ferroui-vello = { workspace = true, features = ["hybrid", "gpu", "media3d"] }
+# Optional ProGPU (C++ native engine) and ProGPU.Rust (pure-Rust wgpu 31) backends for Skia pixel parity gates.
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
+# The CPU reference itself, which the 3D scenes are compared with, and the counters of the wgpu
+# executor (the texture uploads of the brushes of step D6).
+ferroui-render3d = { workspace = true, features = ["wgpu"] }
 # The text scenes: the shaper both backends are used with, and Skia itself
 # for the one thing the contracts have no member for, an instance of a
 # variable font.
 ferroui-harfbuzz.workspace = true
 skia-safe.workspace = true
 
+# Skia on Graphite (Metal) for the 3D scenes (`scene3d_graphite_tests.rs`, step D5 of #608): a Graphite
+# context on an offscreen Metal device, and the uniform slots of the Metal executor.
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-metal = { workspace = true, features = ["offscreen", "scene3d"] }
+
 # The application on each backend (`application_tests.rs`): the headless
 # platform, the controls and the Fluent theme.
 [dev-dependencies]
 ferroui-controls.workspace = true
 ferroui-headless.workspace = true
+# Printed pages drawn on the GPU by the page rasterizer (`printing_tests.rs`, #1900).
+ferroui-printing.workspace = true
+ferroui-svg.workspace = true
 ferroui-themes-fluent.workspace = true
+# Cross-platform offscreen Vulkan harness (`image_gpu_memory_harness` and `scene3d_graphite_vulkan_tests`, #2412).
+ferroui-vulkan = { workspace = true, features = ["offscreen"] }
 # The codec tests write the GIF files they give to both backends.
 gif.workspace = true
+
+[features]
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
+vulkan = ["ferroui-skia/vulkan"]
+graphite-vulkan = ["ferroui-skia/graphite-vulkan"]
+graphite-dawn = ["ferroui-skia/graphite-dawn", "dep:ferroui-dawn"]

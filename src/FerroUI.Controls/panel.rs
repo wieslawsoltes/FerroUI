@@ -1,5 +1,5 @@
 use crate::{Border, Control, ControlImpl, Controls};
-use ferroui_base::collections::{NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
+use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -26,7 +26,7 @@ pub struct Panel {
     base: Control,
     children: Controls,
     is_items_host: Cell<bool>,
-    child_index_changed: Rc<ChildIndexChangedHandlers>,
+    child_index_changed: OnceCell<Rc<ChildIndexChangedHandlers>>,
     child_index_provider: OnceCell<Rc<PanelChildIndexProvider>>,
 }
 
@@ -51,6 +51,13 @@ impl VisualImpl for Panel {
         }
 
         Self::parent_render(this, context);
+    }
+
+    /// A panel draws its background, as large as it is, and nothing else: without one a new
+    /// size is not a new drawing (desktop-performance.md, section 9.89).
+    fn resize_changes_drawing(this: &Self, _old: ferroui_base::Size, _new: ferroui_base::Size) -> bool {
+        // Asked for every new size: the brush is looked at where it is, not taken.
+        this.with_value(Self::background_property(), Option::is_some)
     }
 }
 
@@ -80,6 +87,39 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Panel {
     }
 } }
 
+/// Removes the children a panel lost from a list that mirrors its children (the logical or the
+/// visual ones): at the index the children had them, when the list has them there, and wherever
+/// they are when it does not (a list a derived panel keeps other elements in). The reference
+/// removes them wherever they are, which walks the whole list for every removal: a panel that
+/// loses its children one at a time paid for every child it had left, in both lists
+/// (desktop-performance.md, section 9.80). The list reports the same change either way.
+fn remove_mirrored<T: Clone + PartialEq + 'static>(
+    list: &FerroList<T>,
+    index: i32,
+    children: &[Ref<Control>],
+    cast: impl Fn(&Ref<Control>) -> T,
+) {
+    let at_the_index = usize::try_from(index).ok().filter(|index| {
+        index + children.len() <= list.count()
+            && children.iter().enumerate().all(|(offset, child)| list.get(index + offset) == cast(child))
+    });
+    match at_the_index {
+        Some(index) => list.remove_range(index, children.len()),
+        None => list.remove_all(children.iter().map(cast)),
+    }
+}
+
+/// The children a panel lost, removed from its logical and its visual children. Out of line: the
+/// handler of the changes of the children is on the path of every child added, and stays the
+/// code it was.
+#[inline(never)]
+fn remove_from_mirrors(this: &Panel, index: i32, children: &[Ref<Control>]) {
+    if !this.is_items_host() {
+        remove_mirrored(this.logical_children(), index, children, |c| c.clone().upcast::<StyledElement>());
+    }
+    remove_mirrored(this.visual_children(), index, children, |c| c.clone().upcast::<Visual>());
+}
+
 impl StyledElementImpl for Panel {
     fn child_index_provider(this: &Self) -> Option<Rc<dyn IChildIndexProvider>> {
         let provider = this
@@ -94,16 +134,23 @@ impl PanelImpl for Panel {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
         match e.action {
             NotifyCollectionChangedAction::Add => {
-                if !this.is_items_host() {
-                    this.logical_children().insert_range(
-                        e.new_starting_index as usize,
-                        e.new_items.iter().map(|c| c.clone().upcast::<StyledElement>()),
-                    );
+                let index = e.new_starting_index as usize;
+                // One child, as markup and most code add them: `insert_range` makes a list of
+                // what it is given, which was two allocations for every child added
+                // (desktop-performance.md, section 9.75).
+                if let [child] = e.new_items {
+                    if !this.is_items_host() {
+                        this.logical_children().insert(index, child.clone().upcast::<StyledElement>());
+                    }
+                    this.visual_children().insert(index, child.clone().upcast::<Visual>());
+                } else {
+                    if !this.is_items_host() {
+                        this.logical_children()
+                            .insert_range(index, e.new_items.iter().map(|c| c.clone().upcast::<StyledElement>()));
+                    }
+                    this.visual_children()
+                        .insert_range(index, e.new_items.iter().map(|c| c.clone().upcast::<Visual>()));
                 }
-                this.visual_children().insert_range(
-                    e.new_starting_index as usize,
-                    e.new_items.iter().map(|c| c.clone().upcast::<Visual>()),
-                );
             }
             NotifyCollectionChangedAction::Move => {
                 if !this.is_items_host() {
@@ -119,13 +166,7 @@ impl PanelImpl for Panel {
                     e.new_starting_index as usize,
                 );
             }
-            NotifyCollectionChangedAction::Remove => {
-                if !this.is_items_host() {
-                    this.logical_children()
-                        .remove_all(e.old_items.iter().map(|c| c.clone().upcast::<StyledElement>()));
-                }
-                this.visual_children().remove_all(e.old_items.iter().map(|c| c.clone().upcast::<Visual>()));
-            }
+            NotifyCollectionChangedAction::Remove => remove_from_mirrors(this, e.old_starting_index, e.old_items),
             NotifyCollectionChangedAction::Replace => {
                 for i in 0..e.old_items.len() {
                     let index = i + e.old_starting_index as usize;
@@ -168,13 +209,40 @@ impl Panel {
             base: Control::construct(),
             children: Controls::new(),
             is_items_host: Cell::new(false),
-            child_index_changed: Rc::new(HandlerList::new()),
+            child_index_changed: OnceCell::new(),
             child_index_provider: OnceCell::new(),
         }
     }
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())
+    }
+
+    /// Reorders the panel's children in place according to permutation `order`
+    /// (`new[i] = old[order[i]]`) without detaching or re-attaching them to the logical or visual
+    /// trees. Preserves child styles, inherited values, text layouts, and composition drawings.
+    ///
+    /// Panics if `order` is not a permutation of `0..self.children().count()`.
+    pub fn reorder_children(&self, order: &[usize]) {
+        let len = self.children.count();
+        if !self.children.reorder_without_notify(order) {
+            return;
+        }
+        let logical_matches = !self.is_items_host() && self.logical_children().count() == len;
+        let visual_matches = self.visual_children().count() == len;
+        if logical_matches {
+            self.logical_children().reorder_by_indices(order);
+        }
+        if visual_matches {
+            self.visual_children().reorder_by_indices(order);
+        } else {
+            // Fallback when a derived panel holds extra visual children alongside `children`.
+            let snapshot = self.children.snapshot();
+            self.visual_children().remove_all(snapshot.iter().map(|c| c.clone().upcast::<Visual>()));
+            self.visual_children().add_range(snapshot.iter().map(|c| c.clone().upcast::<Visual>()));
+        }
+        self.raise_child_index_changed(&ChildIndexChangedEventArgs::child_indexes_reset());
+        self.invalidate_measure_on_children_changed();
     }
 
     /// The children of the panel.
@@ -237,8 +305,8 @@ impl Panel {
     }
 
     fn raise_child_index_changed(&self, e: &ChildIndexChangedEventArgs) {
-        if !self.child_index_changed.is_empty() {
-            for (_, handler) in self.child_index_changed.snapshot().iter() {
+        if let Some(handlers) = self.child_index_changed.get().filter(|h| !h.is_empty()) {
+            for (_, handler) in handlers.snapshot().iter() {
                 handler(e);
             }
         }
@@ -266,8 +334,9 @@ impl IChildIndexProvider for PanelChildIndexProvider {
 
     fn child_index_changed(&self, handler: Rc<dyn Fn(&ChildIndexChangedEventArgs)>) -> Rc<dyn IDisposable> {
         let Some(owner) = self.owner.upgrade() else { return Disposable::empty() };
-        let token = owner.child_index_changed.add(handler);
-        let handlers = Rc::downgrade(&owner.child_index_changed);
+        let handlers = owner.child_index_changed.get_or_init(|| Rc::new(HandlerList::new()));
+        let token = handlers.add(handler);
+        let handlers = Rc::downgrade(handlers);
         Disposable::create(move || {
             if let Some(handlers) = handlers.upgrade() {
                 handlers.remove(token);

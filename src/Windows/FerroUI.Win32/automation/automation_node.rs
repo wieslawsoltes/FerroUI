@@ -32,27 +32,30 @@ use super::interop::{
     IExpandCollapseProvider, IInvokeProvider, IInvokeProviderImpl, IRangeValueProvider, IRawElementProviderFragment,
     IRawElementProviderFragmentImpl, IRawElementProviderFragmentRoot, IRawElementProviderFragmentRootImpl,
     IRawElementProviderSimple, IRawElementProviderSimple2, IRawElementProviderSimple2Impl, IRawElementProviderSimpleImpl,
-    IScrollItemProvider, IScrollProvider, ISelectionItemProvider, ISelectionProvider, ITextProvider2, ITextChildProvider, ITextEditProvider, IToggleProvider, IValueProvider,
+    IScrollItemProvider, IScrollProvider, ISelectionItemProvider, ISelectionProvider, ITextProvider2, ITextChildProvider, ITextEditProvider, IToggleProvider, IValueProvider, IWindowProvider,
     NavigateDirection, ProviderOptions, StructureChangeType, UiaControlTypeId, UiaCoreProviderApi, UiaCoreTypesApi,
     UiaEventId, UiaHeadingLevel, UiaLandmarkType, UiaLiveSetting, UiaPatternId, UiaPropertyId, UiaRect,
 };
 use super::interop_automation_node::InteropAutomationNode;
 use super::marshalling::{ComVariant, ComVariantMarshaller, SafeArrayMarshaller, SafeArrayRef, VariantArray, VariantValue};
 use super::root_automation_node::RootAutomationNode;
+use super::trace::{self, traced, Node};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::utilities::CultureInfo;
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::utilities::{current_locale, CultureInfo};
 use ferroui_base::{Rect, Ref, WeakRef};
 use ferroui_controls::automation::peers::{
-    AutomationControlType, AutomationLandmarkType, AutomationPeer, InteropAutomationPeer,
+    AutomationControlType, AutomationLandmarkType, AutomationPeer, InteropAutomationPeer, TextBoxAutomationPeer,
 };
 use ferroui_controls::automation::provider as aap;
 use ferroui_controls::automation::{
-    AutomationElementIdentifiers, AutomationLiveSetting, AutomationProperty, AutomationPropertyChangedEventArgs,
-    ElementNotEnabledError, ExpandCollapsePatternIdentifiers, ExpandCollapseState, RangeValuePatternIdentifiers,
+    AutomationElementIdentifiers, AutomationError, AutomationLiveSetting, AutomationProperty,
+    AutomationPropertyChangedEventArgs, ExpandCollapsePatternIdentifiers, ExpandCollapseState, RangeValuePatternIdentifiers,
     ScrollPatternIdentifiers, SelectionItemPatternIdentifiers, SelectionPatternIdentifiers, TogglePatternIdentifiers,
 };
-use ferroui_microcom::{make_com_with, ComPtr, HResult, IUnknown, InterfaceEntry, E_ABORT, E_FAIL, E_INVALIDARG};
+use ferroui_microcom::{
+    make_com_with, ComPtr, HResult, IUnknown, InterfaceEntry, COR_E_INVALIDOPERATION, E_ABORT, E_FAIL, E_INVALIDARG,
+};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -67,6 +70,24 @@ pub(crate) const ELEMENT_NOT_ENABLED: HResult = HResult(UiaCoreProviderApi::UIA_
 /// The peer has no provider of the pattern (the result code of the
 /// `NotSupportedException` of the reference).
 pub(crate) const NOT_SUPPORTED: HResult = HResult(0x8013_1515);
+/// An argument is out of the range of its valid values (the result code of
+/// the `ArgumentOutOfRangeException` of the reference,
+/// `COR_E_ARGUMENTOUTOFRANGE`).
+pub(crate) const ARGUMENT_OUT_OF_RANGE: HResult = HResult(0x8013_1502);
+
+/// The result code of a provider call that the state of its element refuses
+/// (#567): the result code the runtime of the reference returns for the
+/// exception the provider throws there. `InvalidOperationException` is
+/// `COR_E_INVALIDOPERATION`, the value of `UIA_E_INVALIDOPERATION`.
+pub(crate) fn automation_error_code(error: &AutomationError) -> HResult {
+    match error {
+        AutomationError::ElementNotEnabled(_) => ELEMENT_NOT_ENABLED,
+        AutomationError::InvalidOperation(_) => HResult(COR_E_INVALIDOPERATION),
+        AutomationError::ArgumentOutOfRange(_) => ARGUMENT_OUT_OF_RANGE,
+        AutomationError::NotSupported(_) => NOT_SUPPORTED,
+        _ => HResult(E_FAIL),
+    }
+}
 
 /// What a node is: the classes of the reference that derive from the node
 /// are kinds of the one COM class here.
@@ -161,8 +182,13 @@ impl AutomationNode {
                 (AutomationElementIdentifiers::name_property(), UiaPropertyId::Name),
                 (AutomationElementIdentifiers::help_text_property(), UiaPropertyId::HelpText),
                 (AutomationElementIdentifiers::landmark_type_property(), UiaPropertyId::LandmarkType),
+                (AutomationElementIdentifiers::localized_landmark_type_property(), UiaPropertyId::LocalizedLandmarkType),
+                (AutomationElementIdentifiers::full_description_property(), UiaPropertyId::FullDescription),
                 (AutomationElementIdentifiers::heading_level_property(), UiaPropertyId::HeadingLevel),
                 (AutomationElementIdentifiers::item_status_property(), UiaPropertyId::ItemStatus),
+                // Not in the map of the reference: control peers raise the enabled state when the
+                // effective enabled state of their control changes.
+                (AutomationElementIdentifiers::is_enabled_property(), UiaPropertyId::IsEnabled),
                 (ExpandCollapsePatternIdentifiers::expand_collapse_state_property(), UiaPropertyId::ExpandCollapseExpandCollapseState),
                 (RangeValuePatternIdentifiers::is_read_only_property(), UiaPropertyId::RangeValueIsReadOnly),
                 (RangeValuePatternIdentifiers::maximum_property(), UiaPropertyId::RangeValueMaximum),
@@ -205,7 +231,7 @@ impl AutomationNode {
         };
 
         macro_rules! patterns {
-            () => {
+            ($($extra:expr),*) => {
                 [
                     InterfaceEntry::of::<IRawElementProviderFragment>(),
                     InterfaceEntry::of::<IInvokeProvider>(),
@@ -220,6 +246,8 @@ impl AutomationNode {
                     InterfaceEntry::of::<ITextProvider2>(),
                     InterfaceEntry::of::<ITextChildProvider>(),
                     InterfaceEntry::of::<ITextEditProvider>(),
+                    InterfaceEntry::of::<IWindowProvider>(),
+                    $($extra),*
                 ]
             };
         }
@@ -228,11 +256,7 @@ impl AutomationNode {
         let provider: ComPtr<IRawElementProviderSimple2> = match kind {
             NodeKind::Node => make_com_with(node, patterns!()),
             NodeKind::Root | NodeKind::Interop { .. } => {
-                let [a, b, c, d, e, f, g, h, i, j, k, l, m] = patterns!();
-                make_com_with(
-                    node,
-                    [a, b, c, d, e, f, g, h, i, j, k, l, m, InterfaceEntry::of::<IRawElementProviderFragmentRoot>()],
-                )
+                make_com_with(node, patterns!(InterfaceEntry::of::<IRawElementProviderFragmentRoot>()))
             }
         };
         let provider = provider.cast::<IRawElementProviderSimple>().expect("a node is a simple provider");
@@ -363,7 +387,10 @@ impl AutomationNode {
     pub fn get_provider_options(&self) -> ProviderOptions {
         match self.kind {
             NodeKind::Interop { .. } => InteropAutomationNode::get_provider_options(),
-            _ => ProviderOptions::ServerSideProvider,
+            // Server-side UIA providers with cross-thread COM marshaling (`UseComThreading`)
+            // allow screen readers such as Narrator to query providers and subscribe to events
+            // cleanly without bypassing apartment marshaling (#430).
+            _ => ProviderOptions::ServerSideProvider | ProviderOptions::UseComThreading,
         }
     }
 
@@ -391,6 +418,7 @@ impl AutomationNode {
             UiaPatternId::TextEdit => has::<dyn aap::ITextEditProvider>(self)?,
             UiaPatternId::Toggle => has::<dyn aap::IToggleProvider>(self)?,
             UiaPatternId::Value => has::<dyn aap::IValueProvider>(self)?,
+            UiaPatternId::Window => has::<dyn aap::IWindowProvider>(self)?,
             _ => false,
         };
         Ok(if this_if_peer_implements_provider { self.this().cast::<IUnknown>().ok() } else { None })
@@ -415,11 +443,21 @@ impl AutomationNode {
                 let center = self.get_bounding_rectangle()?.center();
                 return Ok(Some(VariantValue::Array(VariantArray::R8(vec![center.x, center.y]))));
             }
-            UiaPropertyId::Culture => return Ok(Some(VariantValue::I4(CultureInfo::current_culture().lcid()))),
+            UiaPropertyId::Culture => {
+                let lcid = CultureInfo::from(&current_locale()).lcid();
+                return Ok((lcid != 0).then_some(VariantValue::I4(lcid)));
+            }
             // The reference answers the name of its framework.
             UiaPropertyId::FrameworkId => return Ok(Some(VariantValue::Bstr("FerroUI".to_owned()))),
             UiaPropertyId::ProcessId => return Ok(Some(VariantValue::I4(Self::get_process_id()))),
-            UiaPropertyId::RuntimeId => return Ok(Some(VariantValue::Array(VariantArray::I4(self.runtime_id.to_vec())))),
+            // Per UI Automation specification, RuntimeId is synthesized by UIA from the host HWND
+            // and `IRawElementProviderFragment::GetRuntimeId`; GetPropertyValue must leave it unset.
+            UiaPropertyId::LabeledBy => {
+                let labeled_by =
+                    self.invoke_sync(|peer| Self::get_or_create(peer.get_labeled_by().as_ref()).map(SendProvider))?;
+                let labeled_by = labeled_by.and_then(|node| node.into_inner().cast::<IUnknown>().ok());
+                return Ok(labeled_by.map(VariantValue::Unknown));
+            }
             _ => {}
         }
         // An enumeration is its number (`Convert.ToInt32`).
@@ -432,9 +470,17 @@ impl AutomationNode {
             UiaPropertyId::HasKeyboardFocus => Plain::Bool(peer.has_keyboard_focus()),
             UiaPropertyId::IsContentElement => Plain::Bool(peer.is_content_element()),
             UiaPropertyId::IsControlElement => Plain::Bool(peer.is_control_element()),
+            UiaPropertyId::IsDialog => Plain::Bool(peer.is_dialog()),
             UiaPropertyId::IsEnabled => Plain::Bool(peer.is_enabled()),
             UiaPropertyId::IsKeyboardFocusable => Plain::Bool(peer.is_keyboard_focusable()),
             UiaPropertyId::IsOffscreen => Plain::Bool(peer.is_offscreen()),
+            UiaPropertyId::IsPassword => Plain::Bool(
+                peer.cast::<TextBoxAutomationPeer>()
+                    .is_some_and(|tb| tb.owner().password_char() != '\0'),
+            ),
+            UiaPropertyId::IsWindowPatternAvailable if peer.get_provider::<dyn aap::IWindowProvider>().is_some() => {
+                Plain::Bool(true)
+            }
             UiaPropertyId::IsTextPatternAvailable => Plain::Bool(peer.get_provider::<dyn aap::ITextProvider>().is_some()),
             UiaPropertyId::IsTextPattern2Available => Plain::Bool(peer.get_provider::<dyn aap::ITextProvider2>().is_some()),
             UiaPropertyId::IsTextEditPatternAvailable => Plain::Bool(peer.get_provider::<dyn aap::ITextEditProvider>().is_some()),
@@ -448,9 +494,12 @@ impl AutomationNode {
                 Some(landmark) => Plain::I4(landmark.0),
                 None => Plain::None,
             },
-            UiaPropertyId::LocalizedLandmarkType => {
-                Plain::Text(Self::to_uia_localized_landmark_type(peer.get_landmark_type()).map(str::to_owned))
-            }
+            // The application's name of the landmark, else the name of a landmark type the system
+            // has no identifier for.
+            UiaPropertyId::LocalizedLandmarkType => Plain::Text(peer.get_localized_landmark_type().or_else(|| {
+                Self::to_uia_localized_landmark_type(peer.get_landmark_type()).map(str::to_owned)
+            })),
+            UiaPropertyId::FullDescription => Plain::Text(peer.get_full_description()),
             UiaPropertyId::HeadingLevel => Plain::I4(Self::to_uia_heading_level(peer.get_heading_level()).0),
             UiaPropertyId::LiveSetting => Plain::I4(Self::to_uia_live_setting(peer.get_live_setting()).0),
             _ => Plain::None,
@@ -474,8 +523,39 @@ impl AutomationNode {
             }
         }
 
+        fn is_uia_exposed(peer: &Ref<AutomationPeer>) -> bool {
+            peer.get_provider::<dyn aap::IRootProvider>().is_some()
+                || peer.is_control_element()
+                || peer.is_content_element()
+                || peer.has_keyboard_focus()
+                || peer.cast::<InteropAutomationPeer>().is_some()
+        }
+
+        fn uia_parent(peer: &Ref<AutomationPeer>) -> Option<Ref<AutomationPeer>> {
+            let mut cur = peer.get_parent();
+            while let Some(parent) = cur {
+                if is_uia_exposed(&parent) {
+                    return Some(parent);
+                }
+                cur = parent.get_parent();
+            }
+            None
+        }
+
+        fn collect_uia_children(peer: &Ref<AutomationPeer>, out: &mut Vec<Ref<AutomationPeer>>) {
+            for child in peer.get_children().iter() {
+                if is_uia_exposed(child) {
+                    out.push(child.clone());
+                } else {
+                    collect_uia_children(child, out);
+                }
+            }
+        }
+
         fn get_sibling(peer: &Ref<AutomationPeer>, direction: isize) -> Option<ComPtr<IRawElementProviderSimple>> {
-            let children = peer.get_parent()?.get_children();
+            let parent = uia_parent(peer)?;
+            let mut children = Vec::new();
+            collect_uia_children(&parent, &mut children);
             let i = children.iter().position(|child| child.ptr_eq(peer))?;
             let j = i.checked_add_signed(direction)?;
             AutomationNode::get_or_create(children.get(j))
@@ -483,11 +563,19 @@ impl AutomationNode {
 
         let result = self.invoke_sync(move |peer| {
             match direction {
-                NavigateDirection::Parent => Self::get_or_create(peer.get_parent().as_ref()),
+                NavigateDirection::Parent => Self::get_or_create(uia_parent(peer).as_ref()),
                 NavigateDirection::NextSibling => get_sibling(peer, 1),
                 NavigateDirection::PreviousSibling => get_sibling(peer, -1),
-                NavigateDirection::FirstChild => Self::get_or_create(peer.get_children().first()),
-                NavigateDirection::LastChild => Self::get_or_create(peer.get_children().last()),
+                NavigateDirection::FirstChild => {
+                    let mut children = Vec::new();
+                    collect_uia_children(peer, &mut children);
+                    Self::get_or_create(children.first())
+                }
+                NavigateDirection::LastChild => {
+                    let mut children = Vec::new();
+                    collect_uia_children(peer, &mut children);
+                    Self::get_or_create(children.last())
+                }
                 _ => None,
             }
             .map(SendProvider)
@@ -503,14 +591,17 @@ impl AutomationNode {
     /// table has for it, or a new one.
     pub fn get_or_create(peer: Option<&Ref<AutomationPeer>>) -> Option<ComPtr<IRawElementProviderSimple>> {
         let peer = peer?;
-        let existing = S_NODES.with(|nodes| {
+        Some(Self::existing(peer).unwrap_or_else(|| Self::create(peer).provider.clone()))
+    }
+
+    pub(super) fn existing(peer: &Ref<AutomationPeer>) -> Option<ComPtr<IRawElementProviderSimple>> {
+        S_NODES.with(|nodes| {
             let nodes = nodes.borrow();
             let entry = nodes.by_id.get(nodes.by_peer.get(&peer_key(peer))?)?;
             // The address of a peer that is gone may be the one of a new
             // peer: the entry has to be the one of this peer.
             entry.peer.upgrade().filter(|known| known.ptr_eq(peer)).map(|_| entry.provider.clone())
-        });
-        Some(existing.unwrap_or_else(|| Self::create(peer).provider.clone()))
+        })
     }
 
     /// `Release`: forgets the node of a peer.
@@ -539,9 +630,13 @@ impl AutomationNode {
     /// `InvokeSync`: runs `func` on the UI thread with the peer of the
     /// node and waits for its value.
     ///
-    /// A panic of `func` is the failure of the call (the exception of the
-    /// reference, which its runtime turns into a result code): a call of a
-    /// client must not end the thread that serves it.
+    /// A call the state of the control refuses is an error of the provider
+    /// (`AutomationError`), which the callers map to its result code
+    /// ([`AutomationNode::enabled`]). A panic of `func` is a bug (or a
+    /// panicking application handler that `invoke` runs, a button's click):
+    /// under unwinding it is the failure of the call, `E_FAIL`, so that a
+    /// call of a client does not end the thread that serves it; with
+    /// `panic = "abort"` it ends the process.
     pub(crate) fn invoke_sync<R: Send + 'static>(
         &self,
         func: impl FnOnce(&Ref<AutomationPeer>) -> R + Send + 'static,
@@ -549,6 +644,8 @@ impl AutomationNode {
         let id = self.id;
         let run = move || -> Result<R, HResult> {
             let peer = Self::peer_of(id).ok_or(ELEMENT_NOT_AVAILABLE)?;
+            // Boundary (#567): unexpected panics only; refused calls are
+            // errors of the providers, mapped without a panic.
             catch_unwind(AssertUnwindSafe(|| func(&peer))).map_err(|_| HResult(E_FAIL))
         };
         if self.dispatcher.check_access() {
@@ -571,10 +668,11 @@ impl AutomationNode {
         })?
     }
 
-    /// The failure of an element that is not enabled as the result code of
-    /// the system (`UIA_E_ELEMENTNOTENABLED`).
-    pub(crate) fn enabled<T>(result: Result<T, ElementNotEnabledError>) -> Result<T, HResult> {
-        result.map_err(|_| ELEMENT_NOT_ENABLED)
+    /// The error of a provider as the result code of the system: an element
+    /// that is not enabled is `UIA_E_ELEMENTNOTENABLED`, the other refusals
+    /// of [`AutomationError`] the codes of [`automation_error_code`].
+    pub(crate) fn enabled<T, E: Into<AutomationError>>(result: Result<T, E>) -> Result<T, HResult> {
+        result.map_err(|error| automation_error_code(&error.into()))
     }
 
     fn raise(id: i32, raise: impl FnOnce(Option<&IRawElementProviderSimple>)) {
@@ -585,23 +683,38 @@ impl AutomationNode {
 
     pub(crate) fn raise_children_changed(id: i32) {
         Self::raise(id, |provider| {
-            UiaCoreProviderApi::uia_raise_structure_changed_event(provider, StructureChangeType::ChildrenInvalidated, None);
+            let status = UiaCoreProviderApi::uia_raise_structure_changed_event(
+                provider,
+                StructureChangeType::ChildrenInvalidated,
+                None,
+            );
+            trace::event(Node(id), "StructureChanged ChildrenInvalidated", status);
         });
     }
 
     pub(crate) fn raise_focus_changed(focused: Option<&ComPtr<IRawElementProviderSimple>>) {
-        UiaCoreProviderApi::uia_raise_automation_event(focused.map(|focused| &**focused), UiaEventId::AutomationFocusChanged.0);
+        let status = UiaCoreProviderApi::uia_raise_automation_event(
+            focused.map(|focused| &**focused),
+            UiaEventId::AutomationFocusChanged.0,
+        );
+        if cfg!(feature = "uia-trace") {
+            let id = focused.and_then(|focused| {
+                S_NODES.with(|nodes| nodes.borrow().by_identity.get(&(focused.as_ptr() as usize)).copied())
+            });
+            trace::event(Node(id.unwrap_or(0)), "AutomationFocusChanged", status);
+        }
     }
 
     pub(crate) fn raise_live_region_changed(id: i32) {
         Self::raise(id, |provider| {
-            UiaCoreProviderApi::uia_raise_automation_event(provider, UiaEventId::LiveRegionChanged.0);
+            let status = UiaCoreProviderApi::uia_raise_automation_event(provider, UiaEventId::LiveRegionChanged.0);
+            trace::event(Node(id), "LiveRegionChanged", status);
         });
     }
 
     /// `GetRoot`: the node of the root of the tree of `peer`, when it is
     /// the node of a window.
-    fn get_root(peer: &Ref<AutomationPeer>) -> Option<ComPtr<IRawElementProviderSimple>> {
+    pub(super) fn get_root(peer: &Ref<AutomationPeer>) -> Option<ComPtr<IRawElementProviderSimple>> {
         Dispatcher::ui_thread().verify_access();
         let root = peer.get_automation_root()?;
         let node = Self::get_or_create(Some(&root))?;
@@ -622,6 +735,9 @@ impl AutomationNode {
         // (`IConvertible` in the reference).
         fn value(value: Option<&ferroui_base::BoxedValue>) -> Option<VariantValue> {
             let value = value?;
+            if let Some(landmark) = value.downcast_ref::<AutomationLandmarkType>() {
+                return AutomationNode::to_uia_landmark_type(Some(*landmark)).map(|landmark| VariantValue::I4(landmark.0));
+            }
             match value.downcast_ref::<ExpandCollapseState>() {
                 Some(state) => Some(VariantValue::I4(AutomationNode::to_uia_expand_collapse_state(*state))),
                 None => VariantValue::from_any(&**value),
@@ -632,12 +748,13 @@ impl AutomationNode {
         if let Some(property_id) = property_id {
             let (old_value, new_value) = (value(e.old_value()), value(e.new_value()));
             Self::raise(id, |provider| {
-                UiaCoreProviderApi::uia_raise_automation_property_changed_event(
+                let status = UiaCoreProviderApi::uia_raise_automation_property_changed_event(
                     provider,
                     property_id.0,
                     old_value.as_ref(),
                     new_value.as_ref(),
                 );
+                trace::event(Node(id), format_args!("AutomationPropertyChanged {}", property_id.0), status);
             });
         }
 
@@ -719,7 +836,8 @@ impl AutomationNode {
             AutomationLandmarkType::Banner
             | AutomationLandmarkType::Complementary
             | AutomationLandmarkType::ContentInfo
-            | AutomationLandmarkType::Region => UiaLandmarkType::Custom,
+            | AutomationLandmarkType::Region
+            | AutomationLandmarkType::Custom => UiaLandmarkType::Custom,
             AutomationLandmarkType::Form => UiaLandmarkType::Form,
             AutomationLandmarkType::Main => UiaLandmarkType::Main,
             AutomationLandmarkType::Navigation => UiaLandmarkType::Navigation,
@@ -779,81 +897,126 @@ impl NodeTable {
 // The interfaces of the element and of the fragment: the values of the
 // methods above as the system passes them.
 
+// Each call is traced with the feature `uia-trace` (`trace.rs`, #430).
+
 impl IRawElementProviderSimpleImpl for AutomationNode {
     fn get_provider_options(&self) -> Result<ProviderOptions, HResult> {
-        Ok(AutomationNode::get_provider_options(self))
+        traced(Node(self.id()), "GetProviderOptions", || Ok(AutomationNode::get_provider_options(self)))
     }
 
     fn get_pattern_provider(&self, pattern_id: i32) -> Result<Option<ComPtr<IUnknown>>, HResult> {
-        AutomationNode::get_pattern_provider(self, pattern_id)
+        traced(Node(self.id()), format_args!("GetPatternProvider {pattern_id}"), || {
+            AutomationNode::get_pattern_provider(self, pattern_id)
+        })
     }
 
     fn get_property_value(&self, property_id: i32) -> Result<ComVariant, HResult> {
-        let value = AutomationNode::get_property_value(self, property_id)?;
-        ComVariantMarshaller::convert_to_unmanaged(value.as_ref()).map_err(|_| HResult(E_INVALIDARG))
+        traced(Node(self.id()), format_args!("GetPropertyValue {property_id}"), || {
+            let value = AutomationNode::get_property_value(self, property_id)?;
+            // Per UIA `IRawElementProviderSimple::GetPropertyValue`, unsupported properties
+            // must return `VT_EMPTY` rather than `VT_NULL`.
+            match value {
+                Some(ref v) => ComVariantMarshaller::convert_to_unmanaged(Some(v)).map_err(|_| HResult(E_INVALIDARG)),
+                None => Ok(ComVariant::default()),
+            }
+        })
     }
 
     fn get_host_raw_element_provider(&self) -> Result<Option<ComPtr<IRawElementProviderSimple>>, HResult> {
-        AutomationNode::get_host_raw_element_provider(self)
+        traced(Node(self.id()), "GetHostRawElementProvider", || AutomationNode::get_host_raw_element_provider(self))
     }
 }
 
 impl IRawElementProviderSimple2Impl for AutomationNode {
     fn show_context_menu(&self) -> Result<(), HResult> {
-        AutomationNode::show_context_menu(self)
+        traced(Node(self.id()), "ShowContextMenu", || AutomationNode::show_context_menu(self))
     }
 }
 
 impl IRawElementProviderFragmentImpl for AutomationNode {
     fn navigate(&self, direction: NavigateDirection) -> Result<Option<ComPtr<IRawElementProviderFragment>>, HResult> {
-        AutomationNode::navigate(self, direction)
+        traced(Node(self.id()), format_args!("Navigate {}", direction.0), || AutomationNode::navigate(self, direction))
     }
 
     fn get_runtime_id(&self) -> Result<SafeArrayRef, HResult> {
-        SafeArrayMarshaller::<i32>::convert_to_unmanaged(Some(&AutomationNode::get_runtime_id(self))).map_err(|_| HResult(E_FAIL))
+        traced(Node(self.id()), "GetRuntimeId", || {
+            // A fragment root hosted by an HWND returns `NULL` so UIA assigns the host window's
+            // `[42, hwnd]` runtime ID; descendants return `[UiaAppendRuntimeId, id]`.
+            let rid = match self.kind {
+                NodeKind::Root => None,
+                _ => Some(AutomationNode::get_runtime_id(self)),
+            };
+            SafeArrayMarshaller::<i32>::convert_to_unmanaged(rid.as_ref().map(|r| r.as_slice()))
+                .map_err(|_| HResult(E_FAIL))
+        })
     }
 
     fn get_bounding_rectangle(&self) -> Result<UiaRect, HResult> {
-        let rect = AutomationNode::get_bounding_rectangle(self)?;
-        Ok(UiaRect { left: rect.x, top: rect.y, width: rect.width, height: rect.height })
+        traced(Node(self.id()), "BoundingRectangle", || {
+            let rect = AutomationNode::get_bounding_rectangle(self)?;
+            Ok(UiaRect { left: rect.x, top: rect.y, width: rect.width, height: rect.height })
+        })
     }
 
     fn get_embedded_fragment_roots(&self) -> Result<SafeArrayRef, HResult> {
-        // No node has embedded roots: the reference answers no array.
-        let roots = match self.kind {
-            NodeKind::Interop { .. } => InteropAutomationNode::get_embedded_fragment_roots(),
-            _ => None,
-        };
-        SafeArrayMarshaller::convert_to_unmanaged(roots.as_deref()).map_err(|_| HResult(E_FAIL))
+        traced(Node(self.id()), "GetEmbeddedFragmentRoots", || {
+            // No node has embedded roots: the reference answers no array.
+            let roots = match self.kind {
+                NodeKind::Interop { .. } => InteropAutomationNode::get_embedded_fragment_roots(),
+                _ => None,
+            };
+            SafeArrayMarshaller::convert_to_unmanaged(roots.as_deref()).map_err(|_| HResult(E_FAIL))
+        })
     }
 
     fn set_focus(&self) -> Result<(), HResult> {
-        AutomationNode::set_focus(self)
+        traced(Node(self.id()), "SetFocus", || AutomationNode::set_focus(self))
     }
 
     fn get_fragment_root(&self) -> Result<Option<ComPtr<IRawElementProviderFragmentRoot>>, HResult> {
-        AutomationNode::get_fragment_root(self)
+        traced(Node(self.id()), "FragmentRoot", || AutomationNode::get_fragment_root(self))
     }
 }
 
 impl IRawElementProviderFragmentRootImpl for AutomationNode {
     fn element_provider_from_point(&self, x: f64, y: f64) -> Result<Option<ComPtr<IRawElementProviderFragment>>, HResult> {
-        match self.kind {
+        traced(Node(self.id()), format_args!("ElementProviderFromPoint {x} {y}"), || match self.kind {
             NodeKind::Root => RootAutomationNode::element_provider_from_point(self, x, y),
             _ => Ok(InteropAutomationNode::element_provider_from_point(x, y)),
-        }
+        })
     }
 
     fn get_focus(&self) -> Result<Option<ComPtr<IRawElementProviderFragment>>, HResult> {
-        match self.kind {
+        traced(Node(self.id()), "GetFocus", || match self.kind {
             NodeKind::Root => RootAutomationNode::get_focus(self),
             _ => Ok(InteropAutomationNode::get_focus()),
-        }
+        })
     }
 }
 
 impl IInvokeProviderImpl for AutomationNode {
     fn invoke(&self) -> Result<(), HResult> {
-        self.invoke_sync_provider(|x: &Rc<dyn aap::IInvokeProvider>| Self::enabled(x.invoke()))
+        let enabled =
+            self.invoke_sync(|peer| peer.get_provider::<dyn aap::IInvokeProvider>().map(|_| peer.is_enabled()))?;
+        match enabled {
+            None => return Err(NOT_SUPPORTED),
+            Some(false) => return Err(ELEMENT_NOT_ENABLED),
+            Some(true) => {}
+        }
+
+        // `IInvokeProvider::Invoke` must return immediately: a control that opens a modal dialog
+        // would keep the client that called it blocked until the dialog closes.
+        let id = self.id;
+        self.dispatcher.post(
+            move || {
+                let provider = Self::peer_of(id).and_then(|peer| peer.get_provider::<dyn aap::IInvokeProvider>());
+                if let Some(provider) = provider {
+                    // The state can have changed since the call: a refusal has no one to go to.
+                    let _ = provider.invoke();
+                }
+            },
+            DispatcherPriority::INPUT,
+        );
+        Ok(())
     }
 }

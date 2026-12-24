@@ -1,0 +1,33 @@
+[package]
+name = "ferroui-media-browser"
+description = "Page-owned WebGL frame storage and direct texture presentation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+[lib]
+path = "lib.rs"
+[dependencies]
+ferroui-base.workspace = true
+ferroui-media.workspace = true
+ferroui-opengl.workspace = true
+ferroui-browser.workspace = true
+wasm-bindgen.workspace = true
+ferroui-media-controls = {workspace=true,optional=true}
+ferroui-media-qr = { workspace = true, default-features = false, optional = true }
+serde_json = { workspace = true, optional = true }
+[features]
+# The render backend of the browser crate: an application on Vello or ProGPU alone turns the default off.
+default = ["skia"]
+skia = ["ferroui-browser/skia"]
+vello = ["ferroui-browser/vello"]
+progpu = ["ferroui-browser/progpu"]
+controls = ["dep:ferroui-media-controls"]
+qr = ["dep:ferroui-media-qr", "dep:serde_json"]
+[package.metadata.release]
+group = "platforms"

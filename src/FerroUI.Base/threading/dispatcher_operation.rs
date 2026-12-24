@@ -12,10 +12,8 @@ use std::time::Duration;
 
 use super::dispatcher::DispatcherLocal;
 use super::dispatcher_priority_queue::NOT_QUEUED;
-use super::{
-    CancellationTokenSource, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer,
-    FerroSynchronizationContext,
-};
+use super::{CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
+use ferroui_system::task::Canceled;
 use crate::reactive::{Disposable, IDisposable};
 
 /// The payload of a panic raised by a dispatcher callback. This is what the
@@ -51,18 +49,6 @@ impl DispatcherOperationStatus {
         }
     }
 }
-
-/// The error produced when the result of an aborted operation is requested.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct OperationCanceledError;
-
-impl fmt::Display for OperationCanceledError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("The dispatcher operation was canceled")
-    }
-}
-
-impl std::error::Error for OperationCanceledError {}
 
 #[derive(Default)]
 struct OperationInner {
@@ -193,8 +179,12 @@ impl OperationCore {
     }
 
     pub(crate) fn set_priority(self: &Arc<Self>, value: DispatcherPriority) {
-        self.priority.store(value.value(), Ordering::SeqCst);
         self.dispatcher.set_priority(self, value);
+    }
+
+    #[inline]
+    pub(crate) fn store_priority(&self, value: DispatcherPriority) {
+        self.priority.store(value.value(), Ordering::SeqCst);
     }
 
     #[inline]
@@ -308,10 +298,13 @@ impl OperationCore {
             local.executing_depth.set(local.executing_depth.get() + 1);
         }
 
+        // Boundary (#567): the job of the operation and its completed handlers are application
+        // code. As in the reference, the handlers run whatever the job did (finally), the
+        // executing depth is restored, and the first panic is raised again on the dispatcher.
         let outcome = catch_unwind(AssertUnwindSafe(|| {
             // The current context tells asynchronous code started by the
             // callback to continue at the priority of this operation.
-            let _restore = FerroSynchronizationContext::ensure_with_dispatcher(&self.dispatcher, self.priority());
+            let _restore = self.dispatcher.enter_job(self.priority());
             self.invoke_core(local.as_deref())
         }));
 
@@ -346,6 +339,9 @@ impl OperationCore {
             Missing,
         }
 
+        // Boundary (#567): the callback of the operation is application code. Its panic is the
+        // exception of the operation of the reference: filtered on the dispatcher, or kept in
+        // the operation and raised again to whoever observes it.
         let result = if self.is_local {
             let job = local.and_then(|local| local.jobs.borrow_mut().remove(&self.id));
             match job {
@@ -441,12 +437,14 @@ impl OperationCore {
             }
 
             let deadline = timeout.map(|timeout| dispatcher.now().saturating_add(duration_to_ms(timeout)));
-            let cts = CancellationTokenSource::new();
+            let cts = CancellationToken::new();
             let cancel = cts.clone();
             let finished_handler: EventHandler = Arc::new(move || cancel.cancel());
             let completed = self.add_completed(finished_handler.clone());
             let aborted = self.add_aborted(finished_handler);
 
+            // Boundary (#567): the try/finally of the reference around the jobs this wait runs;
+            // the handlers are removed before a panic of a job is raised again.
             let result = catch_unwind(AssertUnwindSafe(|| {
                 while self.status() == DispatcherOperationStatus::Pending {
                     let remaining = match deadline {
@@ -461,15 +459,12 @@ impl OperationCore {
                     };
                     if dispatcher.supports_run_loops() {
                         if self.priority() >= DispatcherPriority::MINIMUM_FOREGROUND_PRIORITY {
-                            dispatcher.run_jobs_with_cancellation(Some(self.priority()), &cts.token());
+                            dispatcher.run_jobs_with_cancellation(Some(self.priority()), &cts);
                         } else {
                             self.push_operation_frame(remaining);
                         }
                     } else {
-                        dispatcher.run_jobs_with_cancellation(
-                            Some(DispatcherPriority::MINIMUM_ACTIVE_VALUE),
-                            &cts.token(),
-                        );
+                        dispatcher.run_jobs_with_cancellation(Some(DispatcherPriority::MINIMUM_ACTIVE_VALUE), &cts);
                     }
                 }
             }));
@@ -566,6 +561,8 @@ impl OperationCore {
             frame.set_continue(false);
         }
 
+        // Boundary (#567): the try/finally of the reference around the nested frame; the timer
+        // and the handlers go before a panic of a job is raised again.
         let result = catch_unwind(AssertUnwindSafe(|| self.dispatcher.push_frame(&frame)));
         if let Some(wait_timer) = wait_timer {
             wait_timer.stop();
@@ -579,16 +576,19 @@ impl OperationCore {
 
     /// Takes the outcome of a finished operation: re-raises the callback's
     /// panic, or returns the boxed result.
-    fn take_outcome<R: 'static>(&self) -> Result<R, OperationCanceledError> {
+    fn take_outcome<R: 'static>(&self) -> Result<R, Canceled> {
         debug_assert!(self.is_finished());
         if self.status() == DispatcherOperationStatus::Aborted {
-            return Err(OperationCanceledError);
+            return Err(Canceled);
         }
 
         let (panic, result) = {
             let mut inner = self.lock();
             (inner.panic.take(), inner.result.take())
         };
+        // Boundary (#567): the panic of the callback, kept by the operation, is raised again to
+        // the code that takes the result, as the reference rethrows the exception of an
+        // operation.
         if let Some(payload) = panic {
             resume_unwind(payload);
         }
@@ -624,7 +624,7 @@ impl Drop for OperationCore {
 ///
 /// The handle can be cloned and sent to other threads. It is also a
 /// [`Future`] that resolves when the operation has completed
-/// (`Ok(result)`) or has been aborted (`Err(OperationCanceledError)`).
+/// (`Ok(result)`) or has been aborted (`Err(Canceled)`).
 ///
 /// A panic raised by the callback is the equivalent of an exception in the
 /// reference implementation: it is captured when the callback runs and
@@ -734,12 +734,14 @@ impl<R: 'static> DispatcherOperation<R> {
     /// # Panics
     /// Re-raises the panic of the callback. Panics when called on the
     /// dispatcher thread for the operation that is currently executing.
-    pub fn wait(&self) -> Result<(), OperationCanceledError> {
+    pub fn wait(&self) -> Result<(), Canceled> {
         self.core.wait();
         if self.core.status() == DispatcherOperationStatus::Aborted {
-            return Err(OperationCanceledError);
+            return Err(Canceled);
         }
         let panic = self.core.lock().panic.take();
+        // Boundary (#567): the panic of the callback is raised again to the waiter, as the
+        // reference rethrows the exception of the operation.
         if let Some(payload) = panic {
             resume_unwind(payload);
         }
@@ -761,7 +763,7 @@ impl<R: 'static> DispatcherOperation<R> {
     /// # Panics
     /// Re-raises the panic of the callback. Panics when called on the
     /// dispatcher thread for the operation that is currently executing.
-    pub fn wait_with_timeout(&self, timeout: Duration) -> Result<bool, OperationCanceledError> {
+    pub fn wait_with_timeout(&self, timeout: Duration) -> Result<bool, Canceled> {
         if self.core.wait_with_limit(Some(timeout), false) == WaitOutcome::TimedOut {
             return Ok(false);
         }
@@ -778,7 +780,7 @@ impl<R: 'static> DispatcherOperation<R> {
     /// finished and the calling thread is the dispatcher thread, when the
     /// result has already been taken, and when the result of a local
     /// operation is requested from another thread.
-    pub fn result(&self) -> Result<R, OperationCanceledError> {
+    pub fn result(&self) -> Result<R, Canceled> {
         if !self.core.is_finished() {
             if self.core.dispatcher.check_access() {
                 panic!("Synchronous wait is only supported on non-UI threads");
@@ -789,13 +791,13 @@ impl<R: 'static> DispatcherOperation<R> {
     }
 
     /// Takes the result of a finished operation.
-    pub(crate) fn take_result(&self) -> Result<R, OperationCanceledError> {
+    pub(crate) fn take_result(&self) -> Result<R, Canceled> {
         self.core.take_outcome()
     }
 }
 
 impl<R: 'static> Future for DispatcherOperation<R> {
-    type Output = Result<R, OperationCanceledError>;
+    type Output = Result<R, Canceled>;
 
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         {

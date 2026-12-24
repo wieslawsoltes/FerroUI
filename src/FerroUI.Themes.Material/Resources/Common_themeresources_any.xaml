@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -422,7 +421,7 @@
       <SolidColorBrush x:Key="SystemColorHotlightColorBrush" Color="#FF00FF" />
       <SolidColorBrush x:Key="SystemColorGrayTextColorBrush" Color="#FF00FF" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MaterialTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MaterialTheme.HighContrast}">
       <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="{DynamicResource SystemColorWindowTextColor}" />
       <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="{DynamicResource SystemColorWindowTextColor}" />
       <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="{DynamicResource SystemColorWindowTextColor}" />

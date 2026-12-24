@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::media::fonts::font_collection_base::equals_ordinal_ignore_case;
@@ -6,26 +7,36 @@ use crate::media::{
     FontFamily, FontManager, FontSimulations, FontStretch, FontStyle, FontWeight, GlyphTypeface, Typeface,
 };
 use crate::platform::IFontManagerImpl;
-use crate::utilities::{CultureInfo, Uri};
+use crate::utilities::Locale;
 
 /// The collection of the fonts installed in the system, backed by the font
 /// manager backend.
 pub struct SystemFontCollection {
     base: FontCollectionBase,
     platform_impl: Rc<dyn IFontManagerImpl>,
+    /// Populated lazily when callers enumerate installed family names (`count`/`get`/`font_families`)
+    /// so startup font lookups do not force a synchronous scan of every OS font.
+    families_loaded: Cell<bool>,
 }
 
 impl SystemFontCollection {
     pub fn new(platform_impl: Rc<dyn IFontManagerImpl>) -> Self {
-        let collection = Self { base: FontCollectionBase::new(), platform_impl };
+        Self {
+            base: FontCollectionBase::new(),
+            platform_impl,
+            families_loaded: Cell::new(false),
+        }
+    }
 
-        for family_name in collection.platform_impl.get_installed_font_family_names(false) {
+    fn populate_families(&self) {
+        if self.families_loaded.replace(true) {
+            return;
+        }
+        for family_name in self.platform_impl.get_installed_font_family_names(false) {
             if !family_name.is_empty() {
-                collection.base.add_font_family(FontFamily::new(&family_name));
+                self.base.add_font_family(FontFamily::new(&family_name));
             }
         }
-
-        collection
     }
 }
 
@@ -34,7 +45,11 @@ impl FontCollectionBaseImpl for SystemFontCollection {
         &this.base
     }
 
-    fn key(_this: &Self) -> Uri {
+    fn ensure_families_loaded(this: &Self) {
+        this.populate_families();
+    }
+
+    fn key(_this: &Self) -> url::Url {
         FontManager::system_fonts_key()
     }
 
@@ -124,7 +139,7 @@ impl FontCollectionBaseImpl for SystemFontCollection {
         weight: FontWeight,
         stretch: FontStretch,
         family_name: Option<&str>,
-        culture: Option<&CultureInfo>,
+        culture: Option<&Locale>,
     ) -> Option<Typeface> {
         // Delegate to the base algorithm. The platform call is exposed through
         // `try_match_character_from_platform` and invoked at most once per (script-bucket, culture)
@@ -137,7 +152,7 @@ impl FontCollectionBaseImpl for SystemFontCollection {
         codepoint: i32,
         key: FontCollectionKey,
         family_name: Option<&str>,
-        culture: Option<&CultureInfo>,
+        culture: Option<&Locale>,
     ) -> Option<Rc<GlyphTypeface>> {
         let platform_typeface =
             this.platform_impl.try_match_character(codepoint, key.style, key.weight, key.stretch, family_name, culture)?;

@@ -2,7 +2,7 @@
 // (https://github.com/dotnet/wpf/)
 
 use crate::{
-    ColumnDefinition, ColumnDefinitions, Control, ControlImpl, DefinitionBase, GridUnitType, Panel, PanelImpl,
+    ColumnDefinition, ColumnDefinitions, Control, ControlImpl, Decorator, DefinitionBase, GridUnitType, Panel, PanelImpl,
     PanelImplExt, RowDefinition, RowDefinitions,
 };
 use ferroui_base::collections::NotifyCollectionChangedEventArgs;
@@ -12,7 +12,7 @@ use ferroui_base::layout::{LayoutHelper, Layoutable, LayoutableImpl};
 use ferroui_base::utilities::math_utilities::{max as math_max, min as math_min, MathUtilities};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, AttachedProperty, FerroObjectImpl, FerroProperty, FerroPropertyChangedEventArgs, Rect, Ref, Size, StyledElementImpl,
-    StyledProperty, StyledPropertyOptions, VisualImpl,
+    StyledProperty, StyledPropertyOptions, Thickness, VisualImpl,
 };
 use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Ordering;
@@ -278,7 +278,10 @@ pub struct Grid {
     base: Panel,
     /// The extended data instantiated on demand, for the handling of the
     /// non-trivial case only.
-    ext_data: OnceCell<ExtendedData>,
+    // In a box, as upstream has it in an object of its own
+    // (docs/porting/desktop-performance.md, section 9.70): inline it was 168 bytes of every grid,
+    // also of one without definitions, which never makes it.
+    ext_data: OnceCell<Box<ExtendedData>>,
     /// The grid validity / property caches dirtiness flags.
     flags: Cell<u32>,
     /// Keeps track of definition indices.
@@ -287,6 +290,7 @@ pub struct Grid {
     rounding_errors: RefCell<Option<Vec<f64>>>,
     /// The visual that draws the grid lines, while they are shown.
     grid_lines_renderer: RefCell<Option<Ref<GridLinesRenderer>>>,
+    kept_padding: ferroui_base::property_store::HotValue<Thickness>,
 }
 
 ferro_class!(Grid: Panel);
@@ -295,9 +299,147 @@ ferro_impl_classes!(Grid: StyledElementImpl, VisualImpl, InteractiveImpl, InputE
 
 ferroui_base::ferro_impl_classes!(Grid: FerroObjectImpl);
 
+/// What the hold of a cell in one of several star columns gives up on each side, in the units of
+/// the cell: the share of a star column is a product and a quotient of rounded numbers, and may
+/// differ from the exact one in its last digits. Far more than that, and far less than anything a
+/// layout can see.
+const STAR_SHARE_SLACK: f64 = 1.0 / 65536.0;
+
 impl LayoutableImpl for Grid {
     /// Content measurement.
+    /// The measure hold of a grid (desktop-performance.md section 9.15), in two shapes:
+    ///
+    /// - without definitions every child gets the grid's constraint: the intersection of the
+    ///   visible children's holds;
+    /// - with star columns (without minimum, maximum or shared size), rows that are auto or
+    ///   pixel sized (or any rows at an infinite height, where star rows size to their content),
+    ///   no shared sizes and no spans, at a finite width: a cell of an auto or pixel
+    ///   column, or of any row, gets a constraint the grid's does not change, and a cell of a star
+    ///   column of weight `w` gets its share `w / W` of the grid's width less a fixed amount `F`
+    ///   (the other columns and the spacing; `W` is the weight of all star columns). The star
+    ///   columns are resolved before any of their cells is measured, with no minimum to give way
+    ///   to, so the share is exact, and the hold of the cell maps back as `hold * W / w + F`
+    ///   (less a rounding step of the cell on each side when the layout is rounded, and with
+    ///   several star columns less what the division may round away);
+    /// - the same with one row that is a star row, at a finite height (a grid without row
+    ///   definitions in a box of a set height), at that height alone: the row is the height of
+    ///   the grid, so at the same height every cell gets the height it got (section 9.86).
+    ///   Several rows of which some are star rows hold nothing at a finite height, as before:
+    ///   the walk of the cells below would be paid by every measure of a grid of many rows.
+    ///
+    /// Any other grid holds nothing.
+    fn measure_hold_override(this: &Self, constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
+        use ferroui_base::layout::MeasureHold;
+        // The ranges below assume the grid has no inset.
+        if this.padding() != Thickness::default() {
+            return None;
+        }
+        let children = this.children().snapshot();
+        if !this.is_measured_with_definitions() {
+            let mut hold = MeasureHold::ANY;
+            for child in children.iter().filter(|child| child.is_visible()) {
+                hold = hold.intersect(child.measure_hold()?)?;
+            }
+            return Some(hold);
+        }
+        if !constraint.width.is_finite() {
+            return None;
+        }
+        let (definitions_u, definitions_v) = (this.definitions_u(), this.definitions_v());
+        // The star columns: how many, their weight, and the last of them (the only one, with one).
+        let (mut star_columns, mut star_weight, mut star) = (0, 0.0, 0);
+        for index in 0..definitions_u.count() {
+            let definition = &definitions_u[index];
+            if definition.is_shared() {
+                return None;
+            }
+            let size = definition.user_size();
+            if size.is_star() {
+                let weight = size.value();
+                if definition.user_min_size() != 0.0
+                    || definition.user_max_size() != f64::INFINITY
+                    || !(weight > 0.0 && weight.is_finite())
+                {
+                    return None;
+                }
+                star_columns += 1;
+                star_weight += weight;
+                star = index;
+            }
+        }
+        if !star_weight.is_finite() {
+            return None;
+        }
+        // Star rows share a finite height; at an infinite height they size to their content as
+        // auto rows do. One star row alone is the height of the grid: the grid then holds at
+        // that height.
+        let mut rows_share_the_height = false;
+        for index in 0..definitions_v.count() {
+            let definition = &definitions_v[index];
+            if definition.is_shared() {
+                return None;
+            }
+            if definition.user_size().is_star() && constraint.height.is_finite() {
+                if definitions_v.count() != 1 {
+                    return None;
+                }
+                rows_share_the_height = true;
+            }
+        }
+        let step = if this.use_layout_rounding() { 1.0 / LayoutHelper::get_layout_scale(this) } else { 0.0 };
+        let last_column = definitions_u.count() as i32 - 1;
+        // A finite width stays finite and an infinite height infinite: the grid sizes to its
+        // content along an infinite axis.
+        let height = if rows_share_the_height {
+            (constraint.height, constraint.height.next_up())
+        } else if constraint.height.is_finite() {
+            (f64::NEG_INFINITY, f64::MAX)
+        } else {
+            (f64::INFINITY, f64::INFINITY)
+        };
+        let mut hold = MeasureHold::new((f64::NEG_INFINITY, f64::MAX), height);
+        for child in children.iter().filter(|child| child.is_visible()) {
+            if Grid::get_column_span(child) != 1 || Grid::get_row_span(child) != 1 {
+                return None;
+            }
+            let child_hold = child.measure_hold()?.any_height();
+            // Which column a cell is in matters only for a star column, and the length of a
+            // column is read only where it may be one of several.
+            if star_columns == 0 {
+                continue;
+            }
+            let column = Grid::get_column(child).clamp(0, last_column.max(0)) as usize;
+            let weight = if star_columns == 1 {
+                if column != star {
+                    continue;
+                }
+                star_weight
+            } else {
+                let size = definitions_u[column].user_size();
+                if !size.is_star() {
+                    continue;
+                }
+                size.value()
+            };
+            let measured = child.previous_measure()?.width;
+            if !(measured > 0.0 && measured.is_finite()) {
+                return None;
+            }
+            // The width of the grid for a width of the cell: `cell * ratio + fixed`. One star
+            // column has the whole of what is left, with no division.
+            let (ratio, slack) =
+                if star_columns == 1 { (1.0, 0.0) } else { (star_weight / weight, STAR_SHARE_SLACK) };
+            let fixed = constraint.width - measured * ratio;
+            let margin = (step + slack) * ratio;
+            let width = (child_hold.width.0 * ratio + fixed + margin, child_hold.width.1 * ratio + fixed - margin);
+            hold = hold.intersect(MeasureHold::new(width, MeasureHold::ANY.height))?;
+        }
+        hold.contains(constraint).then_some(hold)
+    }
+
     fn measure_override(this: &Self, constraint: Size) -> Size {
+        let padding = this.padding();
+        let constraint = constraint.deflate(padding);
         let grid_desired_size;
         let ext_data = this.ext_data.get();
 
@@ -600,19 +742,22 @@ impl LayoutableImpl for Grid {
             }
         }
 
-        grid_desired_size
+        grid_desired_size.inflate(padding)
     }
 
     /// Content arrangement.
     fn arrange_override(this: &Self, arrange_size: Size) -> Size {
         this.set_flags(true, FLAG_ARRANGE_OVERRIDE_IN_PROGRESS);
         let _in_progress = FlagGuard(this, FLAG_ARRANGE_OVERRIDE_IN_PROGRESS);
+        let inner = Rect::from_size(arrange_size).deflate_thickness(this.padding());
 
-        if this.ext_data.get().is_none() {
+        // Arranged as it was measured: a grid whose definitions were first asked for after its
+        // measure was measured as a trivial grid (`is_measured_with_definitions`).
+        if !this.is_measured_with_definitions() {
             let children = this.children().snapshot();
 
             for child in children.iter() {
-                child.arrange(Rect::from_size(arrange_size));
+                child.arrange(inner);
             }
         } else {
             let definitions_u = this.definitions_u();
@@ -623,8 +768,8 @@ impl LayoutableImpl for Grid {
             let column_spacing = this.column_spacing();
             let combined_row_spacing = row_spacing * (definitions_v.count() as f64 - 1.0);
             let combined_column_spacing = column_spacing * (definitions_u.count() as f64 - 1.0);
-            this.set_final_size(&definitions_u, arrange_size.width - combined_column_spacing, true);
-            this.set_final_size(&definitions_v, arrange_size.height - combined_row_spacing, false);
+            this.set_final_size(&definitions_u, inner.width - combined_column_spacing, true);
+            this.set_final_size(&definitions_v, inner.height - combined_row_spacing, false);
 
             let children = this.children().snapshot();
 
@@ -638,12 +783,12 @@ impl LayoutableImpl for Grid {
                 let row_span = cache.row_span;
 
                 let cell_rect = Rect::new(
-                    if column_index == 0 {
+                    inner.x + if column_index == 0 {
                         0.0
                     } else {
                         definitions_u[column_index].final_offset()
                     },
-                    if row_index == 0 {
+                    inner.y + if row_index == 0 {
                         0.0
                     } else {
                         definitions_v[row_index].final_offset()
@@ -673,6 +818,13 @@ impl PanelImpl for Grid {
 }
 
 ferroui_base::ferro_properties! { impl Grid {
+    ferro_property!(
+        /// Defines the inset between the grid bounds and its cells.
+        pub fn padding_property() -> StyledProperty<Thickness> {
+            Decorator::padding_property().add_owner::<Grid>()
+        }
+    );
+
     ferro_property!(
         /// Defines the `ShowGridLines` property. This property is used mostly
         /// for the simplification of visual debugging. When it is set to
@@ -811,7 +963,11 @@ impl Grid {
             .add_class_handler::<Control>(Self::on_cell_attached_property_changed)
             .detach();
 
-        Layoutable::affects_measure::<Grid>(&[column_spacing.as_property(), row_spacing.as_property()]);
+        Layoutable::affects_measure::<Grid>(&[
+            column_spacing.as_property(),
+            row_spacing.as_property(),
+            Self::padding_property().as_property(),
+        ]);
         Panel::affects_parent_measure::<Grid>(&[
             column.as_property(),
             column_span.as_property(),
@@ -829,6 +985,7 @@ impl Grid {
             definition_indices: RefCell::new(None),
             rounding_errors: RefCell::new(None),
             grid_lines_renderer: RefCell::new(None),
+            kept_padding: Default::default(),
         }
     }
 
@@ -904,6 +1061,17 @@ impl Grid {
         self.set_value(Self::row_spacing_property(), value)
     }
 
+    /// Row and column counts used by the currently arranged layout, including implicit tracks.
+    pub fn arranged_track_counts(&self) -> Option<(usize, usize)> {
+        if !self.is_arrange_valid() {
+            return None;
+        }
+        if !self.is_measured_with_definitions() {
+            return Some((1, 1));
+        }
+        Some((self.definitions_v().count(), self.definitions_u().count()))
+    }
+
     /// The size of the spacing to place between grid columns.
     pub fn column_spacing(&self) -> f64 {
         self.get_value(Self::column_spacing_property())
@@ -911,6 +1079,16 @@ impl Grid {
 
     pub fn set_column_spacing(&self, value: f64) {
         self.set_value(Self::column_spacing_property(), value)
+    }
+
+    /// The inset between the grid bounds and its cells, in device-independent units.
+    #[inline]
+    pub fn padding(&self) -> Thickness {
+        self.kept_padding.get_for(self, || self.get_value(Self::padding_property()))
+    }
+
+    pub fn set_padding(&self, value: Thickness) {
+        self.set_value(Self::padding_property(), value)
     }
 
     /// The collection of column definitions.
@@ -1043,9 +1221,15 @@ impl Grid {
         self.row_definitions().set_is_dirty(value)
     }
 
+    /// Whether the grid made its extended data.
+    #[cfg(test)]
+    pub(crate) fn has_extended_data(&self) -> bool {
+        self.ext_data.get().is_some()
+    }
+
     /// The extended data, created on demand.
     fn ext(&self) -> &ExtendedData {
-        self.ext_data.get_or_init(ExtendedData::new)
+        self.ext_data.get_or_init(|| Box::new(ExtendedData::new()))
     }
 
     /// Lays out cells according to rows and columns, and creates lookup
@@ -1617,7 +1801,7 @@ impl Grid {
                 }
 
                 //  Sanity check: the requested size must all be distributed.
-                debug_assert!(MathUtilities::is_zero(size_to_distribute));
+                debug_assert!(MathUtilities::are_close(requested_size - size_to_distribute, requested_size));
             } else if requested_size <= range_max_size {
                 //
                 //  The requested size is bigger than the preferred size, but
@@ -1667,7 +1851,7 @@ impl Grid {
                 }
 
                 //  Sanity check: the requested size must all be distributed.
-                debug_assert!(MathUtilities::is_zero(size_to_distribute));
+                debug_assert!(MathUtilities::are_close(requested_size - size_to_distribute, requested_size));
             } else {
                 //
                 //  The requested size is bigger than the max size of the range.
@@ -2499,6 +2683,9 @@ impl Grid {
     fn choose(min_ratio: f64, max_ratio: f64, proportion: f64) -> Option<bool> {
         if min_ratio < proportion {
             if max_ratio > proportion {
+                if min_ratio <= 0.0 {
+                    return Some(true);
+                }
                 // compare proportion/minRatio : maxRatio/proportion, but
                 // do it carefully to avoid floating-point overflow or underflow
                 // and divide-by-0.
@@ -2589,6 +2776,18 @@ impl Grid {
                 grid.set_cells_structure_dirty(true);
             }
         }
+    }
+
+    /// Whether the last measure of the grid ran with its definitions. It did not for a trivial
+    /// grid (one without extended data), nor for a grid whose extended data was made after that
+    /// measure: `column_definitions` and `row_definitions` make it when they are first read, and
+    /// a read invalidates nothing, so the measure that holds is the trivial one and the arrange
+    /// and the measure hold follow it. Not upstream, whose `ArrangeOverride` reads definitions
+    /// that are not there in that case (FerroUI deviation, DEVIATIONS.md, "Grid").
+    fn is_measured_with_definitions(&self) -> bool {
+        self.ext_data
+            .get()
+            .is_some_and(|ext_data| ext_data.definitions_u.borrow().is_some() && ext_data.definitions_v.borrow().is_some())
     }
 
     /// The array of column definitions used during the calculations.
@@ -2799,21 +2998,21 @@ impl VisualImpl for GridLinesRenderer {
             return;
         }
 
-        let last_arrange_size = GRID_LINES_LAST_ARRANGE_SIZE.get();
+        let inner = Rect::from_size(GRID_LINES_LAST_ARRANGE_SIZE.get()).deflate_thickness(grid.padding());
 
         let column_definitions = grid.column_definitions();
         let column_spacing = grid.column_spacing();
         for i in 1..column_definitions.count() {
-            let final_offset = column_definitions.get(i).final_offset();
-            Self::draw_grid_line(drawing_context, final_offset, 0.0, final_offset, last_arrange_size.height);
+            let x = inner.x + column_definitions.get(i).final_offset();
+            Self::draw_grid_line(drawing_context, x, inner.y, x, inner.bottom());
 
             if column_spacing != 0.0 {
                 Self::draw_grid_line(
                     drawing_context,
-                    final_offset - column_spacing,
-                    0.0,
-                    final_offset - column_spacing,
-                    last_arrange_size.height,
+                    x - column_spacing,
+                    inner.y,
+                    x - column_spacing,
+                    inner.bottom(),
                 );
             }
         }
@@ -2821,16 +3020,16 @@ impl VisualImpl for GridLinesRenderer {
         let row_definitions = grid.row_definitions();
         let row_spacing = grid.row_spacing();
         for i in 1..row_definitions.count() {
-            let final_offset = row_definitions.get(i).final_offset();
-            Self::draw_grid_line(drawing_context, 0.0, final_offset, last_arrange_size.width, final_offset);
+            let y = inner.y + row_definitions.get(i).final_offset();
+            Self::draw_grid_line(drawing_context, inner.x, y, inner.right(), y);
 
             if row_spacing != 0.0 {
                 Self::draw_grid_line(
                     drawing_context,
-                    0.0,
-                    final_offset - row_spacing,
-                    last_arrange_size.width,
-                    final_offset - row_spacing,
+                    inner.x,
+                    y - row_spacing,
+                    inner.right(),
+                    y - row_spacing,
                 );
             }
         }

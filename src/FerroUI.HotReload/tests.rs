@@ -1630,6 +1630,95 @@ fn component_reload_preserves_root_model_and_installs_a_fresh_namescope() {
     }
 }
 
+/// Step X7 of #525 (docs/porting/x-bind.md): a component reload of markup with `{x:Bind}`
+/// binds the new content to the preserved root, not to the detached candidate, and updates the
+/// bindings of the root once the content is in place: the bindings the reload added are read at
+/// once (`OneTime` included), `OneWay` ones follow the root afterwards, and a revision whose path
+/// does not resolve fails and keeps the content and its bindings.
+#[test]
+fn component_reload_updates_the_x_bind_bindings_of_the_preserved_root() {
+    use ferroui_base::{controls::NameScope, threading::Dispatcher, BoxedValue, Ref};
+    use ferroui_controls::{ContentPage, StackPanel, TextBlock};
+    use ferroui_markup_xaml::markup_extensions::XBindings;
+    use ferroui_markup_xaml::{FromXamlObject, RuntimeXamlLoaderConfiguration, RuntimeXamlLoaderDocument};
+    let _scope = Dispatcher::unit_test_scope();
+    ferroui_controls::register_types();
+    ferroui_markup_xaml::register_types();
+    let page = |body: &str| {
+        format!(
+            r#"<ContentPage xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">{body}</ContentPage>"#
+        )
+    };
+    let uri = "ferres://component/XBind.xaml".to_string();
+    let initial = page(r#"<TextBlock x:Name="Label" Text="{x:Bind Tag, Mode=OneWay}"/>"#);
+    let root = ContentPage::new();
+    root.set_tag(Some(Rc::new("live tag".to_string())));
+    ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::load_document(
+        RuntimeXamlLoaderDocument::with_root_instance(Some(Rc::new(root.clone()) as BoxedValue), &initial),
+        None,
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
+    let label = |root: &Ref<ContentPage>| {
+        NameScope::get_name_scope(root)
+            .and_then(|scope| scope.find_as::<TextBlock>("Label"))
+            .expect("the label of the current content")
+    };
+    let bindings = XBindings::get_for_root(&root).expect("the x:Bind of the document creates the bindings of its root");
+    // The root is not in a visual tree: the host initializes it, as its attach would.
+    bindings.initialize().unwrap_or_else(|errors| panic!("{errors}"));
+    assert_eq!(label(&root).text().as_deref(), Some("live tag"));
+
+    let mut session = HotReloadSession::new();
+    session.register_document(uri.clone(), initial.clone()).unwrap();
+    let target: Rc<dyn ReloadTarget> = Rc::new(crate::ComponentReloadTarget::content_page(
+        &root,
+        uri.clone(),
+        initial,
+        RuntimeXamlLoaderConfiguration::default(),
+    ));
+    session.register_target(&target);
+
+    // New bound elements: they read the preserved root, through the root's own bindings.
+    session.submit(
+        uri.clone(),
+        page(
+            r#"<StackPanel><TextBlock x:Name="Label" Text="{x:Bind Tag, Mode=OneWay}"/><TextBlock Text="{x:Bind Label.Text, Mode=OneWay}"/></StackPanel>"#,
+        ),
+    );
+    let outcome = session.apply_pending().unwrap();
+    assert_eq!(outcome.status, ReloadStatus::Applied, "{outcome:?}");
+    let panel = Ref::<StackPanel>::from_xaml_object(&root.content().unwrap()).expect("the reloaded content");
+    let mirror = panel.children().get(1).cast::<TextBlock>().expect("the mirror of the label");
+    assert!(Rc::ptr_eq(&XBindings::get_for_root(&root).unwrap(), &bindings), "the root keeps its bindings");
+    assert!(bindings.is_initialized());
+    assert_eq!(label(&root).text().as_deref(), Some("live tag"));
+    assert_eq!(mirror.text().as_deref(), Some("live tag"));
+    root.set_tag(Some(Rc::new("changed".to_string())));
+    assert_eq!(label(&root).text().as_deref(), Some("changed"));
+    assert_eq!(mirror.text().as_deref(), Some("changed"));
+    assert!(bindings.diagnostics().is_empty(), "{:?}", bindings.diagnostics());
+
+    // A OneTime binding of a revision reads the root when the revision is applied, then keeps it.
+    session.submit(uri.clone(), page(r#"<TextBlock x:Name="Label" Text="{x:Bind Tag}"/>"#));
+    let outcome = session.apply_pending().unwrap();
+    assert_eq!(outcome.status, ReloadStatus::Applied, "{outcome:?}");
+    let once = label(&root);
+    assert_eq!(once.text().as_deref(), Some("changed"));
+    root.set_tag(Some(Rc::new("after the reload".to_string())));
+    assert_eq!(once.text().as_deref(), Some("changed"));
+
+    // A path the root does not have is the compile error of the revision: nothing changes.
+    let content = root.content().unwrap();
+    session.submit(uri.clone(), page(r#"<TextBlock x:Name="Label" Text="{x:Bind NoSuchMember}"/>"#));
+    assert_eq!(session.apply_pending().unwrap().status, ReloadStatus::Failed);
+    assert!(Rc::ptr_eq(&root.content().unwrap(), &content));
+    assert!(label(&root).ptr_eq(&once));
+    // Update reads the OneTime binding of the current content again. (The bindings of a previous
+    // content stay registered until that content is released, so the result is not asserted.)
+    let _ = bindings.update();
+    assert_eq!(once.text().as_deref(), Some("after the reload"));
+}
+
 #[test]
 fn component_refresh_replaces_cached_controls_and_disposes_subscriptions_transactionally() {
     use ferroui_base::{
@@ -1681,7 +1770,7 @@ fn component_refresh_replaces_cached_controls_and_disposes_subscriptions_transac
             let events = self.events.clone();
             let subscription = self
                 .after
-                .property_changed(move |_| events.set(events.get() + 1));
+                .property_changed(move |_| events.set(events.get() + 1)).detach();
             self.new_subscription = Some(subscription.clone());
             *self.subscription.borrow_mut() = Some(subscription);
             *self.cached.borrow_mut() = Some(self.after.clone());
@@ -1815,7 +1904,7 @@ fn component_refresh_replaces_cached_controls_and_disposes_subscriptions_transac
 #[test]
 fn style_owner_reloads_existing_controls_and_restores_after_partial_commit() {
     use ferroui_base::{
-        styling::{style_ptr_eq, IStyle},
+        styling::{style_ptr_eq, IStyle, Style, Styles},
         threading::Dispatcher,
     };
     use ferroui_controls::Border;
@@ -1826,8 +1915,9 @@ fn style_owner_reloads_existing_controls_and_restores_after_partial_commit() {
     ferroui_controls::register_types();
     ferroui_markup_xaml::register_types();
     let source = |width| {
+        let unrelated = r#"<Style Selector="Button"/>"#.repeat(8);
         format!(
-            r#"<Styles xmlns="https://github.com/ferroui"><Style Selector="Border.active"><Setter Property="Width" Value="{width}"/></Style></Styles>"#
+            r#"<Styles xmlns="https://github.com/ferroui">{unrelated}<Style Selector="Border.active"><Setter Property="Width" Value="{width}"/></Style></Styles>"#
         )
     };
     let load = |text: &str| {
@@ -1840,6 +1930,20 @@ fn style_owner_reloads_existing_controls_and_restores_after_partial_commit() {
         )
         .unwrap()
     };
+    // The styles of a document as a generated theme table builds them: each style is
+    // index-enabled before it joins its collection, so the collection leaves out the styles
+    // whose selector cannot match the type of an element. The documents a reload loads at run
+    // time are not index-enabled: each replacement is traversed whole.
+    let generated = |loaded: Rc<dyn IStyle>| {
+        let styles = Styles::new();
+        for style in loaded.children().iter() {
+            if let Some(style) = style.as_object().and_then(|o| o.downcast_ref::<Style>()) {
+                style.enable_selector_index();
+            }
+            styles.add(style.clone());
+        }
+        styles
+    };
     let root = Border::new();
     let child = Border::new();
     root.set_child(child.clone());
@@ -1847,8 +1951,10 @@ fn style_owner_reloads_existing_controls_and_restores_after_partial_commit() {
     let application = load(
         r#"<Style xmlns="https://github.com/ferroui" Selector="Border"><Setter Property="Height" Value="33"/></Style>"#,
     );
-    root.styles().add(load(&source(10)));
+    root.styles().add(generated(load(&source(10))));
     root.styles().add(application.clone());
+    // Of the nine styles of the document, a Border is offered the one that names it.
+    assert_eq!(root.styles().get(0).children_for_target(&child).count(), 1);
     root.apply_styling();
     child.apply_styling();
     assert_eq!(child.width(), 10.0);
@@ -1871,6 +1977,8 @@ fn style_owner_reloads_existing_controls_and_restores_after_partial_commit() {
         session.submit(uri.into(), source(width));
         let outcome = session.apply_pending().unwrap();
         assert_eq!(outcome.status, ReloadStatus::Applied, "{outcome:?}");
+        // The replacement goes through the ordinary matcher, style by style.
+        assert_eq!(root.styles().get(0).children_for_target(&child).count(), 9);
         root.apply_styling();
         child.apply_styling();
         assert_eq!(child.width(), width as f64);
@@ -2289,7 +2397,7 @@ fn partial_owned_root_assignment_failure_restores_every_value_and_graph() {
         if event.property().id() == Layoutable::height_property().id() && once.replace(false) {
             panic!("application rejected height assignment");
         }
-    });
+    }).detach();
     session.submit(
         uri.into(),
         initial
@@ -2392,16 +2500,9 @@ fn application_resource_revision_prepares_static_consumers_against_new_values() 
         .register_document(view_uri.into(), view.into())
         .unwrap();
     ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::register();
-    let base = ferroui_base::utilities::Uri::try_create(
-        view_uri,
-        ferroui_base::utilities::UriKind::Absolute,
-    )
-    .unwrap();
+    let base = ferroui_base::utilities::UriRef::parse_absolute(view_uri).unwrap();
     let include = ferroui_markup_xaml::styling::ResourceInclude::new(Some(base));
-    include.set_source(ferroui_base::utilities::Uri::try_create(
-        "Values.xaml",
-        ferroui_base::utilities::UriKind::RelativeOrAbsolute,
-    ));
+    include.set_source(ferroui_base::utilities::UriRef::parse("Values.xaml").ok());
     assert_eq!(include.development_source().as_deref(), Some(resource_uri));
     let resources = Application::current().unwrap().resources();
     resources.add_merged_dictionary(include.as_resource_provider());
@@ -2625,16 +2726,9 @@ fn application_style_revision_prepares_static_consumers_against_new_values() {
         .register_document(view_uri.into(), view.into())
         .unwrap();
     ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::register();
-    let base = ferroui_base::utilities::Uri::try_create(
-        view_uri,
-        ferroui_base::utilities::UriKind::Absolute,
-    )
-    .unwrap();
+    let base = ferroui_base::utilities::UriRef::parse_absolute(view_uri).unwrap();
     let include = ferroui_markup_xaml::styling::StyleInclude::new(Some(base));
-    include.set_source(ferroui_base::utilities::Uri::try_create(
-        "Values.xaml",
-        ferroui_base::utilities::UriKind::RelativeOrAbsolute,
-    ));
+    include.set_source(ferroui_base::utilities::UriRef::parse("Values.xaml").ok());
     assert_eq!(include.development_source().as_deref(), Some(resource_uri));
     let styles = Application::current().unwrap().styles();
     let index = styles.count();
@@ -2722,11 +2816,7 @@ fn linked_resource_provenance_does_not_retain_document_roots() {
     let _scope = Dispatcher::unit_test_scope();
     ferroui_controls::register_types();
     ferroui_markup_xaml::register_types();
-    let uri = ferroui_base::utilities::Uri::try_create(
-        "ferres://provenance/Values.xaml",
-        ferroui_base::utilities::UriKind::Absolute,
-    )
-    .unwrap();
+    let uri = ferroui_base::utilities::UriRef::parse_absolute("ferres://provenance/Values.xaml").unwrap();
     let value = ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::load_document(
         RuntimeXamlLoaderDocument::with_base_uri(
             Some(uri.clone()),
@@ -2740,7 +2830,7 @@ fn linked_resource_provenance_does_not_retain_document_roots() {
     let provider: Rc<dyn IResourceProvider> = dictionary.into();
     assert_eq!(
         provider.development_source().as_deref(),
-        Some(uri.absolute_uri())
+        Some(uri.as_str())
     );
     drop(value);
     drop(provider);
@@ -3031,7 +3121,7 @@ fn paused_binding_drains_reentrant_source_changes_without_target_writes() {
             source_for_callback.set_width(30.0);
             target_for_callback.set_current_value(Layoutable::width_property(), 999.0);
         }
-    });
+    }).detach();
     assert!(expression.pause_for_reload());
     source.set_width(20.0);
     expression.resume_after_reload();
@@ -3329,7 +3419,7 @@ fn local_binding_reload_unwinds_a_failed_initial_publication() {
         {
             panic!("observer failed");
         }
-    });
+    }).detach();
     assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mut change = LocalBindingReload::prepare(
             &target.clone().upcast(),
@@ -3377,7 +3467,7 @@ fn local_binding_reload_does_not_claim_reentrant_application_writes() {
                 target.set_width(20.0);
             }
         }
-    });
+    }).detach();
     let mut change = LocalBindingReload::prepare(
         &target.clone().upcast(),
         Layoutable::width_property(),
@@ -3425,4 +3515,132 @@ fn local_binding_reload_snapshots_source_updates_at_commit() {
         30.0,
         "rollback restored a stale preparation snapshot"
     );
+}
+
+/// Document identity by the text of the URL (C5 of #423): one document reached by two spellings
+/// of its URI (the case of the scheme and the authority, a dot segment, a relative include) is one
+/// key of the session, as it was one canonical `Uri`; the key is the text the loaders resolve an
+/// include to.
+#[test]
+fn a_document_reached_by_two_spellings_is_one_document() {
+    assert_eq!(document_key("FERRES://Identity/Views/Main.xaml"), "ferres://identity/Views/Main.xaml");
+    assert_eq!(document_key("ferres://identity/Views/./Main.xaml"), "ferres://identity/Views/Main.xaml");
+    // A text that is not a URL is its own key.
+    assert_eq!(document_key("Views/Main.xaml"), "Views/Main.xaml");
+    let base = document_url("FERRES://Identity/Views/Main.xaml").unwrap();
+    for source in ["Values.xaml", "./Values.xaml", "../Views/Values.xaml", "/Views/Values.xaml", "FERRES://IDENTITY/Views/Values.xaml"] {
+        assert_eq!(include_key(&base, source).as_deref(), Some("ferres://identity/Views/Values.xaml"), "{source}");
+    }
+
+    let mut session = HotReloadSession::new();
+    let view = r#"<Border xmlns="https://github.com/ferroui"/>"#;
+    session.register_document("FERRES://Identity/Views/Main.xaml".into(), view.into()).unwrap();
+    assert_eq!(session.sources().keys().collect::<Vec<_>>(), ["ferres://identity/Views/Main.xaml"]);
+    // The other spelling names the registered document.
+    assert!(session.register_document("ferres://identity/Views/Main.xaml".into(), view.into()).is_err());
+    assert_eq!(session.sources().len(), 1);
+    assert!(session.reapply_document("ferres://IDENTITY/Views/Main.xaml").is_ok());
+    // A `file:` URL of a drive keeps its drive for a rooted include (the URL standard).
+    let base = document_url("file:///C:/App/Views/Main.xaml").unwrap();
+    assert_eq!(include_key(&base, "/Styles/Base.xaml").as_deref(), Some("file:///C:/Styles/Base.xaml"));
+}
+
+/// Not from upstream (#567): an error raised in a step of a reload (a resource lookup of a
+/// candidate, which has no error channel) is the error of the step, without unwinding: the step
+/// goes on with the fallback of the lookup, the first error raised is kept, and the scopes of
+/// nested steps are their own. Outside a step the error is raised as a panic, as before.
+#[test]
+fn an_error_raised_in_a_reload_step_is_its_error_without_unwinding() {
+    let went_on = Cell::new(false);
+    let result: Result<u32, ReloadError> = catch_reload(|| {
+        raise_reload_error(ReloadError::RestartRequired("first".into()));
+        raise_reload_error(ReloadError::Failed("second".into()));
+        // A nested step keeps its own error and leaves the outer one as it is.
+        let nested: Result<(), ReloadError> = catch_reload(|| {
+            raise_reload_error(ReloadError::Failed("nested".into()));
+            Ok(())
+        });
+        assert_eq!(nested, Err(ReloadError::Failed("nested".into())));
+        went_on.set(true);
+        Ok(1)
+    });
+    assert!(went_on.get());
+    assert_eq!(result, Err(ReloadError::RestartRequired("first".into())));
+    // A step whose action fails without a raised error gives that error; one that raises
+    // nothing gives its value.
+    let own = ReloadError::Failed("own".into());
+    assert_eq!(catch_reload(|| Err::<(), _>(own.clone())), Err(own));
+    assert_eq!(catch_reload(|| Ok(2)), Ok(2));
+
+    // Outside a step the error goes to the dispatcher (#567); unhandled, it unwinds with its
+    // message.
+    let outside = std::panic::catch_unwind(|| raise_reload_error(ReloadError::Failed("outside".into())));
+    let payload = outside.expect_err("raised outside a step");
+    assert_eq!(payload.downcast_ref::<String>().map(String::as_str), Some("The reload failed: outside"));
+}
+
+/// Not from upstream (#567): an error the XAML runtime reports in a step of a reload (a deferred
+/// resource, include or template of the candidate that fails) is the error of the step, with the
+/// message its throw panicked with, without unwinding. A reload error raised before it wins; one
+/// raised after it is left out, as when the throw ended the step; an error scope opened inside
+/// the step keeps its own error.
+#[test]
+fn an_error_the_xaml_runtime_reports_in_a_reload_step_is_its_error_without_unwinding() {
+    use ferroui_markup_xaml::{xaml_error_scope, XamlLoadError};
+    let report = |message: &str| xaml_error_scope::report(XamlLoadError::with_message(message)).unwrap();
+
+    let went_on = Cell::new(false);
+    let result: Result<u32, ReloadError> = catch_reload(|| {
+        report("Unable to resolve the resource");
+        report("A later consequence");
+        raise_reload_error(ReloadError::RestartRequired("after".into()));
+        went_on.set(true);
+        Err(ReloadError::Failed("own".into()))
+    });
+    assert!(went_on.get());
+    assert_eq!(result, Err(ReloadError::Failed("Unable to resolve the resource".into())));
+
+    let result: Result<(), ReloadError> = catch_reload(|| {
+        raise_reload_error(ReloadError::RestartRequired("before".into()));
+        report("Unable to resolve the resource");
+        Ok(())
+    });
+    assert_eq!(result, Err(ReloadError::RestartRequired("before".into())));
+
+    let result: Result<(), ReloadError> = catch_reload(|| {
+        let inner: Result<(), XamlLoadError> = xaml_error_scope::with_xaml_errors(|| {
+            report("inner");
+            raise_reload_error(ReloadError::RestartRequired("in an inner scope".into()));
+            Ok(())
+        });
+        assert_eq!(inner.unwrap_err().message(), "inner");
+        Ok(())
+    });
+    assert_eq!(result, Err(ReloadError::RestartRequired("in an inner scope".into())));
+    assert_eq!(xaml_error_scope::depth(), 0);
+}
+
+#[test]
+fn an_error_the_application_raises_on_the_dispatcher_in_a_reload_step_is_its_error_without_unwinding() {
+    use ferroui_base::threading::Dispatcher;
+    let _scope = Dispatcher::unit_test_scope();
+    let went_on = Cell::new(false);
+    let result: Result<(), ReloadError> = catch_reload(|| {
+        // A handler or callback of the candidate that returns its error (#567).
+        Dispatcher::current_dispatcher().raise_unhandled_exception("the handler of the candidate failed");
+        went_on.set(true);
+        Ok(())
+    });
+    assert!(went_on.get());
+    assert_eq!(result, Err(ReloadError::Failed("the handler of the candidate failed".into())));
+
+    // A `ReloadError` raised outside every step goes to the dispatcher, without a panic.
+    let raised = Rc::new(RefCell::new(None::<ReloadError>));
+    let seen = raised.clone();
+    let _handler = Dispatcher::current_dispatcher().unhandled_exception(move |args| {
+        *seen.borrow_mut() = args.error().and_then(|error| error.downcast_ref::<ReloadError>()).cloned();
+        args.set_handled(true);
+    });
+    raise_reload_error(ReloadError::RestartRequired("outside".into()));
+    assert_eq!(raised.take(), Some(ReloadError::RestartRequired("outside".into())));
 }

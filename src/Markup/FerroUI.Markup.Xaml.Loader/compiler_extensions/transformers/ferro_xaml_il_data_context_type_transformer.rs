@@ -1,9 +1,10 @@
 //! Port of `CompilerExtensions/Transformers/FerroXamlIlDataContextTypeTransformer.cs`.
 
+use super::FerroTransformErrors;
 use std::rc::Rc;
 
 use xamlx::ast::{
-    IXamlAstNode, IXamlAstTypeReference, IXamlAstValueNode, IXamlAstVisitor, IXamlLineInfo,
+    IXamlAstNode, IXamlAstTypeReference, IXamlAstValueNode, IXamlAstVisitor,
     XamlAstConstructableObjectNode, XamlAstExtensions, XamlAstNodeExtensions, XamlAstTextNode,
     XamlAstXmlDirective, XamlMarkupExtensionNode, XamlPropertyAssignmentNode,
     XamlTypeExtensionNode, XamlValueWithSideEffectNodeBase,
@@ -16,38 +17,6 @@ use xamlx::{xaml_line_info_impl, XamlNamespaces};
 
 use super::FerroXamlIlWellKnownTypesExtensions;
 use crate::compiler_extensions::XamlIlBindingPathHelper;
-
-/// `XamlDataContextException : XamlTransformException`.
-///
-/// Errors are values of the single [`XamlError`] type; the derived class is represented by a
-/// `XamlError::Transform` tagged with the class name, which is what
-/// `FerroXamlDiagnosticCodes::xaml_x_diagnostic_code_to_ferro` (code `FRN2101`) and
-/// [`Self::is`] look at.
-pub struct XamlDataContextException;
-
-impl XamlDataContextException {
-    pub const TYPE_NAME: &'static str = "XamlDataContextException";
-
-    /// `new XamlDataContextException(message, lineInfo, innerException)`.
-    pub fn new(
-        message: impl Into<String>,
-        line_info: &dyn IXamlLineInfo,
-        inner_exception: Option<XamlError>,
-    ) -> XamlError {
-        let error = match inner_exception {
-            Some(inner) => {
-                XamlError::transform_exception_with_inner(message, Some(line_info), inner)
-            }
-            None => XamlError::transform_exception(message, Some(line_info)),
-        };
-        error.with_derived_type_name(Self::TYPE_NAME)
-    }
-
-    /// `e is XamlDataContextException`.
-    pub fn is(error: &XamlError) -> bool {
-        error.is_derived_type(Self::TYPE_NAME)
-    }
-}
 
 /// Determines the data context type of every constructed object that sets one (through
 /// `x:DataType`, a `DataContext` assignment, a property marked with `DataTypeAttribute` or the
@@ -112,7 +81,7 @@ impl IXamlAstTransformer for FerroXamlIlDataContextTypeTransformer {
                                 .clone(),
                             ));
                     } else {
-                        return Err(XamlDataContextException::new(
+                        return Err(XamlError::data_context(
                             "x:DataType should be set to a type name.",
                             &*values[0],
                             None,
@@ -372,7 +341,7 @@ impl FerroXamlIlDataContextTypeTransformer {
                     .into_iter()
                     .find_map(|n| n.cast::<FerroXamlIlDataContextTypeMetadataNode>());
                 match parent_data_context_node {
-                    None => Err(XamlDataContextException::new(
+                    None => Err(XamlError::data_context(
                         "Cannot parse a compiled binding without an explicit x:DataType directive to give a starting data type for bindings.",
                         &**obj,
                         None,

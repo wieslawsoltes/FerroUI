@@ -1,5 +1,5 @@
 use super::{
-    IBitmapImpl, IDrawingContextImplWithEffects, IDrawingContextImplWithFragments, IDrawingContextImplWithLayerEffects, IDrawingContextWithAcrylicLikeSupport, IGeometryImpl, IGlyphRunImpl,
+    IBitmapImpl, IDrawingContextImplWithEffects, IDrawingContextImplWithFragments, IDrawingContextImplWithLayerEffects, IDrawingContextImplWithScene3D, IDrawingContextWithAcrylicLikeSupport, IGeometryImpl, IGlyphRunImpl,
     IPlatformRenderInterfaceRegion,
 };
 use crate::media::{BoxShadows, Color, IBrush, IPen, RenderOptions};
@@ -19,6 +19,11 @@ pub trait IDrawingContextImpl {
 
     /// Clears the render target to the specified color.
     fn clear(&mut self, color: Color);
+
+    /// Composites color over the current clip, independently of transform.
+    /// Drawing opacity and the requested blend apply; isolate destination-
+    /// dependent modes in a layer. Clear keeps its replacement semantics.
+    fn draw_color(&mut self, color: Color, blend: crate::media::imaging::BitmapBlendingMode);
 
     /// Draws a bitmap image.
     fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect);
@@ -68,6 +73,36 @@ pub trait IDrawingContextImpl {
     /// Creates a new layer: an offscreen render target compatible with this
     /// drawing context that can be blitted back onto it.
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl>;
+
+    /// Creates a temporary surface whose bitmap draws retain its image storage
+    /// after the surface is disposed. Backends with borrowed framebuffer layers
+    /// must use an owned surface here instead of their blit-optimized layer.
+    fn create_temporary_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
+        self.create_layer(size)
+    }
+
+    /// Lets a drawing-context adapter handle a native layer blit before the
+    /// layer recovers its backend's concrete context type. A layer supporting
+    /// adapters calls this from its `blit` implementation before downcasting.
+    ///
+    /// `true` means the adapter consumed the operation, including reporting an
+    /// error through its own recording contract. `false` leaves the context
+    /// unchanged and asks the layer to use its normal backend path. An adapter
+    /// can validate a layer and delegate its blit to the wrapped context; it
+    /// must not delegate back to itself.
+    fn try_blit_layer(&mut self, _layer: &dyn IDrawingContextLayerImpl) -> bool {
+        false
+    }
+
+    /// Whether the graph of an effect brush is evaluated in a scratch target of the size of the
+    /// brush ([`create_temporary_layer`](Self::create_temporary_layer)) and drawn from it, rather
+    /// than in layers pushed on this context. A backend whose pushed layers have the size of its
+    /// whole target answers `true`: a small effect then costs targets of its own size, not of the
+    /// size of the window. `false` by default: a backend whose layers are limited to their bounds
+    /// and to the clip draws the graph in place, with no target of its own and no copy.
+    fn prefers_bounded_effect_targets(&self) -> bool {
+        false
+    }
 
     /// Pushes a clip rectangle.
     fn push_clip(&mut self, clip: Rect);
@@ -158,6 +193,15 @@ pub trait IDrawingContextImpl {
         None
     }
 
+    /// The context viewed as [`IDrawingContextImplWithScene3D`], when the
+    /// backend can draw 3D scenes (`DrawScene3D`, #608). A backend that
+    /// implements the trait overrides this to return itself; without it a
+    /// scene draws nothing and is counted
+    /// ([`scenes_not_drawn`](crate::rendering::scene3d::scenes_not_drawn)).
+    fn as_drawing_context_impl_with_scene_3d(&mut self) -> Option<&mut dyn IDrawingContextImplWithScene3D> {
+        None
+    }
+
     /// The context viewed as [`IDrawingContextWithAcrylicLikeSupport`], when
     /// the backend can draw acrylic-like materials. This replaces the
     /// interface cast: a backend that implements the trait overrides this to
@@ -180,16 +224,86 @@ pub trait IDrawingContextImpl {
 /// drawing context.
 pub trait IDrawingContextLayerImpl: IBitmapImpl {
     /// Does optimized blit with source OVER overlay mode.
+    /// Implementations that downcast the destination should first offer the
+    /// operation to [`IDrawingContextImpl::try_blit_layer`], allowing recording
+    /// and validation adapters to inspect the source before a native escape.
     fn blit(&self, context: &mut dyn IDrawingContextImpl);
 
     /// Whether the layer can be blitted with [`blit`](Self::blit).
     fn can_blit(&self) -> bool;
+
+    /// Draws the layer onto `context` replacing what the context has (the `Src` blend mode),
+    /// when the layer covers all of it and the backend can: the pixels of a clear to transparent
+    /// and a [`blit`](Self::blit) after it, without the clear and without reading the
+    /// destination. Returns `false`, having drawn nothing, when it cannot; the caller then clears
+    /// and blits.
+    fn blit_replacing(&self, context: &mut dyn IDrawingContextImpl) -> bool {
+        let _ = context;
+        false
+    }
+
+    /// Tells the layer which rows of pixels the next frame drawn on it can change, from `top` to
+    /// `bottom` (exclusive): the frame draws nothing outside them, and the layer keeps its pixels
+    /// there. `None`: any row. A layer that draws its frames in parts (the bands of a pipelined
+    /// layer) leaves out the parts outside the rows; any other layer ignores it.
+    fn set_frame_dirty_rows(&self, rows: Option<(i32, i32)>) {
+        let _ = rows;
+    }
+
+    /// Records a frame one band at a time when the layer pipelines its frames across multiple
+    /// bands (#1364), so each band worker replays only the commands that touch its rows without
+    /// building a picture R-tree on the render thread.
+    ///
+    /// `dirty_rows` bounds the rows the frame can change (as in [`set_frame_dirty_rows`]).
+    /// `draw_band` is invoked once per dirty band with that band's pixel rectangle and a drawing
+    /// context recording into that band's picture. Returns `true` when the layer handled the
+    /// frame; `false` (the default) tells the caller to fall back to [`set_frame_dirty_rows`]
+    /// and [`create_drawing_context`].
+    fn record_in_bands(
+        &self,
+        dirty_rows: Option<(i32, i32)>,
+        draw_band: &mut dyn FnMut(crate::platform::LtrbRect, &mut dyn IDrawingContextImpl),
+    ) -> bool {
+        let _ = (dirty_rows, draw_band);
+        false
+    }
 
     /// Whether the layer's contents have been lost.
     fn is_corrupted(&self) -> bool;
 
     /// Creates a drawing context that draws into the layer.
     fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl>;
+
+    /// Whether the layer holds a frame back: the frame drawn into it last
+    /// is not what [`blit`](Self::blit) shows yet, because the layer draws
+    /// a frame while the one before it is presented
+    /// (desktop-performance.md, section 9.33). The owner of such a layer
+    /// presents once more when no further frame follows, after
+    /// [`complete_pending_frame`](Self::complete_pending_frame).
+    ///
+    /// Not from upstream, where a layer is always drawn before it is
+    /// blitted.
+    fn has_pending_frame(&self) -> bool {
+        false
+    }
+
+    /// Whether the next frame of the layer is better drawn before the
+    /// drawing context of the render target it is blitted onto is created
+    /// (`IRenderTarget::prepare_frame_ahead`; desktop-performance.md,
+    /// section 9.51): the layer needs no drawing context of the target to
+    /// be drawn, and it holds its frames back, so that drawing it first
+    /// delays no frame. `false` by default.
+    ///
+    /// Not from upstream.
+    fn draws_ahead_of_target(&self) -> bool {
+        false
+    }
+
+    /// Completes the frame the layer holds back, so that the next
+    /// [`blit`](Self::blit) shows it. For a tick that draws nothing into
+    /// the layer: a tick that draws completes the frame before it by
+    /// itself.
+    fn complete_pending_frame(&self) {}
 
     /// The contents of the layer as a bitmap that can leave the render
     /// thread. A layer itself stays on the thread that created it.
@@ -198,6 +312,19 @@ pub trait IDrawingContextLayerImpl: IBitmapImpl {
     /// The layer as one that may be bound to the render context it was
     /// created with, if it is one.
     fn as_layer_with_render_context_affinity(&self) -> Option<&dyn IDrawingContextLayerWithRenderContextAffinityImpl> {
+        None
+    }
+
+    /// Compares this layer's rendered frame against `reference` directly on the GPU when the
+    /// backend supports GPU comparison (skipping full-frame readback when the frames match;
+    /// #2368). Returns `Some(true)` if every pixel matches within `tolerance` (`0..=255`),
+    /// `Some(false)` if at least one pixel differs, or `None` when GPU comparison is unavailable.
+    #[cfg(any(test, feature = "frame-capture"))]
+    fn compare_frame_matches_on_gpu(
+        &self,
+        _reference: &crate::platform::SharedBitmapImpl,
+        _tolerance: u8,
+    ) -> Option<bool> {
         None
     }
 }

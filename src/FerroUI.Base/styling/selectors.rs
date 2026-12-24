@@ -2,7 +2,9 @@ use super::{
     ChildSelector, DescendantSelector, NestingSelector, NotSelector, NthChildSelector, NthLastChildSelector,
     OrSelector, PropertyEqualsSelector, Selector, TemplateSelector, TypeNameAndClassSelector,
 };
-use crate::{BoxedValue, FerroProperty, ObjectType, PropertyValue, StyledElement, StyledProperty, TypeInfo, Upcast};
+use crate::{
+    BoxedValue, FerroProperty, ObjectType, PropertyValue, StyledElement, StyledProperty, TypeIdentity, TypeInfo, Upcast,
+};
 use std::rc::Rc;
 
 /// Functions for building [`Selector`]s.
@@ -47,6 +49,21 @@ impl Selectors {
     /// Returns a selector which matches a type or a derived type.
     pub fn is_type_info(previous: Option<Selector>, type_: &'static TypeInfo) -> Selector {
         Selector::new(TypeNameAndClassSelector::is(previous, type_))
+    }
+
+    /// Returns a selector which matches the class with the identity `identity` or a class
+    /// derived from it: what [`is_type_info`](Self::is_type_info) matches with the type of the
+    /// class, without keeping the class in an executable that never creates one.
+    pub fn is_type_identity(previous: Option<Selector>, identity: &'static TypeIdentity) -> Selector {
+        Selector::new(TypeNameAndClassSelector::of_identity(previous, identity, true))
+    }
+
+    /// Returns a selector which matches the class named `name` or a class derived from it: what
+    /// [`is_type_info`](Self::is_type_info) matches, for a selector written as text whose class
+    /// is not known yet (no object of it was made, and the application keeps no tables of types).
+    /// Two classes of one name are both matched.
+    pub fn is_type_name(previous: Option<Selector>, name: &str) -> Selector {
+        Selector::new(TypeNameAndClassSelector::of_type_name(previous, name, true))
     }
 
     /// Returns a selector which matches class `T` or a class derived from it.
@@ -104,6 +121,20 @@ impl Selectors {
         Selector::new(TypeNameAndClassSelector::of_type(previous, type_))
     }
 
+    /// Returns a selector which matches the class with the identity `identity` exactly: what
+    /// [`of_type_info`](Self::of_type_info) matches with the type of the class, without keeping
+    /// the class in an executable that never creates one.
+    pub fn of_type_identity(previous: Option<Selector>, identity: &'static TypeIdentity) -> Selector {
+        Selector::new(TypeNameAndClassSelector::of_identity(previous, identity, false))
+    }
+
+    /// Returns a selector which matches the class named `name` exactly: what
+    /// [`of_type_info`](Self::of_type_info) matches, for a selector written as text whose class
+    /// is not known yet. See [`is_type_name`](Self::is_type_name).
+    pub fn of_type_name(previous: Option<Selector>, name: &str) -> Selector {
+        Selector::new(TypeNameAndClassSelector::of_type_name(previous, name, false))
+    }
+
     /// Returns a selector which matches class `T` exactly.
     pub fn of_type<T: ObjectType + Upcast<StyledElement>>() -> Selector {
         Self::of_type_info(None, T::TYPE)
@@ -148,6 +179,26 @@ impl Selector {
 
     /// Returns a selector which additionally matches a control's style class.
     pub fn class(self, name: &str) -> Selector {
+        Selectors::class(Some(self), name)
+    }
+
+    /// Returns a selector which additionally matches a style class and leaves every other
+    /// handle of this selector as it was.
+    ///
+    /// [`class`](Self::class) adds the class to the node it is called on, as the selectors of
+    /// upstream do, so a clone of the selector gets it too. This copies a node that something
+    /// else holds, which is what a prefix used by several styles needs.
+    pub fn with_class(self, name: &str) -> Selector {
+        if Rc::strong_count(&self.0) > 1 {
+            if let Some(node) = self.node::<TypeNameAndClassSelector>() {
+                if name.trim().is_empty() {
+                    panic!("Name may not be empty");
+                }
+                let copy = node.duplicate();
+                copy.add_class(name);
+                return Selector::new(copy);
+            }
+        }
         Selectors::class(Some(self), name)
     }
 

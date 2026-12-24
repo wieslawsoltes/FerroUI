@@ -3,7 +3,8 @@ use super::{
 };
 use crate::automation::provider::{IExpandCollapseProvider, IInvokeProvider, IValueProvider, ProviderError, ProviderAdapter};
 use crate::automation::{
-    ElementNotEnabledError, ExpandCollapsePatternIdentifiers, ExpandCollapseState, ValuePatternIdentifiers,
+    AutomationError, ElementNotEnabledError, ExpandCollapsePatternIdentifiers, ExpandCollapseState,
+    ValuePatternIdentifiers,
 };
 use crate::calendar_date_picker::CalendarDatePicker;
 use ferroui_base::{
@@ -35,7 +36,7 @@ impl FerroObjectImpl for CalendarDatePickerAutomationPeer {
             if let Some(this) = weak.upgrade() {
                 this.owner_property_changed(e);
             }
-        });
+        }).detach();
     }
 }
 
@@ -82,11 +83,11 @@ impl IExpandCollapseProvider for ProviderAdapter<CalendarDatePickerAutomationPee
         self.0.shows_menu()
     }
 
-    fn expand(&self) -> Result<(), ElementNotEnabledError> {
+    fn expand(&self) -> Result<(), AutomationError> {
         self.0.expand()
     }
 
-    fn collapse(&self) -> Result<(), ElementNotEnabledError> {
+    fn collapse(&self) -> Result<(), AutomationError> {
         self.0.collapse()
     }
 }
@@ -151,25 +152,25 @@ impl CalendarDatePickerAutomationPeer {
     /// Opens the drop-down (the invoke provider contract).
     pub fn invoke(&self) -> Result<(), ElementNotEnabledError> {
         self.ensure_enabled()?;
-        self.owner().set_is_drop_down_open(true);
+        self.owner().set_current_value(CalendarDatePicker::is_drop_down_open_property(), true);
         Ok(())
     }
 
     /// Opens the drop-down (the expand/collapse provider contract).
-    pub fn expand(&self) -> Result<(), ElementNotEnabledError> {
-        self.owner().set_is_drop_down_open(true);
+    pub fn expand(&self) -> Result<(), AutomationError> {
+        self.owner().set_current_value(CalendarDatePicker::is_drop_down_open_property(), true);
         Ok(())
     }
 
     /// Closes the drop-down (the expand/collapse provider contract).
-    pub fn collapse(&self) -> Result<(), ElementNotEnabledError> {
-        self.owner().set_is_drop_down_open(false);
+    pub fn collapse(&self) -> Result<(), AutomationError> {
+        self.owner().set_current_value(CalendarDatePicker::is_drop_down_open_property(), false);
         Ok(())
     }
 
     /// Sets the text of the date picker (the value provider contract).
     pub fn set_value(&self, value: Option<&str>) -> Result<(), ElementNotEnabledError> {
-        self.owner().set_text(value);
+        self.owner().set_current_value(CalendarDatePicker::text_property(), value.map(str::to_owned));
         Ok(())
     }
 

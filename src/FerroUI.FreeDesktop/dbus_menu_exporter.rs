@@ -13,7 +13,7 @@ use crate::ui_thread_object::UiThreadHandle;
 use ferroui_base::collections::CollectionChangedHandler;
 use ferroui_base::input::KeyModifiers;
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{FerroLocator, LocatorExtensions, Ref};
 use ferroui_controls::platform::{INativeMenuExporter, IPlatformIconLoader, ITopLevelNativeMenuExporter};
@@ -23,13 +23,14 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use zbus::object_server::SignalEmitter;
 use zbus::proxy::CacheProperties;
-use zbus::zvariant::{ObjectPath, StructureBuilder, Value};
+use zbus::wire::StructureBuilder;
+use zbus::{ObjectPath, Variant};
 use zbus::Connection;
 
 /// `com.canonical.AppMenu.Registrar` (the proxy the reference generates
 /// from `DBusXml/com.canonical.AppMenu.Registrar.xml`), with the members
 /// that are called.
-#[zbus::proxy(interface = "com.canonical.AppMenu.Registrar", gen_blocking = false, assume_defaults = false)]
+#[zbus::proxy(interface = "com.canonical.AppMenu.Registrar", assume_defaults = false)]
 pub trait Registrar {
     fn register_window(&self, window_id: u32, menu_object_path: &ObjectPath<'_>) -> zbus::Result<()>;
 
@@ -40,11 +41,11 @@ const REGISTRAR_NAME: &str = "com.canonical.AppMenu.Registrar";
 const REGISTRAR_PATH: &str = "/com/canonical/AppMenu/Registrar";
 
 /// The properties of an item, by name.
-pub(crate) type MenuProperties = HashMap<String, Value<'static>>;
+pub(crate) type MenuProperties = HashMap<String, Variant<'static>>;
 
 /// The layout of an item: its identifier, its properties and its
 /// children, each a variant of a layout (`(ia{sv}av)`).
-pub(crate) type MenuLayout = (i32, MenuProperties, Vec<Value<'static>>);
+pub(crate) type MenuLayout = (i32, MenuProperties, Vec<Variant<'static>>);
 
 pub struct DBusMenuExporter;
 
@@ -126,18 +127,18 @@ impl DBusMenuObject {
             .ok_or_else(gone)
     }
 
-    async fn get_property(&self, id: i32, name: String) -> zbus::fdo::Result<Value<'static>> {
+    async fn get_property(&self, id: i32, name: String) -> zbus::fdo::Result<Variant<'static>> {
         self.exporter
-            .call(move |exporter| get_property(&exporter.get_menu(id), &name).unwrap_or(Value::I32(0)))
+            .call(move |exporter| get_property(&exporter.get_menu(id), &name).unwrap_or(Variant::I32(0)))
             .await
             .ok_or_else(gone)
     }
 
-    async fn event(&self, id: i32, event_id: String, _data: Value<'_>, _timestamp: u32) -> zbus::fdo::Result<()> {
+    async fn event(&self, id: i32, event_id: String, _data: Variant<'_>, _timestamp: u32) -> zbus::fdo::Result<()> {
         self.exporter.call(move |exporter| exporter.handle_event(id, &event_id)).await.ok_or_else(gone)
     }
 
-    async fn event_group(&self, events: Vec<(i32, String, Value<'_>, u32)>) -> zbus::fdo::Result<Vec<i32>> {
+    async fn event_group(&self, events: Vec<(i32, String, Variant<'_>, u32)>) -> zbus::fdo::Result<Vec<i32>> {
         let events: Vec<(i32, String)> = events.into_iter().map(|(id, event_id, _, _)| (id, event_id)).collect();
         self.exporter
             .call(move |exporter| {
@@ -174,7 +175,7 @@ pub struct DBusMenuExporterImpl {
     items_to_ids: RefCell<HashMap<Ref<NativeMenuItemBase>, i32>>,
     /// The subscriptions to the property changes of the items that have
     /// an identifier.
-    item_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    item_subscriptions: RefCell<Vec<Subscription>>,
     /// The menus of items whose collection of items is listened to.
     menus: RefCell<Vec<(Ref<NativeMenu>, u64)>>,
     xid: u32,
@@ -250,49 +251,52 @@ impl DBusMenuExporterImpl {
         let Some(this) = self.this.upgrade() else {
             return;
         };
-        drop(Dispatcher::ui_thread().invoke_async_task_local(move || async move {
-            if this.disposed.get() {
-                return;
-            }
-
-            // Connection.AddMethodHandler(this)
-            let handle = UiThreadHandle::register(this.clone());
-            *this.handle.borrow_mut() = Some(handle.clone());
-            let object = DBusMenuObject { exporter: handle };
-            if let Err(e) = this.connection.object_server().at(this.path.as_str(), object).await {
-                if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::PLATFORM) {
-                    logger.log(None, &format!("DBusMenu: the menu could not be exported: {e}"));
+        drop(Dispatcher::ui_thread().spawn_local_with_priority(
+            async move {
+                if this.disposed.get() {
+                    return;
                 }
-                return;
-            }
-            if !this.app_menu {
-                return;
-            }
 
-            let Ok(path) = ObjectPath::try_from(this.path.as_str()) else {
-                return;
-            };
-            let registrar = async {
-                RegistrarProxy::builder(&this.connection)
-                    .destination(REGISTRAR_NAME)?
-                    .path(REGISTRAR_PATH)?
-                    .cache_properties(CacheProperties::No)
-                    .build()
-                    .await
-            }
-            .await;
-            let Ok(registrar) = registrar else {
-                return;
-            };
-            *this.registrar.borrow_mut() = Some(registrar.clone());
-            if !this.disposed.get() && registrar.register_window(this.xid, &path).await.is_err() {
-                // It's not really important if this code succeeds,
-                // and it's not important to know if it succeeds
-                // since even if we register the window it's not guaranteed that
-                // menu will be actually exported
-                *this.registrar.borrow_mut() = None;
-            }
-        }));
+                // Connection.AddMethodHandler(this)
+                let handle = UiThreadHandle::register(this.clone());
+                *this.handle.borrow_mut() = Some(handle.clone());
+                let object = DBusMenuObject { exporter: handle };
+                if let Err(e) = this.connection.object_server().at(this.path.as_str(), object).await {
+                    if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::PLATFORM) {
+                        logger.log(None, &format!("DBusMenu: the menu could not be exported: {e}"));
+                    }
+                    return;
+                }
+                if !this.app_menu {
+                    return;
+                }
+
+                let Ok(path) = ObjectPath::try_from(this.path.as_str()) else {
+                    return;
+                };
+                let registrar = async {
+                    RegistrarProxy::builder(&this.connection)
+                        .destination(REGISTRAR_NAME)
+                        .path(REGISTRAR_PATH)
+                        .cache_properties(CacheProperties::No)
+                        .build()
+                        .await
+                }
+                .await;
+                let Ok(registrar) = registrar else {
+                    return;
+                };
+                *this.registrar.borrow_mut() = Some(registrar.clone());
+                if !this.disposed.get() && registrar.register_window(this.xid, &path).await.is_err() {
+                    // It's not really important if this code succeeds,
+                    // and it's not important to know if it succeeds
+                    // since even if we register the window it's not guaranteed that
+                    // menu will be actually exported
+                    *this.registrar.borrow_mut() = None;
+                }
+            },
+            DispatcherPriority::DEFAULT,
+        ));
     }
 
     /*
@@ -304,10 +308,7 @@ impl DBusMenuExporterImpl {
      */
     fn do_layout_reset(&self) {
         self.reset_queued.set(false);
-        let subscriptions = std::mem::take(&mut *self.item_subscriptions.borrow_mut());
-        for subscription in subscriptions {
-            subscription.dispose();
-        }
+        drop(self.item_subscriptions.take());
         let menus = std::mem::take(&mut *self.menus.borrow_mut());
         for (menu, token) in menus {
             menu.items().remove_collection_changed(token);
@@ -317,18 +318,21 @@ impl DBusMenuExporterImpl {
         self.revision.set(self.revision.get().wrapping_add(1));
 
         let (connection, path, revision) = (self.connection.clone(), self.path.clone(), self.revision.get());
-        drop(Dispatcher::ui_thread().invoke_async_task_local(move || async move {
-            let emitted = async {
-                let emitter = SignalEmitter::new(&connection, path.as_str())?;
-                DBusMenuObject::layout_updated(&emitter, revision, 0).await
-            }
-            .await;
-            if let Err(e) = emitted {
-                if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::PLATFORM) {
-                    logger.log(None, &format!("DBusMenu: LayoutUpdated could not be sent: {e}"));
+        drop(Dispatcher::ui_thread().spawn_local_with_priority(
+            async move {
+                let emitted = async {
+                    let emitter = SignalEmitter::new(&connection, path.as_str())?;
+                    DBusMenuObject::layout_updated(&emitter, revision, 0).await
                 }
-            }
-        }));
+                .await;
+                if let Err(e) = emitted {
+                    if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::PLATFORM) {
+                        logger.log(None, &format!("DBusMenu: LayoutUpdated could not be sent: {e}"));
+                    }
+                }
+            },
+            DispatcherPriority::DEFAULT,
+        ));
     }
 
     fn queue_reset(&self) {
@@ -389,8 +393,8 @@ impl DBusMenuExporterImpl {
             if let Some(this) = this.upgrade() {
                 this.queue_reset();
             }
-        });
-        self.item_subscriptions.borrow_mut().push(subscription);
+        }).detach();
+        self.item_subscriptions.borrow_mut().push(Subscription::new(subscription));
         self.ensure_subscribed(menu_of(item));
         id
     }
@@ -411,7 +415,7 @@ impl DBusMenuExporterImpl {
                     self.get_layout(Some(ch), menu_of(ch).as_ref(), if depth == -1 { -1 } else { depth - 1 }, property_names);
                 let child = StructureBuilder::new().add_field(layout.0).add_field(layout.1).add_field(layout.2).build();
                 if let Ok(child) = child {
-                    children.push(Value::Structure(child));
+                    children.push(Variant::Structure(child));
                 }
             }
         }
@@ -437,33 +441,33 @@ fn menu_of(item: &Ref<NativeMenuItemBase>) -> Option<Ref<NativeMenu>> {
 const ALL_PROPERTIES: [&str; 9] =
     ["type", "label", "enabled", "visible", "shortcut", "toggle-type", "children-display", "toggle-state", "icon-data"];
 
-fn get_property(i: &ItemAndMenu, name: &str) -> Option<Value<'static>> {
+fn get_property(i: &ItemAndMenu, name: &str) -> Option<Variant<'static>> {
     let (it, menu) = i;
     let it = it.as_ref()?;
 
     if it.is::<NativeMenuItemSeparator>() {
         if name == "type" {
-            return Some(Value::from("separator"));
+            return Some(Variant::from("separator"));
         }
     } else if let Some(item) = it.cast::<NativeMenuItem>() {
         if name == "type" {
             return None;
         }
         if name == "label" {
-            return Some(Value::from(item.header().unwrap_or_else(|| "<null>".to_string())));
+            return Some(Variant::from(item.header().unwrap_or_else(|| "<null>".to_string())));
         }
         if name == "enabled" {
             if item.menu().is_some_and(|menu| menu.items().snapshot().is_empty()) {
-                return Some(Value::Bool(false));
+                return Some(Variant::Bool(false));
             }
             if !item.is_enabled() {
-                return Some(Value::Bool(false));
+                return Some(Variant::Bool(false));
             }
             return None;
         }
 
         if name == "visible" {
-            return Some(Value::Bool(item.is_visible()));
+            return Some(Variant::Bool(item.is_visible()));
         }
 
         if name == "shortcut" {
@@ -486,20 +490,20 @@ fn get_property(i: &ItemAndMenu, name: &str) -> Option<Value<'static>> {
                 lst.push("Super".to_string());
             }
             lst.push(gesture.key().to_string());
-            return Some(Value::new(vec![lst]));
+            return Some(Variant::new(vec![lst]));
         }
 
         if name == "toggle-type" {
             if item.toggle_type() == MenuItemToggleType::CheckBox {
-                return Some(Value::from("checkmark"));
+                return Some(Variant::from("checkmark"));
             }
             if item.toggle_type() == MenuItemToggleType::Radio {
-                return Some(Value::from("radio"));
+                return Some(Variant::from("radio"));
             }
         }
 
         if name == "toggle-state" && item.toggle_type() != MenuItemToggleType::None {
-            return Some(Value::I32(i32::from(item.is_checked())));
+            return Some(Variant::I32(i32::from(item.is_checked())));
         }
 
         if name == "icon-data" {
@@ -511,7 +515,7 @@ fn get_property(i: &ItemAndMenu, name: &str) -> Option<Value<'static>> {
                     let mut ms = Vec::new();
                     // An icon that cannot be encoded is no icon.
                     if icon.save(&mut ms).is_ok() {
-                        return Some(Value::new(ms));
+                        return Some(Variant::new(ms));
                     }
                 }
             }
@@ -519,7 +523,7 @@ fn get_property(i: &ItemAndMenu, name: &str) -> Option<Value<'static>> {
 
         if name == "children-display" {
             if menu.is_some() {
-                return Some(Value::from("submenu"));
+                return Some(Variant::from("submenu"));
             }
             return None;
         }
@@ -557,19 +561,22 @@ impl IDisposable for DBusMenuExporterImpl {
         let registrar = self.registrar.borrow().clone();
         let (connection, path, xid) = (self.connection.clone(), self.path.clone(), self.xid);
         // Fire and forget
-        drop(Dispatcher::ui_thread().invoke_async_task_local(move || async move {
-            if let Some(registrar) = registrar {
-                if let Err(e) = registrar.unregister_window(xid).await {
-                    if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::PLATFORM) {
-                        logger.log(None, &format!("DBusMenu UnregisterWindowAsync failed: {e}"));
+        drop(Dispatcher::ui_thread().spawn_local_with_priority(
+            async move {
+                if let Some(registrar) = registrar {
+                    if let Err(e) = registrar.unregister_window(xid).await {
+                        if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::PLATFORM) {
+                            logger.log(None, &format!("DBusMenu UnregisterWindowAsync failed: {e}"));
+                        }
                     }
                 }
-            }
-            // Connection.RemoveMethodHandler(Path)
-            if handle.is_some() {
-                let _ = connection.object_server().remove::<DBusMenuObject, _>(path.as_str()).await;
-            }
-        }));
+                // Connection.RemoveMethodHandler(Path)
+                if handle.is_some() {
+                    let _ = connection.object_server().remove::<DBusMenuObject, _>(path.as_str()).await;
+                }
+            },
+            DispatcherPriority::DEFAULT,
+        ));
     }
 }
 

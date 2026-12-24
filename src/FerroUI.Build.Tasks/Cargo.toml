@@ -23,9 +23,17 @@ path = "lib.rs"
 # through it, the controls, which a build script then builds for the host. No crate of the repository
 # enables it: every build compiles against the type models (`TypeSystem::Model`).
 runtime-host = ["dep:ferroui-markup-xaml", "ferroui-markup-xaml-loader/emitter"]
+# The GLSL ES of the runtime shader effects, translated from their WGSL at build time with naga
+# (`shader_effects`): off by default, so that a build script that compiles markup does not build the
+# shader translator; a crate that ships shader effects for WebGL2 enables it.
+shader-effects = ["dep:naga"]
 
 [dependencies]
 serde_json = "1"
+# The manifest of the crate (`[package.metadata.ferroui]`, `theme_roots`), read as TOML (#850). The
+# version the build script of `skia-bindings` already uses; this crate is a build dependency, so the
+# parser runs in build scripts and is linked into no application.
+toml = "1.1.6"
 roxmltree.workspace = true
 # `MarkupAssembly`, and the attributes of the type model the build-time type system projects.
 ferroui-base = { workspace = true }
@@ -38,10 +46,21 @@ ferroui-markup-xaml-loader = { workspace = true, features = ["compiler"] }
 # The type-system contracts of the compiler (`IXamlType`, `IXamlTypeSystem`), which the build-time type
 # system over the type model implements (docs/porting/xaml.md, 9.5.5). The loader links it already.
 xamlx = { workspace = true }
+# The GLSL ES of the runtime shader effects for WebGL2, translated from their WGSL at build time
+# (`shader_effects`, docs/porting/custom-effects.md, decision 2): the naga of `wgpu`.
+naga = { workspace = true, features = ["wgsl-in", "glsl-out"], optional = true }
 # The type model, the source scanner and the export of a model (docs/porting/xaml.md, 9.5.1 and
 # 9.5.13): the crate the framework crates scan themselves with. Its modules are exported from this
 # crate under the names they had here.
 ferroui-build-scan = { workspace = true }
+
+# On Linux hosts, `ferroui-freedesktop` (`zbus_macros` / `zbus_utils`) enables `serde`
+# (`serde_core/result`) and `winnow` default features on host proc-macros. Aligning them here
+# prevents switching between app/headless targets and Linux desktop hosts from recompiling
+# `serde_json`, `toml`, and `ferroui-build`.
+[target.'cfg(target_os = "linux")'.dependencies]
+serde = { workspace = true }
+winnow = "1"
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

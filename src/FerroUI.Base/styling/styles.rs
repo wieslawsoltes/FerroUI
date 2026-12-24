@@ -22,6 +22,7 @@ use std::rc::Rc;
 pub struct Styles {
     base: FerroObject,
     styles: FerroList<Rc<dyn IStyle>>,
+    candidates: super::selector_candidates::CandidateCache,
     owner: RefCell<Option<WeakResourceHost>>,
     resources: RefCell<Option<Ref<ResourceDictionary>>>,
     collection_changed: HandlerList<CollectionChangedHandler<Rc<dyn IStyle>>>,
@@ -64,6 +65,7 @@ impl Styles {
         Self {
             base: FerroObject::construct(),
             styles: FerroList::new(),
+            candidates: Default::default(),
             owner: RefCell::new(None),
             resources: RefCell::new(None),
             collection_changed: HandlerList::new(),
@@ -117,6 +119,25 @@ impl Styles {
     #[inline]
     pub fn count(&self) -> usize {
         self.styles.count()
+    }
+
+    /// Whether this collection (or any nested `Styles` collection) contains at least one concrete
+    /// style rule. A theme that exposes only `ControlTheme` resources has `false` here, allowing
+    /// subtree attachment to skip style candidate evaluation.
+    pub fn has_any_rules(&self) -> bool {
+        if self.styles.count() == 0 {
+            return false;
+        }
+        for style in self.styles.snapshot().iter() {
+            if let Some(nested) = style.as_object().and_then(|o| o.downcast_ref::<Styles>()) {
+                if nested.has_any_rules() {
+                    return true;
+                }
+            } else {
+                return true;
+            }
+        }
+        false
     }
 
     /// The owner of the collection.
@@ -197,6 +218,70 @@ impl Styles {
     #[inline]
     pub fn snapshot(&self) -> Rc<Vec<Rc<dyn IStyle>>> {
         self.styles.snapshot()
+    }
+
+    pub(crate) fn candidates<'a>(&self, target: &'a crate::StyledElement) -> super::StyleCandidates<'a> {
+        self.candidates.select(self.snapshot(), target)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn candidate_stats(&self) -> Option<(u32, usize, usize)> {
+        self.candidates.stats()
+    }
+
+    #[doc(hidden)]
+    pub fn resource_key_variance(&self, key: &ResourceKey) -> (bool, bool) {
+        if let Some(resources) = self.resources.borrow().as_ref() {
+            let (contains, varies) = resources.resource_key_variance(key);
+            if varies {
+                return (true, true);
+            }
+            if contains {
+                return (true, false);
+            }
+        }
+        if !self.styles.is_empty() {
+            for style in self.styles.snapshot().iter().rev() {
+                let (contains, varies) = crate::controls::resource_preview::resource_key_variance(&**style, key);
+                if varies {
+                    return (true, true);
+                }
+                if contains {
+                    return (true, false);
+                }
+            }
+        }
+        (false, false)
+    }
+
+    #[doc(hidden)]
+    pub fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        let mut saw_theme_dicts = false;
+        let resources = self.resources.borrow().clone();
+        if let Some(resources) = resources {
+            if let Some((value, inv)) = resources.try_get_resource_with_variance(key, theme) {
+                return Some((value, inv));
+            }
+            saw_theme_dicts = resources.resource_key_variance(key).1;
+        }
+
+        if !self.styles.is_empty() {
+            for style in self.styles.snapshot().iter().rev() {
+                if let Some((value, inv)) = crate::controls::resource_preview::lookup_with_variance(&**style, key, theme)
+                {
+                    return Some((value, inv && !saw_theme_dicts));
+                }
+                if !saw_theme_dicts && crate::controls::resource_preview::resource_key_variance(&**style, key).1 {
+                    saw_theme_dicts = true;
+                }
+            }
+        }
+
+        None
     }
 
     /// Tries to find a resource in the collection's resources and then in
@@ -372,6 +457,17 @@ impl Styles {
             panic!("Reset should not be called on Styles.");
         }
 
+        // The candidate index first: the handlers below can apply styles.
+        match e.action {
+            NotifyCollectionChangedAction::Add => e.new_items.iter().for_each(|item| self.candidates.added(item)),
+            NotifyCollectionChangedAction::Remove => e.old_items.iter().for_each(|item| self.candidates.removed(item)),
+            NotifyCollectionChangedAction::Replace => {
+                e.old_items.iter().for_each(|item| self.candidates.removed(item));
+                e.new_items.iter().for_each(|item| self.candidates.added(item));
+            }
+            _ => self.candidates.changed(),
+        }
+
         let current_owner = self.owner();
 
         match e.action {
@@ -408,6 +504,18 @@ impl IResourceNode for StylesHandle {
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         self.0.try_get_resource(key, theme)
     }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        self.0.resource_key_variance(key.0)
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        self.0.try_get_resource_with_variance(key, theme)
+    }
 }
 
 impl IResourceProvider for StylesHandle {
@@ -437,6 +545,10 @@ impl IResourceProvider for StylesHandle {
 }
 
 impl IStyle for StylesHandle {
+    fn children_for_target<'a>(&self, target: &'a crate::StyledElement) -> super::StyleCandidates<'a> {
+        self.0.candidates(target)
+    }
+
     fn children(&self) -> Rc<Vec<Rc<dyn IStyle>>> {
         self.0.styles.snapshot()
     }

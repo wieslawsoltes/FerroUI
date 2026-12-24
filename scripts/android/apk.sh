@@ -4,17 +4,21 @@
 # manifest, zipalign and apksigner. No Gradle (docs/porting/android-platform.md, section 9).
 #
 #   scripts/android/apk.sh smoke   [options]    the smoke application of ferroui-android
+#   scripts/android/apk.sh inspector [options]  the VS Code Live App example
 #   scripts/android/apk.sh catalog [options]    the ControlCatalog (samples/ControlCatalog.Android)
 #   scripts/android/apk.sh safearea [options]   the SafeAreaDemo (samples/SafeAreaDemo.Android)
 #   scripts/android/apk.sh sandbox [options]    the SingleProjectSandbox (samples/SingleProjectSandbox)
 #
 # Options:
 #   --release           build with the release profile of cargo (default: the dev profile)
-#   --abi ABI           arm64-v8a (default) or x86_64
+#   --profile NAME      build with the cargo profile NAME (dev, release, dist, ...): dist is the
+#                       shipped build, with the per-package optimisation levels of Cargo.toml
+#   --abi ABI           arm64-v8a (default), armeabi-v7a, or x86_64
 #   --out DIR           where the package and the intermediate files go
 #                       (default: $FERROUI_ANDROID_BUILD_DIR, else <cargo target directory>/android)
 #   --no-strip          package the library with its symbol table
 #   --no-cargo          package the library that is already built
+#   --debugger          include the NDK LLDB server in a debuggable APK
 #   --features LIST     cargo features of the build, for example ferroui-android/vulkan (the Vulkan
 #                       rendering mode with the Skia binary that has Ganesh on Vulkan as well)
 #
@@ -30,8 +34,10 @@
 #   --label LABEL            the label of the application (default: the package)
 #   --application-id ID      the application id (default: org.ferroui.<package with - as .>)
 #   --permission NAME        a permission of the manifest (repeatable)
+#   --java-source-dir DIR    Java sources of an optional framework crate (repeatable)
 #
-# Environment: ANDROID_HOME (the SDK); CARGO_TARGET_DIR is honoured; see scripts/android/env.sh for
+# Environment: ANDROID_HOME (the SDK); CARGO_TARGET_DIR is honoured; FERROUI_ANDROID_DEBUG_KEYSTORE
+# can share a debug signing key across output directories. See scripts/android/env.sh for
 # the pinned versions of the NDK, the build tools and the platform. The native library is built with
 # the stable Rust toolchain and its target (rustup target add aarch64-linux-android).
 #
@@ -39,7 +45,7 @@
 set -euo pipefail
 
 usage() {
-    sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 app=""
@@ -48,24 +54,31 @@ abi="arm64-v8a"
 out=""
 strip=1
 run_cargo=1
+debugger=0
 features=""
+no_default_features=0
 host_package=""
 package_label=""
 package_id=""
 package_permissions=()
+extra_java_sources=()
 while [ $# -gt 0 ]; do
     case "$1" in
-        smoke|catalog|safearea|sandbox) app="$1" ;;
+        smoke|inspector|catalog|safearea|sandbox) app="$1" ;;
         package) app="$1" ;;
         --package) host_package="${2:?--package needs a value}"; shift ;;
         --label) package_label="${2:?--label needs a value}"; shift ;;
         --application-id) package_id="${2:?--application-id needs a value}"; shift ;;
         --permission) package_permissions+=("${2:?--permission needs a value}"); shift ;;
+        --java-source-dir) extra_java_sources+=("${2:?--java-source-dir needs a value}"); shift ;;
         --release) profile="release" ;;
+        --profile) profile="${2:?--profile needs a value}"; shift ;;
         --abi) abi="${2:?--abi needs a value}"; shift ;;
         --out) out="${2:?--out needs a value}"; shift ;;
         --no-strip) strip=0 ;;
         --no-cargo) run_cargo=0 ;;
+        --no-default-features) no_default_features=1 ;;
+        --debugger) debugger=1 ;;
         --features) features="${2:?--features needs a value}"; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -76,6 +89,10 @@ if [ -z "$app" ]; then
     usage >&2
     exit 2
 fi
+if [ "$debugger" = 1 ] && [ "$profile" != dev ]; then
+    echo "--debugger requires the debuggable dev profile" >&2
+    exit 2
+fi
 
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=scripts/android/env.sh
@@ -84,9 +101,10 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 workspace="$(cd "${FERROUI_ANDROID_WORKSPACE:-$repo}" && pwd)"
 
 case "$abi" in
-    arm64-v8a) target="aarch64-linux-android" ;;
-    x86_64) target="x86_64-linux-android" ;;
-    *) echo "unknown ABI: $abi (arm64-v8a or x86_64)" >&2; exit 2 ;;
+    arm64-v8a) target="aarch64-linux-android"; debugger_arch="aarch64" ;;
+    armeabi-v7a) target="armv7-linux-androideabi"; debugger_arch="arm" ;;
+    x86_64) target="x86_64-linux-android"; debugger_arch="x86_64" ;;
+    *) echo "unknown ABI: $abi (arm64-v8a, armeabi-v7a, or x86_64)" >&2; exit 2 ;;
 esac
 
 # What is built and how the package names it.
@@ -99,14 +117,25 @@ case "$app" in
         application_id="org.ferroui.smoke"
         label="FerroUI smoke"
         ;;
+    inspector)
+        cargo_args=(-p ferroui-android --example android_inspector --features inspector-example)
+        library="android_inspector"
+        library_dir="examples"
+        application_id="org.ferroui.androidinspector"
+        label="Service Review"
+        permissions='    <uses-permission android:name="android.permission.INTERNET" />'
+        ;;
     catalog)
         cargo_args=(-p control-catalog-android --lib)
         library="control_catalog_android"
         library_dir=""
         application_id="org.ferroui.controlcatalog"
         label="ControlCatalog"
-        # The web view of the embed page loads a page of the network.
+        # The web view of the embed page loads a page of the network; the notification samples
+        # post notifications (API 33).
         permissions='    <uses-permission android:name="android.permission.INTERNET" />'
+        permissions+=$'\n''    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
+        extra_java_sources+=("$repo/src/FerroUI.Controls.WebView/java")
         ;;
     safearea)
         cargo_args=(-p safe-area-demo-android --lib)
@@ -150,12 +179,13 @@ target_sdk="${FERROUI_ANDROID_PLATFORM#android-}"
 cargo_target_dir="${CARGO_TARGET_DIR:-$workspace/target}"
 out="${out:-${FERROUI_ANDROID_BUILD_DIR:-$cargo_target_dir/android}}"
 work="$out/$app-$abi"
-if [ "$profile" = "release" ]; then
-    profile_dir="release"
-    profile_args=(--release)
-else
-    profile_dir="debug"
-    profile_args=()
+case "$profile" in
+    dev) profile_dir="debug"; profile_args=() ;;
+    release) profile_dir="release"; profile_args=(--release) ;;
+    *) profile_dir="$profile"; profile_args=(--profile "$profile") ;;
+esac
+if [ "$no_default_features" = 1 ]; then
+    profile_args+=(--no-default-features)
 fi
 if [ -n "$features" ]; then
     profile_args+=(--features "$features")
@@ -187,7 +217,20 @@ if [ "$run_cargo" = 1 ]; then
         echo "the Rust target $target is not installed: rustup target add $target" >&2
         exit 1
     fi
-    (cd "$workspace" && cargo build "${cargo_args[@]}" --target "$target" ${profile_args[@]+"${profile_args[@]}"})
+    cargo_command=build
+    linker_args=()
+    if [ "$debugger" = 1 ]; then
+        cargo_command=rustc
+        linker_args+=(-- -Cdebuginfo=2 -Cstrip=none -Clink-arg=-Wl,--build-id=sha1)
+    fi
+    # rust-skia/skia-binaries does not publish prebuilt archives for armv7-linux-androideabi, so
+    # expose ANDROID_NDK for armeabi-v7a builds when SKIA_BINARIES_URL is unset (zero-Skia builds
+    # do not invoke skia-bindings; arm64-v8a and x86_64 stay strictly prebuilt-only).
+    if [ "$abi" = "armeabi-v7a" ] && [ -z "${ANDROID_NDK:-}" ] && [ -z "${SKIA_BINARIES_URL:-}" ]; then
+        export ANDROID_NDK="$FERROUI_ANDROID_NDK"
+    fi
+    (cd "$workspace" && "${FERROUI_CARGO:-cargo}" "$cargo_command" "${cargo_args[@]}" --target "$target" \
+        ${profile_args[@]+"${profile_args[@]}"} ${linker_args[@]+"${linker_args[@]}"})
 fi
 built="$cargo_target_dir/$target/$profile_dir/${library_dir:+$library_dir/}lib$library.so"
 if [ ! -f "$built" ]; then
@@ -203,11 +246,11 @@ if [ "$strip" = 1 ]; then
 else
     cp "$built" "$work/stage/lib/$abi/lib$library.so"
 fi
-# The library needs nothing but libraries of the system: the package carries no other library.
+# The application library needs only Android system libraries.
 needed="$("$FERROUI_ANDROID_TOOLCHAIN/llvm-readelf" -d "$work/stage/lib/$abi/lib$library.so" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | tr '\n' ' ')"
 for needed_library in $needed; do
     case "$needed_library" in
-        libandroid.so|liblog.so|libEGL.so|libGLESv2.so|libGLESv3.so|libdl.so|libm.so|libc.so) ;;
+        libandroid.so|liblog.so|libEGL.so|libGLESv2.so|libGLESv3.so|libvulkan.so|libdl.so|libm.so|libc.so) ;;
         *) echo "lib$library.so needs $needed_library, which is not a library of the system (needed: $needed)" >&2; exit 1 ;;
     esac
 done
@@ -216,6 +259,15 @@ if ! "$FERROUI_ANDROID_TOOLCHAIN/llvm-nm" -D --defined-only "$work/stage/lib/$ab
     echo "lib$library.so does not export JNI_OnLoad (the application lacks ferroui_android::android_application!)" >&2
     exit 1
 fi
+if [ "$debugger" = 1 ]; then
+    if ! "$FERROUI_ANDROID_TOOLCHAIN/llvm-readelf" -n "$built" | grep -q 'Build ID:'; then
+        echo "the native library needs an ELF build ID for LLDB to match its symbols; rebuild with --debugger" >&2
+        exit 1
+    fi
+    debugger_server="$("$FERROUI_ANDROID_TOOLCHAIN/clang" --print-resource-dir)/lib/linux/$debugger_arch/lldb-server"
+    if [ ! -f "$debugger_server" ]; then echo "missing NDK LLDB server: $debugger_server" >&2; exit 1; fi
+    "$FERROUI_ANDROID_TOOLCHAIN/llvm-strip" --strip-unneeded -o "$work/stage/lib/$abi/libferroui_lldb_server.so" "$debugger_server"
+fi
 
 # 2. The Java layer: classes, then one dex file.
 echo "== javac, d8"
@@ -223,12 +275,16 @@ java_sources=()
 while IFS= read -r file; do
     java_sources+=("$file")
 done < <(find "$repo/src/Android/FerroUI.Android/java" -name '*.java' | sort)
+for source_dir in ${extra_java_sources[@]+"${extra_java_sources[@]}"}; do
+    if [ ! -d "$source_dir" ]; then echo "missing Java source directory: $source_dir" >&2; exit 1; fi
+    while IFS= read -r file; do java_sources+=("$file"); done < <(find "$source_dir" -name '*.java' | sort)
+done
 javac -source 11 -target 11 -Xlint:all -Xlint:-options -Werror -classpath "$FERROUI_ANDROID_JAR" -d "$work/classes" "${java_sources[@]}"
 class_files=()
 while IFS= read -r file; do
     class_files+=("$file")
 done < <(find "$work/classes" -name '*.class' | sort)
-if [ "$profile" = "release" ]; then d8_mode="--release"; else d8_mode="--debug"; fi
+if [ "$profile" = "dev" ]; then d8_mode="--debug"; else d8_mode="--release"; fi
 "$FERROUI_ANDROID_BUILD_TOOLS/d8" "$d8_mode" --min-api "$min_sdk" --lib "$FERROUI_ANDROID_JAR" --output "$work/stage" "${class_files[@]}"
 
 # 3. The manifest, and the package that holds it.
@@ -244,8 +300,14 @@ $permissions
         android:name="org.ferroui.android.FerroApplication"
         android:label="$label"
         android:hasCode="true"
-        android:extractNativeLibs="true">
+        android:extractNativeLibs="true"
+        android:enableOnBackInvokedCallback="true">
         <meta-data android:name="org.ferroui.android.library" android:value="$library" />
+        <provider
+            android:name="org.ferroui.android.FerroShareProvider"
+            android:authorities="$application_id.ferroui.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <activity
             android:name="org.ferroui.android.FerroMainActivity"
             android:exported="true"
@@ -262,7 +324,7 @@ EOF
 echo "== aapt2 link"
 aapt_args=(link -o "$work/unaligned.apk" --manifest "$work/AndroidManifest.xml" -I "$FERROUI_ANDROID_JAR"
     --min-sdk-version "$min_sdk" --target-sdk-version "$target_sdk" --version-code 1 --version-name 1.0)
-if [ "$profile" != "release" ]; then
+if [ "$profile" = "dev" ]; then
     # Debuggable: the emulator scripts read and write the files of the application with run-as.
     aapt_args+=(--debug-mode)
 fi
@@ -274,10 +336,17 @@ apk="$out/$app-$abi-$profile_dir.apk"
 rm -f "$apk"
 "$FERROUI_ANDROID_BUILD_TOOLS/zipalign" -f 4 "$work/unaligned.apk" "$apk"
 
-keystore="$out/debug.keystore"
+keystore="${FERROUI_ANDROID_DEBUG_KEYSTORE:-$out/debug.keystore}"
 if [ ! -f "$keystore" ]; then
-    keytool -genkeypair -keystore "$keystore" -storepass android -keypass android -alias androiddebugkey \
-        -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+    (
+        signing_parent="$(dirname "$keystore")"
+        mkdir -p "$signing_parent"
+        signing_stage="$(mktemp -d "$signing_parent/.ferroui-android-key.XXXXXX")"
+        trap 'rm -rf -- "$signing_stage"' EXIT
+        keytool -genkeypair -keystore "$signing_stage/debug.keystore" -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+        ln "$signing_stage/debug.keystore" "$keystore" 2>/dev/null || test -f "$keystore"
+    )
 fi
 "$FERROUI_ANDROID_BUILD_TOOLS/apksigner" sign --ks "$keystore" --ks-pass pass:android --key-pass pass:android \
     --ks-key-alias androiddebugkey "$apk"

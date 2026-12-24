@@ -16,6 +16,9 @@
 //!
 //! The library is a leaf, as the upstream project is: it uses nothing of the
 //! framework, so that a tool that only talks the protocol can use it alone.
+//! It uses `ferroui-system`, the port of the parts of the runtime library the
+//! framework shares (the one-shot channel behind [`Task`]), which has no
+//! dependency on the framework either.
 
 pub mod metsys_bson;
 
@@ -23,7 +26,16 @@ mod assembly;
 mod bson_stream_transport;
 mod bson_tcp_transport;
 mod default_message_type_resolver;
+mod design_animation_authoring;
+mod design_animation_curve;
+mod design_animation_messages;
+mod design_keyboard;
+mod design_keyframe_selection;
+mod design_layout_sample;
 mod design_messages;
+mod design_palette_context;
+mod design_property_transitions;
+mod design_template_catalog;
 mod error;
 mod event_stash;
 mod ferro_remote_message_guid_attribute;
@@ -68,7 +80,16 @@ pub mod input {
 
 /// `FerroUI.Remote.Protocol.Designer`.
 pub mod designer {
+    pub use crate::design_animation_authoring::*;
+    pub use crate::design_animation_curve::*;
+    pub use crate::design_animation_messages::*;
+    pub use crate::design_keyboard::*;
+    pub use crate::design_keyframe_selection::*;
+    pub use crate::design_layout_sample::*;
     pub use crate::design_messages::*;
+    pub use crate::design_palette_context::*;
+    pub use crate::design_property_transitions::*;
+    pub use crate::design_template_catalog::*;
 }
 
 pub use assembly::{Assembly, ExportedType, ASSEMBLY};
@@ -76,7 +97,6 @@ pub use bson_tcp_transport::BsonTcpTransport;
 pub use default_message_type_resolver::DefaultMessageTypeResolver;
 pub use error::Error;
 pub use ferro_remote_message_guid_attribute::{FerroRemoteMessage, FerroRemoteMessageGuidAttribute};
-pub use guid::Guid;
 pub use i_message_type_resolver::IMessageTypeResolver;
 pub use i_transport::{
     exception_handler, message_handler, Delegate, ExceptionHandler, Handler, HandlerToken,
@@ -86,3 +106,9 @@ pub use task::{Task, TaskCompletionSource};
 pub use tcp_transport_base::{DisposableServer, DisposeCallback, TcpTransportBase};
 pub use transport_connection_wrapper::TransportConnectionWrapper;
 pub use transport_messages::HtmlTransportStartedMessage;
+/// The identifier type of the protocol: the identifiers of the message
+/// classes ([`FerroRemoteMessageGuidAttribute`], the `GUID` of each message)
+/// and of the resolver ([`IMessageTypeResolver`]), and the `Guid` values of
+/// the serializer, written in the byte order of `System.Guid`
+/// ([`Uuid::to_bytes_le`]).
+pub use uuid::Uuid;

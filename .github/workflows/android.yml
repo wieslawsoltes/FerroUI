@@ -6,10 +6,19 @@ name: Android
 # gh workflow run android.yml --ref <branch>
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/Android/**'
+      - 'src/ProGPU/**'
+      - 'third_party/ProGPU/**'
       - 'samples/*.Android/**'
+      - 'samples/GauntletBenchmark/**'
+      - 'tests/FerroUI.FrameBenchmarks.Android/**'
       - 'scripts/android/**'
       - '.github/workflows/android.yml'
   schedule:
@@ -29,10 +38,34 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   # The Android platform (docs/porting/android-platform.md, section 12): the tests of what is logic,
   # and the package of the smoke application built without Gradle. Nothing runs on a device here:
   # the emulator runs are made on the development machine (scripts/android/emu-smoke.sh).
   android:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Build and package (Android, arm64)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -41,12 +74,20 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: 0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           key: android
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: android
       - name: Tests of the Android crate (the logic, on the host)
         run: cargo test --locked -p ferroui-android --no-fail-fast
       # The thread-local variables of the framework are slots of one table per thread on Android
@@ -68,7 +109,7 @@ jobs:
       # variables in one table per thread (ferro_thread_local!), so the standard library as it is
       # distributed for the target is enough (android-platform.md, section 5.1).
       - name: The Rust target
-        run: rustup target add aarch64-linux-android
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi
       - name: Skia features of the target
         run: |
           # Ganesh on OpenGL, for which a Skia binary is published for the target. The scripts do not
@@ -77,6 +118,8 @@ jobs:
           echo "GPU features: '$features'"
           test "$features" = 'skia-bindings feature "ganesh" skia-bindings feature "gl" '
       - name: The package of the smoke application
+        # bash with pipefail: a failed package step fails here, not at the next command.
+        shell: bash
         run: |
           scripts/android/apk.sh smoke | tee apk.out
           apk="$(sed -n 's/^APK: //p' apk.out)"
@@ -87,7 +130,46 @@ jobs:
         run: |
           . scripts/android/env.sh
           cargo check --locked -p control-catalog-android --target aarch64-linux-android
+          cargo check --locked -p gauntlet-benchmark-android --target aarch64-linux-android
+      - name: ProGPU and ProGPU.Rust hosts for Android arm64 (zero Skia)
+        shell: bash
+        run: |
+          set -euo pipefail
+          . scripts/android/env.sh
+          for pkg in control-catalog-android gauntlet-benchmark-android ferroui-frame-benchmarks-android; do
+            for feat in progpu progpu-rust; do
+              echo "::group::Check $pkg ($feat, Android arm64)"
+              if cargo tree --locked -p "$pkg" --no-default-features --features "$feat" --target aarch64-linux-android -e normal -i ferroui-skia > /dev/null 2>&1; then
+                echo "::error::$pkg ($feat) links ferroui-skia"
+                exit 1
+              fi
+              cargo check --locked -p "$pkg" --no-default-features --features "$feat" --target aarch64-linux-android
+              echo "::endgroup::"
+            done
+          done
+          scripts/android/apk.sh package --package gauntlet-benchmark-android --no-default-features --features progpu-rust | tee apk-progpu-rust.out
+          apk="$(sed -n 's/^APK: //p' apk-progpu-rust.out)"
+          "$FERROUI_ANDROID_BUILD_TOOLS/aapt2" dump badging "$apk" | head -n 12
       - name: Material system colors compile against the Android platform
         run: |
           . scripts/android/env.sh
           cargo check --locked -p ferroui-themes-material --features android-dynamic-color --target aarch64-linux-android
+      - name: 32-bit ARM Android cross-checks (armv7-linux-androideabi, zero Skia)
+        shell: bash
+        run: |
+          set -euo pipefail
+          . scripts/android/env.sh
+          cargo check --locked -p ferroui-android --no-default-features --target armv7-linux-androideabi
+          cargo check --locked -p ferroui-themes-material --features android-dynamic-color --target armv7-linux-androideabi
+          for pkg in control-catalog-android gauntlet-benchmark-android ferroui-frame-benchmarks-android; do
+            echo "::group::Check $pkg (progpu-rust, Android armv7)"
+            cargo check --locked -p "$pkg" --no-default-features --features progpu-rust --target armv7-linux-androideabi
+            echo "::endgroup::"
+          done
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: android

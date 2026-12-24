@@ -1,6 +1,6 @@
 //! Original Browser tab selectors, delayed layout and floating-host integration.
 use super::{drain, Scene};
-use ferrodock_ferro::controls::{
+use ferrodock::controls::{
     DelayedUniformTabPanel, DockableControl, DocumentControl, DocumentTabStrip,
     DocumentTabStripItem, HostWindow,
 };
@@ -36,7 +36,7 @@ fn run(test: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_ferro_themes_browser::register_types();
+                ferrodock::register_types();
                 crate::compiled_markup::register();
                 test();
             },
@@ -59,13 +59,10 @@ fn browser_uses_actual_delayed_panel_and_native_pointer_selection_preserves_cach
         assert_eq!(panel.max_tab_width(), 220.0);
         assert_eq!(panel.min_tab_width(), 28.0);
         assert_eq!(panel.item_spacing(), -6.0);
-        assert_eq!(
-            panel.expansion_delay(),
-            ferroui_base::animation::TimeSpan::from_seconds(1.0)
-        );
+        assert_eq!(panel.expansion_delay(), std::time::Duration::from_secs(1));
         assert_eq!(
             panel.resize_animation_duration(),
-            ferroui_base::animation::TimeSpan::from_milliseconds(180.0)
+            ferroui_base::animation::SignedDuration::from_milliseconds(180.0)
         );
         let document = scene
             .control
@@ -76,7 +73,7 @@ fn browser_uses_actual_delayed_panel_and_native_pointer_selection_preserves_cach
                 control.name().as_deref() == Some("PART_DockPanel")
             })
             .unwrap();
-        assert!(!ferrodock_settings::DockProperties::get_show_dock_indicator_only(&target));
+        assert!(!ferrodock::settings::DockProperties::get_show_dock_indicator_only(&target));
         let host = document
             .find_descendant_of_type_where::<ItemsControl>(false, |control| {
                 control.name().as_deref() == Some("PART_CachedContentHost")
@@ -217,7 +214,7 @@ fn original_browser_multi_tab_tool_host_retains_full_decorations_and_regular_pre
     run(|| {
         let app = Application::current().unwrap();
         app.styles()
-            .add(ferrodock_ferro_themes_browser::BrowserTabTheme::new().as_style());
+            .add(ferrodock::themes::browser::BrowserTabTheme::new().as_style());
         let tools = ToolDock::new();
         let items = ListHandle::<Option<Rc<dyn IDockable>>>::new();
         for name in ["Tool1", "Tool2"] {

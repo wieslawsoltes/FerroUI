@@ -11,28 +11,29 @@
 
 use super::{CalendarDatePickerDateValidationErrorEventArgs, CalendarDatePickerFormat};
 use crate::calendar::{
-    Calendar, CalendarBlackoutDatesCollection, CalendarDateChangedEventArgs, CalendarMode, CalendarSelectionMode,
-    DateTimeHelper,
+    Calendar, CalendarBlackoutDatesCollection, CalendarDateChangedEventArgs, CalendarIdentifiers, CalendarMode,
+    CalendarSelectionMode, DateTimeHelper,
 };
 use crate::primitives::{
     Popup, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl,
 };
-use crate::{Button, ContentControl, ControlImpl, SelectionChangedEventArgs, TextBox};
+use crate::{Button, ContentControl, ControlImpl, PlatformPicker, SelectionChangedEventArgs, TextBox};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingMode;
 use ferroui_base::input::navigation::XYFocusHelpers;
 use ferroui_base::input::{
-    FocusChangedEventArgs, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers,
-    MouseButton, NavigationMethod, PointerCaptureLostEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
-    PointerWheelEventArgs,
+    FocusChangedEventArgs, InputElement, InputElementImpl, InputElementImplExt, Key, KeyDeviceType, KeyEventArgs,
+    KeyModifiers, MouseButton, NavigationMethod, PointerCaptureLostEventArgs, PointerPressedEventArgs,
+    PointerReleasedEventArgs, PointerWheelEventArgs,
 };
 use ferroui_base::interactivity::{Interactive, InteractiveImpl, RoutingStrategies};
 use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
 use ferroui_base::media::IBrush;
 use ferroui_base::reactive::{CompositeDisposable, Disposable, IDisposable, ObservableExt, Subscription};
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::utilities::{CalendarWeekRule, DateTime, DayOfWeek, FormatError, HandlerList};
+use ferroui_base::platform::{DatePickRequest, PlatformPickerKind};
+use ferroui_base::utilities::{CalendarWeekRule, CultureInfo, DateTime, DayOfWeek, FormatError, HandlerList};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, FerroObject,
     FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
@@ -129,6 +130,7 @@ pub struct CalendarDatePicker {
     ignore_button_click: Cell<bool>,
     is_flyout_open: Cell<bool>,
     is_pressed: Cell<bool>,
+    open_focus_method: Cell<NavigationMethod>,
 
     blackout_dates: RefCell<Option<CalendarBlackoutDatesCollection>>,
 
@@ -368,6 +370,20 @@ impl InputElementImpl for CalendarDatePicker {
         this.set_selected_date_from_text();
     }
 
+    fn on_key_down(this: &Self, e: &KeyEventArgs) {
+        Self::parent_on_key_down(this, e);
+        if e.handled() || !this.is_effectively_enabled() || this.is_drop_down_open() {
+            return;
+        }
+        if e.key == Key::Enter && matches!(e.key_device_type, KeyDeviceType::Gamepad | KeyDeviceType::Remote) {
+            this.toggle_pop_up_with_method(NavigationMethod::Directional);
+            e.set_handled(true);
+        } else if e.key == Key::Down && e.key_modifiers.contains(KeyModifiers::CONTROL) {
+            this.toggle_pop_up_with_method(NavigationMethod::Directional);
+            e.set_handled(true);
+        }
+    }
+
     fn on_key_up(this: &Self, e: &KeyEventArgs) {
         let key = e.key;
 
@@ -390,7 +406,7 @@ impl InputElementImpl for CalendarDatePicker {
                 e.set_handled(true);
 
                 if !this.ignore_button_click.get() {
-                    this.toggle_pop_up();
+                    this.toggle_pop_up_with_method(NavigationMethod::Directional);
                 } else {
                     this.ignore_button_click.set(false);
                 }
@@ -412,6 +428,12 @@ impl TemplatedControlImpl for CalendarDatePicker {
         *this.calendar.borrow_mut() = calendar.clone();
         if let Some(calendar) = &calendar {
             calendar.set_selection_mode(CalendarSelectionMode::SingleDate);
+
+            // The calendar handles the arrow keys itself, so the drop-down gives it the focus
+            // without making it a tab stop of the page or requiring a second A press to engage.
+            calendar.set_focusable(true);
+            calendar.set_is_tab_stop(false);
+            ferroui_base::input::navigation::XYFocus::set_is_focus_engagement_enabled(calendar, false);
 
             let subscriptions = CompositeDisposable::new();
             let weak = this.to_ref().downgrade();
@@ -747,6 +769,7 @@ impl CalendarDatePicker {
             ignore_button_click: Cell::new(false),
             is_flyout_open: Cell::new(false),
             is_pressed: Cell::new(false),
+            open_focus_method: Cell::new(NavigationMethod::Unspecified),
             blackout_dates: RefCell::new(None),
             calendar_closed: HandlerList::new(),
             calendar_opened: HandlerList::new(),
@@ -1152,12 +1175,13 @@ impl CalendarDatePicker {
             && sender.to_ref().cast::<Calendar>().is_some_and(|calendar| calendar.display_mode() == CalendarMode::Month)
             && (e.key == Key::Enter || e.key == Key::Space || e.key == Key::Escape)
         {
-            self.focus();
+            self.focus_with(NavigationMethod::Directional, KeyModifiers::NONE);
             self.set_current_value(Self::is_drop_down_open_property(), false);
 
             if e.key == Key::Escape {
                 self.set_current_value(Self::selected_date_property(), self.on_open_selected_date.get());
             }
+            e.set_handled(true);
         }
     }
 
@@ -1226,25 +1250,69 @@ impl CalendarDatePicker {
     }
 
     fn toggle_pop_up(&self) {
+        self.toggle_pop_up_with_method(NavigationMethod::Unspecified);
+    }
+
+    fn toggle_pop_up_with_method(&self, method: NavigationMethod) {
         if self.is_drop_down_open() {
-            self.focus();
+            self.focus_with(method, KeyModifiers::NONE);
             self.set_current_value(Self::is_drop_down_open_property(), false);
         } else {
             self.set_selected_date_from_text();
+            if self.try_show_platform_picker() {
+                return;
+            }
+            self.open_focus_method.set(method);
             self.set_current_value(Self::is_drop_down_open_property(), true);
-            self.calendar().expect("the date picker has a calendar").focus();
+            self.calendar().expect("the date picker has a calendar").focus_with(method, KeyModifiers::NONE);
         }
+    }
+
+    /// Shows the date picker of the platform in place of the calendar (`PlatformPicker`, #1852):
+    /// the platform has one and is to be used, and no date is blacked out (a picker of the
+    /// platform takes a range only). `CalendarOpened` and `CalendarClosed` are raised as for the
+    /// calendar.
+    pub(crate) fn try_show_platform_picker(&self) -> bool {
+        let Some(pickers) = PlatformPicker::get_system_picker(self, PlatformPickerKind::Date) else {
+            return false;
+        };
+        if self.blackout_dates().is_some_and(|dates| !dates.is_empty()) {
+            return false;
+        }
+        let weak = self.to_ref().downgrade();
+        let shown = pickers.pick_date(DatePickRequest {
+            anchor: PlatformPicker::anchor(self),
+            date: self.selected_date().unwrap_or_else(|| self.display_date()).date(),
+            min_date: self.display_date_start(),
+            max_date: self.display_date_end(),
+            first_day_of_week: Some(self.first_day_of_week()),
+            calendar_identifier: CalendarIdentifiers::GREGORIAN.to_string(),
+            culture: CultureInfo::current_formatting(),
+            completed: Box::new(move |date| {
+                let Some(this) = weak.upgrade() else { return };
+                if let Some(date) = date {
+                    this.set_current_value(Self::selected_date_property(), Some(date.date()));
+                }
+                this.on_calendar_closed();
+            }),
+        });
+        if shown {
+            self.on_calendar_opened();
+        }
+        shown
     }
 
     fn open_drop_down(&self) {
         if let Some(calendar) = self.calendar() {
-            calendar.focus();
-
             // Open the PopUp
             self.on_open_selected_date.set(self.selected_date());
             let pop_up = self.pop_up.borrow().clone().expect("the date picker has a popup");
             pop_up.set_is_open(true);
             self.is_flyout_open.set(pop_up.is_open());
+
+            // Focus only lands once the popup is open.
+            let method = self.open_focus_method.replace(NavigationMethod::Unspecified);
+            calendar.focus_with(method, KeyModifiers::NONE);
 
             self.update_pseudo_classes();
             calendar.reset_states();
@@ -1302,7 +1370,7 @@ impl CalendarDatePicker {
     fn convert_text(&self, text: &str) -> ParseResult {
         if let Some(text_converter) = self.text_converter() {
             let boxed: BoxedValue = Rc::new(text.to_string());
-            return match text_converter.convert_back(Some(&boxed), ValueType::of::<Option<DateTime>>(), None, &ferroui_base::utilities::CultureInfo::current_culture()) {
+            return match text_converter.convert_back(Some(&boxed), ValueType::of::<Option<DateTime>>(), None, &ferroui_base::utilities::CultureInfo::current_formatting()) {
                 Ok(value) => Ok(value.and_then(|value| {
                     value
                         .downcast_ref::<DateTime>()
@@ -1338,7 +1406,7 @@ impl CalendarDatePicker {
     fn date_time_to_string(&self, d: DateTime) -> Option<String> {
         if let Some(text_converter) = self.text_converter() {
             let boxed: BoxedValue = Rc::new(d);
-            return match text_converter.convert(Some(&boxed), ValueType::of::<String>(), None, &ferroui_base::utilities::CultureInfo::current_culture()) {
+            return match text_converter.convert(Some(&boxed), ValueType::of::<String>(), None, &ferroui_base::utilities::CultureInfo::current_formatting()) {
                 Ok(value) => value.and_then(|value| {
                     value
                         .downcast_ref::<String>()
@@ -1366,11 +1434,17 @@ impl CalendarDatePicker {
         match e.key {
             Key::Enter => {
                 self.set_selected_date_from_text();
+                if matches!(e.key_device_type, KeyDeviceType::Gamepad | KeyDeviceType::Remote)
+                    && self.is_effectively_enabled()
+                    && !self.is_drop_down_open()
+                {
+                    self.toggle_pop_up_with_method(NavigationMethod::Directional);
+                }
                 true
             }
             Key::Down => {
                 if e.key_modifiers.contains(KeyModifiers::CONTROL) {
-                    self.toggle_pop_up();
+                    self.toggle_pop_up_with_method(NavigationMethod::Directional);
                     return true;
                 }
                 false

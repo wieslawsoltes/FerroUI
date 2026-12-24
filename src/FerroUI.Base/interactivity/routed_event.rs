@@ -4,6 +4,7 @@ use crate::utilities::HandlerList;
 use crate::{ObjectType, StaticType, TypeInfo};
 use bitflags::bitflags;
 use std::any::TypeId;
+use std::cell::Cell;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
@@ -26,11 +27,36 @@ bitflags! {
 type RaisedHandler = dyn Fn(&Interactive, &dyn IRoutedEventArgs);
 type RouteFinishedHandler = dyn Fn(&dyn IRoutedEventArgs);
 
+/// What a class handler runs for: the elements of a class, on some routes, and
+/// handled events or not. Compiled once, for every class handler.
+#[derive(Clone, Copy)]
+struct ClassFilter {
+    target_type: &'static TypeInfo,
+    routes: RoutingStrategies,
+    handled_events_too: bool,
+}
+
+impl ClassFilter {
+    #[inline]
+    fn accepts(&self, sender: &Interactive, e: &dyn IRoutedEventArgs) -> bool {
+        self.target_type.is_assignable_from(sender.get_type())
+            && (e.route() == RoutingStrategies::DIRECT || e.route().intersects(self.routes))
+            && (!e.handled() || self.handled_events_too)
+    }
+}
+
+/// A subscriber of the notifications. A class handler keeps its filter here,
+/// so an element it does not run for costs no indirect call.
+struct RaisedEntry {
+    filter: Option<ClassFilter>,
+    handler: Box<RaisedHandler>,
+}
+
 /// The stream of `(sender, args)` notifications of a routed event: one for
 /// every element on the route of every raise. This is what class handlers
 /// are built on.
 pub struct RoutedEventObservable {
-    handlers: HandlerList<RaisedHandler>,
+    handlers: HandlerList<RaisedEntry>,
 }
 
 impl RoutedEventObservable {
@@ -41,7 +67,11 @@ impl RoutedEventObservable {
         &'static self,
         handler: impl Fn(&Interactive, &dyn IRoutedEventArgs) + 'static,
     ) -> Subscription {
-        let token = self.handlers.add(Rc::new(handler));
+        self.add_entry(RaisedEntry { filter: None, handler: Box::new(handler) })
+    }
+
+    fn add_entry(&'static self, entry: RaisedEntry) -> Subscription {
+        let token = self.handlers.add(Rc::new(entry));
         Subscription::new(Disposable::create(move || {
             self.handlers.remove(token);
         }))
@@ -58,8 +88,10 @@ impl RoutedEventObservable {
         if self.handlers.is_empty() {
             return;
         }
-        for (_, handler) in self.handlers.snapshot().iter() {
-            handler(sender, e);
+        for (_, entry) in self.handlers.snapshot().iter() {
+            if entry.filter.as_ref().is_none_or(|filter| filter.accepts(sender, e)) {
+                (entry.handler)(sender, e);
+            }
         }
     }
 }
@@ -75,10 +107,20 @@ impl RouteFinishedObservable {
     /// unsubscribes; [`Subscription::detach`] keeps the subscription for the
     /// life of the event.
     pub fn subscribe(&'static self, handler: impl Fn(&dyn IRoutedEventArgs) + 'static) -> Subscription {
-        let token = self.handlers.add(Rc::new(handler));
+        self.add_handler(Rc::new(handler))
+    }
+
+    fn add_handler(&'static self, handler: Rc<RouteFinishedHandler>) -> Subscription {
+        let token = self.handlers.add(handler);
         Subscription::new(Disposable::create(move || {
             self.handlers.remove(token);
         }))
+    }
+
+    /// Whether there is any subscriber.
+    #[inline]
+    pub fn has_observers(&self) -> bool {
+        !self.handlers.is_empty()
     }
 
     #[inline]
@@ -102,6 +144,11 @@ struct RoutedEventInner {
     owner_type: &'static TypeInfo,
     raised: RoutedEventObservable,
     route_finished: RouteFinishedObservable,
+    /// How many instance handlers of the event are attached to the
+    /// interactives of the thread (not from upstream: lets a raise skip the
+    /// walk over the ancestors when nothing listens; desktop-performance.md,
+    /// section 9.28).
+    instance_handlers: Cell<usize>,
 }
 
 /// The identity and description of a routed event.
@@ -171,6 +218,7 @@ fn create_inner<TEventArgs: IRoutedEventArgs>(
         owner_type,
         raised: RoutedEventObservable { handlers: HandlerList::new() },
         route_finished: RouteFinishedObservable { handlers: HandlerList::new() },
+        instance_handlers: Cell::new(0),
     }))
 }
 
@@ -257,6 +305,27 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
         self.inner.raised.has_observers()
     }
 
+    /// Whether any interactive of the thread has an instance handler of the
+    /// event. With no instance handler and no class handler a raise has
+    /// nothing to visit, so its route is empty whatever the tree is.
+    #[inline]
+    pub fn has_instance_handlers(&self) -> bool {
+        self.inner.instance_handlers.get() != 0
+    }
+
+    /// Counts instance handlers of the event that were attached.
+    #[inline]
+    pub(crate) fn note_instance_handlers_added(&self, count: usize) {
+        self.inner.instance_handlers.set(self.inner.instance_handlers.get() + count);
+    }
+
+    /// Counts instance handlers of the event that were removed, or dropped
+    /// with their interactive.
+    #[inline]
+    pub(crate) fn note_instance_handlers_removed(&self, count: usize) {
+        self.inner.instance_handlers.set(self.inner.instance_handlers.get().saturating_sub(count));
+    }
+
     /// Notifications of the event being raised on any element.
     #[inline]
     pub fn raised(&self) -> &'static RoutedEventObservable {
@@ -287,13 +356,9 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> Subscription {
-        self.inner.raised.subscribe(move |sender, e| {
-            if target_type.is_assignable_from(sender.get_type())
-                && (e.route() == RoutingStrategies::DIRECT || e.route().intersects(routes))
-                && (!e.handled() || handled_events_too)
-            {
-                handler(sender, e);
-            }
+        self.inner.raised.add_entry(RaisedEntry {
+            filter: Some(ClassFilter { target_type, routes, handled_events_too }),
+            handler: Box::new(handler),
         })
     }
 
@@ -376,11 +441,11 @@ macro_rules! ferro_routed_event {
             }
             match CELL.get() {
                 ::std::option::Option::Some(routed_event) => routed_event,
-                ::std::option::Option::None => {
+                ::std::option::Option::None => $crate::__property_first_use(|| {
                     let routed_event: &'static $ty = $body;
                     CELL.set(::std::option::Option::Some(routed_event));
                     routed_event
-                }
+                }),
             }
         }
     };

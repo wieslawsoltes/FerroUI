@@ -31,19 +31,13 @@ The shell launcher uses a GIO launch context with the child display. Directly sp
 
 The input seat targets the topmost eligible client surface, including its popups and subsurfaces. On a native Wayland host, the seat receives the parent’s current XKB map, layout group, modifier state and evdev codes. The X11-hosted preview uses the default evdev layout. Child applications exchange clipboard selections over the private display. Use **Alt+primary drag** to move and **Alt+secondary drag** to resize a client. The task overview exposes activate, close, minimize, maximize, restore, snap, fullscreen and workspace operations. **Super+1–9** switches to an existing workspace and **Super+Shift+1–9** moves the focused client. **Super+Left/Right**, **Super+Up/Down** and **Super+F** control snap, maximize/minimize and fullscreen. A windowed host may reserve system shortcuts. Its shell controls provide the same operations. With a child focused, its own shortcuts, including Ctrl+W, go to that application.
 
-The same GTK and Qt windows stayed mapped as the compositor switched from macOS to Material. Qt then received keyboard input and repainted its color swatch.
-
-| macOS | Material |
-| --- | --- |
-| [![GTK and Qt windows above the macOS landscape and Dock](screenshots/compositor-macos-clients.webp)](screenshots/compositor-macos-clients.webp) | [![The same GTK and Qt windows above the Material garden and taskbar](screenshots/compositor-material-clients.webp)](screenshots/compositor-material-clients.webp) |
+The same GTK and Qt windows stay mapped as the compositor switches between Windows, macOS and Material profiles, continuing to receive keyboard input and repaint their buffers.
 
 ## WinUI appearance
 
-Open Appearance in the Windows profile to select Light, Dark, High Contrast or Compact density. The shell installs FerroUI’s compiled WinUI theme, including all 95 control dictionaries merged by [WinUIControls.xaml](../../src/FerroUI.Themes.WinUI/Controls/WinUIControls.xaml) in this revision. Controls resolve semantic brushes, flyout materials and elevation from the active resources. Microsoft’s Windows App SDK hosts the Windows-specific WinUI runtime and interop APIs. Linux uses the FerroUI implementations. macOS and Material remain independent profiles. GTK and Qt clients draw their content and client-side decorations with their own toolkits. See [appearance profiles and extension points](APPEARANCE.md).
+Open Appearance in the Windows profile to select Light, Dark, High Contrast or Compact density. The shell installs FerroUI’s compiled WinUI theme, including the control dictionaries merged by [WinUIControls.xaml](../../src/FerroUI.Themes.WinUI/Controls/WinUIControls.xaml). Controls resolve semantic brushes, flyout materials and elevation from the active resources. Microsoft’s Windows App SDK hosts the Windows-specific WinUI runtime and interop APIs. Linux uses the FerroUI implementations. macOS and Material remain independent profiles. GTK and Qt clients draw their content and client-side decorations with their own toolkits. See [appearance profiles and extension points](APPEARANCE.md).
 
-The dark WinUI personalization flyout below samples the actual GTK and Qt surfaces in the same output. These are independent application processes.
-
-![Dark WinUI acrylic over native GTK and Qt clients](screenshots/compositor-winui-acrylic.webp)
+In the composed scene, WinUI acrylic flyouts sample the actual native GTK and Qt surfaces beneath them in the same output.
 
 ## Shell motion
 
@@ -72,11 +66,7 @@ Each overview thumbnail binds a FerroUI `CompositionVisualSurface` to the client
 
 The overview hides the client plane at its presentation parent. The underlying windows and their Wayland buffers stay attached. Task View puts the workspace strip below its window cards. Mission Control puts Spaces above the cards. Both strips draw workspace outlines from the positions of the mapped windows. Android Recents lays out tasks horizontally in activation order. Select a preview to return to its window, or open More for the window commands.
 
-These frames show the same Qt color inspector and GTK notes window. The client swatches occupy different screen positions in the overview and on the desktop. The integration test checks both relocated swatches and a new GTK buffer delivered while the overview held keyboard focus.
-
-| Task View | Mission Control | Recents |
-| --- | --- | --- |
-| [![Windows Task View](screenshots/compositor-live-overview.webp)](screenshots/compositor-live-overview.webp) | [![macOS Mission Control](screenshots/compositor-mission-control.webp)](screenshots/compositor-mission-control.webp) | [![Android Recents](screenshots/compositor-recents.webp)](screenshots/compositor-recents.webp) |
+The integration test checks both relocated swatches and a new GTK buffer delivered while the overview holds keyboard focus across Windows Task View, macOS Mission Control, and Android Recents.
 
 ## Scope
 
@@ -99,9 +89,7 @@ cargo build --release --locked -p control-catalog-desktop
 sudo samples/LinuxDesktop/session/install.sh target/release/ferro-desktop target/release/control-catalog-desktop
 ```
 
-Open Start and search for **FerroUI WinUI Gallery**. The desktop entry selects the catalog’s WinUI theme and native Wayland shared-memory presentation. The shell passes its child display to the launched process and composes the catalog’s buffers with Graphite. Controls inside that window belong to the catalog.
-
-![The WinUI Control Gallery running on the private Wayland display inside the FerroUI desktop](screenshots/compositor-winui-gallery.webp)
+Open Start and search for **FerroUI WinUI Gallery**. The desktop entry selects the catalog’s WinUI theme and native Wayland shared-memory presentation. The shell passes its child display to the launched process and composes the catalog’s buffers into the desktop scene. Controls inside that window belong to the catalog.
 
 To reproduce the gallery capture, point the compositor test at both built executables. The test drives the production launcher, verifies the private socket and checks the stable external catalog on the parent output.
 

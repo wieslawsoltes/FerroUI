@@ -18,7 +18,7 @@
 
 use super::{DrawingContextImpl, PaintWrapper};
 use crate::scene::VelloScenePaint;
-use crate::vello_extensions::{rect_path, to_affine};
+use crate::vello_extensions::to_affine;
 use ferroui_base::media::{Colors, ISceneBrushContent, MediaExtensions, StretchDirection, TileMode};
 use ferroui_base::rendering::utilities::TileBrushCalculator;
 use ferroui_base::{Matrix, PixelSize, Point, Rect};
@@ -218,9 +218,10 @@ impl DrawingContextImpl {
         if tile_mode == TileMode::None {
             // A tile that is not repeated paints nothing beside itself: the
             // shape is clipped to the tile.
-            let mut tile = rect_path(Rect::new(0.0, 0.0, tile_pixels.width as f64, tile_pixels.height as f64));
-            tile.apply_affine(paint_transform);
-            paint_wrapper.clip = Some(tile);
+            paint_wrapper.clip = Some((
+                kurbo::Rect::new(0.0, 0.0, tile_pixels.width as f64, tile_pixels.height as f64),
+                paint_transform,
+            ));
         }
 
         paint_wrapper.paint = Some(VelloScenePaint { brush: tile_brush, transform: paint_transform });

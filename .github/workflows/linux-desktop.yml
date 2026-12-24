@@ -1,17 +1,22 @@
 name: Ferro Desktop
 
 on:
+  workflow_call:
+  workflow_dispatch:
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'samples/LinuxDesktop/**'
       - 'src/Skia/FerroUI.Skia/**'
+      - 'src/Skia/FerroUI.Skia.Graphite/**'
+      - 'src/Skia/FerroUI.Skia.Ganesh/**'
       - 'src/FerroUI.Vulkan/**'
       - 'src/FerroUI.X11/**'
       - 'src/FerroUI.Wayland/**'
       - 'src/FerroUI.Base/rendering/composition/**'
       - 'src/FerroUI.Themes.*/**'
       - '.github/workflows/linux-desktop.yml'
-  workflow_dispatch:
 
 concurrency:
   group: linux-desktop-${{ github.event.pull_request.number || github.ref }}
@@ -21,7 +26,28 @@ permissions:
   contents: read
 
 jobs:
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   desktop:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -31,12 +57,15 @@ jobs:
       CARGO_BUILD_JOBS: 2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
-          key: graphite-linux-desktop
+          key: linux-desktop
       - name: Install native dependencies and test clients
         run: |
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libfontconfig-dev libfreetype-dev libharfbuzz-dev fonts-dejavu-core \
@@ -45,7 +74,7 @@ jobs:
             libwayland-dev libwayland-egl1 libxkbcommon-dev xkb-data python3-pil python3-gi-cairo gir1.2-gtk-3.0 sway swaylock foot grim wl-clipboard wtype wayland-utils jq xwayland \
             xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk gtk-3-examples python3-gi python3-pyqt5 qtwayland5 \
             pipewire-bin wireplumber swayidle weston
-      - name: Build and test the Graphite desktop
+      - name: Build and test Ferro Desktop
         id: desktop_build
         run: |
           samples/LinuxDesktop/build.sh build --profile dev -p control-catalog-desktop
@@ -99,5 +128,5 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: ferro-desktop-graphite
+          name: ferro-desktop-captures
           path: desktop-captures/

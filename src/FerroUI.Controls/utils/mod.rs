@@ -5,6 +5,7 @@ mod border_render_helper;
 
 pub use ancestor_finder::AncestorFinder;
 pub use border_render_helper::BorderRenderHelper;
+pub(crate) use border_render_helper::LazyBorderRenderHelper;
 
 mod string_utils;
 mod undo_redo_helper;
@@ -52,6 +53,7 @@ pub(crate) use time_utils::TimeUtils;
 
 // --- the expressions of WinUI's NumberBox (docs/porting/winui-controls.md) ---
 pub mod number_expression;
+pub(crate) mod initials_generator;
 #[cfg(test)]
 mod number_expression_tests;
 

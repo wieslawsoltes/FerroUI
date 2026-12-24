@@ -235,9 +235,8 @@ let _ = view_model.open_page().execute_default().subscribe_next(|_| {});
 A view is a markup document whose root is one of the reactive classes of the integration: `ReactiveUserControlBase` or `ReactiveWindowBase`. FerroUI classes are not generic, so the root is the non-generic class, and the code-behind types it with its view model through `ReactiveUserControl::<VM>::from_control` or `ReactiveWindow::<VM>::from_control`. From ReactiveUIExample:
 
 ```xml
-<rxui:ReactiveUserControlBase xmlns="https://github.com/ferroui"
+<ReactiveUserControlBase xmlns="https://github.com/ferroui"
                               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                              xmlns:rxui="using:ReactiveUI.FerroUI"
                               xmlns:vm="using:ReactiveUIExample.ViewModels"
                               x:Class="ReactiveUIExample.Views.DynamicDataView"
                               x:DataType="vm:DynamicDataViewModel">
@@ -440,7 +439,7 @@ fn search(&self, term: &str, token: CancellationToken) -> Task<Vec<CrateSearchMe
 
 The result is plain data (`Send`); the view models are made from it on the user-interface thread when the task completes. `create_run_in_background` keeps its .NET name but runs on the task pool scheduler, that is on the current thread.
 
-**The synchronization context.** A task woken from another thread resumes on its own thread through the thread poster of that thread. `FerroScheduler::install_on_ui_thread`, which `use_reactive_ui` calls, makes the dispatcher's `FerroSynchronizationContext` the synchronization context of the user-interface thread (`ferroui_system::threading::set_synchronization_context`) and with it the thread poster, so tasks of that thread complete through the dispatcher. `observe_on_context` and `subscribe_on_context` are the `SynchronizationContext` forms of `ObserveOn` and `SubscribeOn`. Without a poster, as in a console program or a test, `tasks::run_pending_wakes()` or `tasks::block_on` runs the queued wakes.
+**The synchronization context.** A dispatcher is the schedule of its thread from its start to its shutdown (`ferroui_system::task::set_thread_schedule`), so a task woken from another thread resumes on its own thread in a job of the dispatcher, and in each job the dispatcher at the priority of the job is the current schedule of the thread (`ferroui_system::task::current_schedule`), the `SynchronizationContext.Current` of the port. A task spawned in a job continues at that priority: inside the completing call when the completion runs in a job of the same priority, in a job at that priority otherwise, as an `await` in .NET continues in its captured context. `observe_on_schedule`, `subscribe_on_schedule` and `SynchronizationContextScheduler::with_schedule` are the context forms of `ObserveOn`, `SubscribeOn` and the scheduler, and take a schedule (a dispatcher's `task_schedule(priority)`); the forms that take a `SynchronizationContext`, the trait itself and `FerroScheduler::install_on_ui_thread` are deprecated since 0.5.0. Without a dispatcher, as in a console program or a test, `tasks::run_pending_wakes()` or `tasks::block_on` runs the wakes from other threads.
 
 ## 10. Testing
 
