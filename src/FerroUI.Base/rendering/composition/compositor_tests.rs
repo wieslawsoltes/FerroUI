@@ -1211,7 +1211,7 @@ fn small_changes_all_over_the_window_draw_only_what_changed() {
         let entries = log.entries();
         assert_eq!(0, log.count("PushClipRegion"), "{entries:?}");
         assert_eq!(16, log.count("DrawRectangle"), "frame {frame}: {entries:?}");
-        assert_eq!(16, log.count("Clear"), "frame {frame}: {entries:?}");
+        assert_eq!(16, log.count("PushClip "), "a rectangle for each, frame {frame}: {entries:?}");
     }
 
     // All of them: one rectangle, and each is drawn once.
@@ -1219,7 +1219,7 @@ fn small_changes_all_over_the_window_draw_only_what_changed() {
     all.iter().for_each(|border| border.set_background(Some(Brushes::yellow())));
     s.run_jobs();
     assert_eq!(400, log.count("DrawRectangle Yellow"));
-    assert_eq!(1, log.count("Clear"));
+    assert_eq!(1, log.count("PushClip "));
 }
 
 #[test]

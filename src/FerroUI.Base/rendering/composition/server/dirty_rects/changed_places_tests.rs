@@ -17,8 +17,11 @@ fn rects(tracker: &ChangedPlaces) -> Vec<LtrbRect> {
     rects
 }
 
-/// The pixels the frame has to draw for `rect`: whole ones, and one more on each side.
+/// The pixels the frame has to draw for `rect`, which is inside the surface: whole ones, and one more on each side. None for one of no size.
 fn grown(rect: LtrbRect) -> LtrbRect {
+    if rect.is_zero_size() {
+        return LtrbRect::default();
+    }
     LtrbRect::new(rect.left.floor() - 1.0, rect.top.floor() - 1.0, rect.right.ceil() + 1.0, rect.bottom.ceil() + 1.0)
         .intersect_or_empty(BOUNDS)
 }
