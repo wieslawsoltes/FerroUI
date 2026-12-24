@@ -390,6 +390,13 @@ impl ValueStore {
         going.map(|going| unsafe { &*going })
     }
 
+    /// Whether the element may have a value of the property: without one it has the default of its class, or what it inherits.
+    #[cfg(not(feature = "language-binding"))]
+    #[inline]
+    pub(crate) fn may_have_value(&self, property: &FerroProperty) -> bool {
+        self.bloom_mask.get() & bloom_bit(property.id()) != 0
+    }
+
     /// See [`is_to_come`](crate::language_binding::is_to_come).
     #[cfg(feature = "language-binding")]
     pub(crate) fn is_to_come(&self, property: &FerroProperty) -> bool {

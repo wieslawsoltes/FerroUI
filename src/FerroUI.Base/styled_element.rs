@@ -1299,10 +1299,12 @@ impl StyledElement {
         let mut own_resources = self.has_resources();
         #[cfg(feature = "language-binding")]
         ctx.come_to(self);
+        let mut is_plain = false;
         if !self.logical_root.is_some() {
             crate::perf_count!(LogicalTreeAttachments);
             self.logical_root.set(Some(e.root().downgrade()));
-            if !self.is_plain_below(ctx) {
+            is_plain = self.is_plain_below(ctx);
+            if !is_plain {
                 #[cfg(not(feature = "language-binding"))]
                 ctx.come_to(self);
                 self.reevaluate_implicit_theme_with_ctx(ctx, own_resources);
@@ -1322,7 +1324,7 @@ impl StyledElement {
         }
 
         if let Some(children) = self.logical_children.get() {
-            let above = ctx.go_below(self, own_resources);
+            let above = ctx.go_below(self, own_resources, is_plain);
             // An event handler may have modified the children while we're
             // enumerating a snapshot of the collection.
             for child in children.snapshot().iter() {
@@ -1339,9 +1341,13 @@ impl StyledElement {
     /// styled then.
     #[cfg(not(feature = "language-binding"))]
     #[inline]
-    fn is_plain_below(&self, attached: &AttachStylingContext) -> bool {
+    fn is_plain_below(&self, attached: &mut AttachStylingContext) -> bool {
         let may_be = self.init_count.get() == 0 && !self.templated_parent.is_some() && !self.may_have_resources() && !self.implicit_theme.is_some();
-        if !may_be || !attached.is_plain(self) || self.theme().is_some() {
+        if !may_be || !attached.is_plain(self) {
+            return false;
+        }
+        // The kind has no theme by default (`keep_plain`), so only an element with a value has one.
+        if self.values().may_have_value(Self::theme_property().as_property()) && self.theme().is_some() {
             return false;
         }
         self.implicit_theme_known.set(true);
@@ -1352,7 +1358,7 @@ impl StyledElement {
     /// Each element has the record of what is above it, which says so in one step (`apply_known_styles`).
     #[cfg(feature = "language-binding")]
     #[inline(always)]
-    fn is_plain_below(&self, _attached: &AttachStylingContext) -> bool {
+    fn is_plain_below(&self, _attached: &mut AttachStylingContext) -> bool {
         false
     }
 
@@ -1619,6 +1625,15 @@ impl StyledElement {
         match self.styling_parent() {
             Some(StyleHostRef::Element(parent)) => parent.style_scope(),
             _ => None,
+        }
+    }
+
+    /// The scope of the styles at an element without styles of its own is that above it: kept for those below it, if there are any.
+    #[cfg(not(feature = "language-binding"))]
+    #[inline]
+    fn keep_scope(&self, above: u32) {
+        if self.logical_children.get().is_some() {
+            self.style_scope.set(above);
         }
     }
 
@@ -2214,7 +2229,7 @@ impl AttachStylingContext {
     }
 
     /// Each element has its own record: nothing is put aside.
-    fn go_below(&mut self, _element: &StyledElement, _has_own_resources: bool) -> [(); 0] {
+    fn go_below(&mut self, _element: &StyledElement, _has_own_resources: bool, _is_plain: bool) -> [(); 0] {
         []
     }
 
@@ -2226,6 +2241,9 @@ impl AttachStylingContext {
 /// and is looked at anew then. An element that has another styling parent than the one the walk comes from looks for itself.
 #[cfg(not(feature = "language-binding"))]
 struct AttachStylingContext {
+    /// When the walk last asked whether something changed, and how many changes it saw, from 1 on: what was found at another number may be another.
+    at: engine::Stamp,
+    seen: u32,
     place: Option<Place>,
     themes: Themes,
     /// The numbers given to [`Themes`].
@@ -2239,26 +2257,16 @@ struct AttachStylingContext {
 
 /// The element whose children are attached now, by its address, and the scope of the styles at it.
 #[cfg(not(feature = "language-binding"))]
-#[derive(Clone, Copy)]
 struct Place {
     parent: *const StyledElement,
     scope: Option<u32>,
-    at: engine::Stamp,
+    seen: u32,
 }
 
 #[cfg(not(feature = "language-binding"))]
 impl Place {
-    fn of(parent: &StyledElement) -> Self {
-        let scope = if engine::is_enabled() { parent.style_scope() } else { None };
-        Self { parent, scope, at: engine::Stamp::now() }
-    }
-
-    /// That of an element which is at this place itself, `now`.
-    fn below(&self, element: &StyledElement, now: engine::Stamp) -> Self {
-        let has_styles = element.rare.get().is_some_and(|rare| rare.styles.get().is_some());
-        let Some(scope) = self.scope.filter(|_| !has_styles && !element.is_logical_root()) else { return Self::of(element) };
-        element.style_scope.set(scope);
-        Self { parent: element, scope: Some(scope), at: now }
+    fn of(parent: &StyledElement, seen: u32) -> Self {
+        Self { parent, scope: if engine::is_enabled() { parent.style_scope() } else { None }, seen }
     }
 
     #[inline]
@@ -2268,60 +2276,95 @@ impl Place {
     }
 }
 
-/// The themes of the kinds of elements below the last element with resources. The number is that of no other.
+/// The themes of the kinds of elements below the last element with resources. The number is that of no other, and 0 for none.
 #[cfg(not(feature = "language-binding"))]
 #[derive(Default)]
 struct Themes {
     number: u32,
-    at: engine::Stamp,
+    seen: u32,
     found: rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>,
 }
 
-/// What a level of a subtree has beside the one above it, to be put back after it.
+/// What a level of a subtree puts aside, to be put back after it, and how many changes there were before it.
 #[cfg(not(feature = "language-binding"))]
 struct Level {
-    place: Option<Place>,
-    themes: Option<Themes>,
+    seen: u32,
+    above: Above,
+}
+
+#[cfg(not(feature = "language-binding"))]
+enum Above {
+    /// The level has all that is above it: only the element is another.
+    Same(*const StyledElement),
+    Other(Option<Place>, Option<Themes>),
 }
 
 #[cfg(not(feature = "language-binding"))]
 impl AttachStylingContext {
     fn for_parent_of(_element: &StyledElement) -> Self {
-        Self { place: None, themes: Themes::default(), numbers: 0, scope: None, hosts: Vec::new(), hosts_of: None, plain: engine::Plain::default() }
+        Self {
+            at: engine::Stamp::now(),
+            seen: 1,
+            place: None,
+            themes: Themes::default(),
+            numbers: 0,
+            scope: None,
+            hosts: Vec::new(),
+            hosts_of: None,
+            plain: engine::Plain::default(),
+        }
     }
 
-    fn new_themes(&mut self) -> Themes {
-        self.numbers += 1;
-        Themes { number: self.numbers, at: engine::Stamp::now(), found: Default::default() }
-    }
-
-    /// Whether the last element like this one had neither a theme nor a rule here.
+    /// Asks whether something above changed since the last time.
     #[inline]
-    fn is_plain(&self, element: &StyledElement) -> bool {
-        let Some((place, scope)) = self.place.as_ref().and_then(|place| Some((place, place.scope?))) else { return false };
+    fn look(&mut self) {
         let now = engine::Stamp::now();
-        place.at == now && self.themes.at == now && place.is_above(element) && self.plain.has(element, scope, self.themes.number, now)
+        if self.at != now {
+            self.at = now;
+            self.seen += 1;
+            self.plain = engine::Plain::default();
+        }
+    }
+
+    /// Whether the last element like this one had neither a theme nor a rule here. The element has the scope of its place then, for what is below it.
+    #[inline]
+    fn is_plain(&mut self, element: &StyledElement) -> bool {
+        self.look();
+        let Some(place) = self.place.as_ref().filter(|place| place.seen == self.seen) else { return false };
+        let Some(scope) = place.scope else { return false };
+        if !place.is_above(element) || !self.plain.has(element, scope, self.themes.number) {
+            return false;
+        }
+        element.keep_scope(scope);
+        true
     }
 
     /// The element has no theme, and there is no rule for its kind here.
     fn keep_plain(&mut self, element: &StyledElement) {
-        let now = engine::Stamp::now();
-        let is_here = |place: &Place| place.at == now && place.is_above(element);
-        if let (Some(scope), true) = (self.scope, self.place.as_ref().is_some_and(is_here) && self.themes.at == now && !element.may_have_resources()) {
-            self.plain.add(element, scope, self.themes.number, now, &self.hosts);
+        self.look();
+        let is_here = self.themes.seen == self.seen && self.place.as_ref().is_some_and(|place| place.seen == self.seen && place.is_above(element));
+        // What is found for it, the next one like it has: a root does not ask at its place, and a theme may be the one its class has by default.
+        let is_like_others = || {
+            !element.may_have_resources() && !element.is_logical_root() && StyledElement::theme_property().get_default_value_for(element).is_none()
+        };
+        if let Some(scope) = self.scope.filter(|_| is_here && is_like_others()) {
+            self.plain.add(element, scope, self.themes.number, &self.hosts);
         }
     }
 
     /// Finds the hosts above the element, those of the last one where they are the same.
     fn come_to(&mut self, element: &StyledElement) {
-        let is_here = self.place.as_ref().is_some_and(|place| place.is_above(element));
-        if let Some(place) = self.place.as_mut().filter(|place| is_here && place.at != engine::Stamp::now()) {
-            // SAFETY: as in `Place::is_above`.
-            *place = Place::of(unsafe { &*place.parent });
-        }
-        self.scope = match &self.place {
-            Some(place) if is_here => place.scope,
-            _ => element.scope_above(),
+        self.look();
+        let seen = self.seen;
+        self.scope = match self.place.as_mut().filter(|place| place.is_above(element)) {
+            Some(place) => {
+                if place.seen != seen {
+                    // SAFETY: as in `Place::is_above`.
+                    *place = Place::of(unsafe { &*place.parent }, seen);
+                }
+                place.scope
+            }
+            None => element.scope_above(),
         };
         if self.scope.is_none() || self.scope != self.hosts_of {
             self.hosts.clear();
@@ -2351,11 +2394,17 @@ impl AttachStylingContext {
         self.hosts.iter().map(|host| host.styles()).filter(|styles| styles.speaks_to(key)).map(|styles| engine::list_number(&styles)).collect()
     }
 
+    fn new_themes(&mut self) -> Themes {
+        self.numbers += 1;
+        Themes { number: self.numbers, seen: self.seen, found: Default::default() }
+    }
+
     fn theme(&mut self, element: &StyledElement) -> Option<Ref<ControlTheme>> {
         if !self.place.as_ref().is_some_and(|place| place.is_above(element)) {
             return element.find_implicit_theme();
         }
-        if self.themes.at != engine::Stamp::now() {
+        self.look();
+        if self.themes.seen != self.seen {
             self.themes = self.new_themes();
         }
         let key = element.style_key() as *const TypeInfo as usize;
@@ -2364,31 +2413,60 @@ impl AttachStylingContext {
         }
         // The theme may be made by the lookup, and what makes it may change a resource: it is that of the element then, and of nobody else.
         let found = element.find_implicit_theme();
-        if self.themes.at == engine::Stamp::now() {
+        self.look();
+        if self.themes.seen == self.seen {
             self.themes.found.insert(key, found.clone());
         }
         found
     }
 
-    fn go_below(&mut self, element: &StyledElement, has_own_resources: bool) -> Level {
-        let now = engine::Stamp::now();
-        let here = self.place.filter(|place| place.at == now && place.is_above(element));
+    /// `is_plain`: the element was just found to be so. What changed since then is seen where the next element is looked at.
+    fn go_below(&mut self, element: &StyledElement, has_own_resources: bool, is_plain: bool) -> Level {
+        if !is_plain {
+            self.look();
+        }
+        let seen = self.seen;
+        let here = self.place.as_mut().filter(|place| place.seen == seen && (is_plain || place.is_above(element)));
+        let is_here = here.is_some();
+        if let Some(place) = here {
+            // Without styles and resources of its own, what is below it has what is above it.
+            if let Some(scope) = place.scope.filter(|_| !element.may_have_resources() && !element.is_logical_root()) {
+                if !is_plain {
+                    element.keep_scope(scope);
+                }
+                return Level { seen, above: Above::Same(std::mem::replace(&mut place.parent, std::ptr::from_ref(element))) };
+            }
+        }
         // What is below an element without resources has the themes that are above the element, where those are known.
-        let themes = (has_own_resources || here.is_none()).then(|| {
+        let themes = (has_own_resources || !is_here).then(|| {
             let below = self.new_themes();
             std::mem::replace(&mut self.themes, below)
         });
-        let below = here.map_or_else(|| Place::of(element), |place| place.below(element, now));
-        Level { place: self.place.replace(below), themes }
+        Level { seen, above: Above::Other(self.place.replace(Place::of(element, seen)), themes) }
     }
 
-    fn come_back(&mut self, above: Level) {
-        if let Some(themes) = above.themes {
-            self.themes = themes;
-        } else if self.place.map(|place| place.at) != above.place.map(|place| place.at) {
-            // Looked at anew below an element that may be somewhere else since.
-            self.themes.at = engine::Stamp::default();
+    fn come_back(&mut self, level: Level) {
+        // Looked at anew below an element that may be somewhere else since.
+        let is_other = self.seen != level.seen;
+        match level.above {
+            Above::Same(parent) => {
+                if let Some(place) = &mut self.place {
+                    place.parent = parent;
+                    if is_other {
+                        place.seen = 0;
+                    }
+                }
+            }
+            Above::Other(place, themes) => {
+                self.place = place;
+                if let Some(themes) = themes {
+                    self.themes = themes;
+                    return;
+                }
+            }
         }
-        self.place = above.place;
+        if is_other {
+            self.themes = Themes::default();
+        }
     }
 }
