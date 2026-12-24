@@ -18,20 +18,19 @@
 //! receiver's `Clone` must still run and its temporary must retain its original
 //! type and lifetime. The existing receiver traits remain unchanged.
 
+use super::markup_type::MarkupArgument;
 use super::receiver::{MarkupReceiverProbe, OwnedMarkupReceiverFallback, SharedMarkupReceiver};
 use super::{MarkupArguments, MarkupInvokeError, MarkupValue};
-use std::borrow::Cow;
 
 /// Property invokers whose exact receiver is a shared framework handle.
 #[doc(hidden)]
 pub trait SharedMarkupAccessor<This: Clone + 'static>: SharedMarkupReceiver<This> {
-    #[inline(never)]
+    #[inline]
     fn prepare_getter<'a>(
         &self,
         arguments: &'a [MarkupValue],
-    ) -> Result<Cow<'a, This>, MarkupInvokeError> {
-        let mut arguments = MarkupArguments::new(arguments, 1)?;
-        SharedMarkupReceiver::markup_receiver(self, &mut arguments)
+    ) -> Result<MarkupArgument<'a, This>, MarkupInvokeError> {
+        MarkupArguments::only_receiver(arguments)
     }
 
     #[inline(never)]
@@ -40,10 +39,8 @@ pub trait SharedMarkupAccessor<This: Clone + 'static>: SharedMarkupReceiver<This
         arguments: &[MarkupValue],
         set: fn(&This, Value),
     ) -> Result<MarkupValue, MarkupInvokeError> {
-        let mut arguments = MarkupArguments::new(arguments, 2)?;
-        let this = SharedMarkupReceiver::markup_receiver(self, &mut arguments)?;
-        let value = arguments.next::<Value>()?;
-        set(&this, value);
+        let (this, value) = MarkupArguments::receiver_and_value::<This, Value>(arguments)?;
+        set(&this, value.to_owned_value());
         Ok(None)
     }
 
@@ -53,10 +50,8 @@ pub trait SharedMarkupAccessor<This: Clone + 'static>: SharedMarkupReceiver<This
         arguments: &[MarkupValue],
         set: fn(&This, Value) -> Result<(), MarkupInvokeError>,
     ) -> Result<MarkupValue, MarkupInvokeError> {
-        let mut arguments = MarkupArguments::new(arguments, 2)?;
-        let this = SharedMarkupReceiver::markup_receiver(self, &mut arguments)?;
-        let value = arguments.next::<Value>()?;
-        set(&this, value)?;
+        let (this, value) = MarkupArguments::receiver_and_value::<This, Value>(arguments)?;
+        set(&this, value.to_owned_value())?;
         Ok(None)
     }
 }
