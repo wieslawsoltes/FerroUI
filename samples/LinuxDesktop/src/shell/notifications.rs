@@ -40,7 +40,6 @@ impl Notifications {
             // not wait for text shaping or for a notification window to map.
             if !queued.replace(true) {
                 let queued = queued.clone();
-                let owner = owner.clone();
                 Dispatcher::ui_thread().post_local(
                     move || {
                         queued.set(false);

@@ -678,8 +678,9 @@ fn mutate_pin(shell: &Rc<Shell>, index: usize, edit: Edit) {
         && shell.appearance.get_untracked().layout() == Layout::BottomNavigation;
     shell.pin_editing.set(true);
     let _task = ferroui_system::task::spawn_local(async move {
-        let result =
-            ferroui_system::threading::tasks::run(move || Ok(favorites::update(&id, edit)?)).await;
+        let result = ferroui_system::threading::tasks::run(move || Ok(favorites::update(&id, edit)?))
+            .flatten()
+            .await;
         if let Some(shell) = weak.upgrade().filter(|shell| shell.owner.is_alive()) {
             shell.pin_editing.set(false);
             match result {

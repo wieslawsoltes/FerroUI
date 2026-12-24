@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 const HELP: &str = "Usage: ferro-desktop [--platform=wayland|x11|auto] [--session] [--compositor=ferro] [--socket=NAME] [--software] [--theme=windows|macos|material] [--scene=desktop|applications|workspaces|notifications|settings|calendar]
 
-By default the shell opens a native window on the current Wayland or X11 display using Skia Graphite over Vulkan.
+By default the shell opens a native window on the current Wayland or X11 display using Skia over Vulkan (Ganesh by default, or Graphite with --features graphite-vulkan).
 --session   Run desktop services and panels in a dedicated Sway or Openbox session.
 --compositor=ferro  Compose native clients and the shell in a single FerroUI output.
 --socket=NAME  Name of the new private Wayland display (automatically allocated by default).

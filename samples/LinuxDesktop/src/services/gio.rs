@@ -111,14 +111,16 @@ pub(super) fn applications() -> io::Result<Vec<DesktopApplication>> {
                 app.category = super::catalog::main_category(&categories);
                 // GIO lends a null-terminated action vector and transfers each localized label.
                 let mut actions = (api.g_desktop_app_info_list_actions)(info);
-                while !(*actions).is_null() {
-                    let label = (api.g_desktop_app_info_get_action_name)(info, *actions);
-                    app.actions.push(DesktopAction {
-                        id: text(*actions),
-                        label: text(label),
-                    });
-                    (api.g_free)(label.cast());
-                    actions = actions.add(1);
+                if !actions.is_null() {
+                    while !(*actions).is_null() {
+                        let label = (api.g_desktop_app_info_get_action_name)(info, *actions);
+                        app.actions.push(DesktopAction {
+                            id: text(*actions),
+                            label: text(label),
+                        });
+                        (api.g_free)(label.cast());
+                        actions = actions.add(1);
+                    }
                 }
             }
             result.push(app);
@@ -159,9 +161,8 @@ pub(super) fn launch(
         // Desktop files can be replaced while the shell is running. GIO only
         // accepts action IDs advertised by this exact GDesktopAppInfo.
         if let Some(action) = &action {
-            if (api.g_strv_contains)((api.g_desktop_app_info_list_actions)(info), action.as_ptr())
-                == 0
-            {
+            let actions = (api.g_desktop_app_info_list_actions)(info);
+            if actions.is_null() || (api.g_strv_contains)(actions, action.as_ptr()) == 0 {
                 (api.g_object_unref)(info);
                 return Err(io::Error::new(
                     io::ErrorKind::NotFound,

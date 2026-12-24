@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{services::ApplicationCatalog, session::Session};
 use ferroui_base::media::{immutable::ImmutableSolidColorBrush, Color};
-use ferroui_base::threading::{CancellationTokenSource, Dispatcher, DispatcherPriority};
+use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
 use ferroui_base::{FerroLocator, LocatorExtensions, Ref};
 use ferroui_controls::{
     platform::IScreenImpl, Application, Control, Screens, Window, WindowBaseImpl,
@@ -140,7 +140,7 @@ struct Host {
     overlay: RefCell<Option<(String, Surface)>>,
     output_dirty: Cell<bool>,
     queued: Cell<bool>,
-    cancel: CancellationTokenSource,
+    cancel: CancellationToken,
     error: RefCell<Option<String>>,
 }
 
@@ -320,7 +320,7 @@ pub fn run(
         overlay: Default::default(),
         output_dirty: Cell::new(true),
         queued: Cell::new(false),
-        cancel: CancellationTokenSource::new(),
+        cancel: CancellationToken::new(),
         error: Default::default(),
     });
     let impl_ = FerroLocator::current()
@@ -343,7 +343,7 @@ pub fn run(
         }
     });
     host.reconcile()?;
-    app.run_with_token(&host.cancel.token());
+    app.run_with_token(&host.cancel);
     changed.dispose();
     let error = host.error.take();
     error.map_or(Ok(()), Err)

@@ -3,8 +3,9 @@
 mod audio;
 pub use audio::{Audio, Mixer};
 use std::{fs, io, path::Path, time::Duration};
-use zbus::blocking::{connection::Builder, proxy::Builder as ProxyBuilder, Connection, Proxy};
-use zbus::proxy::CacheProperties;
+use zbus::connection::Builder;
+use zbus::proxy::{Builder as ProxyBuilder, CacheProperties};
+use zbus::{Connection, OwnedObjectPath, Proxy};
 
 const NETWORK: &str = "org.freedesktop.NetworkManager";
 const NETWORK_PATH: &str = "/org/freedesktop/NetworkManager";
@@ -23,7 +24,7 @@ pub struct Wifi {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Bluetooth {
-    pub path: zbus::zvariant::OwnedObjectPath,
+    pub path: OwnedObjectPath,
     pub powered: bool,
 }
 
@@ -49,60 +50,66 @@ pub enum Change {
     Volume(Mixer, bool),
     SetLevel(Mixer, u16),
     Wifi(bool),
-    Bluetooth(zbus::zvariant::OwnedObjectPath, bool),
+    Bluetooth(OwnedObjectPath, bool),
     SetBrightness(String, u8),
 }
 
-fn system_bus() -> zbus::Result<Connection> {
-    Builder::system()?
+async fn system_bus() -> zbus::Result<Connection> {
+    Builder::system()
         .method_timeout(Duration::from_secs(3))
         .build()
+        .await
 }
 
-fn proxy<'a>(
+async fn proxy<'a>(
     bus: &'a Connection,
     name: &'static str,
     path: &'a str,
     interface: &'static str,
 ) -> zbus::Result<Proxy<'a>> {
     ProxyBuilder::new(bus)
-        .destination(name)?
-        .path(path)?
-        .interface(interface)?
+        .destination(name)
+        .path(path)
+        .interface(interface)
         .cache_properties(CacheProperties::No)
         .build()
+        .await
 }
 
-fn wifi(bus: &Connection) -> Option<Wifi> {
-    let nm = proxy(bus, NETWORK, NETWORK_PATH, NETWORK).ok()?;
-    let enabled = nm.get_property("WirelessEnabled").ok()?;
-    let hardware_enabled = nm.get_property("WirelessHardwareEnabled").ok()?;
+async fn wifi(bus: &Connection) -> Option<Wifi> {
+    let nm = proxy(bus, NETWORK, NETWORK_PATH, NETWORK).await.ok()?;
+    let enabled = nm.get_property("WirelessEnabled").await.ok()?;
+    let hardware_enabled = nm.get_property("WirelessHardwareEnabled").await.ok()?;
     // The prioritized/default route can be Ethernet while Wi-Fi is connected.
     // Report the name of an activated wireless connection, even in that case.
-    let connection = if enabled && hardware_enabled {
-        nm.get_property::<Vec<zbus::zvariant::OwnedObjectPath>>("ActiveConnections")
-            .unwrap_or_default()
-            .iter()
-            .find_map(|path| {
-                let active = proxy(
-                    bus,
-                    NETWORK,
-                    path.as_str(),
-                    "org.freedesktop.NetworkManager.Connection.Active",
-                )
-                .ok()?;
-                if active.get_property::<String>("Type").ok()? == "802-11-wireless"
-                    && active.get_property::<u32>("State").ok()? == 2
-                {
-                    active.get_property::<String>("Id").ok()
-                } else {
-                    None
+    let mut connection = String::new();
+    if enabled && hardware_enabled {
+        let active_paths = nm
+            .get_property::<Vec<OwnedObjectPath>>("ActiveConnections")
+            .await
+            .unwrap_or_default();
+        for path in &active_paths {
+            let Ok(active) = proxy(
+                bus,
+                NETWORK,
+                path.as_str(),
+                "org.freedesktop.NetworkManager.Connection.Active",
+            )
+            .await
+            else {
+                continue;
+            };
+            if active.get_property::<String>("Type").await.ok().as_deref()
+                == Some("802-11-wireless")
+                && active.get_property::<u32>("State").await.ok() == Some(2)
+            {
+                if let Ok(id) = active.get_property::<String>("Id").await {
+                    connection = id;
+                    break;
                 }
-            })
-            .unwrap_or_default()
-    } else {
-        String::new()
-    };
+            }
+        }
+    }
     Some(Wifi {
         enabled,
         hardware_enabled,
@@ -112,11 +119,13 @@ fn wifi(bus: &Connection) -> Option<Wifi> {
 
 // BlueZ exposes adapters through ObjectManager. Use a stable adapter even
 // when powering it off and prefer the first object path on multi-radio hosts.
-fn bluetooth(bus: &Connection) -> Option<Bluetooth> {
+async fn bluetooth(bus: &Connection) -> Option<Bluetooth> {
     let objects: zbus::fdo::ManagedObjects =
         proxy(bus, BLUEZ, "/", "org.freedesktop.DBus.ObjectManager")
+            .await
             .ok()?
             .call("GetManagedObjects", &())
+            .await
             .ok()?;
     objects
         .into_iter()
@@ -132,13 +141,15 @@ fn bluetooth(bus: &Connection) -> Option<Bluetooth> {
         .min_by(|a, b| a.path.as_str().cmp(b.path.as_str()))
 }
 
-fn battery(bus: &Connection) -> Option<String> {
-    let device = proxy(bus, POWER, POWER_PATH, "org.freedesktop.UPower.Device").ok()?;
-    if !device.get_property::<bool>("IsPresent").ok()? {
+async fn battery(bus: &Connection) -> Option<String> {
+    let device = proxy(bus, POWER, POWER_PATH, "org.freedesktop.UPower.Device")
+        .await
+        .ok()?;
+    if !device.get_property::<bool>("IsPresent").await.ok()? {
         return None;
     }
-    let percent: f64 = device.get_property("Percentage").ok()?;
-    let state = match device.get_property::<u32>("State").ok()? {
+    let percent: f64 = device.get_property("Percentage").await.ok()?;
+    let state = match device.get_property::<u32>("State").await.ok()? {
         1 => "Charging",
         2 => "Discharging",
         3 => "Empty",
@@ -194,9 +205,13 @@ fn brightness_level(maximum: u32, percent: u8) -> u32 {
 }
 
 pub fn update(change: Change) -> (Snapshot, Option<String>) {
-    let bus = system_bus().ok();
+    zbus::block_on(update_async(change))
+}
+
+async fn update_async(change: Change) -> (Snapshot, Option<String>) {
+    let bus = system_bus().await.ok();
     let root = Path::new("/sys/class/backlight");
-    let apply = || -> io::Result<()> {
+    let apply = async {
         let connected = || {
             bus.as_ref()
                 .ok_or_else(|| io::Error::other("System bus is unavailable"))
@@ -207,13 +222,17 @@ pub fn update(change: Change) -> (Snapshot, Option<String>) {
             Change::Volume(mixer, increase) => mixer.step(increase),
             Change::SetLevel(mixer, value) => mixer.set_level(value),
             Change::Wifi(value) => proxy(connected()?, NETWORK, NETWORK_PATH, NETWORK)
+                .await
                 .map_err(io::Error::other)?
                 .set_property("WirelessEnabled", value)
+                .await
                 .map_err(io::Error::other),
             Change::Bluetooth(ref path, powered) => {
                 proxy(connected()?, BLUEZ, path.as_str(), ADAPTER)
+                    .await
                     .map_err(io::Error::other)?
                     .set_property("Powered", powered)
+                    .await
                     .map_err(io::Error::other)
             }
             Change::SetBrightness(ref device, percent) => {
@@ -226,30 +245,53 @@ pub fn update(change: Change) -> (Snapshot, Option<String>) {
                     "/org/freedesktop/login1/session/auto",
                     "org.freedesktop.login1.Session",
                 )
+                .await
                 .map_err(io::Error::other)?
                 .call::<_, _, ()>("SetBrightness", &("backlight", device.as_str(), level))
+                .await
                 .map_err(io::Error::other)
             }
         }
     };
-    let error = apply().err().map(|e| e.to_string());
+    let error = apply.await.err().map(|e| e.to_string());
     let backlights = backlights(root);
+    let wifi = match bus.as_ref() {
+        Some(bus) => wifi(bus).await,
+        None => None,
+    };
+    let bluetooth = match bus.as_ref() {
+        Some(bus) => bluetooth(bus).await,
+        None => None,
+    };
+    let battery = match bus.as_ref() {
+        Some(bus) => battery(bus).await,
+        None => None,
+    };
+    let login_available = if !backlights.is_empty() {
+        if let Some(bus) = bus.as_ref() {
+            match proxy(
+                bus,
+                LOGIN,
+                "/org/freedesktop/login1/session/auto",
+                "org.freedesktop.login1.Session",
+            )
+            .await
+            {
+                Ok(session) => session.get_property::<String>("Id").await.is_ok(),
+                Err(_) => false,
+            }
+        } else {
+            false
+        }
+    } else {
+        false
+    };
     let snapshot = Snapshot {
-        wifi: bus.as_ref().and_then(wifi),
-        bluetooth: bus.as_ref().and_then(bluetooth),
-        battery: bus.as_ref().and_then(battery),
+        wifi,
+        bluetooth,
+        battery,
         audio: audio::default_output(),
-        login_available: !backlights.is_empty()
-            && bus.as_ref().is_some_and(|bus| {
-                proxy(
-                    bus,
-                    LOGIN,
-                    "/org/freedesktop/login1/session/auto",
-                    "org.freedesktop.login1.Session",
-                )
-                .and_then(|session| session.get_property::<String>("Id"))
-                .is_ok()
-            }),
+        login_available,
         backlights,
     };
     (snapshot, error)

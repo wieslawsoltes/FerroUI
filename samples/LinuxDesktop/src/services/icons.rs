@@ -43,9 +43,15 @@ impl Resolver {
             &NativeLibrary::open(c"libgdk_pixbuf-2.0.so.0")?,
             &NativeLibrary::open(c"libgobject-2.0.so.0")?,
         )?;
-        // SAFETY: GTK creates a non-null, caller-owned theme. hicolor is the
+        // SAFETY: GTK creates a caller-owned theme. hicolor is the
         // freedesktop application-icon fallback installed across desktops.
         let theme = unsafe { (api.gtk_icon_theme_new)() };
+        if theme.is_null() {
+            return Err(NativeLibraryError::EntryPoint {
+                library: "libgtk-3.so.0".into(),
+                symbol: "gtk_icon_theme_new".into(),
+            });
+        }
         unsafe { (api.gtk_icon_theme_set_custom_theme)(theme, c"hicolor".as_ptr()) };
         Ok(Self { api, theme })
     }

@@ -13,9 +13,10 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
-use zbus::blocking::{connection::Builder, proxy::Builder as ProxyBuilder, Connection, Proxy};
+use zbus::connection::Builder;
 use zbus::fdo::{Error as BusError, RequestNameFlags, RequestNameReply};
-use zbus::proxy::CacheProperties;
+use zbus::proxy::{Builder as ProxyBuilder, CacheProperties};
+use zbus::{Connection, Proxy};
 
 const PATH: &str = "/org/ferroui/Desktop";
 const INTERFACE: &str = "org.ferroui.Desktop1";
@@ -88,21 +89,19 @@ fn name_for_display(display: PathBuf) -> io::Result<String> {
     ))
 }
 
-fn client() -> io::Result<Proxy<'static>> {
+async fn client() -> io::Result<Proxy<'static>> {
     let connection = Builder::session()
-        .map_err(io::Error::other)?
         .method_timeout(Duration::from_secs(4))
         .build()
+        .await
         .map_err(io::Error::other)?;
     let proxy = ProxyBuilder::new(&connection)
         .destination(display_name()?)
-        .map_err(io::Error::other)?
         .path(PATH)
-        .map_err(io::Error::other)?
         .interface(INTERFACE)
-        .map_err(io::Error::other)?
         .cache_properties(CacheProperties::No)
         .build()
+        .await
         .map_err(io::Error::other)?;
     Ok(proxy)
 }
@@ -114,13 +113,23 @@ pub fn send(command: Command) -> io::Result<()> {
         Command::QuickSettings => "settings",
         Command::Notifications => "notifications",
     };
-    client()?.call("Show", &(name,)).map_err(io::Error::other)
+    zbus::block_on(async {
+        client()
+            .await?
+            .call("Show", &(name,))
+            .await
+            .map_err(io::Error::other)
+    })
 }
 
 pub fn current_scene() -> io::Result<String> {
-    client()?
-        .call("CurrentScene", &())
-        .map_err(io::Error::other)
+    zbus::block_on(async {
+        client()
+            .await?
+            .call("CurrentScene", &())
+            .await
+            .map_err(io::Error::other)
+    })
 }
 
 type Handler = Rc<dyn Fn(Command)>;
@@ -172,11 +181,12 @@ pub(crate) struct DisplayLease(Connection);
 impl DisplayLease {
     pub(crate) fn acquire() -> io::Result<Self> {
         prepare_inherited_display()?;
-        let bus = Builder::session()
-            .map_err(io::Error::other)?
-            .method_timeout(Duration::from_secs(4))
-            .build()
-            .map_err(io::Error::other)?;
+        let bus = zbus::block_on(
+            Builder::session()
+                .method_timeout(Duration::from_secs(4))
+                .build(),
+        )
+        .map_err(io::Error::other)?;
         let lease = Self(bus);
         lease.reserve(&display_name()?)?;
         Ok(lease)
@@ -186,10 +196,10 @@ impl DisplayLease {
     }
 
     fn reserve(&self, name: &str) -> io::Result<()> {
-        match self
-            .0
-            .request_name_with_flags(name, RequestNameFlags::DoNotQueue.into())
-        {
+        match zbus::block_on(
+            self.0
+                .request_name_with_flags(name, RequestNameFlags::DO_NOT_QUEUE),
+        ) {
             Ok(RequestNameReply::PrimaryOwner | RequestNameReply::AlreadyOwner) => Ok(()),
             Ok(_) | Err(zbus::Error::NameTaken) => Err(io::Error::new(
                 io::ErrorKind::AlreadyExists,
@@ -205,7 +215,7 @@ impl Endpoint {
         let state = Rc::new(State::default());
         let handle = UiThreadHandle::register(state.clone());
         let bus = lease.0;
-        if let Err(e) = bus.object_server().at(PATH, Interface(handle.clone())) {
+        if let Err(e) = zbus::block_on(bus.object_server().at(PATH, Interface(handle.clone()))) {
             handle.unregister();
             return Err(io::Error::other(e));
         }

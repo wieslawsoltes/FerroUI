@@ -206,14 +206,16 @@ impl Shell {
         let weak = Rc::downgrade(self);
         let _task = ferroui_system::task::spawn_local(async move {
             let result = tasks::run(move || {
-                Ok(match (action, display) {
+                match (action, display) {
                     (Some(action), display) => {
-                        application.launch_action(&action, display.as_deref())?
+                        application.launch_action(&action, display.as_deref())?;
                     }
                     (None, Some(name)) => application.launch_on_display(&name)?,
                     (None, None) => application.launch()?,
-                })
+                }
+                Ok(())
             })
+            .flatten()
             .await;
             if let Some(shell) = weak.upgrade().filter(|shell| shell.owner.is_alive()) {
                 shell.launching.set(false);
@@ -520,7 +522,7 @@ fn shortcut(shell: &Rc<Shell>, event: &ferroui_base::input::KeyEventArgs) {
         }
         (key, mods)
             if shell.scene.get_untracked() == Scene::QuickSettings
-                && quick_settings::handle_key(&shell, key, mods) =>
+                && quick_settings::handle_key(shell, key, mods) =>
         {
             event.set_handled(true);
         }

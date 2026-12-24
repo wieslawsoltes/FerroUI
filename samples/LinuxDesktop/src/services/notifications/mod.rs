@@ -12,7 +12,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Instant;
-use zbus::{object_server::SignalEmitter, zvariant::OwnedValue, Connection};
+use zbus::{object_server::SignalEmitter, Connection, OwnedVariant};
 
 const NAME: &str = "org.freedesktop.Notifications";
 const PATH: &str = "/org/freedesktop/Notifications";
@@ -65,15 +65,12 @@ impl Service {
             let owner =
                 ferroui_view::Owner::current().expect("notification endpoint has a shell owner");
             drop(
-                Dispatcher::ui_thread().invoke_async_task_local(move || async move {
-                    let result = async {
-                        zbus::connection::Builder::session()?
-                            .serve_at(PATH, object)?
-                            .name(NAME)?
-                            .build()
-                            .await
-                    }
-                    .await;
+                Dispatcher::ui_thread().invoke_async_local(move || async move {
+                    let result = zbus::connection::Builder::session()
+                        .serve_at(PATH, object)
+                        .name(NAME)
+                        .build()
+                        .await;
                     if let Some(service) = weak.upgrade().filter(|_| owner.is_alive()) {
                         match result {
                             Ok(connection) => {
@@ -301,7 +298,7 @@ impl Endpoint {
         summary: String,
         body: String,
         actions: Vec<String>,
-        hints: HashMap<String, OwnedValue>,
+        hints: HashMap<String, OwnedVariant>,
         expire_timeout: i32,
     ) -> zbus::fdo::Result<u32> {
         // These are plain text, not markup. Bound retained memory and reject malformed

@@ -199,14 +199,6 @@ impl WaylandWorkerClient {
         self.create_window_handle(sink, Arc::new(WaylandVulkanSurfaceMetrics::new()), None)
     }
 
-    pub(crate) fn create_top_level_handle_with_metrics(
-        &self,
-        sink: WXdgTopLevelEventSinkProxy,
-        metrics: Arc<WaylandVulkanSurfaceMetrics>,
-    ) -> WaylandSurfaceCreateResult<WXdgTopLevelProxy> {
-        self.create_window_handle(sink, metrics, None)
-    }
-
     pub(crate) fn create_window_handle(
         &self,
         sink: WXdgTopLevelEventSinkProxy,

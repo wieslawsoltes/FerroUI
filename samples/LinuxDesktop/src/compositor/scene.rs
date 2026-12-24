@@ -168,7 +168,7 @@ impl WindowVisual {
             layer
                 .visual
                 .set_size(Vector::new(s.width.into(), s.height.into()));
-            order_child(&children, index, &layer.visual);
+            order_child(children, index, &layer.visual);
         }
         self.layers.retain(|_, layer| {
             if layer.seen_in == serial {
@@ -311,7 +311,7 @@ impl ClientPlane {
                 seen_in: scene.serial,
             });
             window.update(&tree.compositor, windows[&id], surfaces, scene.serial);
-            order_child(&children, index, &window.visual);
+            order_child(children, index, &window.visual);
             regions.extend(surfaces.iter().map(|s| {
                 (
                     id,

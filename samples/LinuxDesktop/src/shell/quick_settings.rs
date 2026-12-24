@@ -44,7 +44,9 @@ fn request(shell: &Rc<Shell>, change: Change) {
     let explicit = !matches!(change, Change::Refresh);
     let weak = Rc::downgrade(shell);
     let _task = ferroui_system::task::spawn_local(async move {
-        let result = tasks::run(move || Ok(quick_settings::update(change))).await;
+        let result = tasks::run(move || Ok(quick_settings::update(change)))
+            .flatten()
+            .await;
         if let Some(state) = weak.upgrade().filter(|state| state.owner.is_alive()) {
             let settings = &state.settings;
             batch(|| {
