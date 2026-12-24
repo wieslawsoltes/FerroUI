@@ -555,7 +555,14 @@ impl ContextCanvas {
                 TextPaint::Solid(fill, kept) => kept.set(*fill),
                 TextPaint::Paint(paint) => &**paint,
             };
-            run.draw(self.prepared(index, reach.pixels.as_ref(), None), options, render_options, origin, paint);
+            // A recorded frame is drawn when it is played, and its texts are found or made then.
+            let place = if matches!(self.source, CanvasSource::Surface(_)) {
+                self.device().place_of_text(run.font().size(), origin)
+            } else {
+                None
+            };
+            let canvas = self.prepared(index, reach.pixels.as_ref(), None);
+            run.draw_at(canvas, options, render_options, origin, paint, place);
         }
     }
 

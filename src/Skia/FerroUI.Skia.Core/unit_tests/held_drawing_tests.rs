@@ -12,6 +12,7 @@ use crate::composition_effects::rounded_rect_coverage;
 use crate::context_canvas::text_pixels;
 use crate::drawing_context_impl::{set_coverage_clips_on_raster, CanvasSource, CreateInfo, FrameEnd, RecordedLeases};
 use crate::gpu::ISkiaGpu;
+use crate::glyph_run_impl::{blob_draws, DrawnTexts, Place};
 use crate::held_clips::DeviceTransform;
 use crate::native_lease_tests::MockGpu;
 use super::held_scenes::{draw_scene, runs, Numbers};
@@ -552,4 +553,132 @@ fn text_waits_where_nothing_reads_the_surface_before_the_end() {
     let frame = |flush_gpu| FrameEnd::Surface { version: Rc::new(Cell::new(1)), drawn: None, flush_gpu };
     assert!(frame(None).shows_the_surface());
     assert!(!frame(Some(Rc::new(MockGpu) as Rc<dyn ISkiaGpu>)).shows_the_surface());
+}
+
+/// Draws 100 frames with a text, in each at the places `places` gives for it, and compares the pixels with those of the
+/// text blob. Returns how many blobs were drawn, and how many entries Skia makes for them.
+fn frames_of_a_text(places: impl Fn(u32) -> Vec<Matrix>) -> (usize, usize) {
+    let font = sk::Font::from_typeface(from_file(ROBOTO), 14.0);
+    let glyphs = glyphs_of(&font, "Text 42");
+    let origin = Point::new(3.0, 12.0);
+    let new_run = || GlyphRunImpl::from_font(&font, 14.0, &glyphs, origin);
+    let (run, expected) = (new_run(), new_run());
+    let ink = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_20_40_60));
+    let options = |matrix: &Matrix| {
+        let linear = DeviceTransform::new(*matrix).linear();
+        let options = TextOptions { text_rendering_mode: TextRenderingMode::Antialias, ..TextOptions::default() };
+        options.for_device_transform(linear[0], linear[1], linear[2], linear[3])
+    };
+    blob_draws::of(|| {
+        for frame in 0..100 {
+            let (mut drawn, mut blobs) = (surface(), surface());
+            let mut context = context(CreateInfo { surface: Some(drawn.clone()), ..CreateInfo::default() });
+            context.context_canvas_for_tests().hold_clips();
+            for matrix in places(frame) {
+                context.set_transform(matrix);
+                context.draw_glyph_run(Some(&ink), &run);
+
+                let blob = expected.get_text_blob(options(&matrix), Default::default()).expect("the text has glyphs");
+                let mut paint = sk::Paint::default();
+                paint.set_color(0xff_20_40_60).set_anti_alias(true);
+                blobs.canvas().set_matrix(&DeviceTransform::new(matrix).matrix());
+                blobs.canvas().draw_text_blob(blob, (origin.x as f32, origin.y as f32), &paint);
+            }
+            context.dispose();
+            assert_same(&pixels(&mut drawn), &pixels(&mut blobs), &format!("frame {frame}"));
+        }
+    })
+}
+
+/// Skia keeps an entry for each place a text blob was drawn at. A text that turns or moves by parts of a pixel leaves
+/// none, and one that is still, or scrolls by whole pixels, is found from its second frame on.
+#[test]
+fn a_text_that_moves_leaves_nothing_in_the_cache_of_texts() {
+    let turned = |frame: u32| {
+        Matrix::create_rotation(0.01 + f64::from(frame) * 0.007) * Matrix::create_translation(100.0, 60.0)
+    };
+    let at = Matrix::create_translation;
+    assert_eq!(frames_of_a_text(|frame| vec![turned(frame)]), (0, 0), "a text that turns");
+    assert_eq!(
+        frames_of_a_text(|frame| vec![at(10.0 + f64::from(frame) * 0.37, 50.25)]),
+        (0, 0),
+        "a text that moves by parts of a pixel"
+    );
+    assert_eq!(frames_of_a_text(|_| vec![at(10.25, 50.5)]), (99, 1), "a text that is still");
+    assert_eq!(
+        frames_of_a_text(|frame| vec![at(10.25, 150.5 - f64::from(frame))]),
+        (99, 1),
+        "a text that scrolls by whole pixels"
+    );
+    // Frame 50 is the first in which it is still.
+    assert_eq!(frames_of_a_text(|frame| vec![turned(frame.min(50))]), (49, 1), "a text that stops");
+    assert_eq!(
+        frames_of_a_text(|_| vec![at(11.0, 51.5), at(10.25, 50.5), turned(3)]),
+        (297, 3),
+        "a text that is drawn three times in a frame"
+    );
+}
+
+/// Text blocks with the same text share a run, so a frame may draw one at many places. Those that are still are found in
+/// Skia's cache from their second frame on, however many there are and whatever else the run is drawn at.
+#[test]
+fn a_text_at_many_places_stays_in_the_cache_of_texts() {
+    const PLACES: u32 = 12;
+    let still = |index: u32| {
+        let index = f64::from(index);
+        Matrix::create_translation(5.0 + index * 10.0 + index / 16.0, 20.0 + index * 5.0 + index / 32.0)
+    };
+    let turned = |frame: u32, index: u32| {
+        Matrix::create_rotation(0.01 + f64::from(frame * PLACES + index) * 0.0007)
+            * Matrix::create_translation(60.0 + f64::from(index), 60.0)
+    };
+    assert_eq!(frames_of_a_text(|_| (0..PLACES).map(still).collect()), (99 * 12, 12), "twelve that are still");
+    assert_eq!(
+        frames_of_a_text(|frame| (0..PLACES).map(|index| turned(frame, index)).collect()),
+        (0, 0),
+        "twelve that turn"
+    );
+    assert_eq!(
+        frames_of_a_text(|frame| (0..PLACES).flat_map(|index| [turned(frame, index), still(index)]).collect()),
+        (99 * 12, 12),
+        "twelve that are still beside twelve that turn"
+    );
+    // Each of the two halves is drawn in 50 of the 100 frames.
+    assert_eq!(
+        frames_of_a_text(|frame| (0..PLACES / 2).map(|index| still(index * 2 + frame % 2)).collect()),
+        (49 * 12, 12),
+        "frames that draw a part of the window"
+    );
+}
+
+/// As many texts as Skia's cache has room for are known in each frame after the first, beside others that move.
+#[test]
+fn the_memory_of_drawn_texts_holds_those_of_the_cache() {
+    const STILL: usize = 8000;
+    const MOVING: usize = 588;
+    let mut drawn = DrawnTexts::default();
+    // Runs are as far apart as the allocator puts them, and are only told from each other here.
+    let run = |index: usize| std::ptr::without_provenance::<GlyphRunImpl>(0x1_0000_0000 + index * 0x180);
+    let upright = Place::new([1.0, 0.0, 0.0, 1.0], [0.25, 0.5]);
+    for frame in 0..30 {
+        let known = (0..STILL).filter(|&index| drawn.note(run(index), upright)).count();
+        assert_eq!(known, if frame == 0 { 0 } else { STILL }, "still texts of frame {frame}");
+        let angle = 0.01 + frame as f32 * 0.01;
+        let turned = Place::new([angle.cos(), angle.sin(), -angle.sin(), angle.cos()], [0.25, 0.5]);
+        let known = (0..MOVING).filter(|&index| drawn.note(run(STILL + index), turned)).count();
+        assert!(known <= 2, "{known} texts that turned are taken for still ones in frame {frame}");
+    }
+}
+
+/// Skia keeps a text that is drawn from paths or distance fields once for all places: it goes on finding it.
+#[test]
+fn only_a_text_of_masks_has_places() {
+    let origin = Point::new(3.0, 12.0);
+    let place = |matrix: Matrix, size| DeviceTransform::new(matrix).place_of_text(size, origin);
+    let turned = |angle: f64| Matrix::create_rotation(angle) * Matrix::create_scale(2.0, 2.0);
+    assert!(place(turned(0.1), 14.0).is_some());
+    assert_ne!(place(turned(0.1), 14.0), place(turned(0.2), 14.0));
+    assert_eq!(place(turned(0.1), 100.0), None);
+    let perspective = Matrix::new_3x3(1.0, 0.0, 0.001, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
+    assert_eq!(place(perspective, 14.0), None);
 }
