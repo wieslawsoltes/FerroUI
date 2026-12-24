@@ -8,6 +8,9 @@
   2. `numbers_behind_the_last_row_fit`: the same. Behind the last row they stay in what 64 bits hold.
   3. `a_row_is_where_its_number_says`: `HierarchicalRows::index_of_row`. Where the numbers rise, as many rows have a
      smaller number as are before the row, so that halving the list finds its place.
+  4. `a_number_says_on_which_side_its_row_is`: the same, where some rows in the middle have no number yet. The number of a row is not greater than
+     the last one before them where the row is before them, and greater than all of those, and not less than the first one behind them, where it is
+     behind them. So one of the two sides is searched, and the place found there is the place in the list.
 -/
 
 namespace FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.RowNumbers
@@ -66,5 +69,23 @@ theorem a_row_is_where_its_number_says (numbers : List Nat) (rise : numbers.Pair
       have inside : i < rest.length := by simpa using inside
       have less : first < rest[i] := rise.1 _ (List.getElem_mem inside)
       simp [less, more rise.2 i inside]
+
+theorem a_number_says_on_which_side_its_row_is (head tail : List Nat) (rise : (head ++ tail).Pairwise (· < ·)) :
+    (∀ i (inside : i < head.length), head[i] ≤ head[head.length - 1]'(by omega)) ∧
+    (∀ i (inside : i < tail.length), (∀ last ∈ head, last < tail[i]) ∧ tail[0]'(by omega) ≤ tail[i]) := by
+  rw [List.pairwise_append] at rise
+  obtain ⟨of_head, of_tail, across⟩ := rise
+  constructor
+  · intro i inside
+    rcases Nat.lt_or_ge i (head.length - 1) with less | most
+    · exact Nat.le_of_lt (List.pairwise_iff_getElem.mp of_head i (head.length - 1) inside (by omega) less)
+    · have same : i = head.length - 1 := by omega
+      subst same
+      exact Nat.le_refl _
+  · intro i inside
+    refine ⟨fun last there => across last there _ (List.getElem_mem inside), ?_⟩
+    cases i with
+    | zero => exact Nat.le_refl _
+    | succ i => exact Nat.le_of_lt (List.pairwise_iff_getElem.mp of_tail 0 (i + 1) (by omega) inside (by omega))
 
 end FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.RowNumbers

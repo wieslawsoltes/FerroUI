@@ -55656,13 +55656,13 @@
       "id": "src.ferro_ui_base.layout_manager_way_gone",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "law": "FerroLean.Src.FerroUIBase.LayoutWays.a_shared_way_does_the_same",
-      "pattern": "let place = self\\.place_on_way\\(&above\\);\\s*if let Some\\(place\\) = place \\{\\s*known = place \\+ 1;"
+      "pattern": "let place = self\\.place_on_way\\(element\\);\\s*if let Some\\(place\\) = place \\{\\s*known = place \\+ 1;"
     },
     {
       "id": "src.ferro_ui_base.layout_manager_way_kept",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "law": "FerroLean.Src.FerroUIBase.LayoutWays.a_layout_does_the_same",
-      "pattern": "if self\\.way\\.borrow\\(\\)\\.len\\(\\) == known && !self\\.ways_changed\\.get\\(\\) \\{\\s*while way_up\\.len\\(\\) > end \\{\\s*let Some\\(element\\) = way_up\\.pop\\(\\)\\.filter\\(\\|element\\| element\\.is_laid_out\\(flags\\)\\)"
+      "pattern": "if self\\.way\\.borrow\\(\\)\\.len\\(\\) == known && !self\\.ways_changed\\.get\\(\\) \\{\\s*while above\\.len\\(\\) >= end \\{\\s*let Some\\(element\\) = above\\.pop\\(\\)\\.filter\\(\\|element\\| element\\.is_laid_out\\(flags\\)\\)"
     },
     {
       "id": "src.ferro_ui_base.layout_manager_reentrant_guard",
@@ -64056,7 +64056,13 @@
     {
       "id": "src.ferro_ui_base.style_turns_resource_look_up",
       "file": "src/FerroUI.Base/property_store/resource_entry.rs",
-      "pattern": "if !resources \\{\\s*found = ResourceFound \\{ host: self\\.host\\.get\\(\\), theme_invariant: self\\.is_theme_invariant\\.get\\(\\) \\};\\s*if found\\.host\\.is_some\\(\\) && found\\.theme_invariant \\{\\s*return;",
+      "pattern": "if !resources \\{\\s*if self\\.stays_found\\(\\) \\{\\s*return;",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.an_entry_looks_up_when_the_expression_does"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_resource_stays_found",
+      "file": "src/FerroUI.Base/property_store/resource_entry.rs",
+      "pattern": "fn stays_found\\(&self\\) -> bool \\{\\s*self\\.is_theme_invariant\\.get\\(\\) && self\\.host\\.is_some\\(\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.an_entry_looks_up_when_the_expression_does"
     },
     {
@@ -65236,7 +65242,13 @@
       "id": "src.tree_data_grid_core.row_numbers_place",
       "file": "src/TreeDataGrid/FerroUI.TreeDataGrid.Core/models/hierarchical_rows.rs",
       "law": "FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.RowNumbers.a_row_is_where_its_number_says",
-      "pattern": "let\\ index\\ =\\ rows\\.partition_point\\(\\|shown\\|\\ self\\.look_at\\(shown\\)\\.order\\(\\)\\ <\\ row\\.order\\(\\)\\);"
+      "pattern": "let index = places\\.start \\+ rows\\[places\\.clone\\(\\)\\]\\.partition_point\\(\\|shown\\| self\\.look_at\\(shown\\)\\.order\\(\\) < row\\.order\\(\\)\\);"
+    },
+    {
+      "id": "src.tree_data_grid_core.row_numbers_side",
+      "file": "src/TreeDataGrid/FerroUI.TreeDataGrid.Core/models/hierarchical_rows.rs",
+      "law": "FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.RowNumbers.a_number_says_on_which_side_its_row_is",
+      "pattern": "let known = if start > 0 && number\\(start - 1\\) >= Some\\(row\\.order\\(\\)\\) \\{\\s*find\\(0\\.\\.start\\)\\s*\\} else if number\\(end\\)\\.is_some_and\\(\\|first\\| first <= row\\.order\\(\\)\\) \\{\\s*find\\(end\\.\\.rows\\.len\\(\\)\\)"
     },
     {
       "id": "src.controls_repeater.node_state_by_ranges",
