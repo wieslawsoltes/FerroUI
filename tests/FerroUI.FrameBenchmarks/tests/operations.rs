@@ -14,12 +14,15 @@
 //! ([`Time`]): that of the timers and of the animations, which is the one of an application
 //! (`MediaContext::clock`), and that of the compositor.
 //!
+//! `GATE_SURFACE=none` draws into nothing, so that the count of the render thread is what the framework does there and not
+//! what the rasterizer does; `raster`, the default, draws into memory.
+//!
 //! `GATE_SIZE=1000` measures the sizes named alone (commas between them), `GATE_TIMES=10` another
 //! number of operations. Each size prints a line for the gate, and one for each of its steps where an
 //! operation does something and undoes it (`a menu, open`; `a menu, close`):
 //!
 //! ```text
-//! GATE {"bench":"operations/a text[1000]","operation":"a text","size":1000,"follows":"change","times":60,"frames":60,"rendered":60,"woken":60,"ticks":60,"ui_instructions":41200,"ui_middle":41100,"ui_most":48000,"render_instructions":310400,"render_middle":309000,"render_most":330000,"start_ui_instructions":4100000,"start_render_instructions":2600000,"held_bytes":1048576,"growth_bytes":12,"left_bytes":20480}
+//! GATE {"bench":"operations/a text[1000]","operation":"a text","size":1000,"follows":"change","times":60,"frames":60,"rendered":60,"woken":60,"ticks":60,"ui_instructions":41200,"ui_middle":41100,"ui_most":48000,"render_instructions":310400,"render_middle":309000,"render_most":330000,"start_ui_instructions":4100000,"start_render_instructions":2600000,"held_bytes":1048576,"growth_bytes":12,"left_bytes":20480,"surface":"raster"}
 //! ```
 //!
 //! `ui_instructions` and `render_instructions` are what one operation took on each thread, with all the
@@ -89,6 +92,7 @@ use ferroui_controls::{
 };
 use ferroui_frame_benchmarks::{page_in_the_program, Roboto};
 use ferroui_themes_fluent::FluentTheme;
+use counting::nothing::NothingSurface;
 use harness::{allocated, thread_counts, with_backend, Counts, WokenRenderLoop};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -99,6 +103,9 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+// Of what the scenes count alike, the operations take the surfaces alone.
+#[allow(dead_code)]
+mod counting;
 mod harness;
 
 const WIDTH: f64 = 1280.0;
@@ -484,9 +491,16 @@ impl Drop for Place {
     }
 }
 
-/// What a window or a popup is drawn into.
+/// What a window or a popup is drawn into: memory, or nothing.
 fn surface(frames: &Arc<AtomicU32>, pictures: &Pictures) -> Vec<Arc<dyn IPlatformRenderSurface>> {
-    vec![Arc::new(Surface { frames: frames.clone(), pictures: pictures.clone() })]
+    match counting::surface() {
+        "raster" => vec![Arc::new(Surface { frames: frames.clone(), pictures: pictures.clone() })],
+        "none" => {
+            assert!(!is_proving(), "a proof needs the pictures of a framebuffer: GATE_PROVE has no GATE_SURFACE=none");
+            vec![Arc::new(NothingSurface::new(frames.clone()))]
+        }
+        other => panic!("GATE_SURFACE={other}: the operations are drawn into a framebuffer (raster) or into nothing (none)"),
+    }
 }
 
 impl Shown {
@@ -823,12 +837,13 @@ fn measure_size(operation: &Operation, size: usize) {
             "GATE {{\"bench\":\"operations/{name}[{size}]\",\"operation\":\"{name}\",\"size\":{size},\"follows\":\"{follows}\",\
              \"times\":{times},\"frames\":{frames},\"rendered\":{rendered},\"woken\":{woken},\"ticks\":{ticks},\"ui_instructions\":{ui},\"ui_middle\":{ui_middle},\"ui_most\":{ui_most},\
              \"render_instructions\":{render},\"render_middle\":{render_middle},\"render_most\":{render_most},\"start_ui_instructions\":{},\
-             \"start_render_instructions\":{},\"held_bytes\":{},\"growth_bytes\":{},\"left_bytes\":{}}}",
+             \"start_render_instructions\":{},\"held_bytes\":{},\"growth_bytes\":{},\"left_bytes\":{}{}}}",
             start.ui.instructions,
             start.render.instructions,
             bytes(shown, empty),
             bytes(after, before) / times as i64,
             bytes(left, empty),
+            counting::surface_fields(),
             follows = if operation.follows == Change { "change" } else { "size" },
             times = each.len(),
             frames = each.len() * operation.every,

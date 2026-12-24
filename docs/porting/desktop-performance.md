@@ -842,9 +842,9 @@ What it measures:
   done to the whole of it (`size`) at most 15 % more than the content is larger. A cost that begins to follow the
   size of the content shows there even when every single size is still within its limit of the base.
 
-  The operations are drawn into a framebuffer. The count of the render thread has the rasterizer in
-  it, so it is the UI thread, the wakes and the memory that they judge sharply; the scenes on `none`
-  judge the render thread. An operation that no longer does what its name says would look like a gain:
+  The gate draws them into nothing (`none`), where the render thread counts what the framework does
+  and nothing else, and into a framebuffer (`raster`), where the memory is also that of the backend
+  and the rasterizer is most of what the render thread counts. An operation that no longer does what its name says would look like a gain:
   with `GATE_PROVE=1` nothing is counted, and each one is held against its name instead (how many
   elements the content has, whether the pictures differ, whether what it changes is changed). Alone,
   or some of them in the gate (`--operations-filter a_menu,a_scroll*`):

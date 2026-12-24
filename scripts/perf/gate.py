@@ -536,7 +536,7 @@ class Metric:
     floor: float
     # A count of work: the share it may rise by, whatever `--tolerance` is. `None` for what is measured.
     limit: float | None = None
-    # Of an operation: its name, its size and what its count follows (`change`, `size`).
+    # Of an operation: its name with the surface before it, its size and what its count follows (`change`, `size`).
     operation: tuple[str, int, str] | None = None
     # Whether it has to rise by more than the rounds of one side lie apart (`scatter`).
     beyond_scatter: bool = False
@@ -761,7 +761,7 @@ def thread_instructions(record: dict) -> list[tuple[Metric, float]]:
     """The instructions of a frame: of the whole process first, since a loss is one whichever thread it moved to, and then of each part. Those of an
     operation are of the two threads, with every frame that followed from it."""
     if "operation" in record:
-        of = (record["operation"], int(record["size"]), record["follows"])
+        of = (record["bench"].rsplit("[", 1)[0], int(record["size"]), record["follows"])
         counts = [(name, float(record[name.strip()])) for name in (" ui_instructions", " render_instructions") if name.strip() in record]
         whole = [(" instructions", sum(count for _, count in counts))] if len(counts) == 2 else []
         return [(Metric(f"{record['bench']}{name}", "count", 1.0, THREAD_FLOOR, THREAD_TOLERANCE, of), count) for name, count in whole + counts]
@@ -1167,6 +1167,14 @@ def measured_surfaces(choice: str | None, backends: set[str]) -> dict[str, tuple
         # The others have no window on Metal, or no threads whose instructions are counted.
         choice = "record" if sys.platform == "darwin" and backends == {"skia"} else "raster"
     return RECORD_SURFACES if choice == "record" else {choice: None}
+
+
+def surfaces_of(suite: str, surfaces: dict[str, tuple[str, ...] | None]) -> dict[str, tuple[str, ...] | None]:
+    """Those of `surfaces` that `suite` is measured on. The operations have two, each with all of them: into nothing the render thread counts what the
+    framework does, into a framebuffer what the backend keeps for it is counted as well."""
+    if suite != "operations":
+        return surfaces
+    return {name: None for name in ("none", "raster") if name in surfaces} or {"none": None}
 
 
 def surface_args(surface: str, args: list[str]) -> list[str]:
@@ -2542,8 +2550,8 @@ def follow_rows(base: Side, candidate: Side) -> list[Row]:
         for (name, thread, follows), sizes in sized.items():
             small, large = min(sizes), max(sizes)
             if small < large and sizes[small] > 0:
-                key = f"follows/{name}[{small}..{large}] {thread}"
-                of = tuple(f"operations/{name}[{size}] {thread}" for size in (small, large))
+                key = f"{name.replace('operations/', 'follows/', 1)}[{small}..{large}] {thread}"
+                of = tuple(f"{name}[{size}] {thread}" for size in (small, large))
                 found[key, follows] = (sizes[large] / sizes[small], sizes[large] - sizes[small], large / small, of)
         return found
 
@@ -3385,7 +3393,7 @@ def gate(options: argparse.Namespace) -> int:
             if suite == "window":
                 print(f"run:   {FRAMES_BINARY} with FRAMES_SCENE={','.join(window_scenes)}, {options.window_seconds:g} s each")
             elif suite in SCENE_SUITES:
-                for name, scenes in ({"raster": None} if suite == "operations" else surfaces).items():
+                for name, scenes in surfaces_of(suite, surfaces).items():
                     with_surface = " ".join([variables, *(f"{key}={value}" for key, value in SURFACES[name].env.items() if key not in env[suite])]).strip()
                     which = "each test" if scenes is None else f"each of {', '.join(scenes)} it has"
                     print(f"run:   {name}, {which} in a process of its own: {with_surface + ' ' if with_surface else ''}{' '.join(cargo_command() + SCENE_SUITES[suite])} <test> --exact {' '.join(TEST_ARGS)}")
@@ -3430,7 +3438,7 @@ def gate(options: argparse.Namespace) -> int:
     for suite in SCENE_SUITES:
         for side in (base, candidate) if suite in suites else ():
             tests = filtered_scenes(frame_tests(side, env[suite], logs / f"list-{suite}-{side.name}.log", options.verbose, suite), filters.get(suite))
-            frames[suite, side.name] = scene_runs(tests, {"raster": None} if suite == "operations" else surfaces)
+            frames[suite, side.name] = scene_runs(tests, surfaces_of(suite, surfaces))
 
     # The classes of the benchmarks of each harness suite, a side: each runs in a process of its
     # own, when the harness of both sides can run one class (else both run all in one process,

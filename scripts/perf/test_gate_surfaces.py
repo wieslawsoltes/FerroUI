@@ -245,5 +245,31 @@ class SameBenchmarksTests(unittest.TestCase):
                 gate.SUITES[suite].update(parts)
 
 
+class TheOperations(unittest.TestCase):
+    def test_they_are_drawn_into_nothing_and_into_a_framebuffer(self) -> None:
+        record = gate.RECORD_SURFACES
+        self.assertEqual({"none": None, "raster": None}, gate.surfaces_of("operations", record))
+        self.assertEqual({"raster": None}, gate.surfaces_of("operations", {"raster": None}))
+        self.assertEqual({"none": None}, gate.surfaces_of("operations", {"metal": None}))
+        self.assertIs(record, gate.surfaces_of("frames", record))
+
+    def test_what_a_count_follows_is_told_for_each_surface(self) -> None:
+        def side(on_nothing: int) -> gate.Side:
+            lines = []
+            for surface, larger in (("none", on_nothing), ("raster", 9_100_000)):
+                for size, render in ((1000, 100_000 if surface == "none" else 9_000_000), (4000, larger)):
+                    record = {"bench": f"operations/a menu, open[{size}]", "operation": "a menu, open", "size": size, "follows": "change"}
+                    lines.append("GATE " + json.dumps({**record, "ui_instructions": 50_000, "render_instructions": render, "surface": surface}))
+            measured = gate.Side("candidate", Path("."), Path("."), "candidate")
+            gate.record(measured, gate.parse_gate("\n".join(lines)))
+            return measured
+
+        rows = {row.key: row for row in gate.follow_rows(side(101_000), side(300_000))}
+        loss = rows["[none] follows/a menu, open[1000..4000] render_instructions"]
+        self.assertEqual("REGRESSED (follows the size)", loss.verdict)
+        self.assertEqual(tuple(f"[none] operations/a menu, open[{size}] render_instructions" for size in (1000, 4000)), loss.of)
+        self.assertEqual("ok", rows["follows/a menu, open[1000..4000] render_instructions"].verdict)
+
+
 if __name__ == "__main__":
     unittest.main()
