@@ -10141,3 +10141,18 @@ What a paragraph with a changed word costs is little for the word: the shaper ge
 `only_a_paragraph_with_a_change_of_level_is_walked` counts the characters: none for 2,000 words around an object, all of them when the last word changes the level.
 `a_stretch_of_ascii_characters_gives_the_runs_of_the_cluster_walk` compares the runs and their scripts for 3,000 random texts and counts the characters looked up one at a
 time, none in a long text; the edits of break tables are compared with a new table as before (`text_break_table_tests.rs`).
+
+### 9.149 A line is measured from its own start
+
+Where a line ends was a search in the sums of the advances of its paragraph, which the first line had made for all of it: an edit makes new glyphs, so a changed letter made the
+sums again for thousands of words of which a screen shows a part. A line reads its own glyphs now (`ShapedBuffer::fit`), from its first character up to the one that does not fit,
+and its width is their sum (`ShapedBuffer::advance`). It was the difference of two sums over the text before it, so the same line had another width, in the last digits, further
+down in a paragraph; now it has the same one wherever it is, which the next section builds on.
+
+- **Text that gets narrower.** With a negative letter spacing a text can fit as a whole where a part of it does not. Whether the glyphs of a text have a negative advance is
+  found once and taken over by an edit, which looks at the new glyphs only; such a text is measured with the sums as before.
+- **What still makes the sums.** The place of a character in a line, trimming and justification ask for ranges of a text. They make them once for a text, and the parts of it share them.
+- **A run that is cut** keeps the metrics of its typeface; they were read again for both parts.
+
+`what_fits_in_a_width_is_what_the_sums_over_the_text_say` compares both ways for 4,000 random buffers (clusters of several characters and glyphs, both directions, parts of a text,
+negative advances); `the_lines_of_a_text_read_their_own_glyphs` counts the glyphs read for three lines of 200 and of 4,000 words: the same number.

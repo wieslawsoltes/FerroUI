@@ -73,7 +73,16 @@ impl ShapedTextRun {
     /// Preserves tab layout when an already shaped run is copied or split. The
     /// marker belongs only to the one-character tab run, never adjacent text.
     pub(super) fn with_shaped_buffer(&self, buffer: Rc<ShapedBuffer>) -> Self {
-        let mut result = Self::new(buffer, self.properties.clone());
+        let mut result = Self {
+            glyph_run: OnceCell::new(),
+            shaped_buffer: buffer,
+            properties: self.properties.clone(),
+            // Those of the same typeface at the same size.
+            text_metrics: self.text_metrics,
+            tab_leader: TabLeader::Spaces,
+            tab_alignment: None,
+            tab_presence: Cell::new(None),
+        };
         if self.tab_alignment.is_some() && result.text_span() == [b'\t' as u16] {
             result.tab_leader = self.tab_leader;
             result.tab_alignment = self.tab_alignment;
@@ -222,7 +231,7 @@ impl ShapedTextRun {
         if self.tab_leader == TabLeader::Spaces {
             return;
         }
-        let width = self.shaped_buffer.total_glyph_advance();
+        let width = self.shaped_buffer.advance();
         if width <= 0.0 || !width.is_finite() {
             return;
         }

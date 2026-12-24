@@ -355,7 +355,7 @@ impl TextLayout {
             let total_advance = TextLine::text_runs(&*text_line)
                 .first()
                 .and_then(|run| run.downcast_ref::<ShapedTextRun>())
-                .map_or(f64::NAN, |run| run.shaped_buffer().total_glyph_advance());
+                .map_or(f64::NAN, |run| run.shaped_buffer().advance());
             if !fits(total_advance) && !no_wrap_no_trim {
                 return None;
             }
@@ -822,7 +822,7 @@ impl TextLayout {
             // advances of its shaped run (the ones wrapping adds up).
             let mut next_breaks = LineBreakEnumerator::new(next_run.text_span());
             let word = next_breaks.move_next()?.position_measure() as i32;
-            let word_width = next_run.downcast_ref::<ShapedTextRun>()?.shaped_buffer().get_char_range_width(0, word);
+            let word_width = next_run.downcast_ref::<ShapedTextRun>()?.shaped_buffer().leading_advance(word);
             high = high.min(line.width_including_trailing_whitespace() + word_width);
             if probe.is_some_and(|probe| probe >= high - WIDTH_HOLD_MARGIN) {
                 return None;

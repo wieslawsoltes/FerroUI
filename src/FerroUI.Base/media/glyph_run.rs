@@ -765,10 +765,10 @@ impl GlyphRun {
 
         let height = font_metrics.line_spacing() as f64 * scale;
 
-        // A shaped buffer memoizes its total advance; ask it before borrowing
-        // the glyphs.
+        // The shaped buffer adds its advances up as the formatter did when it
+        // measured the line; ask it before borrowing the glyphs.
         let shaped_total = match &*list {
-            GlyphInfoList::ShapedBuffer(shaped_buffer) => Some(shaped_buffer.total_glyph_advance()),
+            GlyphInfoList::ShapedBuffer(shaped_buffer) => Some(shaped_buffer.advance()),
             GlyphInfoList::List(_) => None,
         };
 
