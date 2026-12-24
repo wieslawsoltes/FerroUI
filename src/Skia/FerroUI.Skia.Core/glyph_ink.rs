@@ -215,7 +215,7 @@ fn step(options: TextOptions) -> f64 {
 const RAISED: std::ops::Range<f32> = 6.5..20.0;
 
 /// The size from which on glyphs may be drawn as paths or distance fields, on no whole pixel.
-const LARGEST_MASK: f32 = 128.0;
+pub(crate) const LARGEST_MASK: f32 = 128.0;
 
 /// Writes the box of each glyph at [`MEASURED_SIZE`]; `false` when the glyphs of the typeface may be pictures.
 fn measure(font: &sk::Font, glyphs: &[u16], boxes: &mut [sk::Rect]) -> bool {

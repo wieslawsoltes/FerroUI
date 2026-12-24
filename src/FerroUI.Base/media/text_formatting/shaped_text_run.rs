@@ -73,7 +73,16 @@ impl ShapedTextRun {
     /// Preserves tab layout when an already shaped run is copied or split. The
     /// marker belongs only to the one-character tab run, never adjacent text.
     pub(super) fn with_shaped_buffer(&self, buffer: Rc<ShapedBuffer>) -> Self {
-        let mut result = Self::new(buffer, self.properties.clone());
+        let mut result = Self {
+            glyph_run: OnceCell::new(),
+            shaped_buffer: buffer,
+            properties: self.properties.clone(),
+            // Those of the same typeface at the same size.
+            text_metrics: self.text_metrics,
+            tab_leader: TabLeader::Spaces,
+            tab_alignment: None,
+            tab_presence: Cell::new(None),
+        };
         if self.tab_alignment.is_some() && result.text_span() == [b'\t' as u16] {
             result.tab_leader = self.tab_leader;
             result.tab_alignment = self.tab_alignment;
@@ -82,6 +91,16 @@ impl ShapedTextRun {
             result.set_tab_presence(false);
         }
         result
+    }
+
+    /// The part of this run from `start` on that `old`, a run of a line, is in the text after an
+    /// edit (`kept_lines`): the same glyphs, with the level they have in the line, and what was
+    /// measured and made of them. `None` when there is no such part.
+    pub(super) fn part_as(&self, start: i32, old: &ShapedTextRun) -> Option<Self> {
+        let buffer = self.shaped_buffer.part(start, old.shaped_buffer.text().len() as i32)?;
+        let run = self.with_shaped_buffer(buffer.with_bidi_level(old.bidi_level()));
+        run.glyph_run().take_over(old.glyph_run(), &old.shaped_buffer);
+        Some(run)
     }
 
     /// The run with another foreground and other decorations, which do not change the shaping:
@@ -222,7 +241,7 @@ impl ShapedTextRun {
         if self.tab_leader == TabLeader::Spaces {
             return;
         }
-        let width = self.shaped_buffer.total_glyph_advance();
+        let width = self.shaped_buffer.advance();
         if width <= 0.0 || !width.is_finite() {
             return;
         }

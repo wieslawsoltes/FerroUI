@@ -1964,6 +1964,21 @@ Skia, when the run is drawn again (`GlyphRunImpl::draw`). The pixels are the sam
 same glyphs at the same positions with the same font. Tests: the Skia backend's tests. Gauntlet
 (tier 16), Skia window, interleaved A/B: 27.4 to 31.2 frames a second.
 
+The cache keeps an entry for each place a blob was drawn at: for each scale and rotation, and for each fraction of a
+pixel. A text that turns, or moves by parts of a pixel, is never found in it. It leaves an entry with each frame, and
+Skia compares the entries of a text one by one, when it looks for the text and again when it adds the new one. In the
+scene `transforms`, where 588 texts turn in each frame, 45 % of the samples of the process were in the cache. So a
+thread remembers the texts it has drawn lately and where (`DrawnTexts`, 64 KB), and on a surface of the GPU the glyphs
+alone are drawn at a place that is new for the text. The memory belongs to the thread and not to the run, because
+text blocks with the same text share a run: a run drawn at twelve places says nothing by itself about whether they are
+the twelve of the frame before. It holds more texts than Skia's cache does, so a text that would be found there goes on
+being found, at any number of places and in frames that draw a part of the window. A text that stops is in the cache
+from its second frame there on, and one that scrolls by whole pixels stays in it. Large text and text with a
+perspective, which Skia keeps once for all places, always goes through the cache, and so does the text of a frame that
+is recorded. Tests: `a_text_that_moves_leaves_nothing_in_the_cache_of_texts`,
+`a_text_at_many_places_stays_in_the_cache_of_texts`, `the_memory_of_drawn_texts_holds_those_of_the_cache`,
+`only_a_text_of_masks_has_places`.
+
 ### 9.23 macOS: a render target made by a paint is drawn once
 
 The Metal render target of a window is made by its first paint (`TopLevelImpl::CreateMetalRenderTarget`
@@ -9214,6 +9229,17 @@ until a draw needs them. What it keeps back and why the pixels are the same is i
 `docs/dotnet-architecture.md`, "What the Renderer Is Not Told"; the laws are in
 `formal/FerroLean/Src/Skia/FerroUISkiaCore/HeldDrawing.lean`.
 
+Texts that are drawn together are made anew in each frame, at a cost per letter; a text by itself is
+made once, and found again at a cost per text. So only short ones wait for each other: up to 48
+letters in a frame that is recorded, and up to 24 in one that is drawn on its surface at once. The
+second number is counted, on Metal with 0, 6, 10, 14, 20, 28 and 48 (million instructions of a
+frame, all threads):
+
+| Scene | None | 6 | 14 | 20 | 28 | 48 |
+|---|---:|---:|---:|---:|---:|---:|
+| `text`, 1,168 changing texts of about 5 letters | 56.0 | 52.8 | 52.8 | 52.7 | 52.8 | 52.8 |
+| `list`, 51 texts of about 20 letters that stay | 2.20 | 2.21 | 2.21 | 2.21 | 2.21 | 2.30 |
+
 ### 9.115 A clip around a few drawings is a drawing item
 
 An element that clips to its bounds and has something under it had a composition visual, and a
@@ -10149,3 +10175,157 @@ What a paragraph with a changed word costs is little for the word: the shaper ge
 `only_a_paragraph_with_a_change_of_level_is_walked` counts the characters: none for 2,000 words around an object, all of them when the last word changes the level.
 `a_stretch_of_ascii_characters_gives_the_runs_of_the_cluster_walk` compares the runs and their scripts for 3,000 random texts and counts the characters looked up one at a
 time, none in a long text; the edits of break tables are compared with a new table as before (`text_break_table_tests.rs`).
+
+### 9.149 A line is measured from its own start
+
+Where a line ends was a search in the sums of the advances of its paragraph, which the first line had made for all of it: an edit makes new glyphs, so a changed letter made the
+sums again for thousands of words of which a screen shows a part. A line reads its own glyphs now (`ShapedBuffer::fit`), from its first character up to the one that does not fit,
+and its width is their sum (`ShapedBuffer::advance`). It was the difference of two sums over the text before it, so the same line had another width, in the last digits, further
+down in a paragraph; now it has the same one wherever it is, which the next section builds on.
+
+- **Text that gets narrower.** With a negative letter spacing a text can fit as a whole where a part of it does not. Whether the glyphs of a text have a negative advance is
+  found once and taken over by an edit, which looks at the new glyphs only; such a text is measured with the sums as before.
+- **What still makes the sums.** The place of a character in a line, trimming and justification ask for ranges of a text. They make them once for a text, and the parts of it share them.
+- **A run that is cut** keeps the metrics of its typeface; they were read again for both parts.
+
+`what_fits_in_a_width_is_what_the_sums_over_the_text_say` compares both ways for 4,000 random buffers (clusters of several characters and glyphs, both directions, parts of a text,
+negative advances); `the_lines_of_a_text_read_their_own_glyphs` counts the glyphs read for three lines of 200 and of 4,000 words: the same number.
+
+### 9.150 A frame is drawn where it changed
+
+What changes in a frame is often many small places: every eighth tile of a wall, a digit in each row of a table, the points of a chart. The frame was
+drawn in 24 rectangles at most, and two of them became one where fewer than 1,000 clean pixels were between them (`MultiDirtyRectTracker`). Tiles of 10 by 8 pixels in a
+row are that near to each other whatever is between them, so whole rows became one rectangle. On a GPU the pieces were joined again, and more than 16 were
+the one rectangle around them all (section 9.56). In `moves` 500 of 4,000 tiles change in a frame and 3,876 were drawn; in `items` 281 of 6,000 elements changed, and
+5,792 were drawn (counted on Metal).
+
+**Up to 24 rectangles** (`ChangedPlaces`) are kept as they come. A change becomes one with the first rectangle that has little between it and the change, and is a new one
+otherwise. They come in the order of the first change in each. These are the rules of `MultiDirtyRectTracker` and its number. So a frame that had room in that one has the
+same rectangles in the same order, on every target but those of the last kind in the table below. On these, only changes with no more than 64 clean pixels between them are joined at
+once, and others when all are known, by what a rectangle costs; the order is the same. Where the target draws one rectangle at a time, up to 16 come with the largest first, and
+those of one size in that order, as before.
+
+**When a change needs a 25th**, the surface is divided into cells of 32 pixels. Each cell keeps the rectangle around what changed in it, in four bytes. A change is
+added to the cells it touches, and one inside the largest one so far is not added again. No change is joined with another one before all of them are known.
+
+**The rectangles of such a frame** are made in two steps:
+
+1. The rectangles of neighbouring cells become one where no more than 64 clean pixels are between them, first along each row of cells and then with the row above. A change
+   that reaches over many cells is one rectangle again.
+2. Two of these become one where drawing what is between them costs less than another rectangle. Each is compared with the nearest of the ones before it, at
+   most 64, and with fewer where there are thousands. Where there are more rectangles than the limit, more is allowed between two of them until the limit holds, and no more
+   are joined than have to be.
+
+If 24 or fewer are left, they come in the order in which the first 24 changes touch them, and those that no such change touches after them from the top to the bottom. That is at most 576
+comparisons of two rectangles, in a frame with more than 24 changes, and nothing in any other. More than 24 come from the top to the bottom, without a sort. The tracker of
+before had no order of the changes there either: without a free place it joined the two that were nearest and put the new one in the place of one of them.
+The order changes nothing of the picture: each rectangle is clipped, cleared and drawn completely by itself. The histories below compare every frame with one painted anew, half
+transparent visuals among them.
+
+The order of the steps matters: with one step the part of a change in one cell is joined with the part of the next change in another cell, and the rectangle of both grows over
+everything near them.
+
+A rectangle has whole pixels and one more on each side, for the edge of a shape that covers a part of a pixel. Two rectangles may have pixels in common. Both clear and draw them
+completely, so the picture is the same (on Graphite as far as that of any frame that draws a part is, section 9.33). If the rectangles fill seven eighths of the one around them, that one is drawn (section 9.54), and all of it changes as before
+when a backdrop is in the area.
+
+**What another rectangle costs** is up to the target:
+
+| The target | Rectangles | Clean pixels rather than one more |
+| --- | ---: | --- |
+| Draws under a clip of a region (raster surfaces) | 24 | 1,000, as before |
+| Draws one rectangle at a time and makes masks again for each (Ganesh, ProGPU, Quartz), or tells the platform the rectangles | 24, of which 16 apart from each other are drawn | 1,000, and the rule of section 9.56, as before |
+| Draws under the clip of one rectangle after the other for the price of what is drawn (Graphite, `IRenderTarget::draws_rects_freely`) | up to 512 | by the last frame |
+
+For the last kind the target counts what the last frame drew: how many drawings on how many pixels, how many of them were drawn again because another part of them was in
+another rectangle, how many layers were opened (`LastWalks`). A rectangle is reckoned as two drawings for its clip and its clear, those that are drawn again, and 20 for each
+layer. From these and the drawings on a pixel follows how many clean pixels a rectangle is worth. These weights are estimates; no scene was fitted to them.
+
+**One walk of the scene draws into all rectangles** on such a target (`Places`, `RenderContext::places`). With a walk for each, a frame of `items` went through the tree 281 times
+to draw 329 elements, and each time cost as much as 20 to 30 drawings. Now all rectangles are cleared first. Then the scene is walked once, in its order, and what a visual or an
+item draws is drawn once in each rectangle it touches, under a clip that is the rectangle.
+
+- No two rectangles have a pixel in common: of each, what is in one before it is cut away. So no pixel is drawn twice, and each one gets what a whole frame draws there, in the
+  same order (`a_walk_for_all_of_them_draws_each_pixel_as_a_whole_frame_does`).
+- Which rectangles a drawing touches is found by an index: a list of the rectangles for each 32 rows of pixels. The children of a visual are left out by the table of
+  their bounds, and the items of a list by the bounds of 64 items and of 64 such ranges, as in any walk; those of a range are asked whether any rectangle touches them.
+- Most drawings lie in one rectangle as a whole. The Skia canvas holds a clip back until something is drawn that it could change (section 9.114), so that these
+  need none.
+- What is drawn as a whole is walked once for each rectangle it touches, under its clip, as before: a visual with an opacity, an effect, a mask, a backdrop, a cache or a kept
+  surface, one below a perspective, an adorner, and one whose content does not say what it draws (`IServerVisualContent::own_drawing`).
+- With lights in the scene, or a layer around the frame, there is a walk for each rectangle, as before. The bands of a frame that is recorded on several threads have one walk each.
+
+**Measured on Metal**, in million instructions of all threads for a picture that is drawn, 240 frames of each scene, with main as it was before the new style engine:
+
+| Scene | main | This | Factor |
+| --- | ---: | ---: | ---: |
+| `moves` | 250.0 | 62.7 | 3.99x |
+| `patchwork`, tier 17 | 327.4 | 93.0 | 3.52x |
+| `patchwork`, tier 17, without bands | 310.5 | 111.5 | 2.78x |
+| `cards` | 253.6 | 103.4 | 2.45x |
+| `rows` | 970.8 | 399.7 | 2.43x |
+| `wall` | 5.6 | 2.6 | 2.14x |
+| `items` | 65.2 | 42.4 | 1.54x |
+| `transforms` | 35.6 | 24.0 | 1.48x |
+| `paragraph` | 14.5 | 10.1 | 1.44x |
+| `lines` | 34.8 | 25.6 | 1.36x |
+| `gauntlet`, tier 16, without bands | 282.5 | 223.4 | 1.26x |
+| `text` | 58.2 | 46.3 | 1.26x |
+| `gauntlet`, tier 16 | 283.4 | 249.9 | 1.13x |
+| `theme_switch` | 18.7 | 17.3 | 1.08x |
+| `list` | 2.26 | 2.29 | 0.99x |
+
+The factors are of everything that differs from main, not of this section alone. What this section is about shows in `moves`, which took 162.3 with a walk for each rectangle and
+62.7 with one walk for all: it is drawn without bands now, since little of the window is. `items` went from 51.9 to 42.4. The two runs of `list` differ by as much as the
+two sides do. Other work ran on the machine during the count, which adds to all numbers.
+
+The places of the elements say what can be left out. They are calculated, with the rules of both trackers:
+
+| Scene | Before, counted | Before, calculated | With this area, calculated |
+| --- | ---: | ---: | ---: |
+| `moves`, tiles drawn of 4,000 | 3,876 | 3,886 | 1,229, in 39 rectangles |
+| `moves`, pixels of the rectangles | 464,150 | 464,200 | 83,611 |
+| `items`, elements drawn of 6,000 | 5,792 | 5,934 | 329, in 281 rectangles |
+| `items`, pixels of the rectangles | 1,506,168 | 1,510,580 | 76,436 |
+
+**What is not measured** is a scene with thousands of composition visuals, where a walk costs most, and the time of a frame on the GPU.
+
+An application that sets `CompositionOptions::max_dirty_rects` or `dirty_rect_merge_eagerness` has the tracker of before with its numbers.
+
+`up_to_as_many_rectangles_as_before_are_those_of_before` compares the area with `MultiDirtyRectTracker` for 4,000 random frames, the order included.
+`the_rectangles_hold_what_changed_of_any_frame` compares the area with a picture of all changed pixels for 2,000 random frames and limits.
+`every_pixel_of_the_rectangles_is_in_one_of_the_places` and `each_place_a_rectangle_touches_is_found_once` compare the rectangles of the one walk, and their index, with a picture
+of pixels for 2,000 random frames each. `small_changes_all_over_the_window_draw_only_what_changed` counts: 64 of 1,600 elements change, and 64 are drawn. The histories
+(`drawings_in_any_history_are_shown_where_only_what_changed_is_drawn`) compare the picture after each frame with one painted anew from the tree, and
+`a_window_that_is_drawn_place_by_place_has_the_soft_edges_of_a_new_one` compares the bytes of the raster surface with those of a new window.
+
+### 9.151 A changed word makes the lines around it
+
+A layout kept the lines of a paragraph that is as it was and made all lines of the others again: a letter typed in a long paragraph shaped a few words of it (step 7 of
+[text-layout-performance.md](text-layout-performance.md)) and formatted every line down to the end of the view. A line follows from the runs of its paragraph from its own start on,
+as far as it reaches, and from the width; so the lines an edit does not reach are found (`kept_lines.rs`), not made.
+
+- **Before the change.** The text a line is made of ends in the line after it, with the word that did not fit, and the rules of line breaks look a few characters further. So a line
+  stays when the line after it ends before the change: all but the line of the change and the one before it, which a shorter word can move up to. With `WrapWithOverflow` a line can
+  follow from the end of a long word that is further away, and none of them is kept.
+- **After the change.** From the first line on that starts at a character where an old line started, all lines are the old ones. The break opportunities have to be the same there
+  as well: that is so behind the first space between two letters or digits, which no rule looks across, the same place the table of the opportunities is taken again from. A text
+  without such a place in it (Chinese or Japanese, for example) is wrapped from the change to its end, or to the next run, as before.
+- **The place of a line.** It counts from its own start, so an old line is a line of the new text only where a line starts there and has the indent the old one had.
+- **What is compared.** The glyphs, not the characters: runs of the same level, typeface, size and style whose glyphs have the same advances. A shaping made of an edit knows which
+  glyphs it took over, so this reads two numbers; other runs are compared glyph by glyph. Text with a negative advance is formatted as before: the whole of it can fit where
+  a part does not.
+- **What a kept line holds.** It is made again over the runs of the new text, with its metrics, its ink and the glyph run of the renderer (and what that knows about its last place).
+  Nothing of it is measured, and nothing keeps the text or the glyphs before the edit: a paragraph has one shaping after a hundred edits as after the first.
+- **A layout that ends before its text**, at a height or a number of lines, kept no lines, since it never saw the end of the paragraph. It keeps those it made now, with the one that
+  did not fit any more, and the next layout goes on where they end.
+
+- **The sums a width comes from.** The width of a line was the difference of two sums over its paragraph, and so its last bit depended on the text before it, and both sums on all of
+  the paragraph. It is the sum of its own glyphs now. Only a text of fewer than 256 characters in several styles is still measured as one text that its styles cut
+  (`ShapedBuffer::measure_as_one`): the places in it are those of the text in one style.
+
+An unchanged paragraph is asked the same way, so the first line of a text that gets a paragraph before it loses its indent; it was kept with it.
+
+`a_changed_word_formats_the_lines_around_it` counts: at most five lines formatted for a word anywhere in 2,000, with and without a height, and none when nothing changed.
+`edits_of_a_long_paragraph_have_the_lines_of_a_new_layout` compares 600 random edits with layouts made from nothing (both directions, both kinds of wrapping, indents, selections,
+paragraphs cut and joined, limits), and `a_paragraph_edited_often_holds_one_shaping` counts the glyph storages over 100 edits.

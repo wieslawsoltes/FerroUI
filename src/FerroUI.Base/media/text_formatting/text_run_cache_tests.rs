@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use crate::media::text_formatting::shaped_buffer::GLYPH_STORAGES;
 use crate::media::text_formatting::testing::{
     line_text, paragraph_properties, paragraph_properties_with, run_properties, utf16, SingleBufferTextSource,
     TextTestScope,
@@ -11,6 +12,7 @@ use crate::media::text_formatting::{
     FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, ShapedTextRun,
     TextFormatter, TextLayout, TextLine, TextLineBreak, TextParagraphProperties, TextRunCache, TextRunProperties,
 };
+use crate::media::text_formatting::text_formatter_impl::LINES_FORMATTED;
 use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::{BaselineAlignment, FlowDirection, IBrush, TextAlignment, TextTrimming, TextWrapping, Typeface};
 use crate::utilities::ValueSpan;
@@ -956,5 +958,207 @@ mod edits {
             }
             cache.dispose();
         }
+    }
+
+    fn lines_formatted() -> usize {
+        LINES_FORMATTED.with(|count| count.get())
+    }
+
+    /// Words of two to nine letters, a paragraph without an end.
+    fn words(count: usize) -> Vec<String> {
+        let mut state = 7u32;
+        (0..count)
+            .map(|_| {
+                state = state.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                let length = 2 + (state >> 16) as usize % 8;
+                (0..length).map(|letter| char::from(b'a' + ((state >> 8) as usize + 5 * letter) as u8 % 26)).collect()
+            })
+            .collect()
+    }
+
+    /// Additions: the lines of a paragraph an edit changed (desktop-performance.md section 9.151).
+    #[test]
+    fn a_changed_word_formats_the_lines_around_it() {
+        let scope = TextTestScope::new();
+        scope.shaper().set_concat_flags(true);
+        let properties = paragraph_properties(&default_properties(), TextWrapping::Wrap);
+        for height in [f64::INFINITY, 400.0] {
+            let mut text = words(2_000);
+            let cache = Rc::new(TextRunCache::new());
+            let lay_out = |text: &[String], cache| {
+                let limit = (height, 0);
+                let text = text.join(" ");
+                let length = text.len() as i32;
+                (lay_out_within(&text, None, &properties, None, 300.0, limit, cache), length)
+            };
+            let before = lines_formatted();
+            let (first, _) = lay_out(&text, Some(&cache));
+            let count = first.text_lines().len();
+            assert!(count >= if height.is_finite() { 20 } else { 100 }, "{count} lines");
+            assert!(lines_formatted() - before >= count);
+            first.dispose();
+            drop(first);
+
+            // The letters of a word the other way around: the word is as wide, and no line moves.
+            for word in [0, 1, 40, 77, 100, 101, 102, 500, 1_000, 1_990, 1_999] {
+                text[word] = text[word].chars().rev().collect();
+                cache.retire();
+                let before = lines_formatted();
+                let (edited, length) = lay_out(&text, Some(&cache));
+                let formatted = lines_formatted() - before;
+                // The first line, which shapes the paragraph; the line before the change, the line it
+                // is in and the one after it; and the line a layout of a height ends before.
+                assert!(formatted <= 5, "{formatted} of {count} lines for word {word} in {height}");
+                let (fresh, _) = lay_out(&text, None);
+                assert_eq!(picture(&edited, length), picture(&fresh, length), "word {word} in {height}");
+                edited.dispose();
+            }
+            // Nothing changed: no line is made. A layout that reaches the end of the text asks for a
+            // line there, too, and gets none; one that ends at its height does not.
+            cache.retire();
+            let before = lines_formatted();
+            let (again, _) = lay_out(&text, Some(&cache));
+            let asked_at_the_end = usize::from(height.is_infinite());
+            assert_eq!((again.text_lines().len(), lines_formatted()), (count, before + asked_at_the_end));
+            cache.dispose();
+        }
+    }
+
+    /// The lines an edit leaves are over the glyphs of the new text: a paragraph that is edited
+    /// over and over holds one shaping, however many edits there were.
+    #[test]
+    fn a_paragraph_edited_often_holds_one_shaping() {
+        let scope = TextTestScope::new();
+        let properties = paragraph_properties(&default_properties(), TextWrapping::Wrap);
+        for (height, flags) in [(f64::INFINITY, true), (400.0, true), (400.0, false)] {
+            scope.shaper().set_concat_flags(flags);
+            let mut text = words(1_000).join(" ");
+            let cache = Rc::new(TextRunCache::new());
+            let storages = || GLYPH_STORAGES.with(|count| count.get());
+            let without = storages();
+            let mut layout = lay_out_within(&text, None, &properties, None, 300.0, (height, 0), Some(&cache));
+            assert_eq!(storages(), without + 1);
+            for edit in 0..100 {
+                // A letter typed in the middle, one taken away near the start, a word at the end.
+                match edit % 3 {
+                    0 => text.insert(1_500 + edit, 'e'),
+                    1 => {
+                        let _ = text.remove(200 + 7 * edit);
+                    }
+                    _ => text.push_str(" more"),
+                }
+                cache.retire();
+                let next = lay_out_within(&text, None, &properties, None, 300.0, (height, 0), Some(&cache));
+                std::mem::replace(&mut layout, next).dispose();
+                assert_eq!(storages(), without + 1, "after edit {edit} in {height}");
+            }
+            let fresh = lay_out_within(&text, None, &properties, None, 300.0, (height, 0), None);
+            let length = text.len() as i32;
+            assert_eq!(picture(&layout, length), picture(&fresh, length));
+            cache.dispose();
+        }
+    }
+
+    #[test]
+    fn edits_of_a_long_paragraph_have_the_lines_of_a_new_layout() {
+        let scope = TextTestScope::new();
+        const PIECES: [&str; 32] = [
+            "word ", "of ", "text ", "a ", "longer ", "paragraph ", "unbreakablesequenceofletters", "  ", ", ", "-", "12.5 ",
+            "\"", "(", ") ", "% ", "\t", "\u{5E9}\u{5DC}\u{5D5}\u{5DD} ", "\u{627}\u{644}\u{639} ", "\u{4E2D}\u{6587}",
+            "\u{65E5}\u{3002}", "\u{1F600}", "\u{1F1E6}\u{1F1F9}", "\u{1F1E7}", "e\u{301}", "\u{200F}", "\u{202B}", "\u{202C}",
+            "\u{A0}", "word ", "word ", "of ", "text ",
+        ];
+        const LETTERS: [&str; 12] =
+            ["word ", "of ", "text ", "a ", "longer ", "paragraph ", "e", "s", ", ", "- ", "12.5 ", "unbreakablesequence"];
+        let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+        let mut random = |below: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % below.max(1) as u64) as usize
+        };
+        let brush = |color| -> Rc<dyn IBrush> { Rc::new(ImmutableSolidColorBrush::from_uint32(color)) };
+        let styles = [colored(&brush(0xFF000000), 12.0), colored(&brush(0xFF0000FF), 12.0)];
+        let (mut of_edits, mut of_new) = (0, 0);
+        for round in 0..10 {
+            let pieces: &[&str] = if round % 2 == 0 { &LETTERS } else { &PIECES };
+            let flow_direction = if round % 5 == 3 { FlowDirection::RightToLeft } else { FlowDirection::LeftToRight };
+            let wrapping = if round % 5 == 4 { TextWrapping::WrapWithOverflow } else { TextWrapping::Wrap };
+            // The first line in further than the others, or hanging out, and letters closer together.
+            let (indent, spacing) = [(0.0, 0.0), (25.0, 0.0), (-25.0, 0.0), (0.0, -4.0)][[0, 0, 1, 2, 3][round / 2]];
+            let properties: Rc<dyn TextParagraphProperties> = Rc::new(GenericTextParagraphProperties::with_all(
+                flow_direction, TextAlignment::Left, true, true, styles[0].clone(), wrapping, 0.0, indent, spacing,
+            ));
+            let limit = [(f64::INFINITY, 0), (150.0, 0), (f64::INFINITY, 12)][round % 3];
+            // Shaped from the glyphs before the edit, or anew.
+            scope.shaper().set_concat_flags(round % 4 < 2);
+            let cache = Rc::new(TextRunCache::new());
+            let mut text: Vec<char> = (0..260).flat_map(|_| pieces[random(pieces.len())].chars()).collect();
+            let mut held: Option<TextLayout> = None;
+            for step in 0..60 {
+                let near = if limit == (f64::INFINITY, 0) { text.len() } else { text.len() / 3 };
+                let at = random(near + 1);
+                let end = (at + [0, 0, 1, 1, 5, 40][random(6)]).min(text.len());
+                let new: Vec<char> = match random(12) {
+                    // A line break, and later its removal: the paragraph is cut and joined.
+                    0 => vec!['\n'],
+                    1 => {
+                        text.retain(|character| *character != '\n');
+                        Vec::new()
+                    }
+                    _ => (0..random(3)).flat_map(|_| pieces[random(pieces.len())].chars()).collect(),
+                };
+                let at = at.min(text.len());
+                text.splice(at..end.clamp(at, text.len()), new);
+                let whole: String = text.iter().collect();
+                let length = whole.encode_utf16().count() as i32;
+                // Now and then a part of the text has a colour of its own.
+                let overrides: Overrides = (step % 7 == 3).then(|| {
+                    let start = random(length as usize) as i32;
+                    let covered = (1 + random(200) as i32).min(length - start);
+                    vec![ValueSpan::new(start, covered, styles[1].clone())].into()
+                });
+                cache.retire();
+                let lay_out = |cache| lay_out_within(&whole, overrides.clone(), &properties, None, 160.0, limit, cache);
+                let before = lines_formatted();
+                let edited = lay_out(Some(&cache));
+                let between = lines_formatted();
+                let fresh = lay_out(None);
+                of_edits += between - before;
+                of_new += lines_formatted() - between;
+                assert_eq!(picture(&edited, length), picture(&fresh, length), "round {round}, step {step}: {whole:?}");
+                if let Some(held) = held.take() {
+                    held.dispose();
+                }
+                // The next edit finds the layout there, or gone.
+                if random(2) == 0 {
+                    held = Some(edited);
+                } else {
+                    edited.dispose();
+                }
+            }
+            cache.dispose();
+        }
+        assert!(of_edits * 4 < of_new * 3, "{of_edits} lines formatted for edits, {of_new} without a cache");
+    }
+
+    /// The first line of a text is indented. A paragraph before it makes it one that is not.
+    #[test]
+    fn the_first_paragraph_moved_down_is_not_indented_any_more() {
+        let _scope = TextTestScope::new();
+        let properties: Rc<dyn TextParagraphProperties> = Rc::new(GenericTextParagraphProperties::with_all(
+            FlowDirection::LeftToRight, TextAlignment::Left, true, true, default_properties(), TextWrapping::Wrap, 0.0, 40.0,
+            0.0,
+        ));
+        let text = words(200).join(" ");
+        let cache = Rc::new(TextRunCache::new());
+        for whole in [text.clone(), format!("Before it\n{text}"), text] {
+            cache.retire();
+            let length = whole.len() as i32;
+            let edited = lay_out(&whole, None, &properties, 300.0, Some(&cache));
+            let fresh = lay_out(&whole, None, &properties, 300.0, None);
+            assert_eq!(picture(&edited, length), picture(&fresh, length));
+        }
+        cache.dispose();
     }
 }

@@ -2,6 +2,7 @@
 //! window that is made with the elements as they are now (docs/porting/desktop-performance.md, sections 9.42 and 9.128).
 
 use super::mock_platform_render_interface;
+use crate::framebuffer_render_target::RECTS_APART_FOR_TESTS;
 use crate::SkiaPlatform;
 use ferroui_base::data::TemplateBinding;
 use ferroui_base::media::imaging::WriteableBitmap;
@@ -91,7 +92,11 @@ impl Scope {
                 (index * 4..index * 4 + 4).all(|index| shown[index].abs_diff(wanted[index]) <= ROUNDING)
                     && corners.iter().any(|corner| corner.contains(at))
             });
-        let first = other.first().filter(|_| !is_rounding)?;
+        // The coverage of an edge between the pixels is worked out from the part of the shape in the clip, too, and one step of it is one of 255: an
+        // edge that is cut by a rectangle, or drawn twice, is a quarter of a pixel off, which is many steps.
+        let is_step = !content.use_layout_rounding()
+            && other.iter().all(|index| (index * 4..index * 4 + 4).all(|index| shown[index].abs_diff(wanted[index]) <= 1));
+        let first = other.first().filter(|_| !is_rounding && !is_step)?;
         let pixel = |pixels: &[u8]| pixels[first * 4..first * 4 + 4].to_vec();
         let at = (first % SIDE as usize, first / SIDE as usize);
         Some(format!("{} pixels, the first at {at:?}: {:?}, not {:?}", other.len(), pixel(&shown), pixel(&wanted)))
@@ -237,6 +242,7 @@ fn copy(element: &Control) -> Ref<Control> {
     copied.set_is_visible(element.is_visible());
     copied.set_opacity(element.opacity());
     copied.set_z_index(element.z_index());
+    copied.set_use_layout_rounding(element.use_layout_rounding());
     placed(copied, Canvas::get_left(element), Canvas::get_top(element), element.width(), element.height())
 }
 
@@ -324,16 +330,37 @@ fn a_clip_with_other_corners_is_shown() {
 /// After any changes, in one batch or several, a window shows in every pixel what a new one shows.
 #[test]
 fn a_window_shows_what_a_new_one_shows_after_any_changes() {
-    any_changes(false);
+    any_changes(false, false);
 }
 
 /// The same with elements that get rounded corners and lose them, at which the renderer may round a pixel in another way.
 #[test]
 fn a_window_shows_what_a_new_one_shows_after_any_changes_of_rounded_elements() {
-    any_changes(true);
+    any_changes(true, false);
 }
 
-fn any_changes(has_corners: bool) {
+/// The same where each place that changed is drawn by itself, as on a GPU: what is outside of a rectangle is kept, what is in it is cleared and
+/// drawn (docs/porting/desktop-performance.md, section 9.150).
+#[test]
+fn a_window_that_is_drawn_place_by_place_shows_what_a_new_one_shows() {
+    place_by_place(|| any_changes(false, false));
+}
+
+/// The same with elements between the pixels: an edge that covers a part of a pixel is not cut by a rectangle that ends there.
+#[test]
+fn a_window_that_is_drawn_place_by_place_has_the_soft_edges_of_a_new_one() {
+    place_by_place(|| any_changes(false, true));
+}
+
+/// Has the frames of the windows that `test` makes drawn one changed rectangle at a time.
+fn place_by_place(test: impl FnOnce()) {
+    RECTS_APART_FOR_TESTS.set(Some(0));
+    test();
+    assert!(RECTS_APART_FOR_TESTS.take().is_some_and(|frames| frames > 0), "no frame was drawn that way");
+}
+
+/// `is_soft`: the elements begin and end between the pixels.
+fn any_changes(has_corners: bool, is_soft: bool) {
     struct Dice(u64);
 
     impl Dice {
@@ -344,6 +371,11 @@ fn any_changes(has_corners: bool) {
 
         fn length(&mut self, count: usize) -> f64 {
             self.below(count) as f64
+        }
+
+        /// A part of a pixel, in quarters.
+        fn part(&mut self, is_soft: bool) -> f64 {
+            if is_soft { self.length(4) / 4.0 } else { 0.0 }
         }
     }
 
@@ -358,6 +390,8 @@ fn any_changes(has_corners: bool) {
     let element = |random: &mut Dice, pictures: &mut Vec<Rc<WriteableBitmap>>| -> Ref<Control> {
         let (left, top) = (random.length(90) - 10.0, random.length(90) - 10.0);
         let (width, height) = (6.0 + random.length(50), 6.0 + random.length(50));
+        let (left, top) = (left + random.part(is_soft), top + random.part(is_soft));
+        let (width, height) = (width + random.part(is_soft), height + random.part(is_soft));
         if random.below(8) == 0 {
             pictures.push(picture());
             let image = Image::new();
@@ -378,6 +412,8 @@ fn any_changes(has_corners: bool) {
         let mut pictures = Vec::new();
         let content = Border::new();
         content.set_child(Canvas::new());
+        // The elements in it inherit that.
+        content.set_use_layout_rounding(!is_soft);
         let content = placed(content, 0.0, 0.0, f64::from(SIDE), f64::from(SIDE));
         let mut all = vec![content.clone()];
         for _ in 0..24 {
@@ -420,8 +456,8 @@ fn any_changes(has_corners: bool) {
                             away.push(child);
                         }
                     }
-                    7 => Canvas::set_left(&changed, random.length(90) - 10.0),
-                    8 => changed.set_height(6.0 + random.length(50)),
+                    7 => Canvas::set_left(&changed, random.length(90) - 10.0 + random.part(is_soft)),
+                    8 => changed.set_height(6.0 + random.length(50) + random.part(is_soft)),
                     9 => changed.set_clip_to_bounds(!changed.clip_to_bounds()),
                     10 => changed.set_is_visible(!changed.is_visible() || changed == content),
                     11 => changed.set_opacity(if changed.opacity() == 1.0 { 0.5 } else { 1.0 }),

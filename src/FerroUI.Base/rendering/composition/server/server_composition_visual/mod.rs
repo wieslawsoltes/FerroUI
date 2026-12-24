@@ -51,9 +51,27 @@ use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::Duration;
 
+/// What the content of a visual draws itself.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum OwnDrawing {
+    Nothing,
+    /// All of it with `render_core`, and within these bounds.
+    Within(LtrbRect),
+    /// Before its children, after them, or anywhere.
+    Unknown,
+}
+
 /// What a concrete server visual class adds to [`ServerCompositionVisual`]:
 /// its own properties and its overrides of the virtual members.
 pub trait IServerVisualContent: 'static {
+    /// What the content draws itself, for a frame that is drawn in many small rectangles with one
+    /// walk of the scene (desktop-performance.md, section 9.150).
+    #[doc(hidden)]
+    fn own_drawing(&self) -> OwnDrawing {
+        OwnDrawing::Unknown
+    }
+
     /// `DeserializeChangesCore` of the class; the default is the one of the
     /// container visual.
     fn deserialize_changes_core(
@@ -770,6 +788,10 @@ impl IServerObject for ServerCompositionVisual {
 pub struct ServerCompositionContainerVisual;
 
 impl IServerVisualContent for ServerCompositionContainerVisual {
+    fn own_drawing(&self) -> OwnDrawing {
+        OwnDrawing::Nothing
+    }
+
     fn draws_by_size(&self) -> bool {
         false
     }

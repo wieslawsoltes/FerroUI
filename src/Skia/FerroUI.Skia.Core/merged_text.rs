@@ -25,8 +25,13 @@ use std::cell::RefCell;
 
 /// The glyphs of the longest run that is merged. Skia keeps what it made of the blob of a run, and a merged blob is
 /// made anew for each frame, at a cost per glyph: from about this length on, a run that stays where it is costs
-/// less by itself.
-const MOST_GLYPHS: usize = 48;
+/// less by itself. This is for a frame that is recorded: the threads of its bands look for the blob of a run in caches
+/// of their own.
+pub(crate) const MOST_GLYPHS: usize = 48;
+
+/// The same for a frame that is drawn on its surface at once. Counted with 6 to 48 (desktop-performance.md, section
+/// 9.114): texts of five letters are drawn for half the cost together, and those of 20 to 40 for 4 % less apart.
+pub(crate) const MOST_GLYPHS_AT_ONCE: usize = 24;
 
 /// The largest text that is merged, in pixels of the device: larger glyphs may be paths or distance fields, whose
 /// place on the device is not a whole pixel.
@@ -188,12 +193,12 @@ pub(crate) struct TextToMerge<'a> {
 }
 
 impl TextToMerge<'_> {
-    /// Whether a run can be merged at all: a short one of glyphs that are masks at the scale.
-    pub(crate) fn is_mergeable(run: &GlyphRunImpl, scale: [f32; 2]) -> bool {
+    /// Whether a run can be merged at all: one of up to `most` glyphs that are masks at the scale.
+    pub(crate) fn is_mergeable(run: &GlyphRunImpl, scale: [f32; 2], most: usize) -> bool {
         let scale = scale[0].max(scale[1]);
         let glyphs = run.glyph_indices().len();
         glyphs > 0
-            && glyphs <= MOST_GLYPHS
+            && glyphs <= most
             // An empty box: only spaces, or glyphs of which nothing is known.
             && !run.ink().bounds.is_empty()
             && run.font().size() * scale <= LARGEST_SIZE

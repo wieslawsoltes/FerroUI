@@ -37,6 +37,7 @@ mod i_text_source;
 mod indexed_text_run;
 mod inter_word_justification;
 mod justification_properties;
+mod kept_lines;
 mod logical_direction;
 mod logical_text_run_enumerator;
 mod shaped_buffer;

@@ -122,7 +122,7 @@ pub use server_composition_target::{RenderSurfaces, ServerCompositionTarget};
 #[cfg(test)]
 pub(crate) use server_composition_target::offscreen_capture_allowed;
 pub use server_composition_visual::{
-    IServerVisualContent, ReadbackData, ServerCompositionVisual,
+    IServerVisualContent, OwnDrawing, ReadbackData, ServerCompositionVisual,
     ServerCompositionVisualCache, TreeWalkerFrame, VisualReadback,
 };
 #[cfg(test)]

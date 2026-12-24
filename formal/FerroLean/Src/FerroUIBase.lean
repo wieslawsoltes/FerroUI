@@ -38,7 +38,9 @@ import FerroLean.Src.FerroUIBase.InputFilesPart05
 import FerroLean.Src.FerroUIBase.InputFilesPart06
 import FerroLean.Src.FerroUIBase.Interactivity
 import FerroLean.Src.FerroUIBase.InteractivityFiles
+import FerroLean.Src.FerroUIBase.ChangedPlaces
 import FerroLean.Src.FerroUIBase.ItemScopes
+import FerroLean.Src.FerroUIBase.KeptLines
 import FerroLean.Src.FerroUIBase.LanguageBinding
 import FerroLean.Src.FerroUIBase.LayoutFiles
 import FerroLean.Src.FerroUIBase.LayoutIdleRelease
@@ -179,3 +181,4 @@ import FerroLean.Src.FerroUIBase.StartTimes
 import FerroLean.Src.FerroUIBase.BackspaceStart
 import FerroLean.Src.FerroUIBase.OwnLayout
 import FerroLean.Src.FerroUIBase.ObservedMask
+import FerroLean.Src.FerroUIBase.WalkedPlaces

@@ -127,6 +127,71 @@ type GlyphIndices = SmallVec<[u16; INLINE_GLYPHS]>;
 /// configuration.
 type TextBlobCache = Mutex<TwoLevelCache<TextOptions, Option<TextBlob>>>;
 
+/// Where a text is drawn on the device, as far as Skia tells one place from another when it looks for what it made of a
+/// text blob before: the scale and the rotation, and the fraction of a pixel. A text that moved by whole pixels is
+/// where it was.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Place(u64);
+
+impl Place {
+    /// The place of a text that is drawn with the scale and the rotation `linear`, its origin at `position`.
+    pub(crate) fn new(linear: [f32; 4], position: [f32; 2]) -> Self {
+        let [x, y] = position.map(|position| position - position.floor());
+        let [m11, m12, m21, m22] = linear;
+        let mut hash = 0u64;
+        for value in [m11, m12, m21, m22, x, y] {
+            // The sum makes one zero of the two.
+            hash = (hash.rotate_left(5) ^ u64::from((value + 0.0).to_bits())).wrapping_mul(HASH_FACTOR);
+        }
+        Self(hash)
+    }
+}
+
+const HASH_FACTOR: u64 = 0x517c_c1b7_2722_0a95;
+
+/// The sets of [`DrawnTexts`], and the texts of each.
+const TEXT_SETS: usize = 2048;
+const TEXTS_OF_A_SET: usize = 16;
+
+/// The texts a thread has drawn lately, each with its [`Place`]: which of them Skia's cache of texts may hold.
+///
+/// Runs are shared, and a frame may draw one at many places, so a run cannot tell by its own last places whether it
+/// moved. This holds more texts than the cache does (4 MB of entries, each of more than 256 bytes), and gives up the
+/// one drawn longest ago, as the cache does. So a text that would be found there is not taken for a new one here,
+/// however many places it has and however few of them a frame draws.
+#[derive(Default)]
+pub(crate) struct DrawnTexts {
+    /// 16 bits of each text, the newest of a set first, and 0 where there is none; made with the first text.
+    sets: Vec<[u16; TEXTS_OF_A_SET]>,
+}
+
+impl DrawnTexts {
+    /// Notes that `run` is drawn at `place`, and returns whether it was drawn there lately.
+    ///
+    /// Two texts may have the same 16 bits, and a new run the address of one that is gone. Such a text is taken for one
+    /// that was drawn, and goes through Skia's cache.
+    pub(crate) fn note(&mut self, run: *const GlyphRunImpl, place: Place) -> bool {
+        if self.sets.is_empty() {
+            self.sets = vec![[0; TEXTS_OF_A_SET]; TEXT_SETS];
+        }
+        let hash = (place.0 ^ run.addr() as u64).wrapping_mul(HASH_FACTOR);
+        // Runs lie at equal distances in memory; once more, or some distances crowd a few of the sets.
+        let hash = (hash ^ (hash >> 32)).wrapping_mul(HASH_FACTOR);
+        let set = &mut self.sets[(hash >> (u64::BITS - TEXT_SETS.ilog2())) as usize];
+        let text = ((hash >> 32) as u16).max(1);
+        let found = set.iter().position(|&drawn| drawn == text);
+        if found != Some(0) {
+            set[..=found.unwrap_or(TEXTS_OF_A_SET - 1)].rotate_right(1);
+            set[0] = text;
+        }
+        found.is_some()
+    }
+}
+
+ferroui_base::ferro_thread_local! {
+    static DRAWN_TEXTS: std::cell::RefCell<DrawnTexts> = const { std::cell::RefCell::new(DrawnTexts { sets: Vec::new() }) };
+}
+
 /// The Skia implementation of a glyph run: glyph indices and positions that
 /// are turned into text blobs for drawing.
 pub struct GlyphRunImpl {
@@ -395,6 +460,24 @@ impl GlyphRunImpl {
     /// the key of the run's blob cache: a run drawn both upright and zoomed keeps a blob for each, in
     /// a cache of four entries at most.
     pub fn draw(&self, canvas: &skia_safe::Canvas, text_options: TextOptions, render_options: RenderOptions, origin: Point, paint: &skia_safe::Paint) {
+        self.draw_at(canvas, text_options, render_options, origin, paint, None);
+    }
+
+    /// [`draw`](Self::draw) on a canvas of the GPU, where `place` is known.
+    ///
+    /// Skia keeps what it made of a text blob for each place the blob was drawn at, and looks through all of them for
+    /// the next one. A text that turns, or moves by parts of a pixel, is never found and leaves one more behind with
+    /// each frame. So the glyphs alone are drawn at a place that is new ([`DrawnTexts`]), and the blob from the second
+    /// time on (docs/porting/desktop-performance.md, section 9.22).
+    pub(crate) fn draw_at(
+        &self,
+        canvas: &skia_safe::Canvas,
+        text_options: TextOptions,
+        render_options: RenderOptions,
+        origin: Point,
+        paint: &skia_safe::Paint,
+        place: Option<Place>,
+    ) {
         if self.glyph_indices.is_empty() {
             return;
         }
@@ -413,16 +496,23 @@ impl GlyphRunImpl {
         // the lock once, for the blob that is cached or the one made and cached now. A lock-free slot
         // for the first blob was considered and left out: a slot that std can clear from `&self` needs a lock
         // as well, and one that cannot be cleared keeps a blob alive after `dispose` until the run drops.
-        if self.text_blob_cache.get().is_none() && !self.drawn.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        let is_first =
+            self.text_blob_cache.get().is_none() && !self.drawn.swap(true, std::sync::atomic::Ordering::Relaxed);
+        let was_here = place.is_none_or(|place| DRAWN_TEXTS.with(|drawn| drawn.borrow_mut().note(self, place)));
+        if is_first {
             ferroui_base::diagnostics::perf_counters::add(
                 ferroui_base::diagnostics::perf_counters::PerfCounter::RenderGlyphRunsFirstDrawn,
                 1,
             );
+        }
+        if is_first || !was_here {
             let font = create_font(&self.font, text_options);
             canvas.draw_glyphs_at(&self.glyph_indices[..], &self.glyph_positions[..], origin, &font, paint);
             return;
         }
         if let Some(text_blob) = self.cached_text_blob(text_options) {
+            #[cfg(test)]
+            blob_draws::note(canvas, &text_blob, origin);
             canvas.draw_text_blob(text_blob, origin, paint);
         }
     }
@@ -565,5 +655,43 @@ impl IGlyphRunImpl for GlyphRunImpl {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+/// The draws of text blobs on a thread, as Skia looks for them in its cache of texts.
+#[cfg(test)]
+pub(crate) mod blob_draws {
+    use std::cell::RefCell;
+
+    /// The blob, the scale and the rotation, and the fraction of a pixel of its origin.
+    type Entry = (u32, [f32; 6]);
+
+    std::thread_local! {
+        static DRAWN: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) };
+    }
+
+    pub(super) fn note(canvas: &skia_safe::Canvas, blob: &skia_safe::TextBlob, origin: skia_safe::Point) {
+        let matrix = canvas.local_to_device_as_3x3();
+        let at = matrix.map_point(origin);
+        let [x, y] = [at.x, at.y].map(|at| at - at.floor());
+        let entry = [matrix.scale_x(), matrix.skew_x(), matrix.skew_y(), matrix.scale_y(), x, y];
+        DRAWN.with_borrow_mut(|drawn| drawn.push((blob.unique_id(), entry)));
+    }
+
+    /// How many blobs `draw` draws, and how many entries Skia makes for them, where no text was drawn before: a run may
+    /// get the address of one that is gone, and would be known at the places of that one.
+    pub(crate) fn of(draw: impl FnOnce()) -> (usize, usize) {
+        super::DRAWN_TEXTS.with(|drawn| *drawn.borrow_mut() = super::DrawnTexts::default());
+        DRAWN.with_borrow_mut(Vec::clear);
+        draw();
+        DRAWN.with_borrow(|drawn| {
+            let mut entries: Vec<&Entry> = Vec::new();
+            for entry in drawn {
+                if !entries.contains(&entry) {
+                    entries.push(entry);
+                }
+            }
+            (drawn.len(), entries.len())
+        })
     }
 }

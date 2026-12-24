@@ -65279,6 +65279,60 @@
       "file": "src/FerroUI.CApi.Controls.Extra/generated/pdf.rs",
       "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_pdf_selection_struct_exact",
       "pattern": "pub unsafe extern \"C\" fn ferro_pdf_view_text_selection\\("
+    },
+    {
+      "id": "src.ferro_ui_base.changed_places_few",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.the_union_keeps_every_pixel",
+      "pattern": "\\*near\\ =\\ near\\.union\\(place\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.changed_places_join_few",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.joined_places_cover_what_they_covered",
+      "pattern": "places\\[one\\]\\ =\\ places\\[one\\]\\.union\\(places\\.remove\\(other\\)\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.changed_places_collect",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.places_that_cover_the_change_give_the_new_picture",
+      "pattern": "Some\\(last\\)\\ if\\ last\\.between\\(place\\)\\ <=\\ SLIVER\\ =>\\ \\*last\\ =\\ last\\.union\\(place\\),"
+    },
+    {
+      "id": "src.ferro_ui_base.changed_places_order",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.the_order_of_the_places_changes_nothing",
+      "pattern": "places\\[ordered\\.\\.=at\\]\\.rotate_right\\(1\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.walked_places_cut",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/places.rs",
+      "law": "FerroLean.Src.FerroUIBase.WalkedPlaces.what_is_left_of_a_rectangle",
+      "pattern": "left\\.push\\(LtrbRect\\ \\{\\ top,\\ bottom,\\ right:\\ other\\.left,\\ \\.\\.rect\\ \\}\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.walked_places_separate",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/places.rs",
+      "law": "FerroLean.Src.FerroUIBase.WalkedPlaces.no_two_pieces_have_a_pixel_in_common",
+      "pattern": "pieces\\.iter\\(\\)\\.for_each\\(\\|piece\\|\\ cut\\(\\*piece,\\ apart\\[at\\],\\ \\&mut\\ left\\)\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.walked_places_draw",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/places.rs",
+      "law": "FerroLean.Src.FerroUIBase.WalkedPlaces.a_walk_for_all_of_them_draws_each_pixel_as_a_whole_frame_does",
+      "pattern": "self\\.places\\.each\\(world,\\ \\|place\\|\\ drawn\\ \\+=\\ u32::from\\(self\\.clipped\\(canvas,\\ place,\\ \\&mut\\ draw\\)\\)\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.kept_lines_before",
+      "file": "src/FerroUI.Base/media/text_formatting/kept_lines.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptLines.lines_before_a_change_are_the_lines_again",
+      "pattern": "lines\\.partition_point\\(is_before\\)\\.saturating_sub\\(1\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.kept_lines_after",
+      "file": "src/FerroUI.Base/media/text_formatting/kept_lines.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptLines.lines_after_a_change_are_the_lines_again",
+      "pattern": "\\(first\\(line\\)\\ ==\\ start\\ \\&\\&\\ indent_of\\(line\\)\\ ==\\ Some\\(indent\\)\\)\\.then_some\\(line\\)"
     }
   ]
 }

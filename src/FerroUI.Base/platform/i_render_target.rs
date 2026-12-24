@@ -210,6 +210,16 @@ pub trait IRenderTarget {
         false
     }
 
+    /// Whether a frame that is drawn one dirty rectangle at a time costs such a target no more
+    /// than the walks of the scene: the clip of a rectangle is a scissor there, and nothing is
+    /// made again for each of them, as the masks of clips are on Skia's Ganesh. A frame of such
+    /// a target is cut into as many rectangles as leave out more than they cost
+    /// (desktop-performance.md, section 9.150).
+    #[doc(hidden)]
+    fn draws_rects_freely(&self) -> bool {
+        false
+    }
+
     /// Makes the GPU programs of what `paint` draws before a frame needs
     /// them (#437; `effects::register_effect_prewarm`): `paint` draws, once,
     /// with a drawing context of the kind the frames of the target draw
