@@ -128,6 +128,84 @@ fn a_card_is_kept_beside_one_that_is_kept_already() {
     assert_eq!(0, glass.frame(600.0), "and is after as many frames as any other");
 }
 
+/// What shows the picture behind it is another one wherever something else is behind, and has none in a surface of its own: no part
+/// with such a drawing is kept, whichever way it is drawn, and none above it. One beside it is.
+#[test]
+fn what_shows_what_is_behind_it_is_not_kept() {
+    use crate::rendering::composition::{CompositionBrush, ElementComposition};
+    type Shows = fn(&Glass, &Ref<TestBorder>);
+    fn show_brush(glass: &Glass, card: &Ref<TestBorder>, brush: Rc<CompositionBrush>) {
+        let sprite = glass.s.compositor.create_sprite_visual();
+        sprite.set_size(crate::Vector::new(100.0, 50.0));
+        sprite.set_brush(Some(brush));
+        ElementComposition::set_element_child_visual(card, Some((*sprite).clone()));
+    }
+    let ways: [(&str, Shows); 4] = [
+        ("a fill", |glass, card| {
+            card.set_background(Some((*glass.s.compositor.create_backdrop_brush()).clone().as_brush()));
+        }),
+        ("a fill far below", |glass, card| {
+            let (outer, inner) = (layer(Rect::new(0.0, 0.0, 100.0, 50.0)), TestBorder::filled(5.0, 5.0, 50.0, 20.0));
+            inner.set_background(Some((*glass.s.compositor.create_backdrop_brush()).clone().as_brush()));
+            outer.add(&inner);
+            card.add(&outer);
+        }),
+        ("a visual of the compositor", |glass, card| {
+            show_brush(glass, card, (*glass.s.compositor.create_backdrop_brush()).clone());
+        }),
+        ("what the window shows of the desktop", |glass, card| {
+            show_brush(glass, card, (*glass.s.compositor.create_host_backdrop_brush()).clone());
+        }),
+    ];
+    for (what, shows) in ways {
+        let glass = Glass::new();
+        let sheet = card(0.0);
+        shows(&glass, &sheet);
+        glass.panel.add(&sheet);
+        let beside = layer(Rect::new(300.0, 0.0, 200.0, 100.0));
+        for i in 0..40 {
+            let tile = TestBorder::filled((i % 10) as f64 * 18.0, (i / 10) as f64 * 22.0, 16.0, 18.0);
+            tile.set_background(Some(Brushes::green()));
+            beside.add(&tile);
+        }
+        glass.panel.add(&beside);
+        for _ in 0..3 * KEPT_SETTLED_FRAMES {
+            // A backdrop far below shows some of the sheet a second time.
+            assert!(glass.frame(600.0) >= 40, "{what}: the sheet is drawn in each frame");
+        }
+        assert_eq!(0, glass.s.render_interface.log().count("DrawRectangle Green"), "{what}: the card beside it is kept");
+    }
+}
+
+/// The same for a part whose drawing that shows what is behind it was cut away in all frames before: it is found when the surface is
+/// made, and the picture has what is behind it when it comes into view.
+#[test]
+fn what_shows_what_is_behind_it_out_of_view_is_not_kept() {
+    let glass = Glass::new();
+    // Green tiles are what is behind.
+    let behind = TestBorder::filled(0.0, 0.0, 600.0, 100.0);
+    behind.set_background(Some(Brushes::green()));
+    let window = layer(Rect::new(0.0, 0.0, 200.0, 100.0));
+    window.set_clip_to_bounds(true);
+    let sheet = layer(Rect::new(0.0, 0.0, 400.0, 100.0));
+    add_tiles(&sheet);
+    let acrylic = TestBorder::filled(220.0, 0.0, 100.0, 50.0);
+    acrylic.set_background(Some((*glass.s.compositor.create_backdrop_brush()).clone().as_brush()));
+    sheet.add(&acrylic);
+    window.add(&sheet);
+    glass.panel.add(&behind);
+    glass.panel.add(&window);
+    for _ in 0..3 * KEPT_SETTLED_FRAMES {
+        glass.frame(200.0);
+    }
+    let log = glass.s.render_interface.log();
+    glass.frame(200.0);
+    let without = log.count("DrawRectangle Green");
+    sheet.set_bounds(Rect::new(-200.0, 0.0, 400.0, 100.0));
+    glass.tiles_drawn();
+    assert!(log.count("DrawRectangle Green") > without, "what is behind is drawn for the sheet as well: {:?}", log.entries());
+}
+
 /// A frame that draws little of a card, as one that moved its pixels, does not begin the count of the others again.
 #[test]
 fn a_card_of_which_only_some_frames_draw_much_is_kept() {
