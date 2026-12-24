@@ -11,19 +11,19 @@ use std::sync::Mutex;
 const ROW: f64 = 10.0;
 
 /// A window of 400 x 400 with a list in it, at 50, 50 and 300 x 300, over a background of one color.
-struct List {
+struct Page {
     // Dropped before the canvas.
     content: Ref<TestBorder>,
     viewport: Ref<TestBorder>,
     s: CompositorCanvas,
 }
 
-impl List {
-    fn new() -> List {
+impl Page {
+    fn new() -> Page {
         Self::with_setup(|_| {})
     }
 
-    fn with_setup(setup: impl FnOnce(&MockPlatformRenderInterface)) -> List {
+    fn with_setup(setup: impl FnOnce(&MockPlatformRenderInterface)) -> Page {
         move_all_visuals(false);
         let options = crate::rendering::composition::CompositionOptions {
             use_region_dirty_rect_clipping: Some(true),
@@ -53,7 +53,7 @@ impl List {
             content.add(&row);
         }
         viewport.add(&content);
-        let list = List { content, viewport, s };
+        let list = Page { content, viewport, s };
         // Nothing is moved in the first frames, and nothing waits after them.
         list.s.run_jobs();
         list.s.run_jobs();
@@ -78,7 +78,7 @@ impl List {
 /// Most of what a list shows is where it was, but for the scroll: only the rows that came into view are drawn.
 #[test]
 fn a_scrolled_list_draws_what_came_into_view() {
-    let list = List::new();
+    let list = Page::new();
     list.scroll(0.0, -ROW);
     let (moves, drawn) = list.frame();
     assert_eq!(moves, ["MovePixels 50, 50, 300, 300 by 0, -10"]);
@@ -94,7 +94,7 @@ fn a_scrolled_list_draws_what_came_into_view() {
 /// The same list where the layer moves nothing is drawn whole: the test above counts what the move saves.
 #[test]
 fn a_scrolled_list_is_drawn_whole_where_the_layer_moves_nothing() {
-    let list = List::new();
+    let list = Page::new();
     list.s.render_interface.log().move_layer_pixels(false);
     list.scroll(0.0, -ROW);
     let (moves, drawn) = list.frame();
@@ -105,7 +105,7 @@ fn a_scrolled_list_is_drawn_whole_where_the_layer_moves_nothing() {
 /// What lies over the list and does not move is drawn where it is and where it was moved to, and no more of the list for it.
 #[test]
 fn what_lies_over_a_scrolled_list_is_drawn_again() {
-    let list = List::new();
+    let list = Page::new();
     let badge = TestBorder::layer(200.0, 200.0, 20.0, 20.0);
     badge.set_background(Some(Brushes::purple()));
     list.s.canvas.add(&badge);
@@ -130,7 +130,7 @@ fn what_lies_over_a_scrolled_list_is_drawn_again() {
 /// A row that changes in the frame that scrolls is drawn with what came into view.
 #[test]
 fn a_row_that_changes_in_a_scrolled_list_is_drawn_and_the_others_are_not() {
-    let list = List::new();
+    let list = Page::new();
     let row = list.content.visual_children().get(12);
     let row = row.downcast_ref::<TestBorder>().expect("a row is a border");
     row.set_background(Some(Brushes::purple()));
@@ -207,7 +207,7 @@ fn taken(places: &Places) -> Vec<(f64, f64)> {
 /// What an application draws by itself in a list is drawn at each place it is scrolled to, and with it no more of the list than what is there.
 #[test]
 fn what_an_application_draws_in_a_scrolled_list_is_drawn_at_its_new_place() {
-    let list = List::new();
+    let list = Page::new();
     let (drawing, places) = own_drawing(Rect::new(100.0, 124.0, 30.0, 8.0));
     list.content.add(&drawing);
     list.frame();
@@ -234,7 +234,7 @@ fn what_an_application_draws_in_a_scrolled_list_is_drawn_at_its_new_place() {
 /// Where an application draws most of the list by itself, nothing is left that a move saves.
 #[test]
 fn a_list_that_an_application_draws_by_itself_is_drawn_whole() {
-    let list = List::new();
+    let list = Page::new();
     let (drawing, places) = own_drawing(Rect::new(0.0, 0.0, 280.0, 2000.0));
     list.content.add(&drawing);
     list.frame();
@@ -266,7 +266,7 @@ fn a_custom_visual_in_a_scrolled_list_is_drawn_at_its_new_place() {
     }
 
     for has_effect in [false, true] {
-        let list = List::new();
+        let list = Page::new();
         let holder = TestBorder::layer(100.0, 124.0, 30.0, 8.0);
         if has_effect {
             holder.set_effect(Some(Rc::new(ImmutableBlurEffect::new(3.0))));
@@ -294,7 +294,7 @@ fn a_custom_visual_in_a_scrolled_list_is_drawn_at_its_new_place() {
 /// Where a copy would not show the same, or is not worth it, the list is drawn again as before.
 #[test]
 fn a_list_is_drawn_whole_where_its_pixels_cannot_be_moved() {
-    type Prepare = fn(&List);
+    type Prepare = fn(&Page);
     let cases: [(&str, Prepare); 7] = [
         ("a part of a pixel", |list| list.scroll(0.0, -9.5)),
         ("more than half of what is seen", |list| list.scroll(0.0, -200.0)),
@@ -321,13 +321,13 @@ fn a_list_is_drawn_whole_where_its_pixels_cannot_be_moved() {
         }),
     ];
     for (name, prepare) in cases {
-        let list = List::new();
+        let list = Page::new();
         prepare(&list);
         assert_eq!(list.frame().0, [] as [String; 0], "{name}");
     }
     // An effect on the content, or around it, reads pixels beside its own.
     for is_around in [false, true] {
-        let list = List::new();
+        let list = Page::new();
         let with_effect = if is_around { &list.viewport } else { &list.content };
         with_effect.set_effect(Some(Rc::new(ImmutableBlurEffect::new(3.0))));
         list.frame();

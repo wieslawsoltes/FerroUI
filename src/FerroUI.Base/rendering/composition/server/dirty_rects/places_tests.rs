@@ -2,9 +2,9 @@ use super::*;
 
 const SIDE: usize = 96;
 
-struct Random(u64);
+struct Dice(u64);
 
-impl Random {
+impl Dice {
     fn below(&mut self, below: usize) -> usize {
         self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         (self.0 >> 33) as usize % below
@@ -24,7 +24,7 @@ fn picture(rects: &[LtrbRect]) -> Vec<u8> {
     picture
 }
 
-fn rects(random: &mut Random, most: usize) -> Vec<LtrbRect> {
+fn rects(random: &mut Dice, most: usize) -> Vec<LtrbRect> {
     let count = random.below(most);
     let mut place = |largest: usize| {
         let (x, y) = (random.below(SIDE), random.below(SIDE));
@@ -36,7 +36,7 @@ fn rects(random: &mut Random, most: usize) -> Vec<LtrbRect> {
 
 #[test]
 fn every_pixel_of_the_rectangles_is_in_one_of_the_places() {
-    let mut random = Random(41);
+    let mut random = Dice(41);
     let mut places = Places::default();
     for _ in 0..2_000 {
         let rects = rects(&mut random, 40);
@@ -48,7 +48,7 @@ fn every_pixel_of_the_rectangles_is_in_one_of_the_places() {
 
 #[test]
 fn each_place_a_rectangle_touches_is_found_once() {
-    let mut random = Random(42);
+    let mut random = Dice(42);
     let mut places = Places::default();
     for _ in 0..2_000 {
         places.set(&rects(&mut random, 40));

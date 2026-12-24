@@ -39,9 +39,9 @@ fn paint(picture: &mut [bool], rect: LtrbRect) {
     }
 }
 
-struct Random(u64);
+struct Dice(u64);
 
-impl Random {
+impl Dice {
     fn below(&mut self, below: u64) -> u64 {
         self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         (self.0 >> 33) % below
@@ -61,7 +61,7 @@ impl Random {
 #[test]
 fn up_to_as_many_rectangles_as_before_are_those_of_before() {
     let bounds = LtrbRect::new(0.0, 0.0, 1200.0, 900.0);
-    let mut random = Random(23);
+    let mut random = Dice(23);
     let platform = MockRenderInterface::default();
     let (before, tracker) = (MultiDirtyRectTracker::new(&platform, 24, 1000.0), ChangedPlaces::new(&platform));
     let (mut compared, mut most) = (0, 0);
@@ -154,7 +154,7 @@ fn a_few_rectangles_of_many_changes_come_in_the_order_of_the_first_ones() {
 /// whole pixels, inside the surface and no more than there may be.
 #[test]
 fn the_rectangles_hold_what_changed_of_any_frame() {
-    let mut random = Random(11);
+    let mut random = Dice(11);
     let tracker = tracker();
     for frame in 0..2000 {
         tracker.initialize(BOUNDS);
@@ -200,7 +200,7 @@ fn the_rectangles_hold_what_changed_of_any_frame() {
 /// One change is drawn as the rectangle it is, however many cells it reaches into.
 #[test]
 fn one_change_is_its_own_rectangle() {
-    let mut random = Random(5);
+    let mut random = Dice(5);
     let tracker = tracker();
     for _ in 0..2000 {
         let rect = random.rect(90);
