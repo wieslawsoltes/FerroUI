@@ -146,6 +146,8 @@ mod application {
             .after_setup(|_| {
                 #[cfg(feature = "native-media")]
                 crate::media_samples::install();
+                #[cfg(feature = "automation")]
+                start_automation();
                 smoke_run();
             })
     }
@@ -340,6 +342,71 @@ mod application {
                 false
             },
             Duration::from_millis(250),
+            DispatcherPriority::NORMAL,
+        )
+        .detach();
+    }
+
+    #[cfg(feature = "automation")]
+    ferroui_base::ferro_thread_local! {
+        static AUTOMATION_SERVER: RefCell<Option<ferroui_automation::server::AutomationServer>> =
+            const { RefCell::new(None) };
+    }
+
+    #[cfg(feature = "automation")]
+    fn start_automation() {
+        let started = Cell::new(false);
+        let _timer = DispatcherTimer::run(
+            move || {
+                if started.get() {
+                    return false;
+                }
+                let Some(activity) = FerroActivity::current_main_activity() else {
+                    return true;
+                };
+                let Some(top_level) = activity.view().and_then(|v| v.top_level()) else {
+                    return true;
+                };
+                if top_level.client_size().width <= 1.0 {
+                    return true;
+                }
+                started.set(true);
+                let Some(port_str) = activity.intent_string_extra("FERROUI_AUTOMATION_PORT") else {
+                    return false;
+                };
+                let Ok(port) = port_str.trim().parse::<u16>() else {
+                    note(format!("FERROUI_AUTOMATION_PORT invalid: {port_str}"));
+                    return false;
+                };
+                let require_auth = activity
+                    .intent_string_extra("FERROUI_AUTOMATION_NO_AUTH")
+                    .as_deref()
+                    != Some("1");
+                let fixed_token = activity
+                    .intent_string_extra("FERROUI_AUTOMATION_TOKEN")
+                    .filter(|t| !t.is_empty());
+                ferroui_automation::host::register_root(&top_level);
+                control_catalog::register_automation_actions();
+                match ferroui_automation::server::AutomationServer::start_with_options(
+                    ferroui_automation::server::ServerOptions {
+                        port,
+                        token: fixed_token,
+                        require_auth,
+                        ..Default::default()
+                    },
+                ) {
+                    Ok(server) => {
+                        note(format!("FERROUI_AUTOMATION_ADDR={}", server.local_addr()));
+                        if let Some(tok) = server.token() {
+                            note(format!("FERROUI_AUTOMATION_TOKEN={tok}"));
+                        }
+                        AUTOMATION_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
+                    }
+                    Err(err) => note(format!("FERROUI_AUTOMATION_ERROR={err}")),
+                }
+                false
+            },
+            Duration::from_millis(200),
             DispatcherPriority::NORMAL,
         )
         .detach();

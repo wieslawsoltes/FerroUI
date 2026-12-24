@@ -72,6 +72,8 @@ The first preview added the five other names of section 2.2 as placeholders (37 
 
 `ferroui-inspect` (`src/FerroUI.Inspect`, Tools; the inspection core, docs/mcp.md) and `ferroui-mcp` (`src/FerroUI.Mcp`, Tools; the opt-in MCP server over it) joined on 2026-10-22. They are not part of the facade; an application depends on `ferroui-mcp` directly, as the ControlCatalog's `mcp` feature does. Their unit tests are in the crates.
 
+`ferroui-automation` (`src/FerroUI.Automation`, Tools; the opt-in cross-platform UI automation, 100% W3C WebDriver 1/2 & Appium 2/3 server/client, 6-platform native OS drivers, Golden visual regression testing & 4-mode Review Workbench, multi-modal input simulation, visual annotation, lossless APNG video recording, and scriptable integration testing crate with its `ferroui-auto` CLI, docs/automation.md) joined for `0.7.0`. It builds on `ferroui-inspect`, has modular feature-gated `protocol`, `golden`, `host`, `server`, `browser-bridge`, `client`, `headless`, `os`, `appium`, `cli`, and `full` targets so production applications pay zero cost unless they opt into its features, carries 100%-coverage Lean 4 formal verification (`FerroLean.Src.FerroUIAutomation`), and its ControlCatalog integration suite is the unpublished crate `ferroui-integration-tests-control-catalog`.
+
 `ferroui-devtools` (`src/FerroUI.DevTools`, Controls and themes; the opt-in Chrome DevTools Protocol endpoint, docs/devtools-cdp.md) joined the same day. It is built on the `target` module of `ferroui-inspect`, so the core is published before it and it before the facade, where it is the optional feature `devtools`. The native endpoint is its default feature `server`; the browser bridge is the feature `browser`, with the default features off. Its unit tests are in the crate.
 
 `ferroui-controls-charts` (`src/FerroUI.Controls.Charts`, Controls and themes; the port of the public contract of WinUI Charts, docs/porting/winui-charts.md) joined with #282. It is an optional part of the facade (`charts`), and its sample `samples/ChartsDemo` is not published.
@@ -123,6 +125,7 @@ Each states `publish = false`.
 | `sample-build`, `sample-support`, `sample-testing` | `samples/SampleBuild`, `samples/SampleSupport`, `samples/SampleTesting` | Build script, markup tables and test harness of the small samples |
 | `ferroui-leak-tests` | `tests/FerroUI.LeakTests` | Leak tests |
 | `ferroui-benchmarks` | `tests/FerroUI.Benchmarks` | Benchmarks |
+| `ferroui-integration-tests-control-catalog` | `tests/FerroUI.IntegrationTests.ControlCatalog` | Cross-platform ControlCatalog integration test suite (`ferroui-automation`) |
 | `ferroui-markup-xaml-tests` | `tests/FerroUI.Markup.Xaml.UnitTests` | Test crate |
 | `xaml-include-fixture-theme` | `tests/XamlIncludeFixture/Theme` | Test fixture |
 | `xaml-include-fixture-application` | `tests/XamlIncludeFixture/Application` | Test fixture |

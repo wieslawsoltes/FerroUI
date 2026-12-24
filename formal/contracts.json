@@ -63051,6 +63051,195 @@
       "pattern": "fn xy_focus_is_focus_engagement_enabled<M>\\("
     },
     {
+      "id": "automation.appium.w3c_error_codes",
+      "file": "src/FerroUI.Automation/appium/mod.rs",
+      "pattern": "pub const ALL:\\s*\\[Self;\\s*(\\d+)\\]",
+      "expected": "28",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact"
+    },
+    {
+      "id": "automation.appium.w3c_shadow_key",
+      "file": "src/FerroUI.Automation/appium/mod.rs",
+      "pattern": "pub const W3C_SHADOW_KEY:\\s*&str\\s*=\\s*\"(shadow-6066-11e4-a52e-4f735466cecf)\";",
+      "expected": "shadow-6066-11e4-a52e-4f735466cecf",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact"
+    },
+    {
+      "id": "automation.appium.server_http_body_cap",
+      "file": "src/FerroUI.Automation/appium/server.rs",
+      "pattern": "pub const MAX_HTTP_BODY_BYTES:\\s*usize\\s*=\\s*32 \\* 1024 \\* 1024;",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.w3c_timeout_and_http_body_bounds_sound"
+    },
+    {
+      "id": "automation.appium.server_route_classify",
+      "file": "src/FerroUI.Automation/appium/server.rs",
+      "pattern": "pub\\(crate\\) fn classify_http_route\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.w3c_route_method_distinction_sound"
+    },
+    {
+      "id": "automation.appium.server_caps_merge",
+      "file": "src/FerroUI.Automation/appium/server.rs",
+      "pattern": "pub\\(crate\\) fn merge_w3c_capabilities\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.w3c_capabilities_merge_conflict_free"
+    },
+    {
+      "id": "automation.appium.client_cookies",
+      "file": "src/FerroUI.Automation/appium/client.rs",
+      "pattern": "pub fn cookies\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.appium_client_http_port_default_80"
+    },
+    {
+      "id": "automation.appium.actions_release",
+      "file": "src/FerroUI.Automation/appium/actions.rs",
+      "pattern": "pub fn release_w3c_actions\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cActionsStateMachine.w3c_release_actions_lifo_and_clears_all"
+    },
+    {
+      "id": "automation.appium.source_xml_escape",
+      "file": "src/FerroUI.Automation/appium/source_xml.rs",
+      "pattern": "fn push_attr\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.source_xml_escape_attr_safe"
+    },
+    {
+      "id": "automation.root.error_enum",
+      "file": "src/FerroUI.Automation/error.rs",
+      "pattern": "pub enum AutomationError",
+      "law": "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.automation_error_w3c_mapping_sound"
+    },
+    {
+      "id": "automation.root.protocol_version",
+      "file": "src/FerroUI.Automation/protocol.rs",
+      "pattern": "pub const PROTOCOL_VERSION:\\s*u32\\s*=\\s*(\\d+);",
+      "expected": "1",
+      "law": "FerroLean.Src.FerroUIAutomation.WireProtocolAndHost.protocol_wire_response_mutual_exclusion"
+    },
+    {
+      "id": "automation.root.server_const_time_eq",
+      "file": "src/FerroUI.Automation/server.rs",
+      "pattern": "pub\\(crate\\) fn constant_time_eq\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.WireProtocolAndHost.server_constant_time_token_eq_sound"
+    },
+    {
+      "id": "automation.root.host_stale_element",
+      "file": "src/FerroUI.Automation/host.rs",
+      "pattern": "stale element reference",
+      "law": "FerroLean.Src.FerroUIAutomation.WireProtocolAndHost.host_detached_visual_always_stale"
+    },
+    {
+      "id": "automation.root.lib_prelude",
+      "file": "src/FerroUI.Automation/lib.rs",
+      "pattern": "pub mod prelude",
+      "law": "FerroLean.Src.FerroUIAutomation.WireProtocolAndHost.automation_crate_features_distinct"
+    },
+    {
+      "id": "automation.root.driver_path_confinement",
+      "file": "src/FerroUI.Automation/driver.rs",
+      "pattern": "pub\\(crate\\) fn is_confined_static_rel_path\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.TransportDrivers.driver_static_site_path_confinement_sound"
+    },
+    {
+      "id": "automation.root.headless_activate_pump",
+      "file": "src/FerroUI.Automation/headless.rs",
+      "pattern": "Command::ActivateWindow",
+      "law": "FerroLean.Src.FerroUIAutomation.TransportDrivers.headless_driver_mutators_always_pump"
+    },
+    {
+      "id": "automation.root.browser_bridge_drop",
+      "file": "src/FerroUI.Automation/browser_bridge.rs",
+      "pattern": "impl Drop for BrowserAutomationBridge",
+      "law": "FerroLean.Src.FerroUIAutomation.TransportDrivers.browser_bridge_install_drop_involution"
+    },
+    {
+      "id": "automation.root.golden_compare",
+      "file": "src/FerroUI.Automation/golden.rs",
+      "pattern": "pub fn compare_images\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.GoldenAnnotationVideoReport.golden_yiq_distance_zero_nonneg_symmetric"
+    },
+    {
+      "id": "automation.root.annotation_crop",
+      "file": "src/FerroUI.Automation/annotation.rs",
+      "pattern": "pub fn crop\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.GoldenAnnotationVideoReport.annotation_image_crop_in_bounds"
+    },
+    {
+      "id": "automation.root.video_canvas_fit",
+      "file": "src/FerroUI.Automation/video.rs",
+      "pattern": "fn fit_to_canvas\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.GoldenAnnotationVideoReport.video_fit_canvas_and_delay_sound"
+    },
+    {
+      "id": "automation.root.report_counts",
+      "file": "src/FerroUI.Automation/report.rs",
+      "pattern": "pub fn passed_count\\(&self\\)",
+      "law": "FerroLean.Src.FerroUIAutomation.GoldenAnnotationVideoReport.report_status_counts_conserved"
+    },
+    {
+      "id": "automation.root.session_wait",
+      "file": "src/FerroUI.Automation/session.rs",
+      "pattern": "pub fn wait_until",
+      "law": "FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.session_wait_polling_finite_positive"
+    },
+    {
+      "id": "automation.root.script_actions",
+      "file": "src/FerroUI.Automation/script.rs",
+      "pattern": "pub enum ScriptAction",
+      "law": "FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.script_all_27_actions_distinct"
+    },
+    {
+      "id": "automation.root.selector_and",
+      "file": "src/FerroUI.Automation/selector.rs",
+      "pattern": "pub fn and\\(self, other: Selector\\)",
+      "law": "FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.selector_algebra_and_negation_sound"
+    },
+    {
+      "id": "automation.root.xpath_eval",
+      "file": "src/FerroUI.Automation/xpath.rs",
+      "pattern": "pub fn eval_xpath\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.xpath_axis_indices_in_bounds"
+    },
+    {
+      "id": "automation.os.mod_win32_helper",
+      "file": "src/FerroUI.Automation/os/mod.rs",
+      "pattern": "pub fn normalize_win32_absolute\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.OsDriverCoreAndDesktop.os_all_six_backends_distinct"
+    },
+    {
+      "id": "automation.os.macos_backend",
+      "file": "src/FerroUI.Automation/os/macos.rs",
+      "pattern": "pub struct MacOsBackend",
+      "law": "FerroLean.Src.FerroUIAutomation.OsDriverCoreAndDesktop.macos_cgevent_modifier_flags_disjoint"
+    },
+    {
+      "id": "automation.os.windows_backend",
+      "file": "src/FerroUI.Automation/os/windows.rs",
+      "pattern": "pub struct WindowsOsBackend",
+      "law": "FerroLean.Src.FerroUIAutomation.OsDriverCoreAndDesktop.win32_sendinput_absolute_bounded_and_monotone"
+    },
+    {
+      "id": "automation.os.linux_backend",
+      "file": "src/FerroUI.Automation/os/linux.rs",
+      "pattern": "pub struct LinuxX11Backend",
+      "law": "FerroLean.Src.FerroUIAutomation.OsDriverCoreAndDesktop.linux_xgetimage_channel_byte_bounded"
+    },
+    {
+      "id": "automation.os.browser_backend",
+      "file": "src/FerroUI.Automation/os/browser.rs",
+      "pattern": "pub struct BrowserCdpOsBackend",
+      "law": "FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.browser_cdp_modifiers_bijection"
+    },
+    {
+      "id": "automation.os.ios_backend",
+      "file": "src/FerroUI.Automation/os/ios.rs",
+      "pattern": "pub struct IosSimctlBackend",
+      "law": "FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.ios_simulator_canvas_map_contained_and_monotone"
+    },
+    {
+      "id": "automation.os.android_bounds",
+      "file": "src/FerroUI.Automation/os/android.rs",
+      "pattern": "pub\\(crate\\) fn parse_android_bounds\\(",
+      "law": "FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.android_uiautomator_bounds_center_contained"
+    },
+    {
       "id": "physics.body.generational_invalid_sentinel",
       "file": "src/FerroUI.Physics/src/body.rs",
       "law": "FerroLean.Src.FerroUIPhysics.CoreDynamics.body_handle_generational_aba_and_type_discriminants",

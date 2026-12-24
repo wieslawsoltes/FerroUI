@@ -79,6 +79,11 @@ jobs:
     if: contains(needs.plan.outputs.workflows, ' android.yml ')
     uses: ./.github/workflows/android.yml
 
+  automation:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' automation.yml ')
+    uses: ./.github/workflows/automation.yml
+
   browser:
     needs: plan
     if: contains(needs.plan.outputs.workflows, ' browser.yml ')

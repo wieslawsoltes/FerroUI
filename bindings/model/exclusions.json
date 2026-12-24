@@ -97,6 +97,10 @@
     {
       "crate": "ferroui_skia_svg",
       "reason": "Opt-in Skia-based SVG export backend with UI semantics and inspection views added in #1435; depends on native Skia recording types and shares SvgDocument/SvgError names with ferroui_svg, so tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_automation",
+      "reason": "Opt-in cross-platform UI automation, input simulation, annotation, video recording, and test-driver crate; consumed from Rust tests, the standalone CLI, or the JSON wire protocol rather than the C ABI."
     }
   ],
   "rules": [

@@ -30,6 +30,7 @@ control-catalog = { path = "../ControlCatalog" }
 ferroui-skia = { workspace = true, features = ["media3d", "printing"], optional = true }
 ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
+ferroui-automation = { workspace = true, optional = true, features = ["server"] }
 
 [features]
 default = ["skia"]
@@ -38,6 +39,7 @@ vulkan = ["skia", "ferroui-android/vulkan"]
 graphite-vulkan = ["vulkan", "ferroui-android/graphite-vulkan"]
 progpu = ["dep:ferroui-progpu"]
 progpu-rust = ["dep:ferroui-progpu-rust"]
+automation = ["control-catalog/automation", "dep:ferroui-automation"]
 native-media = [
     "dep:ferroui-media",
     "dep:ferroui-media-android",

@@ -1,0 +1,610 @@
+//! Standalone `ferroui-auto` CLI for:
+//! - Running `.fauto` / `.json` scripts (`run`)
+//! - Inspecting live UI trees, screenshots, and WCAG visual audits (`inspect`, `screenshot`, `audit`)
+//! - Hosting a 100% W3C WebDriver / Appium 2/3 REST HTTP server (`serve`)
+//! - Managing Golden Visual Regression baselines & interactive review workbenches (`golden`)
+
+use ferroui_automation::annotation::ImageBuffer;
+use ferroui_automation::appium::AppiumServer;
+use ferroui_automation::driver::{BrowserLaunchConfig, LaunchConfig};
+use ferroui_automation::golden::{
+    approve_from_results, compare_images, prune_orphaned_baselines, verify_manifest, GoldenOptions,
+    GoldenReport, MaskRegion,
+};
+use ferroui_automation::protocol::{RectF, TreeKind};
+use ferroui_automation::report::{CaseStatus, TestReport};
+use ferroui_automation::script::ScriptSuite;
+use ferroui_automation::session::Session;
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::thread;
+use std::time::Duration;
+
+fn print_usage() {
+    eprintln!(
+        "ferroui-auto — FerroUI Cross-Platform UI Automation, Appium Server & Golden CLI\n\
+         \n\
+         USAGE:\n\
+           ferroui-auto run <script.fauto|script.json> [TARGET] [--out <dir>]\n\
+           ferroui-auto inspect [TARGET] [--depth <n>]\n\
+           ferroui-auto screenshot <out.png> [TARGET]\n\
+           ferroui-auto audit [TARGET]\n\
+           ferroui-auto serve [--port <4723>]\n\
+           ferroui-auto golden compare <expected.png> <actual.png> [--diff <out.png>] [--sbs <out.png>] [--threshold <0.002>] [--color-threshold <0.10>] [--min-ssim <0.985>] [--mask x,y,w,h] [--no-aa]\n\
+           ferroui-auto golden approve --results <golden_results.json> --baselines <dir> [--filter <substr>]\n\
+           ferroui-auto golden report --results <golden_results.json> --out <golden_report.html>\n\
+           ferroui-auto golden summary --results <golden_results.json>\n\
+           ferroui-auto golden prune --results <golden_results.json> --baselines <dir> [--apply]\n\
+           ferroui-auto golden check-manifest --baselines <dir>\n\
+         \n\
+         TARGETS:\n\
+           --connect <host:port> [--token <hex>]\n\
+           --launch <executable> [--arg <arg>]...\n\
+           --browser-site <dir> [--query <qs>]\n\
+           --android <serial> [--port <9335>] [--token <hex>]\n\
+           --ios <udid> [--bundle-id <id>] [--port <9335>] [--token <hex>]\n"
+    );
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "-V" || a == "--version") {
+        println!("ferroui-auto {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
+    if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
+        print_usage();
+        return ExitCode::SUCCESS;
+    }
+
+    match args[0].as_str() {
+        "serve" => return run_serve(&args[1..]),
+        "golden" => return run_golden(&args[1..]),
+        _ => {}
+    }
+
+    let sub = args[0].as_str();
+    let mut connect_addr: Option<String> = None;
+    let mut token: Option<String> = None;
+    let mut launch_exe: Option<PathBuf> = None;
+    let mut launch_args: Vec<String> = Vec::new();
+    let mut browser_site: Option<PathBuf> = None;
+    let mut browser_query = String::new();
+    let mut android_serial: Option<String> = None;
+    let mut ios_udid: Option<String> = None;
+    let mut bundle_id = "org.ferroui.control-catalog".to_owned();
+    let mut mobile_port: u16 = 9335;
+    let mut out_dir = PathBuf::from("target/ferroui-auto");
+    let mut depth: usize = 8;
+    let mut positional: Vec<String> = Vec::new();
+
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--connect" => {
+                i += 1;
+                connect_addr = args.get(i).cloned();
+            }
+            "--token" => {
+                i += 1;
+                token = args.get(i).cloned();
+            }
+            "--launch" => {
+                i += 1;
+                launch_exe = args.get(i).map(PathBuf::from);
+            }
+            "--arg" => {
+                i += 1;
+                if let Some(a) = args.get(i) {
+                    launch_args.push(a.clone());
+                }
+            }
+            "--browser-site" => {
+                i += 1;
+                browser_site = args.get(i).map(PathBuf::from);
+            }
+            "--query" => {
+                i += 1;
+                browser_query = args.get(i).cloned().unwrap_or_default();
+            }
+            "--android" => {
+                i += 1;
+                android_serial = args.get(i).cloned();
+            }
+            "--ios" => {
+                i += 1;
+                ios_udid = args.get(i).cloned();
+            }
+            "--bundle-id" => {
+                i += 1;
+                if let Some(b) = args.get(i) {
+                    bundle_id = b.clone();
+                }
+            }
+            "--port" => {
+                i += 1;
+                if let Some(p) = args.get(i).and_then(|v| v.parse().ok()) {
+                    mobile_port = p;
+                }
+            }
+            "--out" => {
+                i += 1;
+                if let Some(d) = args.get(i) {
+                    out_dir = PathBuf::from(d);
+                }
+            }
+            "--depth" => {
+                i += 1;
+                if let Some(d) = args.get(i).and_then(|v| v.parse().ok()) {
+                    depth = d;
+                }
+            }
+            other => positional.push(other.to_owned()),
+        }
+        i += 1;
+    }
+
+    let session_res = if let Some(addr) = connect_addr {
+        Session::connect_tcp(addr, token)
+    } else if let Some(exe) = launch_exe {
+        let mut cfg = LaunchConfig::new(exe);
+        for a in launch_args {
+            cfg = cfg.arg(a);
+        }
+        Session::launch_desktop(cfg)
+    } else if let Some(site) = browser_site {
+        Session::launch_browser(BrowserLaunchConfig::new(site).query(browser_query))
+    } else if let Some(serial) = android_serial {
+        let adb = std::env::var("ADB").unwrap_or_else(|_| "adb".to_owned());
+        Session::connect_android(adb, serial, mobile_port, token, Duration::from_secs(30))
+    } else if let Some(udid) = ios_udid {
+        Session::connect_ios(udid, bundle_id, mobile_port, token, Duration::from_secs(30))
+    } else {
+        eprintln!("error: specify --connect, --launch, --browser-site, --android, or --ios");
+        return ExitCode::from(2);
+    };
+
+    let mut session = match session_res {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    match sub {
+        "run" => {
+            let Some(script_path) = positional.first() else {
+                eprintln!("error: run requires a .fauto or .json script path");
+                return ExitCode::from(2);
+            };
+            let source = match std::fs::read_to_string(script_path) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("error reading {script_path}: {e}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let suite = match ScriptSuite::parse(&source) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("error parsing {script_path}: {e}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let _ = std::fs::create_dir_all(&out_dir);
+            let case = session.run_script(&suite, &out_dir);
+            let passed = case.status == CaseStatus::Passed;
+            let mut report = TestReport::new(
+                suite.name,
+                std::env::consts::OS,
+                session.driver_name().to_owned(),
+            );
+            report.push(case);
+            let _ = report.write_json(out_dir.join("report.json"));
+            let _ = report.write_junit_xml(out_dir.join("junit.xml"));
+            let _ = report.write_html(out_dir.join("report.html"));
+            println!(
+                "Report written to {} ({} passed, {} failed)",
+                out_dir.display(),
+                report.passed_count(),
+                report.failed_count()
+            );
+            if passed {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+        "inspect" => match session.tree(TreeKind::Visual, depth) {
+            Ok(tree) => {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&tree).unwrap_or_default()
+                );
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        "screenshot" => {
+            let out = positional
+                .first()
+                .map(PathBuf::from)
+                .unwrap_or_else(|| out_dir.join("screenshot.png"));
+            match session.save_screenshot(&out) {
+                Ok(img) => {
+                    println!(
+                        "Saved {}x{} screenshot to {}",
+                        img.width,
+                        img.height,
+                        out.display()
+                    );
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        "audit" => match session.visual_audit() {
+            Ok(audit) => {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&audit).unwrap_or_default()
+                );
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        other => {
+            eprintln!("unknown subcommand '{other}'");
+            print_usage();
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run_serve(args: &[String]) -> ExitCode {
+    let mut port: u16 = 4723;
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == "--port" {
+            i += 1;
+            if let Some(p) = args.get(i).and_then(|v| v.parse().ok()) {
+                port = p;
+            }
+        }
+        i += 1;
+    }
+    let server = match AppiumServer::start(port) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("failed to start W3C WebDriver / Appium server on port {port}: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    println!(
+        "FerroUI W3C WebDriver / Appium 2/3 server listening on {}",
+        server.base_url()
+    );
+    println!("Press Ctrl+C to stop.");
+    loop {
+        thread::sleep(Duration::from_secs(60));
+    }
+}
+
+fn run_golden(args: &[String]) -> ExitCode {
+    let Some(sub) = args.first().map(String::as_str) else {
+        print_usage();
+        return ExitCode::from(2);
+    };
+    let rest = &args[1..];
+    match sub {
+        "compare" => {
+            let mut pos = Vec::new();
+            let mut diff_out: Option<PathBuf> = None;
+            let mut sbs_out: Option<PathBuf> = None;
+            let mut opts = GoldenOptions::default();
+            let mut i = 0;
+            while i < rest.len() {
+                match rest[i].as_str() {
+                    "--diff" => {
+                        i += 1;
+                        diff_out = rest.get(i).map(PathBuf::from);
+                    }
+                    "--sbs" => {
+                        i += 1;
+                        sbs_out = rest.get(i).map(PathBuf::from);
+                    }
+                    "--threshold" => {
+                        i += 1;
+                        if let Some(v) = rest.get(i).and_then(|s| s.parse().ok()) {
+                            opts.max_mismatch_ratio = v;
+                        }
+                    }
+                    "--color-threshold" => {
+                        i += 1;
+                        if let Some(v) = rest.get(i).and_then(|s| s.parse().ok()) {
+                            opts.color_threshold = v;
+                        }
+                    }
+                    "--mask" => {
+                        i += 1;
+                        if let Some(spec) = rest.get(i) {
+                            let nums: Vec<f64> = spec
+                                .split(',')
+                                .filter_map(|p| p.trim().parse::<f64>().ok())
+                                .collect();
+                            if nums.len() == 4 {
+                                opts.masks.push(MaskRegion::new(
+                                    RectF::new(nums[0], nums[1], nums[2], nums[3]),
+                                    "cli",
+                                ));
+                            }
+                        }
+                    }
+                    "--min-ssim" => {
+                        i += 1;
+                        if let Some(v) = rest.get(i).and_then(|s| s.parse().ok()) {
+                            opts.min_ssim = v;
+                        }
+                    }
+                    "--no-aa" => opts.ignore_antialiasing = false,
+                    other => pos.push(other.to_owned()),
+                }
+                i += 1;
+            }
+            if pos.len() < 2 {
+                eprintln!("usage: ferroui-auto golden compare <expected.png> <actual.png>");
+                return ExitCode::from(2);
+            }
+            let exp = match std::fs::read(&pos[0]).and_then(|b| {
+                ImageBuffer::from_png(&b).map_err(|e| std::io::Error::other(e.to_string()))
+            }) {
+                Ok(img) => img,
+                Err(e) => {
+                    eprintln!("error reading {}: {e}", pos[0]);
+                    return ExitCode::FAILURE;
+                }
+            };
+            let act = match std::fs::read(&pos[1]).and_then(|b| {
+                ImageBuffer::from_png(&b).map_err(|e| std::io::Error::other(e.to_string()))
+            }) {
+                Ok(img) => img,
+                Err(e) => {
+                    eprintln!("error reading {}: {e}", pos[1]);
+                    return ExitCode::FAILURE;
+                }
+            };
+            let cmp = compare_images(&exp, &act, &opts);
+            if let Some(p) = diff_out {
+                let _ = cmp.diff_image.save_png(p);
+            }
+            if let Some(p) = sbs_out {
+                let _ = cmp.side_by_side_image.save_png(p);
+            }
+            println!(
+                "{} | size={}x{} | diff={} px ({:.4}%) | aa_ignored={} | ssim={:.4}",
+                if cmp.passed { "PASS" } else { "FAIL" },
+                cmp.width,
+                cmp.height,
+                cmp.diff_pixels,
+                cmp.mismatch_ratio * 100.0,
+                cmp.aa_pixels_ignored,
+                cmp.ssim
+            );
+            if cmp.passed {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+        "approve" => {
+            let mut results: Option<PathBuf> = None;
+            let mut baselines: Option<PathBuf> = None;
+            let mut filter: Option<String> = None;
+            let mut i = 0;
+            while i < rest.len() {
+                match rest[i].as_str() {
+                    "--results" => {
+                        i += 1;
+                        results = rest.get(i).map(PathBuf::from);
+                    }
+                    "--baselines" => {
+                        i += 1;
+                        baselines = rest.get(i).map(PathBuf::from);
+                    }
+                    "--filter" => {
+                        i += 1;
+                        filter = rest.get(i).cloned();
+                    }
+                    _ => {}
+                }
+                i += 1;
+            }
+            let (Some(res), Some(base)) = (results, baselines) else {
+                eprintln!("usage: ferroui-auto golden approve --results <json> --baselines <dir>");
+                return ExitCode::from(2);
+            };
+            match approve_from_results(&res, &base, filter.as_deref()) {
+                Ok(n) => {
+                    println!("Approved {n} golden baseline(s) into {}", base.display());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        "report" => {
+            let mut results: Option<PathBuf> = None;
+            let mut out = PathBuf::from("golden_report.html");
+            let mut i = 0;
+            while i < rest.len() {
+                match rest[i].as_str() {
+                    "--results" => {
+                        i += 1;
+                        results = rest.get(i).map(PathBuf::from);
+                    }
+                    "--out" => {
+                        i += 1;
+                        if let Some(p) = rest.get(i) {
+                            out = PathBuf::from(p);
+                        }
+                    }
+                    _ => {}
+                }
+                i += 1;
+            }
+            let Some(res) = results else {
+                eprintln!("usage: ferroui-auto golden report --results <json> --out <html-path>");
+                return ExitCode::from(2);
+            };
+            let text = match std::fs::read_to_string(&res) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("error reading {}: {e}", res.display());
+                    return ExitCode::FAILURE;
+                }
+            };
+            let rep: GoldenReport = match serde_json::from_str(&text) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("error parsing {}: {e}", res.display());
+                    return ExitCode::FAILURE;
+                }
+            };
+            match rep.write_html(&out) {
+                Ok(()) => {
+                    println!("Wrote interactive Golden Workbench to {}", out.display());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        "summary" => {
+            let mut results: Option<PathBuf> = None;
+            let mut i = 0;
+            while i < rest.len() {
+                if rest[i] == "--results" {
+                    i += 1;
+                    results = rest.get(i).map(PathBuf::from);
+                }
+                i += 1;
+            }
+            let Some(res) = results else {
+                eprintln!("usage: ferroui-auto golden summary --results <golden_results.json>");
+                return ExitCode::from(2);
+            };
+            let text = match std::fs::read_to_string(&res) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("error reading {}: {e}", res.display());
+                    return ExitCode::FAILURE;
+                }
+            };
+            let rep: GoldenReport = match serde_json::from_str(&text) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("error parsing {}: {e}", res.display());
+                    return ExitCode::FAILURE;
+                }
+            };
+            print!("{}", rep.to_github_markdown());
+            if rep.failed_count() == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+        "prune" => {
+            let mut results: Option<PathBuf> = None;
+            let mut baselines: Option<PathBuf> = None;
+            let mut apply = false;
+            let mut i = 0;
+            while i < rest.len() {
+                match rest[i].as_str() {
+                    "--results" => {
+                        i += 1;
+                        results = rest.get(i).map(PathBuf::from);
+                    }
+                    "--baselines" => {
+                        i += 1;
+                        baselines = rest.get(i).map(PathBuf::from);
+                    }
+                    "--apply" => apply = true,
+                    _ => {}
+                }
+                i += 1;
+            }
+            let (Some(res), Some(base)) = (results, baselines) else {
+                eprintln!("usage: ferroui-auto golden prune --results <json> --baselines <dir> [--apply]");
+                return ExitCode::from(2);
+            };
+            match prune_orphaned_baselines(&base, &res, !apply) {
+                Ok(orphans) => {
+                    for o in &orphans {
+                        println!("{} {o}", if apply { "REMOVED" } else { "ORPHAN" });
+                    }
+                    println!(
+                        "{} orphaned baseline(s) {}",
+                        orphans.len(),
+                        if apply { "removed" } else { "found (pass --apply to delete)" }
+                    );
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        "check-manifest" => {
+            let mut baselines: Option<PathBuf> = None;
+            let mut i = 0;
+            while i < rest.len() {
+                if rest[i] == "--baselines" {
+                    i += 1;
+                    baselines = rest.get(i).map(PathBuf::from);
+                }
+                i += 1;
+            }
+            let Some(base) = baselines else {
+                eprintln!("usage: ferroui-auto golden check-manifest --baselines <dir>");
+                return ExitCode::from(2);
+            };
+            match verify_manifest(&base) {
+                Ok(issues) if issues.is_empty() => {
+                    println!("Manifest OK in {}", base.display());
+                    ExitCode::SUCCESS
+                }
+                Ok(issues) => {
+                    for issue in issues {
+                        eprintln!("MANIFEST ERROR: {issue}");
+                    }
+                    ExitCode::FAILURE
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        other => {
+            eprintln!("unknown golden subcommand '{other}'");
+            print_usage();
+            ExitCode::from(2)
+        }
+    }
+}

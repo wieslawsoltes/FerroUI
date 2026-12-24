@@ -23,6 +23,7 @@ ferroui-media-controls.workspace = true
 ferroui-mcp = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-devtools = { workspace = true, optional = true, features = ["server"] }
+ferroui-automation = { workspace = true, optional = true, features = ["server"] }
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true, features = ["text-menu"] }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
@@ -102,6 +103,8 @@ diagnostics = ["dep:ferroui-diagnostics"]
 mcp = ["dep:ferroui-mcp", "dep:ferroui-headless"]
 # Explicit opt-in to the local CDP endpoint; FERROUI_CDP_PORT starts it.
 cdp = ["dep:ferroui-devtools"]
+# Explicit opt-in to the cross-platform automation server; FERROUI_AUTOMATION_PORT starts it.
+automation = ["control-catalog/automation", "dep:ferroui-automation"]
 # The Vello render backend beside Skia: `--renderer vello` or `FERROUI_RENDERER=vello` (the default
 # order of its modes), `vello-hybrid`, `vello-gpu` or `vello-cpu` then chooses it at start.
 # With the 3D scenes of the pages of the section "3D", drawn on the GPU by its wgpu executor

@@ -701,6 +701,66 @@ private def handleLine (line : String) : String :=
       (hasErr == "1") (needsRas == "1") (fid.toNat?.getD 0))
   | ["skia_svg_semantic_node_id", layerId, key] =>
     FerroLean.Src.Skia.FerroUISkiaSvg.HostAndSemantics.svgSemanticNodeId layerId key
+  | ["auto_standards_count"] =>
+    let e := FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.allW3cErrorCodes.length
+    let x := FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.allExecuteExtensions.length
+    let l := FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.allLocatorStrategies.length
+    let t := FerroLean.Src.FerroUIAutomation.TransportDrivers.allTransportDrivers.length
+    let o := FerroLean.Src.FerroUIAutomation.OsDriverCoreAndDesktop.allOsBackends.length
+    let c := FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.allAutomationStandardChecks.length
+    s!"{e} {x} {l} {t} {o} {c}"
+  | ["auto_w3c_err", hex] =>
+    let wire := String.ofList (hexToChars hex)
+    match FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.errorCodeFromStr wire with
+    | none => "none"
+    | some code =>
+      s!"{FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.errorHttpStatus code} {FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.errorCodeStr code}"
+  | ["auto_w3c_route", method, path] =>
+    let segs := (path.splitOn "/").filter (fun s => !s.isEmpty)
+    match FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.classifyRoute method segs with
+    | .valid => "valid"
+    | .unknownMethod => "unknown_method"
+    | .unknownCommand => "unknown_command"
+  | ["auto_w3c_caps_conflict", alwaysCsv, firstCsv] =>
+    let aKeys := if alwaysCsv == "-" then [] else alwaysCsv.splitOn ","
+    let fKeys := if firstCsv == "-" then [] else firstCsv.splitOn ","
+    if FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.capsConflict aKeys fKeys then "1" else "0"
+  | ["auto_w3c_release", keysCsv, btnsCsv, touchesCsv, penStr] =>
+    let st : FerroLean.Src.FerroUIAutomation.W3cActionsStateMachine.ActionsModel :=
+      ⟨parseNatCsv keysCsv, parseNatCsv btnsCsv, parseNatCsv touchesCsv, penStr == "1", 0⟩
+    let tr := FerroLean.Src.FerroUIAutomation.W3cActionsStateMachine.releaseAllActions st
+    s!"{showNatCsv tr.releasedKeys}|{showNatCsv tr.releasedButtons}|{showNatCsv tr.releasedTouches}|{if tr.liftedPen then 1 else 0}"
+  | ["auto_locator", hex] =>
+    let usingStr := String.ofList (hexToChars hex)
+    match FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.locatorFromWire usingStr with
+    | none => "none"
+    | some loc => s!"ok:{FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.locatorToWire loc}"
+  | ["auto_ct_eq", hexA, hexB] =>
+    let a := (hexToChars hexA).map Char.toNat
+    let b := (hexToChars hexB).map Char.toNat
+    if FerroLean.Src.FerroUIAutomation.WireProtocolAndHost.constantTimeEq a b then "1" else "0"
+  | ["auto_static_path", hex] =>
+    if FerroLean.Src.FerroUIAutomation.TransportDrivers.isConfinedRelPath (hexToChars hex) then "1" else "0"
+  | ["auto_win32_abs", coord, origin, extent] =>
+    toString (FerroLean.Src.FerroUIAutomation.OsDriverCoreAndDesktop.win32NormalizeAbs
+      (coord.toInt?.getD 0) (origin.toInt?.getD 0) (extent.toInt?.getD 0))
+  | ["auto_ios_canvas", rx, rw, iw, x] =>
+    match FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.iosCanvasMapCoord
+      (rx.toInt?.getD 0) (rw.toInt?.getD 0) (iw.toInt?.getD 0) (x.toInt?.getD 0) with
+    | none => "none"
+    | some v => toString v
+  | ["auto_android_bounds", x1, y1, x2, y2] =>
+    match FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.androidBoundsCenter
+      (x1.toInt?.getD 0) (y1.toInt?.getD 0) (x2.toInt?.getD 0) (y2.toInt?.getD 0) with
+    | none => "none"
+    | some (cx, cy) => s!"{cx} {cy}"
+  | ["auto_cdp_mods", a, c, m, s] =>
+    toString (FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.cdpModifiersMask
+      (a == "1") (c == "1") (m == "1") (s == "1"))
+  | ["auto_golden_yiq", r1, g1, b1, r2, g2, b2] =>
+    toString (FerroLean.Src.FerroUIAutomation.GoldenAnnotationVideoReport.yiqSquaredDelta
+      (r1.toInt?.getD 0) (g1.toInt?.getD 0) (b1.toInt?.getD 0)
+      (r2.toInt?.getD 0) (g2.toInt?.getD 0) (b2.toInt?.getD 0))
   | _ => s!"ERR unknown_command:{line.trimAscii.toString}"
 
 def main : IO Unit := do
