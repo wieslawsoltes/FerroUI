@@ -142,6 +142,8 @@ pub(crate) struct StyleSet {
     pub is_single: Cell<bool>,
     /// The kinds of rules there are, a bit for each.
     pub kinds: u8,
+    /// The kinds of rules of which a setter names a resource, a bit for each.
+    pub naming: u8,
     /// When the kinds of rules came, two bits for each: those of a lower number are told of a change of classes first.
     /// And the order in which the rules are told, where it is not from the strongest down.
     pub batches: u8,
@@ -307,6 +309,7 @@ impl StyleSet {
         let mut by_property = Vec::with_capacity(rules.iter().map(|rule| rule.entries.len()).sum());
         let mut own_entries = Vec::new();
         let mut kept = Vec::new();
+        let mut naming = 0;
         for (index, rule) in rules.iter().enumerate() {
             if let Some(when) = &rule.when {
                 when.tests(&mut |is_parent, test| {
@@ -324,11 +327,13 @@ impl StyleSet {
                     EntryKind::Shared { plain, .. } if *plain => {}
                     EntryKind::Shared { .. } => kept.push(id),
                     EntryKind::Own(_) if follows_resource(index, place) => {
+                        naming |= 1 << rule.type_ as u8;
                         if !can_be_plain(entry.property) {
                             kept.push(id);
                         }
                     }
                     EntryKind::Own(_) => {
+                        naming |= u8::from(entry.resource().is_some()) << rule.type_ as u8;
                         kept.push(id);
                         own_entries.push((index as u32, place as u32));
                     }
@@ -364,6 +369,7 @@ impl StyleSet {
             #[cfg(feature = "language-binding")]
             goes_by_own: own != 0 && parent == 0 && high.is_empty() && open.is_empty() && !animated,
             kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
+            naming,
             batches,
             told_order,
             batched: RefCell::default(),

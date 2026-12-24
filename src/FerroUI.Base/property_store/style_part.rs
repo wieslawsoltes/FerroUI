@@ -550,6 +550,10 @@ impl ValueStore {
         let keeps_found = false;
         #[cfg(feature = "language-binding")]
         let set = set.map(|set| engine::found::for_element(set, keeps_found));
+        let naming = self.naming_rules();
+        if naming != 0 && naming & !removed & set.as_ref().map_or(0, |set| set.naming) == 0 {
+            owner.downcast_ref::<StyledElement>().into_iter().for_each(StyledElement::styles_begin_anew);
+        }
         #[cfg(feature = "language-binding")]
         let gave = self.gave_by_itself(removed);
         let is_renewed = self.prepare_extra(owner, set.as_ref(), removed, activated, keeps_found);
@@ -891,7 +895,7 @@ impl ValueStore {
 
     /// The resources (`Some`) or the theme variant of the element changed: the values of its resource setters are looked
     /// up again, each unless it was after the change was made (an element attached to a tree is told after the styles it
-    /// gets there have looked up), before the handlers of the element are told.
+    /// gets there have looked up), at their place among the handlers of the element.
     #[inline]
     pub(crate) fn style_resources_changed(&self, element: &StyledElement, resources: Option<&crate::controls::ResourcesChangedEventArgs>) {
         #[cfg(feature = "language-binding")]
@@ -1005,6 +1009,12 @@ impl ValueStore {
             return true;
         }
         self.rare.get().is_some_and(|rare| rare.style_extra.borrow().as_ref().is_some_and(|extra| extra.entries.iter().any(|own| own.is_resource)))
+    }
+
+    /// The kinds of rules of the element, on or off, of which a setter names a resource, a bit for each.
+    #[inline]
+    pub(crate) fn naming_rules(&self) -> u8 {
+        self.style_now().map_or(0, |state| state.set().naming)
     }
 
     /// The entry of a rule that the element made for itself, if it did.
@@ -2269,8 +2279,9 @@ impl ValueStore {
             (going, going.frames.get() == self.change_of_frames(), met.or_else(|| self.divert(owner, going)))
         });
         let next = engine::found::alone_state(&state);
-        // What the state gave alone, for a property that some setter gives a resource, has an effective value from now on.
-        for winner in state.winners().iter().filter(|winner| next.set().is_kept(winner.property.id())) {
+        // What the state gave alone, for a property that some setter gives a resource, has an effective value from now on. On the way to another state what
+        // was told has one, and the rest is told when a look comes to it.
+        for winner in state.winners().iter().filter(|winner| going.is_none() && next.set().is_kept(winner.property.id())) {
             let id = winner.property.id();
             let is_hidden = self.find_inline_index(id).is_some() || winner.priority > BindingPriority::Template && self.is_under_template(id);
             if !is_hidden && self.get_rare_effective_value(winner.property).is_none() {
