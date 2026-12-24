@@ -5199,6 +5199,44 @@ fn the_places_of_the_visuals_below_one_parent_are_found_with_one_search() {
     assert_eq!(Some((holder, (2.0, 1.0))), place_of(&children[2], &mut kept));
 }
 
+/// What is drawn again frame after frame, where nothing moves, has the place it had (section 9.r8-frame-6).
+#[test]
+fn what_is_drawn_again_where_nothing_moved_is_not_looked_for_again() {
+    let s = CompositorCanvas::new();
+    let (control, child) = decorator_with_child();
+    let sibling = TestBorder::filled(5.0, 15.0, 10.0, 10.0);
+    control.add(&sibling);
+    s.canvas.add(&control);
+    s.run_jobs();
+    let color = Cell::new(false);
+    let draw = |visual: &Ref<TestBorder>| {
+        let is_red = color.replace(!color.get());
+        visual.set_background(Some(if is_red { Brushes::red() } else { Brushes::green() }));
+        s.run_jobs();
+        s.renderer.item_placement_searches()
+    };
+    let searches = draw(&child);
+    for visual in [&child, &sibling, &child] {
+        assert_eq!(searches, draw(visual));
+    }
+    // What is around them moves, and they are found again.
+    let offset = |visual: &Ref<TestBorder>| visual.composition_item().unwrap().offset();
+    let before = offset(&child);
+    let bounds = control.bounds();
+    control.set_bounds(Rect::new(bounds.x + 7.0, bounds.y, bounds.width, bounds.height));
+    assert!(draw(&child) > searches);
+    assert_eq!((before.0 + 7.0, before.1), offset(&child));
+    let searches = draw(&sibling);
+    assert_eq!(searches, draw(&child));
+    // The one above them is on its own, and they are in it.
+    control.set_opacity(0.5);
+    draw(&child);
+    assert_eq!((child.bounds().x, child.bounds().y), offset(&child));
+    let searches = draw(&sibling);
+    assert_eq!(searches, draw(&child));
+    assert_eq!(0, s.renderer.kept_item_placements());
+}
+
 /// Emptying the map writes to all the room it has: it has an end, and the places are the same (section 9.129).
 #[test]
 fn the_places_that_are_kept_are_not_more_than_a_few_hundred() {
