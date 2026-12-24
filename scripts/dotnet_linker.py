@@ -112,8 +112,11 @@ def for_macos(given):
 def without_idle_parts(plain):
     """For the library on macOS, the options that leave out what nothing in it calls and nothing of the system reads: the frameworks (each one it names
     is loaded with it, and MetalKit alone brings the model loader of the system along), and the table of where each function begins, for a tool that
-    looks at a library without names. The library with names that is kept beside a release says it as well."""
-    return ["-Wl,-dead_strip_dylibs", "-Wl,-no_function_starts"] if any(LIBRARY.search(one) for one in plain) and any(VERSION.match(one) for one in plain) else []
+    looks at a library without names. The library with names that is kept beside a release says it as well. With `-O2` functions that are equal,
+    instruction by instruction and in all they refer to, stand in the library once, as they do on Windows (`/OPT:ICF`): the linker does it only when it is
+    told that this is no build for debugging, and rustc does not tell it. The address of a function says nothing in Rust, and rustc folds what is equal
+    before the last optimizations too."""
+    return ["-Wl,-dead_strip_dylibs", "-Wl,-no_function_starts", "-Wl,-O2"] if any(LIBRARY.search(one) for one in plain) and any(VERSION.match(one) for one in plain) else []
 
 
 def main():
