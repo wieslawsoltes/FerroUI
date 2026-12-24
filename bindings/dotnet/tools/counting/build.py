@@ -57,7 +57,13 @@ def bound_table():
     # Versions before the generated calls have none.
     if not os.path.exists(os.path.join(AVALONIA, "native/src/bound.rs")):
         return []
-    return re.findall(r"Bound\(\w+::(?:\w+::)*(\w+) as ", read("native/src/bound.rs"))
+    text = read("native/src/bound.rs")
+    # A function of an optional part is there twice: with the part, and for a library without it.
+    names = list(dict.fromkeys(re.findall(r"Bound\(\w+::(?:\w+::)*(\w+) as ", text)))
+    places = int(re.search(r"TABLE: \[Bound; (\d+)\]", text).group(1))
+    if len(names) != places:
+        sys.exit(f"bound.rs has {places} places and {len(names)} names")
+    return names
 
 
 def callbacks():

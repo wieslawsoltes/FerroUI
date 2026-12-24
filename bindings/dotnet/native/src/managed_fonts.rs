@@ -205,6 +205,14 @@ impl Own {
         faces
     }
 
+    fn matches(&self, codepoint: i32, style: FontStyle, weight: FontWeight, stretch: FontStretch, family_name: Option<&str>, culture: Option<&Locale>) -> Option<Typeface> {
+        let (style, stretch, culture) = (enums::font_style_to(style), enums::font_stretch_to(stretch), culture.map(ToString::to_string));
+        let ((family, family_length), (name, name_length)) = (given(family_name), given(culture.as_deref()));
+        let mut found = FerroTypeface { font_family: 0, font_variations: 0, style, weight: weight.0, stretch };
+        let is_found = self.ask(|calls, own| unsafe { (calls.matches)(own, codepoint, style, weight.0, stretch, family, family_length, name, name_length, &raw mut found) });
+        (is_found == Some(true)).then(|| found.typeface())
+    }
+
     fn from_platform(&self, codepoint: i32, key: FontCollectionKey, family_name: Option<&str>, culture: Option<&Locale>) -> Option<Rc<GlyphTypeface>> {
         let (key, culture) = (FerroBaseFontCollectionKey::from_rust(&key), culture.map(ToString::to_string));
         let ((family, family_length), (name, name_length)) = (given(family_name), given(culture.as_deref()));
@@ -222,7 +230,7 @@ fn given(text: Option<&str>) -> (*const u8, i64) {
 struct ManagedFontCollection {
     base: Rc<FontCollectionBase>,
     key: url::Url,
-    /// The object, where its class is one of an application.
+    /// The object, where its class finds fonts itself.
     own: Option<Own>,
     kept: Option<ManagedObject>,
 }
@@ -241,6 +249,15 @@ impl FontCollectionBaseImpl for ManagedFontCollection {
 
     fn key(this: &Self) -> url::Url {
         this.key.clone()
+    }
+
+    fn try_match_character(
+        this: &Self, codepoint: i32, style: FontStyle, weight: FontWeight, stretch: FontStretch, family_name: Option<&str>, culture: Option<&Locale>,
+    ) -> Option<Typeface> {
+        match this.asked() {
+            Some(own) => own.matches(codepoint, style, weight, stretch, family_name, culture),
+            None => FontCollectionBase::try_match_character(this, codepoint, style, weight, stretch, family_name, culture),
+        }
     }
 
     fn try_match_character_from_platform(
@@ -314,14 +331,7 @@ impl IFontCollection for ForeignFontCollection {
     fn try_match_character(
         &self, codepoint: i32, font_style: FontStyle, font_weight: FontWeight, font_stretch: FontStretch, family_name: Option<&str>, culture: Option<&Locale>,
     ) -> Option<Typeface> {
-        let (style, stretch) = (enums::font_style_to(font_style), enums::font_stretch_to(font_stretch));
-        let culture = culture.map(ToString::to_string);
-        let ((family, family_length), (name, name_length)) = (given(family_name), given(culture.as_deref()));
-        let mut found = FerroTypeface { font_family: 0, font_variations: 0, style, weight: font_weight.0, stretch };
-        let is_found = self
-            .own
-            .ask(|calls, own| unsafe { (calls.matches)(own, codepoint, style, font_weight.0, stretch, family, family_length, name, name_length, &raw mut found) });
-        (is_found == Some(true)).then(|| found.typeface())
+        self.own.matches(codepoint, font_style, font_weight, font_stretch, family_name, culture)
     }
 
     fn try_get_family_typefaces(&self, family_name: &str) -> Option<Vec<Typeface>> {
@@ -348,7 +358,7 @@ impl IFontCollection for ForeignFontCollection {
 
 /// Makes a collection of fonts with a key (`fonts:App`). The handle of it as a collection that is asked, and in `filled` as one
 /// fonts are added to; `0` for a key that is no address. `own` is the handle of the object ([`crate::managed::ferro_avalonia_template`]) where
-/// its class is one of an application, which may find fonts itself, else `0`. UI thread only.
+/// its class finds fonts itself, else `0`. UI thread only.
 ///
 /// # Safety
 /// `key` has `key_length` bytes, and `filled` is writable.

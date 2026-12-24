@@ -50,15 +50,28 @@ namespace Avalonia.Media.Fonts
     {
         private FerroOwned? _asked, _filled;
 
+        /// <summary>A collection may be given an address of assets before the program names any font.</summary>
+        static partial void Started() => FontAssets.Start();
+
         private protected FontCollectionBase(ulong collection) => _asked = new(collection);
 
         internal ulong FerroHandle => Made().Handle;
         private ulong BaseHandle => Made() is var _ && _filled is { } filled ? filled.Handle : throw new NotSupportedException("The fonts of the system are those of the system.");
 
+        private delegate bool Finds(string family, FontStyle style, FontWeight weight, FontStretch stretch, out GlyphTypeface? found);
+        private delegate bool Makes(GlyphTypeface from, FontStyle style, FontWeight weight, FontStretch stretch, out GlyphTypeface? made);
+        private delegate bool Lists(string family, out IReadOnlyList<Typeface>? faces);
+        private delegate bool Matches(int codepoint, FontStyle style, FontWeight weight, FontStretch stretch, string? family, System.Globalization.CultureInfo? culture, out Typeface match);
+        private delegate bool Falls(int codepoint, FontCollectionKey key, string? family, System.Globalization.CultureInfo? culture, out GlyphTypeface? found);
+
+        /// <summary>Whether the class is one that finds fonts itself, which FerroUI asks. Most only say where their fonts are.</summary>
+        private bool FindsItself => AvaloniaObject.IsOfApplication((Finds)TryGetGlyphTypeface) || AvaloniaObject.IsOfApplication((Makes)TryCreateSyntheticGlyphTypeface) || AvaloniaObject.IsOfApplication((Lists)TryGetFamilyTypefaces)
+            || AvaloniaObject.IsOfApplication((Matches)TryMatchCharacter) || AvaloniaObject.IsOfApplication((Falls)TryMatchCharacterFromPlatform);
+
         private FerroOwned Made()
         {
             if (_asked is { } known) return known;
-            ulong filled, asked = FerroImports.FontCollection(Key.OriginalString, &filled, OwnAssemblies.Contains(GetType()) ? 0 : (ulong)FerroElementBridge.TemplateId(this));
+            ulong filled, asked = FerroImports.FontCollection(Key.OriginalString, &filled, FindsItself ? (ulong)FerroElementBridge.TemplateId(this) : 0);
             if (asked == 0) throw new ArgumentException($"'{Key}' is no key of a collection of fonts.");
             _filled = new(filled);
             return _asked = new(asked);
