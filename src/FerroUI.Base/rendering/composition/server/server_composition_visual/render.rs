@@ -1,9 +1,10 @@
 use super::server_composition_visual_cache::KeptSurfacePool;
 use super::walker::{walk, IServerTreeVisitor, TreeWalkContext};
-use super::ServerCompositionVisual;
+use super::{OwnDrawing, ServerCompositionVisual};
 use crate::media::{EffectExtensions, RenderOptions, TextOptions};
 use crate::platform::{IDrawingContextImpl, IPlatformRenderInterfaceContext, LtrbRect};
 use crate::rendering::composition::effects::{pop_custom_effect_graph_with, push_custom_effect_graph_with};
+use crate::rendering::composition::server::dirty_rects::InPlaces;
 use crate::rendering::composition::server::{
     render_scope, CompositorPools, IDirtyRectTracker, LitContent, ServerCompositionTarget, ServerDrawItems,
     ServerVisualRenderContext,
@@ -22,6 +23,11 @@ struct KeptTrackFrame {
 pub(super) struct RenderContext<'a> {
     pub(super) canvas: &'a mut dyn IDrawingContextImpl,
     dirty_rects: Option<Rc<dyn IDirtyRectTracker>>,
+    /// The rectangles the walk draws into, each drawing under a clip of its own; none for a walk that draws
+    /// all that is in its clip (desktop-performance.md, section 9.150).
+    places: Option<InPlaces<'a>>,
+    /// How often a drawing was drawn again for another one of them.
+    repeated: u32,
     /// Individual finalized dirty rectangles in world space (empty when using single clip).
     dirty_world_rects: SmallVec<[LtrbRect; 16]>,
     /// Cached walk-space dirty rects & origin for `(cached_walk_transform, cached_walk_clip)`
@@ -78,6 +84,7 @@ impl<'a> RenderContext<'a> {
         root_visual: Rc<ServerCompositionVisual>,
         canvas: &'a mut dyn IDrawingContextImpl,
         mut dirty_rects: Option<Rc<dyn IDirtyRectTracker>>,
+        places: Option<InPlaces<'a>>,
         pools: &'a CompositorPools,
         matrix: Matrix,
         mut clip: LtrbRect,
@@ -139,6 +146,8 @@ impl<'a> RenderContext<'a> {
         Self {
             canvas,
             dirty_rects,
+            places,
+            repeated: 0,
             dirty_world_rects,
             cached_walk_valid: false,
             cached_walk_straight: false,
@@ -203,6 +212,7 @@ impl<'a> RenderContext<'a> {
         let world_bounds = transformed_sub_tree_bounds.transform_to_aabb(self.walk_context.transform);
         if !effective_clip.intersects(world_bounds)
             || self.dirty_rects.as_ref().is_some_and(|d| !d.intersects(world_bounds))
+            || self.places.is_some_and(|places| !places.places.touches(world_bounds))
         {
             return false;
         }
@@ -296,11 +306,13 @@ impl<'a> RenderContext<'a> {
         let lit = if self.lights_registered { LitContent::begin(holder, self.canvas) } else { None };
         let canvas = &mut *self.canvas;
         let dirty_rects = self.dirty_rects.as_deref();
+        let places = self.places;
         let batch_acc = if lit.is_none() { self.batch_accumulator.as_mut() } else { None };
-        let (moved, drawn) = render_scope::with_painting_visual(holder, || {
-            items.render(range, canvas, transform, (clip, near), dirty_rects, batch_acc)
+        let (moved, drawn, repeated) = render_scope::with_painting_visual(holder, || {
+            items.render(range, canvas, transform, (clip, near), dirty_rects, places, batch_acc)
         });
         self.draws_replayed = self.draws_replayed.saturating_add(drawn);
+        self.repeated = self.repeated.saturating_add(repeated);
         if moved {
             crate::perf_count!(RenderVisualTransformsSet);
             self.canvas.set_transform(transform);
@@ -308,6 +320,71 @@ impl<'a> RenderContext<'a> {
         if let Some(lit) = lit {
             lit.end(self.canvas);
         }
+    }
+
+    /// Whether the subtree of `visual` is drawn as a whole: into a layer, from a surface that is kept, or by what does not say what
+    /// it draws. One walk of it for each rectangle of the frame draws it then.
+    fn is_drawn_whole(&self, visual: &ServerCompositionVisual) -> bool {
+        visual.opacity() != 1.0
+            || visual.content.own_drawing() == OwnDrawing::Unknown
+            || visual.effect().is_some()
+            || visual.backdrop_effect().is_some()
+            || visual.opacity_mask_brush().is_some()
+            || visual.adorned_visual().is_some()
+            || visual.cache().is_some()
+            || visual.is_kept_surface_tracked() && !visual.is_kept_surface_dirty()
+            || visual.own_transform.get().is_some_and(|transform| transform.contains_perspective())
+            || self.walk_context.transform.contains_perspective()
+    }
+
+    /// Draws the subtree of `visual` in one walk for each of the rectangles it touches.
+    fn walk_in_each(&mut self, visual: &Rc<ServerCompositionVisual>, in_places: InPlaces<'a>) {
+        let Some(bounds) = visual.transformed_sub_tree_bounds.get() else { return };
+        let (transform, skips_transform) = (self.walk_context.transform, self.skip_next_visual_transform);
+        let mut touched: SmallVec<[LtrbRect; 16]> = SmallVec::new();
+        in_places.places.each(bounds.transform_to_aabb(transform), |place| touched.push(place));
+        self.places = None;
+        for place in touched {
+            let clip = place.intersect_or_empty(in_places.part);
+            if clip.is_zero_size() {
+                continue;
+            }
+            self.canvas.set_transform(in_places.transform);
+            self.canvas.push_clip(clip.to_rect());
+            self.canvas.set_transform(transform);
+            self.walk_context.push_clip(place);
+            self.skip_next_visual_transform = skips_transform;
+            walk(self, visual, self.pools);
+            self.walk_context.pop_clip();
+            self.canvas.pop_clip();
+        }
+        self.canvas.set_transform(transform);
+        self.skip_next_visual_transform = false;
+        self.places = Some(in_places);
+    }
+
+    /// Draws what the content of `visual` draws itself.
+    fn draw_own(&mut self, visual: &Rc<ServerCompositionVisual>) {
+        let clip = self.walk_context.clip;
+        let Some(places) = self.places else {
+            // The brushes the content paints learn which visual paints them (backdrops, scene lighting).
+            let canvas = &mut *self.canvas;
+            return render_scope::with_painting_visual(visual, || {
+                visual.render_core(&mut ServerVisualRenderContext::new(canvas), clip);
+            });
+        };
+        let OwnDrawing::Within(bounds) = visual.content.own_drawing() else { return };
+        let transform = self.walk_context.transform;
+        let world = bounds.transform_to_aabb(transform).intersect_or_empty(clip);
+        let canvas = &mut *self.canvas;
+        let times = render_scope::with_painting_visual(visual, || {
+            places.draw(canvas, world, |canvas| {
+                canvas.set_transform(transform);
+                visual.render_core(&mut ServerVisualRenderContext::new(canvas), clip);
+            })
+        });
+        self.canvas.set_transform(transform);
+        self.repeated += times.saturating_sub(1);
     }
 
     fn dispose(mut self) {
@@ -456,10 +533,22 @@ impl IServerTreeVisitor for RenderContext<'_> {
             return from;
         }
         let Some(children) = container.children() else { return from };
-        if !self.ensure_walk_space_clips() {
-            return from;
-        }
-        let next = children.next_child_in_rects(from, &self.cached_walk_rects, self.cached_walk_origin);
+        let next = if let Some(places) = self.places {
+            // The bounds of several children hold those of each only without a perspective.
+            let (transform, clip) = (self.walk_context.transform, self.walk_context.clip);
+            if transform.contains_perspective() {
+                return from;
+            }
+            children.next_child_that(from, |bounds| {
+                let world = bounds.transform_to_aabb(transform);
+                clip.intersects(world) && places.places.touches(world)
+            })
+        } else {
+            if !self.ensure_walk_space_clips() {
+                return from;
+            }
+            children.next_child_in_rects(from, &self.cached_walk_rects, self.cached_walk_origin)
+        };
         if next > from {
             self.visited_visuals += (next - from) as i32;
             if container.has_draw_items() {
@@ -493,6 +582,13 @@ impl IServerTreeVisitor for RenderContext<'_> {
             }
         }
         self.visited_visuals += 1;
+        if let Some(places) = self.places {
+            if self.is_drawn_whole(visual) {
+                self.walk_in_each(visual, places);
+                self.full_skip = true;
+                return false;
+            }
+        }
         let bitmap_cache_root = self.rendering_to_bitmap_cache && Rc::ptr_eq(visual, &self.root_visual);
         if !bitmap_cache_root {
             // Skip those for the root visual if we are rendering to bitmap cache
@@ -599,16 +695,10 @@ impl IServerTreeVisitor for RenderContext<'_> {
             }
         }
 
-        let clip = self.walk_context.clip;
         // The WinUI lights that reach the content (not from upstream): the
         // content is drawn into a layer and the light map over it.
         let lit = if self.lights_registered { LitContent::begin(visual, self.canvas) } else { None };
-        // The brushes the content paints learn which visual paints them
-        // (backdrops, scene lighting).
-        let canvas = &mut *self.canvas;
-        render_scope::with_painting_visual(visual, || {
-            visual.render_core(&mut ServerVisualRenderContext::new(canvas), clip);
-        });
+        self.draw_own(visual);
         if visual.own_content_bounds.get().is_some() {
             self.draws_replayed = self.draws_replayed.saturating_add(1);
         }
@@ -760,12 +850,24 @@ impl ServerCompositionVisual {
             canvas,
             clip,
             dirty_rects,
+            None,
             render_children,
             skip_root_visual_transform,
             rendering_to_bitmap_cache,
             None,
             Vector::ZERO,
         )
+    }
+
+    /// Renders the visual and its subtree with one walk into all rectangles of `places`, whose
+    /// pixels are cleared (desktop-performance.md, section 9.150).
+    pub(crate) fn render_in_places(
+        self: &Rc<Self>,
+        canvas: &mut dyn IDrawingContextImpl,
+        clip: LtrbRect,
+        places: InPlaces<'_>,
+    ) -> (i32, i32) {
+        self.render_with_stop(canvas, clip, None, Some(places), true, false, false, None, Vector::ZERO)
     }
 
     /// Renders the subtree of the visual onto `canvas` up to `stop_at`: the
@@ -785,6 +887,7 @@ impl ServerCompositionVisual {
             canvas,
             clip,
             None,
+            None,
             true,
             skip_root_visual_transform,
             rendering_to_bitmap_cache,
@@ -799,6 +902,7 @@ impl ServerCompositionVisual {
         canvas: &mut dyn IDrawingContextImpl,
         clip: LtrbRect,
         dirty_rects: Option<Rc<dyn IDirtyRectTracker>>,
+        places: Option<InPlaces<'_>>,
         render_children: bool,
         skip_root_visual_transform: bool,
         rendering_to_bitmap_cache: bool,
@@ -821,6 +925,7 @@ impl ServerCompositionVisual {
                 self.clone(),
                 canvas,
                 dirty_rects,
+                places,
                 pools,
                 transform,
                 clip,
@@ -832,6 +937,7 @@ impl ServerCompositionVisual {
             walk(&mut render_context, self, pools);
             let result = (render_context.visited_visuals, render_context.rendered_visuals);
             pools.note_drawn(render_context.draws_replayed, 0);
+            pools.note_repeated(render_context.repeated);
             {
                 use crate::diagnostics::perf_counters::{add, PerfCounter};
                 add(PerfCounter::RenderVisualsVisited, result.0.max(0) as u64);

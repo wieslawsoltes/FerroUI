@@ -43,6 +43,8 @@ pub(super) struct Drawn {
     pub(super) drawings: u32,
     /// The layers, in layers of an opacity.
     pub(super) layers: u32,
+    /// Those of the drawings that were drawn before, in another rectangle of the same walk.
+    pub(super) repeated: u32,
 }
 
 /// The object pools of a server compositor.
@@ -66,7 +68,13 @@ impl CompositorPools {
         self.drawn.set(Drawn {
             drawings: drawn.drawings.saturating_add(drawings),
             layers: drawn.layers.saturating_add(layers),
+            ..drawn
         });
+    }
+
+    pub(super) fn note_repeated(&self, repeated: u32) {
+        let drawn = self.drawn.get();
+        self.drawn.set(Drawn { repeated: drawn.repeated.saturating_add(repeated), ..drawn });
     }
 
     /// What was noted since the last time.
