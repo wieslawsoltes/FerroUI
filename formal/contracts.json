@@ -65050,6 +65050,24 @@
       "pattern": "self\\.places\\.each\\(world,\\ \\|place\\|\\ drawn\\ \\+=\\ u32::from\\(self\\.clipped\\(canvas,\\ place,\\ \\&mut\\ draw\\)\\)\\);"
     },
     {
+      "id": "src.ferro_ui_base.moved_pixels_drawn_again",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/moves.rs",
+      "law": "FerroLean.Src.FerroUIBase.MovedPixels.a_moved_picture_is_one_drawn_whole",
+      "pattern": "look\\.add\\(moved_by\\(rect,\\ self\\.by\\)\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.moved_pixels_one_color",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/moves.rs",
+      "law": "FerroLean.Src.FerroUIBase.MovedPixels.one_color_is_uneven_only_where_it_ends",
+      "pattern": "for\\ part\\ in\\ without\\(rect,\\ moved\\)\\.into_iter\\(\\)\\.chain\\(without\\(moved,\\ rect\\)\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.moved_pixels_both_places",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/moves.rs",
+      "law": "FerroLean.Src.FerroUIBase.MovedPixels.a_drawing_is_uneven_only_in_both_places",
+      "pattern": "self\\.add\\(rect\\.union\\(moved\\)\\);"
+    },
+    {
       "id": "src.ferro_ui_base.kept_lines_before",
       "file": "src/FerroUI.Base/media/text_formatting/kept_lines.rs",
       "law": "FerroLean.Src.FerroUIBase.KeptLines.lines_before_a_change_are_the_lines_again",
