@@ -321,7 +321,7 @@ impl Area {
         for rect in changed.iter().filter_map(|rect| rect.intersect_or_null(self.inside)) {
             look.add(moved_by(rect, self.by));
         }
-        if !look.around(&moved.visual, root, transform) || !look.below(&moved.visual, root, transform) || look.rects.len() > MOST_RECTS {
+        if !look.around(&moved.visual, root, transform) || !look.below(&moved.visual, root, transform) {
             return None;
         }
         let drawn = moved.changed.get() + look.rects.iter().map(|rect| area(*rect)).sum::<f64>();
@@ -343,13 +343,27 @@ struct Look {
 }
 
 impl Look {
+    /// `rect` is drawn again. Where there are many already, it is one with the rectangle that grows least by it.
     fn add(&mut self, rect: LtrbRect) {
-        self.rects.extend(rect.intersect_or_null(self.area.kept));
+        let Some(rect) = rect.intersect_or_null(self.area.kept) else { return };
+        if self.rects.len() < MOST_RECTS {
+            return self.rects.push(rect);
+        }
+        let grows = |other: &LtrbRect| area(other.union(rect)) - area(*other);
+        if let Some(least) = self.rects.iter_mut().min_by(|one, other| grows(one).total_cmp(&grows(other))) {
+            *least = least.union(rect);
+        }
     }
 
-    /// Whether something that is drawn in `rect`, and a pixel around it, is in the rectangle.
-    fn meets(&self, rect: LtrbRect) -> bool {
-        rect.inflate(Thickness::uniform(1.0)).intersects(self.area.inside)
+    /// The pixels something in `rect` may be seen in when it is drawn in `clip`: its edges reach out of it by a pixel, but not out of
+    /// the clip.
+    fn seen(rect: LtrbRect, clip: LtrbRect) -> LtrbRect {
+        rect.inflate(Thickness::uniform(1.0)).intersect_or_empty(outwards(clip))
+    }
+
+    /// Whether something that is drawn in `rect` and `clip` is seen in the rectangle.
+    fn meets(&self, rect: LtrbRect, clip: LtrbRect) -> bool {
+        Self::seen(rect, clip).intersects(self.area.inside)
     }
 
     /// Something in `rect` that is another thing at each place: it is drawn where it is, and where
@@ -366,9 +380,9 @@ impl Look {
         }
     }
 
-    /// The same for something whose edges may reach out of `rect`.
-    fn uneven_and_around(&mut self, rect: LtrbRect) {
-        self.uneven(rect.inflate(Thickness::uniform(1.0)));
+    /// The same for something whose edges may reach out of `rect`, drawn in `clip`.
+    fn uneven_and_around(&mut self, rect: LtrbRect, clip: LtrbRect) {
+        self.uneven(Self::seen(rect, clip));
     }
 
     /// One color in all of `rect`: only where the copy puts it and it is not, and where it is and
@@ -417,11 +431,6 @@ impl Look {
         placed.find(moved, world_of(moved, root, transform), LtrbRect::INFINITE);
         if placed.rects.len() > MOST_PLACED {
             return false;
-        }
-        // Those that are too many to be walked one by one are one rectangle.
-        if self.rects.len() + placed.rects.len() > MOST_RECTS {
-            let all = placed.rects.iter().copied().reduce(|all, rect| all.union(rect));
-            placed.rects = all.into_iter().collect();
         }
         placed.rects.iter().for_each(|rect| self.add(outwards(*rect)));
         true
@@ -476,7 +485,7 @@ impl Look {
                 continue;
             }
             let bounds = bounds.intersect_or_empty(clip);
-            if !self.meets(bounds) {
+            if !self.meets(bounds, clip) {
                 continue;
             }
             self.looks -= 1;
@@ -488,7 +497,7 @@ impl Look {
                 };
                 self.look_at(child, in_child, clip, None);
             } else {
-                self.uneven_and_around(bounds);
+                self.uneven_and_around(bounds, clip);
             }
         }
         false
@@ -496,7 +505,7 @@ impl Look {
 
     /// Whether there is room for another look.
     fn is_near(&self) -> bool {
-        self.looks != 0 && self.rects.len() <= MOST_RECTS
+        self.looks != 0
     }
 
     /// Looks at `commands`, drawn under `world` in `clip`, which has corners when `has_corners`.
@@ -508,18 +517,18 @@ impl Look {
             return self.uneven(self.area.inside);
         }
         let bounds = bounds.intersect_or_empty(clip);
-        if bounds.is_zero_size() || !self.meets(bounds) {
+        if bounds.is_zero_size() || !self.meets(bounds, clip) {
             return;
         }
         if has_corners || commands.recorded_bytes() > MOST_BYTES {
-            return self.uneven_and_around(bounds);
+            return self.uneven_and_around(bounds, clip);
         }
         let before = self.rects.len();
         let mut drawing = Drawing { look: self, world, clip, is_unknown: false };
         commands.with_stream(|stream| stream.visit(&mut drawing));
         if drawing.is_unknown {
             self.rects.truncate(before);
-            self.uneven_and_around(bounds);
+            self.uneven_and_around(bounds, clip);
         }
     }
 }
@@ -608,8 +617,8 @@ impl Drawing<'_> {
 
     fn uneven(&mut self, rect: Rect) {
         let rect = self.place(rect);
-        if !rect.is_zero_size() && self.look.meets(rect) {
-            self.look.uneven_and_around(rect);
+        if !rect.is_zero_size() && self.look.meets(rect, self.clip) {
+            self.look.uneven_and_around(rect, self.clip);
         }
     }
 
@@ -667,7 +676,7 @@ impl IRenderDataVisitor for Drawing<'_> {
     type Scope = (Matrix, LtrbRect);
 
     fn stop_visiting(&self) -> bool {
-        self.is_unknown || self.look.rects.len() > MOST_RECTS
+        self.is_unknown
     }
 
     fn on_draw_line(&mut self, server_pen: Option<&dyn IPen>, _client_pen: Option<&dyn IPen>, p1: Point, p2: Point) {
@@ -1052,5 +1061,18 @@ mod tests {
         let mut beside = look(inside, (0.0, 8.0));
         beside.uneven(rect(110, 10, 120, 110));
         assert_eq!(&beside.rects[..], &[]);
+    }
+
+    /// Many rectangles become few that hold all of them, and those that are far from each other stay apart.
+    #[test]
+    fn many_rectangles_are_held_by_few() {
+        let inside = rect(0, 0, 1000, 1000);
+        let mut look = look(inside, (0.0, 0.0));
+        let many = (0..400).map(|index| rect(index % 20 * 4, index / 20 * 4, index % 20 * 4 + 3, index / 20 * 4 + 3));
+        let all: Vec<LtrbRect> = std::iter::once(rect(900, 900, 910, 910)).chain(many).collect();
+        all.iter().for_each(|rect| look.add(*rect));
+        assert_eq!(look.rects.len(), MOST_RECTS);
+        assert!(all.iter().all(|rect| look.rects.iter().any(|held| held.union(*rect) == *held)));
+        assert!(look.rects.iter().map(|rect| area(*rect)).sum::<f64>() < 3.0 * 80.0 * 80.0);
     }
 }
