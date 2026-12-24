@@ -256,7 +256,7 @@ fn count_width_changes(border: &Ref<Border>) -> Rc<Cell<u32>> {
         if e.property() == Layoutable::width_property().as_property() {
             c.set(c.get() + 1);
         }
-    });
+    }).detach();
     count
 }
 

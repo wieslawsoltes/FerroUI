@@ -3,7 +3,7 @@
 //! Real SDK callbacks, original model instances and original source scalar wire values.
 use ferrodock_model::core::*;
 use ferrodock_model_reactiveui::controls::RootDock;
-use ferrodock_serializer_system_text_json::*;
+use ferrodock_serializer_json::*;
 use std::rc::Rc;
 include!(concat!(env!("OUT_DIR"), "/native_json_properties.rs"));
 

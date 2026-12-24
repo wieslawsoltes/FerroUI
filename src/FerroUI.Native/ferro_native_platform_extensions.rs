@@ -51,6 +51,37 @@ pub enum FerroNativeRenderingMode {
     Software = 2,
     /// The toolkit would try to use Metal with GPU rendering.
     Metal = 3,
+    /// The toolkit would try to use Dawn (WebGPU over Metal) on a `CAMetalLayer` (#2418).
+    /// Requires the opt-in `dawn` feature; otherwise skipped during mode resolution.
+    Dawn = 4,
+}
+
+/// Alias matching platform-prefixed rendering mode naming across backends.
+pub type OsxRenderingMode = FerroNativeRenderingMode;
+
+impl FerroNativeRenderingMode {
+    /// Parses a rendering mode name (case-insensitive).
+    #[cfg(any(feature = "dawn", test))]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "opengl" | "gl" => Some(Self::OpenGl),
+            "software" => Some(Self::Software),
+            "metal" => Some(Self::Metal),
+            "dawn" | "webgpu" => Some(Self::Dawn),
+            _ => None,
+        }
+    }
+}
+
+impl std::fmt::Display for FerroNativeRenderingMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::OpenGl => "OpenGl",
+            Self::Software => "Software",
+            Self::Metal => "Metal",
+            Self::Dawn => "Dawn",
+        })
+    }
 }
 
 /// OSX backend options.
@@ -161,5 +192,13 @@ mod tests {
         assert_eq!(FerroNativeRenderingMode::OpenGl as i32, 1);
         assert_eq!(FerroNativeRenderingMode::Software as i32, 2);
         assert_eq!(FerroNativeRenderingMode::Metal as i32, 3);
+        assert_eq!(FerroNativeRenderingMode::Dawn as i32, 4);
+
+        assert_eq!(OsxRenderingMode::parse("dawn"), Some(FerroNativeRenderingMode::Dawn));
+        assert_eq!(OsxRenderingMode::parse("WebGPU"), Some(FerroNativeRenderingMode::Dawn));
+        assert_eq!(OsxRenderingMode::parse("METAL"), Some(FerroNativeRenderingMode::Metal));
+        assert_eq!(OsxRenderingMode::parse("software"), Some(FerroNativeRenderingMode::Software));
+        assert_eq!(OsxRenderingMode::parse("unknown"), None);
+        assert_eq!(FerroNativeRenderingMode::Dawn.to_string(), "Dawn");
     }
 }

@@ -1,0 +1,134 @@
+<!-- The control themes of HelpCard and HelpOverlay for an application with the Fluent theme, with
+     the brushes of the Fluent theme (which the WinUI theme defines too). -->
+<ResourceDictionary xmlns="https://github.com/ferroui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:ClassModifier="internal">
+  <!-- The dimmed area of a help overlay: the theme has no smoke brush of its own. -->
+  <SolidColorBrush x:Key="HelpOverlayDimBrush" Color="#66000000" />
+
+  <ControlTheme x:Key="{x:Type HelpCard}" TargetType="HelpCard">
+    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="ShowTargetButtonContent" Value="Show tool" />
+    <Setter Property="StartGuideButtonContent" Value="Guide me" />
+    <Setter Property="AutomationProperties.HelpText"
+            Value="Read feature help. Escape closes help. Alt+Left and Alt+Right navigate help history." />
+    <Setter Property="Template">
+      <ControlTemplate TargetType="HelpCard">
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <Grid RowDefinitions="44,*,Auto">
+            <Grid ColumnDefinitions="*,44,44,44" ColumnSpacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <PathIcon Width="18" Height="18" Data="F0 M12,2A10,10 0 1 1 12,22A10,10 0 1 1 12,2Z M12,4A8,8 0 1 0 12,20A8,8 0 1 0 12,4Z M8,9C8,5 16,5 16,9C16,11 13,12 13,14H11C11,10 14,10 14,9C14,7 10,7 10,9Z M11,16H13V18H11Z" />
+                <TextBlock Text="Help" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+              <Button x:Name="PART_BackButton"
+                      Grid.Column="1"
+                      Width="44"
+                      Height="44"
+                      Padding="8"
+                      HorizontalContentAlignment="Center"
+                      VerticalContentAlignment="Center"
+                      IsEnabled="{TemplateBinding CanGoBack}"
+                      ToolTip.Tip="Previous help topic (Alt+Left)"
+                      AutomationProperties.Name="Previous help topic">
+                <PathIcon Width="18" Height="18" Data="M11,3L12.5,4.5L6,11H22V13H6L12.5,19.5L11,21L2,12Z" />
+              </Button>
+              <Button x:Name="PART_ForwardButton"
+                      Grid.Column="2"
+                      Width="44"
+                      Height="44"
+                      Padding="8"
+                      HorizontalContentAlignment="Center"
+                      VerticalContentAlignment="Center"
+                      IsEnabled="{TemplateBinding CanGoForward}"
+                      ToolTip.Tip="Next help topic (Alt+Right)"
+                      AutomationProperties.Name="Next help topic">
+                <PathIcon Width="18" Height="18" Data="M13,3L22,12L13,21L11.5,19.5L18,13H2V11H18L11.5,4.5Z" />
+              </Button>
+              <Button x:Name="PART_CloseButton"
+                      Grid.Column="3"
+                      Width="44"
+                      Height="44"
+                      Padding="8"
+                      HorizontalContentAlignment="Center"
+                      VerticalContentAlignment="Center"
+                      ToolTip.Tip="Close help (Escape)"
+                      AutomationProperties.Name="Close help">
+                <PathIcon Width="18" Height="18" Data="M5,3.5L12,10.5L19,3.5L20.5,5L13.5,12L20.5,19L19,20.5L12,13.5L5,20.5L3.5,19L10.5,12L3.5,5Z" />
+              </Button>
+            </Grid>
+            <ScrollViewer x:Name="PART_ScrollViewer"
+                          Grid.Row="1"
+                          MinHeight="0"
+                          Margin="0,8,0,0"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+              <StackPanel Spacing="12" Margin="0,0,8,4">
+                <TextBlock Text="{TemplateBinding Category}"
+                           IsVisible="{TemplateBinding HasCategory}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                <TextBlock x:Name="PART_Title"
+                           Text="{TemplateBinding Title}"
+                           FontSize="20"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{TemplateBinding Summary}" FontSize="14" TextWrapping="Wrap" />
+                <Border x:Name="PART_Notice"
+                        IsVisible="{TemplateBinding HasNotice}"
+                        Padding="12"
+                        CornerRadius="6"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+                  <TextBlock Text="{TemplateBinding Notice}"
+                             FontSize="13"
+                             TextWrapping="Wrap"
+                             Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                </Border>
+                <StackPanel x:Name="PART_Body" Spacing="12" />
+              </StackPanel>
+            </ScrollViewer>
+            <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,12,0,0">
+              <Button x:Name="PART_ShowTargetButton"
+                      IsVisible="{TemplateBinding IsShowTargetButtonVisible}"
+                      Content="{TemplateBinding ShowTargetButtonContent}"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Center"
+                      MinHeight="44"
+                      AutomationProperties.HelpText="Reveal this control without running its action" />
+              <Button x:Name="PART_StartGuideButton"
+                      Grid.Column="1"
+                      Classes="accent"
+                      IsVisible="{TemplateBinding IsStartGuideButtonVisible}"
+                      Content="{TemplateBinding StartGuideButtonContent}"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Center"
+                      MinHeight="44"
+                      AutomationProperties.HelpText="Open a guided workflow for this feature" />
+            </Grid>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type HelpOverlay}" TargetType="HelpOverlay">
+    <Setter Property="DimBrush" Value="{DynamicResource HelpOverlayDimBrush}" />
+    <Setter Property="SpotlightBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Setter Property="SpotlightThickness" Value="2" />
+    <Setter Property="SpotlightCornerRadius" Value="6" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </ControlTheme>
+</ResourceDictionary>

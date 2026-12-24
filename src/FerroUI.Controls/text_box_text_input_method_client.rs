@@ -3,7 +3,7 @@ use crate::TextBox;
 use ferroui_base::media::text_formatting::TextParagraphStyles;
 use ferroui_base::utilities::ReadOnlyMemory;
 use ferroui_base::input::text_input::{
-    ContextMenuAction, TextInputMethodClient, TextInputMethodClientEvents, TextSelection,
+    masked_surrounding_text, ContextMenuAction, TextInputMethodClient, TextInputMethodClientEvents, TextSelection,
 };
 use ferroui_base::input::{InputElement, TappedEventArgs};
 use ferroui_base::interactivity::RoutedEventHandlerToken;
@@ -113,9 +113,16 @@ impl TextInputMethodClient for TextBoxTextInputMethodClient {
         use ferroui_base::input::text_input::TextInputContentType;
         let parent = focused_element.cast::<TextBox>().or_else(|| self.parent());
         if parent.as_ref().is_some_and(|parent| parent.password_char() != '\0') {
+            // A password kind stays (a new password is one to the platform's password service,
+            // #1817); any other kind becomes the password of its keyboard.
             options.content_type = match options.content_type {
-                TextInputContentType::Digits | TextInputContentType::Number | TextInputContentType::Pin => TextInputContentType::Pin,
-                _ => TextInputContentType::Password,
+                content if content.is_password() => content,
+                content => match content.keyboard_content_type() {
+                    TextInputContentType::Digits | TextInputContentType::Number | TextInputContentType::Pin => {
+                        TextInputContentType::Pin
+                    }
+                    _ => TextInputContentType::Password,
+                },
             };
             options.is_sensitive = true;
             options.multiline = false;
@@ -150,7 +157,11 @@ impl TextInputMethodClient for TextBoxTextInputMethodClient {
             }
         }
 
-        text.unwrap_or_default()
+        // Deviation (DEVIATIONS.md, Input): upstream gives the input method the real text.
+        match text {
+            Some(text) if parent.password_char() != '\0' => masked_surrounding_text(&text),
+            text => text.unwrap_or_default(),
+        }
     }
 
     fn cursor_rectangle(&self) -> Rect {
@@ -511,7 +522,7 @@ impl TextBoxTextInputMethodClient {
                 if let Some(this) = weak.upgrade() {
                     this.on_parent_property_changed(e);
                 }
-            });
+            }).detach();
             *self.parent_property_changed.borrow_mut() = Some(Subscription::new(property_changed));
 
             let weak = self.this.clone();

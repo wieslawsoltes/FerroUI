@@ -2,8 +2,8 @@
 
 use ferroui_base::media::immutable::{ImmutableDashStyle, ImmutablePen};
 use ferroui_base::media::{
-    BoxShadows, DrawingContext, FillRule, FlowDirection, FormattedText, Geometry as NativeGeometry,
-    IBrush, IPen, StreamGeometry, Typeface,
+    BoxShadow, BoxShadows, DrawingContext, FillRule, FlowDirection, FormattedText,
+    Geometry as NativeGeometry, IBrush, IPen, StreamGeometry, Typeface,
 };
 use ferroui_base::platform::IGeometryContext;
 use ferroui_base::utilities::Locale;
@@ -38,6 +38,9 @@ struct NativePrimitive {
 /// A chart scene compiled into the selected FerroUI backend's retained resources.
 pub struct NativeScene {
     primitives: Vec<NativePrimitive>,
+    /// A box shadow drawn under the primitives: the rounded rectangle it falls from, the radius
+    /// of its corners and the shadow (the default background of the tooltip).
+    shadow: Option<(Rect, f64, BoxShadows)>,
 }
 
 impl NativeScene {
@@ -185,10 +188,58 @@ impl NativeScene {
                 clip: primitive.clip,
             });
         }
-        Self { primitives }
+        Self {
+            primitives,
+            shadow: None,
+        }
+    }
+
+    /// The same scene over the shadow of a rounded rectangle, drawn by the box shadows of the
+    /// drawing context (the GPU route of every backend). The `sigma` of the shadow is its
+    /// standard deviation, as the source's `DropShadow` takes it.
+    pub fn with_shadow(
+        mut self,
+        rect: Rect,
+        radius: f64,
+        offset: Point,
+        sigma: f64,
+        color: ferroui_base::media::Color,
+    ) -> Self {
+        let finite = [
+            rect.x,
+            rect.y,
+            rect.width,
+            rect.height,
+            radius,
+            offset.x,
+            offset.y,
+            sigma,
+        ];
+        if finite.iter().all(|v| v.is_finite()) && rect.width > 0.0 && rect.height > 0.0 {
+            let shadow = BoxShadow {
+                offset_x: offset.x,
+                offset_y: offset.y,
+                blur: blur_radius_of_sigma(sigma),
+                spread: 0.0,
+                color,
+                is_inset: false,
+            };
+            self.shadow = Some((rect, radius.max(0.0), BoxShadows::new(shadow)));
+        }
+        self
+    }
+
+    /// The rounded rectangle the shadow falls from, if the scene has one.
+    #[cfg(test)]
+    pub(crate) fn shadow_box(&self) -> Option<Rect> {
+        self.shadow.as_ref().map(|(rect, _, _)| *rect)
     }
 
     pub fn render(&self, context: &mut DrawingContext<'_>) {
+        if let Some((rect, radius, shadows)) = &self.shadow {
+            // The shadow alone: no fill and no outline, which the primitives draw over it.
+            context.draw_rectangle(None, None, *rect, *radius, *radius, shadows);
+        }
         for primitive in &self.primitives {
             if primitive.opacity <= 0.0 {
                 continue;
@@ -244,6 +295,15 @@ impl NativeScene {
     }
 }
 
+/// The blur radius of a box shadow whose blur has the standard deviation `sigma`: the inverse of
+/// the conversion of the backends (`0.288675 * radius + 0.5`, Skia's `ConvertRadiusToSigma`).
+pub(crate) fn blur_radius_of_sigma(sigma: f64) -> f64 {
+    if !sigma.is_finite() || sigma <= 0.5 {
+        return 0.0;
+    }
+    (sigma - 0.5) / 0.288_675
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -251,6 +311,41 @@ mod tests {
     use ferroui_base::media::{Color, PenLineCap, PenLineJoin};
     use ferroui_base::{RelativePoint, RelativeUnit, Size};
     use ferroui_livecharts::{PaintStyle, Primitive};
+
+    #[test]
+    fn a_shadow_is_kept_only_for_a_finite_box() {
+        let scene = Scene::new(Size::new(100.0, 100.0), Rect::new(0.0, 0.0, 100.0, 100.0));
+        let color = ferroui_base::media::Color::from_argb(100, 50, 0, 0);
+        let native = NativeScene::compile(&scene).with_shadow(
+            Rect::new(10.0, 10.0, 40.0, 20.0),
+            5.0,
+            Point::new(2.0, 2.0),
+            6.0,
+            color,
+        );
+        let (rect, radius, shadows) = native.shadow.as_ref().unwrap();
+        assert_eq!((*rect, *radius), (Rect::new(10.0, 10.0, 40.0, 20.0), 5.0));
+        let shadow = shadows.iter().next().unwrap();
+        assert_eq!(
+            (shadow.offset_x, shadow.offset_y, shadow.color),
+            (2.0, 2.0, color)
+        );
+        // The backends turn the radius back into the deviation of the source's drop shadow.
+        assert!((0.288_675 * shadow.blur + 0.5 - 6.0).abs() < 1e-9);
+        for empty in [
+            Rect::new(0.0, 0.0, 0.0, 10.0),
+            Rect::new(f64::NAN, 0.0, 10.0, 10.0),
+        ] {
+            let native = NativeScene::compile(&scene).with_shadow(
+                empty,
+                5.0,
+                Point::new(2.0, 2.0),
+                6.0,
+                color,
+            );
+            assert!(native.shadow.is_none());
+        }
+    }
 
     #[test]
     fn native_gradient_and_pen_preserve_reference_and_source_dash_units() {

@@ -9,13 +9,14 @@ mod transform_errors;
 pub use add_name_scope_registration::*;
 pub use ferro_xaml_il_control_template_target_type_metadata_transformer::*;
 pub use ferro_xaml_il_well_known_types::*;
-pub use xaml_property_path_exception::*;
 pub use transform_errors::{FerroTransformErrorKind, FerroTransformErrors};
 
 // Objects, properties, resources.
 mod ferro_x_aml_il_classes_transformer;
 mod ferro_xaml_il_add_source_info_transformer;
 mod ferro_xaml_il_classes_property_resolver;
+mod ferro_xaml_il_property_alias_transformer;
+pub use ferro_xaml_il_property_alias_transformer::FerroXamlIlPropertyAliasTransformer;
 mod ferro_xaml_il_constructor_service_provider_transformer;
 mod ferro_xaml_il_design_properties_transformer;
 mod ferro_xaml_il_ensure_resource_dictionary_capacity_transformer;

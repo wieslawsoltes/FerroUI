@@ -65,6 +65,136 @@ fn types_are_resolved_through_xmlns_definitions_and_clr_namespaces() {
     );
 }
 
+/// A host where the XML namespace `shared` maps to a namespace in each of two assemblies, and
+/// both have a class `Widget`.
+fn host_with_a_shared_name(setup: impl FnOnce(&mut crate::transform::XamlLanguageTypeMappings)) -> TestHost {
+    let options = TestHostOptions { errors_are_fatal: false, custom_value_converter: None };
+    TestHost::with_setup(options, |ts, mappings| {
+        let attribute = ts.get("XamlParserTests.XmlnsDefinitionAttribute");
+        for namespace in ["First", "Second"] {
+            let assembly = ts.define_assembly(namespace);
+            assembly.define_class(namespace, "Widget").add_constructor(vec![]);
+            assembly.add_attribute(crate::testing::FakeCustomAttribute::new(
+                attribute.clone(),
+                vec![
+                    crate::type_system::XamlValue::String("shared".to_string()),
+                    crate::type_system::XamlValue::String(namespace.to_string()),
+                ],
+            ));
+        }
+        setup(mappings);
+    })
+}
+
+#[test]
+fn without_the_check_the_first_assembly_takes_a_shared_name_and_nothing_is_said() {
+    let host = host_with_a_shared_name(|_| {});
+    let node = host.transform_root("<Widget xmlns='shared'/>");
+    assert_eq!(root_type_name(&node), "First.Widget");
+    assert!(host.errors().is_empty());
+}
+
+#[test]
+fn a_name_two_namespaces_share_is_an_error_that_names_both_types() {
+    let host = host_with_a_shared_name(|mappings| mappings.unambiguous_xml_namespaces.push("shared".to_string()));
+    host.transform("<ContentControl xmlns='test' xmlns:s='shared'>\n  <s:Widget/>\n</ContentControl>")
+        .expect("non-fatal");
+    let errors = host.errors();
+    assert_eq!(errors.len(), 1, "{:?}", errors.iter().map(|error| &error.title).collect::<Vec<_>>());
+    for part in ["Widget", "shared", "First.Widget (assembly First)", "Second.Widget (assembly Second)"] {
+        assert!(errors[0].title.contains(part), "{part} in {}", errors[0].title);
+    }
+}
+
+#[test]
+fn a_prefix_for_one_namespace_settles_a_shared_name() {
+    let host = host_with_a_shared_name(|mappings| mappings.unambiguous_xml_namespaces.push("shared".to_string()));
+    let node = host.transform_root("<Widget xmlns='using:Second'/>");
+    assert_eq!(root_type_name(&node), "Second.Widget");
+    assert!(host.errors().is_empty());
+}
+
+#[test]
+fn a_name_only_one_namespace_has_is_not_ambiguous() {
+    let host = host_with_a_shared_name(|mappings| mappings.unambiguous_xml_namespaces.push("test".to_string()));
+    let node = host.transform_root("<Control xmlns='test'/>");
+    assert_eq!(root_type_name(&node), "XamlParserTests.Control");
+    assert!(host.errors().is_empty());
+}
+
+/// A host where the XML namespaces `new` and `old` map to one namespace with the class `Renamed`,
+/// and `old` keeps the name `Former` for it.
+fn host_with_a_renamed_type() -> TestHost {
+    let options = TestHostOptions { errors_are_fatal: false, custom_value_converter: None };
+    TestHost::with_setup(options, |ts, _| {
+        let attribute = ts.get("XamlParserTests.XmlnsDefinitionAttribute");
+        let assembly = ts.define_assembly("Library");
+        assembly.define_class("Library", "Renamed").add_constructor(vec![]);
+        for xmlns in ["new", "old"] {
+            assembly.add_attribute(crate::testing::FakeCustomAttribute::new(
+                attribute.clone(),
+                vec![
+                    crate::type_system::XamlValue::String(xmlns.to_string()),
+                    crate::type_system::XamlValue::String("Library".to_string()),
+                ],
+            ));
+        }
+        assembly.add_xmlns_type_alias("old", "Former", "Renamed");
+    })
+}
+
+#[test]
+fn an_xml_namespace_keeps_the_old_name_of_a_renamed_type() {
+    for xaml in ["<Former xmlns='old'/>", "<Renamed xmlns='old'/>", "<Renamed xmlns='new'/>"] {
+        let host = host_with_a_renamed_type();
+        let node = host.transform_root(xaml);
+        assert_eq!(root_type_name(&node), "Library.Renamed", "{xaml}");
+        assert!(host.errors().is_empty(), "{xaml}");
+    }
+}
+
+#[test]
+fn the_old_name_of_a_type_is_only_in_the_xml_namespace_that_keeps_it() {
+    let host = host_with_a_renamed_type();
+    host.transform("<ContentControl xmlns='test' xmlns:n='new'>\n  <n:Former/>\n</ContentControl>")
+        .expect("non-fatal");
+    assert_eq!(host.errors().len(), 1);
+    assert!(host.errors()[0].title.contains("Unable to resolve type Former"));
+}
+
+#[test]
+fn an_alias_is_read_from_the_metadata_of_an_assembly() {
+    use crate::type_system::XmlnsTypeAlias;
+    let alias = XmlnsTypeAlias::from_metadata("FerroXmlnsTypeAlias https://example.org/a Chart", "LiveChart");
+    assert_eq!(
+        alias,
+        Some(XmlnsTypeAlias {
+            xml_namespace: "https://example.org/a".to_string(),
+            name: "Chart".to_string(),
+            type_name: "LiveChart".to_string(),
+        })
+    );
+    assert_eq!(XmlnsTypeAlias::from_metadata("FerroXamlCreateSourceInfo", "true"), None);
+    assert_eq!(XmlnsTypeAlias::from_metadata("FerroXmlnsTypeAliasOther a b", "c"), None);
+    assert_eq!(XmlnsTypeAlias::from_metadata("FerroXmlnsTypeAlias noname", "c"), None);
+}
+
+#[test]
+fn the_language_can_say_where_an_unresolved_type_is() {
+    let options = TestHostOptions { errors_are_fatal: false, custom_value_converter: None };
+    let host = TestHost::with_setup(options, |_, mappings| {
+        mappings.unresolved_type_hint = Some(Rc::new(|xmlns, name| {
+            (xmlns == "test" && name == "Missing").then(|| "It is in the crate `elsewhere`.".to_string())
+        }));
+    });
+    host.transform("<ContentControl xmlns='test'>\n  <Missing/>\n  <Other/>\n</ContentControl>")
+        .expect("non-fatal");
+    let errors = host.errors();
+    assert_eq!(errors.len(), 2);
+    assert!(errors[0].title.contains("Unable to resolve type Missing from namespace test. It is in"));
+    assert!(!errors[1].title.contains("elsewhere"));
+}
+
 #[test]
 fn unresolved_types_are_reported() {
     let host = TestHost::new();
@@ -972,4 +1102,130 @@ fn visitors_replace_children_in_place_and_track_parents() {
         }
         other => panic!("Expected an invalid cast, got {:?}", other.map(|_| ())),
     }
+}
+
+// Upstream XamlX: inline generic arguments and nullable indicators in x:Type and x:Static.
+const SCG: &str = "xmlns:scg='clr-namespace:System.Collections.Generic;assembly=System.Runtime' \
+                   xmlns:sys='clr-namespace:System;assembly=System.Runtime'";
+
+#[test]
+fn type_extension_resolves_inline_generic_and_nullable_types() {
+    for (expected, type_ext) in [
+        (
+            "System.Collections.Generic.Dictionary`2[System.String,System.String]",
+            "{x:Type 'scg:Dictionary(x:String, x:String)'}",
+        ),
+        (
+            "System.Collections.Generic.Dictionary`2[System.String,System.Collections.Generic.List`1[System.Int32]]",
+            "{x:Type TypeName='scg:Dictionary(x:String, scg:List(x:Int32))'}",
+        ),
+        ("System.Nullable`1[System.Int32]", "{x:Type x:Int32?}"),
+        ("System.Nullable`1[System.Int32]", "{x:Type 'sys:Nullable(x:Int32)'}"),
+        ("System.String", "{x:Type x:String?}"),
+        ("System.Collections.Generic.List`1[System.Nullable`1[System.Int32]]", "{x:Type 'scg:List(x:Int32?)'}"),
+    ] {
+        let node = intrinsics(&format!("{SCG} TypeProperty=\"{type_ext}\""));
+        assert_eq!(assigned(&node, "TypeProperty"), format!("(TypeExt clr!!{expected})"), "{type_ext}");
+    }
+}
+
+fn fatal_error(attributes: &str) -> String {
+    let fatal = TestHost::with_options(TestHostOptions { errors_are_fatal: true, custom_value_converter: None });
+    match fatal.transform(&format!("<IntrinsicsTestsClass xmlns='test' {X} {SCG} {attributes}/>")) {
+        Err(XamlError::Transform(e)) => e.title,
+        other => panic!("expected a transform error for {attributes}, got {:?}", other.map(|_| ())),
+    }
+}
+
+#[test]
+fn type_extension_reports_malformed_inline_generics() {
+    let mixed = fatal_error(
+        "TypeProperty=\"{x:Type TypeName='scg:Dictionary(x:String, x:String)', x:TypeArguments='x:String, x:String'}\"",
+    );
+    assert!(mixed.contains("both inline and in x:TypeArguments"), "{mixed}");
+    let unbalanced = fatal_error("TypeProperty=\"{x:Type TypeName='scg:List(x:String'}\"");
+    assert!(unbalanced.contains("Unable to parse x:Type") && unbalanced.contains("Unmatched '('"), "{unbalanced}");
+    let twice = fatal_error("TypeProperty=\"{x:Type x:Int32??}\"");
+    assert!(twice.contains("multiple nullable indicators"), "{twice}");
+    let reference = fatal_error("TypeProperty=\"{x:Type 'sys:Nullable(x:String)'}\"");
+    assert!(reference.contains("must be a non-nullable value type"), "{reference}");
+}
+
+#[test]
+fn nullable_indicators_follow_a_generic_type() {
+    use crate::parsers::CommaSeparatedParenthesesTreeParser;
+    let tree = CommaSeparatedParenthesesTreeParser::parse("scg:KeyValuePair(x:Int32?, x:String?)?").unwrap();
+    assert_eq!(tree.len(), 1);
+    assert_eq!(tree[0].value.as_deref(), Some("scg:KeyValuePair?"));
+    assert_eq!(tree[0].children.len(), 2);
+    assert!(CommaSeparatedParenthesesTreeParser::parse("a(b").is_err());
+    assert!(CommaSeparatedParenthesesTreeParser::parse("a(b)c").is_err());
+}
+
+// Focused host-independent constructor resource regression: ProvideValue is
+// statically object; the actual interface cast must occur at runtime.
+#[test]
+fn constructor_object_markup_extension_to_reference_parameter_is_runtime_cast() {
+    let host = TestHost::new();
+    let node = host.transform(&format!("<ContentControl xmlns='test' {X}><EnumerableCtorClass><x:Arguments><TestExtension/></x:Arguments></EnumerableCtorClass></ContentControl>")).expect("transform");
+    assert!(
+        host.errors().is_empty(),
+        "{:?}",
+        host.errors().iter().map(|e| &e.title).collect::<Vec<_>>()
+    );
+    let content = assigned(&node.root().expect("root"), "Content");
+    assert!(
+        content.contains("(Cast clr!!System.Collections.IEnumerable (MarkupExt ProvideValue"),
+        "{content}"
+    );
+}
+#[test]
+fn constructor_object_markup_extension_does_not_implicitly_unbox_value_parameter() {
+    let host = TestHost::new();
+    host.transform(&format!("<ContentControl xmlns='test' {X}><CtorClass><x:Arguments><TestExtension/><x:String>abc</x:String></x:Arguments></CtorClass></ContentControl>")).expect("non-fatal");
+    assert!(host.errors().iter().any(|e|e.title.contains("Unable to convert System.Runtime:System.Object to System.Runtime:System.Int32 for constructor")), "{:?}", host.errors().iter().map(|e| &e.title).collect::<Vec<_>>());
+}
+
+#[test]
+fn value_constructor_capability_is_opt_in_and_preserves_converted_arguments() {
+    let markup = format!(
+        "<ValueCtorStruct xmlns='test' {X}><x:Arguments><x:Int32>5</x:Int32><x:String>abc</x:String></x:Arguments></ValueCtorStruct>"
+    );
+    let generic = TestHost::new();
+    generic.transform(&markup).expect("non-fatal");
+    assert!(generic.errors().iter().any(|e| {
+        e.title
+            .contains("Value types can only be loaded via converters")
+    }));
+    let host = TestHost::new();
+    host.configuration.add_extra(Rc::new(
+        crate::transform::transformers::XamlValueTypeConstruction,
+    ));
+    let document = host.transform(&markup).expect("transform");
+    assert!(
+        host.errors().is_empty(),
+        "{:?}",
+        host.errors().iter().map(|e| &e.title).collect::<Vec<_>>()
+    );
+    let text = dump(&document.root().unwrap());
+    assert!(
+        text.contains("Constructable clr!!XamlParserTests.ValueCtorStruct"),
+        "{text}"
+    );
+    assert!(text.contains("5i32") && text.contains("abc"), "{text}");
+}
+#[test]
+fn value_root_constructor_requires_matching_arity_even_when_population_is_possible_for_classes() {
+    let host = TestHost::new();
+    host.configuration.add_extra(Rc::new(
+        crate::transform::transformers::XamlValueTypeConstruction,
+    ));
+    host.transform(&format!("<ValueCtorStruct xmlns='test' {X}><x:Arguments><x:Int32>5</x:Int32></x:Arguments></ValueCtorStruct>")).expect("non-fatal");
+    assert!(
+        host.errors()
+            .iter()
+            .any(|e| e.title.contains("Unable to find public constructor")),
+        "{:?}",
+        host.errors().iter().map(|e| &e.title).collect::<Vec<_>>()
+    );
 }

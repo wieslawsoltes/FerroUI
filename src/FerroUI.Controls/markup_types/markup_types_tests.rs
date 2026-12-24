@@ -202,6 +202,7 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "TextLayoutRoundingPlacement",
     "EasingMode",
     "Symbol",
+    "DensityStyle",
     "InfoBarSeverity",
     "ZoomMode",
     "ListViewSelectionMode",
@@ -213,16 +214,42 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "ItemClickEventArgs",
     "ListViewItemTemplateSettings",
     "GridViewItemTemplateSettings",
+    "TabViewWidthMode",
+    "TabViewCloseButtonOverlayMode",
+    "TabViewTabCloseRequestedEventArgs",
     "PivotHeaderFocusVisualPlacement",
     "PivotSlideInAnimationGroup",
     "PivotItemEventArgs",
     "SwipeMode",
     "SwipeBehaviorOnInvoked",
     "SwipeItemInvokedEventArgs",
+    "ScrollingScrollBarVisibility",
+    "ScrollingContentOrientation",
+    "ScrollingInteractionState",
+    "ScrollingScrollMode",
+    "ScrollingZoomMode",
+    "ScrollingChainMode",
+    "ScrollingRailMode",
+    "ScrollingInputKinds",
+    "ScrollingAnimationMode",
+    "ScrollingSnapPointsMode",
+    "ScrollingScrollCompletedEventArgs",
+    "ScrollingZoomCompletedEventArgs",
+    "ScrollingScrollStartingEventArgs",
+    "AnnotatedScrollBarScrollingEventKind",
+    "AnnotatedScrollBarLabel",
+    "AnnotatedScrollBarScrollingEventArgs",
+    "AnnotatedScrollBarDetailLabelRequestedEventArgs",
+    "BreadcrumbBarItemClickedEventArgs",
+    "StandardUICommandKind",
+    "ExecuteRequestedEventArgs",
+    "CanExecuteRequestedEventArgs",
     "InfoBarCloseReason",
     "InfoBarClosingEventArgs",
     "InfoBarClosedEventArgs",
     "InfoBarOpenedEventArgs",
+    "KeyboardAcceleratorPlacementMode",
+    "HapticFeedbackType",
     "NumberBoxSpinButtonPlacementMode",
     "NumberBoxValidationMode",
     "NumberBoxValueChangedEventArgs",
@@ -239,6 +266,9 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "RichTextDocument",
     "LineStackingStrategy",
     "LineSpacingRule",
+    "MarkerType",
+    "MarkerStyle",
+    "MarkerAlignment",
     "TextGravity",
     "UnderlineStyle",
     "HyperlinkClickEventArgs",
@@ -273,6 +303,13 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "ApplicationTheme",
     "RevealBrushState",
     "FocusVisualKind",
+    // The TableView (#558).
+    "TableViewGridLinesVisibility",
+    "TableViewDensity",
+    "TableViewSortDirection",
+    "TableViewSortCycle",
+    "TableViewFrozenEdge",
+    "TableViewEditAction",
 ];
 
 #[test]
@@ -289,7 +326,7 @@ fn enumeration_members_are_found_by_name() {
             let value = member.get(type_).unwrap();
             assert_eq!(Some(ValueType::of_value(&*value)), type_.handle(), "{type_:?}.{}", member.name);
             // The numeric value converts back to the member.
-            let from_value = (type_.enum_from_value.unwrap())(member.value).unwrap();
+            let from_value = type_.enum_from_value(member.value).unwrap();
             assert!(ValueTypes::identity_equals(Some(&from_value), Some(&value)), "{type_:?}.{}", member.name);
         }
     }
@@ -662,7 +699,9 @@ fn attached_accessors_take_the_element_type_the_managed_original_declares() {
     let get = text_element.find_methods("GetFontSize").next().unwrap();
     assert_eq!((get.parameters[0])(), ValueType::of::<Ref<Control>>());
     assert_eq!(unbox::<f64>(&(get.invoke)(&[instance.clone()]).unwrap()), 21.0);
-    for name in ["FontFamily", "FontFeatures", "FontStyle", "FontWeight", "FontStretch", "Foreground"] {
+    let names =
+        ["FontFamily", "FontFeatures", "FontVariations", "FontStyle", "FontWeight", "FontStretch", "Foreground"];
+    for name in names {
         assert!(text_element.find_methods(&format!("Set{name}")).next().is_some(), "{name}");
         assert!(text_element.find_methods(&format!("Get{name}")).next().is_some(), "{name}");
     }
@@ -837,6 +876,23 @@ fn converters_are_created_configured_and_assignable_to_their_contract() {
 }
 
 #[test]
+fn a_converter_made_in_code_is_assignable_to_its_contract() {
+    use crate::converters::*;
+    use ferroui_base::data::converters::{IMultiValueConverter, IValueConverter};
+
+    // The casts are registered by the construction of the converter, not by the start-up
+    // registration of the crate (#612): a converter made by code, without markup, converts too.
+    let value = boxed(Rc::new(BorderGapMaskConverter::new()));
+    assert!(from_markup_value::<Rc<dyn IMultiValueConverter>>(&value).is_some());
+    // The nullable form of the contract comes with the start-up registration of the crates.
+    crate::register_types();
+    let value = boxed(Rc::new(EnumToBoolConverter::default()));
+    assert!(from_markup_value::<Option<Rc<dyn IValueConverter>>>(&value).is_some_and(|c| c.is_some()));
+    let value = boxed(TreeViewItemIndentConverter::instance());
+    assert!(from_markup_value::<Rc<dyn IMultiValueConverter>>(&value).is_some());
+}
+
+#[test]
 fn the_collection_handles_of_items_controls_are_known_to_the_value_conversions() {
     crate::register_types();
     // On a thread that registered nothing itself.
@@ -974,6 +1030,7 @@ fn automation_properties_and_their_enumerations_are_known_to_markup() {
         ("FerroUI.Automation", "IsOffscreenBehavior", "Offscreen"),
         ("FerroUI.Automation.Peers", "AutomationControlType", "Button"),
         ("FerroUI.Automation.Peers", "AutomationLandmarkType", "Navigation"),
+        ("FerroUI.Automation.Peers", "AutomationLandmarkType", "Custom"),
     ] {
         let type_ = MarkupType::find(namespace, name).unwrap_or_else(|| panic!("{namespace}.{name}"));
         assert_eq!(type_.kind, MarkupTypeKind::Enum);

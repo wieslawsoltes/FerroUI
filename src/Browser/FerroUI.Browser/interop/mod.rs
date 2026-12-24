@@ -12,18 +12,36 @@
 //! only for what the runtime carried to the main thread.
 
 pub mod accessibility_helper;
+#[cfg(feature = "autofill")]
+pub mod autofill_helper;
 pub mod canvas_helper;
 pub mod completion_helper;
 pub mod dom_helper;
+pub mod edit_context_helper;
+pub mod element_bridge_helper;
+#[cfg(feature = "haptics")]
+pub mod feedback_helper;
 pub mod ferro_module;
+pub mod image_fetcher_helper;
+pub mod image_decoding_helper;
 pub mod input_helper;
 pub mod native_control_host_helper;
 pub mod navigation_helper;
+#[cfg(feature = "printing")]
+pub mod printing_helper;
+#[cfg(feature = "passkeys")]
+pub mod passkeys_helper;
+#[cfg(feature = "system-pickers")]
+pub mod picker_helper;
+pub mod notification_helper;
 pub mod screen_helper;
+#[cfg(feature = "share")]
+pub mod share_helper;
 pub mod storage_helper;
 pub mod stream_helper;
 pub mod thread_proxy;
 pub mod timer_helper;
+pub mod window_helper;
 
 /// An object of the web page, held by the framework without looking inside.
 pub type JsObject = wasm_bindgen::JsValue;

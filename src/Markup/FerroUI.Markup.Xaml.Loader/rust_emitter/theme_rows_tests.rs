@@ -407,6 +407,8 @@ fn a_table_lists_its_rows_in_order() {
         ],
         slots: Vec::new(),
         packed: None,
+        fields: None,
+        unit: None,
         program: None,
     };
     assert_eq!(
@@ -564,4 +566,107 @@ fn typed_resource_runs_keep_units_local_and_encode_singleton_values_and_scopes()
     let number = row_table("BLOCK_2", "test.xaml", &tables[1].1);
     assert!(number.contains(r#"b"\x01\x05\x01\x00\x06\x08\xff\x00\x00\x00\x00\x00\x00\x00\x80", &["NegativeZero"], &[]"#), "{number}");
     assert!(!number.contains("SCOPED"));
+}
+
+/// The additions of the numbers `rows` (key, literal, line) to one dictionary, as a run.
+fn value_run(rows: &[(&str, &str, i32)], name: &str, unit: Option<u32>) -> (String, String, RowRun) {
+    let lines = body(&rows.iter().map(|(key, value, line)| format!("{};", value_call("resource_dictionary_1", key, &format!("rt::to_object({value})"), *line, 8))).collect::<Vec<_>>().iter().map(String::as_str).collect::<Vec<_>>());
+    let statements = recorded(&lines, &[]);
+    let (_, mut tables) = with_packed_theme_rows(true, || row_runs(lines, &statements, "D", || name.to_string()));
+    let (name, mut run) = tables.remove(0);
+    run.unit = unit;
+    (name, "t.xaml".to_string(), run)
+}
+
+/// #855: a run of plain values is a packed table of its strings and numbers when that is smaller
+/// than its rows, and the call names the builder of the table.
+#[test]
+fn a_run_of_values_is_a_packed_table_when_that_is_smaller() {
+    let rows = [("A", "1.0_f64", 1), ("BB", "2.0_f64", 2), ("A2", "1.0_f64", 3)];
+    let lines = body(&rows.iter().map(|(key, value, line)| format!("{};", value_call("resource_dictionary_1", key, &format!("rt::to_object({value})"), *line, 8))).collect::<Vec<_>>().iter().map(String::as_str).collect::<Vec<_>>());
+    let statements = recorded(&lines, &[]);
+    let (written, tables) = with_packed_theme_rows(true, || row_runs(lines, &statements, "D", || "BUILD_T_ROWS_0".to_string()));
+    assert_eq!(written, body(&["rt::add_packed_double_resources(&resource_dictionary_1, &BUILD_T_ROWS_0)?;"]));
+    assert_eq!(
+        tables[0].1.packed.as_deref(),
+        Some("rt::PackedValueRows {\n    strings: \"ABBA2\",\n    numbers: &[1.0_f64, 2.0_f64],\n    records: &[\n        0, 1, 1, 8, 0,\n        1, 2, 2, 8, 1,\n        3, 2, 3, 8, 0,\n    ],\n}")
+    );
+    assert!(row_table("BUILD_T_ROWS_0", "t.xaml", &tables[0].1).contains("static BUILD_T_ROWS_0: rt::PackedValueRows = rt::PackedValueRows {"));
+    // Two numbers are smaller as a slice than with the header of a table.
+    let short = value_run(&[("A", "1.0_f64", 1), ("B", "2.0_f64", 2)], "ROWS", None);
+    assert!(short.2.packed.is_none());
+    assert!(row_table("ROWS", "t.xaml", &short.2).contains("&[rt::ValueRow<f64>]"));
+}
+
+/// #855: every shape of plain value has its record, and a position beyond 16 bits keeps the slice.
+#[test]
+fn the_shapes_of_values_have_their_records() {
+    let thickness = "::ferroui_base::Thickness::__markup_new_3(1.0_f64, 2.0_f64, 1.0_f64, 0.0_f64)";
+    let run = value_run(&[("A", thickness, 1), ("B", thickness, 2)], "ROWS", None).2;
+    assert_eq!((run.kind, run.packed.as_deref()), (
+        RowKind::Thickness,
+        Some("rt::PackedValueRows {\n    strings: \"AB\",\n    numbers: &[1.0_f64, 2.0_f64, 0.0_f64],\n    records: &[\n        0, 1, 1, 8, 0, 1, 0, 2,\n        1, 1, 2, 8, 0, 1, 0, 2,\n    ],\n}"),
+    ));
+    let lines = body(&[
+        &format!("{};", value_call("resource_dictionary_1", "A", "rt::string_object(\"xy\")", 1, 8)),
+        &format!("{};", value_call("resource_dictionary_1", "B", "rt::string_object(\"y\")", 2, 8)),
+    ]);
+    let statements = recorded(&lines, &[]);
+    let (written, tables) = with_packed_theme_rows(true, || row_runs(lines, &statements, "D", || "ROWS".to_string()));
+    assert_eq!(written, body(&["rt::add_packed_string_resources(&resource_dictionary_1, &ROWS)?;"]));
+    assert_eq!(
+        tables[0].1.packed.as_deref(),
+        Some("rt::PackedValueRows {\n    strings: \"AxyB\",\n    numbers: &[],\n    records: &[\n        0, 1, 1, 8, 1, 2,\n        3, 1, 2, 8, 2, 1,\n    ],\n}")
+    );
+    let far = value_run(&[("A", "1.0_f64", 1), ("B", "2.0_f64", 70_000), ("C", "3.0_f64", 3), ("D", "4.0_f64", 4)], "ROWS", None).2;
+    assert!(far.packed.is_none(), "a line beyond 16 bits keeps the slice");
+}
+
+/// #855: the tables of values of a unit share its pools, so that a trimmed unit takes its strings
+/// and numbers with it.
+#[test]
+fn the_value_tables_of_a_unit_share_its_pools() {
+    let first = value_run(&[("A", "1.0_f64", 1), ("B", "2.0_f64", 2), ("C", "1.0_f64", 3)], "BUILD_T_ROWS_0", Some(4));
+    let second = value_run(&[("A", "2.0_f64", 4), ("D", "5.0_f64", 5), ("E", "2.0_f64", 6)], "BUILD_T_ROWS_1", Some(4));
+    let other = value_run(&[("F", "7.0_f64", 7), ("G", "8.0_f64", 8), ("H", "7.0_f64", 9)], "BUILD_T_ROWS_2", Some(5));
+    let texts = row_tables_in("BUILD_T", &[first, second, other], &Default::default());
+    assert_eq!(texts.len(), 5, "{texts:#?}");
+    assert!(texts[0].ends_with("const BUILD_T_UNIT_4_STRINGS: &str = \"ABCDE\";\n"), "{}", texts[0]);
+    assert!(texts[1].ends_with("static BUILD_T_UNIT_4_NUMBERS: [f64; 3] = [1.0_f64, 2.0_f64, 5.0_f64];\n"), "{}", texts[1]);
+    assert!(texts[2].contains("    strings: BUILD_T_UNIT_4_STRINGS,\n    numbers: &BUILD_T_UNIT_4_NUMBERS,\n"), "{}", texts[2]);
+    assert!(texts[3].contains("        0, 1, 4, 8, 1,\n        3, 1, 5, 8, 2,\n        4, 1, 6, 8, 1,\n"), "{}", texts[3]);
+    // The only table of another unit keeps its own pools.
+    assert!(texts[4].contains("    strings: \"FGH\",\n    numbers: &[7.0_f64, 8.0_f64],\n"), "{}", texts[4]);
+}
+
+/// #855: the packed tables of one unit of a theme share one pool of strings, written once before
+/// the first of them, while a table of no unit, or the only table of its unit, keeps its own.
+#[test]
+fn the_packed_tables_of_a_unit_share_one_pool() {
+    let packed = |rows: &[(&str, &str, i32)], targets: &[&str], name: &str, unit: Option<u32>| {
+        let lines = packed_body(rows);
+        let rows: Vec<(&str, usize, DeferredRow)> =
+            rows.iter().zip(targets).enumerate().map(|(slot, ((_, build, _), target))| (*build, slot, alias(target))).collect();
+        let statements = recorded(&lines, &rows);
+        let (_, mut tables) =
+            with_packed_theme_rows(true, || row_runs(lines, &statements, "BUILD_T_DOCUMENT", || name.to_string()));
+        let (name, mut run) = tables.remove(0);
+        run.unit = unit;
+        (name, "t.xaml".to_string(), run)
+    };
+    let light = packed(&[("AccentBrush", "build_t_deferred_0", 1), ("OtherBrush", "build_t_deferred_1", 2)], &["Accent", "Other"], "BUILD_T_ROWS_0", Some(3));
+    let dark = packed(&[("AccentBrush", "build_t_deferred_2", 3), ("OtherBrush", "build_t_deferred_3", 4)], &["Accent", "Dark"], "BUILD_T_ROWS_1", Some(3));
+    let alone = packed(&[("AccentBrush", "build_t_deferred_4", 5), ("OtherBrush", "build_t_deferred_5", 6)], &["Accent", "Other"], "BUILD_T_ROWS_2", None);
+    let texts = row_tables_in("BUILD_T", &[light, dark, alone], &Default::default());
+    assert_eq!(texts.len(), 4, "{texts:#?}");
+    assert_eq!(
+        texts[0],
+        "/// The keys and targets of the packed tables of the unit 3 of `t.xaml`, each once (#855).\n\
+         const BUILD_T_UNIT_3_STRINGS: &str = \"AccentBrushOtherBrushDark\";\n"
+    );
+    assert!(texts[1].contains("static BUILD_T_ROWS_0: rt::PackedRows = rt::PackedRows {\n    strings: BUILD_T_UNIT_3_STRINGS,\n"), "{}", texts[1]);
+    // The table of the dark theme finds the keys and the shared target in the pool.
+    assert!(texts[2].contains("    strings: BUILD_T_UNIT_3_STRINGS,\n    namespaces: &[],\n    records: &[\n        0, 11, 0, 6, 0, 3, 8, 9, 9,\n        11, 10, 21, 4, 0, 4, 8, 9, 9,\n"), "{}", texts[2]);
+    // A table of no unit keeps its own pool.
+    assert!(texts[3].contains("    strings: \"AccentBrushOtherBrush\",\n"), "{}", texts[3]);
 }

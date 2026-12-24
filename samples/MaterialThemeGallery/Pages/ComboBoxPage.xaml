@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:data="using:FerroUI.Data"
              x:Class="MaterialThemeGallery.Pages.ComboBoxPage">
   <!-- ComboBox closed in its states, and ComboBoxItem in its states in a border with the
        brushes of the drop-down, as the open drop-down shows them (a picture of a page does not
@@ -63,11 +62,11 @@
       <TextBlock Grid.Row="5" Text="Validation error" VerticalAlignment="Top" Margin="0,6,0,0" />
       <ComboBox Grid.Row="5" Grid.Column="1" Width="240" PlaceholderText="Pick a colour">
         <DataValidationErrors.Error>
-          <data:DataValidationException>
+          <DataValidationException>
             <x:Arguments>
               <x:String>Pick a colour.</x:String>
             </x:Arguments>
-          </data:DataValidationException>
+          </DataValidationException>
         </DataValidationErrors.Error>
         <ComboBoxItem Content="Red" />
         <ComboBoxItem Content="Green" />

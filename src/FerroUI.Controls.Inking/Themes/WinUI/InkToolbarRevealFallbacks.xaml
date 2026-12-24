@@ -10,7 +10,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.WinUI"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -21,7 +20,7 @@
       <SolidColorBrush x:Key="SystemControlHighlightListMediumRevealListLowBackgroundBrush" Color="{StaticResource SystemListMediumColor}" />
       <SolidColorBrush x:Key="SystemControlTransparentRevealListLowBorderBrush" Color="Transparent" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:WinUITheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static WinUITheme.HighContrast}">
       <SolidColorBrush x:Key="SystemControlHighlightListMediumRevealListLowBackgroundBrush" Color="{DynamicResource SystemColorHighlightColor}" />
       <SolidColorBrush x:Key="SystemControlTransparentRevealListLowBorderBrush" Color="Transparent" />
     </ResourceDictionary>

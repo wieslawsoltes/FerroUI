@@ -27,7 +27,7 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::{Poll, Waker};
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, Structure, Value};
+use zbus::{ObjectPath, OwnedObjectPath, Structure, Variant};
 
 const IBUS_NAME: &str = "org.freedesktop.portal.IBus";
 const IBUS_CONTEXT_PATH: &str = "/org/freedesktop/IBus/InputContext_1";
@@ -40,13 +40,13 @@ const FCITX5_CONTEXT_PATH: &str = "/org/freedesktop/portal/inputcontext/3";
 const KEY_A: u32 = 0x61;
 const KEY_FAILS: u32 = 0x7a;
 
-fn ibus_text(text: &str) -> Value<'static> {
-    let attachments: HashMap<String, Value<'static>> = HashMap::new();
-    Value::Structure(Structure::from((
+fn ibus_text(text: &str) -> Variant<'static> {
+    let attachments: HashMap<String, Variant<'static>> = HashMap::new();
+    Variant::Structure(Structure::from((
         "IBusText".to_string(),
         attachments,
         text.to_string(),
-        Value::from(0u32),
+        Variant::from(0u32),
     )))
 }
 
@@ -348,12 +348,12 @@ impl TestBus {
             let calls = ibus_calls.clone();
             move |builder: ServiceBuilder| {
                 builder
-                    .serve_at("/org/freedesktop/IBus", IBusPortal { log: log.clone(), calls: calls.clone() })?
-                    .serve_at(IBUS_CONTEXT_PATH, IBusContext { log: log.clone(), calls })?
-                    .serve_at(IBUS_CONTEXT_PATH, IBusService { log: log.clone() })?
-                    .serve_at("/inputmethod", Fcitx4Method { log: log.clone() })?
-                    .serve_at(FCITX4_CONTEXT_PATH, Fcitx4Context { log: log.clone() })?
-                    .serve_at("/inputmethod", Fcitx5Method { log: log.clone() })?
+                    .serve_at("/org/freedesktop/IBus", IBusPortal { log: log.clone(), calls: calls.clone() })
+                    .serve_at(IBUS_CONTEXT_PATH, IBusContext { log: log.clone(), calls })
+                    .serve_at(IBUS_CONTEXT_PATH, IBusService { log: log.clone() })
+                    .serve_at("/inputmethod", Fcitx4Method { log: log.clone() })
+                    .serve_at(FCITX4_CONTEXT_PATH, Fcitx4Context { log: log.clone() })
+                    .serve_at("/inputmethod", Fcitx5Method { log: log.clone() })
                     .serve_at(FCITX5_CONTEXT_PATH, Fcitx5Context { log: log.clone() })
             }
         };
@@ -644,7 +644,7 @@ fn ibus_takes_keys_commits_text_and_forwards_keys() {
 
     // A key the engine consumes: it commits text instead.
     assert!(handle(&im, key(RawKeyEventType::KeyDown, RawInputModifiers::empty(), 100), KEY_A, 38));
-    bus.expect_calls(&["ProcessKeyEvent(0x61, 38, 0x0)"]);
+    bus.expect_calls(&["ProcessKeyEvent(0x61, 30, 0x0)"]);
     assert_eq!(*recorded.commits.borrow(), ["あ"]);
 
     // Its release, and a key with modifiers, are not consumed.
@@ -655,7 +655,7 @@ fn ibus_takes_keys_commits_text_and_forwards_keys() {
         0x62,
         56
     ));
-    bus.expect_calls(&["ProcessKeyEvent(0x61, 38, 0x40000000)", "ProcessKeyEvent(0x62, 56, 0x5)"]);
+    bus.expect_calls(&["ProcessKeyEvent(0x61, 30, 0x40000000)", "ProcessKeyEvent(0x62, 48, 0x5)"]);
     assert_eq!(recorded.commits.borrow().len(), 1);
 
     // A key the engine hands back.
@@ -780,7 +780,7 @@ fn ibus_destroys_its_context_when_disposed_and_when_a_call_fails() {
     bus.expect_calls(&["CreateInputContext(name)", &caps(IBusCapability::CAP_FOCUS)]);
     pump_until(|| im.is_connected());
     assert!(!handle(&im, key(RawKeyEventType::KeyDown, RawInputModifiers::empty(), 1), KEY_FAILS, 52));
-    bus.expect_calls(&["ProcessKeyEvent(0x7a, 52, 0x0)", "Destroy"]);
+    bus.expect_calls(&["ProcessKeyEvent(0x7a, 44, 0x0)", "Destroy"]);
     assert!(!im.is_connected());
     assert!(!handle(&im, key(RawKeyEventType::KeyDown, RawInputModifiers::empty(), 2), KEY_A, 38));
     bus.settle();
@@ -799,7 +799,7 @@ fn ibus_drops_the_signals_of_a_context_whose_call_failed() {
     bus.expect_calls(&["CreateInputContext(name)", &caps(IBusCapability::CAP_FOCUS)]);
     pump_until(|| im.is_connected());
     assert!(!handle(&im, key(RawKeyEventType::KeyDown, RawInputModifiers::empty(), 1), KEY_FAILS, 52));
-    bus.expect_calls(&["ProcessKeyEvent(0x7a, 52, 0x0)", "Destroy"]);
+    bus.expect_calls(&["ProcessKeyEvent(0x7a, 44, 0x0)", "Destroy"]);
     assert!(!im.is_connected());
     bus.emit(IBUS_CONTEXT_PATH, "org.freedesktop.IBus.InputContext", "CommitText", &(ibus_text("late"),));
     bus.settle();

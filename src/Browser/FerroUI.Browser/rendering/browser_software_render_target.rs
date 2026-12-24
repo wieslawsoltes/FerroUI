@@ -1,5 +1,5 @@
 use super::web_render_target::{present, update_size};
-use super::{BrowserSurfaceShared, RenderStatistics};
+use super::{BrowserSharedRenderLoop, BrowserSurfaceShared, RenderStatistics};
 use crate::interop::canvas_helper::RENDER_TARGET_KIND_SOFTWARE;
 use crate::interop::{thread_proxy, JsObject};
 use ferroui_base::platform::surfaces::{
@@ -8,8 +8,8 @@ use ferroui_base::platform::surfaces::{
 use ferroui_base::platform::{
     AlphaFormat, ILockedFramebuffer, PixelFormats, RenderTargetSceneInfo, RetainedFramebuffer,
 };
-use ferroui_base::Vector;
-use std::cell::RefCell;
+use ferroui_base::{PixelSize, Vector};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use wasm_bindgen::prelude::*;
@@ -33,6 +33,7 @@ extern "C" {
 /// resolves there.
 pub struct BrowserSoftwareRenderTarget {
     js: JsObject,
+    last_size: Cell<PixelSize>,
 }
 
 impl BrowserSoftwareRenderTarget {
@@ -40,7 +41,7 @@ impl BrowserSoftwareRenderTarget {
     ///
     /// The thread that calls this is the one the target belongs to.
     pub fn new(js: JsObject) -> Rc<Self> {
-        Rc::new(Self { js })
+        Rc::new(Self { js, last_size: Cell::new(PixelSize::new(0, 0)) })
     }
 
     /// Creates the framebuffer render target of the canvas. `shared` is
@@ -54,9 +55,19 @@ impl BrowserSoftwareRenderTarget {
 
     fn blit(&self, fb: &RetainedFramebuffer, scaling: f64) {
         let size = fb.size();
+        // Resize the 2D canvas atomically right before writing pixels so resizing does not
+        // clear the canvas prematurely before the frame is ready, and skip redundant JS crossings
+        // when the pixel size is unchanged.
+        if self.last_size.get() != size {
+            self.last_size.set(size);
+            update_size(&self.js, size);
+        }
         put_pixel_data(&self.js, fb.address() as usize as u32, size.width * size.height * 4, size.width, size.height);
-        // The canvas of a render worker hands the frame to the page here.
-        present(&self.js, size, scaling);
+        // The canvas of a render worker hands the frame to the page here; skip the JS crossing on
+        // single-threaded pages where no presenter port exists.
+        if BrowserSharedRenderLoop::renders_on_render_thread() {
+            present(&self.js, size, scaling);
+        }
         // Not from upstream: where frames are drawn is otherwise invisible
         // to the thread of the page.
         RenderStatistics::frame_presented(
@@ -78,21 +89,27 @@ struct FramebufferRenderTarget {
 impl IPlatformRenderSurfaceRenderTarget for FramebufferRenderTarget {}
 
 impl IFramebufferRenderTarget for FramebufferRenderTarget {
+    fn retains_frame_contents(&self) -> bool {
+        true
+    }
+
     fn lock(&self, _scene_info: &RenderTargetSceneInfo) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
-        let properties = FramebufferLockProperties::default();
         // The size as the thread of the user interface last wrote it. The
         // canvas is given that size here, by the thread that draws to it:
         // for a canvas that was transferred to a worker no other can.
         let (size, scaling) = self.shared.size();
-        update_size(&self.parent.js, size);
 
         let mut fb = self.fb.borrow_mut();
-        if fb.as_ref().is_none_or(|fb| fb.size() != size) {
+        let retained = if fb.as_ref().is_none_or(|fb| fb.size() != size) {
             if let Some(old) = fb.take() {
                 old.dispose();
             }
             *fb = Some(RetainedFramebuffer::new(size, PixelFormats::RGBA8888, AlphaFormat::Premul));
-        }
+            false
+        } else {
+            true
+        };
+        let properties = FramebufferLockProperties { previous_frame_is_retained: retained };
 
         let blit_target = Rc::downgrade(&self.parent);
         let shared = self.shared.clone();

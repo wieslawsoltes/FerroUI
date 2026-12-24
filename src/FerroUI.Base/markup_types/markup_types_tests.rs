@@ -100,9 +100,11 @@ line.starts_with("ferro_markup_type!(") || line.starts_with("ferro_markup_enum!(
         .count();
     let types = declared_types();
     // `Decimal`, `NumberStyles` and `TextLineBounds` (a FerroUI addition), the three enums of
-    // the system backdrops and `AcrylicBrushBackgroundSource` declare their metadata next to the
-    // type and are registered with the values; so do the rich text types registered by `rich_text`.
-    assert_eq!(types.len(), declared + 7 + super::rich_text::TYPES.len());
+    // the system backdrops, `AcrylicBrushBackgroundSource`, the two enums of the scroll physics
+    // and the two options of the bitmap image (`DecodePixelType`, `BitmapCreateOptions`) declare
+    // their metadata next to the type and are registered with the values; so do the rich text
+    // types registered by `rich_text`.
+    assert_eq!(types.len(), declared + 11 + super::rich_text::TYPES.len());
 
     for type_ in &types {
         let found = MarkupType::find(type_.namespace(), type_.name)
@@ -182,10 +184,11 @@ fn content_properties_and_dependencies_name_existing_properties() {
 fn enumeration_members_are_found_by_name() {
     let enums: Vec<_> = declared_types().into_iter().filter(|t| t.kind == MarkupTypeKind::Enum).collect();
     // `NumberStyles`, `TextLineBounds`, the three enums of the system backdrops,
-    // `AcrylicBrushBackgroundSource` and the rich text enumerations are declared next to the type;
-    // `FillBehavior` of the storyboards with the values.
+    // `AcrylicBrushBackgroundSource`, the two enums of the scroll physics, `DecodePixelType`,
+    // `BitmapCreateOptions` and the rich text enumerations are declared next to the type;
+    // `FillBehavior` of the storyboards with the values; `BackGestureEdge` with the plain types.
     let rich_text_enums = super::rich_text::TYPES.iter().filter(|type_| type_.kind == MarkupTypeKind::Enum).count();
-    assert_eq!(enums.len(), super::enums::TYPES.len() + 7 + rich_text_enums);
+    assert_eq!(enums.len(), super::enums::TYPES.len() + 12 + rich_text_enums);
     for type_ in enums {
         assert!(!type_.enum_members.is_empty(), "{type_:?}");
         for member in type_.enum_members {
@@ -194,7 +197,7 @@ fn enumeration_members_are_found_by_name() {
             let value = member.get(type_).unwrap();
             assert_eq!(Some(ValueType::of_value(&*value)), type_.handle(), "{type_:?}.{}", member.name);
             // The numeric value converts back to the member.
-            let from_value = (type_.enum_from_value.unwrap())(member.value).unwrap();
+            let from_value = type_.enum_from_value(member.value).unwrap();
             assert!(ValueTypes::identity_equals(Some(&from_value), Some(&value)), "{type_:?}.{}", member.name);
         }
     }
@@ -254,6 +257,7 @@ const PARSE_SAMPLES: &[(&str, &str)] = &[
     ("FerroUI.Media.FontFamily", "Arial"),
     ("FerroUI.Media.FontFeature", "+kern"),
     ("FerroUI.Media.FontFeatureCollection", "+kern, -liga"),
+    ("FerroUI.Media.FontVariationSettings", "wght=650,wdth=85"),
     ("FerroUI.Media.TextDecorationCollection", "Underline"),
     ("FerroUI.Media.BoxShadow", "5 5 10 0 Red"),
     ("FerroUI.Media.BoxShadows", "5 5 10 0 Red, inset 1 1 2 0 Blue"),
@@ -1558,6 +1562,23 @@ fn easings_and_page_transitions_are_created_and_configured_through_metadata() {
 }
 
 #[test]
+fn a_page_transition_made_in_code_is_assignable_to_its_contract() {
+    use crate::animation::{CompositePageTransition, CrossFade, IPageTransition, PageSlide, Rotate3DTransition, SlideAxis};
+
+    // The casts are registered by the construction of the transition, not by the start-up
+    // registration of the crate (#612): a transition made by code converts as one made by markup.
+    let values = [
+        boxed(Rc::new(CrossFade::new())),
+        boxed(Rc::new(PageSlide::with_duration(SignedDuration::from_seconds(0.2), SlideAxis::Vertical))),
+        boxed(Rc::new(Rotate3DTransition::default())),
+        boxed(Rc::new(CompositePageTransition::new())),
+    ];
+    for value in &values {
+        assert!(from_markup_value::<Option<Rc<dyn IPageTransition>>>(value).is_some_and(|t| t.is_some()));
+    }
+}
+
+#[test]
 fn the_converters_of_this_crate_are_declared() {
     use crate::data::converters::{IMultiValueConverter, IValueConverter, StringFormatValueConverter};
 
@@ -1867,7 +1888,6 @@ fn the_font_manager_declares_its_current_instance_and_the_system_fonts() {
 #[test]
 fn plain_events_attached_through_metadata_can_be_removed() {
     use crate::metadata::MarkupEvent;
-    use crate::reactive::IDisposable;
 
     let markup = class_markup::<StyledElement>();
     let element = StyledElement::new();

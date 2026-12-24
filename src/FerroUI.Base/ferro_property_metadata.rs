@@ -1,7 +1,8 @@
 use crate::data::BindingMode;
-use crate::property_store::{EffectiveValue, UncommonFields};
-use crate::{FerroObject, TypeInfo};
-use std::cell::RefCell;
+use crate::property_store::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
+use crate::{FerroObject, StyledValue, TypeInfo};
+use std::any::{Any, TypeId};
+use std::cell::{OnceCell, RefCell};
 use std::marker::PhantomData;
 use std::rc::Rc;
 
@@ -11,11 +12,71 @@ pub struct FerroPropertyMetadata {
     default_binding_mode: BindingMode,
     enable_data_validation: Option<bool>,
     is_read_only: bool,
+    binding_writeback_uses_change_value: Option<bool>,
+    /// Whether the store coerces an unchanged input again when it reevaluates the property
+    /// (`StyledPropertyMetadata::with_coerce_on_reevaluation`); `None` inherits it, by default
+    /// it does. Kept here, untyped, so that the typed metadata of every value type is what it is
+    /// without it.
+    /// One byte: the metadata is copied by the code of every value type; the typed operations of
+    /// explicit coercion (`Some(false)`) are found by their value type (`EXPLICIT_TABLES`).
+    reevaluation: Option<bool>,
+}
+
+/// The tables of the typed operations of explicit coercion (`ExplicitFns`), by the type of the
+/// table, of the value types whose coercion is explicit somewhere (`with_coerce_on_reevaluation`).
+static EXPLICIT_TABLES: std::sync::Mutex<Vec<(TypeId, usize)>> = std::sync::Mutex::new(Vec::new());
+
+/// Registers `table`, the table of the typed operations of explicit coercion of one value type.
+pub(crate) fn register_explicit_table<T: 'static>(table: &'static ExplicitFns<T>) {
+    let id = TypeId::of::<ExplicitFns<T>>();
+    let mut tables = EXPLICIT_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    if !tables.iter().any(|(known, _)| *known == id) {
+        tables.push((id, table as *const ExplicitFns<T> as usize));
+    }
+}
+
+/// The resets of explicit coercion (`reset_coercion`), by the type of the effective value.
+type ExplicitReset = fn(&dyn EffectiveValueDyn, &FerroObject);
+static EXPLICIT_RESETS: std::sync::Mutex<Vec<(TypeId, ExplicitReset)>> = std::sync::Mutex::new(Vec::new());
+
+fn register_explicit_reset(id: TypeId, reset: ExplicitReset) {
+    let mut resets = EXPLICIT_RESETS.lock().unwrap_or_else(|e| e.into_inner());
+    if !resets.iter().any(|(known, _)| *known == id) {
+        resets.push((id, reset));
+    }
+}
+
+/// The reset of explicit coercion of an effective value of the type `id`, if its coercion is
+/// explicit somewhere.
+pub(crate) fn explicit_reset(id: TypeId) -> Option<ExplicitReset> {
+    let resets = EXPLICIT_RESETS.lock().unwrap_or_else(|e| e.into_inner());
+    resets.iter().find(|(known, _)| *known == id).map(|(_, reset)| *reset)
+}
+
+/// The address of the registered table of the type `id` (one function for every value type).
+#[inline(never)]
+fn explicit_table_address(id: TypeId) -> Option<usize> {
+    let tables = EXPLICIT_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    tables.iter().find(|(known, _)| *known == id).map(|(_, address)| *address)
+}
+
+/// The table of the typed operations of explicit coercion of `T`, if registered.
+fn explicit_table<T: 'static>() -> Option<&'static ExplicitFns<T>> {
+    let address = explicit_table_address(TypeId::of::<ExplicitFns<T>>())?;
+    // SAFETY: the address of the constant table `ExplicitFns::<T>::get`, registered with the
+    // type of the table checked above; valid for the whole program.
+    Some(unsafe { &*(address as *const ExplicitFns<T>) })
 }
 
 impl FerroPropertyMetadata {
     pub fn new(default_binding_mode: BindingMode, enable_data_validation: Option<bool>) -> Self {
-        Self { default_binding_mode, enable_data_validation, is_read_only: false }
+        Self {
+            default_binding_mode,
+            enable_data_validation,
+            is_read_only: false,
+            binding_writeback_uses_change_value: None,
+            reevaluation: None,
+        }
     }
 
     /// The default binding mode for the property.
@@ -36,6 +97,16 @@ impl FerroPropertyMetadata {
         self.enable_data_validation
     }
 
+    /// Selects the value used by immediate PropertyChanged binding writeback.
+    /// `Some(true)` uses the triggering notification's snapshot, even when a
+    /// reentrant handler has changed the target again. `Some(false)` rereads
+    /// the effective target value. `None` retains the binding implementation's
+    /// existing policy (typed notifications, untyped effective target values).
+    /// Delayed, explicit and lost-focus updates always read the target.
+    pub fn binding_writeback_uses_change_value(&self) -> Option<bool> {
+        self.binding_writeback_uses_change_value
+    }
+
     /// Whether the metadata has been frozen.
     pub fn is_read_only(&self) -> bool {
         self.is_read_only
@@ -49,6 +120,12 @@ impl FerroPropertyMetadata {
         }
         if self.enable_data_validation.is_none() {
             self.enable_data_validation = base.enable_data_validation;
+        }
+        if self.reevaluation.is_none() {
+            self.reevaluation = base.reevaluation;
+        }
+        if self.binding_writeback_uses_change_value.is_none() {
+            self.binding_writeback_uses_change_value = base.binding_writeback_uses_change_value;
         }
     }
 
@@ -75,11 +152,11 @@ pub(crate) struct DefaultCoercionOperations<T> {
     pub(crate) set_default: fn(&EffectiveValue<T>, &FerroObject, T),
 }
 
-/// The factory borrows the store, owner and typed property. Keeping that
-/// PropertyValue-specific construction outside the algorithm lets public
-/// Clone-only metadata retain its existing bounds.
+/// The factory borrows the store, owner and property. Keeping that
+/// construction outside the algorithm lets public Clone-only metadata retain
+/// its existing bounds. The value it makes is an `EffectiveValue<T>`.
 pub(crate) trait DefaultEffectiveValueFactory<T> {
-    fn create_and_add(&self) -> Rc<EffectiveValue<T>>;
+    fn create_and_add(&self) -> Rc<dyn EffectiveValueDyn>;
 }
 
 // Requests contain only borrows and function pointers: no owned T, Rc or
@@ -223,7 +300,7 @@ impl<T: Clone + 'static> Coercion<T> {
         // Construction reloads current metadata, as it originally did after
         // a potentially reentrant coercer/equality implementation.
         let effective = factory.create_and_add();
-        (operations.set_default)(&effective, owner, coerced);
+        (operations.set_default)(cast_effective_value::<T>(&*effective), owner, coerced);
     }
 }
 
@@ -302,11 +379,28 @@ pub struct StyledPropertyMetadata<T> {
     base: FerroPropertyMetadata,
     default_value: Option<T>,
     coerce: Option<Coercion<T>>,
+    /// The metadata of the storage type of a value type that is not its own storage type
+    /// ([`StyledValue::Storage`]): what the property store reads, made the first time it is
+    /// asked for (`for_storage`). Empty for a type that is its own storage type.
+    storage: OnceCell<StorageMetadata>,
+}
+
+/// The metadata of the storage type of a value type: the one of an enumeration named as what it
+/// is, so that the store reads it with no call to find its type (the check of the type is decided
+/// when `for_storage` is compiled), any other as a value of any type.
+enum StorageMetadata {
+    Enumeration(Rc<StyledPropertyMetadata<crate::EnumValue>>),
+    Other(Rc<dyn Any>),
 }
 
 impl<T: Clone> Clone for StyledPropertyMetadata<T> {
     fn clone(&self) -> Self {
-        Self { base: self.base.clone(), default_value: self.default_value.clone(), coerce: self.coerce.clone() }
+        Self {
+            base: self.base.clone(),
+            default_value: self.default_value.clone(),
+            coerce: self.coerce.clone(),
+            storage: OnceCell::new(),
+        }
     }
 }
 
@@ -325,6 +419,7 @@ impl<T: Clone + 'static> StyledPropertyMetadata<T> {
             base: FerroPropertyMetadata::new(BindingMode::Default, Some(false)),
             default_value,
             coerce: None,
+            storage: OnceCell::new(),
         }
     }
 
@@ -342,8 +437,29 @@ impl<T: Clone + 'static> StyledPropertyMetadata<T> {
         self
     }
 
+    /// Whether frame reevaluation recalculates coercion for an unchanged input
+    /// (`with_coerce_on_reevaluation`).
+    pub fn coerce_on_reevaluation(&self) -> bool {
+        self.base.reevaluation != Some(false)
+    }
+
+    /// The typed operations of explicit coercion, for a property whose coercion is explicit.
+    pub(crate) fn explicit_coercion(&self) -> Option<&'static crate::property_store::ExplicitFns<T>> {
+        match self.base.reevaluation {
+            Some(false) => explicit_table::<T>(),
+            _ => None,
+        }
+    }
+
     pub fn with_enable_data_validation(mut self, enable: bool) -> Self {
         self.base.enable_data_validation = Some(enable);
+        self
+    }
+
+    /// Selects immediate binding writeback from the change snapshot (`true`)
+    /// or from the target's current effective value (`false`).
+    pub fn with_binding_writeback_uses_change_value(mut self, value: bool) -> Self {
+        self.base.binding_writeback_uses_change_value = Some(value);
         self
     }
 
@@ -366,6 +482,79 @@ impl<T: Clone + 'static> StyledPropertyMetadata<T> {
 
     pub(crate) fn coercion(&self) -> Option<&Coercion<T>> {
         self.coerce.as_ref()
+    }
+}
+
+impl<T: StyledValue> StyledPropertyMetadata<T> {
+    /// Whether frame reevaluation recalculates coercion for an unchanged input.
+    /// Defaults to true. A control returning false must explicitly coerce when
+    /// its external dependencies change. Explicit writes, changed bindings and
+    /// changed winning frame entries still coerce. Removing a winning frame
+    /// restores the default without automatically coercing that fallback.
+    /// Clearing an input also resets its coercion output without a callback.
+    /// `FerroObject::reset_coercion` applies to a property whose coercion is explicit.
+    pub fn with_coerce_on_reevaluation(mut self, value: bool) -> Self {
+        if !value {
+            // The tables of the value type and of its storage type, which the store reads.
+            register_explicit_table(crate::property_store::ExplicitFns::<T>::get());
+            register_explicit_table(crate::property_store::ExplicitFns::<T::Storage>::get());
+            // The store holds the values of the storage type.
+            register_explicit_reset(TypeId::of::<EffectiveValue<T::Storage>>(), EffectiveValue::<T::Storage>::reset_erased);
+        }
+        self.base.reevaluation = Some(value);
+        self
+    }
+
+    /// The metadata as the property store reads it, of the storage type of `T`: this metadata
+    /// itself for a type that is its own storage type, else a copy with the default value
+    /// converted and the coercion callback wrapped once, made the first time it is asked for.
+    #[inline]
+    pub(crate) fn for_storage(self: Rc<Self>) -> Rc<StyledPropertyMetadata<T::Storage>> {
+        // Decided when the function is compiled: the two types are the same or not.
+        if std::any::TypeId::of::<T>() == std::any::TypeId::of::<T::Storage>() {
+            let this: Rc<dyn Any> = self;
+            return match this.downcast::<StyledPropertyMetadata<T::Storage>>() {
+                Ok(same) => same,
+                Err(_) => unreachable!("a type that is its own storage type"),
+            };
+        }
+        let copy = match self.storage.get() {
+            Some(copy) => copy,
+            None => self.make_storage_copy(),
+        };
+        let copy = match copy {
+            // Of a type known here: the downcast is decided when the function is compiled.
+            StorageMetadata::Enumeration(copy) => (copy.clone() as Rc<dyn Any>).downcast(),
+            StorageMetadata::Other(copy) => copy.clone().downcast(),
+        };
+        match copy {
+            Ok(copy) => copy,
+            Err(_) => unreachable!("the storage metadata has the storage type"),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn make_storage_copy(&self) -> &StorageMetadata {
+        self.storage.get_or_init(|| {
+            let coerce = self.coerce.as_ref().map(|coerce| {
+                let callback = coerce.callback().clone();
+                // SAFETY: coercion is only invoked on values produced by `T::into_storage`.
+                let wrapped: CoerceValueCallback<T::Storage> =
+                    Rc::new(move |owner, value| T::into_storage(callback(owner, unsafe { T::from_storage_trusted(value) })));
+                Coercion::new(wrapped)
+            });
+            let copy = Rc::new(StyledPropertyMetadata::<T::Storage> {
+                base: self.base.clone(),
+                default_value: self.default_value.clone().map(T::into_storage),
+                coerce,
+                storage: OnceCell::new(),
+            }) as Rc<dyn Any>;
+            match copy.downcast() {
+                Ok(enumeration) => StorageMetadata::Enumeration(enumeration),
+                Err(other) => StorageMetadata::Other(other),
+            }
+        })
     }
 }
 
@@ -395,6 +584,13 @@ impl<T: Clone + 'static> DirectPropertyMetadata<T> {
 
     pub fn with_enable_data_validation(mut self, enable: bool) -> Self {
         self.base.enable_data_validation = Some(enable);
+        self
+    }
+
+    /// Selects immediate binding writeback from the change snapshot (`true`)
+    /// or from the target's current effective value (`false`).
+    pub fn with_binding_writeback_uses_change_value(mut self, value: bool) -> Self {
+        self.base.binding_writeback_uses_change_value = Some(value);
         self
     }
 
@@ -464,6 +660,8 @@ impl<T: Clone + 'static> PropertyMetadata for StyledPropertyMetadata<T> {
         let mut copy = StyledPropertyMetadata::new(this.default_value.clone())
             .with_default_binding_mode(this.default_binding_mode())
             .with_enable_data_validation(this.enable_data_validation().unwrap_or(false));
+        copy.base.binding_writeback_uses_change_value = this.base.binding_writeback_uses_change_value;
+        copy.base.reevaluation = this.base.reevaluation;
         copy.freeze();
         Rc::new(copy)
     }

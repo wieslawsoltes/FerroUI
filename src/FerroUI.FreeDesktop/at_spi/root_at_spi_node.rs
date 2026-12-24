@@ -76,6 +76,12 @@ impl RootAtSpiNode {
         platform_impl.as_window_base_impl().map(f)
     }
 
+    /// The X11 window of the root, for a client that matches a node to its window.
+    pub(crate) fn x11_window_id(&self) -> Option<isize> {
+        let handle = self.root_provider.platform_impl()?.handle()?;
+        (handle.handle_descriptor() == Some("XID")).then(|| handle.handle())
+    }
+
     pub(crate) fn app_root(&self) -> Option<Rc<ApplicationAtSpiNode>> {
         self.app_root.borrow().clone()
     }
@@ -98,9 +104,8 @@ impl RootAtSpiNode {
         .unwrap_or_default()
     }
 
-    #[allow(dead_code)] // A member of the reference that nothing of it calls.
-    pub(crate) fn point_to_client(&self, point: PixelPoint) -> Point {
-        self.with_window_impl(|window| window.point_to_client(point)).unwrap_or_default()
+    pub(crate) fn point_to_client(&self, point: PixelPoint) -> Option<Point> {
+        self.with_window_impl(|window| window.point_to_client(point))
     }
 
     fn on_root_focus_changed(&self, node: &Rc<AtSpiNode>) {

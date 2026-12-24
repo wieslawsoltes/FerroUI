@@ -11,7 +11,7 @@ use ferroui_base::data::model::{CollectionChange, ModelTypes};
 use ferroui_base::data::{BindingError, BindingErrorType, BindingNotification, BindingPriority};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{ferro_markup_type, BoxedValue};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 /// The accessor factories compiled binding paths use for their property
@@ -71,6 +71,7 @@ pub(crate) struct InpcPropertyAccessor {
     reference: WeakValue,
     property: Rc<dyn IPropertyInfo>,
     token: Cell<Option<u64>>,
+    native_subscription: RefCell<Option<Rc<dyn IDisposable>>>,
 }
 
 impl InpcPropertyAccessor {
@@ -81,6 +82,7 @@ impl InpcPropertyAccessor {
             reference,
             property,
             token: Cell::new(None),
+            native_subscription: RefCell::new(None),
         })
     }
 
@@ -108,10 +110,30 @@ impl InpcPropertyAccessor {
                 }
             }));
             self.token.set(Some(token));
+        } else if let Some(target) = ValueTypes::as_object(&*o) {
+            // Keep this accessor's own write/publication ordering. The Base
+            // accessor intentionally has different conversion and duplicate
+            // notification behavior, so do not replace this class with it.
+            if let Some(property) = ferroui_base::FerroPropertyRegistry::instance()
+                .find_registered_for(&target, self.property.name())
+            {
+                let id = property.id();
+                let weak = self.this.clone();
+                self.native_subscription.replace(Some(target.property_changed(move |e| {
+                    if e.property().id() == id {
+                        if let Some(this) = weak.upgrade() {
+                            this.send_current_value();
+                        }
+                    }
+                }).detach()));
+            }
         }
     }
 
     fn unsubscribe_from_changes(&self) {
+        if let Some(subscription) = self.native_subscription.take() {
+            subscription.dispose();
+        }
         let Some(token) = self.token.take() else { return };
         let Some(o) = self.reference.upgrade() else { return };
         if let Some(inpc) = BaseInpcPropertyAccessor::find_notifier(&*o) {
@@ -198,16 +220,25 @@ impl IndexerAccessor {
     }
 
     fn should_notify_listeners(&self, e: &CollectionChange) -> bool {
-        let index = self.index;
+        let index = self.index as i64;
+        let old_start = e.old_starting_index as i64;
+        let new_start = e.new_starting_index as i64;
+        let old_count = e.old_count as i64;
+        let new_count = e.new_count as i64;
         match e.action {
-            NotifyCollectionChangedAction::Add => index >= e.new_starting_index,
-            NotifyCollectionChangedAction::Remove => index >= e.old_starting_index,
+            NotifyCollectionChangedAction::Add => new_start < 0 || index >= new_start,
+            NotifyCollectionChangedAction::Remove => old_start < 0 || index >= old_start,
             NotifyCollectionChangedAction::Replace => {
-                index >= e.new_starting_index && index < e.new_starting_index + e.new_count as i32
+                new_start < 0 || (index >= new_start && index < new_start + new_count)
             }
             NotifyCollectionChangedAction::Move => {
-                (index >= e.new_starting_index && index < e.new_starting_index + e.new_count as i32)
-                    || (index >= e.old_starting_index && index < e.old_starting_index + e.old_count as i32)
+                if old_start < 0 || new_start < 0 {
+                    true
+                } else {
+                    let lo = old_start.min(new_start);
+                    let hi = (old_start + old_count).max(new_start + new_count);
+                    index >= lo && index < hi
+                }
             }
             NotifyCollectionChangedAction::Reset => true,
         }
@@ -216,8 +247,7 @@ impl IndexerAccessor {
     fn remove_handler(&self) {
         let Some(token) = self.token.take() else { return };
         let Some(o) = self.inner.reference.upgrade() else { return };
-        let Some(model) = ModelTypes::find(&*o) else { return };
-        if let Some(incc) = model.as_notify_collection_changed(&*o) {
+        if let Some(incc) = ModelTypes::find_notify_collection_changed(&*o) {
             incc.collection_changed().remove(token);
         }
     }
@@ -247,8 +277,7 @@ impl IPropertyAccessor for IndexerAccessor {
     fn subscribe(&self, listener: AccessorListener) {
         self.inner.subscribe(listener);
         let Some(o) = self.inner.reference.upgrade() else { return };
-        let Some(model) = ModelTypes::find(&*o) else { return };
-        if let Some(incc) = model.as_notify_collection_changed(&*o) {
+        if let Some(incc) = ModelTypes::find_notify_collection_changed(&*o) {
             let weak = self.this.clone();
             let token = incc.collection_changed().add(Rc::new(move |args: &CollectionChange| {
                 if let Some(this) = weak.upgrade() {
@@ -289,3 +318,7 @@ ferro_markup_type!(static PropertyInfoAccessorFactory {
             },
     ],
 });
+
+#[cfg(test)]
+#[path = "property_info_accessor_factory_native_tests.rs"]
+mod native_notification_tests;

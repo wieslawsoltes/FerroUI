@@ -185,9 +185,35 @@ Limits (documented, each produces a targeted diagnostic):
 
 - Every type has `namespace` (dotted, upstream-shaped: `FerroUI.Controls.Primitives`) and every crate an assembly name (`[package.metadata.ferroui] assembly = "FerroUI.Controls"`; default: package name PascalCased). User-type default namespace: assembly name + module path PascalCased (`my_app::view_models` gives `MyApp.ViewModels`), overridable in the declaration.
 - `XmlnsDefinition(uri, namespace)` lists are crate metadata, mirroring upstream `AssemblyInfo.cs` one to one. FerroUI gets its own default URI.
+- **Hard rule: built-in features need no prefix.** Every public namespace of a crate in this repository is mapped to the default URI `https://github.com/ferroui`, so `<WebFonts.StyleSheet>` works without an `xmlns:` declaration. See [ground rule 7 of the porting guide](PORTING-GUIDE.md#ground-rules) for the exceptions.
+- **An optional crate only needs to be a dependency.** The mapping is metadata of the crate, so an application that does not depend on a crate does not get its types and pays nothing for them. Compiled markup resolves a type of a dependency through its type model; markup loaded at run time needs the crate's `register_types()`. A built-in type of a crate that is not a dependency is an unknown type, and the build-time compiler names the crate to add (#1285).
 - `clr-namespace:NS;assembly=ASM` and `using:NS` are resolved by `NamespaceInfoHelper` exactly as upstream, against the dotted names.
 - **Compat data file** `src/Markup/FerroUI.Markup.Xaml.Loader/compat/xmlns-compat.toml` (embedded with `include_str!`, data, not code): URI aliases (upstream default URI to FerroUI URI), namespace prefix rewrite (`Avalonia` to `FerroUI`), assembly aliases (also used for `avares://Avalonia.Themes.Fluent/...`), and the BCL table below. Applied in exactly two places: xmlns resolution and URI resolution.
 - BCL types (`clr-namespace:System;assembly=mscorlib|netstandard|System.Runtime`, `x:String`, `x:Double`, `x:Int32`, `x:Boolean`, `x:Object`, `sys:TimeSpan`, `sys:Uri`, ...) map through a closed table to Rust types (`String`, `f64`, `i32`, `bool`, boxed value, `TimeSpan`, `Uri`). Anything outside the table is an error naming the type.
+
+#### Property aliases
+
+A crate can give a property of another crate's class its WinUI name without adding anything to that class. Motion uses this: `<Rectangle.OpacityTransition>` is an attached property of `ferroui-controls-motion`, so an application that does not use motion pays nothing for it on `Visual`.
+
+The crate states each alias in the `metadata` of its `MarkupAssembly`:
+
+```rust
+metadata: &[(
+    MarkupAssembly::PROPERTY_ALIAS,
+    "FerroUI.Visual.OpacityTransition=FerroUI.Controls.ImplicitTransitions.Opacity",
+)],
+```
+
+The left side is the class and the name markup uses. The right side is the owner and the name of the attached property, which has the usual `Get`/`Set` accessors and `Property` field. The compiled and the run-time loaders resolve an alias in the same transformer, `FerroXamlIlPropertyAliasTransformer`, which runs before `PropertyReferenceResolver`. It applies to attributes, property elements and the `Property` of a `Setter`, written `Name` or `Owner.Name`.
+
+The rules:
+
+- A real property, event or attached property of the name always wins.
+- The class of the alias and every class derived from it have the alias. The nearest class decides.
+- Two declarations of one alias are a compile error where the name is used, naming both crates.
+- Without the declaring crate as a dependency there is no alias, and the name fails as any unknown property does.
+
+An alias costs an application nothing at run time unless it loads markup at run time: the entry is data of the declaring crate, and the transformer is part of the markup compiler.
 
 ### 3.2 Directives and intrinsics
 
@@ -353,7 +379,11 @@ Because generated code is included in the class's own module, private fields and
 
 - `d:DesignWidth`, `d:DataContext`, `Design.PreviewWith` etc.: `AvaloniaXamlIlDesignPropertiesTransformer` ports; active only when `IsDesignMode` (runtime loader option).
 - `mc:Ignorable` prefixes are dropped by `CompatibleXmlReader` as upstream.
-- Platform switches are the `On*` extensions (3.3). XAML conditional namespaces (`?ApiInformation...`) are not supported upstream either.
+- Platform switches are the `On*` extensions (3.3).
+- Conditional XAML namespaces (`xmlns:new="uri?IsTypePresent(A.B)"`, #559) work in the compiler and the run-time loader with the same results. The elements and attributes in such a namespace are kept or left out, and the namespace reads as the part before `?`; a namespace whose text after `?` is not `name(..)` is an ordinary namespace.
+  - Built-in conditions ask the type system in both paths, so a false one hides a type that does not exist: `IsTypePresent` / `IsTypeNotPresent` (a full name, or a short name of the framework namespace), `IsPropertyPresent` / `IsPropertyNotPresent` (type, property), `IsApiContractPresent` / `IsApiContractNotPresent` (name, major, optional minor: only `FerroUI.ApiContract`, up to the version of the release).
+  - Custom conditions are written `prefix:Name(argument)`, implement `IXamlCondition` and are registered with `register_xaml_condition`. The prefix is not resolved. The loader evaluates them while it parses; the compiler keeps both branches and writes a test around them (`rt::xaml_condition`), so **a branch of a custom condition must compile whatever the answer is** (only a built-in condition can hide an unknown type). The result of a (name, argument) pair is kept per thread; an unregistered condition is false, with a warning.
+  - If two conditions that are both true set one attribute, the last one wins in both paths (WinUI reports an error). A conditional root element is an error. A theme entry under a custom condition stays out of the trimmed units.
 
 ## 4. Diagnostics and tooling
 
@@ -627,6 +657,7 @@ Recorded by the XAML back-end work; each follows "exact upstream behaviour, idio
 25. **Fallible initialization**: `EndInit` of markup is `ISupportInitialize::try_end_init`; a duplicate setter of a style or control theme is `InitializationError::DuplicateSetter` out of `StyledElement::try_end_init` / `try_apply_styling` and surfaces as the error of the load. The panicking forms are built on the fallible ones.
 26. **Composite format and cultures**: `composite_format::format_with` / `format_arg_with` / `format_values_with` take a `CultureInfo`; numbers use its `NumberFormatInfo`, `Decimal`, `DateTime`, `DateTimeOffset` and `TimeSpan` arguments take their format strings. `format_values` (the string format of bindings) uses the current culture until the converter culture of bindings is ported; `format` / `format_arg` stay invariant.
 27. **Text to typed values**: `ValueTypes::try_convert` ends with the `parse:` of the markup metadata of the target type (also for classes of the object model, walking base classes), so every conversion of a binding value consults it as upstream consults the type converter; the reverse direction is the registered display form.
+28. **A merged theme dictionary does not assign its key again** (#994). Upstream's `XamlMergeResourceGroupTransformer` appends every manipulation of a merged `ThemeDictionaries` entry to the entry of the same key in the including dictionary, the assignment of its `Key` included. The merge joins only dictionaries whose keys are equal (`theme_variant_node_equals`), so that assignment stores the key the dictionary already has. The port leaves out an assignment of `Key` that is equal to the one the including entry already makes, and keeps every other manipulation in its order. The WinUI theme assigned its key 207 times more (one for each merged `*_themeresources.xaml`), with two casts each, in the function every application of the theme links; the generated themes now assign it once per theme variant.
 
 ## 9. Rust emitter back end: design
 
@@ -1430,7 +1461,7 @@ The instance is converted as the instance of any member is (`rt::argument`, `rt:
 |---|---|---|
 | `ferro_class!(X: Base [, virtuals ..])` | source scan | class, base class, Rust path (crate + module of the file + `X`) |
 | `ferro_static_type!(X)` | source scan | static owner types of attached properties |
-| `ferro_properties! { impl X [, also [..]] [, fn name] { .. } }` and `ferro_property!` | source scan | registered properties: accessor name (`child_property`), kind and exact value type from the return type (`StyledProperty<T>`, `AttachedProperty<T>`, `DirectProperty<O, T>`), XAML name and owner/host from the `FerroProperty::register*::<..>("Name", ..)` expression, `add_owner::<Y>()`, `.assign_binding(true)` / `.inherits(true)` builder calls |
+| `ferro_properties! { impl X [, also [..]] [, on_first_use [..]] [, fn name] { .. } }` and `ferro_property!` | source scan | registered properties: accessor name (`child_property`), kind and exact value type from the return type (`StyledProperty<T>`, `AttachedProperty<T>`, `DirectProperty<O, T>`), XAML name and owner/host from the `FerroProperty::register*::<..>("Name", ..)` expression, `add_owner::<Y>()`, `.assign_binding(true)` / `.inherits(true)` builder calls |
 | `ferro_class_info!(X { new, interfaces, markup: {..} })` | source scan | default constructor, interface handles, content property, constructors, plain properties, methods, fields (incl. routed events), events, attributes, `property_attributes`, `namespace` |
 | `ferro_markup_type!(struct/class/interface/static ..)`, `ferro_markup_enum!` | source scan | everything else; `handles:`, `this:`, `parse:`, enum members and values |
 | `register_types.rs` | source scan | module → dotted namespace table (`NAMESPACES`), the `MarkupAssembly` (assembly name, `XmlnsDefinition`s, metadata such as `CREATE_SOURCE_INFO`); since 9.5.8 the list of registered classes (`TYPES`) and, from any function of the crate, the registered handles and casts |
@@ -2274,6 +2305,18 @@ What they say. The compiled sample starts a third sooner and creates a page in h
 **Found on the way.** (1) The log of the desktop host differed between the two builds in a tour with one millisecond a page: ten reports of a binding of the Fluent theme to `ProgressBar.TemplateSettings` in the run-time build, none in the compiled one. The reports are the same in both when a page stays long enough to be laid out (32 of 32 with 400 ms a page): the compiled pages are created faster, and with the tour's timer at a higher priority than the layout pass fewer of them are laid out before the next one replaces them. The binding itself fails in both: `ProgressBar.TemplateSettings` has no markup metadata (gap C401 of `samples/ControlCatalog/GAPS.md`, with a reproduction; the fix is a declaration in the controls crate and was not made here). (2) A tour with a short interval is therefore not a comparison of equal work, and the tour row above is the time to create the pages and make each the current one, not to show them.
 
 **Not measured: the browser module.** The estimate of HANDOVER.md, section 21, stands (11.2 to 13.4 MB with gzip against the budget of 14; `.github/workflows/pages.yml` deploys nothing above it), and the one number of this stage that bears on it is the unoptimised desktop build: +14.6 MB of code for the 218 documents net of the loader, where the estimate assumed 16 MB before what goes. HANDOVER.md, section 22, has the commands; it is a gate before the branch is merged, since the budget is checked by the deploy job on `main` and not by a pull request.
+
+#### 9.5.23 Implemented (2026-12-10): properties registered on first use
+
+A property that only some applications use can be left out of the static initialisation of its owner, so that the others do not link its registration and what the registration names. Its accessor is declared with `ferro_property!(for Owner; ..)` outside the block, and the block of the owner lists it under `on_first_use [..]` (after `also [..]`, or in its place). The first such property is `TopLevel.AutoInputPanePadding` (#1810): the padding for the input pane registers it when a platform's input pane first pads a main view, and hello world and hello_window, which have no input pane, do not link it.
+
+**The difference it made.** The two type systems read different sources for the registered properties of a class. The build-time one reads the declaration (9.5.1), and an accessor with `for Owner;` is a registered property of its owner whatever list names it (9.5.8, item 2 of what the scanner does not read). The run-time one lists the properties the registry has (`FerroPropertyRegistry::get_declared`, which runs the static initialisation of the class first), and a property registered on first use is not there until something used it. The drift test reported its field and its two static accessors as members only the model has (`TopLevel: the field AutoInputPanePaddingProperty`, `GetAutoInputPanePadding/1`, `SetAutoInputPanePadding/2`), and a document loaded at run time that set `TopLevel.AutoInputPanePadding` before any use had no attached property of that name to resolve.
+
+**The rule.** With the tables of types (the feature `full-reflection` of the base crate, which the run-time loader, hot reload, the designer and the tools enable through `full-themes`), the runtime type of the owner keeps the list (`TypeInfo::with_first_use_properties`, set by `ferro_class!` and `ferro_static_type!` from the block, as the default constructor is kept with `with_constructor`). The lookups of the registry that ask about a type (`get_registered`, `get_registered_attached`, `get_registered_direct`, `get_declared`, and `find_registered` through the first) run the static initialisation of the type and its base types and then register the properties they list under `on_first_use` (`TypeInfo::ensure_first_use_properties`). The run-time type system therefore projects such a property as any other: the `<Name>Property` field, and for an attached property the static `Get<Name>` and `Set<Name>`. Markup loaded at run time, bindings and setters by name, the behaviours' member lookup and the tools find it, and the drift test compares it with the model without an exemption. Creating an instance does not register it: the initialisation of a class does not run the list.
+
+**Without the tables** (bounded reflection, the default of applications, and `ferroui_no_reflection`) the list is dropped where the runtime type is built, nothing names it, and the linker leaves the registration out. A lookup by name finds such a property once it has been used, as bounded reflection finds a type once it has been used; compiled markup names the accessor and registers it. Hello world and hello_window do not change in size (their builds have no tables).
+
+Where it is: `ferro_properties!` and `ferro_property!` (`ferro_property.rs`), `TypeInfo::with_first_use_properties` and `ensure_first_use_properties` (`type_system.rs`), the lookups of `ferro_property_registry.rs`, the scanner's reading of the block (`scanner/declarations.rs`). Tests: `class_registration_tests.rs` of the base crate (an instance does not register the property; the accessor and the lookups do; a static type), `top_level_tests.rs` of the controls (a laid-out top level does not register `AutoInputPanePadding`, `get_declared(TopLevel)` lists it), `xaml/basic_tests.rs` of the XAML tests (a document sets it before any use), and `type_system_drift`.
 
 ### 9.6 Build integration
 

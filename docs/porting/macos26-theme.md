@@ -31,17 +31,16 @@ theme.set_control_size(ControlSize::Regular);
 application.styles().add(theme.as_style());
 ```
 
-The theme and preferences are available in XAML after registering the assembly
-through the normal compiled-XAML dependency path:
+The theme and preferences are available in the default XML namespace once `ferroui-themes-macos`
+is a dependency and registered through the normal compiled-XAML dependency path:
 
 ```xml
-<Application xmlns="https://github.com/ferroui"
-             xmlns:macos="using:FerroUI.Themes.MacOS">
+<Application xmlns="https://github.com/ferroui">
   <Application.Styles>
-    <macos:MacOSTheme ControlSize="Regular"
-                      ReduceMotion="False"
-                      ReduceTransparency="False"
-                      IncreaseContrast="False" />
+    <MacOSTheme ControlSize="Regular"
+                ReduceMotion="False"
+                ReduceTransparency="False"
+                IncreaseContrast="False" />
   </Application.Styles>
 </Application>
 ```

@@ -48,7 +48,10 @@ fn main() {
     let idl_src = fs::read_to_string(&idl_path).expect("read frn.idl");
     let idl = microcom_codegen::parse(&idl_src)
         .unwrap_or_else(|e| panic!("{}:{e}", idl_path.display()));
-    let header = microcom_codegen::cpp::generate(&idl).expect("generate C++ header");
+    // The smart pointer wrapper mode of MicroCom 0.11.7: the native sources implement the
+    // `ComPtr` shaped methods of `MicroComImpl<I>` (native/FerroUI.Native/README.md).
+    let options = microcom_codegen::cpp::CppOptions { smart_pointer_wrappers: true };
+    let header = microcom_codegen::cpp::generate_with(&idl, &options).expect("generate C++ header");
     let bindings = microcom_codegen::rust::generate(&idl, &Default::default())
         .expect("generate Rust bindings");
     let gen_inc_dir = out_dir.join("inc");
@@ -127,9 +130,74 @@ fn main() {
             // CLANG_ENABLE_MODULES is YES upstream, but Xcode does not enable
             // modules for Objective-C++ sources, so no -fmodules here (with
             // it CoreFoundation's own IUnknown/REFIID clash with com.h).
-            .flag(if arc { "-fobjc-arc" } else { "-fno-objc-arc" });
+            .flag(if arc { "-fobjc-arc" } else { "-fno-objc-arc" })
+            // Nothing outside the link names these symbols, but for `CreateFerroNative`, which
+            // says so itself (patches/0006): they stay out of the export trie (#1049).
+            .flag("-fvisibility=hidden")
+            .flag("-fvisibility-inlines-hidden");
         if arc {
             b.flag("-fobjc-weak");
+        }
+        // The text range accessibility of the `text-editor` feature (automation.mm).
+        if env::var_os("CARGO_FEATURE_TEXT_EDITOR").is_some() {
+            b.define("FRN_TEXT_EDITOR", "1");
+        }
+        // The alert sheets of the `alerts` feature (FrnAlerts.mm and the IFrnAlerts of the
+        // top-level).
+        if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
+            b.define("FRN_ALERTS", "1");
+        }
+        // The content types of the password AutoFill and the contacts of the `autofill` feature
+        // (FrnView.mm).
+        if env::var_os("CARGO_FEATURE_AUTOFILL").is_some() {
+            b.define("FRN_AUTOFILL", "1");
+        }
+        // The passkeys of the `passkeys` feature (FrnPasskeys.mm and the IFrnPasskeys extension of
+        // the factory in main.mm).
+        if env::var_os("CARGO_FEATURE_PASSKEYS").is_some() {
+            b.define("FRN_PASSKEYS", "1");
+        }
+        // The haptic feedback of the trackpad of the `haptics` feature (TopLevelImpl.mm).
+        if env::var_os("CARGO_FEATURE_HAPTICS").is_some() {
+            b.define("FRN_HAPTICS", "1");
+        }
+        // The sharing service picker of the `share` feature (FrnSharePicker.mm and the
+        // IFrnSharePicker of the top-level).
+        if env::var_os("CARGO_FEATURE_SHARE").is_some() {
+            b.define("FRN_SHARE", "1");
+        }
+        // The color and font panels of the `system-pickers` feature (FrnPickerPanels.mm and the
+        // IFrnPickerPanels of the top-level).
+        if env::var_os("CARGO_FEATURE_SYSTEM_PICKERS").is_some() {
+            b.define("FRN_SYSTEM_PICKERS", "1");
+        }
+        // The context menu of a text view of the `text-menu` feature (FrnTextMenu.mm, the
+        // IFrnTextMenu of the top-level and the Services requestor of the view).
+        if env::var_os("CARGO_FEATURE_TEXT_MENU").is_some() {
+            b.define("FRN_TEXT_MENU", "1");
+        }
+        // The NSMenus of MenuFlyout and ContextMenu of the `platform-menu` feature
+        // (FrnPlatformMenu.mm and the IFrnPlatformMenu of the top-level).
+        if env::var_os("CARGO_FEATURE_PLATFORM_MENU").is_some() {
+            b.define("FRN_PLATFORM_MENU", "1");
+        }
+        // The phases of a trackpad gesture of the `trackpad-scroll` feature (FrnView.mm).
+        if env::var_os("CARGO_FEATURE_TRACKPAD_SCROLL").is_some() {
+            b.define("FRN_TRACKPAD_SCROLL", "1");
+        }
+        // The web custom formats of the `chromium-clipboard-map` feature (clipboard.mm).
+        if env::var_os("CARGO_FEATURE_CHROMIUM_CLIPBOARD_MAP").is_some() {
+            b.define("FRN_WEB_CUSTOM_FORMATS", "1");
+        }
+        // The print panel, page layout and print operation of the `printing` feature (FrnPrinting.mm):
+        // without it the file is empty, so an application that does not print links none of it.
+        if env::var_os("CARGO_FEATURE_PRINTING").is_some() {
+            b.define("FRN_PRINTING", "1");
+        }
+
+        // The NSURLSession image fetcher of the `image-fetcher` feature (FrnUrlSession.mm).
+        if env::var_os("CARGO_FEATURE_IMAGE_FETCHER").is_some() {
+            b.define("FRN_IMAGE_FETCHER", "1");
         }
         if debug {
             b.define("DEBUG", "1");

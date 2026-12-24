@@ -13,7 +13,9 @@ use crate::testing::{
     MockWindowImpl, MockWindowingPlatform, NullRenderer, TestServices, UnitTestApplication,
     UnitTestApplicationScope,
 };
-use crate::{Control, Decorator, IToolTipService, Panel, StackPanel, ToolTip, TopLevel, Window};
+use crate::{
+    Control, Decorator, IToolTipService, KeyboardAcceleratorPlacementMode, Panel, StackPanel, ToolTip, TopLevel, Window,
+};
 use ferroui_base::data::core::Value;
 use ferroui_base::data::model::Model;
 use ferroui_base::data::ReflectionBinding;
@@ -815,6 +817,66 @@ fn closed_tool_tip_is_freed_with_its_control(overlay: bool) {
     assert!(tool_tip.upgrade().is_none());
 }
 
+/// A button with the hot key Ctrl+R, shown at once.
+fn button_with_hot_key() -> Ref<crate::Button> {
+    let button = crate::Button::new();
+    button.set_hot_key(Some(ferroui_base::input::KeyGesture::parse("Ctrl+R").expect("a gesture")));
+    ToolTip::set_show_delay(&button, 0);
+    button
+}
+
+/// Tooltips do not change unless an application asks for the accelerator (#1262).
+fn a_hot_key_is_no_tooltip_by_default(overlay: bool) {
+    let fixture = Fixture::new(overlay);
+    let _app = start(fixture.configure_services(TestServices::focusable_window()));
+    let target = button_with_hot_key();
+
+    fixture.setup_window_and_activate_tool_tip(&target.clone().upcast(), "A_Hot_Key_Is_No_Tooltip_By_Default");
+
+    assert!(!ToolTip::get_is_open(&target));
+    assert!(ToolTip::get_effective_tip(&target).is_none());
+}
+
+/// With `KeyboardAcceleratorPlacementMode` `Auto`, the tooltip of a control with a hot key and
+/// no tip shows the key gesture, as WinUI's keyboard accelerator tooltip does (#1262).
+fn auto_placement_shows_the_hot_key_in_the_tooltip(overlay: bool) {
+    let fixture = Fixture::new(overlay);
+    let _app = start(fixture.configure_services(TestServices::focusable_window()));
+    let target = button_with_hot_key();
+    ToolTip::set_keyboard_accelerator_placement_mode(&target, KeyboardAcceleratorPlacementMode::Auto);
+
+    fixture.setup_window_and_activate_tool_tip(&target.clone().upcast(), "Auto_Placement_Shows_The_Hot_Key");
+
+    fixture.assert_tool_tip_open(&target);
+    assert_eq!(Some("Ctrl+R".to_string()), content_of(&target));
+}
+
+/// A tooltip of the control's own replaces the accelerator tooltip, as in WinUI.
+fn a_tip_of_the_control_replaces_the_accelerator_tooltip(overlay: bool) {
+    let fixture = Fixture::new(overlay);
+    let _app = start(fixture.configure_services(TestServices::focusable_window()));
+    let target = button_with_hot_key();
+    ToolTip::set_keyboard_accelerator_placement_mode(&target, KeyboardAcceleratorPlacementMode::Auto);
+    ToolTip::set_tip(&target, boxed_str("A greenish-yellow (Ctrl+G)"));
+
+    fixture.setup_window_and_activate_tool_tip(&target.clone().upcast(), "A_Tip_Replaces_The_Accelerator");
+
+    fixture.assert_tool_tip_open(&target);
+    assert_eq!(Some("A greenish-yellow (Ctrl+G)".to_string()), content_of(&target));
+}
+
+#[test]
+fn auto_placement_without_a_hot_key_has_no_tip() {
+    let _app = start(TestServices::focusable_window());
+    let target = crate::Button::new();
+    ToolTip::set_keyboard_accelerator_placement_mode(&target, KeyboardAcceleratorPlacementMode::Auto);
+    assert!(ToolTip::get_effective_tip(&target).is_none());
+    assert_eq!(
+        KeyboardAcceleratorPlacementMode::Hidden,
+        ToolTip::get_keyboard_accelerator_placement_mode(&crate::Button::new())
+    );
+}
+
 macro_rules! tool_tip_tests {
     ($($name:ident,)*) => {
         /// The reference `ToolTipTests_Popup`: the platform creates native
@@ -852,6 +914,9 @@ macro_rules! tool_tip_tests {
 }
 
 tool_tip_tests! {
+    a_hot_key_is_no_tooltip_by_default,
+    auto_placement_shows_the_hot_key_in_the_tooltip,
+    a_tip_of_the_control_replaces_the_accelerator_tooltip,
     should_close_when_control_detaches,
     should_close_when_tip_is_opened_and_detached_from_visual_tree,
     should_open_on_pointer_enter,

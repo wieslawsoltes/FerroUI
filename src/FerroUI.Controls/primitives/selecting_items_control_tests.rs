@@ -597,6 +597,32 @@ fn removing_selected_item_should_update_selection_with_always_selected() {
 }
 
 #[test]
+fn setting_selected_index_during_initialize_raises_selection_changed_once() {
+    use crate::{ComboBox, ListBox};
+    let _scope = start();
+    let controls: [Ref<SelectingItemsControl>; 2] = [ComboBox::new().upcast(), ListBox::new().upcast()];
+    for target in controls {
+        // The order markup uses: rooted, index set and inline items added before the end of init.
+        let root = TestRoot::new();
+        root.begin_init();
+        target.begin_init();
+        root.set_child(&target);
+        target.set_selected_index(0);
+        let raised = all_selection_changed(&target);
+        target.items().add(boxed_str("first"));
+        target.items().add(boxed_str("second"));
+        target.end_init();
+        root.end_init();
+
+        let raised = raised.borrow();
+        assert_eq!(1, raised.len());
+        assert_eq!(1, raised[0].added_items().len());
+        assert!(raised[0].removed_items().is_empty());
+        assert_eq!(Some("first".to_string()), target.selected_item().as_ref().and_then(string_of));
+    }
+}
+
+#[test]
 fn removing_selected_item_should_clear_selection_with_begin_init() {
     let _scope = start();
     let items = item_list(&[Item::new(), Item::new()]);
@@ -987,7 +1013,7 @@ fn setting_selected_index_should_raise_property_changed_events() {
             assert_eq!(Some("bar".to_string()), str_of(&e.get_new_value::<Option<BoxedValue>>()));
             item_counter.set(item_counter.get() + 1);
         }
-    });
+    }).detach();
 
     target.set_selected_index(1);
 
@@ -1018,7 +1044,7 @@ fn removing_selected_item_should_raise_property_changed_events() {
             assert_eq!(Some("bar".to_string()), str_of(&e.get_old_value::<Option<BoxedValue>>().unwrap()));
             assert!(e.get_new_value::<Option<BoxedValue>>().is_none());
         }
-    });
+    }).detach();
 
     items.remove_at(1);
 
@@ -1050,7 +1076,7 @@ fn removing_selected_item0_should_raise_property_changed_events_with_always_sele
             assert_eq!(Some("bar".to_string()), str_of(&e.get_new_value::<Option<BoxedValue>>()));
             item_counter.set(item_counter.get() + 1);
         }
-    });
+    }).detach();
 
     items.remove_at(0);
 
@@ -1082,7 +1108,7 @@ fn removing_selected_item1_should_raise_property_changed_events_with_always_sele
             assert_eq!(Some("bar".to_string()), str_of(&e.get_old_value::<Option<BoxedValue>>().unwrap()));
             assert_eq!(Some("foo".to_string()), str_of(&e.get_new_value::<Option<BoxedValue>>()));
         }
-    });
+    }).detach();
 
     items.remove_at(1);
 
@@ -1111,7 +1137,7 @@ fn removing_item_before_selection_should_raise_property_changed_events() {
         } else if e.property() == selected_item_property() {
             item_counter.set(item_counter.get() + 1);
         }
-    });
+    }).detach();
 
     items.remove_at(0);
 
@@ -1548,7 +1574,7 @@ fn setting_selected_items_raises_property_changed() {
             assert!(e.get_new_value::<Option<SelectedItemsList>>() == Some(expected.clone()));
             counter.set(counter.get() + 1);
         }
-    });
+    }).detach();
 
     target.set_selected_items(Some(new_value));
 
@@ -1573,7 +1599,7 @@ fn setting_selection_raises_selected_items_property_changed() {
             assert!(e.get_new_value::<Option<SelectedItemsList>>().is_none());
             counter.set(counter.get() + 1);
         }
-    });
+    }).detach();
 
     let selection: Rc<dyn ISelectionModel> = SelectionModel::<i32>::new();
     target.set_selection(Some(selection));

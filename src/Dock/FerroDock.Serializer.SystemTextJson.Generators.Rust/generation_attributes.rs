@@ -58,9 +58,9 @@ impl Reader<'_> {
             return Ok(());
         }
         let activation =
-            path.text == "::ferrodock_serializer_system_text_json::dock_json_source_generation";
+            path.text == "::ferrodock_serializer_json::dock_json_source_generation";
         let registration =
-            path.text == "::ferrodock_serializer_system_text_json::dock_json_serializable";
+            path.text == "::ferrodock_serializer_json::dock_json_serializable";
         if !activation && !registration {
             return Ok(());
         }

@@ -186,6 +186,44 @@ GPU mode, pointer across the buttons: 1.97 to 1.04 ms. Tour: 1375 to 1089 ms.
 
 The fragments take a third off the GPU mode's processor time on a scrolled frame, with the same pixels. The GPU mode is bound by its GPU, though (section 7.2), so it did not become the default; the hybrid mode stays the faster one.
 
+### 5.7 Round 6 (2026-12): correctness fixes and cross-mode optimizations (CPU, hybrid, GPU, WebGL2, Software2D)
+
+Keeping the published Vello crate pins (`vello_cpu = 0.3.0`, `vello_gpu = 0.3.0`, `vello = 0.11.0`, `glifo = 0.4.0`), Round 6 addressed confirmed correctness bugs and hot-path bottlenecks across all five execution modes:
+
+1. **Correctness fixes across CPU, GPU, WebGL2, and font fallback:**
+   - **Bounded-context unbounding at `(0, 0)` origin** (`scene/vello_cpu_scene_sink.rs`, `scene/vello_gpu_scene_sink.rs`): tracked `bounding_clips` explicitly instead of checking `offset != (0, 0)`, fixing unclipped draws after popping a `(0, 0)`-origin bounded clip and fixing `should_only_update_clipped_rects_when_retained_fb_is_advertised_true`.
+   - **WebGL2 glyph paint transforms & dirty-frame drops** (`scene/vello_web_gl_scene_sink.rs`): unconditionally applied `scene.set_paint_transform(paint.transform)` before `draw_glyph_run` (preventing stale brush transforms on solid text), and fixed `finish_scene` when `cleared.is_empty() && drew_any` so incremental dirty draws without clears are no longer discarded.
+   - **Color emoji & italic/oblique font matching** (`font_manager_impl.rs`): added color-font emoji fallback prior to `SansSerif`, cached the filtered `installed_families` list, and added fast italic/oblique candidate resolution.
+   - **Exact disjoint dirty rects & clear fast path** (`scene/vello_cpu_scene_sink.rs`): report disjoint `rendered_rects` via `SurfaceChange::Rects` and clear full targets via `TargetInit::Clear` instead of copying stale backdrops.
+2. **Pre-flattened rounded-rectangle & border ring fast paths (`vello_extensions.rs`, `drawing_context_impl.rs`):**
+   - Exact unit-quarter-circle `(cos, sin)` lookup tables (`QUARTER_ARC_{2..24}`) with thread-local scratch path reuse (`with_flattened_rounded_rect`, `with_flattened_rounded_rect_ring`) bypass `kurbo::flatten` and `kurbo::stroke` for rounded fills, uniform rounded borders (Section 9.3, now built), and box-shadow cutouts.
+   - Zero-`BezPath` `PushedClip::Rect` / `PushedClip::RoundedRect`, full-viewport `clear()` backdrop discard, `clip_bounds_stack` with O(1) `is_clipped_out()` quick-reject culling, `fill_rect` for axis-aligned quads/lines/uniform rectangular borders (4 disjoint bars), and mipmap/WebGL texture `fill_rect` fast paths.
+3. **Persistent Hybrid GPU `pixel_target` & non-CPU sink recycling (`scene/vello_hybrid_scene_sink.rs`, `surface_render_target.rs`, `gpu/`):**
+   - `VelloHybridSceneSink` retains its GPU `pixel_target` texture and draws its retained backdrop on GPU (`draw_retained_backdrop`), while `SurfaceRenderTarget` recycles non-CPU sinks across frames (eliminating per-frame 16.8 MB full-frame texture uploads and halving pixel copies). CPU sinks intentionally return to `RendererPool` (Section 8.5).
+   - `DeviceSurfaceRenderTarget` uses on-device `copy_texture_region` for Hybrid as well as GPU mode; `VelloWgpuDevice` pools `readback_buffer` staging buffers up to 64 MiB; `VelloGpuSceneSink` caches `pixel_target`; `shadow_blur.rs` and `effect_passes.rs` eliminate per-draw heap allocations; `pixel_format_helper.rs` adds format/alpha-specialized bulk loops.
+4. **WebGL2 state-stall elimination & HiDPI shadows (`web_gl/`, `drawing_context_impl/box_shadows.rs`, `vello_typeface.rs`):**
+   - Removed all `gl.is_enabled()` pipeline-stalling queries (`35.4/f -> 0.0/f` on Gauntlet) and hoisted `baseline_y` + batched/cached glyph bounds in `VelloTypeface`.
+   - Un-gated `shadow_gaussian`: GPU/Hybrid/WebGL2 modes use `closed_form_radius_at_scale` for crisp HiDPI shader shadows, while CPU mode keeps conservative `closed_form_radius` paired with transform-invariant cached `ShadowPictures` (`ImageQuality::Low` on integer pixel translations).
+
+**Measured results (Desktop 2560×1640 @ 2× DPR on Linux VM; Browser WASM 1280×820 Tier 5 in headless Chromium):**
+
+| Target & Mode | Scenario | Before (`main`) | After (Round 6) | Delta |
+|---|---|---|---|---|
+| Desktop `vello-hybrid` (Lavapipe, 10f/3w) | `gauntlet/16` frame time | 1,880.89 ms/f | **912.96 ms/f** | **-51.5% (2.06×)** |
+| Desktop `vello-hybrid` (Lavapipe, 10f/3w) | Peak RSS / growth | 1,055.8 MB (+153.4 MB) | **657.9 MB (+17.6 MB)** | **-398 MB (-88.5% Δ)** |
+| Desktop `vello-cpu` (interleaved A/B, 30f/10w) | `gauntlet/16` mean / p95 | 457.74 / 547.86 ms | **439.08 / 480.19 ms** | **-4.1% / -12.4%** |
+| Desktop `vello-cpu` (interleaved A/B, 30f/10w) | `patchwork/17` mean / late | 405.86 / 391.32 ms | **406.53 / 383.51 ms** | parity / **-2.0%** (flatten **-99.96%**) |
+| Desktop `vello-cpu` (interleaved A/B, 30f/10w) | `wall/20` mean / p95 | 4.57 / 5.04 ms | **4.00 / 4.26 ms** | **-12.5% / -15.5%** |
+| Desktop `vello-cpu` (interleaved A/B, 30f/10w) | `wall/20+pointer` mean / p95 | 4.33 / 4.86 ms | **3.97 / 4.45 ms** | **-8.2% / -8.4%** |
+| Browser `vello-webgl2` (60f/15w) | `gauntlet` | 2,446.14 ms/f | **1,993.75 ms/f** | **-18.5% (1.23×)** |
+| Browser `vello-webgl2` (60f/15w) | `wall` / `patchwork` | 51.27 / 842.40 ms/f | **51.04 / 851.82 ms/f** | -0.4% / parity (p95 -3.0%) |
+| Browser `vello-webgl2` (`shadow_scene`) | Moving shadows median | 17.5 ms | **12.1 ms** | **-30.9%** |
+| Browser `vello-webgl2` GL telemetry | `isEnabled/f` / `bufBytes/f` (gauntlet) | 35.4 / 483,531 B | **0.0 / 303,070 B** | **-100% / -37.3%** |
+| Browser `vello-software2d` (60f/15w) | `gauntlet` / `wall` / `patchwork` | 162.69 / 36.99 / 97.16 ms/f | **154.84 / 36.56 / 94.41 ms/f** | **-4.8% / -1.2% / -2.8%** |
+
+Across 16 browser `themed_view` captures (WebGL2 & Software2D × Dark/Light × 1×/1.25×/1.8×/2× DPR), visual parity against `main` stayed within `max <= 6/255`, `mean <= 0.00043/255`, and `0.000%` pixels above `8/255`.
+
+
 ## 6. The comparison harness and the tests
 
 - **The comparison harness** (`tests/FerroUI.RenderBackends.Comparison`) draws 32 scenes, among them shapes, text, effects and codecs, in Skia and in every Vello mode. It fails when a mode differs beyond its bound: a share of the pixels beyond a tolerance of 32 levels, against Skia and against the CPU mode (`modes.rs`, `BOUNDS`). `FERROUI_VELLO_TEST_DUMP=<dir>` writes what each mode drew, as raw RGBA.
@@ -260,6 +298,14 @@ A full redraw built by several threads, each recording the whole frame into a fu
 
 See section 5.6: they work, but the GPU mode stays bound by its GPU.
 
+### 8.5 Round 6 experiments not kept or mode-restricted
+
+- **`vello_cpu` `atlas_cache(true)` for CPU mode:** Enabled in `VelloCpuSceneSink` during Round 6 experimentation and immediately reverted for two confirmed reasons:
+  1. `tests/FerroUI.RenderBackends.Comparison/modes.rs` contracts `VelloRenderingMode::Cpu` as the exact-outline reference so `GPU` matches `CPU` within `0.05%` (whereas `Hybrid` carries explicit bounds for 1/4-px atlas quantization). Turning on `atlas_cache(true)` on CPU broke 7 GPU-vs-CPU text comparison scenes (`0.33%–1.03% > 0.05%`).
+  2. `vello_cpu 0.3.0`'s `atlas_cache(true)` is not bit-deterministic across repeated draws, causing `text_tests::a_backend_draws_text_the_same_way_twice` to fail (1 pixel differing by `1/255`).
+- **Recycling `VelloCpuSceneSink` inside `SurfaceRenderTarget`:** Pinning a CPU sink per `SurfaceRenderTarget` held per-surface `RenderContext` buffers, Rayon worker pools, and cold `Resources`, increasing RSS by `+140–200 MB` and adding `+21–31 ms/f` on `patchwork/17` and `wall/20`. Recycling was restricted to non-CPU sinks (`sink.rendering_mode() != VelloRenderingMode::Cpu`), preserving the full `2.06×` Hybrid speedup and `-398 MB` RSS reduction while returning CPU sinks to `RendererPool`.
+- **HiDPI `closed_form_radius_at_scale` on CPU mode:** On GPU/Hybrid/WebGL2 modes, `fill_blurred_rounded_rect` executes in a GPU fragment shader and avoids CPU blur + upload. On CPU mode, `vello_cpu::fill_blurred_rounded_rect` evaluates software `erf()` per pixel on every frame without caching, adding `+39 ms/f` on `gauntlet/16`'s `blur = 1.5` (`std_dev = 0.933`) card shadows compared to transform-invariant cached `ShadowPictures` blits. CPU mode therefore retains the conservative `closed_form_radius` threshold (`std_dev >= 1.0`, `radius <= min_edge / 4.0`).
+
 ## 9. Open work and designs
 
 ### 9.1 Retained texture layers in the compositor (designed, not built)
@@ -315,7 +361,7 @@ For new content, which no layer holds (a page that is shown, the tour):
 ### 9.3 Smaller exact changes (not built)
 
 - **Skipping a rounded clip that contains its content.** A clip whose content lies inside its inner rectangle clips nothing; skipping it saves its strips and the intersection of every path with it. The compositor knows the bounds of the subtree.
-- **Filling a border as a ring.** A uniform border is stroked: the outline of the stroke is computed (`kurbo::stroke`) and then filled. Filling the ring between the two rounded rectangles directly (section 8.1 has the geometry) skips the outline.
+- **Filling a border as a ring (built in Round 6).** Uniform solid/gradient rounded-rectangle borders now fill a pre-flattened outer-CW / inner-CCW ring (`with_flattened_rounded_rect_ring` in `vello_extensions.rs`) and rectangular borders fill 4 disjoint `fill_rect` bars (`try_draw_fast_rect_border`), bypassing `kurbo::stroke` and cutting Gauntlet stroke calls by 50%.
 - **Fewer copies in the GPU mode.** On a full redraw, the region of a kept frame is rendered into a texture of its own and copied back. When the region is the whole frame, it could be rendered into the frame directly.
 
 ### 9.4 Not verified

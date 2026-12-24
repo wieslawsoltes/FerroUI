@@ -25,6 +25,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
+#[path = "full_frame_render_tests.rs"]
+mod full_frame_render_tests;
+
 /// A visual that fills its bounds with its background, like a border.
 #[repr(C)]
 pub(crate) struct TestBorder {
@@ -608,6 +611,45 @@ fn visuals_removed_while_rendering_stopped_are_not_kept_by_renderer() {
     assert!(!services.renderer.has_pending_update_for_unit_tests(&services.canvas));
     services.assert_hit_test(35.0, 55.0, None, &[&kept]);
     services.assert_hit_test(105.0, 55.0, None, &[]);
+}
+
+/// The update pass that empties the sets can be held back (rendering stopped, a batch in
+/// flight). A visual that left the tree is released by its owner all the same, also while
+/// the other entries of the set keep its stale entry from being compacted away.
+#[test]
+fn a_removed_visual_is_released_before_the_next_update_pass() {
+    let services = CompositorCanvas::new();
+    let others: Vec<_> = (0..8_i32).map(|i| TestBorder::filled(f64::from(i) * 30.0, 0.0, 20.0, 10.0)).collect();
+    for other in &others {
+        services.canvas.add(other);
+    }
+    services.run_jobs();
+
+    services.renderer.stop();
+    let child = TestBorder::filled(0.0, 0.0, 20.0, 10.0);
+    let removed = TestBorder::new();
+    removed.set_bounds(Rect::new(100.0, 50.0, 20.0, 10.0));
+    removed.add(&child);
+    services.canvas.add(&removed);
+    for other in &others {
+        other.set_background(Some(Brushes::green()));
+    }
+    services.run_jobs();
+    assert!(services.renderer.has_pending_update_for_unit_tests(&removed));
+    assert!(services.renderer.has_pending_update_for_unit_tests(&child));
+
+    let (weak_removed, weak_child) = (removed.downgrade(), child.downgrade());
+    services.canvas.remove(&removed);
+    drop(child);
+    drop(removed);
+    assert!(weak_removed.upgrade().is_none(), "the sets keep a visual that left the tree");
+    assert!(weak_child.upgrade().is_none(), "the sets keep a child of a visual that left the tree");
+
+    // What stays in the sets is still drawn by the pass that follows.
+    assert!(services.renderer.has_pending_update_for_unit_tests(&others[0]));
+    services.renderer.start();
+    services.run_jobs();
+    assert!(!services.renderer.has_pending_update_for_unit_tests(&others[0]));
 }
 
 // --- CompositionChildVisualTests --------------------------------------------------
@@ -1205,6 +1247,159 @@ fn bitmap_cache_renders_the_subtree_once_and_redraws_from_the_layer() {
     s.run_jobs();
     assert!(composition_visual.cache_mode().is_none());
     assert!(s.server_visual(&control).cache().is_none());
+}
+
+#[test]
+fn a_bitmap_cache_is_rendered_again_when_its_root_changes_what_the_layer_holds() {
+    use crate::media::{BitmapCache, CacheMode, IEffect, ImmutableBlurEffect};
+    use crate::platform::surfaces::IPlatformRenderSurface;
+    use crate::platform::{
+        IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IOptionalFeatureProvider,
+        IPlatformGraphicsContext, IPlatformRenderInterfaceContext, IRenderTarget,
+        RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    };
+    use crate::rendering::testing::{DrawingLog, MockDrawingContextImpl, MockDrawingContextLayerImpl};
+    use std::any::{Any, TypeId};
+
+    struct EffectsLayer {
+        inner: MockDrawingContextLayerImpl,
+        log: DrawingLog,
+    }
+    impl IBitmapImpl for EffectsLayer {
+        fn dpi(&self) -> Vector {
+            self.inner.dpi()
+        }
+        fn pixel_size(&self) -> PixelSize {
+            self.inner.pixel_size()
+        }
+        fn version(&self) -> i32 {
+            self.inner.version()
+        }
+        fn save(
+            &self,
+            stream: &mut dyn std::io::Write,
+            options: &crate::media::imaging::BitmapEncoderOptions,
+        ) -> std::io::Result<()> {
+            self.inner.save(stream, options)
+        }
+        fn dispose(&self) {
+            self.inner.dispose();
+        }
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+    impl IDrawingContextLayerImpl for EffectsLayer {
+        fn blit(&self, context: &mut dyn IDrawingContextImpl) {
+            self.inner.blit(context);
+        }
+        fn can_blit(&self) -> bool {
+            self.inner.can_blit()
+        }
+        fn is_corrupted(&self) -> bool {
+            self.inner.is_corrupted()
+        }
+        fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl> {
+            let mut context = MockDrawingContextImpl::new(self.log.clone());
+            context.supports_effects = true;
+            context.supports_layer_effects = true;
+            Box::new(context)
+        }
+        fn create_shared_snapshot(&self) -> std::sync::Arc<crate::platform::SharedBitmapImpl> {
+            self.inner.create_shared_snapshot()
+        }
+    }
+    struct EffectsContext {
+        log: DrawingLog,
+    }
+    impl IOptionalFeatureProvider for EffectsContext {
+        fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            None
+        }
+    }
+    impl IPlatformRenderInterfaceContext for EffectsContext {
+        fn create_render_target(&self, _surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
+            Rc::new(EffectsTarget { log: self.log.clone() })
+        }
+        fn create_offscreen_render_target(
+            &self,
+            pixel_size: PixelSize,
+            _scaling: Vector,
+            _enable_text_antialiasing: bool,
+        ) -> Rc<dyn IDrawingContextLayerImpl> {
+            Rc::new(EffectsLayer {
+                inner: MockDrawingContextLayerImpl::new(self.log.clone(), pixel_size),
+                log: self.log.clone(),
+            })
+        }
+        fn is_lost(&self) -> bool {
+            false
+        }
+        fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
+            None
+        }
+        fn dispose(&self) {}
+    }
+    struct EffectsTarget {
+        log: DrawingLog,
+    }
+    impl IRenderTarget for EffectsTarget {
+        fn properties(&self) -> RenderTargetProperties {
+            RenderTargetProperties::default()
+        }
+        fn create_drawing_context(
+            &self,
+            _scene_info: &RenderTargetSceneInfo,
+        ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+            let mut context = MockDrawingContextImpl::new(self.log.clone());
+            context.supports_effects = true;
+            context.supports_layer_effects = true;
+            (Box::new(context), RenderTargetDrawingContextProperties::default())
+        }
+        fn dispose(&self) {}
+    }
+
+    let s = CompositorCanvas::with_size_and_setup(Size::new(1000.0, 1000.0), |render_interface| {
+        render_interface.set_backend_context_factory(|log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
+            let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(EffectsContext { log: log.clone() });
+            context
+        });
+    });
+    let log = s.render_interface.log().clone();
+    let (control, _child) = decorator_with_child();
+    control.set_cache_mode(BitmapCache::new().upcast::<CacheMode>());
+    s.canvas.add(&control);
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    log.clear();
+
+    // The effect of the root is applied inside the layer: a new effect renders the subtree
+    // into the layer again, with the effect around it.
+    let effect: Rc<dyn IEffect> = Rc::new(ImmutableBlurEffect::new(4.0));
+    control.set_effect(Some(effect));
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    assert_eq!(1, log.entries().iter().filter(|e| e.starts_with("PushEffect")).count(), "{:?}", log.entries());
+    log.clear();
+
+    // Removing it renders the layer again without it.
+    control.set_effect(None);
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    assert!(!log.entries().iter().any(|e| e.starts_with("PushEffect")), "{:?}", log.entries());
+    log.clear();
+
+    // The opacity mask of the root is in the layer as well.
+    control.set_opacity_mask(Some(Brushes::green()));
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+    assert!(log.entries().iter().any(|e| e.starts_with("PushOpacityMask")), "{:?}", log.entries());
+    log.clear();
+
+    // Opacity is applied when the layer is drawn: the layer is not rendered again.
+    control.set_opacity(0.5);
+    s.run_jobs();
+    assert_eq!(0, log.count("DrawRectangle Red"), "{:?}", log.entries());
 }
 
 // --- other visual classes ------------------------------------------------------------
@@ -1841,6 +2036,10 @@ mod composition_custom_effect_tests;
 // this module.
 #[path = "composition_winui_material_tests.rs"]
 mod composition_winui_material_tests;
+
+// The tests of the backdrop effect of a visual use the fixture of this module.
+#[path = "composition_backdrop_effect_tests.rs"]
+mod composition_backdrop_effect_tests;
 
 // The tests of the lighting and the effect graph of the composition port
 // (winui-materials.md) use the fixture of this module.
@@ -3268,14 +3467,16 @@ fn a_visual_gets_its_composition_visual_when_it_sets_what_the_compositor_applies
     assert!(clipping.has_composition_visual());
     assert!(Rc::ptr_eq(&composition_parent(&inner), &own_visual(&clipping)));
 
-    // Hidden, it hides what is under it.
+    // Hidden, it hides what is under it. Its visibility is not something it needs a
+    // composition visual of its own for: what is under it follows its effective visibility.
     let (hidden, covered) = decorator_with_layer();
     hidden.set_bounds(Rect::new(200.0, 200.0, 40.0, 30.0));
     s.canvas.add(&hidden);
     s.assert_hit_test(215.0, 215.0, None, &[&covered]);
     hidden.set_is_visible(false);
     s.assert_hit_test(215.0, 215.0, None, &[]);
-    assert!(hidden.has_composition_visual());
+    assert!(!hidden.has_composition_visual());
+    assert!(!own_visual(&covered).visible());
 }
 
 #[test]
@@ -3379,11 +3580,13 @@ fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     assert_eq!(Vector3D::new(65.0, 60.0, 0.0), own_visual(&child).offset());
     s.assert_hit_test(70.0, 65.0, None, &[&child]);
 
-    // With many below it, it gets a composition visual, which is the one thing a move writes.
+    // With many below it, more than a move re-positions, it gets a composition visual, which
+    // is the one thing a move writes.
+    let count = crate::visual::ELIDED_MOVE_VISUALS as usize + 4;
     let many = TestBorder::new();
-    many.set_bounds(Rect::new(300.0, 300.0, 400.0, 20.0));
+    many.set_bounds(Rect::new(300.0, 300.0, count as f64 * 30.0, 20.0));
     let mut cells = Vec::new();
-    for i in 0..12 {
+    for i in 0..count {
         let cell = TestBorder::layer(i as f64 * 30.0, 0.0, 20.0, 20.0);
         many.add(&cell);
         cells.push(cell);
@@ -3393,7 +3596,7 @@ fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     assert!(!many.has_composition_visual());
     assert_eq!(Vector3D::new(330.0, 300.0, 0.0), own_visual(&cells[1]).offset());
 
-    many.set_bounds(Rect::new(300.0, 400.0, 400.0, 20.0));
+    many.set_bounds(Rect::new(300.0, 400.0, count as f64 * 30.0, 20.0));
     s.run_jobs();
     assert!(many.has_composition_visual());
     assert_eq!(Vector3D::new(300.0, 400.0, 0.0), own_visual(&many).offset());
@@ -4172,7 +4375,8 @@ fn a_visual_that_is_an_item_gets_a_composition_visual_with_its_drawing() {
     assert_eq!(0.5, own_visual(&other).opacity());
     s.assert_hit_test(205.0, 205.0, None, &[&other]);
 
-    // Hidden, it is neither shown nor hit.
+    // Hidden, it is neither shown nor hit. It stays an item, one that is hidden: its
+    // visibility is not something it needs a composition visual of its own for.
     let hidden = TestBorder::filled(300.0, 300.0, 20.0, 10.0);
     s.canvas.add(&hidden);
     s.assert_hit_test(305.0, 305.0, None, &[&hidden]);
@@ -4180,7 +4384,14 @@ fn a_visual_that_is_an_item_gets_a_composition_visual_with_its_drawing() {
     hidden.set_is_visible(false);
     s.assert_rects(&[Rect::new(300.0, 300.0, 20.0, 10.0)]);
     s.assert_hit_test(305.0, 305.0, None, &[]);
-    assert!(hidden.composition_item().is_none());
+    assert!(!hidden.has_composition_visual());
+    assert!(!item_of(&hidden).is_visible());
+
+    // Shown again, the item is shown and hit where it was.
+    hidden.set_is_visible(true);
+    s.assert_rects(&[Rect::new(300.0, 300.0, 20.0, 10.0)]);
+    s.assert_hit_test(305.0, 305.0, None, &[&hidden]);
+    assert!(item_of(&hidden).is_visible());
 }
 
 #[test]
@@ -4893,4 +5104,753 @@ fn a_child_that_changes_among_many_does_not_have_the_index_read_the_other_childr
         assert_eq!(Some(children[1_999].clone().upcast()), last);
         assert_eq!(read_once, walks(), "frame {frame}");
     }
+}
+
+#[test]
+fn stale_layer_after_draw_ahead_performs_full_redraw_into_replacement() {
+    use crate::media::Color;
+    use crate::platform::surfaces::IPlatformRenderSurface;
+    use crate::platform::{
+        IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IOptionalFeatureProvider,
+        IPlatformGraphicsContext, IPlatformRenderInterfaceContext, IRenderTarget,
+        RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    };
+    use crate::rendering::testing::{DrawingLog, MockDrawingContextImpl, MockDrawingContextLayerImpl, MockRenderTarget};
+    use std::any::{Any, TypeId};
+    use std::cell::Cell;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    struct CorruptingAheadLayer {
+        inner: MockDrawingContextLayerImpl,
+        corrupt_after_draw: bool,
+        corrupted: Rc<Cell<bool>>,
+        draws: Arc<AtomicU32>,
+    }
+    impl IBitmapImpl for CorruptingAheadLayer {
+        fn dpi(&self) -> Vector {
+            self.inner.dpi()
+        }
+        fn pixel_size(&self) -> PixelSize {
+            self.inner.pixel_size()
+        }
+        fn version(&self) -> i32 {
+            self.inner.version()
+        }
+        fn save(
+            &self,
+            stream: &mut dyn std::io::Write,
+            options: &crate::media::imaging::BitmapEncoderOptions,
+        ) -> std::io::Result<()> {
+            self.inner.save(stream, options)
+        }
+        fn dispose(&self) {
+            self.inner.dispose();
+        }
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+    impl IDrawingContextLayerImpl for CorruptingAheadLayer {
+        fn blit(&self, context: &mut dyn IDrawingContextImpl) {
+            self.inner.blit(context);
+        }
+        fn can_blit(&self) -> bool {
+            self.inner.can_blit()
+        }
+        fn is_corrupted(&self) -> bool {
+            self.corrupted.get()
+        }
+        fn draws_ahead_of_target(&self) -> bool {
+            true
+        }
+        fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl> {
+            let count = self.draws.fetch_add(1, Ordering::Relaxed) + 1;
+            if self.corrupt_after_draw && count >= 2 {
+                // Simulate layer corruption detected during a draw-ahead frame.
+                self.corrupted.set(true);
+            }
+            self.inner.create_drawing_context()
+        }
+        fn create_shared_snapshot(&self) -> std::sync::Arc<crate::platform::SharedBitmapImpl> {
+            self.inner.create_shared_snapshot()
+        }
+    }
+
+    struct AheadTarget {
+        log: DrawingLog,
+        inner: Rc<MockRenderTarget>,
+        created_layers: Arc<AtomicU32>,
+        replacement_draws: Arc<AtomicU32>,
+    }
+    impl IRenderTarget for AheadTarget {
+        fn properties(&self) -> RenderTargetProperties {
+            RenderTargetProperties::default()
+        }
+        fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
+            true
+        }
+        fn create_drawing_context(
+            &self,
+            _scene_info: &RenderTargetSceneInfo,
+        ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+            let created_layers = self.created_layers.clone();
+            let replacement_draws = self.replacement_draws.clone();
+            let log = self.log.clone();
+            struct LayerCreatingContext {
+                inner: MockDrawingContextImpl,
+                log: DrawingLog,
+                created_layers: Arc<AtomicU32>,
+                replacement_draws: Arc<AtomicU32>,
+            }
+            impl IDrawingContextImpl for LayerCreatingContext {
+                fn transform(&self) -> Matrix { self.inner.transform() }
+                fn set_transform(&mut self, value: Matrix) { self.inner.set_transform(value); }
+                fn clear(&mut self, color: Color) { self.inner.clear(color); }
+                fn draw_color(&mut self, color: Color, blend: crate::media::imaging::BitmapBlendingMode) { self.inner.draw_color(color, blend); }
+                fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
+                    self.inner.draw_bitmap(source, opacity, source_rect, dest_rect);
+                }
+                fn draw_bitmap_with_mask(&mut self, source: &dyn IBitmapImpl, opacity_mask: &dyn crate::media::IBrush, opacity_mask_rect: Rect, dest_rect: Rect) {
+                    self.inner.draw_bitmap_with_mask(source, opacity_mask, opacity_mask_rect, dest_rect);
+                }
+                fn draw_line(&mut self, pen: Option<&dyn crate::media::IPen>, p1: Point, p2: Point) { self.inner.draw_line(pen, p1, p2); }
+                fn draw_geometry(&mut self, brush: Option<&dyn crate::media::IBrush>, pen: Option<&dyn crate::media::IPen>, geometry: &dyn crate::platform::IGeometryImpl) {
+                    self.inner.draw_geometry(brush, pen, geometry);
+                }
+                fn draw_rectangle(&mut self, brush: Option<&dyn crate::media::IBrush>, pen: Option<&dyn crate::media::IPen>, rect: RoundedRect, box_shadows: &crate::media::BoxShadows) {
+                    self.inner.draw_rectangle(brush, pen, rect, box_shadows);
+                }
+                fn draw_region(&mut self, brush: Option<&dyn crate::media::IBrush>, pen: Option<&dyn crate::media::IPen>, region: &dyn crate::platform::IPlatformRenderInterfaceRegion) {
+                    self.inner.draw_region(brush, pen, region);
+                }
+                fn draw_ellipse(&mut self, brush: Option<&dyn crate::media::IBrush>, pen: Option<&dyn crate::media::IPen>, rect: Rect) {
+                    self.inner.draw_ellipse(brush, pen, rect);
+                }
+                fn draw_glyph_run(&mut self, foreground: Option<&dyn crate::media::IBrush>, glyph_run: &dyn crate::platform::IGlyphRunImpl) {
+                    self.inner.draw_glyph_run(foreground, glyph_run);
+                }
+                fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
+                    let n = self.created_layers.fetch_add(1, Ordering::Relaxed) + 1;
+                    let draws = if n == 1 { Arc::new(AtomicU32::new(0)) } else { self.replacement_draws.clone() };
+                    Rc::new(CorruptingAheadLayer {
+                        inner: MockDrawingContextLayerImpl::new(self.log.clone(), size),
+                        corrupt_after_draw: n == 1,
+                        corrupted: Rc::new(Cell::new(false)),
+                        draws,
+                    })
+                }
+                fn push_clip(&mut self, clip: Rect) { self.inner.push_clip(clip); }
+                fn push_clip_rounded(&mut self, clip: RoundedRect) { self.inner.push_clip_rounded(clip); }
+                fn push_clip_region(&mut self, region: &dyn crate::platform::IPlatformRenderInterfaceRegion) { self.inner.push_clip_region(region); }
+                fn pop_clip(&mut self) { self.inner.pop_clip(); }
+                fn push_layer(&mut self, bounds: Rect) { self.inner.push_layer(bounds); }
+                fn pop_layer(&mut self) { self.inner.pop_layer(); }
+                fn push_opacity(&mut self, opacity: f64, bounds: Option<Rect>) { self.inner.push_opacity(opacity, bounds); }
+                fn pop_opacity(&mut self) { self.inner.pop_opacity(); }
+                fn push_opacity_mask(&mut self, mask: &dyn crate::media::IBrush, bounds: Rect) { self.inner.push_opacity_mask(mask, bounds); }
+                fn pop_opacity_mask(&mut self) { self.inner.pop_opacity_mask(); }
+                fn push_geometry_clip(&mut self, clip: &dyn crate::platform::IGeometryImpl) { self.inner.push_geometry_clip(clip); }
+                fn pop_geometry_clip(&mut self) { self.inner.pop_geometry_clip(); }
+                fn push_render_options(&mut self, render_options: crate::media::RenderOptions) { self.inner.push_render_options(render_options); }
+                fn pop_render_options(&mut self) { self.inner.pop_render_options(); }
+                fn push_text_options(&mut self, text_options: crate::media::TextOptions) { self.inner.push_text_options(text_options); }
+                fn pop_text_options(&mut self) { self.inner.pop_text_options(); }
+                fn get_feature(&mut self, feature_type: TypeId) -> Option<Rc<dyn Any>> { self.inner.get_feature(feature_type) }
+                fn dispose(&mut self) { self.inner.dispose(); }
+                fn as_any_mut(&mut self) -> &mut dyn Any { self }
+            }
+            (
+                Box::new(LayerCreatingContext {
+                    inner: MockDrawingContextImpl::new(log.clone()),
+                    log,
+                    created_layers,
+                    replacement_draws,
+                }),
+                RenderTargetDrawingContextProperties::default(),
+            )
+        }
+        fn dispose(&self) {
+            self.inner.dispose();
+        }
+    }
+
+    struct AheadContext {
+        log: DrawingLog,
+        created_layers: Arc<AtomicU32>,
+        replacement_draws: Arc<AtomicU32>,
+    }
+    impl IOptionalFeatureProvider for AheadContext {
+        fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> { None }
+    }
+    impl IPlatformRenderInterfaceContext for AheadContext {
+        fn create_render_target(&self, _surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
+            Rc::new(AheadTarget {
+                log: self.log.clone(),
+                inner: MockRenderTarget::new(self.log.clone()),
+                created_layers: self.created_layers.clone(),
+                replacement_draws: self.replacement_draws.clone(),
+            })
+        }
+        fn create_offscreen_render_target(&self, pixel_size: PixelSize, _scaling: Vector, _enable_text_antialiasing: bool) -> Rc<dyn IDrawingContextLayerImpl> {
+            Rc::new(MockDrawingContextLayerImpl::new(self.log.clone(), pixel_size))
+        }
+        fn is_lost(&self) -> bool { false }
+        fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> { None }
+        fn dispose(&self) {}
+    }
+
+    let created_layers = Arc::new(AtomicU32::new(0));
+    let replacement_draws = Arc::new(AtomicU32::new(0));
+    let created_for_factory = created_layers.clone();
+    let replacement_for_factory = replacement_draws.clone();
+    let s = CompositorCanvas::with_size_and_setup(Size::new(200.0, 200.0), move |render_interface| {
+        let created_layers = created_for_factory.clone();
+        let replacement_draws = replacement_for_factory.clone();
+        render_interface.set_backend_context_factory(move |log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
+            Rc::new(AheadContext {
+                log: log.clone(),
+                created_layers: created_layers.clone(),
+                replacement_draws: replacement_draws.clone(),
+            }) as Rc<dyn IPlatformRenderInterfaceContext>
+        });
+    });
+    let child = TestBorder::layer(10.0, 10.0, 40.0, 40.0);
+    s.canvas.add(&child);
+    // Frame 1 creates layer #1 and draws normally.
+    s.run_jobs();
+    assert_eq!(created_layers.load(Ordering::Relaxed), 1);
+    assert_eq!(replacement_draws.load(Ordering::Relaxed), 0);
+
+    // Frame 2 draws ahead into layer #1, which becomes corrupted during draw-ahead;
+    // the compositor must replace it with layer #2 and draw a full redraw into layer #2
+    // on the same tick instead of skipping drawing while `drawn_ahead` remained true.
+    child.set_bounds(Rect::new(20.0, 20.0, 40.0, 40.0));
+    s.run_jobs();
+    assert_eq!(created_layers.load(Ordering::Relaxed), 2, "corrupted draw-ahead layer must be replaced");
+    assert_eq!(replacement_draws.load(Ordering::Relaxed), 1, "replacement layer must receive a full redraw on the same tick");
+}
+
+#[test]
+fn reentrant_hit_test_first_on_indexed_container_does_not_panic() {
+    /// A visual whose custom hit test runs a re-entrant `hit_test_first` from the
+    /// visual root (excluding itself), matching `LightDismissOverlayLayer::hit_test`.
+    #[repr(C)]
+    struct ReentrantOverlay {
+        base: Visual,
+        renderer: RefCell<Option<Rc<CompositingRenderer>>>,
+        root: RefCell<Option<WeakRef<Visual>>>,
+        pass_through: RefCell<Option<WeakRef<Visual>>>,
+    }
+
+    ferro_class!(ReentrantOverlay: Visual);
+    ferro_impl_classes!(ReentrantOverlay: FerroObjectImpl, StyledElementImpl);
+
+    impl VisualImpl for ReentrantOverlay {
+        fn custom_hit_test(this: &Self, point: Point) -> Option<bool> {
+            if let (Some(renderer), Some(root), Some(pass_through)) = (
+                this.renderer.borrow().clone(),
+                this.root.borrow().as_ref().and_then(WeakRef::upgrade),
+                this.pass_through.borrow().as_ref().and_then(WeakRef::upgrade),
+            ) {
+                let this_visual: Ref<Visual> = this.to_ref().upcast();
+                if let Some(hit) =
+                    renderer.hit_test_first(point, &root, Some(&|v: &Visual| !v.to_ref().ptr_eq(&this_visual)))
+                {
+                    return Some(!hit.ptr_eq(&pass_through));
+                }
+            }
+            Some(true)
+        }
+    }
+
+    let s = CompositorCanvas::new();
+    let mut borders = Vec::new();
+    for i in 0..40 {
+        let border = TestBorder::layer((i % 10) as f64 * 50.0, (i / 10) as f64 * 50.0, 40.0, 40.0);
+        s.canvas.add(&border);
+        borders.push(border);
+    }
+
+    let overlay: Ref<ReentrantOverlay> = instantiate(ReentrantOverlay {
+        base: Visual::construct(),
+        renderer: RefCell::new(Some(s.renderer.clone())),
+        root: RefCell::new(Some(s.root.to_ref().upcast::<Visual>().downgrade())),
+        pass_through: RefCell::new(Some(borders[0].to_ref().upcast::<Visual>().downgrade())),
+    });
+    overlay.set_bounds(Rect::new(0.0, 0.0, 1000.0, 1000.0));
+    s.canvas.add(&overlay);
+    s.run_jobs();
+
+    // Ensure the container exceeds `HIT_TEST_AABB_TREE_THRESHOLD` so the AABB tree is used.
+    let holder = own_visual(&borders[0]).parent().expect("the composition visual of the root");
+    assert!(holder.children().count() >= super::container_visual::HIT_TEST_AABB_TREE_THRESHOLD);
+
+    // Over the pass-through child: the overlay delegates to a re-entrant `hit_test_first`,
+    // declines the hit, and the outer `hit_test_first` resolves to `borders[0]`.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(10.0, 10.0), &s.root, None),
+        Some(borders[0].to_ref().upcast::<Visual>())
+    );
+
+    // Over a non-pass-through child: the overlay intercepts the hit.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(60.0, 10.0), &s.root, None),
+        Some(overlay.to_ref().upcast::<Visual>())
+    );
+
+    // A subsequent child-list synchronization (`children().clear()`) must also succeed.
+    s.canvas.remove(&overlay);
+    s.run_jobs();
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(60.0, 10.0), &s.root, None),
+        Some(borders[1].to_ref().upcast::<Visual>())
+    );
+}
+
+#[test]
+fn has_custom_hit_test_avoids_calling_custom_hit_test_during_render_pass() {
+    #[repr(C)]
+    struct CountingCustomHitTestVisual {
+        base: Visual,
+        calls: Cell<usize>,
+    }
+
+    ferro_class!(CountingCustomHitTestVisual: Visual);
+    ferro_impl_classes!(CountingCustomHitTestVisual: FerroObjectImpl, StyledElementImpl);
+
+    impl VisualImpl for CountingCustomHitTestVisual {
+        fn has_custom_hit_test(_this: &Self) -> bool {
+            true
+        }
+
+        fn custom_hit_test(this: &Self, _point: Point) -> Option<bool> {
+            this.calls.set(this.calls.get() + 1);
+            Some(true)
+        }
+    }
+
+    let s = CompositorCanvas::new();
+    let visual: Ref<CountingCustomHitTestVisual> =
+        instantiate(CountingCustomHitTestVisual { base: Visual::construct(), calls: Cell::new(0) });
+    visual.set_bounds(Rect::new(10.0, 10.0, 20.0, 20.0));
+    s.canvas.add(&visual);
+    s.run_jobs();
+
+    // Composition update must detect custom hit testing via `has_custom_hit_test()` without
+    // executing `custom_hit_test(Point::default())` during the render pass.
+    assert_eq!(visual.calls.get(), 0, "custom_hit_test must not run during the composition render pass");
+    assert!(visual.has_composition_visual());
+    let comp = own_visual(&visual);
+    assert!(comp.disable_sub_tree_bounds_hit_test_optimization());
+
+    // Actual hit testing still invokes `custom_hit_test`, including outside the visual's bounds.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(500.0, 500.0), &s.root, None),
+        Some(visual.to_ref().upcast::<Visual>())
+    );
+    assert!(visual.calls.get() > 0);
+}
+
+#[test]
+fn own_composition_visual_reads_without_materializing_elided_parent() {
+    let s = CompositorCanvas::new();
+    let (control, child) = decorator_with_layer();
+    s.canvas.add(&control);
+    s.run_jobs();
+
+    assert!(!s.canvas.has_composition_visual());
+    assert!(!control.has_composition_visual());
+    assert!(child.has_composition_visual());
+    assert!(control.own_composition_visual().is_none());
+
+    // Read-only access via `own_composition_visual()` must return the child's visual without
+    // materializing its elided parent or invalidating readback on the next pass.
+    let child_cv = child.own_composition_visual().expect("child owns a composition visual");
+    assert!(!control.has_composition_visual(), "own_composition_visual must not materialize elided parent");
+    s.compositor.readback().next_read();
+    let rb = child_cv.try_get_valid_readback().expect("child readback remains valid");
+    assert_eq!(rb.matrix, Matrix::create_translation(40.0, 60.0));
+}
+
+// --- frame capture (#2257) ----------------------------------------------------------------
+
+/// A backend context whose render targets keep their frame and are drawn on directly (no layer),
+/// and whose offscreen targets are logged.
+struct DirectTargetsContext {
+    log: crate::rendering::testing::DrawingLog,
+}
+
+impl crate::platform::IOptionalFeatureProvider for DirectTargetsContext {
+    fn try_get_feature(&self, _feature_type: std::any::TypeId) -> Option<Rc<dyn std::any::Any>> {
+        None
+    }
+}
+
+impl crate::platform::IPlatformRenderInterfaceContext for DirectTargetsContext {
+    fn create_render_target(
+        &self,
+        _surfaces: &[Arc<dyn crate::platform::surfaces::IPlatformRenderSurface>],
+    ) -> Rc<dyn crate::platform::IRenderTarget> {
+        let target = crate::rendering::testing::MockRenderTarget::new(self.log.clone());
+        target.properties.set(crate::platform::RenderTargetProperties {
+            retains_previous_frame_contents: true,
+            is_suitable_for_direct_rendering: true,
+        });
+        target
+    }
+    fn create_offscreen_render_target(
+        &self,
+        pixel_size: PixelSize,
+        _scaling: Vector,
+        _enable_text_antialiasing: bool,
+    ) -> Rc<dyn crate::platform::IDrawingContextLayerImpl> {
+        self.log.push(format!("Offscreen {pixel_size}"));
+        Rc::new(crate::rendering::testing::MockDrawingContextLayerImpl::new(self.log.clone(), pixel_size))
+    }
+    fn is_lost(&self) -> bool {
+        false
+    }
+    fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
+        None
+    }
+    fn dispose(&self) {}
+}
+
+#[test]
+fn capture_frame_reads_back_the_layer_the_target_drew() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+    s.run_jobs();
+    assert_eq!(1, log.count("CreateLayer"), "{:?}", log.entries());
+    log.clear();
+
+    let task = s.renderer.composition_target().capture_frame();
+
+    assert!(!task.is_completed(), "the capture waits for the next batch");
+    s.run_jobs();
+    let frame = task.take_result().expect("the capture ran").expect("the capture succeeded");
+    assert_eq!(PixelSize::new(1000, 1000), frame.pixel_size());
+    // The layer is read: nothing is drawn again, and no offscreen target is created.
+    assert_eq!(0, log.count("DrawRectangle"), "{:?}", log.entries());
+    assert_eq!(0, log.count("CreateLayer"), "{:?}", log.entries());
+}
+
+#[test]
+fn capture_frame_takes_the_changes_made_before_the_call() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    s.run_jobs();
+    log.clear();
+
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+    let task = s.renderer.composition_target().capture_frame();
+    s.run_jobs();
+
+    assert!(task.is_completed_successfully());
+    // The batch of the capture drew the new control before the layer was read.
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+}
+
+#[test]
+fn capture_frame_of_a_target_without_a_layer_draws_the_tree_offscreen_with_the_same_backend() {
+    let s = CompositorCanvas::with_size_and_setup(Size::new(200.0, 100.0), |render_interface| {
+        render_interface.set_backend_context_factory(|log, _| {
+            let context: Rc<dyn crate::platform::IPlatformRenderInterfaceContext> =
+                Rc::new(DirectTargetsContext { log: log.clone() });
+            context
+        });
+    });
+    let log = s.render_interface.log().clone();
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+    s.run_jobs();
+    assert_eq!(0, log.count("CreateLayer"), "{:?}", log.entries());
+    log.clear();
+
+    let task = s.renderer.composition_target().capture_frame();
+    s.run_jobs();
+
+    let frame = task.take_result().expect("the capture ran").expect("the capture succeeded");
+    assert_eq!(PixelSize::new(200, 100), frame.pixel_size());
+    assert_eq!(1, log.count("Offscreen 200, 100"), "{:?}", log.entries());
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+}
+
+#[test]
+fn capture_frame_is_not_ready_while_the_target_waits_for_its_surface() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    s.run_jobs();
+    log.leave_targets_not_ready(true);
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+
+    let task = s.renderer.composition_target().capture_frame();
+    s.run_jobs();
+
+    let error = task.exception().expect("the capture failed");
+    let error = super::FrameCaptureError::of(&error).expect("a frame capture error");
+    assert_eq!(super::FrameCaptureErrorKind::NotReady, error.kind());
+}
+
+#[test]
+fn capture_frame_of_a_disposed_target_fails_at_once() {
+    let s = CompositorCanvas::new();
+    let target = bare_target(&s);
+    target.dispose();
+
+    let task = target.capture_frame();
+
+    assert!(task.is_faulted());
+    let error = task.exception().expect("the capture failed");
+    assert_eq!(
+        super::FrameCaptureErrorKind::NotReady,
+        super::FrameCaptureError::of(&error).expect("a frame capture error").kind()
+    );
+}
+
+#[test]
+fn a_backend_with_a_device_captures_offscreen_only_on_that_device() {
+    use crate::platform::{IDrawingContextLayerImpl, IDrawingContextLayerWithRenderContextAffinityImpl};
+    use crate::rendering::testing::{DrawingLog, MockDrawingContextLayerImpl};
+    use super::server::offscreen_capture_allowed;
+
+    struct OnDevice(MockDrawingContextLayerImpl);
+    impl crate::platform::IBitmapImpl for OnDevice {
+        fn dpi(&self) -> Vector {
+            self.0.dpi()
+        }
+        fn pixel_size(&self) -> PixelSize {
+            self.0.pixel_size()
+        }
+        fn version(&self) -> i32 {
+            0
+        }
+        fn save(
+            &self,
+            stream: &mut dyn std::io::Write,
+            options: &crate::media::imaging::BitmapEncoderOptions,
+        ) -> std::io::Result<()> {
+            self.0.save(stream, options)
+        }
+        fn dispose(&self) {}
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+    impl IDrawingContextLayerImpl for OnDevice {
+        fn blit(&self, context: &mut dyn crate::platform::IDrawingContextImpl) {
+            self.0.blit(context)
+        }
+        fn can_blit(&self) -> bool {
+            true
+        }
+        fn is_corrupted(&self) -> bool {
+            false
+        }
+        fn create_drawing_context(&self) -> Box<dyn crate::platform::IDrawingContextImpl> {
+            self.0.create_drawing_context()
+        }
+        fn create_shared_snapshot(&self) -> Arc<crate::platform::SharedBitmapImpl> {
+            self.0.create_shared_snapshot()
+        }
+        fn as_layer_with_render_context_affinity(&self) -> Option<&dyn IDrawingContextLayerWithRenderContextAffinityImpl> {
+            Some(self)
+        }
+    }
+    impl IDrawingContextLayerWithRenderContextAffinityImpl for OnDevice {
+        fn has_render_context_affinity(&self) -> bool {
+            true
+        }
+        fn create_non_affined_snapshot(&self) -> Arc<crate::platform::SharedBitmapImpl> {
+            self.0.create_shared_snapshot()
+        }
+    }
+
+    let size = PixelSize::new(4, 4);
+    let in_memory = MockDrawingContextLayerImpl::new(DrawingLog::new(), size);
+    let on_device = OnDevice(MockDrawingContextLayerImpl::new(DrawingLog::new(), size));
+    // Without a device the window is drawn in memory by the backend: its offscreen target is the same renderer.
+    assert!(offscreen_capture_allowed(false, &in_memory));
+    // With a device, only a target on that device: anything else would be another renderer.
+    assert!(!offscreen_capture_allowed(true, &in_memory));
+    assert!(offscreen_capture_allowed(true, &on_device));
+}
+
+#[test]
+fn compare_framebuffers_reports_counts_bounds_tolerance_and_size_mismatch() {
+    use crate::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PixelFormats};
+    use super::{compare_framebuffers, FrameCaptureErrorKind};
+
+    struct MemFb {
+        pixels: Vec<u8>,
+        size: PixelSize,
+        format: PixelFormat,
+        alpha: AlphaFormat,
+    }
+    impl ILockedFramebuffer for MemFb {
+        fn address(&self) -> *mut u8 {
+            self.pixels.as_ptr().cast_mut()
+        }
+        fn size(&self) -> PixelSize {
+            self.size
+        }
+        fn row_bytes(&self) -> i32 {
+            self.size.width * 4
+        }
+        fn dpi(&self) -> Vector {
+            Vector::new(96.0, 96.0)
+        }
+        fn format(&self) -> PixelFormat {
+            self.format
+        }
+        fn alpha_format(&self) -> AlphaFormat {
+            self.alpha
+        }
+        fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
+            let mut copy = self.pixels.clone();
+            access(&mut copy);
+        }
+        fn dispose(&self) {}
+    }
+
+    let size = PixelSize::new(4, 3);
+    let mut actual = vec![100u8; 4 * 3 * 4];
+    let expected = actual.clone();
+    // Exact match: 0 diffs, total = 12, empty bounds.
+    let a = MemFb { pixels: actual.clone(), size, format: PixelFormats::RGBA8888, alpha: AlphaFormat::Premul };
+    let e = MemFb { pixels: expected, size, format: PixelFormats::RGBA8888, alpha: AlphaFormat::Premul };
+    let res = compare_framebuffers(&a, &e, 0, false).expect("identical framebuffers");
+    assert_eq!(res.differing_pixels, 0);
+    assert_eq!(res.total_pixels, 12);
+    assert_eq!(res.diff_bounds, crate::PixelRect::new(0, 0, 0, 0));
+    assert!(res.diff_image.is_none());
+
+    // Differ at (1, 1) by +3 on red and (3, 2) by +10 on green.
+    actual[(1 * 4 + 1) * 4] = 103;
+    actual[(2 * 4 + 3) * 4 + 1] = 110;
+    let a = MemFb { pixels: actual, size, format: PixelFormats::RGBA8888, alpha: AlphaFormat::Premul };
+    let res0 = compare_framebuffers(&a, &e, 0, false).expect("tol=0");
+    assert_eq!(res0.differing_pixels, 2);
+    assert_eq!(res0.total_pixels, 12);
+    assert_eq!(res0.diff_bounds, crate::PixelRect::new(1, 1, 3, 2));
+
+    // Tolerance 5 absorbs (1, 1) (+3) and leaves only (3, 2) (+10).
+    let res5 = compare_framebuffers(&a, &e, 5, false).expect("tol=5");
+    assert_eq!(res5.differing_pixels, 1);
+    assert_eq!(res5.diff_bounds, crate::PixelRect::new(3, 2, 1, 1));
+
+    // Size mismatch returns InvalidArgument.
+    let small = MemFb {
+        pixels: vec![0u8; 2 * 2 * 4],
+        size: PixelSize::new(2, 2),
+        format: PixelFormats::RGBA8888,
+        alpha: AlphaFormat::Premul,
+    };
+    let err = compare_framebuffers(&a, &small, 0, false).err().expect("size mismatch");
+    assert_eq!(err.kind(), FrameCaptureErrorKind::InvalidArgument);
+}
+
+#[test]
+fn an_automatic_kept_gpu_surface_promotes_hits_invalidates_and_cleans_up() {
+    use crate::media::{Brushes, TranslateTransform};
+    use crate::platform::surfaces::IPlatformRenderSurface;
+    use crate::platform::{
+        IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterfaceContext,
+        IRenderTarget,
+    };
+    use crate::rendering::composition::server::KEPT_SETTLED_FRAMES;
+    use crate::rendering::testing::{DrawingLog, MockDrawingContextLayerImpl, MockRenderTarget};
+    use std::any::{Any, TypeId};
+
+    struct GpuMockContext {
+        log: DrawingLog,
+    }
+    impl IOptionalFeatureProvider for GpuMockContext {
+        fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            None
+        }
+    }
+    impl IPlatformRenderInterfaceContext for GpuMockContext {
+        fn create_render_target(&self, _surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
+            MockRenderTarget::new(self.log.clone())
+        }
+        fn create_offscreen_render_target(
+            &self,
+            pixel_size: PixelSize,
+            _scaling: Vector,
+            _enable_text_antialiasing: bool,
+        ) -> Rc<dyn IDrawingContextLayerImpl> {
+            Rc::new(MockDrawingContextLayerImpl::new(self.log.clone(), pixel_size))
+        }
+        fn is_lost(&self) -> bool {
+            false
+        }
+        fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
+            Some(PixelSize::new(4096, 4096))
+        }
+        fn dispose(&self) {}
+    }
+
+    let s = CompositorCanvas::with_size_and_setup(Size::new(1000.0, 1000.0), |render_interface| {
+        render_interface.set_backend_context_factory(|log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
+            let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(GpuMockContext { log: log.clone() });
+            context
+        });
+    });
+    let log = s.render_interface.log().clone();
+
+    let shift = TranslateTransform::new();
+    let card = TestBorder::new();
+    card.set_bounds(Rect::new(0.0, 0.0, 200.0, 100.0));
+    card.set_render_transform(Some((&shift).into()));
+    let mut children = Vec::new();
+    for i in 0..40 {
+        let tile = TestBorder::filled((i % 10) as f64 * 18.0, (i / 10) as f64 * 22.0, 16.0, 18.0);
+        card.add(&tile);
+        children.push(tile);
+    }
+    s.canvas.add(&card);
+    s.run_jobs();
+
+    // Move the card every frame without changing its children until it promotes.
+    for frame in 1..=(KEPT_SETTLED_FRAMES + 2) {
+        log.clear();
+        shift.set_y(frame as f64 * 2.0);
+        s.run_jobs();
+    }
+
+    // Once promoted, moving the card again blits the kept surface with 0 child rectangle draws.
+    log.clear();
+    shift.set_y(100.0);
+    s.run_jobs();
+    assert_eq!(0, log.count("DrawRectangle Red"), "kept surface should skip 40 child draws: {:?}", log.entries());
+    assert!(
+        log.entries().iter().any(|e| e.starts_with("DrawBitmap")),
+        "expected a DrawBitmap blit from kept surface: {:?}",
+        log.entries()
+    );
+    let server_target = s
+        .compositor
+        .server()
+        .get::<ServerCompositionTarget>(s.renderer.composition_target().server())
+        .expect("server target");
+    let (tracked, active, vram) = server_target.kept_surfaces().stats_for_tests();
+    assert_eq!(tracked, 1);
+    assert_eq!(active, 1);
+    assert!(vram > 0);
+
+    // Mutating one child invalidates the kept surface immediately with zero stale frames.
+    log.clear();
+    children[0].set_background(Some(Brushes::blue()));
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Blue"), "mutated child must redraw immediately: {:?}", log.entries());
+    let (_, active_after_mut, vram_after_mut) = server_target.kept_surfaces().stats_for_tests();
+    assert_eq!(active_after_mut, 0);
+    assert_eq!(vram_after_mut, 0);
+
+    // Removing the card cleans up its tracking slot and GPU resources completely.
+    s.canvas.remove(&card);
+    s.run_jobs();
+    let (tracked_after_rm, active_after_rm, vram_after_rm) = server_target.kept_surfaces().stats_for_tests();
+    assert_eq!((tracked_after_rm, active_after_rm, vram_after_rm), (0, 0, 0));
 }

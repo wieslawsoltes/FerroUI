@@ -56,6 +56,14 @@ pub fn link_libraries(features: &Features) -> Vec<String> {
         }
     }
 
+    if features[feature::DAWN] {
+        for lib in ["dl", "pthread"] {
+            if !libs.iter().any(|existing| existing == lib) {
+                libs.push(lib.to_string());
+            }
+        }
+    }
+
     if skia::env::use_system_libraries() {
         // Use pkg-config for these libraries
         add_pkg_config_libs(&mut libs, "libpng", &["png16"]);

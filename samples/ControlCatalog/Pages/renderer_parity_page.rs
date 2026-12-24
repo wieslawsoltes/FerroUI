@@ -10,8 +10,7 @@ use ferroui_base::{
         Colors, DrawingContext, ImmediateDrawingContext, IntersectionResult, TextWrapping,
     },
     platform::{
-        AlphaFormat, IBitmapImpl, IGeometryImpl, IPlatformRenderInterface, PixelFormat,
-        SharedBitmapImpl,
+        AlphaFormat, IGeometryImpl, IPlatformRenderInterface, PixelFormat, SharedBitmapImpl,
     },
     rendering::scene_graph::ICustomDrawOperation,
     threading::{DispatcherPriority, DispatcherTimer},

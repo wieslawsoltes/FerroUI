@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="https://github.com/ferroui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:CompileBindings="True">
+  <DataTemplate x:Key="DockDialogRequestTemplate" DataType="DialogRequest" x:DataType="DialogRequest">
+    <DialogShellControl Title="{Binding Title}"
+                        CloseCommand="{Binding Close}"
+                        Content="{Binding Content}" />
+  </DataTemplate>
+  <DataTemplate x:Key="DockConfirmationRequestTemplate" DataType="ConfirmationRequest" x:DataType="ConfirmationRequest">
+    <ConfirmationDialogControl Title="{Binding Title}"
+                               Message="{Binding Message}"
+                               ConfirmText="{Binding ConfirmText}"
+                               CancelText="{Binding CancelText}"
+                               ConfirmCommand="{Binding Confirm}"
+                               CancelCommand="{Binding Cancel}" />
+  </DataTemplate>
+</ResourceDictionary>

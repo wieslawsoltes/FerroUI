@@ -70,7 +70,7 @@ pub use fps_counter::FpsCounter;
 pub use frame_time_graph::FrameTimeGraph;
 pub use i_server_clock_item::IServerClockItem;
 pub use readback_indices::{ReadbackIndices, ReadbackWriteScope, WrittenList};
-pub use render_scope::{brush_light_ids, draw_backdrop, painting_visual, MAX_BACKDROP_DEPTH};
+pub use render_scope::{brush_light_ids, draw_backdrop, painting_visual, perspective_bounds_hint, MAX_BACKDROP_DEPTH};
 pub(crate) use render_scope::{is_self_or_ancestor, take_backdrop_regions, with_brush_light_ids, with_canvas_origin};
 pub(crate) use server_composition_simple_brush::server_simple_brush;
 pub use server_composition_simple_brush::{
@@ -110,10 +110,14 @@ pub use server_composition_solid_color_visual::ServerCompositionSolidColorVisual
 pub use server_composition_surface::{IServerCompositionSurface, ServerCompositionSurfaceChanged};
 pub use server_composition_surface_visual::ServerCompositionSurfaceVisual;
 pub use server_composition_target::{RenderSurfaces, ServerCompositionTarget};
+#[cfg(test)]
+pub(crate) use server_composition_target::offscreen_capture_allowed;
 pub use server_composition_visual::{
     IServerVisualContent, ReadbackData, ServerCompositionVisual,
     ServerCompositionVisualCache, TreeWalkerFrame, VisualReadback,
 };
+#[cfg(test)]
+pub(crate) use server_composition_visual::KEPT_SETTLED_FRAMES;
 pub use server_composition_visual_collection::ServerCompositionVisualCollection;
 #[cfg(test)]
 pub(crate) use server_composition_visual_collection::{set_without_children_tables, take_children_left_out};
@@ -161,7 +165,9 @@ pub use server_compositor_animations::ServerCompositorAnimations;
 pub use server_custom_composition_visual::ServerCompositionCustomVisual;
 pub use server_draw_items::{ServerDrawItem, ServerDrawItems};
 pub(crate) use server_composition_draw_list_visual::{DRAW_LIST_ITEMS, DRAW_LIST_NEW, DRAW_LIST_REDRAWN};
-pub(crate) use server_draw_items::{DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN};
+pub(crate) use server_draw_items::{
+    DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,
+};
 pub use server_object::{
     impl_animated_server_object, IAnimatedServerObject, IServerObject, ServerExpressionObject, ServerObject, ServerObjectId,
 };

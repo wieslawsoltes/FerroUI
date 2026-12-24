@@ -225,6 +225,10 @@ impl ResourceProviderImpl for ResourceDictionary {
         None
     }
 
+    fn resource_key_variance(this: &Self, key: &ResourceKey) -> (bool, bool) {
+        ResourceDictionary::resource_key_variance(this, key)
+    }
+
     fn on_add_owner(this: &Self, owner: &ResourceHostRef) {
         let mut has_resources = !this.inner.borrow().is_empty();
 
@@ -441,6 +445,7 @@ impl ResourceDictionary {
     }
 
     /// The resource provider used for the given theme variant.
+    #[inline]
     pub fn theme_dictionary(&self, variant: &ThemeVariant) -> Option<Rc<dyn IThemeVariantProvider>> {
         self.theme_dictionaries.get().and_then(|d| d.try_get_value(variant))
     }
@@ -570,8 +575,109 @@ impl ResourceDictionary {
         removed
     }
 
-    /// Gets a resource of the dictionary itself, building it if it is
-    /// deferred.
+    /// Returns `(contains_key, may_vary_by_theme)` for `key` without materializing deferred items.
+    #[doc(hidden)]
+    pub fn resource_key_variance(&self, key: &ResourceKey) -> (bool, bool) {
+        if self.inner.borrow().contains_key(key) {
+            return (true, false);
+        }
+        if self.theme_dictionaries.get().is_some() {
+            for (_, provider) in self.theme_dictionaries_snapshot() {
+                if super::resource_preview::resource_key_variance(&*provider, key).0 {
+                    return (true, true);
+                }
+            }
+        }
+        if let Some(merged) = self.merged_dictionaries.get() {
+            if !merged.is_empty() {
+                for provider in merged.snapshot().iter().rev() {
+                    let (contains, varies) = super::resource_preview::resource_key_variance(&**provider, key);
+                    if varies {
+                        return (true, true);
+                    }
+                    if contains {
+                        return (true, false);
+                    }
+                }
+            }
+        }
+        (false, false)
+    }
+
+    /// Whether `key`'s presence or value in this dictionary can vary across `ThemeVariant`s
+    /// without `ResourcesChanged`. Does not materialize deferred resources.
+    #[doc(hidden)]
+    pub fn may_vary_by_theme(&self, key: &ResourceKey) -> bool {
+        self.resource_key_variance(key).1
+    }
+
+    #[doc(hidden)]
+    pub fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        if let Some(value) = self.try_get_value(key) {
+            return Some((value, true));
+        }
+
+        let mut saw_theme_key = false;
+        if self.theme_dictionaries.get().is_some() {
+            if let Some(theme) = theme {
+                if *theme != ThemeVariant::default() {
+                    if let Some(provider) = self.theme_dictionary(theme) {
+                        if let Some(value) = super::resource_preview::lookup(&*provider, key, Some(theme)) {
+                            return Some((value, false));
+                        }
+                    }
+
+                    let mut theme_inherit = theme.inherit_variant();
+                    while let Some(inherit) = theme_inherit {
+                        if let Some(provider) = self.theme_dictionary(&inherit) {
+                            if let Some(value) = super::resource_preview::lookup(&*provider, key, Some(theme)) {
+                                return Some((value, false));
+                            }
+                        }
+                        theme_inherit = inherit.inherit_variant();
+                    }
+                }
+            }
+
+            if let Some(provider) = self.theme_dictionary(&ThemeVariant::default()) {
+                if let Some(value) = super::resource_preview::lookup(&*provider, key, theme) {
+                    return Some((value, false));
+                }
+            }
+
+            // Check whether any other variant dictionary defines `key` WITHOUT materializing
+            // deferred entries: if so, switching to that variant would shadow merged dictionaries.
+            for (variant, provider) in self.theme_dictionaries_snapshot() {
+                if theme != Some(&variant) && variant != ThemeVariant::default() {
+                    if super::resource_preview::resource_key_variance(&*provider, key).0 {
+                        saw_theme_key = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if let Some(merged) = self.merged_dictionaries.get() {
+            if !merged.is_empty() {
+                let mut saw_theme_provider = saw_theme_key;
+                for provider in merged.snapshot().iter().rev() {
+                    if let Some((value, inv)) = super::resource_preview::lookup_with_variance(&**provider, key, theme) {
+                        return Some((value, inv && !saw_theme_provider));
+                    }
+                    if !saw_theme_provider && super::resource_preview::resource_key_variance(&**provider, key).1 {
+                        saw_theme_provider = true;
+                    }
+                }
+            }
+        }
+
+        None
+    }
+
     pub fn try_get_value(&self, key: &ResourceKey) -> Option<ResourceValue> {
         let item = self.inner.borrow().get(key).cloned()?;
         let item = match item {
@@ -666,6 +772,25 @@ impl IResourceNode for ResourceDictionaryHandle {
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         self.0.try_get_resource(key, theme)
     }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        self.0.resource_key_variance(key.0)
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        self.0.try_get_resource_with_variance(key, theme)
+    }
+}
+
+/// The dictionary that `object`, the object of a resource provider, is
+/// (`IResourceProvider::resource_dictionary`): one function for every provider.
+#[inline(never)]
+pub(crate) fn dictionary_of_object(object: Option<&FerroObject>) -> Option<Rc<dyn IResourceDictionary>> {
+    object.and_then(|object| object.to_ref().cast::<ResourceDictionary>()).map(Into::into)
 }
 
 impl IResourceProvider for ResourceDictionaryHandle {

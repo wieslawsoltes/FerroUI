@@ -1,0 +1,27 @@
+<!-- The control theme of PdfView for an application with the Fluent theme, whose brushes
+     it uses for the area around the pages and their borders. The pages themselves are white, as
+     paper is, in the light and the dark variant: a PDF page sets its own colours. An application
+     that uses the control includes this document; one that does not links none of it. -->
+<Styles xmlns="https://github.com/ferroui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ControlTheme x:Key="{x:Type PdfView}" TargetType="PdfView">
+        <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+        <Setter Property="PageBorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        <Setter Property="PageBackground" Value="White" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <ScrollViewer Name="PART_ScrollViewer"
+                          Background="{TemplateBinding Background}"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto">
+              <PdfPagesPresenter Name="PART_PagesPresenter" />
+            </ScrollViewer>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>

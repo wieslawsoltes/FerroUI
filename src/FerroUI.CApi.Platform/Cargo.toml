@@ -1,0 +1,270 @@
+[package]
+name = "ferroui-capi-platform"
+description = "Generated C ABI for FerroUI platform services, media, pretext, headless, designer, FerroBoard, and target-gated backends (Wave 4, #2102)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+all-platform = [
+    "ferroboard-core",
+    "ferroboard-core-ferro",
+    "harfbuzz",
+    "opengl",
+    "metal",
+    "vulkan",
+    "ferroboard-controls",
+    "vello",
+    "designer-core",
+    "designer-tools",
+    "designer-animation",
+    "designer-collaboration",
+    "designer-collaboration-host",
+    "designer-project",
+    "designer-language",
+    "designer-rsx",
+    "motion-editor",
+    "designer",
+    "remote-protocol",
+    "media",
+    "direct2d",
+    "freedesktop",
+    "native",
+    "media-opengl",
+    "media-apple",
+    "quartz",
+    "headless",
+    "headless-vnc",
+    "media-qr",
+    "media-camera",
+    "media-camera-apple",
+    "media-linux",
+    "media-camera-linux",
+    "media-metal",
+    "media-qr-apple",
+    "media-video",
+    "media-video-apple",
+    "media-video-linux",
+    "pretext-contracts",
+    "pretext-layout",
+    "pretext-media",
+    "reactive-testing",
+    "reactiveui-testing",
+]
+all-platform-with-skia = [
+    "all-platform",
+    "skia",
+    "android",
+    "browser",
+    "win32",
+    "designer-support",
+    "x11",
+    "desktop",
+    "ios",
+    "linuxframebuffer",
+    "media-android",
+    "media-browser",
+    "media-camera-android",
+    "media-camera-browser",
+    "media-windows",
+    "media-camera-windows",
+    "media-qr-android",
+    "media-video-android",
+    "media-video-browser",
+    "media-video-windows",
+    "wayland",
+    "winui",
+]
+ferroboard-core = ["dep:ferroboard-core", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system"]
+ferroboard-core-ferro = ["dep:ferroboard-core-ferro", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroboard-core"]
+harfbuzz = ["dep:ferroui-harfbuzz", "dep:ferroui-capi-controls", "dep:ferroui-controls"]
+opengl = ["dep:ferroui-opengl", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d"]
+metal = ["dep:ferroui-metal", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d"]
+vulkan = ["dep:ferroui-vulkan", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d"]
+skia = ["dep:ferroui-skia", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d", "opengl", "vulkan"]
+android = ["dep:ferroui-android", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/mcp", "dep:ferroui-mcp", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "ferroui-capi-frameworks/view", "dep:ferroui-view", "harfbuzz", "opengl", "skia", "vulkan"]
+ferroboard-controls = ["dep:ferroboard-controls", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroboard-core", "ferroboard-core-ferro"]
+vello = ["dep:ferroui-vello", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d", "opengl"]
+browser = ["dep:ferroui-browser", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/inspect", "dep:ferroui-inspect", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "ferroui-capi-frameworks/view", "dep:ferroui-view", "harfbuzz", "opengl", "skia", "vello"]
+designer-core = ["dep:ferroui-designer-core"]
+designer-tools = ["dep:ferroui-designer-tools", "designer-core"]
+designer-animation = ["dep:ferroui-designer-animation", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/markup", "dep:ferroui-markup", "ferroui-capi-frameworks/markup-xaml", "dep:ferroui-markup-xaml", "designer-core", "designer-tools"]
+designer-collaboration = ["dep:ferroui-designer-collaboration", "designer-core"]
+designer-collaboration-host = ["dep:ferroui-designer-collaboration-host", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/mcp", "dep:ferroui-mcp", "designer-collaboration", "designer-core"]
+designer-project = ["dep:ferroui-designer-project", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/reload-protocol", "dep:ferroui-reload-protocol", "designer-core"]
+designer-language = ["dep:ferroui-designer-language", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/markup-syntax", "dep:ferroui-markup-syntax", "designer-core", "designer-project", "designer-tools"]
+designer-rsx = ["dep:ferroui-designer-rsx", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/markup", "dep:ferroui-markup", "ferroui-capi-frameworks/view-syntax", "dep:ferroui-view-syntax", "designer-animation", "designer-core", "designer-language", "designer-project", "designer-tools"]
+motion-editor = ["dep:ferroui-motion-editor", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/motion", "dep:ferroui-motion", "ferroui-capi-frameworks/themes-winui", "dep:ferroui-themes-winui", "harfbuzz", "vello"]
+designer = ["dep:ferroui-designer", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/color-picker", "dep:ferroui-controls-color-picker", "ferroui-capi-controls-extra/treedatagrid", "dep:ferroui-controls-treedatagrid", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/hot-reload", "dep:ferroui-hot-reload", "ferroui-capi-frameworks/inspect", "dep:ferroui-inspect", "ferroui-capi-frameworks/markup", "dep:ferroui-markup", "ferroui-capi-frameworks/markup-xaml", "dep:ferroui-markup-xaml", "ferroui-capi-frameworks/markup-xaml-loader", "dep:ferroui-markup-xaml-loader", "ferroui-capi-frameworks/mcp", "dep:ferroui-mcp", "ferroui-capi-frameworks/motion", "dep:ferroui-motion", "ferroui-capi-frameworks/themes-winui", "dep:ferroui-themes-winui", "ferroui-capi-controls-extra/treedatagrid-core", "dep:ferroui-treedatagrid-core", "ferroui-capi-frameworks/xaml-interactions", "dep:ferroui-xaml-interactions", "ferroui-capi-frameworks/xaml-interactions-custom", "dep:ferroui-xaml-interactions-custom", "ferroui-capi-frameworks/xaml-interactions-responsive", "dep:ferroui-xaml-interactions-responsive", "ferroui-capi-frameworks/xaml-interactivity", "dep:ferroui-xaml-interactivity", "designer-animation", "designer-collaboration", "designer-collaboration-host", "designer-core", "designer-language", "designer-project", "designer-rsx", "designer-tools", "harfbuzz", "motion-editor", "vello"]
+remote-protocol = ["dep:ferroui-remote-protocol", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system"]
+win32 = ["dep:ferroui-win32", "dep:ferroui-capi-controls", "dep:ferroui-controls", "opengl", "skia", "vulkan"]
+designer-support = ["dep:ferroui-designer-support", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/inspect", "dep:ferroui-inspect", "ferroui-capi-frameworks/markup-xaml", "dep:ferroui-markup-xaml", "designer-animation", "designer-core", "remote-protocol"]
+media = ["dep:ferroui-media"]
+direct2d = ["dep:ferroui-direct2d", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-controls", "dep:ferroui-media-controls", "media"]
+freedesktop = ["dep:ferroui-freedesktop", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system"]
+native = ["dep:ferroui-native", "dep:ferroui-capi-controls", "dep:ferroui-controls", "metal", "opengl"]
+media-opengl = ["dep:ferroui-media-opengl", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-controls", "dep:ferroui-media-controls", "media", "opengl"]
+media-apple = ["dep:ferroui-media-apple", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-controls", "dep:ferroui-media-controls", "media", "media-opengl", "opengl"]
+quartz = ["dep:ferroui-quartz", "dep:ferroui-capi-controls", "dep:ferroui-controls", "media-apple", "metal"]
+x11 = ["dep:ferroui-x11", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/dialogs", "dep:ferroui-dialogs", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "freedesktop", "harfbuzz", "opengl", "skia", "vulkan"]
+desktop = ["dep:ferroui-desktop", "dep:ferroui-capi-controls", "dep:ferroui-controls", "harfbuzz", "skia", "vello"]
+headless = ["dep:ferroui-headless", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "harfbuzz"]
+headless-vnc = ["dep:ferroui-headless-vnc", "dep:ferroui-capi-controls", "dep:ferroui-controls", "headless"]
+ios = ["dep:ferroui-ios", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/mcp", "dep:ferroui-mcp", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "ferroui-capi-frameworks/view", "dep:ferroui-view", "harfbuzz", "metal", "opengl", "quartz", "skia"]
+linuxframebuffer = ["dep:ferroui-linuxframebuffer", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "harfbuzz", "opengl", "skia"]
+media-android = ["dep:ferroui-media-android", "android", "media", "media-opengl", "opengl"]
+media-qr = ["dep:ferroui-media-qr", "media"]
+media-browser = ["dep:ferroui-media-browser", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-controls", "dep:ferroui-media-controls", "browser", "media", "media-qr", "opengl"]
+media-camera = ["dep:ferroui-media-camera", "media"]
+media-camera-android = ["dep:ferroui-media-camera-android", "android", "media", "media-android", "media-camera"]
+media-camera-apple = ["dep:ferroui-media-camera-apple", "media", "media-apple", "media-camera"]
+media-camera-browser = ["dep:ferroui-media-camera-browser", "browser", "media", "media-browser", "media-camera"]
+media-linux = ["dep:ferroui-media-linux", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-controls", "dep:ferroui-media-controls", "media", "media-opengl", "opengl"]
+media-camera-linux = ["dep:ferroui-media-camera-linux", "media", "media-camera", "media-linux", "media-opengl"]
+media-windows = ["dep:ferroui-media-windows", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-controls", "dep:ferroui-media-controls", "direct2d", "media", "media-opengl", "opengl", "win32"]
+media-camera-windows = ["dep:ferroui-media-camera-windows", "media", "media-camera", "media-opengl", "media-windows"]
+media-metal = ["dep:ferroui-media-metal", "media", "media-apple", "metal"]
+media-qr-android = ["dep:ferroui-media-qr-android", "android", "media", "media-camera", "media-camera-android", "media-qr"]
+media-qr-apple = ["dep:ferroui-media-qr-apple", "media", "media-apple", "media-qr"]
+media-video = ["dep:ferroui-media-video", "media"]
+media-video-android = ["dep:ferroui-media-video-android", "android", "media", "media-android", "media-video"]
+media-video-apple = ["dep:ferroui-media-video-apple", "media", "media-apple", "media-video"]
+media-video-browser = ["dep:ferroui-media-video-browser", "browser", "media-browser", "media-video"]
+media-video-linux = ["dep:ferroui-media-video-linux", "media", "media-linux", "media-opengl", "media-video"]
+media-video-windows = ["dep:ferroui-media-video-windows", "media", "media-opengl", "media-video", "media-windows"]
+pretext-contracts = ["dep:ferroui-pretext-contracts"]
+pretext-layout = ["dep:ferroui-pretext-layout", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/pretext", "dep:ferroui-pretext"]
+pretext-media = ["dep:ferroui-pretext-media", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/pretext", "dep:ferroui-pretext"]
+reactive-testing = ["dep:ferroui-reactive-testing", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/reactive", "dep:ferroui-reactive"]
+reactiveui-testing = ["dep:ferroui-reactiveui-testing", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/reactive", "dep:ferroui-reactive", "ferroui-capi-frameworks/reactiveui", "dep:ferroui-reactiveui", "ferroui-capi-frameworks/splat", "dep:ferroui-splat", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "reactive-testing"]
+wayland = ["dep:ferroui-wayland", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/dialogs", "dep:ferroui-dialogs", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "freedesktop", "harfbuzz", "opengl", "skia", "x11"]
+winui = ["dep:ferroui-winui", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "win32"]
+
+[dependencies]
+ferroui-capi = { path = "../FerroUI.CApi", default-features = false }
+ferroui-capi-base = { path = "../FerroUI.CApi.Base" }
+ferroui-capi-controls = { path = "../FerroUI.CApi.Controls", optional = true }
+ferroui-capi-controls-extra = { path = "../FerroUI.CApi.Controls.Extra", default-features = false, optional = true }
+ferroui-capi-frameworks = { path = "../FerroUI.CApi.Frameworks", default-features = false, optional = true }
+ferroui-base = { workspace = true }
+ferroboard-controls = { workspace = true, optional = true }
+ferroboard-core = { workspace = true, optional = true }
+ferroboard-core-ferro = { workspace = true, optional = true }
+ferroui-controls = { workspace = true, optional = true }
+ferroui-controls-color-picker = { workspace = true, optional = true }
+ferroui-controls-treedatagrid = { workspace = true, optional = true }
+ferroui-designer = { workspace = true, optional = true }
+ferroui-designer-animation = { workspace = true, optional = true }
+ferroui-designer-collaboration = { workspace = true, optional = true }
+ferroui-designer-collaboration-host = { workspace = true, optional = true }
+ferroui-designer-core = { workspace = true, optional = true }
+ferroui-designer-language = { workspace = true, optional = true }
+ferroui-designer-project = { workspace = true, optional = true }
+ferroui-designer-rsx = { workspace = true, optional = true }
+ferroui-designer-support = { workspace = true, optional = true }
+ferroui-designer-tools = { workspace = true, optional = true }
+ferroui-desktop = { workspace = true, optional = true }
+ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-headless = { workspace = true, optional = true }
+ferroui-headless-vnc = { path = "../../src/Headless/FerroUI.Headless.Vnc", optional = true }
+ferroui-hot-reload = { workspace = true, optional = true }
+ferroui-inspect = { workspace = true, optional = true }
+ferroui-markup = { workspace = true, optional = true }
+ferroui-markup-syntax = { workspace = true, optional = true }
+ferroui-markup-xaml = { workspace = true, optional = true }
+ferroui-markup-xaml-loader = { workspace = true, optional = true }
+ferroui-mcp = { workspace = true, optional = true }
+ferroui-media = { workspace = true, optional = true }
+ferroui-media-camera = { workspace = true, optional = true }
+ferroui-media-controls = { workspace = true, optional = true }
+ferroui-media-opengl = { workspace = true, optional = true }
+ferroui-media-qr = { workspace = true, optional = true }
+ferroui-media-video = { workspace = true, optional = true }
+ferroui-motion = { workspace = true, optional = true }
+ferroui-motion-editor = { workspace = true, optional = true }
+ferroui-opengl = { workspace = true, optional = true }
+ferroui-pretext = { workspace = true, optional = true }
+ferroui-pretext-contracts = { workspace = true, optional = true }
+ferroui-pretext-layout = { workspace = true, optional = true }
+ferroui-pretext-media = { workspace = true, optional = true }
+ferroui-reactive = { workspace = true, optional = true }
+ferroui-reactive-testing = { workspace = true, optional = true }
+ferroui-reactiveui = { workspace = true, optional = true }
+ferroui-reactiveui-testing = { workspace = true, optional = true }
+ferroui-reload-protocol = { workspace = true, optional = true }
+ferroui-remote-protocol = { workspace = true, optional = true }
+ferroui-render3d = { workspace = true, optional = true }
+ferroui-skia = { workspace = true, optional = true }
+ferroui-splat = { workspace = true, optional = true }
+ferroui-system = { workspace = true, optional = true }
+ferroui-themes-winui = { workspace = true, optional = true }
+ferroui-treedatagrid-core = { workspace = true, optional = true }
+ferroui-vello = { workspace = true, optional = true }
+ferroui-view-syntax = { workspace = true, optional = true }
+ferroui-vulkan = { workspace = true, optional = true }
+ferroui-xaml-interactions = { workspace = true, optional = true }
+ferroui-xaml-interactions-custom = { workspace = true, optional = true }
+ferroui-xaml-interactions-responsive = { workspace = true, optional = true }
+ferroui-xaml-interactivity = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+ferroui-browser = { workspace = true, optional = true }
+ferroui-media-browser = { workspace = true, optional = true }
+ferroui-media-camera-browser = { workspace = true, optional = true }
+ferroui-media-video-browser = { workspace = true, optional = true }
+ferroui-themes-simple = { workspace = true, optional = true }
+ferroui-view = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+ferroui-android = { workspace = true, optional = true }
+ferroui-media-android = { workspace = true, optional = true }
+ferroui-media-camera-android = { workspace = true, optional = true }
+ferroui-media-qr-android = { workspace = true, optional = true }
+ferroui-media-video-android = { workspace = true, optional = true }
+ferroui-themes-simple = { workspace = true, optional = true }
+ferroui-view = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+ferroui-ios = { workspace = true, optional = true }
+ferroui-themes-simple = { workspace = true, optional = true }
+ferroui-view = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-dialogs = { workspace = true, optional = true }
+ferroui-freedesktop = { workspace = true, optional = true }
+ferroui-linuxframebuffer = { workspace = true, optional = true }
+ferroui-media-camera-linux = { workspace = true, optional = true }
+ferroui-media-linux = { workspace = true, optional = true }
+ferroui-media-video-linux = { workspace = true, optional = true }
+ferroui-themes-simple = { workspace = true, optional = true }
+ferroui-wayland = { workspace = true, optional = true }
+ferroui-x11 = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-native = { workspace = true, optional = true }
+ferroui-quartz = { workspace = true, optional = true }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+ferroui-media-apple = { workspace = true, optional = true }
+ferroui-media-camera-apple = { workspace = true, optional = true }
+ferroui-media-metal = { workspace = true, optional = true }
+ferroui-media-qr-apple = { workspace = true, optional = true }
+ferroui-media-video-apple = { workspace = true, optional = true }
+ferroui-metal = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-direct2d = { workspace = true, optional = true }
+ferroui-media-camera-windows = { workspace = true, optional = true }
+ferroui-media-video-windows = { workspace = true, optional = true }
+ferroui-media-windows = { workspace = true, optional = true }
+ferroui-win32 = { workspace = true, optional = true }
+ferroui-winui = { workspace = true, optional = true }

@@ -6,16 +6,42 @@ same facts and a new language is one backend:
 
 1. **The API model** (`bindings/model/ferroui-api.json`), language-neutral, built once from the
    metadata of the framework by `scripts/generate_api_model.py`. The script also writes the
-   ID table that is compiled into the library (`src/FerroUI.CApi/api_ids.rs`).
+   ID table that is compiled into the library (`src/FerroUI.CApi/api_ids.rs`). Since format 2
+   (#2095) the Rust code of every public crate is read by the extractor `ferroui-capi-gen`
+   (`src/tools/FerroUI.CApi.Generator`, built on `syn`; the script runs it), which also writes
+   the generated C ABI and the append-only ID tables of its items (`bindings/model/ids/`), and on
+   request the model of every item of every crate (`--full-model`); docs/c-abi-generator.md.
 2. **Backends**, one per language, that read only the model and write the files of their
    language: the full bindings (`bindings/<language>/full/`) and the **selection** of each
    application from its manifest (`ferroui.json`: the classes it uses, with their bases, and
    the layers). Osprey is the first (`scripts/generate_osprey_bindings.py`, `bindings/osprey/`,
-   docs/osprey.md).
+   docs/osprey.md); C++ is the second (`scripts/generate_cpp_bindings.py`, `bindings/cpp/`, a
+   header-only library with RAII handles and typed accessors, `samples/CApi/cpp/`); Go is the
+   third (`scripts/generate_go_bindings.py`, `bindings/go/`, a cgo package with the UI thread
+   locked, `samples/CApi/go/`); Dart is the fourth (`scripts/generate_dart_bindings.py`,
+   `bindings/dart/`, extension types over `dart:ffi`, `samples/CApi/dart/`); C# is the fifth
+   (`scripts/generate_csharp_bindings.py`, `bindings/csharp/`, value-type wrappers with
+   constrained extension methods, `samples/CApi/csharp/`). Python is the sixth (`scripts/generate_python_bindings.py`, `bindings/python/`, `ctypes`,
+   `samples/CApi/python/`), Swift the seventh (`scripts/generate_swift_bindings.py`,
+   `bindings/swift/`, a struct and a protocol per class over the library opened with `dlopen`,
+   `samples/CApi/swift/`), Zig the eighth (`scripts/generate_zig_bindings.py`, `bindings/zig/`,
+   properties and events checked against the chain of a class at compile time, `samples/CApi/zig/`),
+   and Lean 4 the ninth (`scripts/generate_lean4_bindings.py`, `bindings/lean4/`, zero-cost typed
+   handles, fluent builders, React-like `rsx!`/`ui!` macros and hooks, zero-copy binary frames,
+   mapped shared-memory signals, and machine-checked Lean 4 proofs, `samples/CApi/lean4/`,
+   `docs/lean4.md`).
 
 ```sh
 python3 scripts/generate_api_model.py          # the model and the ID table of the library
 python3 scripts/generate_osprey_bindings.py    # the Osprey bindings: full, and each sample's selection
+python3 scripts/generate_cpp_bindings.py       # the C++ bindings: full, and each sample's selection
+python3 scripts/generate_go_bindings.py        # the Go bindings: full, and each sample's selection
+python3 scripts/generate_dart_bindings.py      # the Dart bindings: full, and each sample's selection
+python3 scripts/generate_csharp_bindings.py    # the C# bindings: full, and each sample's selection
+python3 scripts/generate_python_bindings.py    # the Python bindings: full, and each sample's selection
+python3 scripts/generate_swift_bindings.py     # the Swift bindings: full, and each sample's selection
+python3 scripts/generate_zig_bindings.py       # the Zig bindings: full, and each sample's selection
+python3 scripts/generate_lean4_bindings.py     # the Lean 4 bindings: full, and each sample's selection
 python3 scripts/test_generate_bindings.py      # the tests of both
 ```
 
@@ -25,7 +51,8 @@ the ABI are shaped by (performance and idiom in each language) is docs/bindings-
 
 ## The model
 
-The model is one JSON document (format 1):
+The main file is one JSON document (format 2, which keeps every key of format 1 and adds `areas`
+and `model_fingerprint`; docs/c-abi-generator.md, section 2):
 
 | Key | What it holds |
 | --- | --- |
@@ -38,6 +65,8 @@ The model is one JSON document (format 1):
 | `properties` | Each property name the ABI resolves: stable `id`, `name` (`Owner.Name` for an attached property), `words`, and its `declarations`: the owner, the kind (`styled`, `direct`, `attached`), the `value` (`kind`, the Rust type, `nullable`, the enumeration or class), `default` (the Rust expression of the registration, informative), `read_only`, `doc`. |
 | `events` | Each routed event name: stable `id`, `name`, `words`, `declarations` (owner, argument type, whether `ferro_raise` can raise it, `doc`), the `value_property` a frame reads as its value (`Text` for `TextChanged`), and the dispatch styles it supports. |
 | `enums` | Each enumeration a property uses: `name`, `words`, `rust_path`, `members` (`name`, `words`, `value`, `doc`), `doc`. |
+| `areas` | The generated areas of the C ABI: each one's crate, Cargo feature, header, C structs and generated functions (the selection of an application picks from them). |
+| `model_fingerprint` | A hash of the ID tables of the generated items (`bindings/model/ids/`). |
 
 **Names are words.** `FontSize` is stored with `["font", "size"]`, `IsHitTestVisible` with
 `["is", "hit", "test", "visible"]`. A backend applies the casing of its language
@@ -53,12 +82,14 @@ yet). A property name can have declarations of different kinds on different clas
 (`Height` is a number on `Layoutable` and a grid length on `RowDefinition`): the backend
 decides how to expose both.
 
-**Stable IDs.** Types, properties and events are numbered in the order of the model
-(sorted names, starting at 1). The library interns the names of the model in that order when
-it starts (`api_ids.rs`), so the ID of a name is the constant of the model and generated code
-calls `ferro_set_f64` with the ID of `FontSize` as a literal, with no lookup. A binding compares
-`ferro_api_fingerprint()` with the fingerprint it was generated with at start. Adding a
-property renumbers the IDs after it and changes the fingerprint; both the library and the
+**Stable IDs.** Types, properties and events are numbered by append-only tables
+(`bindings/model/ids/types.txt`, `properties.txt`, `events.txt`, starting at 1): a name keeps
+its ID for good, and a new name gets the next one (until format 2 the IDs were the order of the
+sorted names, which the tables started from). The library interns the names of the tables in
+that order when it starts (`api_ids.rs`), so the ID of a name is the constant of the model and
+generated code calls `ferro_set_f64` with the ID of `FontSize` as a literal, with no lookup. A
+binding compares `ferro_api_fingerprint()` with the fingerprint it was generated with at start.
+Adding a property appends to a table and changes the fingerprint; both the library and the
 bindings are generated in the same build, and a binding against another library refuses to
 start. Name lookup (`ferro_property_id("FontSize", -1)`) keeps working for names the model
 does not have.
@@ -80,9 +111,11 @@ them dispatches tags.
    in the generated file.
 3. Name with `words` and an override file of the language; escape its reserved words.
 4. Call the ABI with the IDs of the model as constants and check the fingerprint at start.
-5. Generate a selection from a manifest (`{"layers": [...], "classes": [...]}`): an
-   application builds against what it uses, not the whole model, and the names of a selection
-   are the names of the full bindings.
+5. Generate a selection from a manifest (`{"layers": [...], "classes": [...]}`, optionally with
+   the `properties` and `events` it uses): an application builds against what it uses, not the
+   whole model, and the names of a selection are the names of the full bindings. Teach
+   `scripts/capi/collect_manifest.py` the spelling of the language, so that a manifest can be
+   collected from its sources.
 6. Add the `--check` to the step "Generated API model and bindings are up to date" of
    `.github/workflows/ci.yml`, tests to `scripts/test_generate_bindings.py`, samples, and a
    benchmark of the same operations as `src/FerroUI.CApi/benches/call_overhead.rs`.

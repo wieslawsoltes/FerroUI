@@ -270,7 +270,7 @@ impl PropertyValidationBehavior {
                         behavior.validate_value(value.as_ref());
                     }
                 }
-            })
+            }).detach()
         };
         let rules_token = rules.add_collection_changed(Rc::new(rules_collection_changed));
 

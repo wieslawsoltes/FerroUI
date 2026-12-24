@@ -54,8 +54,7 @@ impl CollectionNodeBase {
         if collection_token.is_none() && property_token.is_none() {
             return;
         }
-        let model = ModelTypes::find(&**source);
-        let incc = model.as_ref().and_then(|model| model.as_notify_collection_changed(&**source));
+        let incc = ModelTypes::find_notify_collection_changed(&**source);
         if let (Some(token), Some(incc)) = (collection_token, incc) {
             incc.collection_changed().remove(token);
         }
@@ -88,8 +87,7 @@ impl CollectionNodeBase {
     fn subscribe<N: CollectionNode>(&self, this: &Weak<N>, source: &BoxedValue) {
         // Collection changes are declared in binding metadata; property
         // changes also in markup metadata.
-        let model = ModelTypes::find(&**source);
-        if let Some(incc) = model.as_ref().and_then(|model| model.as_notify_collection_changed(&**source)) {
+        if let Some(incc) = ModelTypes::find_notify_collection_changed(&**source) {
             let weak = this.clone();
             let token = incc.collection_changed().add(Rc::new(move |e: &CollectionChange| {
                 let Some(node) = weak.upgrade() else { return };

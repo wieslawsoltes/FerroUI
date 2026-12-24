@@ -206,7 +206,7 @@ fn a_handler_reads_the_key_of_a_key_event() {
         let mut args = KeyEventArgs::new();
         args.key = Key::Enter;
         // `Enter` is the second name of the member `Return`.
-        args.set_routed_event(Some(&InputElement::key_down_event()));
+        args.set_routed_event(Some(InputElement::key_down_event()));
         interactive(text_box).raise_event(&args);
         // A key event has no position and no button.
         assert_eq!(seen().as_slice(), [format!("Return true {}", FERRO_NOT_SUPPORTED)]);

@@ -221,14 +221,16 @@ fn selection_coercion_callbacks_see_new_text_before_text_changing() {
             let lookup = slot.clone();
             let observed = Rc::new(RefCell::new(Vec::new()));
             let log = observed.clone();
-            let _subscription = field.property_changed(move |change| {
-                if (change.property() == TextBox::selection_start_property().as_property()
-                    || change.property() == TextBox::selection_end_property().as_property())
-                    && let Some(target) = lookup.borrow().as_ref().and_then(Weak::upgrade)
-                {
-                    log.borrow_mut().push(target.text());
-                }
-            });
+            let _subscription = field
+                .property_changed(move |change| {
+                    if (change.property() == TextBox::selection_start_property().as_property()
+                        || change.property() == TextBox::selection_end_property().as_property())
+                        && let Some(target) = lookup.borrow().as_ref().and_then(Weak::upgrade)
+                    {
+                        log.borrow_mut().push(target.text());
+                    }
+                })
+                .detach();
             let (target, _owner) = adapter(field.clone(), password);
             *slot.borrow_mut() = Some(Rc::downgrade(&target));
             field.set_text(Some("tiny"));

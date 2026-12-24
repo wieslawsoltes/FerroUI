@@ -16,7 +16,7 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, features = ["text-menu"] }
 # The Metal contracts the platform implements.
 ferroui-metal.workspace = true
 # The OpenGL contracts the platform implements (OpenGL ES over EAGL).
@@ -26,15 +26,22 @@ ferroui-system.workspace = true
 bitflags.workspace = true
 # The URLs of the launcher, the storage and the activation (C5 of #423).
 url.workspace = true
+# Printing through the print sheet of the system (`printing`, #1889): the print provider of a top
+# level and the PDF writer of its pages. Optional: an application that does not print links none of it.
+ferroui-printing = { workspace = true, optional = true }
+# Opt-in Dawn (WebGPU over Metal) platform contracts (feature `dawn`, #2419).
+ferroui-dawn = { workspace = true, optional = true }
 
 # What the example shows its content with. Optional, behind the feature the example requires.
 ferroui-themes-simple = { workspace = true, optional = true }
 
-# The platform selects Skia/HarfBuzz by default, or opt-in Quartz/Core Text. Not in
-# the documentation build of docs.rs, which sets the `ferroui_docsrs` configuration (`rustc-args`
-# for Cargo and the compiler, `rustdoc-args` for the sources): on its Linux host neither HarfBuzz
-# nor Skia builds for an iOS target, and the documentation needs neither (docs/release.md, section 7).
-[target.'cfg(not(ferroui_docsrs))'.dependencies]
+# The platform selects Skia/HarfBuzz by default, or opt-in Quartz/Core Text. Only for iOS, where
+# the platform that installs them is built (the logic the tests run on the development machine
+# needs neither). Not in the documentation build of docs.rs, which sets the `ferroui_docsrs`
+# configuration (`rustc-args` for Cargo and the compiler, `rustdoc-args` for the sources): on its
+# Linux host neither HarfBuzz nor Skia builds for an iOS target, and the documentation needs neither
+# (docs/release.md, section 7).
+[target.'cfg(all(target_os = "ios", not(ferroui_docsrs)))'.dependencies]
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-quartz = { workspace = true, optional = true }
@@ -48,6 +55,8 @@ libc.workspace = true
 # UIKit, Core Animation and Metal (docs/porting/ios-platform.md, section 2): the versions the
 # lock file already had for the `wgpu` renderer of the Vello backend, with UIKit added.
 [target.'cfg(target_os = "ios")'.dependencies]
+ferroui-mcp = { workspace = true, optional = true }
+ferroui-view = { workspace = true, optional = true }
 objc2 = { version = "=0.6.5" }
 block2 = { version = "=0.6.2" }
 objc2-foundation = { version = "=0.3.2", default-features = false, features = [
@@ -57,6 +66,7 @@ objc2-foundation = { version = "=0.3.2", default-features = false, features = [
     "NSArray",
     "NSAttributedString",
     "NSBundle",
+    "NSCalendar",
     "NSData",
     "NSDictionary",
     "NSEnumerator",
@@ -77,8 +87,14 @@ objc2-foundation = { version = "=0.3.2", default-features = false, features = [
     "NSSet",
     "NSString",
     "NSThread",
+    "NSTimeZone",
     "NSURL",
+    "NSURLError",
+    "NSURLRequest",
+    "NSURLResponse",
+    "NSURLSession",
     "NSUserActivity",
+    "NSUserDefaults",
     "NSUUID",
     "NSValue",
     "NSZone",
@@ -126,36 +142,71 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIAccessibility",
     "UIAccessibilityConstants",
     "UIAccessibilityElement",
+    "UIAction",
+    "UIActivity",
+    "UIActivityViewController",
+    "UIAlertController",
     "UIApplication",
+    "UIBezierPath",
     "UIColor",
+    "UIColorPickerViewController",
     "UICommand",
+    "UIEditMenuInteraction",
+    "UIInteraction",
+    "UIMenu",
+    "UIMenuController",
+    "UIMenuBuilder",
+    "UIMenuElement",
+    "UIMenuSystem",
     "UIConfigurationColorTransformer",
+    "UIContentSizeCategory",
+    "UIContextMenuConfiguration",
+    "UIContextMenuInteraction",
+    "UIControl",
+    "UIDatePicker",
     "UIDevice",
     "UIDocument",
     "UIDocumentInteractionController",
     "UIDocumentPickerViewController",
     "UIEvent",
     "UIFeedbackGenerator",
+    "UIFontDescriptor",
+    "UIFontMetrics",
+    "UIFontPickerViewController",
+    "UIFontPickerViewControllerConfiguration",
     "UIGeometry",
     "UIGestureRecognizer",
     "UIGraphics",
     "UIGraphicsImageRenderer",
     "UIGraphicsRenderer",
+    "UIHoverStyle",
     "UIImage",
     "UIImagePickerController",
     "UIImpactFeedbackGenerator",
+    "UIInteraction",
     "UIInterface",
     "UIKey",
+    "UIKeyCommand",
     "UIKeyConstants",
     "UILayoutGuide",
     "UINavigationController",
+    "UINotificationFeedbackGenerator",
     "UIOpenURLContext",
     "UIOrientation",
     "UIPanGestureRecognizer",
     "UIPasteboard",
+    "UIPickerView",
+    "UIPointerInteraction",
+    "UIPointerRegion",
+    "UIPointerStyle",
+    "UIPopoverPresentationController",
     "UIPresentationController",
+    "UIPreviewParameters",
     "UIPress",
     "UIPressesEvent",
+    "UIPrintInfo",
+    "UIPrintInteractionController",
+    "UIReferenceLibraryViewController",
     "UIResponder",
     "UIScene",
     "UISceneConfiguration",
@@ -163,7 +214,11 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UISceneOptions",
     "UISceneSession",
     "UIScreen",
+    "UIScreenEdgePanGestureRecognizer",
     "UIScrollView",
+    "UISelectionFeedbackGenerator",
+    "UITargetedPreview",
+    "UITextChecker",
     "UITextInput",
     "UITextInputTraits",
     "UITextInteraction",
@@ -178,18 +233,59 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
 ] }
 
 [features]
-default = ["skia"]
+default = ["skia", "alerts", "autofill", "passkeys", "share", "system-pickers"]
+# The alerts and action sheets of the platform (UIAlertController) for a text-only ContentDialog
+# (#1864, docs/porting/native-os-integration.md, section 3.9): the dialog feature of the top level.
+# On by default, as users of a phone expect the alerts of the platform; an application built
+# without it (`default-features = false` without `alerts`) links none of it, and its dialogs are
+# drawn by the framework.
+alerts = []
+# The password AutoFill of the system for the text boxes of the framework (#1819,
+# docs/porting/native-os-integration.md, section 3.1): the autofill feature of the top level and the
+# text content type of the focused field of a form. On by default, as users of a phone expect their
+# saved passwords and one-time codes; an application built without it (`default-features = false`
+# without `autofill`) links none of it, and its text boxes take part in no autofill.
+autofill = ["ferroui-controls/autofill"]
+# Passkeys through AuthenticationServices (#1821, docs/porting/native-os-integration.md, section
+# 3.1): the credential feature of the top level for `CredentialManager`. On by default, as users of
+# a phone expect their passkeys; an application built without it (`default-features = false`
+# without `passkeys`) links none of it, and `CredentialManager` answers `NotSupported`.
+passkeys = []
+# The share sheet for `DataTransferManager` (#1847, docs/porting/native-os-integration.md, section
+# 3.6). On by default, as the share UI users of a phone expect; an application built without it
+# (`default-features = false` without `share`) links none of it, and
+# `DataTransferManager::is_supported` is then `false`.
+share = []
+# The date, time, color, font and item pickers of UIKit for the picker controls (#1854,
+# docs/porting/native-os-integration.md, section 3.7). On by default, as users of a phone expect
+# the system pickers; an application built without it (`default-features = false` without
+# `system-pickers`) links none of it, and the picker controls show their drawn flyouts.
+system-pickers = []
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
 # Opt in with --no-default-features to exclude Skia and HarfBuzz entirely.
 quartz-metal = ["dep:ferroui-quartz", "ferroui-quartz/metal"]
 quartz-runtime-shaders = ["quartz-metal", "ferroui-quartz/runtime-shaders"]
+# Printing (#1889): the `IPrintProvider` of a top level on `UIPrintInteractionController`, with the
+# pages written by the PDF writer of `ferroui-printing`. An application that prints turns it on beside
+# its dependency on `ferroui-printing`; without it the managed print provider of that crate prints to
+# PDF files (docs/porting/printing.md).
+printing = ["dep:ferroui-printing"]
+# Opt-in Dawn (WebGPU over Metal) CAMetalLayer surface integration (#2419). Off by default so
+# default iOS native Graphite Metal builds carry zero Dawn dependency or startup overhead.
+dawn = ["dep:ferroui-dawn"]
 # Builds `examples/ios_view.rs`: a view with the Simple theme and the smoke mode.
 example = ["dep:ferroui-themes-simple"]
+inspector-example = ["example", "dep:ferroui-mcp", "dep:ferroui-view"]
 
 [[example]]
 name = "ios_view"
 path = "examples/ios_view.rs"
 required-features = ["example"]
+
+[[example]]
+name = "simulator_inspector"
+path = "examples/simulator_inspector.rs"
+required-features = ["inspector-example"]
 
 # Runs the run loop of the main thread, which only the main thread can.
 [[test]]

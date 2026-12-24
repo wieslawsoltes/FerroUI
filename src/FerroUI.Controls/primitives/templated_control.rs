@@ -8,7 +8,8 @@ use ferroui_base::interactivity::{Interactive, InteractiveImpl, RoutedEvent, Rou
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::media::{
-    BackgroundSizing, FontFamily, FontFeatureCollection, FontStretch, FontStyle, FontWeight, IBrush,
+    BackgroundSizing, FontFamily, FontFeatureCollection, FontStretch, FontStyle, FontVariationSettings, FontWeight,
+    IBrush,
 };
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, AttachedProperty,
@@ -16,14 +17,14 @@ use ferroui_base::{
     Nullable, Ref, StyledElement, StyledElementImpl, StyledElementImplExt, StyledProperty, Thickness, Visual,
     VisualImpl,
 };
-use std::cell::RefCell;
+use ferroui_base::utilities::OptionCell;
 use std::rc::Rc;
 
 /// A lookless control whose visual appearance is defined by its `Template`.
 #[repr(C)]
 pub struct TemplatedControl {
     base: Control,
-    applied_template: RefCell<Option<Rc<dyn IControlTemplate>>>,
+    applied_template: OptionCell<Rc<dyn IControlTemplate>>,
 }
 
 ferro_class! {
@@ -95,7 +96,7 @@ impl LayoutableImpl for TemplatedControl {
         // has been detached, so we want to wait until it's re-attached to the
         // logical tree as if it's re-attached to the same tree the template
         // will be the same and we don't need to do anything.
-        let applied_template = this.applied_template.borrow().clone();
+        let applied_template = this.applied_template.get();
         if applied_template != template && (template.is_some() || this.is_attached_to_logical_tree()) {
             if this.visual_children_count() > 0 {
                 for child in this.get_template_descendants() {
@@ -120,7 +121,7 @@ impl LayoutableImpl for TemplatedControl {
                 }
             }
 
-            *this.applied_template.borrow_mut() = template;
+            this.applied_template.set(template);
             // The state mapper of the control, when the template root has visual state groups
             // (docs/porting/winui-calculator-gaps.md, section 5.10).
             crate::visual_state::state_mappers::on_template_applied(this);
@@ -150,7 +151,7 @@ impl TemplatedControlImpl for TemplatedControl {
     }
 }
 
-ferroui_base::ferro_properties! { impl TemplatedControl {
+ferroui_base::ferro_properties! { impl TemplatedControl, also [TemplatedControl::register_text_scale_factor_enabled, TemplatedControl::__register_properties_after_text_scale_factor_enabled] {
     ferro_property!(
         /// Defines the `Background` property.
         pub fn background_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
@@ -201,6 +202,14 @@ ferroui_base::ferro_properties! { impl TemplatedControl {
     );
 
     ferro_property!(
+        /// Defines the `FontVariations` property: the values of the variation axes of a
+        /// variable font ([`TextElement::font_variations_property`]).
+        pub fn font_variations_property() -> StyledProperty<Option<FontVariationSettings>> {
+            TextElement::font_variations_property().add_owner::<TemplatedControl>()
+        }
+    );
+
+    ferro_property!(
         /// Defines the `FontSize` property.
         pub fn font_size_property() -> StyledProperty<f64> {
             TextElement::font_size_property().add_owner::<TemplatedControl>()
@@ -241,7 +250,34 @@ ferroui_base::ferro_properties! { impl TemplatedControl {
             TextElement::letter_spacing_property().add_owner::<TemplatedControl>()
         }
     );
+} }
 
+// `IsTextScaleFactorEnabled` is registered on its first use, and with the other properties of
+// the class only where the build looks properties up by name (#1829, `TypeInfo::LOOKUP_BY_NAME`):
+// it matters only to text scaling, which an application opts into. The properties declared
+// after it are registered after it, in declaration order, as before.
+impl TemplatedControl {
+    ferroui_base::ferro_property!(for TemplatedControl;
+        /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
+        /// size and bold text settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`,
+        /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        /// and with the class where the build looks properties up by name.
+        pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
+            TextElement::is_text_scale_factor_enabled_property().add_owner::<TemplatedControl>()
+        }
+    );
+
+    /// Registers `IsTextScaleFactorEnabled` with the properties of the class where the build
+    /// looks properties up by name; nothing otherwise (named by the `ferro_properties!` block).
+    #[inline]
+    fn register_text_scale_factor_enabled() {
+        if ferroui_base::TypeInfo::LOOKUP_BY_NAME {
+            let _ = Self::is_text_scale_factor_enabled_property();
+        }
+    }
+}
+
+ferroui_base::ferro_properties! { impl TemplatedControl, fn __register_properties_after_text_scale_factor_enabled {
     ferro_property!(
         /// Defines the `Padding` property.
         pub fn padding_property() -> StyledProperty<Thickness> {
@@ -279,7 +315,7 @@ impl TemplatedControl {
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: Control::construct(), applied_template: RefCell::new(None) }
+        Self { base: Control::construct(), applied_template: OptionCell::new() }
     }
 
     pub fn new() -> Ref<Self> {
@@ -358,6 +394,15 @@ impl TemplatedControl {
         self.set_value(Self::font_features_property(), value)
     }
 
+    /// The values of the variation axes of a variable font.
+    pub fn font_variations(&self) -> Option<FontVariationSettings> {
+        self.get_value(Self::font_variations_property())
+    }
+
+    pub fn set_font_variations(&self, value: Option<FontVariationSettings>) {
+        self.set_value(Self::font_variations_property(), value)
+    }
+
     /// The size of the control's text in points.
     pub fn font_size(&self) -> f64 {
         self.get_value(Self::font_size_property())
@@ -410,6 +455,17 @@ impl TemplatedControl {
 
     pub fn set_letter_spacing(&self, value: f64) {
         self.set_value(Self::letter_spacing_property(), value)
+    }
+
+    /// Whether the text follows the text size and bold text settings of the system (WinUI's
+    /// `IsTextScaleFactorEnabled`): `true` by default, inherited.
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+
+    /// Sets whether the text follows the text size and bold text settings of the system.
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value)
     }
 
     /// The padding placed between the border of the control and its content.

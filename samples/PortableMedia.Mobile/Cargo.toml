@@ -37,7 +37,7 @@ ferroui-media-qr-apple = {workspace=true,features=["test-fixtures"]}
 ferroui-media-video-apple = {workspace=true,features=["controls"]}
 ferroui-media-camera-apple = {workspace=true,features=["controls"]}
 [target.'cfg(target_os = "android")'.dependencies]
-ferroui-android.workspace = true
+ferroui-android = { workspace = true, features = ["skia"] }
 ferroui-media-qr-android.workspace = true
 ferroui-media-opengl.workspace = true
 ferroui-opengl.workspace = true

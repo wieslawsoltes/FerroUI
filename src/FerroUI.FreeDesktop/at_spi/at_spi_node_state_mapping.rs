@@ -5,7 +5,7 @@ use super::at_spi_node::AtSpiNode;
 use super::at_spi_state::AtSpiState;
 use ferroui_controls::automation::peers::{AutomationControlType, ControlAutomationPeer};
 use ferroui_controls::automation::provider::{
-    IExpandCollapseProvider, IRangeValueProvider, ISelectionItemProvider, ISelectionProvider, IToggleProvider,
+    IExpandCollapseProvider, IRangeValueProvider, ISelectionItemProvider, ISelectionProvider, ITextProvider, IToggleProvider,
     IValueProvider, ToggleState,
 };
 use ferroui_controls::automation::{AutomationProperties, ExpandCollapseState};
@@ -27,7 +27,10 @@ pub(crate) struct StateFacts {
     pub(crate) value_read_only: Option<bool>,
     pub(crate) range_value_read_only: bool,
     pub(crate) is_required_for_form: bool,
+    /// The owner is a window that is active now.
+    pub(crate) is_active_window: bool,
     pub(crate) control_type: AutomationControlType,
+    pub(crate) multiline_text: bool,
 }
 
 impl AtSpiNode {
@@ -37,6 +40,7 @@ impl AtSpiNode {
 
     fn compute_states_core(&self) -> Vec<u32> {
         let peer = self.peer();
+        let control_type = peer.get_automation_control_type();
         let facts = StateFacts {
             is_enabled: peer.is_enabled(),
             is_offscreen: peer.is_offscreen(),
@@ -54,11 +58,18 @@ impl AtSpiNode {
             range_value_read_only: peer
                 .get_provider::<dyn IRangeValueProvider>()
                 .is_some_and(|range| range.is_read_only()),
+            is_active_window: peer
+                .cast::<ControlAutomationPeer>()
+                .and_then(|control_peer| control_peer.try_owner())
+                .and_then(|owner| owner.cast::<ferroui_controls::WindowBase>())
+                .is_some_and(|window| window.is_active()),
             is_required_for_form: peer
                 .cast::<ControlAutomationPeer>()
                 .and_then(|control_peer| control_peer.try_owner())
                 .is_some_and(|owner| AutomationProperties::get_is_required_for_form(&owner)),
-            control_type: peer.get_automation_control_type(),
+            control_type,
+            multiline_text: control_type == AutomationControlType::Edit
+                && peer.get_provider::<dyn ITextProvider>().is_some_and(|text| text.is_multiline()),
         };
 
         build_state_set(&states_of(&facts))
@@ -139,11 +150,11 @@ pub(crate) fn states_of(facts: &StateFacts) -> Vec<AtSpiState> {
     }
 
     // Window-level active state and text entry states
-    if facts.control_type == AutomationControlType::Window {
+    if facts.is_active_window {
         states.push(AtSpiState::Active);
     }
     if facts.control_type == AutomationControlType::Edit {
-        states.push(AtSpiState::SingleLine);
+        states.push(if facts.multiline_text { AtSpiState::MultiLine } else { AtSpiState::SingleLine });
     }
 
     states
@@ -167,7 +178,9 @@ mod tests {
             value_read_only: None,
             range_value_read_only: false,
             is_required_for_form: false,
+            is_active_window: false,
             control_type: AutomationControlType::None,
+            multiline_text: false,
         }
     }
 
@@ -228,14 +241,23 @@ mod tests {
     }
 
     #[test]
-    fn a_window_is_active_and_an_edit_is_a_single_line() {
+    fn a_window_is_active_and_edit_line_state_follows_the_provider() {
+        assert_eq!(states_of(&StateFacts { control_type: AutomationControlType::Window, ..facts() }), vec![]);
         assert_eq!(
-            states_of(&StateFacts { control_type: AutomationControlType::Window, ..facts() }),
+            states_of(&StateFacts {
+                control_type: AutomationControlType::Window,
+                is_active_window: true,
+                ..facts()
+            }),
             vec![AtSpiState::Active]
         );
         assert_eq!(
             states_of(&StateFacts { control_type: AutomationControlType::Edit, value_read_only: Some(false), ..facts() }),
             vec![AtSpiState::Editable, AtSpiState::SingleLine]
+        );
+        assert_eq!(
+            states_of(&StateFacts { control_type: AutomationControlType::Edit, multiline_text: true, ..facts() }),
+            vec![AtSpiState::MultiLine]
         );
     }
 }

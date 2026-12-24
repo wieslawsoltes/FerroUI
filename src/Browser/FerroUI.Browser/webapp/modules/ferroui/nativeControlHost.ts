@@ -1,3 +1,5 @@
+import { ownerDocumentOf } from "./realm";
+
 class NativeControlHostTopLevelAttachment {
     _child?: HTMLElement;
     _host?: HTMLElement;
@@ -5,7 +7,7 @@ class NativeControlHostTopLevelAttachment {
 
 export class NativeControlHost {
     public static createDefaultChild(parent?: HTMLElement): HTMLElement {
-        return document.createElement("div");
+        return ownerDocumentOf(parent).createElement("div");
     }
 
     public static createAttachment(): NativeControlHostTopLevelAttachment {
@@ -18,13 +20,17 @@ export class NativeControlHost {
     }
 
     public static attachTo(element: NativeControlHostTopLevelAttachment, host?: HTMLElement): void {
-        if (element._host && element._child) {
+        if (element._host && element._child && element._child.parentNode === element._host) {
             element._host.removeChild(element._child);
         }
 
         element._host = host;
 
         if (element._host && element._child) {
+            const targetDoc = ownerDocumentOf(element._host);
+            if (element._child.ownerDocument !== targetDoc && typeof targetDoc.adoptNode === "function") {
+                targetDoc.adoptNode(element._child);
+            }
             element._host.appendChild(element._child);
         }
     }

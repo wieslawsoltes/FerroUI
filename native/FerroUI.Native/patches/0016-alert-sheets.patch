@@ -1,0 +1,257 @@
+diff --git a/native/FerroUI.Native/src/OSX/FrnAlerts.h b/native/FerroUI.Native/src/OSX/FrnAlerts.h
+new file mode 100644
+index 0000000000..4c15b437f3
+--- /dev/null
++++ b/native/FerroUI.Native/src/OSX/FrnAlerts.h
+@@ -0,0 +1,17 @@
++#pragma once
++#import <AppKit/AppKit.h>
++#include "common.h"
++
++@class FrnView;
++
++// The NSAlert of a text-only ContentDialog of the framework, as a sheet on the window of a top
++// level (IFrnAlerts, #1864, docs/porting/native-os-integration.md, section 3.9). A FerroUI
++// addition.
++@interface FrnAlerts : NSObject
++-(nonnull instancetype) initWithView:(nonnull FrnView*)view;
++-(void) beginWithTitle:(nullable NSString*)title message:(nullable NSString*)message;
++-(BOOL) addButton:(nonnull NSString*)text flags:(int)flags;
++// Begins the sheet; NO when the view has no window or no alert was begun.
++-(BOOL) showWithEvents:(nonnull IFrnAlertEvents*)events;
++-(void) dismiss;
++@end
+diff --git a/native/FerroUI.Native/src/OSX/FrnAlerts.mm b/native/FerroUI.Native/src/OSX/FrnAlerts.mm
+new file mode 100644
+index 0000000000..95f1e83513
+--- /dev/null
++++ b/native/FerroUI.Native/src/OSX/FrnAlerts.mm
+@@ -0,0 +1,92 @@
++// The `alerts` feature of ferroui-native (FRN_ALERTS): without it nothing of the alerts is compiled
++// and the top-level does not answer IFrnAlerts.
++#if FRN_ALERTS
++#import <AppKit/AppKit.h>
++#include "FrnAlerts.h"
++#include "FrnView.h"
++
++@implementation FrnAlerts
++{
++    __weak FrnView* _view;
++    // The alert being built.
++    NSAlert* _building;
++    // The alert shown as a sheet, its window and its number (a new alert and dismiss change it).
++    NSAlert* _shown;
++    NSWindow* _sheetParent;
++    NSUInteger _generation;
++}
++
++- (instancetype)initWithView:(FrnView*)view
++{
++    self = [super init];
++    if (self != nil)
++        _view = view;
++    return self;
++}
++
++- (void)beginWithTitle:(NSString*)title message:(NSString*)message
++{
++    NSAlert* alert = [[NSAlert alloc] init];
++    [alert setAlertStyle:NSAlertStyleWarning];
++    [alert setMessageText:title != nil ? title : @""];
++    [alert setInformativeText:message != nil ? message : @""];
++    _building = alert;
++}
++
++- (BOOL)addButton:(NSString*)text flags:(int)flags
++{
++    if (_building == nil)
++        return NO;
++    NSButton* button = [_building addButtonWithTitle:text];
++    // AppKit makes the first button the default and a button titled Cancel the one of Escape:
++    // the flags say which they are.
++    [button setKeyEquivalent:(flags & FrnAlertButtonFlagsDefault) != 0 ? @"\r"
++                            : (flags & FrnAlertButtonFlagsCancel) != 0 ? @"\033"
++                            : @""];
++    [button setEnabled:(flags & FrnAlertButtonFlagsEnabled) != 0];
++    if (@available(macOS 11.0, *))
++        [button setHasDestructiveAction:(flags & FrnAlertButtonFlagsDestructive) != 0];
++    return YES;
++}
++
++- (BOOL)showWithEvents:(IFrnAlertEvents*)events
++{
++    FrnView* view = _view;
++    NSWindow* window = [view window];
++    NSAlert* alert = _building;
++    if (window == nil || alert == nil || [[alert buttons] count] == 0)
++        return NO;
++    [self dismiss];
++    _building = nil;
++    _shown = alert;
++    _sheetParent = window;
++    NSUInteger generation = ++_generation;
++    ComPtr<IFrnAlertEvents> callback = events;
++    __weak FrnAlerts* weakSelf = self;
++    [alert beginSheetModalForWindow:window completionHandler:^(NSModalResponse response) {
++        FrnAlerts* strongSelf = weakSelf;
++        if (strongSelf == nil || strongSelf->_generation != generation)
++            return;
++        strongSelf->_shown = nil;
++        strongSelf->_sheetParent = nil;
++        NSInteger index = response - NSAlertFirstButtonReturn;
++        bool isButton = index >= 0 && index < (NSInteger)[[alert buttons] count];
++        callback->Closed(isButton ? (int)index : -1);
++    }];
++    return YES;
++}
++
++- (void)dismiss
++{
++    _generation++;
++    NSAlert* alert = _shown;
++    NSWindow* parent = _sheetParent;
++    _shown = nil;
++    _sheetParent = nil;
++    if (alert != nil && parent != nil && [alert window] != nil)
++        [parent endSheet:[alert window] returnCode:NSModalResponseCancel];
++}
++
++@end
++
++#endif // FRN_ALERTS
+diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.h b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
+index 98900d0a08..6ace008dae 100644
+--- a/native/FerroUI.Native/src/OSX/TopLevelImpl.h
++++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
+@@ -14,14 +14,23 @@
+ #include "AutoFitContentView.h"
+ #include <list>
+ 
++@class FrnAlerts;
++
++// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only.
+ class TopLevelImpl : public virtual ComObject,
+                      public virtual IFrnTopLevel,
++#if FRN_ALERTS
++                     public virtual IFrnAlerts,
++#endif
+                      public INSViewHolder{
+     
+ public:
+     FORWARD_IUNKNOWN()
+     BEGIN_INTERFACE_MAP()
+     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
++#if FRN_ALERTS
++    INTERFACE_MAP_ENTRY(IFrnAlerts, IID_IFrnAlerts)
++#endif
+     END_INTERFACE_MAP()
+     
+     virtual ~TopLevelImpl();
+@@ -67,6 +76,14 @@ public:
+         IFrnDndResultCallback* callback,
+         void* sourceHandle) override;
+ 
++#if FRN_ALERTS
++    // IFrnAlerts: an NSAlert as a sheet on the window (FrnAlerts.mm, #1864).
++    virtual HRESULT BeginAlert(const char* title, const char* message) override;
++    virtual HRESULT AddAlertButton(const char* text, int flags) override;
++    virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
++    virtual void DismissAlert() override;
++#endif
++
+ protected:
+     NSCursor *cursor;
+     virtual void UpdateAppearance();
+@@ -76,6 +93,10 @@ public:
+     ComPtr<FrnTextInputMethod> InputMethod;
+     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
+     FrnView *View;
++#if FRN_ALERTS
++    // The alerts of the top level, made by the first BeginAlert.
++    FrnAlerts *Alerts;
++#endif
+                          
+     void UpdateCursor();
+     virtual void SetClientSize(NSSize size);
+diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
+index 14bd397799..2c5a4b5f7d 100644
+--- a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
++++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
+@@ -6,10 +6,17 @@
+ #include "TopLevelImpl.h"
+ #include "FrnTextInputMethod.h"
+ #include "FrnView.h"
++#if FRN_ALERTS
++#include "FrnAlerts.h"
++#endif
+ #include "common.h"
+ #include "clipboard.h"
+ 
+ TopLevelImpl::~TopLevelImpl() {
++#if FRN_ALERTS
++    [Alerts dismiss];
++    Alerts = nil;
++#endif
+     View = nullptr;
+ }
+ 
+@@ -335,6 +342,59 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
+     return S_OK;
+ }
+ 
++// The alerts of the `alerts` feature (FRN_ALERTS).
++#if FRN_ALERTS
++static NSString* AlertString(const char* text)
++{
++    NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
++    return string;
++}
++
++HRESULT TopLevelImpl::BeginAlert(const char* title, const char* message) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        if (View == nullptr)
++            return E_FAIL;
++        if (Alerts == nil)
++            Alerts = [[FrnAlerts alloc] initWithView:View];
++        [Alerts beginWithTitle:AlertString(title) message:AlertString(message)];
++        return S_OK;
++    }
++}
++
++HRESULT TopLevelImpl::AddAlertButton(const char* text, int flags) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        NSString* title = AlertString(text);
++        if (Alerts == nil || title == nil)
++            return E_INVALIDARG;
++        return [Alerts addButton:title flags:flags] ? S_OK : E_FAIL;
++    }
++}
++
++HRESULT TopLevelImpl::ShowAlert(IFrnAlertEvents* events) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        if (events == nullptr)
++            return E_POINTER;
++        if (Alerts == nil)
++            return E_FAIL;
++        return [Alerts showWithEvents:events] ? S_OK : E_FAIL;
++    }
++}
++
++void TopLevelImpl::DismissAlert() {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        [Alerts dismiss];
++    }
++}
++#endif // FRN_ALERTS
++
+ void TopLevelImpl::SetClientSize(NSSize size){
+     [View setFrameSize:size];
+ }

@@ -69,11 +69,73 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Border x:Name="Root" ClipToBounds="{TemplateBinding ClipToBounds}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BackgroundSizing="InnerBorderEdge" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
-          <ScrollViewer x:Name="PART_ScrollViewer" Theme="{StaticResource TableViewScrollViewerStyle}" VerticalSnapPointsType="{TemplateBinding (ScrollViewer.VerticalSnapPointsType)}" HorizontalSnapPointsType="{TemplateBinding (ScrollViewer.HorizontalSnapPointsType)}" HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}" VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}" IsScrollChainingEnabled="{TemplateBinding (ScrollViewer.IsScrollChainingEnabled)}" IsScrollInertiaEnabled="{TemplateBinding (ScrollViewer.IsScrollInertiaEnabled)}" IsDeferredScrollingEnabled="{TemplateBinding (ScrollViewer.IsDeferredScrollingEnabled)}" AllowAutoHide="{TemplateBinding (ScrollViewer.AllowAutoHide)}" BringIntoViewOnFocusChange="{TemplateBinding (ScrollViewer.BringIntoViewOnFocusChange)}">
-            <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" Margin="{TemplateBinding Padding}"/>
-          </ScrollViewer>
+          <Panel>
+            <ScrollViewer x:Name="PART_ScrollViewer" Theme="{StaticResource TableViewScrollViewerStyle}" VerticalSnapPointsType="{TemplateBinding (ScrollViewer.VerticalSnapPointsType)}" HorizontalSnapPointsType="{TemplateBinding (ScrollViewer.HorizontalSnapPointsType)}" HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}" VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}" IsScrollChainingEnabled="{TemplateBinding (ScrollViewer.IsScrollChainingEnabled)}" IsScrollInertiaEnabled="{TemplateBinding (ScrollViewer.IsScrollInertiaEnabled)}" IsDeferredScrollingEnabled="{TemplateBinding (ScrollViewer.IsDeferredScrollingEnabled)}" AllowAutoHide="{TemplateBinding (ScrollViewer.AllowAutoHide)}" BringIntoViewOnFocusChange="{TemplateBinding (ScrollViewer.BringIntoViewOnFocusChange)}">
+              <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" Margin="{TemplateBinding Padding}"/>
+            </ScrollViewer>
+            <!-- EmptyTemplate (WinUI): shown while the table has no rows (:empty). -->
+            <ContentPresenter x:Name="PART_EmptyStatePresenter"
+                              ContentTemplate="{TemplateBinding EmptyTemplate}"
+                              IsVisible="False" />
+          </Panel>
         </Border>
       </ControlTemplate>
     </Setter>
+
+    <!-- EmptyTemplate (WinUI). -->
+    <Style Selector="^:empty /template/ ContentPresenter#PART_EmptyStatePresenter">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
   </ControlTheme>
+
+  <!-- TableViewGroupHeader (WinUI): the band of a group of a grouped TableViewSource. The band
+       is the toggle; the chevron follows :expanded and hides without :expandable. -->
+  <ControlTheme x:Key="{x:Type TableViewGroupHeader}" TargetType="TableViewGroupHeader">
+    <Setter Property="Background" Value="{DynamicResource TabularSurfaceGroupHeaderBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TabularSurfaceGroupHeaderForegroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TabularSurfaceGroupHeaderBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource TabularSurfaceGroupHeaderBorderThickness}" />
+    <Setter Property="Padding" Value="4,6,12,6" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_RootBorder"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                Padding="{TemplateBinding Padding}">
+          <DockPanel>
+            <Border Name="PART_ExpanderGutter" DockPanel.Dock="Left" Width="28" Background="Transparent">
+              <Path Name="PART_ExpanderIcon"
+                    Width="10"
+                    Height="10"
+                    Stretch="Uniform"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Fill="{TemplateBinding Foreground}"
+                    Data="M0,1 L10,10 20,1 19,0 10,8 1,0 Z" />
+            </Border>
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:not(:expanded) /template/ Path#PART_ExpanderIcon">
+      <Setter Property="Data" Value="M1,0 L10,10 1,20 0,19 8,10 0,1 Z" />
+    </Style>
+    <Style Selector="^:not(:expandable) /template/ Path#PART_ExpanderIcon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_RootBorder">
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+  </ControlTheme>
+
 </ResourceDictionary>

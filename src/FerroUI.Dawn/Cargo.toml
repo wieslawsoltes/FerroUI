@@ -1,0 +1,31 @@
+[package]
+name = "ferroui-dawn"
+description = "The Dawn (WebGPU) platform contracts and shared platform graphics of FerroUI: device, graphics context, surface render targets, offscreen harness, and external texture and fence interop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+bitflags.workspace = true
+ferroui-render3d = { workspace = true, optional = true }
+
+[features]
+default = []
+# Offscreen Dawn platform graphics and surface harness for tests and benchmarks.
+offscreen = []
+# Readiness contracts and WGSL shader bridge for Dawn 3D scene execution (Viewport3D).
+scene3d = ["dep:ferroui-render3d"]
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "rendering"

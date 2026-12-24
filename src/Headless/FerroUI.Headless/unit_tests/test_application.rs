@@ -23,6 +23,7 @@ use crate::{
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref};
 use ferroui_controls::{AppBuilder, Application, ApplicationImpl, NewApplication};
+#[cfg(feature = "harfbuzz")]
 use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
 use ferroui_skia::SkiaApplicationExtensions;
 use ferroui_themes_simple::SimpleTheme;
@@ -70,7 +71,10 @@ impl TestApplication {
     }
 
     pub(crate) fn build_ferro_app() -> AppBuilder {
-        AppBuilder::configure::<TestApplication>().use_harfbuzz().use_skia().use_headless(FerroHeadlessPlatformOptions {
+        let builder = AppBuilder::configure::<TestApplication>();
+        #[cfg(feature = "harfbuzz")]
+        let builder = builder.use_harfbuzz();
+        builder.use_skia().use_headless(FerroHeadlessPlatformOptions {
             use_headless_drawing: false,
             overlay_popups: false,
             use_shared_mouse_device: Some(Self::uses_shared_mouse_device()),

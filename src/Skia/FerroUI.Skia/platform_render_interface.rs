@@ -1,136 +1,43 @@
-use crate::combined_geometry_impl::CombinedGeometryImpl;
-use crate::ellipse_geometry_impl::EllipseGeometryImpl;
-use crate::geometry_group_impl::GeometryGroupImpl;
-use crate::gpu::ISkiaGpu;
-use crate::immutable_bitmap::ImmutableBitmap;
-use crate::line_geometry_impl::LineGeometryImpl;
-use crate::metal::IMetalDevice;
-use crate::rectangle_geometry_impl::RectangleGeometryImpl;
-use crate::render_target_bitmap_impl::RenderTargetBitmapImpl;
-use crate::skia_backend_context::SkiaContext;
-use crate::skia_region_impl::SkiaRegionImpl;
-use crate::skia_sharp_extensions::to_pixel_format;
-use crate::simple_geometry_impl::SimpleGeometryImpl;
-use crate::stream_geometry_builder::StreamGeometryBuilder;
-use crate::writeable_bitmap_impl::WriteableBitmapImpl;
+use crate::ensure_default_factories_registered;
 use ferroui_base::media::imaging::BitmapInterpolationMode;
-use ferroui_base::media::{FillRule, GeometryCombineMode};
+use ferroui_base::media::{FillRule, GeometryCombineMode, GlyphRun, GlyphTypeface};
+use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::platform::{
-    AlphaFormat, IBitmapImpl, IGeometryImpl, IOptionalFeatureProvider, IPlatformGraphicsContext,
+    AlphaFormat, IBitmapImpl, IGeometryImpl, IGlyphRunImpl, IPlatformGraphicsContext,
     IPlatformRenderInterface, IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion,
-    IRenderTargetBitmapImpl, IStreamGeometryBuilder, IWriteableBitmapImpl, PixelFormat, PixelFormats,
+    IRenderTargetBitmapImpl, IStreamGeometryBuilder, IWriteableBitmapImpl, PixelFormat,
+    SharedBitmapImpl,
 };
 use ferroui_base::{PixelSize, Point, Rect, Vector};
-use crate::geometry_impl::FillPath;
-use crate::glyph_run_impl::GlyphRunImpl;
-use crate::skia_typeface::SkiaTypeface;
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{GlyphRun, GlyphTypeface};
-use ferroui_base::platform::IGlyphRunImpl;
-use ferroui_opengl::IGlContext;
-use ferroui_vulkan::IVulkanPlatformGraphicsContext;
-use skia_safe::{ColorType, FontHinting, PathBuilder};
-use std::fs::File;
 use std::io::{self, Read};
+use std::ops::Deref;
 use std::rc::Rc;
 use std::sync::Arc;
 
 /// Skia platform render interface.
+///
+/// Thin facade over [`ferroui_skia_core::PlatformRenderInterface`] that automatically registers
+/// the GPU driver factories compiled into `ferroui-skia` on first construction.
 pub struct PlatformRenderInterface {
-    max_resource_bytes: Option<i64>,
-    use_stencil_buffers: Option<bool>,
-    default_pixel_format: PixelFormat,
+    inner: ferroui_skia_core::PlatformRenderInterface,
 }
 
 impl PlatformRenderInterface {
     /// Creates the render interface.
-    ///
-    /// `max_resource_bytes` limits the GPU memory Skia caches and
-    /// `use_stencil_buffers` opts into stencil-based path rendering; both
-    /// only matter for GPU contexts.
     pub fn new(max_resource_bytes: Option<i64>, use_stencil_buffers: Option<bool>) -> Self {
-        Self { max_resource_bytes, use_stencil_buffers, default_pixel_format: to_pixel_format(ColorType::N32) }
-    }
-
-    /// Creates the Skia GPU for a platform graphics context.
-    ///
-    /// # Panics
-    /// Panics when the graphics context is of a kind the backend cannot
-    /// render with.
-    fn create_gpu(&self, graphics_context: &Rc<dyn IPlatformGraphicsContext>) -> Rc<dyn ISkiaGpu> {
-        let features: &dyn IOptionalFeatureProvider = &**graphics_context;
-
-        if let Some(skia_gpu) = features.try_get::<dyn ISkiaGpu>() {
-            return skia_gpu;
+        ensure_default_factories_registered();
+        Self {
+            inner: ferroui_skia_core::PlatformRenderInterface::new(
+                max_resource_bytes,
+                use_stencil_buffers,
+            ),
         }
-
-        if let Some(gl) = features.try_get::<dyn IGlContext>() {
-            return Self::create_gl_gpu(gl, self.max_resource_bytes, self.use_stencil_buffers);
-        }
-
-        if let Some(metal) = features.try_get::<dyn IMetalDevice>() {
-            return Self::create_metal_gpu(metal, self.max_resource_bytes, self.use_stencil_buffers);
-        }
-
-        if let Some(vulkan) = features.try_get::<dyn IVulkanPlatformGraphicsContext>() {
-            return Self::create_vulkan_gpu(vulkan, self.max_resource_bytes, self.use_stencil_buffers);
-        }
-
-        panic!("Graphics context of type is not supported");
     }
 
-    #[cfg(ferro_skia_vulkan)]
-    fn create_vulkan_gpu(
-        vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
-        max_resource_bytes: Option<i64>,
-        use_stencil_buffers: Option<bool>,
-    ) -> Rc<dyn ISkiaGpu> {
-        crate::gpu::vulkan::VulkanSkiaGpu::new(vulkan, max_resource_bytes, use_stencil_buffers)
-    }
-
-    #[cfg(not(ferro_skia_vulkan))]
-    fn create_vulkan_gpu(
-        _vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
-        _max_resource_bytes: Option<i64>,
-        _use_stencil_buffers: Option<bool>,
-    ) -> Rc<dyn ISkiaGpu> {
-        panic!("Graphics context of type is not supported");
-    }
-
-    #[cfg(ferro_skia_ganesh_gl)]
-    fn create_gl_gpu(
-        gl: Rc<dyn IGlContext>,
-        max_resource_bytes: Option<i64>,
-        use_stencil_buffers: Option<bool>,
-    ) -> Rc<dyn ISkiaGpu> {
-        crate::gpu::open_gl::GlSkiaGpu::new(gl, max_resource_bytes, use_stencil_buffers)
-    }
-
-    #[cfg(not(ferro_skia_ganesh_gl))]
-    fn create_gl_gpu(
-        _gl: Rc<dyn IGlContext>,
-        _max_resource_bytes: Option<i64>,
-        _use_stencil_buffers: Option<bool>,
-    ) -> Rc<dyn ISkiaGpu> {
-        panic!("Graphics context of type is not supported");
-    }
-
-    #[cfg(target_vendor = "apple")]
-    fn create_metal_gpu(
-        metal: Rc<dyn IMetalDevice>,
-        max_resource_bytes: Option<i64>,
-        use_stencil_buffers: Option<bool>,
-    ) -> Rc<dyn ISkiaGpu> {
-        crate::gpu::metal::SkiaMetalGpu::new(metal, max_resource_bytes, use_stencil_buffers)
-    }
-
-    #[cfg(not(target_vendor = "apple"))]
-    fn create_metal_gpu(
-        _metal: Rc<dyn IMetalDevice>,
-        _max_resource_bytes: Option<i64>,
-        _use_stencil_buffers: Option<bool>,
-    ) -> Rc<dyn ISkiaGpu> {
-        panic!("Graphics context of type is not supported");
+    /// Whether this Skia render interface has Graphite Dawn (WebGPU) support registered (`#2416`).
+    #[cfg(feature = "dawn-interop")]
+    pub fn supports_dawn_backend(&self) -> bool {
+        self.inner.supports_dawn_backend()
     }
 }
 
@@ -140,29 +47,44 @@ impl Default for PlatformRenderInterface {
     }
 }
 
+impl Deref for PlatformRenderInterface {
+    type Target = ferroui_skia_core::PlatformRenderInterface;
+
+    fn deref(&self) -> &Self::Target {
+        &self.inner
+    }
+}
+
 impl IPlatformRenderInterface for PlatformRenderInterface {
     fn supports_compositing_layers(&self) -> bool {
-        true
+        self.inner.supports_compositing_layers()
     }
 
     fn create_ellipse_geometry(&self, rect: Rect) -> Arc<dyn IGeometryImpl> {
-        EllipseGeometryImpl::new(rect)
+        self.inner.create_ellipse_geometry(rect)
     }
 
     fn create_line_geometry(&self, p1: Point, p2: Point) -> Arc<dyn IGeometryImpl> {
-        LineGeometryImpl::new(p1, p2)
+        self.inner.create_line_geometry(p1, p2)
     }
 
     fn create_rectangle_geometry(&self, rect: Rect) -> Arc<dyn IGeometryImpl> {
-        RectangleGeometryImpl::new(rect)
+        self.inner.create_rectangle_geometry(rect)
     }
 
-    fn create_stream_geometry_builder(&self, source: Option<&dyn IGeometryImpl>) -> Box<dyn IStreamGeometryBuilder> {
-        Box::new(StreamGeometryBuilder::new(source))
+    fn create_stream_geometry_builder(
+        &self,
+        source: Option<&dyn IGeometryImpl>,
+    ) -> Box<dyn IStreamGeometryBuilder> {
+        self.inner.create_stream_geometry_builder(source)
     }
 
-    fn create_geometry_group(&self, fill_rule: FillRule, children: &[Arc<dyn IGeometryImpl>]) -> Arc<dyn IGeometryImpl> {
-        GeometryGroupImpl::new(fill_rule, children)
+    fn create_geometry_group(
+        &self,
+        fill_rule: FillRule,
+        children: &[Arc<dyn IGeometryImpl>],
+    ) -> Arc<dyn IGeometryImpl> {
+        self.inner.create_geometry_group(fill_rule, children)
     }
 
     fn create_combined_geometry(
@@ -171,36 +93,11 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         g1: Arc<dyn IGeometryImpl>,
         g2: Arc<dyn IGeometryImpl>,
     ) -> Arc<dyn IGeometryImpl> {
-        CombinedGeometryImpl::force_create(combine_mode, &*g1, &*g2)
+        self.inner.create_combined_geometry(combine_mode, g1, g2)
     }
 
     fn build_glyph_run_geometry(&self, glyph_run: &GlyphRun) -> Arc<dyn IGeometryImpl> {
-        let glyph_typeface = SkiaTypeface::try_get(&**glyph_run.glyph_typeface().platform_typeface())
-            .unwrap_or_else(|| panic!("PlatformImpl can't be null."));
-
-        let font_rendering_em_size = glyph_run.font_rendering_em_size() as f32;
-        let mut sk_font = glyph_typeface.create_sk_font(font_rendering_em_size);
-
-        sk_font.set_hinting(FontHinting::None);
-
-        let mut path = PathBuilder::new();
-
-        let baseline_origin = glyph_run.baseline_origin();
-        let (mut current_x, current_y) = (baseline_origin.x, baseline_origin.y);
-
-        let glyph_infos = glyph_run.glyph_infos();
-
-        for glyph_info in glyph_infos.borrow().iter() {
-            if let Some(glyph_path) = sk_font.get_path(glyph_info.glyph_index) {
-                if !glyph_path.is_empty() {
-                    path.add_path_with_offset(&glyph_path, (current_x as f32, current_y as f32), None);
-                }
-            }
-
-            current_x += glyph_info.glyph_advance;
-        }
-
-        SimpleGeometryImpl::new(path.detach(), FillPath::SameAsStroke, None)
+        self.inner.build_glyph_run_geometry(glyph_run)
     }
 
     fn create_glyph_run(
@@ -209,20 +106,17 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         font_rendering_em_size: f64,
         glyph_infos: &[GlyphInfo],
         baseline_origin: Point,
-    ) -> std::sync::Arc<dyn IGlyphRunImpl> {
-        std::sync::Arc::new(GlyphRunImpl::new(glyph_typeface, font_rendering_em_size, glyph_infos, baseline_origin))
+    ) -> Arc<dyn IGlyphRunImpl> {
+        self.inner
+            .create_glyph_run(glyph_typeface, font_rendering_em_size, glyph_infos, baseline_origin)
     }
 
-    fn create_render_target_bitmap(&self, size: PixelSize, dpi: Vector) -> std::sync::Arc<dyn IRenderTargetBitmapImpl> {
-        if size.width < 1 {
-            panic!("Width can't be less than 1");
-        }
-
-        if size.height < 1 {
-            panic!("Height can't be less than 1");
-        }
-
-        std::sync::Arc::new(RenderTargetBitmapImpl::new(size, dpi))
+    fn create_render_target_bitmap(
+        &self,
+        size: PixelSize,
+        dpi: Vector,
+    ) -> Arc<dyn IRenderTargetBitmapImpl> {
+        self.inner.create_render_target_bitmap(size, dpi)
     }
 
     fn create_writeable_bitmap(
@@ -231,17 +125,16 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         dpi: Vector,
         format: PixelFormat,
         alpha_format: AlphaFormat,
-    ) -> std::sync::Arc<dyn IWriteableBitmapImpl> {
-        WriteableBitmapImpl::new(size, dpi, format, alpha_format)
+    ) -> Arc<dyn IWriteableBitmapImpl> {
+        self.inner.create_writeable_bitmap(size, dpi, format, alpha_format)
     }
 
-    fn load_bitmap_from_file(&self, file_name: &str) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
-        let mut stream = File::open(file_name)?;
-        self.load_bitmap(&mut stream)
+    fn load_bitmap_from_file(&self, file_name: &str) -> io::Result<Arc<SharedBitmapImpl>> {
+        self.inner.load_bitmap_from_file(file_name)
     }
 
-    fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
-        Ok(std::sync::Arc::new(ImmutableBitmap::from_stream(stream)?))
+    fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<Arc<SharedBitmapImpl>> {
+        self.inner.load_bitmap(stream)
     }
 
     fn load_writeable_bitmap_to_width(
@@ -249,8 +142,8 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         stream: &mut dyn Read,
         width: i32,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> io::Result<std::sync::Arc<dyn IWriteableBitmapImpl>> {
-        Ok(WriteableBitmapImpl::from_stream_to_size(stream, width, true, interpolation_mode)?)
+    ) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
+        self.inner.load_writeable_bitmap_to_width(stream, width, interpolation_mode)
     }
 
     fn load_writeable_bitmap_to_height(
@@ -258,17 +151,22 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         stream: &mut dyn Read,
         height: i32,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> io::Result<std::sync::Arc<dyn IWriteableBitmapImpl>> {
-        Ok(WriteableBitmapImpl::from_stream_to_size(stream, height, false, interpolation_mode)?)
+    ) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
+        self.inner.load_writeable_bitmap_to_height(stream, height, interpolation_mode)
     }
 
-    fn load_writeable_bitmap_from_file(&self, file_name: &str) -> io::Result<std::sync::Arc<dyn IWriteableBitmapImpl>> {
-        let mut stream = File::open(file_name)?;
-        self.load_writeable_bitmap(&mut stream)
+    fn load_writeable_bitmap_from_file(
+        &self,
+        file_name: &str,
+    ) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
+        self.inner.load_writeable_bitmap_from_file(file_name)
     }
 
-    fn load_writeable_bitmap(&self, stream: &mut dyn Read) -> io::Result<std::sync::Arc<dyn IWriteableBitmapImpl>> {
-        Ok(WriteableBitmapImpl::from_stream(stream)?)
+    fn load_writeable_bitmap(
+        &self,
+        stream: &mut dyn Read,
+    ) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
+        self.inner.load_writeable_bitmap(stream)
     }
 
     fn load_bitmap_to_width(
@@ -276,8 +174,8 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         stream: &mut dyn Read,
         width: i32,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
-        Ok(std::sync::Arc::new(ImmutableBitmap::from_stream_to_size(stream, width, true, interpolation_mode)?))
+    ) -> io::Result<Arc<SharedBitmapImpl>> {
+        self.inner.load_bitmap_to_width(stream, width, interpolation_mode)
     }
 
     fn load_bitmap_to_height(
@@ -285,8 +183,8 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         stream: &mut dyn Read,
         height: i32,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
-        Ok(std::sync::Arc::new(ImmutableBitmap::from_stream_to_size(stream, height, false, interpolation_mode)?))
+    ) -> io::Result<Arc<SharedBitmapImpl>> {
+        self.inner.load_bitmap_to_height(stream, height, interpolation_mode)
     }
 
     fn resize_bitmap(
@@ -294,14 +192,8 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         bitmap_impl: &dyn IBitmapImpl,
         destination_size: PixelSize,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
-        match bitmap_impl.as_any().downcast_ref::<ImmutableBitmap>() {
-            Some(ibmp) => std::sync::Arc::new(
-                ImmutableBitmap::resized(ibmp, destination_size, interpolation_mode)
-                    .unwrap_or_else(|error| panic!("Unable to resize the bitmap: {error}")),
-            ),
-            None => panic!("Invalid source bitmap type."),
-        }
+    ) -> Arc<SharedBitmapImpl> {
+        self.inner.resize_bitmap(bitmap_impl, destination_size, interpolation_mode)
     }
 
     fn load_bitmap_from_pixels(
@@ -312,45 +204,50 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         size: PixelSize,
         dpi: Vector,
         stride: i32,
-    ) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
-        crate::composition_effects::note_pixel_image();
-        std::sync::Arc::new(
-            ImmutableBitmap::from_pixels(size, dpi, stride, format, alpha_format, data)
-                .unwrap_or_else(|error| panic!("{error}")),
-        )
+    ) -> Arc<SharedBitmapImpl> {
+        self.inner.load_bitmap_from_pixels(format, alpha_format, data, size, dpi, stride)
     }
 
     fn create_backend_context(
         &self,
         graphics_api_context: Option<Rc<dyn IPlatformGraphicsContext>>,
     ) -> Rc<dyn IPlatformRenderInterfaceContext> {
-        match graphics_api_context {
-            None => Rc::new(SkiaContext::new(None)),
-            Some(graphics_context) => Rc::new(SkiaContext::new(Some(self.create_gpu(&graphics_context)))),
-        }
+        self.inner.create_backend_context(graphics_api_context)
     }
 
     fn supports_individual_round_rects(&self) -> bool {
-        true
+        self.inner.supports_individual_round_rects()
+    }
+
+    fn supports_open_gl(&self) -> bool {
+        self.inner.supports_open_gl()
+    }
+
+    fn supports_vulkan(&self) -> bool {
+        self.inner.supports_vulkan()
+    }
+
+    fn supports_dawn(&self) -> bool {
+        self.inner.supports_dawn()
     }
 
     fn default_alpha_format(&self) -> AlphaFormat {
-        AlphaFormat::Premul
+        self.inner.default_alpha_format()
     }
 
     fn default_pixel_format(&self) -> PixelFormat {
-        self.default_pixel_format
+        self.inner.default_pixel_format()
     }
 
     fn is_supported_bitmap_pixel_format(&self, format: PixelFormat) -> bool {
-        format == PixelFormats::RGB565 || format == PixelFormats::BGRA8888 || format == PixelFormats::RGBA8888
+        self.inner.is_supported_bitmap_pixel_format(format)
     }
 
     fn supports_regions(&self) -> bool {
-        true
+        self.inner.supports_regions()
     }
 
     fn create_region(&self) -> Rc<dyn IPlatformRenderInterfaceRegion> {
-        Rc::new(SkiaRegionImpl::new())
+        self.inner.create_region()
     }
 }

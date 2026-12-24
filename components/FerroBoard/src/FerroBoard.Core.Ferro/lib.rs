@@ -9,13 +9,50 @@ pub use enums::*;
 use ferroboard_core::settings::KeyboardSettings;
 use ferroui_base::{
     data::core::ValueTypes,
-    metadata::{MarkupAssembly, MarkupType, MarkupTyped},
+    metadata::{FERRO_XML_NAMESPACE, MarkupAssembly, MarkupType, MarkupTyped, XmlnsDefinition},
 };
 /// Native assembly and namespace migration to FerroBoard.*; original C# stays unchanged.
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroBoard.Core",
     crate_name: "ferroboard_core_ferro",
-    xmlns_definitions: &[],
+    xmlns_definitions: &[
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Core",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Editor",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Emoji",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Engine",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Input",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Keys",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Layouts",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Settings",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Text",
+        },
+    ],
     xmlns_prefixes: &[],
     metadata: &[],
 };

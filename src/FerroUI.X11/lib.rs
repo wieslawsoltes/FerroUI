@@ -19,6 +19,8 @@ pub mod x11_key_transform;
 
 #[cfg(unix)]
 pub mod activity_tracking_helper;
+#[cfg(all(unix, feature = "dawn"))]
+pub mod dawn;
 #[cfg(unix)]
 pub mod dispatching;
 #[cfg(unix)]
@@ -115,4 +117,9 @@ pub use x_embed_plug::XEmbedPlug;
 #[cfg(unix)]
 pub use x11_platform::{
     initialize_x11_platform, FerroX11Platform, FerroX11PlatformExtensions, X11PlatformOptions, X11RenderingMode,
+};
+#[cfg(all(unix, feature = "dawn"))]
+pub use dawn::{
+    prepare_x11_dawn_options, resolve_linux_dawn_backends, X11DawnPlatformGraphics, X11DawnSupport, X11DawnSurface,
+    X11DawnSurfaceFactory, X11DawnSurfaceHooks, X11DawnWindowBinding,
 };

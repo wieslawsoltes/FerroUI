@@ -16,6 +16,14 @@ ferroui_base::ferro_thread_local! {
     static BOX_SHADOWS: std::cell::RefCell<ShadowCache> = Default::default();
 }
 
+pub(crate) fn trim_caches() {
+    let _ = BOX_SHADOWS.try_with(|cache| {
+        let mut cache = cache.borrow_mut();
+        cache.entries.clear();
+        cache.bytes = 0;
+    });
+}
+
 pub(super) enum Filter {
     None,
     Graph {
@@ -261,6 +269,7 @@ impl IDrawingContextImplWithLayerEffects for DrawingContext {
         let mode = blend(mode).unwrap_or(28); // Destination: ignore the group's pixels.
         self.bitmap
             .context(|c| unsafe { ffi::q_begin_layer(c, 1., mode) });
+        self.invalidate_prepared();
     }
     fn pop_blend_layer(&mut self) {
         self.pop_layer();
@@ -511,6 +520,49 @@ impl DrawingContext {
         };
         let a = mapped(rect.rect);
         let b = mapped(caster.rect);
+        if !shadow.is_inset
+            && rect.is_uniform()
+            && caster.is_uniform()
+            && (rect.radii_top_left.x - rect.radii_top_left.y).abs() < 1e-4
+            && (caster.radii_top_left.x - caster.radii_top_left.y).abs() < 1e-4
+            && axes[1] == 0.0
+            && axes[2] == 0.0
+            && axes[0] > 0.0
+            && axes[3] > 0.0
+            && (axes[0] - axes[3]).abs() < 1e-4
+        {
+            let scale = axes[0];
+            let caster_box = [
+                b.x + offset.x,
+                b.y + offset.y,
+                b.right() + offset.x,
+                b.bottom() + offset.y,
+                caster.radii_top_left.x * scale,
+            ];
+            let cutout_box = [
+                a.x,
+                a.y,
+                a.right(),
+                a.bottom(),
+                rect.radii_top_left.x * scale,
+            ];
+            let [r, g, bl, al] = color(shadow.color, 1.);
+            let ok = self.bitmap.context(|c| unsafe {
+                ffi::qm_box_shadow(
+                    c,
+                    caster_box.as_ptr(),
+                    cutout_box.as_ptr(),
+                    sigma(shadow.blur) * scale,
+                    r,
+                    g,
+                    bl,
+                    al,
+                )
+            });
+            if ok != 0 {
+                return;
+            }
+        }
         let padding =
             4. * sigma(shadow.blur) * axes[0].hypot(axes[1]).max(axes[2].hypot(axes[3])) + 2.;
         let x = (a.x.min(b.x + offset.x) - padding).floor().max(0.);
@@ -526,6 +578,8 @@ impl DrawingContext {
             return;
         }
         let size = PixelSize::new((right - x) as i32, (bottom - y) as i32);
+        // Key on local geometry + linear transform + subpixel translation relative to the
+        // rasterized origin `(x, y)` so scrolling by integer pixels hits the shadow cache.
         let mut key: Vec<u64> = [
             rect.rect.x,
             rect.rect.y,
@@ -543,14 +597,12 @@ impl DrawingContext {
             matrix.m12,
             matrix.m21,
             matrix.m22,
-            matrix.m31,
-            matrix.m32,
+            matrix.m31 - x,
+            matrix.m32 - y,
             shadow.offset_x,
             shadow.offset_y,
             shadow.blur,
             shadow.spread,
-            x,
-            y,
         ]
         .map(f64::to_bits)
         .to_vec();
@@ -807,16 +859,26 @@ impl IDrawingContextWithAcrylicLikeSupport for DrawingContext {
         if rect.rect.width <= 0. || rect.rect.height <= 0. || !self.prepare() {
             return;
         }
-        static NOISE: std::sync::OnceLock<Bitmap> = std::sync::OnceLock::new();
-        // Shared theme asset, not a dependency on the Skia renderer. ImageIO decodes it once.
-        let noise = NOISE.get_or_init(|| {
-            Bitmap::decode(&mut std::io::Cursor::new(include_bytes!(
-                "assets/noise_asset_256x256_png.png"
-            )))
-            // Image decoding can fail because GPU storage is unavailable. Keep
-            // material drawing recoverable rather than panicking on allocation.
-            .unwrap_or_else(|_| Bitmap::new(PixelSize::new(1, 1), Vector::new(96., 96.)))
-        });
+        static NOISE: std::sync::Mutex<Option<(u64, Bitmap)>> = std::sync::Mutex::new(None);
+        // Shared theme asset, not a dependency on the Skia renderer. Re-decodes cleanly after a
+        // Metal device generation reset.
+        let generation = unsafe { ffi::qm_generation() };
+        let noise = {
+            let mut guard = NOISE
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let valid = guard
+                .as_ref()
+                .is_some_and(|(gen, bmp)| *gen == generation && !bmp.is_corrupted());
+            if !valid {
+                let bmp = Bitmap::decode(&mut std::io::Cursor::new(include_bytes!(
+                    "assets/noise_asset_256x256_png.png"
+                )))
+                .unwrap_or_else(|_| Bitmap::new(PixelSize::new(1, 1), Vector::new(96., 96.)));
+                *guard = Some((generation, bmp));
+            }
+            guard.as_ref().unwrap().1.clone()
+        };
         self.push_clip_rounded(rect);
         let base = color(material.material_color(), 1.);
         let tint = color(material.tint_color(), 1.);

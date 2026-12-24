@@ -1253,7 +1253,7 @@ fn setter_should_apply_value_without_activator_with_style_priority() {
     let target = Class1::new();
     let priority = Rc::new(Cell::new(BindingPriority::Unset));
     let p = priority.clone();
-    target.property_changed(move |e| p.set(e.priority()));
+    target.property_changed(move |e| p.set(e.priority())).detach();
 
     try_attach(&style, &target, None);
 
@@ -1268,7 +1268,7 @@ fn setter_should_apply_value_with_activator_with_style_trigger_priority() {
     target.classes().add("foo");
     let priority = Rc::new(Cell::new(BindingPriority::Unset));
     let p = priority.clone();
-    target.property_changed(move |e| p.set(e.priority()));
+    target.property_changed(move |e| p.set(e.priority())).detach();
 
     try_attach(&style, &target, None);
 
@@ -1284,7 +1284,7 @@ fn setter_should_apply_binding_without_activator_with_style_priority() {
     let target = Class1::new();
     let priority = Rc::new(Cell::new(BindingPriority::Unset));
     let p = priority.clone();
-    target.property_changed(move |e| p.set(e.priority()));
+    target.property_changed(move |e| p.set(e.priority())).detach();
 
     try_attach(&style, &target, None);
 
@@ -1301,7 +1301,7 @@ fn setter_should_apply_binding_with_activator_with_style_trigger_priority() {
     target.classes().add("foo");
     let priority = Rc::new(Cell::new(BindingPriority::Unset));
     let p = priority.clone();
-    target.property_changed(move |e| p.set(e.priority()));
+    target.property_changed(move |e| p.set(e.priority())).detach();
 
     try_attach(&style, &target, None);
 
@@ -1687,6 +1687,23 @@ fn templated_parent_theme_is_applied_to_template_children() {
     part.on_templated_parent_control_theme_changed();
     assert_eq!(templated_parent.foo(), "foodefault");
     assert_eq!(part.opacity(), 1.0);
+}
+
+#[test]
+fn the_setters_of_a_templated_parent_theme_stay_off_a_template_child_of_its_target_type() {
+    let control_theme = ControlTheme::for_type::<Class1>();
+    control_theme.add_setter(foo_setter("parent"));
+
+    let templated_parent = Class1::new();
+    templated_parent.set_theme(control_theme);
+    let part = Class1::new();
+    part.set_templated_parent(templated_parent.clone().upcast::<FerroObject>());
+    set_child(&templated_parent, &part);
+
+    let _root = TestRoot::with_child(&templated_parent);
+
+    assert_eq!(templated_parent.foo(), "parent");
+    assert_eq!(part.foo(), "foodefault");
 }
 
 #[test]

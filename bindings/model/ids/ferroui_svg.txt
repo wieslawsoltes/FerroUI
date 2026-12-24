@@ -1,0 +1,22 @@
+# The stable IDs of the generated items of `ferroui_svg` (append-only; written by ferroui-capi-gen).
+1	struct ferroui_svg::SvgLimits
+2	enum ferroui_svg::SvgError
+3	struct ferroui_svg::SvgDocument
+4	function ferroui_svg::register_types
+5	struct ferroui_svg::SvgImageExtension
+6	constructor ferroui_svg::SvgDocument::parse
+7	constructor ferroui_svg::SvgDocument::parse_with_limits
+8	method ferroui_svg::SvgDocument::size
+9	method ferroui_svg::SvgDocument::to_image
+10	constructor ferroui_svg::SvgImageExtension::new
+11	constructor ferroui_svg::SvgImageExtension::with_source
+12	method ferroui_svg::SvgImageExtension::source
+13	method ferroui_svg::SvgImageExtension::set_source
+14	method ferroui_svg::SvgImageExtension::provide_value
+15	struct ferroui_svg::AsyncSvgImage
+16	constructor ferroui_svg::AsyncSvgImage::from_request
+17	constructor ferroui_svg::AsyncSvgImage::from_request_with_loader
+18	method ferroui_svg::AsyncSvgImage::status
+19	method ferroui_svg::AsyncSvgImage::error
+20	method ferroui_svg::AsyncSvgImage::cancel
+21	method ferroui_svg::AsyncSvgImage::dispose

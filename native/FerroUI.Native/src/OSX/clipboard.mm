@@ -3,10 +3,55 @@
 #include "clipboard.h"
 #include "FrnString.h"
 
+// The web custom formats of Chromium and the checks of a pasteboard read that changes while it
+// is read: the `chromium-clipboard-map` feature of ferroui-native (FRN_WEB_CUSTOM_FORMATS).
+// Without it the clipboard is main's.
+#if FRN_WEB_CUSTOM_FORMATS
+#include <limits>
+
+// Chromium stores its web custom format map and numbered slots under these UTIs.
+static NSString* const WebCustomFormatMap = @"org.w3.web-custom-format.map";
+static NSString* const WebCustomFormatSlotPrefix = @"org.w3.web-custom-format.type-";
+static constexpr NSUInteger WebCustomFormatMapLimit = 64 * 1024;
+
+static bool IsWebCustomPasteboardType(NSString* format)
+{
+    if ([format isEqualToString:WebCustomFormatMap])
+        return true;
+    if (![format hasPrefix:WebCustomFormatSlotPrefix])
+        return false;
+
+    auto index = [format substringFromIndex:[WebCustomFormatSlotPrefix length]];
+    auto length = [index length];
+    if (length == 0 || length > 2 || (length == 2 && [index characterAtIndex:0] == '0'))
+        return false;
+    for (NSUInteger i = 0; i < length; ++i)
+    {
+        auto digit = [index characterAtIndex:i];
+        if (digit < '0' || digit > '9')
+            return false;
+    }
+    return true;
+}
+#endif // FRN_WEB_CUSTOM_FORMATS
+
 class Clipboard : public ComSingleObject<IFrnClipboard, &IID_IFrnClipboard>
 {
 private:
     NSPasteboard* _pasteboard;
+
+#if FRN_WEB_CUSTOM_FORMATS
+    NSPasteboardItem* ItemAtChangeCount(int index, int64_t changeCount)
+    {
+        if (index < 0 || changeCount != [_pasteboard changeCount])
+            return nil;
+        auto items = [_pasteboard pasteboardItems];
+        if (static_cast<NSUInteger>(index) >= [items count] || changeCount != [_pasteboard changeCount])
+            return nil;
+        return [items objectAtIndex:index];
+    }
+#endif // FRN_WEB_CUSTOM_FORMATS
+
 public:
     FORWARD_IUNKNOWN()
     
@@ -18,24 +63,17 @@ public:
         _pasteboard = pasteboard;
     }
     
-    virtual HRESULT GetFormats(int64_t changeCount, IFrnStringArray** ret) override
+    virtual HRESULT GetFormats(int64_t changeCount, ComPtr<IFrnStringArray>& ret) override
     {
-        START_COM_ARP_CALL;
-        
-        if (ret == nullptr)
-            return E_POINTER;
-        
         if (changeCount != [_pasteboard changeCount])
             return COR_E_OBJECTDISPOSED;
 
-        *ret = ConvertPasteboardTypes([_pasteboard types]);
+        ret = ConvertPasteboardTypes([_pasteboard types]);
         return S_OK;
     }
 
     virtual HRESULT GetItemCount(int64_t changeCount, int* ret) override
     {
-        START_COM_ARP_CALL;
-        
         if (ret == nullptr)
             return E_POINTER;
         
@@ -47,23 +85,24 @@ public:
         return S_OK;
     }
     
-    virtual HRESULT GetItemFormats(int index, int64_t changeCount, IFrnStringArray** ret) override
+    virtual HRESULT GetItemFormats(int index, int64_t changeCount, ComPtr<IFrnStringArray>& ret) override
     {
-        START_COM_ARP_CALL;
-        
-        if (ret == nullptr)
-            return E_POINTER;
-        
+#if FRN_WEB_CUSTOM_FORMATS
+        auto item = ItemAtChangeCount(index, changeCount);
+        if (item == nil)
+            return COR_E_OBJECTDISPOSED;
+#else
         if (changeCount != [_pasteboard changeCount])
             return COR_E_OBJECTDISPOSED;
 
         auto item = [[_pasteboard pasteboardItems] objectAtIndex:index];
+#endif
         
-        *ret = ConvertPasteboardTypes([item types]);
+        ret = ConvertPasteboardTypes([item types]);
         return S_OK;
     }
 
-    static IFrnStringArray* ConvertPasteboardTypes(NSArray<NSPasteboardType> *types)
+    static ComPtr<IFrnStringArray> ConvertPasteboardTypes(NSArray<NSPasteboardType> *types)
     {
         if (types != nil)
         {
@@ -83,36 +122,43 @@ public:
             return CreateFrnStringArray(mutableTypes);
         }
 
-        return nil;
+        return nullptr;
     }
 
-    virtual HRESULT GetItemValueAsString(int index, int64_t changeCount, const char* format, IFrnString** ret) override
+    virtual HRESULT GetItemValueAsString(int index, int64_t changeCount, const char* format, ComPtr<IFrnString>& ret) override
     {
-        START_COM_ARP_CALL;
+#if FRN_WEB_CUSTOM_FORMATS
+        auto item = ItemAtChangeCount(index, changeCount);
+        if (item == nil)
+            return COR_E_OBJECTDISPOSED;
         
-        if (ret == nullptr)
-            return E_POINTER;
-        
+        auto value = [item stringForType:[NSString stringWithUTF8String:format]];
+        if (changeCount != [_pasteboard changeCount])
+            return COR_E_OBJECTDISPOSED;
+#else
         if (changeCount != [_pasteboard changeCount])
             return COR_E_OBJECTDISPOSED;
         
         auto item = [[_pasteboard pasteboardItems] objectAtIndex:index];
         auto value = [item stringForType:[NSString stringWithUTF8String:format]];
-        *ret = value == nil ? nullptr : CreateFrnString(value);
+#endif
+        ret = value == nil ? nullptr : CreateFrnString(value);
         return S_OK;
     }
     
-    virtual HRESULT GetItemValueAsBytes(int index, int64_t changeCount, const char* format, IFrnString** ret) override
+    virtual HRESULT GetItemValueAsBytes(int index, int64_t changeCount, const char* format, ComPtr<IFrnString>& ret) override
     {
-        START_COM_ARP_CALL;
-        
-        if (ret == nullptr)
-            return E_POINTER;
-        
+#if FRN_WEB_CUSTOM_FORMATS
+        auto item = ItemAtChangeCount(index, changeCount);
+        if (item == nil)
+            return COR_E_OBJECTDISPOSED;
+#else
         if (changeCount != [_pasteboard changeCount])
             return COR_E_OBJECTDISPOSED;
         
         auto item = [[_pasteboard pasteboardItems] objectAtIndex:index];
+#endif
+        
         auto formatStr = [NSString stringWithUTF8String:format];
         
         auto value = [item dataForType: formatStr];
@@ -152,39 +198,47 @@ public:
             }
         }
 
-        *ret = value == nil || [value length] == 0
+#if FRN_WEB_CUSTOM_FORMATS
+        if (changeCount != [_pasteboard changeCount])
+            return COR_E_OBJECTDISPOSED;
+
+        auto length = [value length];
+        if (value == nil || length > static_cast<NSUInteger>(std::numeric_limits<int>::max())
+            || ([formatStr isEqualToString:WebCustomFormatMap] && length > WebCustomFormatMapLimit))
+            ret = nullptr;
+        else if (length == 0)
+            ret = IsWebCustomPasteboardType(formatStr) ? CreateFrnString(@"") : nullptr;
+        else
+            ret = CreateByteArray((void*)[value bytes], static_cast<int>(length));
+#else
+        ret = value == nil || [value length] == 0
             ? nullptr
             : CreateByteArray((void*)[value bytes], (int)[value length]);
+#endif
         return S_OK;
     }
 
     virtual HRESULT Clear(int64_t* ret) override
     {
-        START_COM_ARP_CALL;
-        
         *ret = [_pasteboard clearContents];
         return S_OK;
     }
     
     virtual HRESULT GetChangeCount(int64_t* ret) override
     {
-        START_COM_ARP_CALL;
-        
         *ret = [_pasteboard changeCount];
         return S_OK;
     }
     
-    virtual HRESULT SetData(IFrnClipboardDataSource* source) override
+    virtual HRESULT SetData(const ComPtr<IFrnClipboardDataSource>& source) override
     {
-        START_COM_ARP_CALL;
-        
         auto count = source->GetItemCount();
         auto writeableItems = [NSMutableArray<WriteableClipboardItem*> arrayWithCapacity:count];
         
         for (auto i = 0; i < count; ++i)
         {
             ComPtr<IFrnClipboardDataItem> item;
-            if(S_OK != source->GetItem(i, item.getPPV()))
+            if(S_OK != source->GetItem(i, item))
                 continue;
             auto writeableItem = [[WriteableClipboardItem alloc] initWithItem:item source:source];
             [writeableItems addObject:writeableItem];
@@ -196,8 +250,6 @@ public:
     
     virtual bool IsTextFormat(const char *format) override
     {
-        START_COM_ARP_CALL;
-        
         auto formatString = [NSString stringWithUTF8String:format];
         
         if (@available(macOS 11.0, *))
@@ -213,9 +265,9 @@ public:
 };
 
 
-extern IFrnClipboard* CreateClipboard(NSPasteboard* pb)
+extern ComPtr<IFrnClipboard> CreateClipboard(NSPasteboard* pb)
 {
-    return new Clipboard(pb);
+    return comnew<Clipboard>(pb);
 }
 
 
@@ -225,7 +277,7 @@ extern IFrnClipboard* CreateClipboard(NSPasteboard* pb)
     ComPtr<IFrnClipboardDataSource> _source;
 }
     
-- (nonnull WriteableClipboardItem*) initWithItem:(nonnull IFrnClipboardDataItem*)item source:(nonnull IFrnClipboardDataSource*)source
+- (nonnull WriteableClipboardItem*) initWithItem:(const ComPtr<IFrnClipboardDataItem>&)item source:(const ComPtr<IFrnClipboardDataSource>&)source
 {
     self = [super init];
     _item = item;
@@ -236,6 +288,11 @@ extern IFrnClipboard* CreateClipboard(NSPasteboard* pb)
 
 NSString* TryConvertFormatToUti(NSString* format)
 {
+#if FRN_WEB_CUSTOM_FORMATS
+    if (IsWebCustomPasteboardType(format))
+        return format;
+#endif
+
     if (@available(macOS 11.0, *))
     {
         auto type = [UTType typeWithIdentifier:format];
@@ -283,7 +340,7 @@ NSString* TryConvertFormatToUti(NSString* format)
 - (nonnull NSArray<NSPasteboardType>*) writableTypesForPasteboard:(nonnull NSPasteboard*)pasteboard
 {
     ComPtr<IFrnStringArray> formats;
-    auto hr = _item->ProvideFormats(formats.getPPV());
+    auto hr = _item->ProvideFormats(formats);
     if (hr != S_OK || formats == nullptr)
         return [NSArray array];
     
@@ -292,14 +349,18 @@ NSString* TryConvertFormatToUti(NSString* format)
         return [NSArray array];
     
     auto utis = [NSMutableArray arrayWithCapacity:count];
-    IFrnString* format;
     for (auto i = 0; i < count; ++i)
     {
-        if (formats->Get(i, &format) != S_OK)
+        ComPtr<IFrnString> format;
+        if (formats->Get(i, format) != S_OK)
             continue;
     
         // Only UTIs must be returned from writableTypesForPasteboard or an exception will be thrown
-        auto formatString = GetNSStringAndRelease(format);
+        // An empty format names no type: TryConvertFormatToUti would make an empty UTI of it. A
+        // FerroUI change.
+        auto formatString = GetNonEmptyNSString(format);
+        if (formatString == nil)
+            continue;
         auto uti = TryConvertFormatToUti(formatString);
         if (uti != nil)
             [utis addObject:uti];
@@ -323,14 +384,18 @@ NSString* TryConvertFormatToUti(NSString* format)
         return @"";
     
     ComPtr<IFrnClipboardDataValue> value;
-    HRESULT hr = _item->GetValue([type UTF8String], value.getPPV());
-    if (hr != S_OK || value.getRaw() == nullptr)
+    HRESULT hr = _item->GetValue([type UTF8String], value);
+    if (hr != S_OK || value == nullptr)
         return nil;
     
     if (value->IsString())
-        return GetNSStringAndRelease(value->AsString());
+        return GetNSString(value->AsString());
     
     auto length = value->GetByteLength();
+#if FRN_WEB_CUSTOM_FORMATS
+    if (length == 0)
+        return [NSData data];
+#endif
     auto buffer = malloc(length);
     value->CopyBytesTo(buffer);
     return [NSData dataWithBytesNoCopy:buffer length:length];

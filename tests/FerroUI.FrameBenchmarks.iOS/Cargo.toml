@@ -16,10 +16,17 @@ name = "frame-benchmarks-ios"
 path = "main.rs"
 test = false
 
+[features]
+default = ["skia"]
+skia = ["ferroui-ios/skia"]
+quartz-metal = ["ferroui-ios/quartz-metal"]
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
+
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-# By its path and with its default features, of which Skia is one: the feature is not named, so
-# the host also builds in a base of the gate from before the crate had the choice.
-ferroui-ios = { path = "../../src/iOS/FerroUI.iOS" }
+ferroui-ios = { path = "../../src/iOS/FerroUI.iOS", default-features = false }
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-frame-benchmarks = { path = "../FerroUI.FrameBenchmarks", default-features = false }

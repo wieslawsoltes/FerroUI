@@ -106,6 +106,18 @@ impl UntypedBindingExpressionBase {
         self.value.get()
     }
 
+    /// Whether the value of the expression is `value` (the same, or equal), without the check
+    /// that it runs and without a copy of it.
+    #[inline(never)]
+    pub(crate) fn has_value(&self, value: Option<&BoxedValue>) -> bool {
+        self.value.with(|current| ValueTypes::identity_equals(value, current))
+    }
+
+    /// Whether the value of the expression is the unset marker, without the check that it runs.
+    pub(crate) fn has_unset_value(&self) -> bool {
+        self.value.with(|current| current.is_some_and(|value| value.is::<crate::UnsetValueType>()))
+    }
+
     fn set_value(&self, value: Option<BoxedValue>) {
         self.value.set(value);
     }
@@ -372,10 +384,29 @@ impl UntypedBindingExpressionBase {
 
     /// Publishes a new value and/or error state to the target.
     pub fn publish_value(&self, value: Publish, error: Option<ExpressionError>, force_update: bool) {
+        self.publish_value_core(value, error, force_update, true);
+    }
+
+    /// Keeps source/error state current while a binding deliberately suppresses
+    /// a synchronous target echo. A later source reset must compare against the
+    /// latest source value, not the value preceding the writeback.
+    pub(crate) fn cache_value(&self, value: Publish, error: Option<ExpressionError>) {
+        self.publish_value_core(value, error, false, false);
+    }
+
+    fn publish_value_core(
+        &self,
+        value: Publish,
+        error: Option<ExpressionError>,
+        force_update: bool,
+        notify_sink: bool,
+    ) {
         if !self.is_running() {
             return;
         }
-        crate::perf_count!(BindingValuesPublished);
+        if notify_sink {
+            crate::perf_count!(BindingValuesPublished);
+        }
 
         // When binding to the data context and the expression results in a
         // binding error, the expression produces null rather than the unset
@@ -397,7 +428,7 @@ impl UntypedBindingExpressionBase {
         let has_value_changed = match &value {
             Publish::Unchanged => force_update,
             Publish::Value(v) => {
-                force_update || !self.value.with(|current| ValueTypes::identity_equals(v.as_ref(), current))
+                force_update || !self.has_value(v.as_ref())
             }
         };
         let has_error_changed = error.is_some() || self.has_error();
@@ -409,7 +440,7 @@ impl UntypedBindingExpressionBase {
         }
         self.set_error(error);
 
-        if !self.produce_value.get() {
+        if !notify_sink || !self.produce_value.get() {
             return;
         }
         #[cfg(all(debug_assertions, feature = "hot-reload"))]

@@ -22,7 +22,9 @@ mod walker;
 mod winui_members;
 
 pub use readback::{ReadbackData, VisualReadback};
-pub use server_composition_visual_cache::ServerCompositionVisualCache;
+pub use server_composition_visual_cache::{KeptSurfacePool, ServerCompositionVisualCache};
+#[cfg(test)]
+pub(crate) use server_composition_visual_cache::KEPT_SETTLED_FRAMES;
 pub use walker::TreeWalkerFrame;
 
 use super::{
@@ -128,6 +130,9 @@ pub trait IServerVisualContent: 'static {
     fn draw_items(&self) -> Option<&ServerDrawItems> {
         None
     }
+
+    /// Releases cached GPU fragments kept by this visual content.
+    fn release_gpu_resources(&self) {}
 
     /// The visual has been disposed on the UI thread.
     fn dispose(&self, _visual: &ServerCompositionVisual) {}
@@ -428,6 +433,37 @@ impl ServerCompositionVisual {
         self.props.base().effect()
     }
 
+    /// The effect applied to what is drawn behind the visual.
+    pub fn backdrop_effect(&self) -> Option<std::sync::Arc<dyn IImmutableEffect>> {
+        self.props.base().backdrop_effect()
+    }
+
+    pub fn backdrop_effect_bounds_source(&self) -> crate::media::BackdropEffectBoundsSource {
+        self.props.base().backdrop_effect_bounds_source()
+    }
+
+    pub fn backdrop_effect_cache(&self) -> crate::media::BackdropEffectCache {
+        self.props.base().backdrop_effect_cache()
+    }
+
+    /// Whether the visual draws a backdrop effect in its layout rect.
+    pub(crate) fn has_layout_bounds_backdrop(&self) -> bool {
+        self.backdrop_effect().is_some()
+            && self.backdrop_effect_bounds_source() == crate::media::BackdropEffectBoundsSource::Layout
+    }
+
+    /// The bounds the backdrop effect is drawn in, in the visual's own space.
+    pub(crate) fn backdrop_effect_bounds(&self) -> Option<LtrbRect> {
+        match self.backdrop_effect_bounds_source() {
+            crate::media::BackdropEffectBoundsSource::Layout => {
+                let size = self.size();
+                Some(LtrbRect::new(0.0, 0.0, size.x, size.y))
+            }
+            crate::media::BackdropEffectBoundsSource::Subtree => self.sub_tree_bounds.get(),
+        }
+        .and_then(LtrbRect::null_if_zero_size)
+    }
+
     pub fn render_options(&self) -> RenderOptions {
         self.props.base().render_options()
     }
@@ -524,6 +560,11 @@ impl ServerCompositionVisualHooks for ServerCompositionVisual {
     }
 
     fn on_cache_mode_changed(&self) {
+        if self.is_kept_surface_tracked() {
+            if let Some(root) = self.root() {
+                root.remove_kept_surface(self);
+            }
+        }
         let cache_mode = self.cache_mode();
         *self.cache.borrow_mut() =
             cache_mode.as_ref().map(|mode| ServerCompositionVisualCache::new(self.this.clone(), mode.clone()));
@@ -645,6 +686,15 @@ impl IServerObject for ServerCompositionVisual {
         ServerCompositionVisualProps::id_of_adorned_visual_property().set_field(self, None);
         ServerCompositionVisualProps::id_of_cache_mode_property().set_field(self, None);
         ServerCompositionVisualProps::id_of_composition_clip_property().set_field(self, None);
+        ServerCompositionVisualProps::id_of_effect_property().set_field(self, None);
+        ServerCompositionVisualProps::id_of_opacity_mask_brush_property().set_field(self, None);
+    }
+
+    fn release_gpu_resources(&self, _context_reset: bool) {
+        if let Some(cache) = self.cache.borrow().as_ref() {
+            cache.free_resources();
+        }
+        self.content.release_gpu_resources();
     }
 
     fn get_props(&self, type_id: TypeId) -> Option<&dyn Any> {

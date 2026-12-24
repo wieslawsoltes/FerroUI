@@ -6,23 +6,48 @@
 #include "TopLevelImpl.h"
 #include "FrnTextInputMethod.h"
 #include "FrnView.h"
+#if FRN_ALERTS
+#include "FrnAlerts.h"
+#endif
+#if FRN_SHARE
+#include "FrnSharePicker.h"
+#endif
+#if FRN_SYSTEM_PICKERS
+#include "FrnPickerPanels.h"
+#endif
+#if FRN_TEXT_MENU
+#include "FrnTextMenu.h"
+#endif
+#if FRN_PLATFORM_MENU
+#include "FrnPlatformMenu.h"
+#endif
 #include "common.h"
 #include "clipboard.h"
 
 TopLevelImpl::~TopLevelImpl() {
+#if FRN_ALERTS
+    [Alerts dismiss];
+    Alerts = nil;
+#endif
+#if FRN_TEXT_MENU
+    [TextMenu hide];
+    TextMenu = nil;
+#endif
+#if FRN_PLATFORM_MENU
+    [PlatformMenu hide];
+    PlatformMenu = nil;
+#endif
     View = nullptr;
 }
 
-TopLevelImpl::TopLevelImpl(IFrnTopLevelEvents *events) {
+TopLevelImpl::TopLevelImpl(const ComPtr<IFrnTopLevelEvents>& events) {
     TopLevelEvents = events;
     
-    View = [[FrnView alloc] initWithParent:this];
-    InputMethod = new FrnTextInputMethod(View);
+    View = [[FrnView alloc] initWithParent:comself(this)];
+    InputMethod = comnew<FrnTextInputMethod>(View);
 }
 
 HRESULT TopLevelImpl::GetScaling(double *ret) {
-    START_COM_CALL;
-
     @autoreleasepool {
         if (ret == nullptr)
             return E_POINTER;
@@ -39,8 +64,6 @@ HRESULT TopLevelImpl::GetScaling(double *ret) {
 }
 
 HRESULT TopLevelImpl::GetClientSize(FrnSize *ret) {
-    START_COM_CALL;
-
     @autoreleasepool {
         if (ret == nullptr)
             return E_POINTER;
@@ -54,17 +77,13 @@ HRESULT TopLevelImpl::GetClientSize(FrnSize *ret) {
     }
 }
 
-HRESULT TopLevelImpl::GetInputMethod(IFrnTextInputMethod **retOut) {
-    START_COM_CALL;
-
-    *retOut = InputMethod;
+HRESULT TopLevelImpl::GetInputMethod(ComPtr<IFrnTextInputMethod>& retOut) {
+    retOut = InputMethod;
 
     return S_OK;
 }
 
 HRESULT TopLevelImpl::ObtainNSViewHandle(void **ret) {
-    START_COM_CALL;
-
     if (ret == nullptr) {
         return E_POINTER;
     }
@@ -75,8 +94,6 @@ HRESULT TopLevelImpl::ObtainNSViewHandle(void **ret) {
 }
 
 HRESULT TopLevelImpl::ObtainNSViewHandleRetained(void **ret) {
-    START_COM_CALL;
-
     if (ret == nullptr) {
         return E_POINTER;
     }
@@ -86,11 +103,11 @@ HRESULT TopLevelImpl::ObtainNSViewHandleRetained(void **ret) {
     return S_OK;
 }
 
-HRESULT TopLevelImpl::SetCursor(IFrnCursor *cursor) {
-    START_COM_CALL;
-
+HRESULT TopLevelImpl::SetCursor(const ComPtr<IFrnCursor>& cursor) {
     @autoreleasepool {
-        Cursor *frnCursor = dynamic_cast<Cursor *>(cursor);
+        auto frnCursor = cursor.dynamicCast<Cursor>();
+        if (!frnCursor)
+            return E_INVALIDARG;
         this->cursor = frnCursor->GetNative();
         UpdateCursor();
 
@@ -104,15 +121,34 @@ HRESULT TopLevelImpl::SetCursor(IFrnCursor *cursor) {
     }
 }
 
+void TopLevelImpl::OnTrackingAreaEvent(NSEvent* __unsafe_unretained event) {
+    // Only react to our own view's tracking area. Other views in the window (the theme frame,
+    // the titlebar, native control hosts) have tracking areas of their own, and reacting to
+    // those would reset the cursor to the arrow in the middle of the content.
+    // The event outlives the call and the objects read from it are only compared or messaged
+    // once, so none of them is retained.
+    NSTrackingArea* __unsafe_unretained area = event.trackingArea;
+    if (area != nil) {
+        id __unsafe_unretained owner = area.owner;
+        if (owner != View)
+            return;
+    }
+
+    if (event.type == NSEventTypeMouseEntered) {
+        UpdateCursor();
+    } else {
+        NSCursor* __unsafe_unretained arrow = NSCursor.arrowCursor;
+        [arrow set];
+    }
+}
+
 void TopLevelImpl::UpdateCursor() {
     if (cursor != nil) {
         [cursor set];
     }
 }
 
-HRESULT TopLevelImpl::CreateSoftwareRenderTarget(IFrnSoftwareRenderTarget **ppv) {
-    START_COM_CALL;
-
+HRESULT TopLevelImpl::CreateSoftwareRenderTarget(ComPtr<IFrnSoftwareRenderTarget>& ppv) {
     if(![NSThread isMainThread])
         return COR_E_INVALIDOPERATION;
 
@@ -120,14 +156,12 @@ HRESULT TopLevelImpl::CreateSoftwareRenderTarget(IFrnSoftwareRenderTarget **ppv)
         return E_FAIL;
 
     auto target = [[IOSurfaceRenderTarget alloc] initWithOpenGlContext: nil];
-    *ppv = [target createSoftwareRenderTarget];
+    ppv = [target createSoftwareRenderTarget];
     [View setRenderTarget: target];
     return S_OK;
 }
 
-HRESULT TopLevelImpl::CreateGlRenderTarget(IFrnGlContext* glContext, IFrnGlSurfaceRenderTarget **ppv) {
-    START_COM_CALL;
-
+HRESULT TopLevelImpl::CreateGlRenderTarget(const ComPtr<IFrnGlContext>& glContext, ComPtr<IFrnGlSurfaceRenderTarget>& ppv) {
     if(![NSThread isMainThread])
         return COR_E_INVALIDOPERATION;
 
@@ -135,14 +169,12 @@ HRESULT TopLevelImpl::CreateGlRenderTarget(IFrnGlContext* glContext, IFrnGlSurfa
         return E_FAIL;
 
     auto target = [[IOSurfaceRenderTarget alloc] initWithOpenGlContext: glContext];
-    *ppv = [target createSurfaceRenderTarget];
+    ppv = [target createSurfaceRenderTarget];
     [View setRenderTarget: target];
     return S_OK;
 }
 
-HRESULT TopLevelImpl::CreateMetalRenderTarget(IFrnMetalDevice* device, IFrnMetalRenderTarget **ppv) {
-    START_COM_CALL;
-
+HRESULT TopLevelImpl::CreateMetalRenderTarget(const ComPtr<IFrnMetalDevice>& device, ComPtr<IFrnMetalRenderTarget>& ppv) {
     if(![NSThread isMainThread])
         return COR_E_INVALIDOPERATION;
 
@@ -150,17 +182,17 @@ HRESULT TopLevelImpl::CreateMetalRenderTarget(IFrnMetalDevice* device, IFrnMetal
         return E_FAIL;
 
     auto target = [[MetalRenderTarget alloc] initWithDevice: device];
+    if (target == nil)
+        return E_INVALIDARG;
     [View setRenderTarget: target];
-    [target getRenderTarget: ppv];
+    ppv = [target createRenderTarget];
     return S_OK;
 }
 
-HRESULT TopLevelImpl::CreateNativeControlHost(IFrnNativeControlHost **retOut) {
-    START_COM_CALL;
-
+HRESULT TopLevelImpl::CreateNativeControlHost(ComPtr<IFrnNativeControlHost>& retOut) {
     if (View == NULL)
         return E_FAIL;
-    *retOut = ::CreateNativeControlHost(View);
+    retOut = ::CreateNativeControlHost(View);
     return S_OK;
 }
 
@@ -169,8 +201,6 @@ FrnView *TopLevelImpl::GetNSView() {
 }
 
 HRESULT TopLevelImpl::Invalidate() {
-    START_COM_CALL;
-
     @autoreleasepool {
         [View setNeedsDisplayInRect:[View frame]];
 
@@ -179,8 +209,6 @@ HRESULT TopLevelImpl::Invalidate() {
 }
 
 HRESULT TopLevelImpl::PointToClient(FrnPoint point, FrnPoint *ret) {
-    START_COM_CALL;
-
     @autoreleasepool {
         if (ret == nullptr) {
             return E_POINTER;
@@ -217,8 +245,6 @@ HRESULT TopLevelImpl::PointToClient(FrnPoint point, FrnPoint *ret) {
 }
 
 HRESULT TopLevelImpl::PointToScreen(FrnPoint point, FrnPoint *ret) {
-    START_COM_CALL;
-
     @autoreleasepool {
         if (ret == nullptr) {
             return E_POINTER;
@@ -255,14 +281,10 @@ HRESULT TopLevelImpl::PointToScreen(FrnPoint point, FrnPoint *ret) {
 }
 
 HRESULT TopLevelImpl::SetTransparencyMode(FrnWindowTransparencyMode mode) {
-    START_COM_CALL;
-
     return S_OK;
 }
 
 HRESULT TopLevelImpl::GetCurrentDisplayId (CGDirectDisplayID* ret) {
-    START_COM_CALL;
-
     auto window = [View window];
     *ret = [window.screen av_displayId];
 
@@ -276,12 +298,10 @@ void TopLevelImpl::UpdateAppearance() {
 HRESULT TopLevelImpl::BeginDragAndDropOperation(
     FrnDragDropEffects effects,
     FrnPoint point,
-    IFrnClipboardDataSource* source,
-    IFrnDndResultCallback* callback,
+    const ComPtr<IFrnClipboardDataSource>& source,
+    const ComPtr<IFrnDndResultCallback>& callback,
     void* sourceHandle)
 {
-    START_COM_CALL;
-
     if (View == NULL)
         return E_FAIL;
 
@@ -312,7 +332,7 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
     for (auto i = 0; i < itemCount; ++i)
     {
         ComPtr<IFrnClipboardDataItem> item;
-        if(S_OK != source->GetItem(i, item.getPPV()))
+        if(S_OK != source->GetItem(i, item))
             continue;
         auto writeableItem = [[WriteableClipboardItem alloc] initWithItem:item source:source];
         auto draggingItem = [[NSDraggingItem alloc] initWithPasteboardWriter:writeableItem];
@@ -335,15 +355,303 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
     return S_OK;
 }
 
+// The alerts of the `alerts` feature (FRN_ALERTS).
+#if FRN_ALERTS
+static NSString* AlertString(const char* text)
+{
+    NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
+    return string;
+}
+
+HRESULT TopLevelImpl::BeginAlert(const char* title, const char* message) {
+    @autoreleasepool {
+        if (View == nullptr)
+            return E_FAIL;
+        if (Alerts == nil)
+            Alerts = [[FrnAlerts alloc] initWithView:View];
+        [Alerts beginWithTitle:AlertString(title) message:AlertString(message)];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddAlertButton(const char* text, int flags) {
+    @autoreleasepool {
+        NSString* title = AlertString(text);
+        if (Alerts == nil || title == nil)
+            return E_INVALIDARG;
+        return [Alerts addButton:title flags:flags] ? S_OK : E_FAIL;
+    }
+}
+
+HRESULT TopLevelImpl::ShowAlert(const ComPtr<IFrnAlertEvents>& events) {
+    @autoreleasepool {
+        if (!events)
+            return E_POINTER;
+        if (Alerts == nil)
+            return E_FAIL;
+        return [Alerts showWithEvents:events] ? S_OK : E_FAIL;
+    }
+}
+
+void TopLevelImpl::DismissAlert() {
+    @autoreleasepool {
+        [Alerts dismiss];
+    }
+}
+#endif // FRN_ALERTS
+
+// The haptic feedback of the trackpad of the `haptics` feature (FRN_HAPTICS).
+#if FRN_HAPTICS
+HRESULT TopLevelImpl::PerformHapticFeedback(FrnHapticFeedbackPattern pattern) {
+
+    @autoreleasepool {
+        NSHapticFeedbackPattern nsPattern;
+        switch (pattern)
+        {
+            case FrnHapticFeedbackPatternGeneric:
+                nsPattern = NSHapticFeedbackPatternGeneric;
+                break;
+            case FrnHapticFeedbackPatternAlignment:
+                nsPattern = NSHapticFeedbackPatternAlignment;
+                break;
+            case FrnHapticFeedbackPatternLevelChange:
+                nsPattern = NSHapticFeedbackPatternLevelChange;
+                break;
+            default:
+                return E_INVALIDARG;
+        }
+        // The system plays it only on a Force Touch trackpad the user is touching.
+        [[NSHapticFeedbackManager defaultPerformer] performFeedbackPattern:nsPattern
+                                                           performanceTime:NSHapticFeedbackPerformanceTimeDefault];
+        return S_OK;
+    }
+}
+#endif // FRN_HAPTICS
+
+// The sharing service picker of the `share` feature (FRN_SHARE).
+#if FRN_SHARE
+HRESULT TopLevelImpl::BeginShare(const char* subject) {
+
+    @autoreleasepool {
+        if (View == nullptr)
+            return E_FAIL;
+        if (SharePicker == nil)
+            SharePicker = [[FrnSharePicker alloc] initWithView:View];
+        [SharePicker beginWithSubject:subject != nullptr ? [NSString stringWithUTF8String:subject] : nil];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddShareText(const char* text) {
+
+    @autoreleasepool {
+        NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
+        if (SharePicker == nil || string == nil)
+            return E_INVALIDARG;
+        [SharePicker addItem:string];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddShareUrl(const char* url) {
+
+    @autoreleasepool {
+        NSString* string = url != nullptr ? [NSString stringWithUTF8String:url] : nil;
+        NSURL* value = string != nil ? [NSURL URLWithString:string] : nil;
+        if (SharePicker == nil || value == nil)
+            return E_INVALIDARG;
+        [SharePicker addItem:value];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddShareFile(const char* path) {
+
+    @autoreleasepool {
+        NSString* string = path != nullptr ? [NSString stringWithUTF8String:path] : nil;
+        if (SharePicker == nil || [string length] == 0)
+            return E_INVALIDARG;
+        [SharePicker addItem:[NSURL fileURLWithPath:string]];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddShareImage(void* data, int length) {
+
+    @autoreleasepool {
+        if (SharePicker == nil || data == nullptr || length <= 0)
+            return E_INVALIDARG;
+        NSImage* image = [[NSImage alloc] initWithData:[NSData dataWithBytes:data length:(NSUInteger)length]];
+        if (image == nil)
+            return E_INVALIDARG;
+        [SharePicker addItem:image];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, const ComPtr<IFrnShareEvents>& events) {
+
+    @autoreleasepool {
+        if (!events)
+            return E_POINTER;
+        if (SharePicker == nil)
+            return E_FAIL;
+        return [SharePicker showAt:anchor hasAnchor:hasAnchor events:events] ? S_OK : E_FAIL;
+    }
+}
+#endif // FRN_SHARE
+
+// The color and font panels of the `system-pickers` feature (FRN_SYSTEM_PICKERS).
+#if FRN_SYSTEM_PICKERS
+HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, const ComPtr<IFrnPickerPanelEvents>& events) {
+
+    @autoreleasepool {
+        if (!events)
+            return E_POINTER;
+        NSColor* color = [NSColor colorWithSRGBRed:((argb >> 16) & 0xFF) / 255.0
+                                             green:((argb >> 8) & 0xFF) / 255.0
+                                              blue:(argb & 0xFF) / 255.0
+                                             alpha:((argb >> 24) & 0xFF) / 255.0];
+        [[FrnPickerPanels shared] showColor:color showsAlpha:showsAlpha events:events];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::ShowFontPanel(const char* familyName, double size, const ComPtr<IFrnPickerPanelEvents>& events) {
+
+    @autoreleasepool {
+        if (!events)
+            return E_POINTER;
+        NSString* family = familyName != nullptr ? [NSString stringWithUTF8String:familyName] : nil;
+        [[FrnPickerPanels shared] showFontFamily:family size:size events:events];
+        return S_OK;
+    }
+}
+
+void TopLevelImpl::ClosePickerPanel() {
+
+    @autoreleasepool {
+        [[FrnPickerPanels shared] close];
+    }
+}
+#endif // FRN_SYSTEM_PICKERS
+
+#if FRN_TEXT_MENU
+HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
+                                   const ComPtr<IFrnTextMenuEvents>& events) {
+
+    @autoreleasepool {
+        if (!events)
+            return E_POINTER;
+        if (View == nullptr)
+            return E_FAIL;
+        if (TextMenu == nil)
+            TextMenu = [[FrnTextMenu alloc] initWithView:View];
+        NSString* text = selectedText != nullptr ? [NSString stringWithUTF8String:selectedText] : nil;
+        bool shown = [TextMenu showAt:anchor commands:commands selectedText:text editable:editable events:events];
+        return shown ? S_OK : E_FAIL;
+    }
+}
+
+void TopLevelImpl::MoveTextMenu(FrnRect anchor) {
+    [TextMenu moveTo:anchor];
+}
+
+void TopLevelImpl::HideTextMenu() {
+    [TextMenu hide];
+}
+#endif // FRN_TEXT_MENU
+
+// The menus of MenuFlyout and ContextMenu of the `platform-menu` feature (FRN_PLATFORM_MENU).
+#if FRN_PLATFORM_MENU
+HRESULT TopLevelImpl::BeginPlatformMenu() {
+
+    @autoreleasepool {
+        if (View == nullptr)
+            return E_FAIL;
+        if (PlatformMenu == nil)
+            PlatformMenu = [[FrnPlatformMenu alloc] initWithView:View];
+        return [PlatformMenu begin] ? S_OK : E_FAIL;
+    }
+}
+
+HRESULT TopLevelImpl::AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
+                                          FrnInputModifiers modifiers) {
+
+    @autoreleasepool {
+        if (PlatformMenu == nil)
+            return E_FAIL;
+        NSString* text = title != nullptr ? [NSString stringWithUTF8String:title] : @"";
+        if (text == nil)
+            text = @"";
+        bool added = [PlatformMenu addItem:id parent:parent title:text flags:flags key:key modifiers:modifiers];
+        return added ? S_OK : E_INVALIDARG;
+    }
+}
+
+HRESULT TopLevelImpl::AddPlatformMenuSeparator(int parent) {
+
+    @autoreleasepool {
+        if (PlatformMenu == nil)
+            return E_FAIL;
+        return [PlatformMenu addSeparator:parent] ? S_OK : E_INVALIDARG;
+    }
+}
+
+HRESULT TopLevelImpl::SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
+                                               bool isTemplate, void* pixels, int length) {
+
+    @autoreleasepool {
+        if (PlatformMenu == nil)
+            return E_FAIL;
+        if (pixels == nullptr || pixelWidth <= 0 || pixelHeight <= 0 || length < pixelWidth * pixelHeight * 4)
+            return E_INVALIDARG;
+        // 8-bit RGBA with premultiplied alpha (the bitmap format 0), in sRGB.
+        NSBitmapImageRep* rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr
+                                                                        pixelsWide:pixelWidth
+                                                                        pixelsHigh:pixelHeight
+                                                                     bitsPerSample:8
+                                                                   samplesPerPixel:4
+                                                                          hasAlpha:YES
+                                                                          isPlanar:NO
+                                                                    colorSpaceName:NSDeviceRGBColorSpace
+                                                                      bitmapFormat:0
+                                                                       bytesPerRow:pixelWidth * 4
+                                                                      bitsPerPixel:32];
+        if (rep == nil)
+            return E_FAIL;
+        memcpy([rep bitmapData], pixels, (size_t)pixelWidth * pixelHeight * 4);
+        rep = [rep bitmapImageRepByRetaggingWithColorSpace:[NSColorSpace sRGBColorSpace]];
+        NSSize size = NSMakeSize(width, height);
+        [rep setSize:size];
+        NSImage* image = [[NSImage alloc] initWithSize:size];
+        [image addRepresentation:rep];
+        [image setTemplate:isTemplate];
+        return [PlatformMenu setImage:image forItem:id] ? S_OK : E_INVALIDARG;
+    }
+}
+
+HRESULT TopLevelImpl::ShowPlatformMenu(FrnRect anchor, const ComPtr<IFrnPlatformMenuEvents>& events) {
+
+    @autoreleasepool {
+        if (!events)
+            return E_POINTER;
+        if (PlatformMenu == nil)
+            return E_FAIL;
+        return [PlatformMenu showAt:anchor events:events] ? S_OK : E_FAIL;
+    }
+}
+
+void TopLevelImpl::HidePlatformMenu() {
+    [PlatformMenu hide];
+}
+#endif // FRN_PLATFORM_MENU
+
 void TopLevelImpl::SetClientSize(NSSize size){
     [View setFrameSize:size];
 }
 
-extern IFrnTopLevel* CreateFrnTopLevel(IFrnTopLevelEvents* events)
+extern ComPtr<IFrnTopLevel> CreateFrnTopLevel(const ComPtr<IFrnTopLevelEvents>& events)
 {
-    @autoreleasepool
-    {
-        IFrnTopLevel* ptr = (IFrnTopLevel*)new TopLevelImpl(events);
-        return ptr;
-    }
+    return comnew<TopLevelImpl>(events);
 }

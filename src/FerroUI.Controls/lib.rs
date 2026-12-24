@@ -3,6 +3,10 @@
 
 pub mod animation;
 mod swipe_control;
+mod breadcrumb_bar;
+mod ui_command;
+mod command_bar_flyout;
+pub use command_bar_flyout::CommandBarFlyout;
 pub mod application_lifetimes;
 pub mod automation;
 pub mod chrome;
@@ -23,6 +27,7 @@ pub mod templates;
 pub mod utils;
 
 mod acrylic_platform_compensation_levels;
+mod back_navigation;
 mod border;
 mod canvas;
 mod column_definition;
@@ -31,9 +36,11 @@ mod content_control;
 mod control;
 mod control_extensions;
 mod controls;
+mod credential_manager;
 mod decorator;
 mod definition_base;
 mod definition_list;
+mod dispatcher_timer_extensions;
 mod dock_panel;
 mod grid;
 mod grid_length;
@@ -73,6 +80,7 @@ mod window_transparency_level;
 mod wrap_panel;
 
 pub use acrylic_platform_compensation_levels::AcrylicPlatformCompensationLevels;
+pub use back_navigation::SystemNavigationManager;
 pub use border::Border;
 pub use canvas::{Canvas, CanvasImpl, CanvasImplExt, CanvasVTable};
 pub use column_definition::ColumnDefinition;
@@ -80,9 +88,11 @@ pub use column_definitions::ColumnDefinitions;
 pub use content_control::{ContentControl, ContentControlImpl, ContentControlImplExt, ContentControlVTable};
 pub use control::{Control, ControlImpl, ControlImplExt, ControlVTable};
 pub use controls::Controls;
+pub use credential_manager::CredentialManager;
 pub use decorator::Decorator;
 pub use definition_base::{DefinitionBase, DefinitionBaseImpl, DefinitionBaseImplExt, DefinitionBaseVTable};
 pub use definition_list::DefinitionList;
+pub use dispatcher_timer_extensions::DispatcherTimerExtensions;
 pub use dock_panel::{Dock, DockPanel};
 pub use grid::Grid;
 pub use grid_length::{GridLength, GridUnitType};
@@ -95,6 +105,10 @@ pub use pixel_point_event_args::PixelPointEventArgs;
 pub use placement_mode::PlacementMode;
 pub use platform_inhibition_type::PlatformInhibitionType;
 pub use platform::{FeedbackAction, FeedbackType, IPlatformFeedback, PlatformFeedback, PlatformFeedbackExtensions};
+mod haptic_feedback;
+pub use haptic_feedback::{HapticFeedback, HapticFeedbackType};
+#[cfg(test)]
+mod haptic_feedback_tests;
 pub use relative_panel::RelativePanel;
 pub use request_bring_into_view_event_args::RequestBringIntoViewEventArgs;
 pub use row_definition::RowDefinition;
@@ -114,7 +128,11 @@ pub use window_resized_event_args::{WindowResizeReason, WindowResizedEventArgs};
 pub use window_startup_location::WindowStartupLocation;
 pub use window_state::WindowState;
 pub use window_transparency_level::{WindowTransparencyLevel, WindowTransparencyLevelCollection};
-pub use wrap_panel::{WrapPanel, WrapPanelItemsAlignment};
+mod system_backdrop_element;
+pub use system_backdrop_element::SystemBackdropElement;
+pub use wrap_panel::{WrapPanel, WrapPanelItemsAlignment, WrapPanelItemsStretch};
+mod variable_sized_wrap_grid;
+pub use variable_sized_wrap_grid::VariableSizedWrapGrid;
 
 mod button;
 mod button_spinner;
@@ -136,6 +154,7 @@ mod menu_base;
 mod menu_item;
 mod menu_item_access_key_handler;
 mod menu_item_toggle_type;
+mod modal_surfaces;
 mod i_native_menu_exporter_events_impl_bridge;
 mod i_native_menu_item_exporter_events_impl_bridge;
 mod native_dock;
@@ -162,6 +181,11 @@ pub use i_clickable_control::{as_clickable_control, register_clickable_control};
 pub use i_command_source::{as_command_source, register_command_source};
 pub use button_spinner::{ButtonSpinner, ButtonSpinnerImpl, ButtonSpinnerImplExt, ButtonSpinnerVTable, Location};
 pub use check_box::CheckBox;
+pub use breadcrumb_bar::{BreadcrumbBar, BreadcrumbBarItem, BreadcrumbBarItemClickedEventArgs};
+pub use ui_command::{
+    CanExecuteRequestedEventArgs, ExecuteRequestedEventArgs, KeyboardAccelerator, StandardUICommand,
+    StandardUICommandKind, XamlUICommand,
+};
 pub use swipe_control::{
     ExecuteItemsHaveOneItem, SwipeBehaviorOnInvoked, SwipeControl, SwipeItem, SwipeItemInvokedEventArgs, SwipeItems,
     SwipeMode,
@@ -230,7 +254,7 @@ mod user_control;
 pub use user_control::UserControl;
 pub use progress_bar::{ProgressBar, ProgressBarTemplateSettings};
 pub use separator::Separator;
-pub use slider::{Slider, SliderImpl, SliderImplExt, SliderVTable, TickPlacement};
+pub use slider::{Slider, SliderImpl, SliderImplExt, SliderSnapsTo, SliderVTable, TickPlacement};
 mod tick_bar;
 pub use tick_bar::{TickBar, TickBarPlacement, TickList};
 #[cfg(test)]
@@ -246,10 +270,23 @@ mod tick_bar_tests;
 
 mod i_scroll_anchor_provider;
 mod scroll_changed_event_args;
+mod annotated_scroll_bar;
+mod scroll_view;
 mod scroll_viewer;
 mod zoom_mode;
 pub use i_scroll_anchor_provider::{as_scroll_anchor_provider, register_scroll_anchor_provider, IScrollAnchorProvider};
 pub use scroll_changed_event_args::ScrollChangedEventArgs;
+pub use annotated_scroll_bar::{
+    AnnotatedScrollBar, AnnotatedScrollBarDetailLabelRequestedEventArgs, AnnotatedScrollBarLabel,
+    AnnotatedScrollBarScrollingEventArgs, AnnotatedScrollBarScrollingEventKind,
+};
+pub use scroll_view::{
+    ScrollView, ScrollingAnimationMode, ScrollingChainMode, ScrollingContentOrientation, ScrollingInputKinds,
+    ScrollingInteractionState, ScrollingRailMode, ScrollingScrollAnimationStartingEventArgs, ScrollingScrollBarVisibility,
+    ScrollingScrollCompletedEventArgs, ScrollingScrollMode, ScrollingScrollOptions, ScrollingScrollStartingEventArgs,
+    ScrollingSnapPointsMode, ScrollingZoomAnimationStartingEventArgs, ScrollingZoomCompletedEventArgs, ScrollingZoomMode,
+    ScrollingZoomOptions, ScrollingZoomStartingEventArgs,
+};
 pub use scroll_viewer::{ScrollViewer, ScrollViewerImpl, ScrollViewerImplExt, ScrollViewerVTable};
 pub use zoom_mode::ZoomMode;
 #[cfg(test)]
@@ -273,7 +310,7 @@ mod i_tool_tip_service;
 mod tool_tip;
 mod tool_tip_service;
 pub use i_tool_tip_service::IToolTipService;
-pub use tool_tip::ToolTip;
+pub use tool_tip::{KeyboardAcceleratorPlacementMode, ToolTip};
 pub use tool_tip_service::ToolTipService;
 #[cfg(test)]
 mod tool_tip_tests;
@@ -284,7 +321,7 @@ mod menu_item_tests;
 mod path_icon;
 pub use experimental_acrylic_border::ExperimentalAcrylicBorder;
 pub use icon_element::IconElement;
-pub use image::Image;
+pub use image::{Image, ImageFailedEventArgs};
 pub use label::Label;
 pub use path_icon::PathIcon;
 // WinUI's icons (docs/porting/winui-controls.md).
@@ -306,14 +343,16 @@ mod icon_test_support;
 mod symbol_icon_tests;
 // WinUI's status controls (docs/porting/winui-controls.md).
 mod info_badge;
+mod density_style;
 mod info_bar;
 mod progress_ring;
+pub use density_style::DensityStyle;
 pub use info_badge::InfoBadge;
 pub use info_bar::{
     InfoBar, InfoBarCloseReason, InfoBarClosedEventArgs, InfoBarClosingEventArgs, InfoBarOpenedEventArgs,
     InfoBarSeverity,
 };
-pub use progress_ring::ProgressRing;
+pub use progress_ring::{IProgressRingVisualHost, ProgressRing};
 #[cfg(test)]
 mod info_badge_tests;
 #[cfg(test)]
@@ -321,12 +360,19 @@ mod info_bar_tests;
 #[cfg(test)]
 mod progress_ring_tests;
 // WinUI's ListView (docs/porting/winui-calculator-gaps.md, section 6).
+// WinUI's TabView (the WinUI Gallery port, #418).
+mod tab_view;
+pub use tab_view::{
+    TabView, TabViewCloseButtonOverlayMode, TabViewItem, TabViewItemTemplateSettings, TabViewListView,
+    TabViewTabCloseRequestedEventArgs, TabViewWidthMode,
+};
 mod list_view;
 pub use list_view::{
-    ChoosingItemContainerEventArgs, ContainerContentChangingEventArgs, GridView, GridViewItem, GridViewItemTemplateSettings,
-    GroupHeaderPlacement, IncrementalLoadingTrigger, ItemClickEventArgs, ItemIndexRange, ItemsStackPanel, ItemsWrapGrid, ItemsUpdatingScrollMode, ListView, ListViewBase,
-    ListViewBaseItem, ListViewItem, ListViewItemTemplateSettings, ListViewReorderMode, ListViewSelectionMode,
-    ScrollIntoViewAlignment,
+    ChoosingItemContainerEventArgs, CollectionViewGroup, CollectionViewSource, ContainerContentChangingEventArgs,
+    GridView, GridViewHeaderItem, GridViewItem, GridViewItemTemplateSettings, GroupHeaderPlacement, GroupStyle, GroupedItemsView,
+    IncrementalLoadingTrigger, ItemClickEventArgs, ItemIndexRange, ItemsStackPanel, ItemsWrapGrid,
+    ItemsUpdatingScrollMode, ListView, ListViewBase, ListViewBaseHeaderItem, ListViewBaseItem, ListViewHeaderItem,
+    ListViewItem, ListViewItemTemplateSettings, ListViewReorderMode, ListViewSelectionMode, ScrollIntoViewAlignment,
 };
 // WinUI's Pivot (docs/porting/winui-calculator-gaps.md, section 7.1).
 mod pivot;
@@ -380,6 +426,11 @@ pub use pager_control::{
 };
 #[cfg(test)]
 mod pager_control_tests;
+// The pickers of the platform for the picker controls (#1852).
+mod platform_picker;
+pub use platform_picker::PlatformPicker;
+#[cfg(test)]
+mod platform_picker_tests;
 // WinUI's navigation: Frame, its pages and the navigation model in the namespace
 // FerroUI.Navigation (docs/porting/winui-controls.md, section 7).
 pub mod navigation;
@@ -393,22 +444,29 @@ pub use frame_page::{FramePage, FramePageImpl, FramePageImplExt, FramePageVTable
 mod navigation_view;
 mod navigation_view_events;
 mod navigation_view_item;
+mod navigation_view_pane_shadow;
+mod navigation_view_top_overflow;
 pub use navigation_view::NavigationView;
 pub use navigation_view_events::{
     NavigationViewBackButtonVisible, NavigationViewBackRequestedEventArgs, NavigationViewDisplayMode,
     NavigationViewDisplayModeChangedEventArgs, NavigationViewItemCollapsedEventArgs,
     NavigationViewItemExpandingEventArgs, NavigationViewItemInvokedEventArgs, NavigationViewPaneClosingEventArgs,
     NavigationViewPaneDisplayMode, NavigationViewSelectionChangedEventArgs, NavigationViewSelectionFollowsFocus,
+    NavigationViewShoulderNavigationEnabled,
 };
 pub use navigation_view_item::{
     NavigationViewItem, NavigationViewItemBase, NavigationViewItemHeader, NavigationViewItemSeparator,
 };
+#[cfg(test)]
+mod frame_back_gesture_tests;
 #[cfg(test)]
 mod frame_tests;
 #[cfg(test)]
 mod navigation_test_support;
 #[cfg(test)]
 mod navigation_view_item_tests;
+#[cfg(test)]
+mod navigation_view_pane_tests;
 #[cfg(test)]
 mod navigation_view_tests;
 #[cfg(test)]
@@ -453,6 +511,8 @@ mod gestures_tests;
 mod keyboard_navigation_tests_tab;
 #[cfg(test)]
 mod keyboard_navigation_tests_xy;
+#[cfg(test)]
+mod xy_focus_modal_tests;
 #[cfg(test)]
 mod logging_tests;
 #[cfg(test)]
@@ -550,6 +610,12 @@ mod top_level_tests;
 #[cfg(test)]
 mod top_level_tests_platform_features;
 
+// --- share through the platform (#1846) ---
+mod data_transfer_manager;
+pub use data_transfer_manager::{DataRequest, DataRequestDeferral, DataRequestedEventArgs, DataTransferManager};
+#[cfg(test)]
+mod data_transfer_manager_tests;
+
 mod window;
 mod window_icon;
 pub use window::{Window, WindowClosingBehavior, WindowImpl, WindowImplExt, WindowVTable};
@@ -584,6 +650,8 @@ pub use rich_edit_box_text_presenter::RichEditBoxTextPresenter;
 #[cfg(test)]
 mod rich_edit_box_tests;
 #[cfg(test)]
+mod rich_edit_box_list_tests;
+#[cfg(test)]
 mod rich_edit_context_menu_tests;
 pub use context_menu_event_args::{ContextMenuEventArgs, ContextMenuOpeningRoutedEvent};
 pub use rich_text_block::{
@@ -598,10 +666,14 @@ mod rich_text_selection_overlay_tests;
 mod text_changed_event_args;
 mod text_changing_event_args;
 mod text_layout_rounding_placement;
+mod text_scaling;
 
 pub use pasting_from_clipboard_event_args::PastingFromClipboardEventArgs;
 pub use selectable_text_block::SelectableTextBlock;
-pub use text_block::{InlinesTextSource, SimpleTextSource, TextBlock, TextBlockImpl, TextBlockImplExt, TextBlockVTable};
+pub use text_block::{
+    InlinesTextSource, IsTextTrimmedChangedEventArgs, SimpleTextSource, TextBlock, TextBlockImpl, TextBlockImplExt,
+    TextBlockVTable,
+};
 pub use text_changed_event_args::TextChangedEventArgs;
 pub use text_changing_event_args::{TextBoxTextChange, TextChangingEventArgs};
 pub use text_layout_rounding_placement::TextLayoutRoundingPlacement;
@@ -627,12 +699,27 @@ pub use flyouts::{Flyout, FlyoutPresenter, FlyoutShowMode, MenuFlyout, MenuFlyou
 #[cfg(test)]
 mod button_flyout_tests;
 
+mod autofill;
+pub use autofill::Autofill;
 mod text_box;
+mod text_menu;
+pub use text_menu::{ITextMenuTarget, TextMenu};
+mod menu_request;
+mod platform_menu;
+pub use platform_menu::PlatformMenu;
+#[cfg(test)]
+mod platform_menu_tests;
 mod text_box_text_input_method_client;
 pub use text_box::*;
 pub use text_box_text_input_method_client::TextBoxTextInputMethodClient;
 #[cfg(test)]
 mod text_box_tests;
+#[cfg(test)]
+mod text_menu_tests;
+#[cfg(test)]
+mod autofill_tests;
+#[cfg(test)]
+mod text_box_spell_check_tests;
 
 mod masked_text_box;
 pub use masked_text_box::MaskedTextBox;
@@ -670,6 +757,22 @@ mod selection_mode;
 mod selection_indicator_animation;
 mod selection_indicator;
 pub use selection_indicator::SelectionIndicator;
+mod content_dialog;
+pub use content_dialog::{
+    ContentDialog, ContentDialogButton, ContentDialogButtonClickEventArgs, ContentDialogClosedEventArgs,
+    ContentDialogClosingEventArgs, ContentDialogDeferral, ContentDialogError, ContentDialogOperation,
+    ContentDialogResult,
+};
+#[cfg(test)]
+mod content_dialog_tests;
+mod platform_dialog;
+pub use platform_dialog::PlatformDialog;
+#[cfg(test)]
+mod platform_dialog_tests;
+mod selector_bar;
+pub use selector_bar::{SelectorBar, SelectorBarItem};
+#[cfg(test)]
+mod selector_bar_tests;
 mod tab_control;
 mod tab_item;
 mod tree_view;
@@ -678,7 +781,7 @@ mod virtualizing_panel;
 mod virtualizing_stack_panel;
 
 pub use assigned_binding::{AssignedBinding};
-pub use combo_box::{ComboBox};
+pub use combo_box::{ComboBox, ComboBoxTextSubmittedEventArgs};
 pub use combo_box_item::{ComboBoxItem};
 pub use container_clearing_event_args::{ContainerClearingEventArgs};
 pub use container_index_changed_event_args::{ContainerIndexChangedEventArgs};
@@ -842,7 +945,7 @@ mod calendar;
 mod calendar_date_picker;
 pub use calendar::{
     Calendar, CalendarBlackoutDatesCollection, CalendarDateChangedEventArgs, CalendarDateRange, CalendarMode, CalendarModeChangedEventArgs,
-    CalendarSelectionMode,
+    CalendarIdentifiers, CalendarSelectionMode,
 };
 pub use calendar_date_picker::{
     CalendarDatePicker, CalendarDatePickerDateValidationErrorEventArgs, CalendarDatePickerFormat,
@@ -878,19 +981,40 @@ pub use page::{DrawerBehavior, DrawerClosingEventArgs, DrawerLayoutBehavior, Dra
 
 // --- pipspager ---
 mod pips_pager;
-pub use pips_pager::{PipsPager, PipsPagerSelectedIndexChangedEventArgs, PipsPagerTemplateSettings};
+pub use pips_pager::{
+    PipsPager, PipsPagerButtonVisibility, PipsPagerSelectedIndexChangedEventArgs, PipsPagerTemplateSettings,
+    PipsPagerWrapMode,
+};
+
+// --- WinUI's SemanticZoom (docs/porting/winui-controls.md, section 10.20) ---
+mod semantic_zoom;
+pub use semantic_zoom::{
+    as_semantic_zoom_information, register_semantic_zoom_information, ISemanticZoomInformation, SemanticZoom,
+    SemanticZoomLocation, SemanticZoomViewChangedEventArgs,
+};
 
 // --- connected-animation ---
 
 // --- tableview ---
 mod table_view;
+mod table_view_binding_probe;
 mod table_view_cell;
 mod table_view_column;
 mod table_view_column_header;
+mod table_view_column_types;
+mod table_view_editing;
+mod table_view_grouping;
 mod table_view_row;
-pub use table_view::TableView;
+mod table_view_sorting;
+mod table_view_source;
+pub use table_view::{TableView, TableViewDensity, TableViewGridLinesVisibility};
+pub use table_view_column_types::{TableViewTemplateColumn, TableViewTextColumn};
+pub use table_view_editing::{TableViewBeginningEditEventArgs, TableViewCellEditEndingEventArgs, TableViewEditAction};
+pub use table_view_sorting::{TableViewSortCycle, TableViewSortDirection, TableViewSortedEventArgs};
+pub use table_view_grouping::{TableViewGroupHeader, TableViewGroupHeaderToggleRequestedEventArgs, TableViewGroupInfo};
+pub use table_view_source::{TableViewFilterPredicate, TableViewIdentitySelector, TableViewKeySelector, TableViewSource};
 pub use table_view_cell::TableViewCell;
-pub use table_view_column::TableViewColumn;
+pub use table_view_column::{TableViewColumn, TableViewFrozenEdge};
 pub use table_view_column_header::TableViewColumnHeader;
 pub use table_view_row::TableViewRow;
 // WinUI's visual state manager (docs/porting/winui-calculator-gaps.md).
@@ -903,7 +1027,15 @@ pub use visual_state::{
 #[cfg(test)]
 mod table_view_column_header_tests;
 #[cfg(test)]
+mod table_view_sorting_tests;
+#[cfg(test)]
+mod table_view_editing_tests;
+#[cfg(test)]
+mod table_view_grouping_tests;
+#[cfg(test)]
 mod table_view_tests;
+#[cfg(test)]
+mod table_view_winui_tests;
 
 // --- textselection ---
 

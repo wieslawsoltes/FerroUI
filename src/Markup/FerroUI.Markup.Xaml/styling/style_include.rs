@@ -15,7 +15,7 @@ use std::rc::{Rc, Weak};
 /// The document is loaded the first time the style is asked for.
 pub struct StyleInclude {
     this: Weak<StyleInclude>,
-    service_provider: Option<Rc<dyn IServiceProvider>>,
+    service_provider: RefCell<Option<Rc<dyn IServiceProvider>>>,
     base_uri: Option<url::Url>,
     loaded: RefCell<Option<Rc<Vec<Rc<dyn IStyle>>>>>,
     is_loading: Cell<bool>,
@@ -46,7 +46,7 @@ impl StyleInclude {
     fn create(service_provider: Option<Rc<dyn IServiceProvider>>, base_uri: Option<url::Url>) -> Rc<Self> {
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
-            service_provider,
+            service_provider: RefCell::new(service_provider),
             base_uri,
             loaded: RefCell::new(None),
             is_loading: Cell::new(false),
@@ -111,8 +111,9 @@ impl StyleInclude {
         let Some(source) = self.source() else {
             return Err(XamlLoadError::with_message("StyleInclude.Source must be set."));
         };
+        let sp = self.service_provider.borrow().clone();
         let load = ||
-            FerroXamlLoader::load_with_service_provider(self.service_provider.as_ref(), &source, self.base_uri.as_ref());
+            FerroXamlLoader::load_with_service_provider(sp.as_ref(), &source, self.base_uri.as_ref());
         #[cfg(feature = "source-overlays")]
         let loaded = if let Some(snapshot) = &self.source_snapshot { snapshot.run(load) } else { load() }?;
         #[cfg(not(feature = "source-overlays"))]
@@ -124,6 +125,8 @@ impl StyleInclude {
             )));
         };
         *self.loaded.borrow_mut() = Some(Rc::new(vec![loaded.clone()]));
+        // Drop the declaration service provider once loaded so it cannot retain its root tree.
+        *self.service_provider.borrow_mut() = None;
 
         Ok(loaded)
     }
@@ -142,6 +145,29 @@ impl IResourceNode for StyleInclude {
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         if !self.is_loading.get() {
             return self.loaded_or_reported()?.try_get_resource(key, theme);
+        }
+
+        None
+    }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        if self.is_loading.get() {
+            return (true, true);
+        }
+        let loaded = self.loaded.borrow().as_ref().and_then(|v| v.first().cloned());
+        match loaded {
+            Some(loaded) => loaded.resource_key_variance(key),
+            None => (true, true),
+        }
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        if !self.is_loading.get() {
+            return self.loaded_or_reported()?.try_get_resource_with_variance(key, theme);
         }
 
         None

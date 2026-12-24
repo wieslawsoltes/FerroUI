@@ -1,0 +1,23 @@
+# The stable IDs of the generated items of `ferroui_media_qr` (append-only; written by ferroui-capi-gen).
+1	enum ferroui_media_qr::QrError
+2	struct ferroui_media_qr::QrOptions
+3	enum ferroui_media_qr::GeometryQuality
+4	struct ferroui_media_qr::QrFrameGeometry
+5	struct ferroui_media_qr::QrCandidate
+6	struct ferroui_media_qr::QrAnalysisGate
+7	struct ferroui_media_qr::QrAnalysis
+8	struct ferroui_media_qr::QrPublicationPolicy
+9	method ferroui_media_qr::QrFrameGeometry::validate
+10	constructor ferroui_media_qr::QrAnalysisGate::new
+11	method ferroui_media_qr::QrAnalysisGate::activate
+12	method ferroui_media_qr::QrAnalysisGate::stop
+13	method ferroui_media_qr::QrAnalysisGate::begin
+14	method ferroui_media_qr::QrAnalysis::options
+15	method ferroui_media_qr::QrAnalysis::is_valid
+16	method ferroui_media_qr::QrAnalysis::is_current
+17	method ferroui_media_qr::QrAnalysis::counters
+18	method ferroui_media_qr::QrPublicationPolicy::publish
+19	method ferroui_media_qr::QrPublicationPolicy::suppress
+20	method ferroui_media_qr::QrPublicationPolicy::clear_feedback
+21	method ferroui_media_qr::QrPublicationPolicy::accept
+22	method ferroui_media_qr::QrPublicationPolicy::reset

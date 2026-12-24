@@ -1,0 +1,5 @@
+# The stable IDs of the generated items of `ferroui_view_syntax` (append-only; written by ferroui-capi-gen).
+1	enum ferroui_view_syntax::Node
+2	struct ferroui_view_syntax::ElementNode
+3	enum ferroui_view_syntax::Attribute
+4	function ferroui_view_syntax::snake_case

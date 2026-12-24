@@ -62,6 +62,8 @@ use std::time::Duration;
 /// from, two filters made from the same function do not.
 pub struct AutoCompleteFilterPredicate<T: 'static>(Rc<dyn Fn(Option<&str>, &T) -> bool>);
 
+ferroui_base::styled_value!(impl<T> for AutoCompleteFilterPredicate<T>);
+
 impl<T: 'static> AutoCompleteFilterPredicate<T> {
     /// Wraps a filter function.
     pub fn new(filter: impl Fn(Option<&str>, &T) -> bool + 'static) -> Self {
@@ -99,6 +101,8 @@ impl<T: 'static> PartialEq for AutoCompleteFilterPredicate<T> {
 /// from, two selectors made from the same function do not.
 pub struct AutoCompleteSelector<T: 'static>(Rc<dyn Fn(Option<&str>, &T) -> String>);
 
+ferroui_base::styled_value!(impl<T> for AutoCompleteSelector<T>);
+
 impl<T: 'static> AutoCompleteSelector<T> {
     /// Wraps a selector function.
     pub fn new(selector: impl Fn(Option<&str>, &T) -> String + 'static) -> Self {
@@ -135,6 +139,8 @@ pub type AutoCompletePopulation = Pin<Box<dyn Future<Output = Result<Vec<Option<
 /// copied from.
 #[derive(Clone)]
 pub struct AutoCompleteAsyncPopulator(Rc<dyn Fn(Option<String>, CancellationToken) -> AutoCompletePopulation>);
+
+ferroui_base::styled_value!(AutoCompleteAsyncPopulator);
 
 impl AutoCompleteAsyncPopulator {
     /// Wraps a populator function.
@@ -390,6 +396,13 @@ impl InputElementImpl for AutoCompleteBox {
     }
 
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
+        // The drop-down is a popup of its own, so picking an item moves focus into it without the
+        // box losing its text entry.
+        if this.is_inside_drop_down(e.new_focused_element.as_ref()) {
+            Self::parent_on_lost_focus(this, e);
+            return;
+        }
+
         this.set_current_value(Self::is_drop_down_open_property(), false);
 
         this.user_called_populate.set(false);
@@ -547,6 +560,11 @@ ferro_properties! {
         /// Defines the `PlaceholderForeground` property.
         pub fn placeholder_foreground_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
             TextBox::placeholder_foreground_property().add_owner::<AutoCompleteBox>()
+        }
+
+        /// Defines the `UseFloatingPlaceholder` property.
+        pub fn use_floating_placeholder_property() -> StyledProperty<bool> {
+            TextBox::use_floating_placeholder_property().add_owner::<AutoCompleteBox>()
         }
 
         /// Identifies the `MinimumPrefixLength` property.
@@ -786,7 +804,7 @@ impl AutoCompleteBox {
                     if let Some(this) = weak.upgrade() {
                         this.populate_drop_down();
                     }
-                });
+                }).detach();
                 *self.delay_timer.borrow_mut() = Some((timer.clone(), tick));
                 timer
             });
@@ -1199,6 +1217,15 @@ impl AutoCompleteBox {
 
     /// Gets or sets the brush used for the foreground color of the
     /// placeholder text.
+    /// Whether the placeholder text stays visible above the text once a text is set.
+    pub fn use_floating_placeholder(&self) -> bool {
+        self.get_value(Self::use_floating_placeholder_property())
+    }
+
+    pub fn set_use_floating_placeholder(&self, value: bool) {
+        self.set_value(Self::use_floating_placeholder_property(), value)
+    }
+
     pub fn placeholder_foreground(&self) -> Option<Rc<dyn IBrush>> {
         self.get_value(Self::placeholder_foreground_property())
     }
@@ -1636,6 +1663,14 @@ impl AutoCompleteBox {
     }
 
     /// Connects to the closed event of the drop down popup.
+    fn is_inside_drop_down(&self, element: Option<&Ref<InputElement>>) -> bool {
+        let Some(visual) = element.and_then(|element| element.cast::<ferroui_base::Visual>()) else {
+            return false;
+        };
+        let popup = self.drop_down_popup.borrow().as_ref().map(|(popup, _)| popup.clone());
+        popup.and_then(|popup| popup.child()).is_some_and(|content| content.is_visual_ancestor_of(&visual))
+    }
+
     fn drop_down_popup_closed(&self) {
         // Force the drop down property to be false.
         if self.is_drop_down_open() {

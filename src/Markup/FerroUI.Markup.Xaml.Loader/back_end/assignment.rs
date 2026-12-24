@@ -39,8 +39,8 @@ pub(crate) fn assignment_plan(node: &Rc<dyn IXamlAstNode>, assignment: &XamlProp
     let mut setters: Vec<Rc<dyn IXamlPropertySetter>> =
         possible.iter().filter(|s| s.parameters().len() == values.len()).cloned().collect();
     if values.len() > 1 && setters.len() > 1 {
-        for c in 0..values.len().saturating_sub(2) {
-            let failed = possible
+        for c in 0..values.len() - 1 {
+            let failed = setters
                 .iter()
                 .find(|s| s.parameters().get(c).is_none_or(|p| !p.is_directly_assignable_from(&*value_types[c])));
             if let Some(failed) = failed {

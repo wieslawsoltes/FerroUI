@@ -1,21 +1,49 @@
 use crate::media::immutable::ImmutableImageBrush;
 use crate::media::ref_adapter::RefAdapter;
 use crate::media::{BrushImpl, BrushImplExt, IImageBrushSource, IImmutableBrush, ServerBrushFactory, TileBrush};
+use crate::reactive::Subscription;
 use crate::rendering::composition::server::ServerCompositionSimpleImageBrush;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::Compositor;
-use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroProperty, Ref, StyledProperty};
+use crate::{
+    ferro_class, ferro_property, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
+    FerroPropertyChangedEventArgs, Ref, StyledProperty,
+};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 /// Paints an area with an image.
 #[repr(C)]
 pub struct ImageBrush {
     base: TileBrush,
+    source_subscription: RefCell<Option<Subscription>>,
 }
 
 ferro_class!(ImageBrush: TileBrush);
 crate::ferro_class_info!(ImageBrush { new: ImageBrush::new });
-ferro_impl_classes!(ImageBrush: FerroObjectImpl);
+
+impl FerroObjectImpl for ImageBrush {
+    fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        if change.property() == Self::source_property().as_property() {
+            if let Some(previous) = this.source_subscription.borrow_mut().take() {
+                previous.dispose();
+            }
+            if let Some(source) = this.source() {
+                if let Some(affects_render) = source.as_affects_render() {
+                    let weak = this.to_ref().downgrade();
+                    let sub = Subscription::new(affects_render.invalidated(Rc::new(move || {
+                        if let Some(brush) = weak.upgrade() {
+                            brush.register_for_serialization();
+                            brush.raise_invalidated();
+                        }
+                    })));
+                    *this.source_subscription.borrow_mut() = Some(sub);
+                }
+            }
+        }
+        Self::parent_on_property_changed(this, change);
+    }
+}
 
 impl BrushImpl for ImageBrush {
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {
@@ -24,7 +52,7 @@ impl BrushImpl for ImageBrush {
 
     fn serialize_changes(this: &Self, c: &Compositor, writer: &mut BatchStreamWriter<'_>) {
         Self::parent_serialize_changes(this, c, writer);
-        let cloned_ref = this.source().and_then(|source| source.bitmap().map(|bitmap| bitmap.clone_ref()));
+        let cloned_ref = this.source().and_then(|source| source.clone_bitmap_ref());
         writer.write_value(cloned_ref);
     }
 }
@@ -38,7 +66,7 @@ crate::ferro_properties! { impl ImageBrush {
 impl ImageBrush {
     /// Creates the class data.
     pub fn construct() -> Self {
-        Self { base: TileBrush::construct() }
+        Self { base: TileBrush::construct(), source_subscription: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {

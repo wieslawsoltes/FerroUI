@@ -422,6 +422,109 @@ fn properties_declared_in_parts_are_registered_with_the_class() {
     assert_eq!(declared[2].id(), three.id());
 }
 
+// Properties registered on their first use (`on_first_use`): left out of the initialisation of
+// the class, found by reflection with the tables of types, which the unit tests of this crate keep.
+
+test_class!(RegFirstUse: FerroObject);
+
+ferro_properties! {
+    impl RegFirstUse, on_first_use [RegFirstUse::rare_property] {
+        pub fn common_property() -> StyledProperty<i32> {
+            FerroProperty::register::<RegFirstUse, _>("Common", 1)
+        }
+    }
+}
+
+impl RegFirstUse {
+    ferro_property!(for RegFirstUse;
+        /// Defines the `Rare` attached property, registered on its first use.
+        pub fn rare_property() -> AttachedProperty<bool> {
+            FerroProperty::register_attached::<RegFirstUse, FerroObject, _>("Rare", true)
+        }
+    );
+}
+
+test_class!(RegFirstUseLeaf: RegFirstUse);
+
+pub struct RegFirstUseStatics;
+ferro_static_type!(RegFirstUseStatics);
+
+ferro_properties! {
+    impl RegFirstUseStatics, also [RegFirstUseStatics::column_property], on_first_use [RegFirstUseStatics::span_property] {}
+}
+
+impl RegFirstUseStatics {
+    ferro_property!(for RegFirstUseStatics;
+        pub fn column_property() -> AttachedProperty<i32> {
+            FerroProperty::register_attached::<RegFirstUseStatics, RegBase, _>("Column", 0)
+        }
+    );
+
+    ferro_property!(for RegFirstUseStatics;
+        pub fn span_property() -> AttachedProperty<i32> {
+            FerroProperty::register_attached::<RegFirstUseStatics, RegBase, _>("Span", 1)
+        }
+    );
+}
+
+#[test]
+fn creating_an_instance_does_not_register_a_property_registered_on_first_use() {
+    let _target = RegFirstUseLeaf::new();
+
+    let registry = FerroPropertyRegistry::instance();
+    assert!(registry.has_registered_name(RegFirstUse::TYPE, "Common"));
+    assert!(!registry.has_registered_name(RegFirstUse::TYPE, "Rare"));
+}
+
+#[test]
+fn the_accessor_registers_a_property_registered_on_first_use_after_the_class() {
+    let rare = RegFirstUse::rare_property();
+
+    let registry = FerroPropertyRegistry::instance();
+    assert!(registry.has_registered_name(RegFirstUse::TYPE, "Common"));
+    assert!(registry.has_registered_name(RegFirstUse::TYPE, "Rare"));
+    let declared = registry.get_declared(RegFirstUse::TYPE);
+    assert_eq!(names(&declared), ["Common", "Rare"]);
+    assert_eq!(declared[1].id(), rare.id());
+}
+
+#[test]
+fn the_declared_properties_of_a_type_include_the_ones_registered_on_first_use() {
+    let registry = FerroPropertyRegistry::instance();
+
+    let declared = registry.get_declared(RegFirstUse::TYPE);
+
+    assert_eq!(names(&declared), ["Common", "Rare"]);
+    assert!(declared[1].is_attached());
+    // Registered once: the accessor returns the property the lookup registered.
+    assert_eq!(declared[1].id(), RegFirstUse::rare_property().id());
+    assert_eq!(names(&registry.get_declared(RegFirstUse::TYPE)), ["Common", "Rare"]);
+}
+
+#[test]
+fn a_lookup_by_name_registers_the_properties_its_type_and_base_types_register_on_first_use() {
+    let registry = FerroPropertyRegistry::instance();
+
+    let rare = registry.find_registered(RegFirstUseLeaf::TYPE, "Rare").expect("found through the base type");
+
+    assert_eq!(rare.id(), RegFirstUse::rare_property().id());
+    assert!(registry.get_registered_attached(RegBase::TYPE).iter().any(|p| p.name() == "Rare"));
+}
+
+#[test]
+fn a_static_type_lists_its_properties_registered_on_first_use_after_the_others() {
+    let registry = FerroPropertyRegistry::instance();
+
+    // The initialisation of the type registers what it lists under `also`.
+    let _column = RegFirstUseStatics::column_property();
+    assert!(registry.has_registered_name(RegFirstUseStatics::TYPE, "Column"));
+    assert!(!registry.has_registered_name(RegFirstUseStatics::TYPE, "Span"));
+
+    assert_eq!(names(&registry.get_declared(RegFirstUseStatics::TYPE)), ["Column", "Span"]);
+    let span = registry.find_registered(RegFirstUseStatics::TYPE, "Span").expect("found by owner type and name");
+    assert_eq!(span.id(), RegFirstUseStatics::span_property().id());
+}
+
 // The old form keeps working: lone accessors and a hand-written, flag-guarded
 // `class_init` called from `constructed`.
 
@@ -526,9 +629,9 @@ fn a_type_becomes_known_by_name_when_it_is_initialised() {
     assert!(TypeInfo::registered_types().iter().any(|t| std::ptr::eq(*t, RegLeaf::TYPE)));
 }
 
-/// With the tables of types (`type-tables`) the runtime type of a class carries the constructor of
+/// With the tables of types (`full-reflection`) the runtime type of a class carries the constructor of
 /// its `new` (#612, B3).
-#[cfg(all(feature = "type-tables", not(ferroui_bounded_reflection)))]
+#[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
 #[test]
 fn the_default_constructor_creates_an_instance_of_the_class() {
     let constructor = RegShape::TYPE.default_constructor().expect("declared constructor");
@@ -548,7 +651,7 @@ fn the_default_constructor_creates_an_instance_of_the_class() {
 /// Without the tables of types the runtime type of a class names no constructor, so the linker
 /// drops the constructor of a class nothing creates (#612, B3); the class is still created
 /// statically through `DefaultConstructible`.
-#[cfg(not(all(feature = "type-tables", not(ferroui_bounded_reflection))))]
+#[cfg(not(all(feature = "full-reflection", not(ferroui_bounded_reflection))))]
 #[test]
 fn without_the_type_tables_a_runtime_type_names_no_constructor() {
     assert!(RegShape::TYPE.default_constructor().is_none());
@@ -597,11 +700,11 @@ fn a_type_found_by_name_can_be_inspected_and_instantiated_without_naming_the_cla
     // constructor, and the class is created statically.
     let object = match type_.create_instance() {
         Some(object) => {
-            assert!(cfg!(all(feature = "type-tables", not(ferroui_bounded_reflection))));
+            assert!(cfg!(all(feature = "full-reflection", not(ferroui_bounded_reflection))));
             object
         }
         None => {
-            assert!(!cfg!(all(feature = "type-tables", not(ferroui_bounded_reflection))));
+            assert!(!cfg!(all(feature = "full-reflection", not(ferroui_bounded_reflection))));
             <RegBase as DefaultConstructible>::new_instance().upcast::<FerroObject>()
         }
     };

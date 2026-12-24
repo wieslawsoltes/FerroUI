@@ -16,17 +16,21 @@
 //! cargo test -p ferroui-themes-winui --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored
 //! ```
 
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 use ferroui_base::StaticType;
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 use ferroui_markup_xaml_loader::rust_emitter::{generate_class_file, ClassConstructor, ClassFile, XamlMetadata};
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
 
 use super::support::start_application;
 use crate::WinUITheme;
 
 const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/compiled_xaml.rs");
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 const METADATA_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/compiled_xaml.xamlmeta");
 
-#[cfg(not(feature = "rust-theme"))]
+#[cfg(all(feature = "dialogs", feature = "media-controls", not(feature = "rust-theme")))]
 fn generate() -> ClassFile {
     let _app = start_application();
     crate::register_types();
@@ -45,7 +49,7 @@ fn generate() -> ClassFile {
 }
 
 // The comparisons with the compiled markup: not with the theme in Rust (#988).
-#[cfg(not(feature = "rust-theme"))]
+#[cfg(all(feature = "dialogs", feature = "media-controls", not(feature = "rust-theme")))]
 #[test]
 fn compiled_xaml_is_up_to_date() {
     let file = generate();
@@ -74,7 +78,7 @@ fn compiled_xaml_is_up_to_date() {
 /// every document of the theme is compiled the same by both hosts, and none is refused (a
 /// refused document fails the build of the crate).
 // The comparisons with the compiled markup: not with the theme in Rust (#988).
-#[cfg(not(feature = "rust-theme"))]
+#[cfg(all(feature = "dialogs", feature = "media-controls", not(feature = "rust-theme")))]
 #[test]
 fn build_script_output_is_the_checked_in_reference() {
     let built = include_str!(concat!(env!("OUT_DIR"), "/xaml/compiled_xaml.rs"));
@@ -104,6 +108,7 @@ fn build_script_output_is_the_checked_in_reference() {
 /// docs/porting/theme-trimming.md): the table of all units is in canonical order, the
 /// `.xamlmeta` describes the same units, and the whole theme, which applies every unit through
 /// the table, has every key every unit of a merged document defines.
+#[cfg(all(feature = "dialogs", feature = "media-controls"))]
 #[test]
 fn the_whole_theme_applies_every_unit() {
     use ferroui_base::controls::ResourceKey;
@@ -123,8 +128,13 @@ fn the_whole_theme_applies_every_unit() {
     let names: Vec<&str> = graph.units.iter().map(|unit| unit.name.as_str()).collect();
     assert_eq!(names, units.iter().map(|unit| unit.name).collect::<Vec<_>>());
     let ambient = &graph.units[0];
-    for host in ["Controls/Window.xaml", "Controls/PopupRoot.xaml", "Controls/OverlayPopupHost.xaml", "Controls/AdornerLayer.xaml"] {
+    for host in ["Controls/Window.xaml", "Controls/AdornerLayer.xaml"] {
         assert!(ambient.documents.iter().any(|document| document == host), "{host} is ambient: {:?}", ambient.documents);
+    }
+    // The hosts of popups are units of their own, kept where a popup is live (#994).
+    for (host, type_key) in [("Controls/PopupRoot.xaml", "PopupRoot"), ("Controls/OverlayPopupHost.xaml", "OverlayPopupHost")] {
+        let unit = graph.units.iter().find(|unit| unit.name == host).unwrap_or_else(|| panic!("a unit of {host}"));
+        assert_eq!(unit.type_keys, [type_key], "{unit:?}");
     }
     let button = graph.units.iter().find(|unit| unit.name == "Controls/Button.xaml").expect("a unit of the button");
     assert!(button.type_keys.iter().any(|type_key| type_key == "Button"), "{button:?}");
@@ -149,6 +159,7 @@ fn the_whole_theme_applies_every_unit() {
 #[test]
 fn a_theme_with_parts_leaves_out_the_units_it_is_not_given() {
     use ferroui_base::controls::ResourceKey;
+    use ferroui_base::StaticType;
     use ferroui_markup_xaml::xaml_il::runtime::compiled::ThemeUnit;
     let _app = start_application();
     let units = crate::compiled_xaml::THEME_UNITS;
@@ -167,7 +178,7 @@ fn a_theme_with_parts_leaves_out_the_units_it_is_not_given() {
 }
 
 // The comparisons with the compiled markup: not with the theme in Rust (#988).
-#[cfg(not(feature = "rust-theme"))]
+#[cfg(all(feature = "dialogs", feature = "media-controls", not(feature = "rust-theme")))]
 #[test]
 #[ignore = "writes compiled_xaml.rs and compiled_xaml.xamlmeta; run it to regenerate the checked-in output"]
 fn regenerate_compiled_xaml() {

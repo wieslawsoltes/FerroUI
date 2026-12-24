@@ -299,6 +299,12 @@ impl IServerObject for ServerCompositionVisualSurface {
         self.base.core().dispose();
     }
 
+    fn release_gpu_resources(&self, context_reset: bool) {
+        if context_reset {
+            self.free_frozen_content();
+        }
+    }
+
     fn as_render_resource(self: Rc<Self>) -> Option<Rc<dyn IServerRenderResource>> {
         Some(self)
     }

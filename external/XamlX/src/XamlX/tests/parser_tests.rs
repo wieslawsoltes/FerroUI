@@ -979,7 +979,7 @@ fn comma_separated_parentheses_tree_parser() {
     assert_eq!(parse("A"), Ok("A".to_string()));
     assert_eq!(parse("A,B(C,D(E)) ,F"), Ok("A,B(C,D(E)),F".to_string()));
     assert_eq!(parse(""), Ok("<null>".to_string()));
-    assert_eq!(parse("A(B"), Ok("B".to_string()));
+    assert_eq!(parse("A(B"), Err("Unmatched '(' at position 3".to_string()));
     assert_eq!(parse("A)"), Err("Unmatched ')' at position 1".to_string()));
     assert_eq!(
         parse("A(B)C"),

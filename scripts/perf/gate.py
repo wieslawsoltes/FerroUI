@@ -7,6 +7,8 @@ TreeDataGrid benchmarks, of a base commit against the working tree, measured on 
     python3 scripts/perf/gate.py --only gauntlet
     python3 scripts/perf/gate.py --only tdg --tdg-filter VirtualizationBenchmarks
     python3 scripts/perf/gate.py --only counters
+    python3 scripts/perf/gate.py --only capi
+    python3 scripts/perf/gate.py --only capi --quick --capi-filter frames/,signals/
     python3 scripts/perf/gate.py --only browser --browser-site target/browser/control-catalog-browser
     python3 scripts/perf/gate.py --only window --window-device android
     python3 scripts/perf/gate.py --only window --window-device ios --device-id <simulator>
@@ -22,7 +24,15 @@ machine; the side that goes first changes from round to round (base, candidate; 
 rounds. When a
 metric is over its tolerance by less than the spread of its own rounds on either side (one
 disturbed round can move a median of three that far), the gate measures more rounds, alternately
-again, up to `--max-rounds`, before it decides.
+again, up to `--max-rounds`, before it decides; that round measures only the scenes and the
+classes of benchmarks of those metrics.
+
+With `--batch` (the gate of a batch of stacks, docs/porting/desktop-performance.md, section 8.1)
+the frame scenes are timed in 3 rounds and the micro-benchmarks are measured once, because their
+instructions decide: a line that takes more is measured again alone, up to 3 rounds, and a time
+that moved with the same instructions is reported and does not fail the gate. The first round of
+the base's micro-benchmarks is kept by commit and toolchain under `<scratch>/base-cache`, and the
+next batch on that base does not measure it again.
 
 What is measured (see docs/porting/desktop-performance.md, section 8.1):
 
@@ -41,6 +51,21 @@ What is measured (see docs/porting/desktop-performance.md, section 8.1):
   instructions at the larger size over those at the smaller. A cost linear in the size has 4 or
   less; a pair over 4.6 regressed (`REGRESSED (scaling)`), unless the base is over it as well
   (`over its limit (as the base)`: a finding that is there already).
+
+- the C ABI (`capi`; docs/c-abi.md, section 13.5): the call-overhead benchmark of the crate
+  `ferroui-capi` (`benches/call_overhead.rs`, the `bench` profile, without default features, so
+  without Skia) and its C twin (`samples/CApi/call_overhead.c`, built by `make bench-build`
+  against the library in release with the tables of types, in a target folder of its own beside
+  the side's). Each case prints its median of 9 samples of one operation (`CAPI {...}` lines);
+  a metric is the time through the ABI (`capi/<group>/<case>`, `capi-c/<group>/<case>` from C)
+  with the factors of the micro-benchmarks. A pair (`pair/<case>`) is a generated function and
+  the hand-written function of the same shape, measured in one run: the generated one over the
+  hand-written one regresses beyond 1 + the tolerance times the factor (and the floor), unless
+  the base is over it as well (`over its limit (as the base)`). The C twin needs `make` and a C
+  compiler (not on Windows); without them the Rust benchmark alone is measured. Both programs
+  are built with the Cargo features of the areas of the ABI each side has (`capi_features`: what
+  the areas of its model name and its `ferroui-capi` declares), so that the cases of an area
+  behind a feature are measured; a side without them builds as before.
 
 What is checked without a measurement, on the candidate alone and once (`counters`): the tests
 that assert how much work an operation does, read from the framework's performance counters
@@ -114,7 +139,7 @@ GATE_SAMPLE = Path("samples/GauntletBenchmark")
 GATE_TEST = GATE_SAMPLE / "tests" / "frame_gate.rs"
 TDG_PACKAGE = "ferroui-treedatagrid-benchmarks"
 # FerroUI's own regression benchmarks, apart from the ports of other frameworks' benchmarks (the
-# gauntlet follows the Cranpose benchmark and is synced with it): the scenes of the frame
+# gauntlet follows the comparison's benchmark and is synced with it): the scenes of the frame
 # benchmarks, timed headless and in a desktop window, and the micro-benchmarks of the framework's
 # tree mechanics (category `trees` of `tests/FerroUI.Benchmarks`), of element construction, of
 # text blocks measured and arranged at two widths, of text blocks whose text changes and of the
@@ -128,15 +153,40 @@ FRAMEWORK_FILTER = (
     "trees::,layout_subsystem::,styling_subsystem::,property_subsystem::,declarative::,"
     "layout::ElementConstructionBenchmark,"
     "text::TextBlockConstraintBenchmark,text::TextBlockChangingTextBenchmark,"
-    "text::BidiScalingBenchmark"
+    "text::BidiScalingBenchmark,"
+    "rendering::ImageCacheScrolling,"
+    "themes::FirstWindowBenchmark"
 )
 # The categories of the framework benchmarks a base has to have to be measured with its own copy
 # of them; a base without one of them is measured with the candidate's.
 FRAMEWORK_CATEGORIES = ("trees", "layout_subsystem", "styling_subsystem", "property_subsystem")
 # The scenes the window suite opens, and how long each runs.
 WINDOW_SCENES = ["text", "list", "transforms", "wall", "lines"]
+# The scenes of the PDF control's GPU page textures (#1757), run only when `--window-scenes` names
+# them: the frame benchmarks are then built with their feature `pdf`, which needs a linked PDFium
+# (`FERROUI_PDFIUM_DIR`, docs/pdf.md section 6). `pdf-scroll` and `pdf-zoom` draw heavy pages from
+# their textures, `pdf-scroll-vector` and `pdf-zoom-vector` from their drawing commands; the cache
+# is adopted where the first two are faster than their twins on every backend measured.
+PDF_SCENE_PREFIX = "pdf-"
+PDF_SCENES = ["pdf-scroll", "pdf-scroll-vector", "pdf-zoom", "pdf-zoom-vector"]
+PDF_FEATURE = "pdf"
 
 TEST_ARGS = ["--ignored", "--nocapture", "--test-threads=1"]
+
+# The C ABI (docs/c-abi.md, section 13.5): the call-overhead benchmark of the crate, which runs in
+# the `bench` profile whatever `--profile` says, and its C twin. A side whose benchmark does not
+# print the lines of the gate (`CAPI_PROTOCOL`, a base from before it) is measured with the
+# candidate's benchmark code.
+CAPI_PACKAGE = "ferroui-capi"
+CAPI_BENCHES = Path("src/FerroUI.CApi/benches")
+CAPI_SAMPLE = Path("samples/CApi")
+CAPI_C_FILES = (CAPI_SAMPLE / "call_overhead.c", CAPI_SAMPLE / "Makefile")
+CAPI_CSHARP_PROJECT = CAPI_SAMPLE / "csharp" / "call_overhead" / "call_overhead.csproj"
+CAPI_PROTOCOL = "CALL_OVERHEAD_GATE"
+CAPI_BENCH = ["bench", "-p", CAPI_PACKAGE, "--no-default-features", "--bench", "call_overhead"]
+CAPI_C_CARGO_FLAGS = "--release --no-default-features --features type-tables"
+CAPI_MANIFEST = Path("src/FerroUI.CApi/Cargo.toml")
+CAPI_MODEL = Path("bindings/model/ferroui-api.json")
 
 # The variables of the benchmark harness that list the selected benchmarks and that run one class
 # of them (`tests/FerroUI.Benchmarks/harness.rs`).
@@ -148,6 +198,10 @@ BENCH_CLASS = "FERROUI_BENCH_CLASS"
 # that had run the hundred and more before it (`trees::Propagation.font_family`: 1.82 and 1.40 ms)
 # where it is within a few percent after the benchmarks of its class alone.
 HARNESS_SUITES = ("framework", "tdg")
+# `--batch`: the rounds a line of these suites is measured in before more instructions, or a time
+# that has no count of instructions, stop the gate. The first round is the only one of a suite
+# whose lines all agree; a line is measured again alone (the benchmarks of its class).
+BATCH_CONFIRM_ROUNDS = 3
 
 # The tests of the frame benchmarks (`cargo test ... -- --list --ignored`). Each runs in a process
 # of its own: a start is the start of a process that has built nothing yet, and a scene leaves
@@ -195,13 +249,19 @@ SUITES = {
     },
     # Not run through cargo and not built here: `run_browser` on a site that exists.
     "browser": {"build": [], "run": []},
+    # The Rust benchmark through cargo, the C twin built by make and started (`run_capi`).
+    "capi": {"build": [*CAPI_BENCH, "--no-run"], "run": CAPI_BENCH},
 }
-ALL_SUITES = ["counters", "gauntlet", "frames", "framework", "tdg", "window"]
+ALL_SUITES = ["counters", "gauntlet", "frames", "framework", "tdg", "capi", "window"]
 # The hosts of the frame benchmarks on a device, which the window suite runs with `--window-device`:
 # the package and its folder, and what the gate needs to start the application and to read it.
 ANDROID_PACKAGE = "ferroui-frame-benchmarks-android"
 ANDROID_CRATE = Path("tests/FerroUI.FrameBenchmarks.Android")
-ANDROID_TARGETS = {"arm64-v8a": "aarch64-linux-android", "x86_64": "x86_64-linux-android"}
+ANDROID_TARGETS = {
+    "arm64-v8a": "aarch64-linux-android",
+    "armeabi-v7a": "armv7-linux-androideabi",
+    "x86_64": "x86_64-linux-android",
+}
 ANDROID_ACTIVITY = "org.ferroui.android.FerroMainActivity"
 # The tag of the log the Android host writes the `PERF` lines with.
 ANDROID_TAG = "ferroui-frames"
@@ -244,8 +304,27 @@ BROWSER_SCRIPT = Path("scripts/browser/navigation-cost.mjs")
 #   from one process to the next the layout of the heap and of the code alone moves a benchmark
 #   by several percent, and the shortest operations are within reach of the timer and the loop.
 
-FRAME_FACTORS = {"ui_ms_per_frame": 1.0, "render_ms_per_frame": 1.5, "wall_ms_per_frame": 1.0}
+FRAME_FACTORS = {"ui_ms_per_frame": 1.0, "render_ms_per_frame": 1.5, "wall_ms_per_frame": 1.0,
+                 # On GPU surfaces (`--surface metal`, `--surface vulkan`, or `--surface dawn`): the part of the render
+                 # time a frame waited for the device to draw it.
+                 "device_wait_ms_per_frame": 1.5}
 FRAME_FLOOR_MS = 0.05
+# - Over-time frame distribution metrics emitted by the Cranpose / frame gate (`tests/frame_gate.rs`):
+#   averages alone hide periodic frame drops, cache/atlas eviction cliffs, and progressive slowdowns
+#   (e.g. `patchwork/17`). Tail percentiles and rolling bursts gate against regressions in frame
+#   stability alongside the mean.
+OVERTIME_FACTORS = {
+    "wall_p95_ms": (1.5, 0.20),
+    "wall_p99_ms": (2.0, 0.50),
+    "worst_window_ms": (1.5, 0.25),
+}
+# Progressive over-time slowdown (late-quarter mean / early-quarter mean) and hitch rate
+# (% of frames > max(2 * p50, p50 + 4 ms)).
+DRIFT_RATIO_LIMIT = 1.25
+DRIFT_DELTA_MIN = 0.05
+DRIFT_FLOOR_MS = 0.50
+SPIKE_PCT_LIMIT = 3.0
+SPIKE_PCT_DELTA = 2.0
 # - The start of a scene (the frame benchmarks): its build, its show (first layout, recording
 #   and commit) and, for the scenes of the start, the time from the show to the first frame are
 #   measured once a run, so a round has one sample of each: 1.5 for the parts, 1 for their sum.
@@ -254,7 +333,9 @@ STARTUP_FLOOR_MS = 0.5
 # - The memory a scene of the start adds to the process (resident megabytes): what the allocator
 #   returns to the system moves the parts, their sum less: 2 for the parts, 1 for their sum, and a
 #   megabyte is not a change.
-MEMORY_FACTORS = {"build_mb": 2.0, "show_mb": 2.0, "first_frame_mb": 2.0, "startup_mb": 1.0}
+MEMORY_FACTORS = {"build_mb": 2.0, "show_mb": 2.0, "first_frame_mb": 2.0, "startup_mb": 1.0,
+                  # The memory the process holds after the measured frames of a scene.
+                  "frames_mb": 2.0}
 MEMORY_FLOOR_MB = 1.0
 # - The sizes of the objects an element is made of (`SIZES {...}`): exact, so any growth is one.
 SIZE_FACTOR = 0.0
@@ -301,6 +382,11 @@ INSTRUCTIONS_FLOOR = 1.0
 SCALING_CLASSES = ("trees::Scaling", "layout_subsystem::ScrollContent", "declarative::Leaving")
 SCALING_FACTOR = 4
 SCALING_TOLERANCE = 0.15
+# - The C ABI: the times of the cases are those of micro-benchmarks (`tdg_metric`: 2, 3 under
+#   100 ns, and 2 ns). A pair of a generated function and the hand-written function of the same
+#   shape is measured in one process, one right after the other, so its ratio does not move with
+#   the machine as the times do: its limit is 1 + the tolerance times the factor of the
+#   hand-written time, and a generated function slower by less than the floor is the same.
 
 
 @dataclass
@@ -314,6 +400,25 @@ class Metric:
 
 
 @dataclass
+class Timeline:
+    """Over-time frame-wall distribution and sequential timeline buckets from one `GATE {...}` line."""
+
+    bench: str
+    wall_p50_ms: float
+    wall_p95_ms: float
+    wall_p99_ms: float
+    wall_max_ms: float
+    worst_window_ms: float
+    early_mean_ms: float
+    late_mean_ms: float
+    drift_ratio: float
+    spike_count: int
+    spike_pct: float
+    # Sequential time-ordered buckets of (bucket_mean_ms, bucket_max_ms).
+    buckets: list[tuple[float, float]] = field(default_factory=list)
+
+
+@dataclass
 class Side:
     name: str  # "base" or "candidate"
     root: Path
@@ -324,6 +429,10 @@ class Side:
     failed: set[str] = field(default_factory=set)
     # The instructions of an operation of a benchmark, a value a round, by the key of its time.
     instructions: dict[str, list[float]] = field(default_factory=dict)
+    # Per-benchmark over-time frame timelines, one entry per measured round.
+    timelines: dict[str, list[Timeline]] = field(default_factory=dict)
+    # The render backend of the frames, gauntlet and window suites (`--backend`, `--base-backend`).
+    backend: str = "skia"
 
 
 def adb_tool() -> str:
@@ -379,7 +488,7 @@ SIZES_LINE = re.compile(r"^SIZES (\{.*\})\s*$")
 # The times of a record that are compared for a frame the surface received: all of them. The
 # work of the UI thread in a frame of the clock that committed nothing is work for the picture
 # that followed it.
-PRESENTED_FRAME_TIMES = ("ui_ms_per_frame", "render_ms_per_frame", "wall_ms_per_frame")
+PRESENTED_FRAME_TIMES = ("ui_ms_per_frame", "render_ms_per_frame", "wall_ms_per_frame", "device_wait_ms_per_frame")
 
 
 def presented_frames(record: dict) -> float:
@@ -416,6 +525,10 @@ def parse_gate(output: str) -> list[tuple[Metric, float]]:
                 metric = Metric(f"{bench} {name}", "ms", factor, FRAME_FLOOR_MS)
                 scale = presented if name in PRESENTED_FRAME_TIMES else 1.0
                 found.append((metric, float(record[name]) * scale))
+        for name, (factor, floor) in OVERTIME_FACTORS.items():
+            if name in record:
+                metric = Metric(f"{bench} {name}", "ms", factor, floor)
+                found.append((metric, float(record[name]) * presented))
         for name, factor in STARTUP_FACTORS.items():
             if name in record:
                 metric = Metric(f"{bench} {name}", "ms", factor, STARTUP_FLOOR_MS)
@@ -461,6 +574,40 @@ def parse_gate_instructions(output: str) -> dict[str, float]:
             if name in record:
                 counted[f"{record['bench']} {name}"] = instructions
     return counted
+
+
+def parse_gate_timelines(output: str) -> dict[str, Timeline]:
+    """Parses over-time frame timelines and tail statistics from `GATE {...}` lines."""
+    timelines: dict[str, Timeline] = {}
+    for line in output.splitlines():
+        match = GATE_LINE.match(line.strip())
+        if not match:
+            continue
+        record = json.loads(match.group(1))
+        if "timeline_ms" not in record or "wall_p95_ms" not in record:
+            continue
+        bench = record["bench"]
+        scale = presented_frames(record)
+        raw_buckets = record.get("timeline_ms") or []
+        buckets: list[tuple[float, float]] = []
+        for entry in raw_buckets:
+            if isinstance(entry, (list, tuple)) and len(entry) >= 2:
+                buckets.append((float(entry[0]) * scale, float(entry[1]) * scale))
+        timelines[bench] = Timeline(
+            bench=bench,
+            wall_p50_ms=float(record.get("wall_p50_ms", 0.0)) * scale,
+            wall_p95_ms=float(record.get("wall_p95_ms", 0.0)) * scale,
+            wall_p99_ms=float(record.get("wall_p99_ms", 0.0)) * scale,
+            wall_max_ms=float(record.get("wall_max_ms", 0.0)) * scale,
+            worst_window_ms=float(record.get("worst_window_ms", 0.0)) * scale,
+            early_mean_ms=float(record.get("early_mean_ms", 0.0)) * scale,
+            late_mean_ms=float(record.get("late_mean_ms", 0.0)) * scale,
+            drift_ratio=float(record.get("drift_ratio", 1.0)),
+            spike_count=int(record.get("spike_count", 0)),
+            spike_pct=float(record.get("spike_pct", 0.0)),
+            buckets=buckets,
+        )
+    return timelines
 
 
 TIME = re.compile(r"^([0-9]+(?:\.[0-9]+)?) (ns|us|ms|s)$")
@@ -562,7 +709,118 @@ def parse_tdg(output: str) -> tuple[list[tuple[Metric, float]], set[str], dict[s
     return found, failed, {name: value for name, value in instructions.items() if name not in failed}
 
 
+CAPI_LINE = re.compile(r"^CAPI (\{.*\})\s*$")
+# The two metrics of a pair, by the key of the pair.
+PAIR_GENERATED = " [generated]"
+PAIR_HAND_WRITTEN = " [hand-written]"
+
+
+def parse_capi(output: str) -> list[tuple[Metric, float]]:
+    """The metrics of the `CAPI {...}` lines of the C ABI benchmarks (`CALL_OVERHEAD_GATE=1`):
+
+        `CAPI {"language":"rust","group":"calls","name":"write FontSize (double)","rust":28.5,"abi":34.8}`
+        `CAPI {"language":"c","group":"frames","name":"frame: 100 text blocks, one changes","abi":3180.0}`
+        `CAPI {"language":"rust","group":"pairs","name":"...","hand_written":20.1,"generated":19.8}`
+
+    The key of a case is `capi/<group>/<name>` (`capi-c/...` from C) and its value the time
+    through the ABI; the Rust column is not measured by the gate (the framework benchmarks are).
+    A pair gives two metrics, its key with ` [generated]` and with ` [hand-written]`
+    (`pair_rows`)."""
+    found: list[tuple[Metric, float]] = []
+    for line in output.splitlines():
+        match = CAPI_LINE.match(line.strip())
+        if not match:
+            continue
+        try:
+            record = json.loads(match.group(1))
+        except json.JSONDecodeError:
+            continue
+        language = record.get("language", "rust")
+        prefix = "capi" if language == "rust" else f"capi-{language}"
+        key = f"{prefix}/{record.get('group', '')}/{record.get('name', '')}"
+        if isinstance(record.get("abi"), (int, float)):
+            found.append((tdg_metric(key, float(record["abi"])), float(record["abi"])))
+        if isinstance(record.get("generated"), (int, float)) and isinstance(record.get("hand_written"), (int, float)):
+            for suffix, value in ((PAIR_GENERATED, record["generated"]), (PAIR_HAND_WRITTEN, record["hand_written"])):
+                found.append((tdg_metric(key + suffix, float(value)), float(value)))
+    return found
+
+
 # --- running --------------------------------------------------------------------------------------
+
+
+# The cargo profile of the desktop suites and the folder of its output (`--profile`).
+PROFILE_FOLDER = "release"
+
+
+def use_profile(profile: str) -> None:
+    """Builds and runs the desktop suites with `profile` instead of `release`."""
+    global PROFILE_FOLDER
+    PROFILE_FOLDER = profile
+    if profile == "release":
+        return
+    def replaced(args: list[str]) -> list[str]:
+        out: list[str] = []
+        for arg in args:
+            out.extend(["--profile", profile] if arg == "--release" else [arg])
+        return out
+    FRAMES_TEST[:] = replaced(FRAMES_TEST)
+    for suite in SUITES.values():
+        suite["build"] = replaced(suite["build"])
+        suite["run"] = replaced(suite["run"])
+
+
+# The render backends of the frames, gauntlet and window suites. `skia` is the backend of the
+# build; `progpu` builds the frame benchmarks and the gauntlet's frame gate with their feature
+# `progpu` and runs them with `FERROUI_RENDERER=progpu`, so that one checkout measures Skia against
+# ProGPU (#1544: `--base HEAD --base-backend skia --backend progpu`). The other suites do not render
+# through a backend of their choice and are the same on both.
+BACKENDS = ("skia", "progpu", "progpu-rust", "quartz-metal", "vello-gpu", "vello-hybrid")
+BACKEND_FEATURES = {
+    "progpu": "progpu",
+    "progpu-rust": "progpu-rust",
+    "quartz-metal": "quartz-metal",
+    "vello-gpu": "vello",
+    "vello-hybrid": "vello",
+}
+
+
+SURFACES = ("raster", "metal", "vulkan", "dawn")
+SURFACE_FEATURES = {
+    "dawn": "graphite-dawn",
+}
+
+
+def surface_args(surface: str, args: list[str]) -> list[str]:
+    """`args` with the Cargo feature required by `surface`, for a command of the frame benchmarks
+    or of the gauntlet's frame gate."""
+    package = next((name for name in (FRAMES_PACKAGE, GATE_PACKAGE) if name in args), None)
+    feature = SURFACE_FEATURES.get(surface)
+    if feature is None or package is None:
+        return args
+    at = args.index(package) + 1
+    return [*args[:at], "--features", feature, *args[at:]]
+
+
+def backend_args(side: Side, args: list[str]) -> list[str]:
+    """`args` with the feature of the backend of `side`, for a command of the frame benchmarks or
+    of the gauntlet's frame gate."""
+    package = next((name for name in (FRAMES_PACKAGE, GATE_PACKAGE) if name in args), None)
+    feature = BACKEND_FEATURES.get(side.backend)
+    if feature is None or package is None:
+        return args
+    at = args.index(package) + 1
+    return [*args[:at], "--features", feature, *args[at:]]
+
+
+def backend_env(side: Side) -> dict[str, str]:
+    """The variables that select the backend of `side` in the frame benchmarks."""
+    return {} if side.backend == "skia" else {"FERROUI_RENDERER": side.backend}
+
+
+def backend_label(backend: str) -> str:
+    """What the label of a side says of its backend: nothing for Skia."""
+    return "" if backend == "skia" else f" [{backend}]"
 
 
 def cargo_command() -> list[str]:
@@ -695,6 +953,34 @@ def kept_output(side: Side, args: list[str], env: dict[str, str], log: Path) -> 
     return RESUME / f"{log.stem}-{hashlib.sha256(identity.encode()).hexdigest()[:12]}.out"
 
 
+def shared_output(folder: Path | None, args: list[str], env: dict[str, str]) -> Path | None:
+    """Where the output of this run of the base is kept for the next gates on the same base
+    (`--batch`): `folder` belongs to one commit and one toolchain."""
+    if folder is None:
+        return None
+    identity = "\n".join([*args, *(f"{name}={value}" for name, value in sorted(env.items()))])
+    return folder / f"{hashlib.sha256(identity.encode()).hexdigest()[:16]}.out"
+
+
+def keep_output(path: Path, output: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(output, encoding="utf-8")
+    temporary.replace(path)
+
+
+def base_cache_folder(scratch: Path, base: Side, base_sha: str) -> Path | None:
+    """The folder of the base's micro-benchmark runs: by its commit and the compiler that builds
+    it, which is what the instructions they count depend on."""
+    try:
+        result = subprocess.run(["rustc", "-vV"], cwd=base.root, capture_output=True, text=True)
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    return scratch / "base-cache" / hashlib.sha256(f"{base_sha}\n{result.stdout}".encode()).hexdigest()[:16]
+
+
 def wait_for_drive(side: Side, error: OSError) -> None:
     print(f"[{side.name}] {error}: waiting for {side.root} to be there again", flush=True)
     until = time.monotonic() + DRIVE_WAIT_SECONDS
@@ -710,17 +996,36 @@ def wait_for_drive(side: Side, error: OSError) -> None:
     raise GateError(f"[{side.name}] {side.root} did not come back in {DRIVE_WAIT_SECONDS / 60:g} minutes ({error})")
 
 
-def run_cargo(side: Side, args: list[str], env: dict[str, str], log: Path, echo: bool, measuring: bool = False) -> str:
+def run_cargo(
+    side: Side,
+    args: list[str],
+    env: dict[str, str],
+    log: Path,
+    echo: bool,
+    measuring: bool = False,
+    shared: Path | None = None,
+) -> str:
     """Runs cargo for `side`. A run that measures (`measuring`) and prints nothing for
     `STALL_SECONDS` is stopped and run once more, and one whose files cannot be read waits for
     them and runs again; a build is given the time it takes. With `--resume` the output of a
-    measuring run is kept, and a run that was kept is not made again."""
+    measuring run is kept, and a run that was kept is not made again. `shared` is the folder of
+    the runs of this base that later gates reuse (`base_cache_folder`)."""
+    # The backend and GPU surface of the side are part of the command and of what a kept run is found by.
+    args = surface_args(env.get("GATE_SURFACE", "raster"), backend_args(side, args))
+    env = {**env, **backend_env(side)}
     if not measuring:
         return run_cargo_once(side, args, env, log, echo, None)
     kept = kept_output(side, args, env, log)
     if kept is not None and kept.is_file():
         print(f"[{side.name}] kept from the run before: {log.name}", flush=True)
         return kept.read_text(encoding="utf-8")
+    reused = shared_output(shared, args, env)
+    if reused is not None and reused.is_file():
+        print(f"[{side.name}] measured before on this commit: {log.name}", flush=True)
+        output = reused.read_text(encoding="utf-8")
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text(output, encoding="utf-8")
+        return output
     stalls = 0
     faults = 0
     while True:
@@ -745,10 +1050,9 @@ def run_cargo(side: Side, args: list[str], env: dict[str, str], log: Path, echo:
                 raise GateError(f"[{side.name}] cargo {' '.join(args)}: {error}; the log is {log}") from None
             wait_for_drive(side, error)
     if kept is not None:
-        kept.parent.mkdir(parents=True, exist_ok=True)
-        temporary = kept.with_suffix(".tmp")
-        temporary.write_text(output, encoding="utf-8")
-        temporary.replace(kept)
+        keep_output(kept, output)
+    if reused is not None:
+        keep_output(reused, output)
     return output
 
 
@@ -757,6 +1061,23 @@ def frame_tests(side: Side, env: dict[str, str], log: Path, echo: bool) -> list[
     output = run_cargo(side, [*FRAMES_TEST, "--list", "--ignored"], env, log, echo)
     names = (line.removesuffix(": test").strip() for line in output.splitlines() if line.endswith(": test"))
     return sorted(names)
+
+
+def filtered_scenes(tests: list[str], spec: str | None) -> list[str]:
+    """The scenes of `tests` that `spec` (`--frames-filter`) names, in their order; all without one.
+    A pattern is a scene name, or a prefix ending in `*`. A filter that names no scene is an error,
+    so that a typing mistake does not pass a gate that measured nothing."""
+    if not spec:
+        return tests
+    patterns = [pattern.strip() for pattern in spec.split(",") if pattern.strip()]
+
+    def named(test: str) -> bool:
+        return any(test.startswith(p[:-1]) if p.endswith("*") else test == p for p in patterns)
+
+    kept = [test for test in tests if named(test)]
+    if not kept:
+        sys.exit(f"gate: --frames-filter {spec!r} names none of the scenes: {', '.join(tests)}")
+    return kept
 
 
 def run_frames(side: Side, tests: list[str], env: dict[str, str], log: Path, echo: bool) -> str:
@@ -788,15 +1109,23 @@ def benchmark_classes(side: Side, suite: str, env: dict[str, str], log: Path, ec
     return list(dict.fromkeys(classes))
 
 
-def run_benchmarks(side: Side, suite: str, classes: list[str] | None, env: dict[str, str], log: Path, echo: bool) -> str:
+def run_benchmarks(
+    side: Side,
+    suite: str,
+    classes: list[str] | None,
+    env: dict[str, str],
+    log: Path,
+    echo: bool,
+    shared: Path | None = None,
+) -> str:
     """The benchmarks of `suite`: each of `classes` in a process of its own, or all of them in
     one when there is no list of classes."""
     if classes is None:
-        return run_cargo(side, SUITES[suite]["run"], env, log, echo, measuring=True)
+        return run_cargo(side, SUITES[suite]["run"], env, log, echo, measuring=True, shared=shared)
     output = ""
     for name in classes:
         class_log = log.with_name(f"{log.stem}-{name.replace('::', '-')}{log.suffix}")
-        output += run_cargo(side, SUITES[suite]["run"], {**env, BENCH_CLASS: name}, class_log, echo, measuring=True)
+        output += run_cargo(side, SUITES[suite]["run"], {**env, BENCH_CLASS: name}, class_log, echo, measuring=True, shared=shared)
     return output
 
 
@@ -817,7 +1146,33 @@ def checkout_base(root: Path, scratch: Path, base: str) -> Path:
         scratch.mkdir(parents=True, exist_ok=True)
         # --force: the path may be registered from an earlier scratch folder that was deleted.
         git(root, "worktree", "add", "--force", "--detach", str(worktree), base)
+    checkout_submodules(root, worktree)
     return worktree
+
+
+def checkout_submodules(root: Path, worktree: Path) -> None:
+    """Fills the submodules of the base worktree that the candidate has checked out (the ProGPU
+    engine the workspace builds) from the candidate's own copies: a clone that shares their objects,
+    at the commit the base pins, not recursive. Nothing is fetched from the network; a submodule
+    whose pinned commit the candidate's copy lacks is an error that says so."""
+    for line in git(worktree, "ls-files", "-s").splitlines():
+        mode, sha, _stage_path = line.split(" ", 2)
+        if mode != "160000":
+            continue
+        path = _stage_path.split("\t", 1)[1]
+        source = root / path
+        if not (source / ".git").exists():
+            continue
+        if not git(source, "cat-file", "-t", f"{sha}^{{commit}}", check=False):
+            raise GateError(f"the base pins {path} at {sha[:10]}, which the candidate's copy of it does not have; fetch it there")
+        target = worktree / path
+        if not (target / ".git").exists():
+            if target.exists():
+                shutil.rmtree(target)
+            subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(source), str(target)], check=True)
+        elif not git(target, "cat-file", "-t", f"{sha}^{{commit}}", check=False):
+            git(target, "fetch", "-q", str(source), sha)
+        git(target, "checkout", "--detach", "-q", "--force", sha)
 
 
 def copy_benchmarks(root: Path, worktree: Path, suites: list[str], copy_gate: bool, device: Device | None) -> list[str]:
@@ -857,6 +1212,18 @@ def copy_benchmarks(root: Path, worktree: Path, suites: list[str], copy_gate: bo
                 raise GateError(f"cannot add {folder} to the members of {manifest}")
             manifest.write_text(text, encoding="utf-8")
         copied.append(folder.as_posix())
+    if "capi" in suites:
+        # Not crates of the workspace: the benchmarks of the crate, and the C twin with its makefile.
+        bench = worktree / CAPI_BENCHES / "call_overhead.rs"
+        if copy_gate or not bench.is_file() or CAPI_PROTOCOL not in bench.read_text(encoding="utf-8"):
+            shutil.rmtree(worktree / CAPI_BENCHES, ignore_errors=True)
+            shutil.copytree(root / CAPI_BENCHES, worktree / CAPI_BENCHES)
+            copied.append(CAPI_BENCHES.as_posix())
+        twin = worktree / CAPI_C_FILES[0]
+        if copy_gate or not twin.is_file() or CAPI_PROTOCOL not in twin.read_text(encoding="utf-8"):
+            for path in CAPI_C_FILES:
+                shutil.copy2(root / path, worktree / path)
+                copied.append(path.as_posix())
     return copied
 
 
@@ -994,13 +1361,181 @@ def window_metrics(side: Side, scene: str, report: PerfReport, seconds: float, l
 def run_window(side: Side, scene: str, seconds: float, log: Path, echo: bool) -> list[tuple[Metric, float]]:
     """Opens `scene` in the desktop program of the frame benchmarks for `seconds` and returns its
     metrics (`window_metrics`)."""
-    binary = side.target / "release" / (FRAMES_BINARY + (".exe" if os.name == "nt" else ""))
-    env = {**os.environ, "FRAMES_SCENE": scene, "PERF_REPORT": "1"}
+    binary = side.target / PROFILE_FOLDER / (FRAMES_BINARY + (".exe" if os.name == "nt" else ""))
+    env = {**os.environ, "FRAMES_SCENE": scene, "PERF_REPORT": "1", **backend_env(side)}
     # A program before the fonts were part of it reads them from this folder.
     env.setdefault("PERF_FONTS", str(side.root / "src/FerroUI.Themes.Material/Assets"))
     print(f"[{side.name}] {binary.name} {scene} for {seconds:g} s", flush=True)
     report = read_perf([str(binary)], env, side.root, seconds, log, echo)
     return window_metrics(side, scene, report, seconds, log)
+
+
+def capi_features(root: Path) -> list[str]:
+    """The Cargo features of the areas of the C ABI of a tree: those the areas of its model name
+    (`areas[].features`, or `feature`) that `ferroui-capi` declares in its `[features]`."""
+    try:
+        model = json.loads((root / CAPI_MODEL).read_text(encoding="utf-8"))
+        manifest = (root / CAPI_MANIFEST).read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return []
+    table = re.search(r"(?ms)^\[features\]\s*$(.*?)(?=^\[|\Z)", manifest)
+    declared = set(re.findall(r"(?m)^([A-Za-z0-9_-]+)\s*=", table.group(1))) if table else set()
+    wanted = set()
+    for area in model.get("areas", []):
+        features = area.get("features")
+        if features is None:
+            features = [area["feature"]] if area.get("feature") else []
+        wanted.update(features)
+    return sorted(wanted & declared)
+
+
+def capi_args(side: Side, args: list[str]) -> list[str]:
+    """`args` of the Rust benchmark of the C ABI with the features of the areas of `side`."""
+    features = capi_features(side.root)
+    return [*args, "--features", ",".join(features)] if features else list(args)
+
+
+def capi_c_cargo_flags(side: Side) -> str:
+    """The cargo flags of the library of the C twin of `side`: the tables of types and the
+    features of its areas."""
+    return CAPI_C_CARGO_FLAGS + "".join(f",{feature}" for feature in capi_features(side.root))
+
+
+def capi_c_target(side: Side) -> Path:
+    """The target folder of the C twin of a side: the library it links is built with other
+    features than the Rust benchmark's, and the two builds would replace each other's library."""
+    return side.target.with_name(side.target.name + "-capi-c")
+
+
+def capi_c_available() -> bool:
+    """Whether the C twin can be built here: make and a C compiler, not on Windows."""
+    compiler = shlex.split(os.environ.get("CC", "cc"))[:1]
+    return os.name != "nt" and shutil.which("make") is not None and bool(compiler) and shutil.which(compiler[0]) is not None
+
+
+def capi_csharp_available(root: Path) -> bool:
+    """Whether the C# call_overhead twin can be built and run for `root`."""
+    return capi_c_available() and shutil.which("dotnet") is not None and (root / CAPI_CSHARP_PROJECT).is_file()
+
+
+def capi_c_library(side: Side) -> Path:
+    """The dynamic ferroui_capi library built beside the C twin of `side`."""
+    suffix = "dylib" if platform.system() == "Darwin" else "so"
+    return capi_c_target(side) / "release" / f"libferroui_capi.{suffix}"
+
+
+def capi_csharp_dll(side: Side) -> Path:
+    """The compiled C# call_overhead assembly built under the C twin target of `side`."""
+    return capi_c_target(side) / "capi" / "csharp_call_overhead" / "call_overhead.dll"
+
+
+def build_capi_csharp(side: Side, log: Path, echo: bool) -> None:
+    """Builds the C# call_overhead benchmark reusing the dynamic library already built by `build_capi_c`."""
+    out_dir = capi_csharp_dll(side).parent
+    obj_dir = capi_c_target(side) / "capi" / "csharp_call_overhead_obj"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    command = [
+        "dotnet",
+        "build",
+        str(side.root / CAPI_CSHARP_PROJECT),
+        "-c",
+        "Release",
+        f"-p:BaseIntermediateOutputPath={obj_dir}{os.sep}",
+        "-o",
+        str(out_dir),
+    ]
+    print(f"[{side.name}] {' '.join(shlex.quote(part) for part in command)}", flush=True)
+    output = run_tool(command, env=dict(os.environ), cwd=side.root, log=log)
+    if echo:
+        sys.stdout.write(output)
+
+
+def build_capi_c(side: Side, log: Path, echo: bool) -> None:
+    """Builds the C twin of the benchmark of `side` (`make bench-build`), with the cargo of the
+    gate for its library."""
+    command = [
+        "make",
+        "-C",
+        str(side.root / CAPI_SAMPLE),
+        "bench-build",
+        f"CARGO={shlex.join(cargo_command())}",
+        f"CARGO_FLAGS={capi_c_cargo_flags(side)}",
+        "PROFILE=release",
+    ]
+    env = {**os.environ, "CARGO_TARGET_DIR": str(capi_c_target(side))}
+    print(f"[{side.name}] {' '.join(shlex.quote(part) for part in command)}", flush=True)
+    output = run_tool(command, env=env, cwd=side.root, log=log)
+    if echo:
+        sys.stdout.write(output)
+
+
+def run_capi(side: Side, env: dict[str, str], log: Path, echo: bool, with_c: bool, with_csharp: bool = False) -> str:
+    """A run of the C ABI suite on `side`: the Rust benchmark, then the C and C# twins when built."""
+    output = run_cargo(side, capi_args(side, SUITES["capi"]["run"]), env, log, echo, measuring=True)
+    if not with_c:
+        return output
+    c_log = log.with_name(f"{log.stem}-c{log.suffix}")
+    kept = kept_output(side, ["capi-c"], env, c_log)
+    if kept is not None and kept.is_file():
+        print(f"[{side.name}] kept from the run before: {c_log.name}", flush=True)
+        output += kept.read_text(encoding="utf-8")
+    else:
+        binary = capi_c_target(side) / "capi" / "call_overhead"
+        print(f"[{side.name}] {binary}", flush=True)
+        try:
+            result = subprocess.run(
+                [str(binary)],
+                cwd=side.root,
+                env={**os.environ, **env},
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                errors="replace",
+                timeout=STALL_SECONDS,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise GateError(f"[{side.name}] {binary}: {error}") from None
+        c_log.parent.mkdir(parents=True, exist_ok=True)
+        c_log.write_text(result.stdout, encoding="utf-8")
+        if echo:
+            sys.stdout.write(result.stdout)
+        if result.returncode != 0:
+            raise GateError(f"[{side.name}] {binary} failed with status {result.returncode}; the log is {c_log}")
+        if kept is not None:
+            keep_output(kept, result.stdout)
+        output += result.stdout
+    if not with_csharp or not capi_csharp_dll(side).is_file():
+        return output
+    cs_log = log.with_name(f"{log.stem}-csharp{log.suffix}")
+    kept_cs = kept_output(side, ["capi-csharp"], env, cs_log)
+    if kept_cs is not None and kept_cs.is_file():
+        print(f"[{side.name}] kept from the run before: {cs_log.name}", flush=True)
+        return output + kept_cs.read_text(encoding="utf-8")
+    dll = capi_csharp_dll(side)
+    cs_env = {**os.environ, **env, "FERROUI_LIBRARY": str(capi_c_library(side))}
+    print(f"[{side.name}] dotnet {dll}", flush=True)
+    try:
+        result = subprocess.run(
+            ["dotnet", str(dll)],
+            cwd=side.root,
+            env=cs_env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            timeout=STALL_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise GateError(f"[{side.name}] dotnet {dll}: {error}") from None
+    cs_log.parent.mkdir(parents=True, exist_ok=True)
+    cs_log.write_text(result.stdout, encoding="utf-8")
+    if echo:
+        sys.stdout.write(result.stdout)
+    if result.returncode != 0:
+        raise GateError(f"[{side.name}] dotnet {dll} failed with status {result.returncode}; the log is {cs_log}")
+    if kept_cs is not None:
+        keep_output(kept_cs, result.stdout)
+    return output + result.stdout
 
 
 def find_device(kind: str, identifier: str | None) -> Device:
@@ -1031,10 +1566,11 @@ def device_application(side: Side) -> str:
     return f"{DEVICE_APPLICATION}.{side.name}"
 
 
-def device_build_args(device: Device) -> list[str]:
+def device_build_args(side: Side, device: Device) -> list[str]:
+    extra = [] if side.backend == "skia" else ["--no-default-features", "--features", side.backend]
     if device.kind == "android":
-        return ["build", "-p", ANDROID_PACKAGE, "--lib", "--target", device.target, "--release"]
-    return ["build", "-p", IOS_PACKAGE, "--target", device.target, "--release", "--bin", IOS_BINARY]
+        return ["build", "-p", ANDROID_PACKAGE, "--lib", "--target", device.target, "--release", *extra]
+    return ["build", "-p", IOS_PACKAGE, "--target", device.target, "--release", "--bin", IOS_BINARY, *extra]
 
 
 def build_device(side: Side, device: Device, scratch: Path, logs: Path, echo: bool) -> None:
@@ -1046,7 +1582,7 @@ def build_device(side: Side, device: Device, scratch: Path, logs: Path, echo: bo
     name = f"Frames {side.name}"
     if device.kind == "android":
         env = android_environment(side.root)
-        run_cargo(side, device_build_args(device), env, logs / f"build-window-{side.name}.log", echo)
+        run_cargo(side, device_build_args(side, device), env, logs / f"build-window-{side.name}.log", echo)
         command = [
             "bash", str(side.root / "scripts/android/apk.sh"), "package", "--package", ANDROID_PACKAGE, "--release",
             "--abi", device.abi, "--application-id", application, "--label", name, "--out", str(out), "--no-cargo",
@@ -1060,7 +1596,7 @@ def build_device(side: Side, device: Device, scratch: Path, logs: Path, echo: bo
         run_tool(device.adb("install", "-r", package), log=logs / f"install-window-{side.name}.log")
     else:
         sdk = run_tool(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-path"]).strip()
-        run_cargo(side, device_build_args(device), {"SDKROOT": sdk}, logs / f"build-window-{side.name}.log", echo)
+        run_cargo(side, device_build_args(side, device), {"SDKROOT": sdk}, logs / f"build-window-{side.name}.log", echo)
         command = [
             "bash", str(side.root / "scripts/ios/bundle.sh"), "--package", IOS_PACKAGE, "--bin", IOS_BINARY,
             "--target", device.target, "--profile", "release", "--bundle-id", application, "--name", name,
@@ -1122,6 +1658,8 @@ def run_device_window(side: Side, device: Device, scene: str, seconds: float, lo
             )
     else:
         env = {**os.environ, "SIMCTL_CHILD_FRAMES_SCENE": scene, "SIMCTL_CHILD_PERF_REPORT": "1"}
+        if side.backend != "skia":
+            env["SIMCTL_CHILD_FERROUI_RENDERER"] = side.backend
         launch = ["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", device.simulator, application]
         try:
             report = read_perf(launch, env, None, seconds, log, echo)
@@ -1226,12 +1764,19 @@ def run_browser_budget(candidate: Side, site: str, logs: Path, echo: bool) -> li
     return rows
 
 
-def record(side: Side, found: list[tuple[Metric, float]], instructions: dict[str, float] | None = None) -> None:
+def record(
+    side: Side,
+    found: list[tuple[Metric, float]],
+    instructions: dict[str, float] | None = None,
+    timelines: dict[str, Timeline] | None = None,
+) -> None:
     for metric, value in found:
         side.metrics[metric.key] = metric
         side.values.setdefault(metric.key, []).append(value)
     for key, value in (instructions or {}).items():
         side.instructions.setdefault(key, []).append(value)
+    for bench, timeline in (timelines or {}).items():
+        side.timelines.setdefault(bench, []).append(timeline)
 
 
 # --- the comparison -------------------------------------------------------------------------------
@@ -1370,6 +1915,320 @@ def scaling_rows(base: Side, candidate: Side) -> list[Row]:
     return rows
 
 
+def pair_rows(base: Side, candidate: Side, tolerance: float) -> list[Row]:
+    """A row for each pair of the C ABI benchmark the candidate measured: the generated function
+    over the hand-written function of the same shape, on each side. Over 1 + `tolerance` times the
+    factor of the hand-written time, and slower by more than the floor, is a regression, unless
+    the base is over the limit as well and the candidate is not further over it than that
+    tolerance: a finding the base has already."""
+
+    def times(side: Side, key: str) -> tuple[float, float] | None:
+        generated, hand_written = side.values.get(key + PAIR_GENERATED), side.values.get(key + PAIR_HAND_WRITTEN)
+        if not generated or not hand_written:
+            return None
+        return statistics.median(generated), statistics.median(hand_written)
+
+    rows = []
+    keys = [key[: -len(PAIR_GENERATED)] for key in candidate.values if key.endswith(PAIR_GENERATED)]
+    for key in keys:
+        name = "pair/" + key.split("/", 2)[-1]
+        c = times(candidate, key)
+        if c is None:
+            continue
+        b = times(base, key)
+        factor = TDG_SHORT_FACTOR if c[1] < TDG_SHORT_NS else TDG_FACTOR
+        limit = 1 + tolerance * factor
+
+        def over(pair: tuple[float, float]) -> bool:
+            return pair[1] > 0 and pair[0] / pair[1] > limit and pair[0] - pair[1] > TDG_FLOOR_NS
+
+        ratio_c = c[0] / c[1] if c[1] > 0 else 0.0
+        ratio_b = b[0] / b[1] if b is not None and b[1] > 0 else None
+        if over(c) and b is not None and over(b) and ratio_b is not None and ratio_c <= ratio_b * limit:
+            verdict, regressed = "over its limit (as the base)", False
+        elif over(c):
+            verdict, regressed = "REGRESSED (pair)", True
+        else:
+            verdict, regressed = "ok", False
+        rows.append(
+            Row(
+                name,
+                f"{ratio_b:.3f} x" if ratio_b is not None else "-",
+                f"{ratio_c:.3f} x",
+                f"{(ratio_c / ratio_b - 1) * 100:+.1f} %" if ratio_b else "",
+                f"{limit:.2f} x",
+                verdict,
+                regressed,
+            )
+        )
+    return rows
+
+
+def aggregate_timeline(rounds: list[Timeline]) -> Timeline:
+    """Element-wise median across measured rounds of a benchmark's over-time timeline."""
+    if len(rounds) == 1:
+        return rounds[0]
+    bucket_count = min((len(t.buckets) for t in rounds), default=0)
+    buckets = [
+        (
+            statistics.median(t.buckets[i][0] for t in rounds),
+            statistics.median(t.buckets[i][1] for t in rounds),
+        )
+        for i in range(bucket_count)
+    ]
+    return Timeline(
+        bench=rounds[0].bench,
+        wall_p50_ms=statistics.median(t.wall_p50_ms for t in rounds),
+        wall_p95_ms=statistics.median(t.wall_p95_ms for t in rounds),
+        wall_p99_ms=statistics.median(t.wall_p99_ms for t in rounds),
+        wall_max_ms=statistics.median(t.wall_max_ms for t in rounds),
+        worst_window_ms=statistics.median(t.worst_window_ms for t in rounds),
+        early_mean_ms=statistics.median(t.early_mean_ms for t in rounds),
+        late_mean_ms=statistics.median(t.late_mean_ms for t in rounds),
+        drift_ratio=statistics.median(t.drift_ratio for t in rounds),
+        spike_count=int(round(statistics.median(t.spike_count for t in rounds))),
+        spike_pct=statistics.median(t.spike_pct for t in rounds),
+        buckets=buckets,
+    )
+
+
+def overtime_rows(base: Side, candidate: Side, tolerance: float) -> list[Row]:
+    """Over-time stability checks for every benchmark that emitted a timeline: progressive drift
+    (`drift_ratio` = late/early quarter mean) and frame-drop hitch rate (`spike_pct`)."""
+    rows: list[Row] = []
+    benches = list(dict.fromkeys([*candidate.timelines, *base.timelines]))
+    for bench in benches:
+        c_rounds = candidate.timelines.get(bench)
+        if not c_rounds:
+            continue
+        c = aggregate_timeline(c_rounds)
+        b_rounds = base.timelines.get(bench)
+        b = aggregate_timeline(b_rounds) if b_rounds else None
+
+        # 1. Progressive over-time drift (late-quarter mean / early-quarter mean).
+        late_delta = c.late_mean_ms - c.early_mean_ms
+        drift_change = f"{(c.drift_ratio - b.drift_ratio) / b.drift_ratio * 100:+.1f} %" if b and b.drift_ratio > 0 else ""
+        if c.drift_ratio <= DRIFT_RATIO_LIMIT or late_delta <= DRIFT_FLOOR_MS:
+            verdict, regressed = "ok", False
+        elif b is not None and b.drift_ratio > DRIFT_RATIO_LIMIT and (
+            c.drift_ratio <= b.drift_ratio * (1.0 + tolerance * 2.0) or c.drift_ratio - b.drift_ratio <= DRIFT_DELTA_MIN
+        ):
+            verdict, regressed = "over its limit (as the base)", False
+        else:
+            verdict, regressed = "REGRESSED (over-time drift)", True
+        rows.append(
+            Row(
+                f"{bench} drift_ratio",
+                f"{b.drift_ratio:.2f}x" if b else "-",
+                f"{c.drift_ratio:.2f}x",
+                drift_change,
+                f"<= {DRIFT_RATIO_LIMIT:.2f}x",
+                verdict,
+                regressed,
+            )
+        )
+
+        # 2. Frame-drop hitch rate (% of frames > max(2*p50, p50 + 4ms)).
+        spike_change = f"{c.spike_pct - b.spike_pct:+.1f} pp" if b is not None else ""
+        if c.spike_pct <= SPIKE_PCT_LIMIT:
+            verdict, regressed = "ok", False
+        elif b is not None and b.spike_pct > SPIKE_PCT_LIMIT and c.spike_pct <= b.spike_pct + SPIKE_PCT_DELTA:
+            verdict, regressed = "over its limit (as the base)", False
+        else:
+            verdict, regressed = "REGRESSED (frame spikes)", True
+        rows.append(
+            Row(
+                f"{bench} spike_pct",
+                f"{b.spike_pct:.1f} %" if b is not None else "-",
+                f"{c.spike_pct:.1f} %",
+                spike_change,
+                f"<= {SPIKE_PCT_LIMIT:.1f} %",
+                verdict,
+                regressed,
+            )
+        )
+    return rows
+
+
+SPARK_BLOCKS = "▁▂▃▄▅▆▇█"
+
+
+def sparkline(values: list[float], lo: float | None = None, hi: float | None = None) -> str:
+    """Maps a sequential series of frame times onto Unicode block characters."""
+    if not values:
+        return ""
+    mn = min(values) if lo is None else lo
+    mx = max(values) if hi is None else hi
+    span = mx - mn
+    if span <= 1e-6:
+        return SPARK_BLOCKS[0] * len(values)
+    out = []
+    for v in values:
+        idx = int(round((v - mn) / span * (len(SPARK_BLOCKS) - 1)))
+        out.append(SPARK_BLOCKS[max(0, min(len(SPARK_BLOCKS) - 1, idx))])
+    return "".join(out)
+
+
+def text_timelines(base: Side, candidate: Side) -> str:
+    """Terminal over-time frame graphs (shared-scale sparklines + tail/drift/spike summary)."""
+    benches = list(dict.fromkeys([*candidate.timelines, *base.timelines]))
+    if not benches:
+        return ""
+    lines = ["Over-time frame wall graphs (24 sequential buckets, shared scale per scene, lower is better):"]
+    for bench in benches:
+        b = aggregate_timeline(base.timelines[bench]) if base.timelines.get(bench) else None
+        c = aggregate_timeline(candidate.timelines[bench]) if candidate.timelines.get(bench) else None
+        series_all = [m for t in (b, c) if t for m, _ in t.buckets]
+        lo = min(series_all) if series_all else 0.0
+        hi = max(series_all) if series_all else 1.0
+        lines.append(f"  {bench} (scale {lo:.2f}..{hi:.2f} ms):")
+        for label, tl in (("base     ", b), ("candidate", c)):
+            if tl is None:
+                continue
+            bar = sparkline([m for m, _ in tl.buckets], lo, hi)
+            lines.append(
+                f"    {label} [{bar}] p50={tl.wall_p50_ms:.2f} p95={tl.wall_p95_ms:.2f} "
+                f"p99={tl.wall_p99_ms:.2f} max={tl.wall_max_ms:.2f} worst16={tl.worst_window_ms:.2f} ms "
+                f"drift={tl.drift_ratio:.2f}x ({tl.early_mean_ms:.2f}->{tl.late_mean_ms:.2f}) "
+                f"spikes={tl.spike_count} ({tl.spike_pct:.1f}%)"
+            )
+    return "\n".join(lines)
+
+
+def markdown_timelines(base: Side, candidate: Side) -> str:
+    """Markdown over-time summary table plus native GitHub Mermaid `xychart-beta` frame-time graphs."""
+    benches = list(dict.fromkeys([*candidate.timelines, *base.timelines]))
+    if not benches:
+        return ""
+    out = [
+        "#### Over-time frame stability & graphs",
+        "",
+        "| Scene | Side | p50 | p95 | p99 | Max | Worst 16f | Early -> Late (Drift) | Spikes | Timeline |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for bench in benches:
+        b = aggregate_timeline(base.timelines[bench]) if base.timelines.get(bench) else None
+        c = aggregate_timeline(candidate.timelines[bench]) if candidate.timelines.get(bench) else None
+        series_all = [m for t in (b, c) if t for m, _ in t.buckets]
+        lo = min(series_all) if series_all else 0.0
+        hi = max(series_all) if series_all else 1.0
+        for label, tl in (("base", b), ("candidate", c)):
+            if tl is None:
+                continue
+            bar = sparkline([m for m, _ in tl.buckets], lo, hi)
+            out.append(
+                f"| `{bench}` | {label} | {tl.wall_p50_ms:.2f} ms | {tl.wall_p95_ms:.2f} ms | "
+                f"{tl.wall_p99_ms:.2f} ms | {tl.wall_max_ms:.2f} ms | {tl.worst_window_ms:.2f} ms | "
+                f"{tl.early_mean_ms:.2f} -> {tl.late_mean_ms:.2f} ms ({tl.drift_ratio:.2f}x) | "
+                f"{tl.spike_count} ({tl.spike_pct:.1f}%) | `{bar}` |"
+            )
+    for bench in benches:
+        b = aggregate_timeline(base.timelines[bench]) if base.timelines.get(bench) else None
+        c = aggregate_timeline(candidate.timelines[bench]) if candidate.timelines.get(bench) else None
+        ref = c or b
+        if ref is None or not ref.buckets:
+            continue
+        n = len(ref.buckets)
+        ymax = max(
+            [mx for t in (b, c) if t for _, mx in t.buckets] + [1.0]
+        )
+        ymax_round = round(ymax * 1.15, 2)
+        xs = ", ".join(str(i + 1) for i in range(n))
+        out.extend([
+            "",
+            "```mermaid",
+            "xychart-beta",
+            f'    title "{bench} frame wall time over time (ms, lower is better)"',
+            f"    x-axis [{xs}]",
+            f'    y-axis "ms / frame" 0 --> {ymax_round}',
+        ])
+        if b and b.buckets:
+            vals = ", ".join(f"{m:.2f}" for m, _ in b.buckets[:n])
+            out.append(f"    line [{vals}]")
+        if c and c.buckets:
+            vals = ", ".join(f"{m:.2f}" for m, _ in c.buckets[:n])
+            out.append(f"    line [{vals}]")
+            peaks = ", ".join(f"{mx:.2f}" for _, mx in c.buckets[:n])
+            out.append(f"    line [{peaks}]")
+        out.append("```")
+        legend_parts = []
+        if b and b.buckets:
+            legend_parts.append("series 1: base bucket mean")
+        if c and c.buckets:
+            idx = 2 if (b and b.buckets) else 1
+            legend_parts.append(f"series {idx}: candidate bucket mean")
+            legend_parts.append(f"series {idx + 1}: candidate bucket max")
+        out.append(f"_{bench} chart legend ({'; '.join(legend_parts)})._")
+    return "\n".join(out)
+
+
+def write_svg_graph(path: Path, base: Side, candidate: Side) -> None:
+    """Writes a standalone multi-panel SVG graph of frame wall time over time (no third-party deps)."""
+    benches = list(dict.fromkeys([*candidate.timelines, *base.timelines]))
+    if not benches:
+        return
+    width = 960
+    panel_h = 230
+    pad_l, pad_r, pad_t, pad_b = 64, 24, 42, 34
+    plot_w = width - pad_l - pad_r
+    plot_h = panel_h - pad_t - pad_b
+    total_h = 44 + len(benches) * panel_h
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{total_h}" viewBox="0 0 {width} {total_h}">',
+        '<style>text{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;fill:#1f2937}'
+        '.title{font-size:15px;font-weight:600}.sub{font-size:12px;fill:#4b5563}.axis{font-size:11px;fill:#6b7280}</style>',
+        f'<rect width="{width}" height="{total_h}" fill="#ffffff"/>',
+        '<text x="20" y="26" class="title">FerroUI Over-Time Frame Wall Latency (ms, lower is better)</text>',
+        '<text x="540" y="26" class="sub">Blue: candidate mean | Red dotted: candidate max | Slate dashed: base mean</text>',
+    ]
+    for idx, bench in enumerate(benches):
+        y0 = 40 + idx * panel_h
+        b = aggregate_timeline(base.timelines[bench]) if base.timelines.get(bench) else None
+        c = aggregate_timeline(candidate.timelines[bench]) if candidate.timelines.get(bench) else None
+        all_vals = [v for t in (b, c) if t for pair in t.buckets for v in pair]
+        ymax = max(all_vals, default=1.0) * 1.15
+        if ymax <= 0:
+            ymax = 1.0
+        parts.append(f'<rect x="{pad_l}" y="{y0 + pad_t}" width="{plot_w}" height="{plot_h}" fill="#f9fafb" stroke="#e5e7eb"/>')
+        summary_bits = []
+        if b:
+            summary_bits.append(f"base p95={b.wall_p95_ms:.2f}ms drift={b.drift_ratio:.2f}x")
+        if c:
+            summary_bits.append(
+                f"cand p50={c.wall_p50_ms:.2f} p95={c.wall_p95_ms:.2f} p99={c.wall_p99_ms:.2f} "
+                f"max={c.wall_max_ms:.2f}ms drift={c.drift_ratio:.2f}x spikes={c.spike_pct:.1f}%"
+            )
+        parts.append(f'<text x="{pad_l}" y="{y0 + 26}" class="title">{bench}</text>')
+        parts.append(f'<text x="{pad_l + 150}" y="{y0 + 26}" class="sub">{" | ".join(summary_bits)}</text>')
+        for step in range(5):
+            gy = y0 + pad_t + plot_h * step / 4.0
+            val = ymax * (1.0 - step / 4.0)
+            parts.append(f'<line x1="{pad_l}" y1="{gy:.1f}" x2="{pad_l + plot_w}" y2="{gy:.1f}" stroke="#e5e7eb" stroke-dasharray="2,3"/>')
+            parts.append(f'<text x="{pad_l - 8}" y="{gy + 4:.1f}" text-anchor="end" class="axis">{val:.1f}</text>')
+
+        def polyline(series: list[float], color: str, stroke_w: float, dash: str = "") -> str:
+            if not series:
+                return ""
+            n = max(1, len(series) - 1)
+            pts = " ".join(
+                f"{pad_l + plot_w * i / n:.1f},{y0 + pad_t + plot_h * (1.0 - min(v, ymax) / ymax):.1f}"
+                for i, v in enumerate(series)
+            )
+            dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+            return f'<polyline fill="none" stroke="{color}" stroke-width="{stroke_w}"{dash_attr} points="{pts}"/>'
+
+        if b and b.buckets:
+            parts.append(polyline([m for m, _ in b.buckets], "#64748b", 2.0, "6,4"))
+        if c and c.buckets:
+            parts.append(polyline([mx for _, mx in c.buckets], "#ef4444", 1.5, "3,3"))
+            parts.append(polyline([m for m, _ in c.buckets], "#2563eb", 2.5))
+        parts.append(f'<text x="{pad_l}" y="{y0 + pad_t + plot_h + 18}" class="axis">Start of measured frames</text>')
+        parts.append(f'<text x="{pad_l + plot_w}" y="{y0 + pad_t + plot_h + 18}" text-anchor="end" class="axis">End of measured frames</text>')
+    parts.append("</svg>\n")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(parts), encoding="utf-8")
+
+
 HEADER = ("Metric", "Base", "Candidate", "Change", "Instructions", "Tolerance", "Verdict")
 INSTRUCTIONS_COLUMN = HEADER.index("Instructions")
 
@@ -1427,6 +2286,18 @@ def markdown_table(rows: list[Row]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--base", help="the base commit (default: the merge-base of HEAD with origin/main)")
+    parser.add_argument(
+        "--backend",
+        choices=BACKENDS,
+        default="skia",
+        help="the render backend of the candidate in the frames, gauntlet and window suites (default skia)",
+    )
+    parser.add_argument(
+        "--base-backend",
+        choices=BACKENDS,
+        help="the render backend of the base in the frames, gauntlet and window suites (default: that of --backend); with "
+        "--base HEAD and another --backend, one checkout is measured on two backends",
+    )
     parser.add_argument("--rounds", type=int, default=3, help="measured rounds per side (default 3)")
     parser.add_argument(
         "--max-rounds",
@@ -1449,7 +2320,7 @@ def main() -> int:
     parser.add_argument(
         "--only",
         default="all",
-        help="what to measure, comma separated: counters, gauntlet, frames, framework, tdg, window, or all (default all); "
+        help="what to measure, comma separated: counters, gauntlet, frames, framework, tdg, capi, window, or all (default all); "
         "browser only when it is named",
     )
     parser.add_argument(
@@ -1457,9 +2328,18 @@ def main() -> int:
         help="the ControlCatalog site of the candidate for the browser suite: a folder built by scripts/build-browser.sh or an address",
     )
     parser.add_argument("--browser-base-site", help="the site of the base, to measure the two against each other as well")
+    parser.add_argument(
+        "--capi-filter",
+        help="CALL_OVERHEAD_FILTER of the C ABI benchmarks: parts of `<group>/<case>`, comma separated (frames/,signals/); "
+        "default: every case. For a narrow change; a full gate runs every case",
+    )
     parser.add_argument("--framework-filter", default=FRAMEWORK_FILTER, help=f"FERROUI_BENCH_FILTER of the framework run (default {FRAMEWORK_FILTER})")
     parser.add_argument("--window-seconds", type=float, default=12.0, help="how long the window suite runs each scene (default 12)")
-    parser.add_argument("--window-scenes", default=",".join(WINDOW_SCENES), help=f"the scenes of the window suite (default {','.join(WINDOW_SCENES)})")
+    parser.add_argument(
+        "--window-scenes",
+        default=",".join(WINDOW_SCENES),
+        help=f"the scenes of the window suite (default {','.join(WINDOW_SCENES)}; the PDF scenes {','.join(PDF_SCENES)} when named)",
+    )
     parser.add_argument(
         "--window-device",
         choices=sorted(DEVICE_CRATES),
@@ -1478,13 +2358,79 @@ def main() -> int:
         "--tdg-min-iteration-ms", type=int, default=250, help="FERROUI_BENCH_MIN_ITERATION_MS of the TreeDataGrid run (default 250)"
     )
     parser.add_argument("--frames", type=int, help="GATE_FRAMES of the frame gate (its default: 240)")
+    parser.add_argument(
+        "--quick",
+        action="store_true",
+        help="a reduced gate of a narrow change: 2 rounds (a third only for a metric within the spread of "
+        "its rounds), 120 frames a scene; with --frames-filter, --framework-filter and --capi-filter naming what "
+        "the change can move. Instructions decide; the full gate runs on the top of the stack",
+    )
+    parser.add_argument(
+        "--profile",
+        choices=("release", "dist"),
+        default="release",
+        help="the cargo profile of the desktop suites (default release). The gate before a release uses dist, "
+        "the build that ships; its first run in a target folder builds native Skia there",
+    )
+    parser.add_argument(
+        "--batch",
+        action="store_true",
+        help="the gate of a batch of stacks merged together: frames and framework, 3 timed rounds of the "
+        "frame scenes at 120 frames, 1 round of the micro-benchmarks; a micro-benchmark line that takes more "
+        "instructions is measured again alone, one that moved in time alone does not fail the gate",
+    )
+    parser.add_argument(
+        "--no-base-cache",
+        action="store_true",
+        help="with --batch: measure the base's micro-benchmarks although a gate on the same commit kept them",
+    )
+    parser.add_argument(
+        "--frames-filter",
+        help="comma-separated scenes of the frame gate to measure (a name, or a prefix ending in *: "
+        "startup*,cards); default: every scene. For a narrow change; a full gate runs every scene",
+    )
     parser.add_argument("--warmup", type=int, help="GATE_WARMUP of the frame gate (its default: 60)")
+    parser.add_argument(
+        "--surface",
+        choices=SURFACES,
+        default="raster",
+        help="the surface of the frame gate's window: raster (a framebuffer in memory; a GPU backend reads every frame "
+        "back into it), metal (macOS: a Metal texture not on screen, drawn as the window of the platform is, each "
+        "frame waiting until the device has drawn it, without a readback), vulkan (cross-platform: a "
+        "VK_EXT_headless_surface Vulkan swapchain not on screen, each frame waiting until the device has drawn it, "
+        "without a readback), or dawn (a Dawn / WebGPU texture not on screen with Skia Graphite Dawn, waiting until "
+        "the device has drawn each frame, without a readback)",
+    )
     parser.add_argument("--scratch", help="the folder of the base worktree, the target folders and the logs (default: ../ferroui-gate-scratch)")
     parser.add_argument("--copy-gate", action="store_true", help="copy the candidate's frame gate into the base even when the base has one")
-    parser.add_argument("--markdown", help="also write the table as Markdown to this file, for the description of a pull request")
+    parser.add_argument("--markdown", help="also write the table and over-time graphs as Markdown to this file, for the description of a pull request")
+    parser.add_argument("--graph", help="also write a standalone multi-panel SVG over-time frame latency graph to this file")
     parser.add_argument("--verbose", action="store_true", help="echo the whole output of cargo and the benchmarks")
     parser.add_argument("--dry-run", action="store_true", help="print the plan and the commands, run nothing")
     options = parser.parse_args()
+    if options.quick:
+        given = set(sys.argv[1:])
+        if "--rounds" not in given:
+            options.rounds = 2
+        if "--max-rounds" not in given:
+            options.max_rounds = 3
+        if options.frames is None:
+            options.frames = 120
+    if options.batch:
+        if options.quick:
+            parser.error("--batch and --quick are two different gates")
+        given = set(sys.argv[1:])
+        if "--only" not in given:
+            options.only = "frames,framework"
+        if "--rounds" not in given:
+            options.rounds = 3
+        if "--max-rounds" not in given:
+            options.max_rounds = options.rounds + BATCH_CONFIRM_ROUNDS - 1
+        if options.frames is None:
+            options.frames = 120
+    if options.profile != "release" and options.window_device:
+        parser.error("--profile applies to the desktop suites; a device build uses release")
+    use_profile(options.profile)
     if options.rounds < 1:
         parser.error("--rounds must be at least 1")
     if options.max_rounds < options.rounds:
@@ -1495,6 +2441,20 @@ def main() -> int:
     except GateError as error:
         print(f"gate: {error}", file=sys.stderr)
         return 2
+
+
+def surface_description(surface: str) -> str:
+    """Human-readable description of the frame gate surface for Markdown reports."""
+    if surface == "metal":
+        return "a Metal surface not on screen (each frame waits until the device has drawn it, no readback). "
+    if surface == "vulkan":
+        return (
+            "a Vulkan headless surface not on screen (`VK_EXT_headless_surface`, each frame waits "
+            "until the device has drawn it, no readback). "
+        )
+    if surface == "dawn":
+        return "a Dawn (WebGPU) surface not on screen (each frame waits until the device has drawn it, no readback). "
+    return "a raster framebuffer (a GPU backend reads each frame back into it). "
 
 
 def gate(options: argparse.Namespace) -> int:
@@ -1535,6 +2495,12 @@ def gate(options: argparse.Namespace) -> int:
     if "browser" in suites and not options.browser_site:
         raise GateError("the browser suite needs --browser-site: the gate does not build browser sites")
     window_scenes = [scene.strip() for scene in options.window_scenes.split(",") if scene.strip()]
+    if any(scene.startswith(PDF_SCENE_PREFIX) for scene in window_scenes):
+        if options.window_device:
+            raise GateError("the PDF scenes run in a desktop window only, not with --window-device")
+        if not any(os.environ.get(name) for name in ("FERROUI_PDFIUM_DIR", "FERROUI_PDFIUM_ARCHIVE", "FERROUI_PDFIUM_DOWNLOAD")):
+            raise GateError("the PDF scenes need a PDFium: set FERROUI_PDFIUM_DIR (docs/pdf.md, section 6)")
+        SUITES["window"]["build"] = [*SUITES["window"]["build"], "--features", PDF_FEATURE]
     if options.window_device and "window" not in suites:
         raise GateError("--window-device is the device of the window suite, which is not among the suites")
     if options.device_id and not options.window_device:
@@ -1551,6 +2517,7 @@ def gate(options: argparse.Namespace) -> int:
         "framework": {**bench_env, "FERROUI_BENCH_FILTER": options.framework_filter},
         "window": {},
         "browser": {},
+        "capi": {CAPI_PROTOCOL: "1", **({"CALL_OVERHEAD_FILTER": options.capi_filter} if options.capi_filter else {})},
         "tdg": {
             "FERROUI_BENCH_ITERATIONS": str(options.tdg_iterations),
             "FERROUI_BENCH_WARMUP": str(options.tdg_warmup),
@@ -1559,6 +2526,9 @@ def gate(options: argparse.Namespace) -> int:
     }
     if options.tdg_filter:
         env["tdg"]["FERROUI_BENCH_FILTER"] = options.tdg_filter
+    if options.surface in ("metal", "vulkan", "dawn"):
+        env["frames"]["GATE_SURFACE"] = options.surface
+        env["gauntlet"]["GATE_SURFACE"] = options.surface
     for suite in ("gauntlet", "frames"):
         if options.frames is not None:
             env[suite]["GATE_FRAMES"] = str(options.frames)
@@ -1570,13 +2540,17 @@ def gate(options: argparse.Namespace) -> int:
     if browser and not options.browser_base_site:
         suites = [suite for suite in suites if suite != "browser"]
     timed = [suite for suite in suites if suite != "counters"]
-    what = [f"{options.rounds} rounds of {', '.join(timed)}"] if timed else []
+    once = [suite for suite in timed if options.batch and suite in HARNESS_SUITES]
+    repeated = [suite for suite in timed if suite not in once]
+    what = [f"{options.rounds} rounds of {', '.join(repeated)}"] if repeated else []
+    if once:
+        what.append(f"1 round of {', '.join(once)} (its instructions decide)")
     if browser:
         what.insert(0, "the budget of the page switches in a browser")
     if "counters" in suites:
         what.insert(0, "the counter checks")
     print(f"base: {base_ref} ({base_sha[:10]}), candidate: {candidate_label}, {' and '.join(what)}")
-    print(f"scratch: {scratch}; cargo: {' '.join(cargo_command())}")
+    print(f"profile: {options.profile}; scratch: {scratch}; cargo: {' '.join(cargo_command())}")
     device = None
     if options.window_device and options.dry_run:
         device = Device(options.window_device, options.device_id, "arm64-v8a")
@@ -1592,7 +2566,10 @@ def gate(options: argparse.Namespace) -> int:
     counters = "counters" in suites
     suites = [suite for suite in suites if suite != "counters"]
     logs = scratch / "logs" / datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    candidate = Side("candidate", root, scratch / "target-candidate", candidate_label)
+    base_backend = options.base_backend or options.backend
+    candidate = Side("candidate", root, scratch / "target-candidate", candidate_label + backend_label(options.backend), backend=options.backend)
+    if base_backend != options.backend and [suite for suite in suites if suite not in ("frames", "gauntlet", "window")]:
+        print("note: the backends apply to the frames, gauntlet and window suites; the other suites measure the same code on both sides")
     check_rows: list[Row] = []
     if counters and options.dry_run:
         for check in COUNTER_CHECKS:
@@ -1614,6 +2591,11 @@ def gate(options: argparse.Namespace) -> int:
         return 1 if failures else 0
 
     if options.dry_run:
+        if any(b in BACKEND_FEATURES for b in (base_backend, options.backend)):
+            def described(backend: str) -> str:
+                feature = BACKEND_FEATURES.get(backend)
+                return "skia" if feature is None else f"{backend} (--features {feature}, FERROUI_RENDERER={backend})"
+            print(f"backends of the frames, gauntlet and window suites: base {described(base_backend)}, candidate {described(options.backend)}")
         for suite in suites:
             variables = " ".join(f"{name}={value}" for name, value in env[suite].items())
             if suite == "browser":
@@ -1625,6 +2607,17 @@ def gate(options: argparse.Namespace) -> int:
                 print(f"run:   {DEVICE_APPLICATION}.<side> on the device with FRAMES_SCENE={','.join(window_scenes)}, {options.window_seconds:g} s each")
                 continue
             print(f"build: {' '.join(cargo_command() + SUITES[suite]['build'])}")
+            if suite == "capi":
+                features = capi_features(root)
+                print(f"features of the areas (candidate): {', '.join(features) if features else 'none'}")
+                print(f"run:   {variables} {' '.join(cargo_command() + SUITES[suite]['run'])}"
+                      + (f" --features {','.join(features)}" if features else ""))
+                if capi_c_available():
+                    print(f"build: make -C {CAPI_SAMPLE} bench-build CARGO_FLAGS=\"{CAPI_C_CARGO_FLAGS}\" PROFILE=release, CARGO_TARGET_DIR=<target>-capi-c")
+                    print(f"run:   {variables} <target>-capi-c/capi/call_overhead")
+                else:
+                    print("note: no make or C compiler here (or Windows): the C twin is not measured")
+                continue
             if suite == "window":
                 print(f"run:   {FRAMES_BINARY} with FRAMES_SCENE={','.join(window_scenes)}, {options.window_seconds:g} s each")
             elif suite == "frames":
@@ -1645,20 +2638,32 @@ def gate(options: argparse.Namespace) -> int:
         reason = "--copy-gate" if options.copy_gate else "the base has no benchmark code of its own for them"
         print(f"note: {reason}: the candidate's {', '.join(copied)} were copied into the base, so both sides run the same benchmark code")
 
-    base = Side("base", base_root, scratch / "target-base", f"{base_ref} ({base_sha[:10]})")
+    base = Side("base", base_root, scratch / "target-base", f"{base_ref} ({base_sha[:10]})" + backend_label(base_backend), backend=base_backend)
 
     # Both sides are built before anything is measured: a build does not run beside a measurement.
+    capi_c = "capi" in suites and capi_c_available()
+    if "capi" in suites and not capi_c:
+        print("note: no make or C compiler here (or Windows): the C twin of the C ABI benchmark is not measured")
     for suite in built:
         for side in (base, candidate):
             if suite == "window" and device is not None:
                 build_device(side, device, scratch, logs, options.verbose)
+            elif suite == "capi":
+                run_cargo(side, capi_args(side, SUITES[suite]["build"]), env[suite], logs / f"build-{suite}-{side.name}.log", options.verbose)
             else:
                 run_cargo(side, SUITES[suite]["build"], env[suite], logs / f"build-{suite}-{side.name}.log", options.verbose)
+            if suite == "capi" and capi_c:
+                build_capi_c(side, logs / f"build-capi-c-{side.name}.log", options.verbose)
+                if capi_csharp_available(side.root):
+                    build_capi_csharp(side, logs / f"build-capi-csharp-{side.name}.log", options.verbose)
 
     frames: dict[str, list[str]] = {}
     if "frames" in suites:
         for side in (base, candidate):
-            frames[side.name] = frame_tests(side, env["frames"], logs / f"list-frames-{side.name}.log", options.verbose)
+            frames[side.name] = filtered_scenes(
+                frame_tests(side, env["frames"], logs / f"list-frames-{side.name}.log", options.verbose),
+                options.frames_filter,
+            )
 
     # The classes of the benchmarks of each harness suite, a side: each runs in a process of its
     # own, when the harness of both sides can run one class (else both run all in one process,
@@ -1678,8 +2683,17 @@ def gate(options: argparse.Namespace) -> int:
             )
 
     suite_of: dict[str, str] = {}
+    # The test of the frame benchmarks each of their metrics came from.
+    scene_of: dict[str, str] = {}
+    # What gates on the same base reuse: only the first round of its micro-benchmarks, and only of
+    # a base that runs its own benchmark code.
+    base_cache = None
+    if options.batch and not options.no_base_cache and base_dir is None and not copied:
+        base_cache = base_cache_folder(scratch, base, base_sha)
 
-    def measure(round_index: int, measured: list[str], of: int) -> None:
+    def measure(round_index: int, measured: list[str], of: int, only: set[str] | None = None) -> None:
+        """A round of the suites `measured`, or with `only` the scenes and the benchmark classes
+        of those metrics."""
         # The side that goes first changes with the round: what a run leaves behind (the caches
         # of the system, the heat of the machine) is then not always the other side's start.
         sides = (base, candidate) if round_index % 2 == 0 else (candidate, base)
@@ -1705,21 +2719,39 @@ def gate(options: argparse.Namespace) -> int:
                         record(side, found)
                         suite_of.update((metric.key, suite) for metric, _ in found)
                     continue
+                if suite == "capi":
+                    found = parse_capi(run_capi(side, env[suite], log, options.verbose, capi_c, capi_csharp_available(side.root)))
+                    if not found and only is None:
+                        raise GateError(f"[{side.name}] the capi run printed no CAPI line; the log is {log}")
+                    record(side, found)
+                    suite_of.update((metric.key, suite) for metric, _ in found)
+                    continue
                 if suite == "frames":
-                    output = run_frames(side, frames[side.name], env[suite], log, options.verbose)
+                    wanted = None if only is None else {scene_of[key] for key in only if key in scene_of}
+                    output = ""
+                    for test in frames[side.name]:
+                        if wanted is None or test in wanted:
+                            ran = run_frames(side, [test], env[suite], log, options.verbose)
+                            scene_of.update((metric.key, test) for metric, _ in parse_gate(ran))
+                            output += ran
                 elif suite in HARNESS_SUITES:
-                    output = run_benchmarks(side, suite, classes[suite, side.name], env[suite], log, options.verbose)
+                    names = classes[suite, side.name]
+                    if only is not None and names is not None:
+                        wanted = {key.split(".", 1)[0] for key in only if suite_of.get(key) == suite}
+                        names = [name for name in names if name in wanted]
+                    shared = base_cache if side is base and round_index == 0 else None
+                    output = run_benchmarks(side, suite, names, env[suite], log, options.verbose, shared)
                 else:
                     output = run_cargo(side, SUITES[suite]["run"], env[suite], log, options.verbose, measuring=True)
                 if suite in ("gauntlet", "frames"):
                     found = parse_gate(output)
-                    if not found:
+                    if not found and only is None:
                         raise GateError(f"[{side.name}] the {suite} run printed no GATE line; the log is {log}")
-                    record(side, found, parse_gate_instructions(output))
+                    record(side, found, parse_gate_instructions(output), parse_gate_timelines(output))
                     suite_of.update((metric.key, suite) for metric, _ in found)
                 else:
                     found, failed, instructions = parse_tdg(output)
-                    if not found and not failed:
+                    if not found and not failed and only is None:
                         raise GateError(f"[{side.name}] the {suite} run printed no result; the log is {log}")
                     record(side, found, instructions)
                     suite_of.update((metric.key, suite) for metric, _ in found)
@@ -1729,8 +2761,10 @@ def gate(options: argparse.Namespace) -> int:
     # first round takes more of them after the last. The gate says so then, and not an hour later.
     stopped_early: list[str] = []
     for round_index in range(options.rounds):
-        measure(round_index, suites, options.rounds)
-        if round_index == 0 and options.rounds > 1 and not options.keep_going:
+        this_round = [s for s in suites if round_index == 0 or not (options.batch and s in HARNESS_SUITES)]
+        if this_round:
+            measure(round_index, this_round, options.rounds)
+        if round_index == 0 and options.rounds > 1 and not options.keep_going and not options.batch:
             counted = [*compare(base, candidate, options.tolerance), *scaling_rows(base, candidate)]
             stopped_early = [
                 row.key for row in counted if row.regressed and ("instructions" in row.verdict or "scaling" in row.verdict)
@@ -1743,17 +2777,36 @@ def gate(options: argparse.Namespace) -> int:
                 )
                 break
 
+    def is_doubtful(row: Row) -> bool:
+        if options.batch and suite_of.get(row.key) in HARNESS_SUITES:
+            if row.verdict not in ("REGRESSED", "REGRESSED (instructions)"):
+                return False
+            return min(len(base.values.get(row.key, [])), len(candidate.values.get(row.key, []))) < BATCH_CONFIRM_ROUNDS
+        return row.measured and is_within_spread(base, candidate, row.key)
+
     rounds = options.rounds
     while rounds < options.max_rounds and not stopped_early:
-        doubtful = [row.key for row in compare(base, candidate, options.tolerance) if row.measured and is_within_spread(base, candidate, row.key)]
+        doubtful = [row.key for row in compare(base, candidate, options.tolerance) if is_doubtful(row)]
         if not doubtful:
             break
         measured = [suite for suite in suites if any(suite_of.get(key) == suite for key in doubtful)]
-        print(f"over the tolerance by less than the spread of their rounds: {', '.join(doubtful)}; measuring another round", flush=True)
-        measure(rounds, measured, rounds + 1)
+        print(f"not decided yet: {', '.join(doubtful)}; measuring their scenes and classes again", flush=True)
+        measure(rounds, measured, rounds + 1, set(doubtful))
         rounds += 1
 
-    rows = [*check_rows, *compare(base, candidate, options.tolerance), *scaling_rows(base, candidate)]
+    rows = [
+        *check_rows,
+        *compare(base, candidate, options.tolerance),
+        *scaling_rows(base, candidate),
+        *pair_rows(base, candidate, options.tolerance),
+        *overtime_rows(base, candidate, options.tolerance),
+    ]
+    not_blocking = 0
+    if options.batch:
+        for row in rows:
+            if row.verdict == "REGRESSED (time alone)" and suite_of.get(row.key) in HARNESS_SUITES:
+                row.verdict, row.regressed = "time alone (does not block)", False
+                not_blocking += 1
     regressions = [row for row in rows if row.regressed]
     time_alone = sum(row.verdict == "REGRESSED (time alone)" for row in regressions)
     summary = (
@@ -1762,21 +2815,47 @@ def gate(options: argparse.Namespace) -> int:
         if regressions
         else f"{len(rows)} metrics, none regressed beyond its tolerance"
     )
+    if not_blocking:
+        summary += f"; {not_blocking} micro-benchmark lines moved in time alone and do not block"
     if stopped_early:
         summary += "; stopped after the first round: the lines that take more instructions take them in every round"
     print()
     print(text_table(rows))
+    overtime_text = text_timelines(base, candidate)
+    if overtime_text:
+        print()
+        print(overtime_text)
     print()
     print(summary)
     print(f"logs: {logs}")
 
+    if options.graph and (candidate.timelines or base.timelines):
+        graph_path = Path(options.graph)
+        write_svg_graph(graph_path, base, candidate)
+        print(f"graph: {graph_path}")
+
     if options.markdown:
         machine = f"{platform.system()} {platform.machine()}, Python {platform.python_version()}"
         notes = []
+        if options.profile != "release":
+            notes.append(f"Built with the `{options.profile}` profile.")
+        if options.batch:
+            notes.append(
+                "Batch gate: the frame scenes in timed rounds, the micro-benchmarks in one round decided by their "
+                "instructions (a line that takes more is measured again; a time alone does not block)."
+            )
         if device is not None:
             notes.append(f"The window suite ran on {device}.")
         if copied:
             notes.append(f"The candidate's {', '.join(f'`{folder}`' for folder in copied)} were copied into the base, so both sides run the same benchmark code.")
+        if "capi" in suites:
+            notes.append(
+                "C ABI: `benches/call_overhead.rs` of `ferroui-capi` (the `bench` profile, without default features)"
+                + (" and its C twin `samples/CApi/call_overhead.c` (release, with the tables of types)" if capi_c else "")
+                + ": the median of 9 samples of an operation, per run; `pair/` rows are a generated function over the "
+                "hand-written one of the same shape (docs/c-abi.md, section 13.5)."
+            )
+        overtime_md = markdown_timelines(base, candidate)
         lines = [
             "### Local performance gate",
             "",
@@ -1784,7 +2863,9 @@ def gate(options: argparse.Namespace) -> int:
             + (f" (up to {rounds} where a metric was over its tolerance within the spread of its rounds)" if rounds > options.rounds else "")
             + ", the two sides alternately and each first in turn, "
             f"median of the rounds; tolerance {options.tolerance * 100:.0f} % times the factor of the metric "
-            "(`scripts/perf/gate.py`). Frame gate: 1280 x 820 at a scaling of 2, raster Skia, render-thread mode. "
+            "(`scripts/perf/gate.py`). Frame gate: 1280 x 820 at a scaling of 2, render-thread mode, "
+            + surface_description(options.surface)
+            + f"Backends: base {base_backend}, candidate {options.backend}. "
             f"TreeDataGrid: median time of an operation, {options.tdg_iterations} iterations of at least "
             f"{options.tdg_min_iteration_ms} ms after {options.tdg_warmup} of warm-up"
             + (f", filter `{options.tdg_filter}`" if options.tdg_filter else "")
@@ -1800,6 +2881,7 @@ def gate(options: argparse.Namespace) -> int:
             *([*notes, ""] if notes else []),
             markdown_table(rows),
             "",
+            *([overtime_md, ""] if overtime_md else []),
             summary + ".",
             "",
         ]

@@ -3,7 +3,7 @@
      7e4b0c2096be402f51cc8f7d203ebf67cff183d0. Copyright (c) Microsoft Corporation.
      Licensed under the MIT License; see NOTICE.md.
      Acrylic backing is the portable fallback for native Liquid Glass. -->
-<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:converters="using:FerroUI.Controls.Converters" x:ClassModifier="internal">
+<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">
   <Design.PreviewWith>
     <Border Padding="20" MinWidth="300">
       <TreeView>
@@ -16,7 +16,7 @@
       </TreeView>
     </Border>
   </Design.PreviewWith>
-  <converters:MarginMultiplierConverter x:Key="TreeViewItemIndentationConverter" Left="True" Indent="16"/>
+  <MarginMultiplierConverter x:Key="TreeViewItemIndentationConverter" Left="True" Indent="16"/>
   <ControlTheme x:Key="TreeViewItemExpandCollapseChevron" TargetType="ToggleButton">
     <Setter Property="MinWidth" Value="20"/>
     <Setter Property="Padding" Value="6,0"/>

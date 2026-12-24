@@ -23,33 +23,67 @@ only the model (`bindings/<language>/generate.py`). This script writes
         which a binding compares with its own at start.
 
 Names are stored as words (`FontSize` -> ["font", "size"]): each backend
-applies the casing of its language. The metadata walk is
-`scripts/ferroui_metadata.py` (shared with the view builders).
+applies the casing of its language.
 
-How to run (from the repository root; Python 3, standard library only):
+Model format 2 (#2095, docs/c-abi-generator.md): the Rust code is read by the
+extractor `ferroui-capi-gen` (src/tools/FerroUI.CApi.Generator, a Rust tool built
+on `syn`), which writes the generated C ABI (the area crates and their headers,
+and the append-only ID tables of the generated items, `bindings/model/ids/`) and
+hands this script a summary: the facts of the object model the generic calls
+reach (classes, properties, events and enumerations of the base crate and the
+controls) and the generated areas. This script composes the main file from the
+summary and the C header. Only what the generated ABI depends on is committed:
+the documentation and the files of the items, and the items the ABI does not
+export, are in the full model the extractor writes on request
+(`ferroui-capi-gen extract --full-model <dir>`). The IDs of types, properties and
+events are kept in append-only tables too (`bindings/model/ids/types.txt`,
+`properties.txt`, `events.txt`): an ID never changes once given, and a new name
+gets the next one.
 
-    python3 scripts/generate_api_model.py            # writes both files
+How to run (from the repository root; Python 3, standard library only, and
+cargo for the extractor):
+
+    python3 scripts/generate_api_model.py            # runs the extractor, writes every file
     python3 scripts/generate_api_model.py --check    # exit 1 if one is stale
+    python3 scripts/generate_api_model.py --summary <file>
+        # with a summary the extractor wrote (`ferroui-capi-gen extract --summary
+        # <file>`), without cargo; FERROUI_API_SUMMARY gives the same default
 """
 
 import argparse
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 import ferroui_metadata as meta
+from ferroui_selection import AREAS
 
 ROOT = meta.ROOT
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
 ID_TABLE = os.path.join(ROOT, "src", "FerroUI.CApi", "api_ids.rs")
 HEADER = os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h")
 
-# The version of the format of the model file; a change that breaks a backend raises it.
-MODEL_FORMAT = 1
+IDS = os.path.join(ROOT, "bindings", "model", "ids")
+
+# The version of the format of the model file; a change that breaks a backend raises it. Format 2
+# keeps every key of format 1 and adds the crates, the coverage and the fingerprint of the ID
+# tables (`model_fingerprint`).
+MODEL_FORMAT = 2
+
+# The extractor, run from the repository root.
+EXTRACTOR = ["cargo", "run", "--locked", "--quiet", "--profile", "fast-release", "-p", "ferroui-capi-gen", "--",
+             "extract"]
 
 # The property a frame reads when an event fires, given to the message as its value
 # (`ferro_frame_on(event, tag, value_property)`): the text of a text box, the value of a range.
+# The routed events the facts have and the model leaves out for now, each with its issue: the
+# table of event names stays unchanged until the issue lands, and the event is reported on
+# every run. A held event the facts no longer have fails the run, so the list never outlives it.
+HELD_EVENTS = {}
+
 EVENT_VALUES = {
     "TextChanged": "Text",
     "TextChanging": "Text",
@@ -152,16 +186,40 @@ C_TYPES = {
     "const uint8_t*": "bytes",
     "const void*": "pointer",
     "void*": "pointer",
+    "uint8_t*": "bytes_buffer",
+    "FerroBuffer*": "buffer",
+    "int32_t*": "out_i32",
+    "const double*": "f64_array",
     "int64_t*": "out_i64",
     "double*": "out_f64",
     "bool*": "out_bool",
     "FerroHandle*": "out_handle",
+    "const uint8_t**": "out_bytes",
+    "const int64_t*": "i64_array",
+    # Tagged values (docs/c-abi.md, section 27).
+    "FerroValueRecord*": "value_records",
+    "const FerroValue*": "value",
+    "FerroValue*": "out_value",
+    # The function table (section 28).
+    "const FerroApi**": "out_api",
 }
 
 
 def c_type(text):
     text = " ".join(text.replace("*", " * ").split()).replace(" *", "*")
     return C_TYPES.get(text, text)
+
+
+# The crates whose classes have an entry in the library (`ferro_type_<class>()`, `api_types.rs`,
+# docs/c-abi.md, section 16): the ones it depends on for its classes.
+ENTRY_CRATES = ("ferroui_base", "ferroui_controls")
+
+
+def entry_of(rust_path, class_words):
+    """The entry of a class (`ferro_type_button`), or None for a class of no crate of the library."""
+    if not rust_path or rust_path.split("::")[0] not in ENTRY_CRATES:
+        return None
+    return "ferro_type_" + "_".join(class_words)
 
 
 def read_header():
@@ -215,7 +273,23 @@ def param_of(text):
     found = re.match(r"^(.*?)(\w+)$", text.strip())
     kind = found.group(1).strip()
     return {"name": found.group(2), "type": c_type(kind) if kind not in ("FerroEventFn", "FerroStartFn", "FerroPostFn",
-            "FerroEventDataFn", "FerroReleaseFn", "FerroPostDataFn") else "callback:" + kind}
+            "FerroEventDataFn", "FerroReleaseFn", "FerroPostDataFn", "FerroCreateFn", "FerroReleaseDataFn",
+            "FerroLayoutFn", "FerroRenderFn", "FerroNotifyFn", "FerroPointerFn", "FerroKeyFn")
+            and kind not in CALLBACKS else "callback:" + kind}
+
+
+# The callback types added after the list above: the asynchronous operations (#2073).
+CALLBACKS = ("FerroCompletionFn", "FerroCompletionDataFn", "FerroProgressFn",
+             # The templates and commands of items controls (#2071).
+             "FerroTemplateFn", "FerroChildrenFn", "FerroCommandFn",
+             # The log sink (#2079).
+             "FerroLogFn",
+             # Tagged values (#2110).
+             "FerroEventValuesFn",
+             # Assets and the clock of the host (#2113).
+             "FerroAssetFn", "FerroAssetDoneFn", "FerroClockFn",
+             # Input, accessibility and animations of classes written in another language (#2070, #2077, #2078).
+             "FerroInputFn", "FerroAutomationFn", "FerroAnimationFn")
 
 
 # ---- the frame layout ------------------------------------------------------------------------
@@ -276,18 +350,226 @@ FRAME_LAYOUT = {
          "doc": "Stands for the memo element with the integer key `key` and the version `version` of the"
                 " last frame under the root, with its tags moved to start at `tag_base`, in place of an"
                 " element. `ferro_frame_reuse` writes it when the root has that element."},
+        {"op": 12, "name": "bind", "writer": "ferro_frame_bind",
+         "fields": [{"field": "property", "type": "i64"}, {"field": "slot", "type": "i64"}],
+         "doc": "Binds a property of the open element to a slot of the signal table: a write of the slot"
+                " updates the property at the next apply, with no new frame."},
     ],
+}
+
+# The signal table shared through memory (docs/c-abi.md, section 14): what a binding that can
+# read and write memory needs to use it with loads and stores; the others call
+# `ferro_signal_set_*` and `ferro_signal_get_*`.
+SIGNAL_LAYOUT = {
+    "table": "ferro_signal_table",
+    "layout_version": 1,
+    "kinds": [
+        {"value": 1, "name": "i64"}, {"value": 2, "name": "f64", "doc": "the bits of the number"},
+        {"value": 3, "name": "bool", "doc": "0 or 1"}, {"value": 4, "name": "handle"},
+        {"value": 5, "name": "text", "doc": "the text is in the library; the value is its length in bytes"},
+    ],
+    "fields": [
+        {"field": "layout", "type": "u32"}, {"field": "capacity", "type": "u32", "doc": "a multiple of 64"},
+        {"field": "values", "type": "u64[capacity]", "writer": "the language (bound slots), the library (watched)"},
+        {"field": "versions", "type": "u64[capacity]", "writer": "the library"},
+        {"field": "dirty", "type": "u64[capacity / 64]", "writer": "the language, an atomic OR with release order"},
+        {"field": "changed", "type": "u64[capacity / 64]", "writer": "the library sets, the language clears"},
+        {"field": "kinds", "type": "u32[capacity]", "writer": "the library"},
+    ],
+    "apply": "ferro_signals_apply, the start of every frame commit and the end of every dispatch",
+}
+
+# Tagged values (docs/c-abi.md, section 27): `FerroValue`, 40 bytes, a kind and a union of the
+# value at offset 8, and `FerroValueRecord`, 64 bytes, what `ferro_set_values` and
+# `ferro_get_values` take. A language without unions writes the members at their offsets.
+VALUE_LAYOUT = {
+    "value_size": 40,
+    "record_size": 64,
+    "kinds": [
+        {"value": 0, "name": "null"}, {"value": 1, "name": "bool", "member": "integer"},
+        {"value": 2, "name": "i64", "member": "integer"}, {"value": 3, "name": "f64", "member": "number"},
+        {"value": 4, "name": "text", "member": "text"}, {"value": 5, "name": "handle", "member": "handle"},
+        {"value": 6, "name": "color", "member": "integer", "doc": "0xAARRGGBB"},
+        {"value": 7, "name": "thickness", "member": "thickness"}, {"value": 8, "name": "point", "member": "point"},
+        {"value": 9, "name": "size", "member": "size"}, {"value": 10, "name": "rect", "member": "rect"},
+        {"value": 11, "name": "enum", "member": "integer"}, {"value": 12, "name": "buffer", "member": "buffer"},
+        {"value": 13, "name": "unset"},
+    ],
+    "value": [
+        {"field": "kind", "type": "i32", "offset": 0}, {"field": "reserved", "type": "i32", "offset": 4},
+        {"field": "data", "type": "union", "offset": 8, "size": 32},
+    ],
+    "members": {
+        "integer": [{"field": "integer", "type": "i64", "offset": 0}],
+        "number": [{"field": "number", "type": "f64", "offset": 0}],
+        "handle": [{"field": "handle", "type": "u64", "offset": 0}],
+        "text": [{"field": "data", "type": "pointer", "offset": 0}, {"field": "length", "type": "i64", "offset": 8}],
+        "point": [{"field": "x", "type": "f64", "offset": 0}, {"field": "y", "type": "f64", "offset": 8}],
+        "size": [{"field": "width", "type": "f64", "offset": 0}, {"field": "height", "type": "f64", "offset": 8}],
+        "rect": [{"field": "x", "type": "f64", "offset": 0}, {"field": "y", "type": "f64", "offset": 8},
+                 {"field": "width", "type": "f64", "offset": 16}, {"field": "height", "type": "f64", "offset": 24}],
+        "thickness": [{"field": "left", "type": "f64", "offset": 0}, {"field": "top", "type": "f64", "offset": 8},
+                      {"field": "right", "type": "f64", "offset": 16}, {"field": "bottom", "type": "f64", "offset": 24}],
+        "buffer": [{"field": "data", "type": "pointer", "offset": 0}, {"field": "length", "type": "i64", "offset": 8},
+                   {"field": "lock", "type": "i64", "offset": 16}],
+    },
+    "record": [
+        {"field": "object", "type": "u64", "offset": 0}, {"field": "property", "type": "i64", "offset": 8},
+        {"field": "value", "type": "value", "offset": 16}, {"field": "status", "type": "i32", "offset": 56},
+        {"field": "reserved", "type": "i32", "offset": 60},
+    ],
+}
+
+# Memory shared with the language (docs/c-abi.md, section 32): the one pattern of the ABI for a
+# buffer of pixels. A lock maps the memory of an object and describes it in `FerroBuffer` (the
+# fields below, in this order, with their offsets); the language reads and writes the rows in
+# place and releases the lock. A language that cannot read a structure passes NULL and asks
+# `ferro_buffer_field` for each field.
+BUFFER_LAYOUT = {
+    "lock": "ferro_buffer_lock",
+    "release": "ferro_buffer_release",
+    "field": "ferro_buffer_field",
+    "layout_version": 1,
+    "size": 48,
+    "fields": [
+        {"field": "layout", "type": "u32", "offset": 0, "doc": "the version of the layout"},
+        {"field": "format", "type": "i32", "offset": 4, "doc": "the pixel format"},
+        {"field": "alpha", "type": "i32", "offset": 8, "doc": "the alpha format"},
+        {"field": "width", "type": "i32", "offset": 12, "doc": "in pixels"},
+        {"field": "height", "type": "i32", "offset": 16, "doc": "in pixels"},
+        {"field": "stride", "type": "i32", "offset": 20, "doc": "the bytes from one row to the next"},
+        {"field": "data", "type": "pointer", "offset": 24, "doc": "the first byte of the first row"},
+        {"field": "length", "type": "i64", "offset": 32, "doc": "stride * height"},
+        {"field": "generation", "type": "u64", "offset": 40,
+         "doc": "raised by every release of a lock that wrote, from 1"},
+    ],
+    "access": [{"value": 1, "name": "read"}, {"value": 2, "name": "write"}, {"value": 3, "name": "read_write"}],
+    "pixel_formats": [
+        {"value": 1, "name": "bgra8888", "bytes": 4}, {"value": 2, "name": "rgba8888", "bytes": 4},
+        {"value": 3, "name": "rgb565", "bytes": 2}, {"value": 4, "name": "gray8", "bytes": 1},
+    ],
+    "alpha_formats": [{"value": 0, "name": "premul"}, {"value": 1, "name": "unpremul"}, {"value": 2, "name": "opaque"}],
+}
+
+# Controls written in another language (docs/c-abi.md, section 15): what a backend needs to
+# present a class registered through the ABI the way its language writes a class.
+CONTROL_LAYOUT = {
+    "register": "ferro_class_register",
+    "bases": [
+        {"value": 1, "name": "Control"}, {"value": 2, "name": "Panel"},
+        {"value": 3, "name": "Decorator"}, {"value": 4, "name": "ContentControl"},
+    ],
+    "callbacks": [
+        {"setter": "ferro_class_on_create", "type": "FerroCreateFn", "member": "created"},
+        {"setter": "ferro_class_on_measure", "type": "FerroLayoutFn", "member": "measure_override"},
+        {"setter": "ferro_class_on_arrange", "type": "FerroLayoutFn", "member": "arrange_override"},
+        {"setter": "ferro_class_on_render", "type": "FerroRenderFn", "member": "render"},
+        {"setter": "ferro_class_on_property_changed", "type": "FerroNotifyFn", "member": "on_property_changed"},
+        {"setter": "ferro_class_on_attached", "type": "FerroNotifyFn", "member": "on_attached_to_visual_tree"},
+        {"setter": "ferro_class_on_detached", "type": "FerroNotifyFn", "member": "on_detached_from_visual_tree"},
+        {"setter": "ferro_class_on_apply_template", "type": "FerroNotifyFn", "member": "on_apply_template"},
+        {"setter": "ferro_class_on_pointer", "type": "FerroPointerFn", "member": "on_pointer_*"},
+        {"setter": "ferro_class_on_key", "type": "FerroKeyFn", "member": "on_key_*"},
+    ],
+    "property": {
+        "register": "ferro_property_register",
+        "kinds": "the kinds of signals: 1 i64, 2 f64, 3 bool, 5 text",
+        "flags": [
+            {"value": 1, "name": "affects_measure"}, {"value": 2, "name": "affects_arrange"},
+            {"value": 4, "name": "affects_render"}, {"value": 8, "name": "inherits"}, {"value": 16, "name": "attached"},
+        ],
+    },
+    "data": {"instance": "ferro_object_set_data", "class": "ferro_class_set_data"},
+    "status": "a callback returns 0 (or 1: handled) on success, a negative status on a failure",
 }
 
 
 # ---- the model --------------------------------------------------------------------------------
 
-def build():
+def run_extractor(check):
+    """Runs `ferroui-capi-gen extract` (writing, or with `check` comparing, the crate files and
+    ID tables) and returns its summary and whether a file of it was stale."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "summary.json")
+        command = list(EXTRACTOR) + ["--summary", path] + (["--check"] if check else [])
+        if os.environ.get("CARGO"):
+            command[0] = os.environ["CARGO"]
+        result = subprocess.run(command, cwd=ROOT)
+        if result.returncode not in (0, 3):
+            raise SystemExit(f"the extractor failed ({' '.join(command)}): exit {result.returncode}")
+        with open(path, encoding="utf-8") as file:
+            return json.load(file), result.returncode == 3
+
+
+def read_summary(path):
+    with open(path, encoding="utf-8") as file:
+        return json.load(file)
+
+
+def model_of(facts):
+    """The metadata model of the object model from the facts of the extractor."""
     model = meta.Model()
-    for directory, crate in meta.CRATES:
-        meta.read_paths(model, directory, crate)
-    for directory, crate in meta.CRATES:
-        meta.read_classes(model, directory, crate)
+    model.paths = dict(facts["paths"])
+    model.ambiguous = set(facts["ambiguous"])
+    model.bases = dict(facts["bases"])
+    model.crate_of = dict(facts["crate_of"])
+    model.creatable = set(facts["creatable"])
+    model.properties = {owner: [tuple(entry) for entry in entries] for owner, entries in facts["properties"].items()}
+    model.read_only = {owner: [tuple(entry) for entry in entries] for owner, entries in facts["read_only"].items()}
+    model.events = {owner: [tuple(entry) for entry in entries] for owner, entries in facts["events"].items()}
+    model.property_details = {(owner, snake): details for owner, snake, details in facts["property_details"]}
+    model.event_details = {(owner, snake): details for owner, snake, details in facts["event_details"]}
+    model.class_docs = dict(facts["class_docs"])
+    model.enums = {name: {"crate": entry["crate"], "members": [tuple(member) for member in entry["members"]],
+                          "doc": entry["doc"]} for name, entry in facts["enums"].items()}
+    model.left_out = list(facts["left_out"])
+    return model
+
+
+TABLE_HEADER = "The stable IDs of the {} of the API model (append-only; written by scripts/generate_api_model.py)."
+
+
+def read_table(name):
+    """The names of an append-only ID table, in the order of their IDs (the ID of `names[i]` is
+    `i + 1`)."""
+    path = os.path.join(IDS, f"{name}.txt")
+    if not os.path.exists(path):
+        return []
+    entries = []
+    for line in meta.read(path).split("\n"):
+        if not line or line.startswith("#"):
+            continue
+        number, key = line.split("\t", 1)
+        entries.append((int(number), key))
+    entries.sort()
+    names = [key for _, key in entries]
+    if [number for number, _ in entries] != list(range(1, len(entries) + 1)) or len(set(names)) != len(names):
+        raise SystemExit(f"bindings/model/ids/{name}.txt is not a table of the IDs 1..n of distinct names: "
+                         "after a merge, keep the lines of main and give the names of the branch the next IDs")
+    return names
+
+
+def extend_table(names, present):
+    """The table with the names of `present` it does not have appended, sorted."""
+    known = set(names)
+    return names + sorted(name for name in present if name not in known)
+
+
+def table_text(name, names):
+    lines = ["# " + TABLE_HEADER.format(name)]
+    lines += [f"{index + 1}\t{key}" for index, key in enumerate(names)]
+    return "\n".join(lines) + "\n"
+
+
+def build(summary=None):
+    """The model and the ID tables. `summary` is what the extractor hands over; when it is
+    `None`, the file of FERROUI_API_SUMMARY, else the extractor is run (writing its files)."""
+    if summary is None:
+        if os.environ.get("FERROUI_API_SUMMARY"):
+            summary = read_summary(os.environ["FERROUI_API_SUMMARY"])
+        else:
+            summary, _ = run_extractor(False)
+    model = model_of(summary["facts"])
 
     classes = sorted(name for name in model.bases if name not in model.ambiguous)
 
@@ -326,10 +608,14 @@ def build():
 
     events = {}
     own_events = {}
+    held = set()
     for owner in sorted(model.events):
         for snake, args in model.events[owner]:
             details = model.event_details.get((owner, snake), {})
             name = details.get("name") or pascal(snake)
+            if name in HELD_EVENTS:
+                held.add(name)
+                continue
             entry = events.setdefault(name, {"name": name, "words": words(name), "declarations": [],
                                              "value_property": EVENT_VALUES.get(name),
                                              "dispatch": ["token", "user_data", "frame_tag"]})
@@ -341,9 +627,18 @@ def build():
             })
             own_events.setdefault(owner, []).append(name)
 
-    type_names = classes
-    property_names = sorted(by_name)
-    event_names = sorted(events)
+    gone = sorted(set(HELD_EVENTS) - held)
+    if gone:
+        raise SystemExit(f"HELD_EVENTS names events the facts do not have any more: {gone}; remove them")
+    for name in sorted(held):
+        print(f"held: the routed event {name} is left out of the model and the event table ({HELD_EVENTS[name]})",
+              file=sys.stderr)
+
+    # Append-only: the names of the tables keep their IDs, a new name gets the next one. A name
+    # that went away keeps its ID (the library interns it, and nothing finds it).
+    type_names = extend_table(read_table("types"), classes)
+    property_names = extend_table(read_table("properties"), by_name)
+    event_names = extend_table(read_table("events"), events)
     fingerprint = fnv1a("\n".join(["types"] + type_names + ["properties"] + property_names + ["events"] + event_names))
 
     type_ids = {name: index + 1 for index, name in enumerate(type_names)}
@@ -351,7 +646,7 @@ def build():
     event_ids = {name: index + 1 for index, name in enumerate(event_names)}
 
     out_classes = []
-    for name in classes:
+    for name in sorted(classes, key=lambda name: type_ids[name]):
         is_control = name == "Control" or "Control" in meta.ancestors(model, name)
         out_classes.append({
             "id": type_ids[name],
@@ -359,6 +654,7 @@ def build():
             "words": words(name),
             "base": model.bases.get(name) if model.bases.get(name) in type_ids else None,
             "rust_path": meta.class_path(model, name),
+            "entry": entry_of(meta.class_path(model, name), words(name)),
             "creatable": name in model.creatable,
             "control": is_control,
             "children": children_of(model, name),
@@ -368,13 +664,13 @@ def build():
         })
 
     out_properties = []
-    for name in property_names:
+    for name in sorted(by_name, key=lambda name: property_ids[name]):
         entry = by_name[name]
         entry["declarations"].sort(key=lambda d: d["owner"])
         out_properties.append({"id": property_ids[name], **entry})
 
     out_events = []
-    for name in event_names:
+    for name in sorted(events, key=lambda name: event_ids[name]):
         entry = events[name]
         entry["declarations"].sort(key=lambda d: d["owner"])
         out_events.append({"id": event_ids[name], **entry})
@@ -392,6 +688,10 @@ def build():
         })
 
     functions, callbacks, statuses = read_header()
+    # The class entries are the classes' (`entry`), not functions of the ABI a binding declares
+    # by hand: a binding declares the entries of the classes it selects.
+    entries = {cls["entry"] for cls in out_classes if cls["entry"]}
+    functions = [function for function in functions if function["name"] not in entries]
     abi_version = int(re.search(r"#define FERRO_ABI_VERSION (\d+)", meta.read(HEADER)).group(1))
 
     document = {
@@ -402,21 +702,46 @@ def build():
         "naming": "Names are the names of the framework; `words` are their words in lower case, for"
                   " each backend to apply the casing of its language.",
         "abi": {"functions": functions, "callbacks": callbacks, "statuses": statuses},
+        # The areas of calls an application selects, with their crates and pay-for-use budgets
+        # (`scripts/ferroui_selection.py`).
+        "areas": AREAS,
         "frame": FRAME_LAYOUT,
+        "signals": SIGNAL_LAYOUT,
+        "controls": CONTROL_LAYOUT,
+        "values": VALUE_LAYOUT,
+        "buffers": BUFFER_LAYOUT,
         "classes": out_classes,
         "properties": out_properties,
         "events": out_events,
         "enums": out_enums,
+        # Format 2: what the generated ABI depends on, and nothing else (a doc comment or a public
+        # item the ABI does not export changes none of it): the fingerprint of the ID tables of
+        # the generated items, and the areas with their generated functions. The model of every
+        # item of every crate is `ferroui-capi-gen extract --full-model <dir>` (not committed).
+        "model_fingerprint": summary["model_fingerprint"],
+        # The generated areas of the ABI (docs/c-abi-generator.md, section 7): each one's crate,
+        # Cargo feature, header, C structs and functions.
+        "generated_areas": summary.get("areas", []),
     }
     return document, (type_names, property_names, event_names, fingerprint)
 
 
 def id_table(type_names, property_names, event_names, fingerprint):
-    def table(name, names, doc):
-        lines = [f"/// {doc}", f"pub(crate) static {name}: [&str; {len(names)}] = ["]
+    def table(name, names, doc, allow_dead=False):
+        lines = [f"/// {doc}"]
+        if allow_dead:
+            lines.append("#[allow(dead_code)]")
+        lines.append(f"pub(crate) static {name}: [&str; {len(names)}] = [")
         lines += [f"    {json.dumps(n)}," for n in names]
         lines.append("];")
         return lines
+
+    def packed_str(names):
+        if not names:
+            return '""'
+        chunks = [json.dumps(n + "\n") for n in names[:-1]] + [json.dumps(names[-1])]
+        return "concat!(\n" + "".join(f"    {chunk},\n" for chunk in chunks) + ")"
+
     lines = [
         "// @generated by scripts/generate_api_model.py from the sources of the framework: do not edit.",
         "//! The stable IDs of the API model (`bindings/model/ferroui-api.json`): the library interns",
@@ -432,8 +757,17 @@ def id_table(type_names, property_names, event_names, fingerprint):
     lines.append("")
     lines += table("PROPERTY_NAMES", property_names, "The properties, by property ID (`Owner.Name` for an attached one).")
     lines.append("")
-    lines += table("EVENT_NAMES", event_names, "The routed events, by event ID.")
-    lines.append("")
+    lines += [
+        "/// The number of routed events in the API model.",
+        f"pub(crate) const EVENT_COUNT: usize = {len(event_names)};",
+        "",
+        "/// The routed events, by event ID, packed as newline-separated names (no pointer table or",
+        "/// relocations; dead-stripped when `FERROUI_CAPI_EVENTS` selects a manifest subset or when",
+        "/// no event lookup is linked, #2242).",
+        "#[allow(dead_code)]",
+        f"pub(crate) const EVENT_NAMES_PACKED: &str = {packed_str(event_names)};",
+        "",
+    ]
     return "\n".join(lines)
 
 
@@ -454,11 +788,20 @@ def write_or_check(path, text, check):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--summary", help="the summary of `ferroui-capi-gen extract --summary` (no cargo)")
     options = parser.parse_args()
-    document, tables = build()
+    stale = False
+    summary_path = options.summary or os.environ.get("FERROUI_API_SUMMARY")
+    if summary_path:
+        summary = read_summary(summary_path)
+    else:
+        summary, stale = run_extractor(options.check)
+    document, tables = build(summary)
     text = json.dumps(document, indent=1, ensure_ascii=False) + "\n"
-    stale = write_or_check(MODEL, text, options.check)
+    stale |= write_or_check(MODEL, text, options.check)
     stale |= write_or_check(ID_TABLE, id_table(*tables), options.check)
+    for name, names in zip(("types", "properties", "events"), tables[:3]):
+        stale |= write_or_check(os.path.join(IDS, f"{name}.txt"), table_text(name, names), options.check)
     if stale:
         sys.exit(1)
 

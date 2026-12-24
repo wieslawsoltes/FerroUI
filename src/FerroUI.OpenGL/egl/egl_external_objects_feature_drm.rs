@@ -361,19 +361,24 @@ struct DmaBufImageTexture {
 
 impl IGlExternalImageTexture for DmaBufImageTexture {
     fn dispose(&self) {
-        if self.context.is_lost() {
-            return;
-        }
-        let current = self.context.ensure_current();
-        if self.texture.get() != 0 {
-            self.context.gl_interface().delete_texture(self.texture.get());
+        if !self.context.is_lost() {
+            let current = self.context.ensure_current();
+            if self.texture.get() != 0 {
+                self.context.gl_interface().delete_texture(self.texture.get());
+                self.texture.set(0);
+            }
+            let image = self.image.borrow_mut().take();
+            if let Some(image) = image {
+                image.dispose();
+            }
+            current.dispose();
+        } else {
+            // The EGL display outlives a lost GL context; still destroy the EGLImageKHR.
             self.texture.set(0);
+            if let Some(image) = self.image.borrow_mut().take() {
+                image.dispose();
+            }
         }
-        let image = self.image.borrow_mut().take();
-        if let Some(image) = image {
-            image.dispose();
-        }
-        current.dispose();
     }
 
     fn acquire_keyed_mutex(&self, _key: u32) {

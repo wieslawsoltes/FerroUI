@@ -1,0 +1,525 @@
+//! Vulkan rendering backend for Wayland (`VK_KHR_wayland_surface`, #2407).
+//!
+//! The `VK_KHR_wayland_surface` interop wrapper, surface metrics/sizing logic, and
+//! Vulkan option preparation live unconditionally so they compile and run unit tests
+//! on every host. The live [`WaylandVulkanPlatformGraphics`] backend talking to
+//! `wl_display` / `wl_surface` compiles on Linux only (`#[cfg(target_os = "linux")]`).
+
+use ferroui_base::platform::RenderTargetSceneInfo;
+use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+use ferroui_base::{PixelSize, Size};
+use ferroui_vulkan::ash::{self, vk};
+use ferroui_vulkan::{IVulkanInstance, VulkanOptions};
+use std::ffi::{c_void, CStr};
+use std::ptr;
+use std::sync::{Mutex, PoisonError};
+
+/// The Vulkan instance extension for Wayland surfaces.
+pub const VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME: &str = "VK_KHR_wayland_surface";
+
+/// `VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR`.
+pub const VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR: u32 = 1000006000;
+
+/// The shared library name opened dynamically for the system Vulkan loader on Linux.
+pub const VULKAN_LIBRARY: &str = "libvulkan.so.1";
+
+/// Optional Vulkan device extensions requested when DMA-BUF interoperability is asked for
+/// alongside a compositor advertising `zwp_linux_dmabuf_v1`.
+pub const VULKAN_DMABUF_DEVICE_EXTENSIONS: [&str; 5] = [
+    "VK_KHR_external_memory_fd",
+    "VK_EXT_external_memory_dma_buf",
+    "VK_EXT_image_drm_format_modifier",
+    "VK_EXT_queue_family_foreign",
+    "VK_KHR_image_format_list",
+];
+
+/// `VkWaylandSurfaceCreateInfoKHR`: structure whose `sType` is populated by `Default`.
+pub type VkWaylandSurfaceCreateInfoKHR<'a> = vk::WaylandSurfaceCreateInfoKHR<'a>;
+
+/// Entry points of `VK_KHR_wayland_surface` resolved through a Vulkan instance.
+pub struct WaylandVulkanInterface {
+    fp: ash::khr::wayland_surface::InstanceFn,
+}
+
+impl WaylandVulkanInterface {
+    /// Resolves `VK_KHR_wayland_surface` entry points from `instance`.
+    pub fn new(instance: &dyn IVulkanInstance) -> Self {
+        let handle = instance.handle();
+        let fp = ash::khr::wayland_surface::InstanceFn::load(|name: &CStr| match name.to_str() {
+            Ok(name) => instance.get_instance_proc_address(handle, name) as *const c_void,
+            Err(_) => ptr::null(),
+        });
+        Self { fp }
+    }
+
+    /// Calls `vkCreateWaylandSurfaceKHR`, returning the raw `VkResult` and `VkSurfaceKHR`.
+    ///
+    /// Both `display` and `surface` in `create_info` must be valid live Wayland objects
+    /// belonging to the connection, and `instance` must match the instance this table was
+    /// resolved from.
+    pub fn vk_create_wayland_surface_khr(
+        &self,
+        instance: isize,
+        create_info: &VkWaylandSurfaceCreateInfoKHR<'_>,
+    ) -> (i32, u64) {
+        let mut surface = vk::SurfaceKHR::null();
+        // SAFETY: `create_info` outlives the call and references a live `wl_display` and
+        // `wl_surface`; the output handle is written into the local `surface`.
+        let result = unsafe {
+            (self.fp.create_wayland_surface_khr)(
+                vk::Handle::from_raw(instance as u64),
+                create_info,
+                ptr::null(),
+                &mut surface,
+            )
+        };
+        (result.as_raw(), vk::Handle::as_raw(surface))
+    }
+}
+
+/// Returns the Vulkan instance extensions required by the Wayland Vulkan backend.
+pub fn required_wayland_instance_extensions() -> Vec<String> {
+    vec![VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME.to_string()]
+}
+
+/// Prepares [`VulkanOptions`] for Wayland, appending optional DMA-BUF interop device
+/// extensions when `use_dmabuf_swapchain == Some(true)` and the compositor advertises
+/// `zwp_linux_dmabuf_v1`.
+///
+/// `VulkanDevice::create` enables requested `device_extensions` only when supported by the
+/// selected physical device, so requesting these never prevents device creation on drivers
+/// without explicit modifier/DMA-BUF extensions.
+pub fn prepare_wayland_vulkan_options(
+    base: Option<VulkanOptions>,
+    use_dmabuf_swapchain: Option<bool>,
+    has_linux_dmabuf: bool,
+) -> VulkanOptions {
+    let mut options = base.unwrap_or_default();
+    if use_dmabuf_swapchain == Some(true) && has_linux_dmabuf {
+        let extensions = &mut options.vulkan_device_creation_options.device_extensions;
+        for ext in VULKAN_DMABUF_DEVICE_EXTENSIONS {
+            if !extensions.iter().any(|existing| existing == ext) {
+                extensions.push(ext.to_string());
+            }
+        }
+    }
+    options
+}
+
+#[derive(Clone, Copy, Debug)]
+struct SurfaceMetricsState {
+    logical_size: Size,
+    scaling: f64,
+    transparency_level: CompositionTransparencyLevel,
+}
+
+impl Default for SurfaceMetricsState {
+    fn default() -> Self {
+        Self {
+            logical_size: Size::default(),
+            scaling: 1.0,
+            transparency_level: CompositionTransparencyLevel::Transparent,
+        }
+    }
+}
+
+/// Thread-safe window/popup surface geometry shared between the UI thread (`WindowBaseImpl`)
+/// and the Wayland worker's Vulkan render target.
+///
+/// Because `IVulkanRenderTarget::begin_draw` queries `size()` and `scaling()` from the
+/// platform surface rather than receiving `RenderTargetSceneInfo`, this state keeps the
+/// swapchain extent, fractional HiDPI scaling, and `on_before_new_buffer_attached` viewport
+/// destination synchronized across resizes and scale changes.
+pub struct WaylandVulkanSurfaceMetrics {
+    state: Mutex<SurfaceMetricsState>,
+}
+
+impl WaylandVulkanSurfaceMetrics {
+    pub fn new() -> Self {
+        Self { state: Mutex::new(SurfaceMetricsState::default()) }
+    }
+
+    pub fn set_logical_size(&self, logical_size: Size) {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).logical_size = logical_size;
+    }
+
+    pub fn set_scaling(&self, scaling: f64) {
+        if scaling.is_finite() && scaling > 0.0 {
+            self.state.lock().unwrap_or_else(PoisonError::into_inner).scaling = scaling;
+        }
+    }
+
+    pub fn set_transparency_level(&self, level: CompositionTransparencyLevel) {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).transparency_level = level;
+    }
+
+    pub fn logical_size(&self) -> Size {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).logical_size
+    }
+
+    pub fn scaling(&self) -> f64 {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).scaling
+    }
+
+    /// Physical pixel size matching `ServerCompositionTarget::pixel_size()`.
+    pub fn pixel_size(&self) -> PixelSize {
+        let state = *self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        compute_vulkan_surface_pixel_size(state.logical_size, state.scaling)
+    }
+
+    /// Snapshot as [`RenderTargetSceneInfo`] for `WSurface::on_before_new_buffer_attached`.
+    pub fn scene_info(&self) -> RenderTargetSceneInfo {
+        let state = *self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let pixel_size = compute_vulkan_surface_pixel_size(state.logical_size, state.scaling);
+        RenderTargetSceneInfo {
+            size: pixel_size,
+            scaling: state.scaling,
+            logical_size: state.logical_size,
+            transparency_level: state.transparency_level,
+            platform_specific_scene_info: None,
+        }
+    }
+}
+
+impl Default for WaylandVulkanSurfaceMetrics {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Computes the Vulkan swapchain pixel extent for a Wayland surface's logical size and scale.
+///
+/// Mirrors `ServerCompositionTarget::pixel_size()` (`PixelSize::from_size_ceiling`) and
+/// returns `0x0` when either logical dimension is non-positive so the render target reports
+/// `NOT_READY_TRY_LATER` until initial sizing completes.
+pub fn compute_vulkan_surface_pixel_size(logical_size: Size, scaling: f64) -> PixelSize {
+    if !logical_size.width.is_finite()
+        || !logical_size.height.is_finite()
+        || logical_size.width <= 0.0
+        || logical_size.height <= 0.0
+    {
+        return PixelSize::default();
+    }
+    let scale = if scaling.is_finite() && scaling > 0.0 { scaling } else { 1.0 };
+    PixelSize::from_size_ceiling(logical_size, scale)
+}
+
+#[cfg(target_os = "linux")]
+pub use imp::WaylandVulkanPlatformGraphics;
+
+#[cfg(target_os = "linux")]
+mod imp {
+    use super::*;
+    use crate::server::interop::wayland_connection::WaylandConnection;
+    use crate::server::persistent::w_surface::WlSurfaceData;
+    use crate::server::transient::rendering::wayland_vulkan_surface::WaylandVulkanSurfaceFactory;
+    use crate::server::transient::wayland_globals::WaylandGlobals;
+    use crate::server::wayland_platform_graphics::{IWaylandGraphics, WaylandPlatformGraphics};
+    use ferroui_base::logging::{LogEventLevel, Logger};
+    use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+    use ferroui_vulkan::unmanaged_interop::VulkanInstanceApi;
+    use ferroui_vulkan::{
+        VkGetInstanceProcAddressDelegate, VulkanError, VulkanPlatformGraphics, VulkanPlatformSpecificOptions,
+    };
+    use std::any::Any;
+    use std::cell::RefCell;
+    use std::ffi::CString;
+    use std::rc::Rc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, OnceLock};
+    use wayland_client::protocol::wl_surface::WlSurface;
+    use wayland_client::Proxy;
+
+    /// Process-wide handle to `libvulkan.so.1` so reconnect cycles never unload the Vulkan loader.
+    static WAYLAND_VULKAN_ENTRY: OnceLock<Result<Arc<ash::Entry>, String>> = OnceLock::new();
+
+    /// Wayland Vulkan platform graphics bound to a single Wayland connection on the worker thread.
+    ///
+    /// Owns a hidden probe `wl_surface` used for `vkGetPhysicalDeviceSurfaceSupportKHR` during
+    /// device selection and tears down probe `VkSurfaceKHR` handles before destroying the probe
+    /// `wl_surface` on display disconnect/reconnect.
+    pub struct WaylandVulkanPlatformGraphics {
+        vulkan: Arc<VulkanPlatformGraphics>,
+        display_ptr: *mut c_void,
+        probe_alive: Arc<AtomicBool>,
+        probe_wl_surface: RefCell<Option<WlSurface>>,
+        probe_surfaces: Arc<Mutex<Vec<(Arc<dyn IVulkanInstance>, vk::SurfaceKHR)>>>,
+        disposed: AtomicBool,
+    }
+
+    impl WaylandVulkanPlatformGraphics {
+        /// Opens `libvulkan.so.1` dynamically and returns its `vkGetInstanceProcAddr` delegate.
+        pub(crate) fn vk_get_instance_proc_addr() -> Result<VkGetInstanceProcAddressDelegate, String> {
+            let entry = WAYLAND_VULKAN_ENTRY
+                .get_or_init(|| {
+                    // SAFETY: loading the system Vulkan loader library has no preconditions.
+                    unsafe { ash::Entry::load_from(VULKAN_LIBRARY) }
+                        .map(Arc::new)
+                        .map_err(|error| error.to_string())
+                })
+                .clone()?;
+            Ok(Arc::new(move |instance: isize, name: &str| {
+                let Ok(name) = CString::new(name) else { return 0 };
+                // SAFETY: `name` is NUL-terminated and `instance` is null or an instance of this loader.
+                let address = unsafe {
+                    (entry.static_fn().get_instance_proc_addr)(vk::Handle::from_raw(instance as u64), name.as_ptr())
+                };
+                address.map_or(0, |address| address as usize as isize)
+            }))
+        }
+
+        /// Whether the currently bound worker graphics backend is Vulkan.
+        pub fn is_current(graphics: &WaylandPlatformGraphics) -> bool {
+            graphics.current_graphics().is_some_and(|graphics| graphics.as_any().is::<Self>())
+        }
+
+        /// Returns the `wl_display*` of the currently bound Vulkan backend, if active.
+        pub(crate) fn current_display_ptr(graphics: &WaylandPlatformGraphics) -> Option<*mut c_void> {
+            graphics
+                .current_graphics()
+                .and_then(|current| current.as_any().downcast_ref::<Self>().map(Self::display_ptr))
+        }
+
+        /// Raw `wl_display*` pointer for the connection this graphics backend belongs to.
+        pub fn display_ptr(&self) -> *mut c_void {
+            self.display_ptr
+        }
+
+        /// Underlying shared [`VulkanPlatformGraphics`].
+        pub fn vulkan_graphics(&self) -> &Arc<VulkanPlatformGraphics> {
+            &self.vulkan
+        }
+
+        /// Creates a `VkSurfaceKHR` for `(display, wl_surface)` using `VK_KHR_wayland_surface`.
+        pub(crate) fn create_wayland_surface(
+            display: *mut c_void,
+            wl_surface: *mut c_void,
+            instance: &dyn IVulkanInstance,
+        ) -> Result<u64, VulkanError> {
+            if display.is_null() || wl_surface.is_null() {
+                return Err(VulkanError::new("Wayland display or wl_surface pointer is null"));
+            }
+            let interface = WaylandVulkanInterface::new(instance);
+            let create_info = VkWaylandSurfaceCreateInfoKHR::default().display(display).surface(wl_surface);
+            let (result, surface) = interface.vk_create_wayland_surface_khr(instance.handle(), &create_info);
+            VulkanError::throw_on_error("vkCreateWaylandSurfaceKHR", result)?;
+            Ok(surface)
+        }
+
+        /// Initializes Wayland Vulkan platform graphics for `connection`, returning `None`
+        /// (with diagnostics logged to the `"Vulkan"` area) if the loader, extension, or
+        /// compatible device is unavailable.
+        pub fn try_create(
+            connection: &WaylandConnection,
+            globals: Option<&WaylandGlobals>,
+            options: Option<VulkanOptions>,
+            use_dmabuf_swapchain: Option<bool>,
+        ) -> Option<Rc<Self>> {
+            let get_proc_address = match Self::vk_get_instance_proc_addr() {
+                Ok(loader) => loader,
+                Err(error) => {
+                    if let Some(logger) = Logger::try_get(LogEventLevel::Error, "Vulkan") {
+                        logger.log_with_values(None, "Unable to initialize Wayland Vulkan rendering: {0}", &[&error]);
+                    }
+                    return None;
+                }
+            };
+
+            let display_ptr = connection.display_ptr();
+            if display_ptr.is_null() {
+                return None;
+            }
+
+            let Some(globals) = globals else {
+                return None;
+            };
+
+            // Hidden unmapped wl_surface used to probe vkGetPhysicalDeviceSurfaceSupportKHR.
+            let probe_wl_surface = globals.wl_compositor.create_surface(globals.queue_handle(), WlSurfaceData::Cursor);
+            let probe_surface_ptr = probe_wl_surface.id().as_ptr().cast::<c_void>();
+            let _ = connection.flush();
+
+            let probe_alive = Arc::new(AtomicBool::new(true));
+            let probe_surfaces: Arc<Mutex<Vec<(Arc<dyn IVulkanInstance>, vk::SurfaceKHR)>>> =
+                Arc::new(Mutex::new(Vec::new()));
+
+            let display_addr = display_ptr as usize;
+            let probe_surface_addr = probe_surface_ptr as usize;
+            let check_alive = probe_alive.clone();
+            let tracked_probes = probe_surfaces.clone();
+
+            let mut platform_options = VulkanPlatformSpecificOptions {
+                required_instance_extensions: required_wayland_instance_extensions(),
+                get_proc_address_delegate: Some(get_proc_address),
+                device_check_surface_factory: Some(Arc::new(move |instance: &Arc<dyn IVulkanInstance>| {
+                    if !check_alive.load(Ordering::Acquire) {
+                        return Err(VulkanError::new("Wayland connection was reset during Vulkan device probe"));
+                    }
+                    let raw = Self::create_wayland_surface(
+                        display_addr as *mut c_void,
+                        probe_surface_addr as *mut c_void,
+                        &**instance,
+                    )?;
+                    tracked_probes
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .push((instance.clone(), vk::Handle::from_raw(raw)));
+                    Ok(raw)
+                })),
+                ..Default::default()
+            };
+            platform_options.set_khr_surface_factory(Arc::new(WaylandVulkanSurfaceFactory::new(display_ptr)));
+
+            let has_linux_dmabuf = globals.linux_dmabuf.is_some();
+            if use_dmabuf_swapchain == Some(true) && !has_linux_dmabuf {
+                if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "Vulkan") {
+                    logger.log(
+                        None,
+                        "Wayland dmabuf swapchain was requested, but the compositor has no zwp_linux_dmabuf_v1 \
+                         (version 4 or later): continuing with standard VK_KHR_wayland_surface presentation",
+                    );
+                }
+            }
+            let vulkan_options = prepare_wayland_vulkan_options(options, use_dmabuf_swapchain, has_linux_dmabuf);
+
+            let Some(vulkan) = VulkanPlatformGraphics::try_create(&vulkan_options, platform_options) else {
+                probe_alive.store(false, Ordering::Release);
+                Self::destroy_probe_surfaces(&probe_surfaces);
+                probe_wl_surface.destroy();
+                return None;
+            };
+
+            Some(Rc::new(Self {
+                vulkan,
+                display_ptr,
+                probe_alive,
+                probe_wl_surface: RefCell::new(Some(probe_wl_surface)),
+                probe_surfaces,
+                disposed: AtomicBool::new(false),
+            }))
+        }
+
+        fn destroy_probe_surfaces(probe_surfaces: &Mutex<Vec<(Arc<dyn IVulkanInstance>, vk::SurfaceKHR)>>) {
+            let surfaces = std::mem::take(&mut *probe_surfaces.lock().unwrap_or_else(PoisonError::into_inner));
+            for (instance, surface) in surfaces {
+                if surface != vk::SurfaceKHR::null() && instance.handle() != 0 {
+                    let api = VulkanInstanceApi::new(instance.clone());
+                    api.destroy_surface_khr(vk::Handle::from_raw(instance.handle() as u64), surface);
+                }
+            }
+        }
+
+        fn dispose_probe_resources(&self) {
+            if self.disposed.swap(true, Ordering::AcqRel) {
+                return;
+            }
+            self.probe_alive.store(false, Ordering::Release);
+            // Destroy Vulkan surfaces BEFORE destroying the underlying wl_surface per VK_KHR_wayland_surface spec.
+            Self::destroy_probe_surfaces(&self.probe_surfaces);
+            if let Some(wl_surface) = self.probe_wl_surface.borrow_mut().take() {
+                wl_surface.destroy();
+            }
+        }
+    }
+
+    impl Drop for WaylandVulkanPlatformGraphics {
+        fn drop(&mut self) {
+            self.dispose_probe_resources();
+        }
+    }
+
+    impl IWaylandGraphics for WaylandVulkanPlatformGraphics {
+        fn create_context(&self) -> Rc<dyn IPlatformGraphicsContext> {
+            if self.vulkan.uses_shared_context() {
+                self.vulkan.get_shared_context()
+            } else {
+                self.vulkan.create_context()
+            }
+        }
+
+        fn dispose(&self) {
+            self.dispose_probe_resources();
+        }
+
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wayland_surface_create_info_has_expected_structure_type() {
+        let info = VkWaylandSurfaceCreateInfoKHR::default();
+        assert_eq!(info.s_type.as_raw() as u32, VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR);
+        assert!(info.p_next.is_null());
+        assert!(info.display.is_null());
+        assert!(info.surface.is_null());
+    }
+
+    #[test]
+    fn required_instance_extensions_include_vk_khr_wayland_surface() {
+        assert_eq!(required_wayland_instance_extensions(), vec![VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME.to_string()]);
+        assert_eq!(VULKAN_LIBRARY, "libvulkan.so.1");
+    }
+
+    #[test]
+    fn prepare_vulkan_options_adds_dmabuf_extensions_only_when_requested_and_supported() {
+        let default_opts = prepare_wayland_vulkan_options(None, None, true);
+        assert!(default_opts.vulkan_device_creation_options.device_extensions.is_empty());
+
+        let no_compositor_dmabuf = prepare_wayland_vulkan_options(None, Some(true), false);
+        assert!(no_compositor_dmabuf.vulkan_device_creation_options.device_extensions.is_empty());
+
+        let mut base = VulkanOptions::default();
+        base.vulkan_device_creation_options.device_extensions.push("VK_EXT_external_memory_dma_buf".to_string());
+        let with_dmabuf = prepare_wayland_vulkan_options(Some(base), Some(true), true);
+        let exts = &with_dmabuf.vulkan_device_creation_options.device_extensions;
+        assert_eq!(exts.len(), VULKAN_DMABUF_DEVICE_EXTENSIONS.len());
+        for ext in VULKAN_DMABUF_DEVICE_EXTENSIONS {
+            assert_eq!(exts.iter().filter(|entry| entry.as_str() == ext).count(), 1);
+        }
+    }
+
+    #[test]
+    fn surface_metrics_compute_pixel_size_fractional_scaling_and_scene_info() {
+        let metrics = WaylandVulkanSurfaceMetrics::new();
+        assert_eq!(metrics.pixel_size(), PixelSize::new(0, 0));
+        assert_eq!(metrics.scaling(), 1.0);
+
+        // Fractional HiDPI scaling (1.25x and 1.5x).
+        metrics.set_logical_size(Size::new(800.0, 600.0));
+        metrics.set_scaling(1.25);
+        assert_eq!(metrics.pixel_size(), PixelSize::new(1000, 750));
+
+        // Odd fractional size rounds up via ceiling (matches ServerCompositionTarget::pixel_size).
+        metrics.set_logical_size(Size::new(333.0, 201.0));
+        metrics.set_scaling(1.5);
+        assert_eq!(metrics.pixel_size(), PixelSize::new(500, 302));
+
+        let scene = metrics.scene_info();
+        assert_eq!(scene.size, PixelSize::new(500, 302));
+        assert_eq!(scene.logical_size, Size::new(333.0, 201.0));
+        assert_eq!(scene.scaling, 1.5);
+        assert_eq!(scene.transparency_level, CompositionTransparencyLevel::Transparent);
+
+        // Invalid scaling is ignored; zero/negative logical size yields 0x0.
+        metrics.set_scaling(0.0);
+        metrics.set_scaling(-1.0);
+        metrics.set_scaling(f64::NAN);
+        assert_eq!(metrics.scaling(), 1.5);
+
+        assert_eq!(compute_vulkan_surface_pixel_size(Size::new(0.0, 100.0), 2.0), PixelSize::new(0, 0));
+        assert_eq!(compute_vulkan_surface_pixel_size(Size::new(-10.0, 100.0), 2.0), PixelSize::new(0, 0));
+        assert_eq!(compute_vulkan_surface_pixel_size(Size::new(100.0, 50.0), -2.0), PixelSize::new(100, 50));
+    }
+
+    #[test]
+    fn surface_metrics_are_send_and_sync() {
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<WaylandVulkanSurfaceMetrics>();
+    }
+}

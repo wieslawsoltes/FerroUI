@@ -25,9 +25,8 @@ pub fn tests(cases: &mut Vec<TestCase>) {
 
 #[cfg(windows)]
 mod windows {
-    use ferroui_base::reactive::IDisposable;
     use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-    use ferroui_controls::platform::{IPlatformHandle, IScreenImpl, ITopLevelImpl, IWindowingPlatform, ScreensBaseImplExt};
+    use ferroui_controls::platform::{IScreenImpl, IWindowingPlatform, ScreensBaseImplExt};
     use ferroui_win32::interop::unmanaged_methods::{send_message, WindowsMessage};
     use ferroui_win32::Win32Platform;
     use std::cell::Cell;

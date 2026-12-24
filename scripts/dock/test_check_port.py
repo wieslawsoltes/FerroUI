@@ -42,6 +42,13 @@ class EnumInventoryTests(unittest.TestCase):
         self.assertTrue(verify_enum(source, target.replace("pub struct Example(i32)", "pub struct Example(i64)"), ["First", "Second"]))
         self.assertTrue(verify_enum(source, target.replace("#[repr(transparent)]", ""), ["First", "Second"]))
 
+    def test_a_renamed_rust_enum_is_checked_under_its_rust_name(self):
+        source = "public enum GridResizeDirection { Columns, Rows }"
+        target = "pub enum DockGridResizeDirection {\n    Columns = 0,\n    Rows = 1,\n}"
+        self.assertEqual(verify_enum(source, target, ["Columns", "Rows"], "DockGridResizeDirection"), [])
+        self.assertTrue(verify_enum(source, target, ["Columns", "Rows"]))
+        self.assertTrue(verify_enum(source, target.replace("Rows = 1", "Rows = 2"), ["Columns", "Rows"], "DockGridResizeDirection"))
+
     def test_open_enum_test_assertions_comments_and_duplicate_constants_are_not_definitions(self):
         source = "public enum Example { First, Second }"
         target = "#[repr(transparent)] pub struct Example(i32); impl Example { pub const First: Self = Self(0); /* missing Second */ } assert_eq!(Example::Second.to_raw(),1);"

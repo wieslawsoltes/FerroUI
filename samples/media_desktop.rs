@@ -1,11 +1,12 @@
 //! Shared desktop provider bindings for the framework samples. The renderer
 //! determines admission; no sample opens an independent decode/capture pipeline.
 use ferroui_base::rendering::composition::{frames::*, ICompositionGpuInterop};
-use ferroui_media::{MediaError, MediaErrorKind};
+use ferroui_media::MediaError;
 use ferroui_media_camera::{CameraError, CameraErrorKind};
 use std::rc::Rc;
+#[cfg(target_vendor = "apple")]
 fn unavailable(message: impl Into<String>) -> MediaError {
-    MediaError::new(MediaErrorKind::Unsupported, message)
+    MediaError::new(ferroui_media::MediaErrorKind::Unsupported, message)
 }
 fn camera_error(error: MediaError) -> CameraError {
     CameraError::new(CameraErrorKind::Unsupported, error.to_string())
@@ -45,7 +46,7 @@ pub fn video(
     {
         Ok((
             Rc::new(ferroui_media_video_windows::WindowsVideoProvider {
-                frames: ferroui_media_opengl::NativeGlFrameProducer::from_interop(interop, budget)?,
+                frames: ferroui_media_windows::WindowsFrameProducer::from_interop(interop, budget)?,
             }),
             Rc::new(ferroui_media_windows::NativeGlTextureImporter),
         ))
@@ -54,7 +55,7 @@ pub fn video(
     {
         Ok((
             Rc::new(ferroui_media_video_linux::LinuxVideoProvider {
-                frames: ferroui_media_opengl::NativeGlFrameProducer::from_interop(interop, budget)?,
+                frames: ferroui_media_linux::LinuxFrameSource::from_interop(interop, budget)?,
             }),
             Rc::new(ferroui_media_linux::NativeGlTextureImporter),
         ))
@@ -95,7 +96,7 @@ pub fn camera(
     {
         Ok((
             Rc::new(ferroui_media_camera_windows::WindowsCameraProvider::new(
-                ferroui_media_opengl::NativeGlFrameProducer::from_interop(interop, budget)
+                ferroui_media_windows::WindowsFrameProducer::from_interop(interop, budget)
                     .map_err(camera_error)?,
             )),
             Rc::new(ferroui_media_windows::NativeGlTextureImporter),
@@ -105,7 +106,7 @@ pub fn camera(
     {
         Ok((
             Rc::new(ferroui_media_camera_linux::LinuxCameraProvider::new(
-                ferroui_media_opengl::NativeGlFrameProducer::from_interop(interop, budget)
+                ferroui_media_linux::LinuxFrameSource::from_interop(interop, budget)
                     .map_err(camera_error)?,
                 ferroui_media_camera_linux::LinuxCameraProfile::Portal,
             )),

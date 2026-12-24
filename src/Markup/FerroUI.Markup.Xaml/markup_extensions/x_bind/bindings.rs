@@ -547,7 +547,7 @@ impl XBindings {
             }),
             XBindScope::ControlTemplate(_) => {
                 let templated_parent = StyledElement::templated_parent_property().id();
-                Some(Subscription::new(root.property_changed(move |change| {
+                Some(root.property_changed(move |change| {
                     if change.property().id() != templated_parent {
                         return;
                     }
@@ -560,7 +560,7 @@ impl XBindings {
                         return;
                     }
                     let _ = bindings.update();
-                })))
+                }))
             }
         };
         *self.hook.borrow_mut() = subscription;

@@ -135,6 +135,6 @@ fn visibility_of(window: &Ref<Window>) -> Rc<dyn IObservable<bool>> {
             if args.property() == Visual::is_visible_property().as_property() {
                 observer.on_next(args.get_new_value::<bool>());
             }
-        })
+        }).detach()
     })
 }

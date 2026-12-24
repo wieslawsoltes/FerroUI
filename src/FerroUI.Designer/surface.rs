@@ -1,4 +1,5 @@
 use crate::DesignerSession;
+use crate::canvas_marquee::{marquee_rect, marquee_selection};
 use ferroui_base::input::{
     InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers,
     MouseButton, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
@@ -377,31 +378,17 @@ impl DesignSurface {
             });
             if side.is_none() || aligned {
                 if let Some(index) = &gesture.guide_snap_index {
-                    if let Ok(snapped) = index.snap_with(
+                    if let Ok(snapped) = index.snap_with_axis(
                         ferroui_designer_tools::Rect::new(position.x, position.y, 0.0, 0.0),
                         None,
                         self.canvas_guides.borrow().snap_tolerance / self.zoom.get(),
+                        side,
                     ) {
-                        let guides: Vec<_> = snapped
-                            .guides
-                            .into_iter()
-                            .filter(|guide| side.is_none_or(|axis| guide.axis == axis))
-                            .collect();
-                        if !guides.is_empty() {
-                            *self.snap_guides.borrow_mut() = guides;
+                        if !snapped.guides.is_empty() {
+                            *self.snap_guides.borrow_mut() = snapped.guides;
                             return Point::new(
-                                position.x
-                                    + if side == Some(ferroui_designer_tools::Axis::Vertical) {
-                                        0.0
-                                    } else {
-                                        snapped.delta.x
-                                    },
-                                position.y
-                                    + if side == Some(ferroui_designer_tools::Axis::Horizontal) {
-                                        0.0
-                                    } else {
-                                        snapped.delta.y
-                                    },
+                                position.x + snapped.delta.x,
+                                position.y + snapped.delta.y,
                             );
                         }
                     }
@@ -425,30 +412,17 @@ impl DesignSurface {
         let Some(index) = &gesture.snap_index else {
             return position;
         };
-        match index.snap_with(
+        match index.snap_with_axis(
             moving,
             (self.grid.get() > 0.0).then(|| self.grid.get()),
             self.canvas_guides.borrow().snap_tolerance / self.zoom.get(),
+            axis,
         ) {
             Ok(snapped) => {
-                *self.snap_guides.borrow_mut() = snapped
-                    .guides
-                    .into_iter()
-                    .filter(|guide| axis.is_none_or(|axis| guide.axis == axis))
-                    .collect();
+                *self.snap_guides.borrow_mut() = snapped.guides;
                 Point::new(
-                    position.x
-                        + if axis == Some(ferroui_designer_tools::Axis::Vertical) {
-                            0.0
-                        } else {
-                            snapped.delta.x
-                        },
-                    position.y
-                        + if axis == Some(ferroui_designer_tools::Axis::Horizontal) {
-                            0.0
-                        } else {
-                            snapped.delta.y
-                        },
+                    position.x + snapped.delta.x,
+                    position.y + snapped.delta.y,
                 )
             }
             Err(_) => position,
@@ -593,35 +567,16 @@ impl DesignSurface {
             }),
             Handle::Marquee => {
                 if let Some(session) = self.session() {
-                    let rect = marquee(gesture.start, gesture.current);
                     let mut session = session.borrow_mut();
-                    let crossing = gesture.current.x < gesture.start.x;
-                    let root = session.document().ast().root();
-                    let ids = session
-                        .document()
-                        .ast()
-                        .elements()
-                        .filter(|node| node.id != root)
-                        .filter(|node| session.can_canvas_select(node.id))
-                        .filter_map(|node| {
-                            session
-                                .preview
-                                .bounds(node.id, &self.to_ref().upcast())
-                                .filter(|bounds| {
-                                    if crossing {
-                                        rect.intersects(*bounds)
-                                    } else {
-                                        rect.contains_rect(*bounds)
-                                    }
-                                })
-                                .map(|_| node.id)
-                        })
-                        .collect::<Vec<_>>();
-                    session.select(marquee_selection(
+                    let ids = marquee_selection(
+                        &session,
+                        &self.to_ref().upcast(),
+                        gesture.start,
+                        gesture.current,
                         &gesture.initial_selection,
-                        ids,
-                        gesture.selection_modifiers,
-                    ));
+                        gesture.selection_modifiers.into(),
+                    );
+                    session.select(ids);
                 }
                 None
             }
@@ -795,26 +750,7 @@ impl InputElementImpl for DesignSurface {
         }
         let start = position;
         let selected = session.borrow().selection().to_vec();
-        let snap_bounds: Vec<_> = {
-            let session = session.borrow();
-            let moving: std::collections::BTreeSet<_> = selected
-                .iter()
-                .flat_map(|node| session.document().ast().subtree(*node))
-                .map(|node| node.id)
-                .collect();
-            session
-                .document()
-                .ast()
-                .elements()
-                .filter(|node| !moving.contains(&node.id))
-                .filter(|node| {
-                    let state = session.layer_state(node.id);
-                    !state.is_hidden() && !state.outside_isolation
-                })
-                .filter_map(|node| session.preview.bounds(node.id, &this.to_ref().upcast()))
-                .map(|r| ferroui_designer_tools::Rect::new(r.x, r.y, r.width, r.height))
-                .collect()
-        };
+        let snap_bounds = session.borrow().snap_peer_bounds(&selected, &this.to_ref().upcast());
         let rectangles = this.rectangles();
         let selection_bounds = rectangles
             .iter()
@@ -1125,7 +1061,7 @@ impl VisualImpl for DesignSurface {
                     }
                 }
                 Handle::Marquee => {
-                    let rect = marquee(gesture.start, gesture.current);
+                    let rect = marquee_rect(gesture.start, gesture.current);
                     context.draw_rectangle(
                         None,
                         Some(&accent),
@@ -1293,44 +1229,6 @@ fn resize(before: Rect, dx: f64, dy: f64, handle: u8) -> Rect {
     }
     Rect::new(x, y, right - x, bottom - y)
 }
-fn marquee(a: Point, b: Point) -> Rect {
-    Rect::new(
-        a.x.min(b.x),
-        a.y.min(b.y),
-        (a.x - b.x).abs(),
-        (a.y - b.y).abs(),
-    )
-}
-
-fn marquee_selection(
-    initial: &[NodeId],
-    hits: Vec<NodeId>,
-    modifiers: KeyModifiers,
-) -> Vec<NodeId> {
-    let control = modifiers.contains(KeyModifiers::CONTROL);
-    let shift = modifiers.contains(KeyModifiers::SHIFT);
-    if !control && !shift {
-        return hits;
-    }
-    let hit_set = hits
-        .iter()
-        .copied()
-        .collect::<std::collections::BTreeSet<_>>();
-    let initial_set = initial
-        .iter()
-        .copied()
-        .collect::<std::collections::BTreeSet<_>>();
-    let mut result = initial
-        .iter()
-        .copied()
-        .filter(|id| !control || !hit_set.contains(id))
-        .collect::<Vec<_>>();
-    if !control || !shift {
-        result.extend(hits.into_iter().filter(|id| !initial_set.contains(id)));
-    }
-    result
-}
-
 #[cfg(test)]
 #[path = "surface_tests.rs"]
 mod tests;

@@ -152,8 +152,8 @@ fn change_is_raised_to_the_overrides_then_the_property_subscribers_then_the_obje
     foo.changed().add_class_handler::<NotifyOrderDerived>(|_, e| log(format!("class1 {}", describe(e)))).detach();
     foo.changed().subscribe(|e| log(format!("property2 {}", describe(e)))).detach();
     foo.changed().add_class_handler::<NotifyOrderBase>(|_, e| log(format!("class3 {}", describe(e)))).detach();
-    target.property_changed(|e| log(format!("handler1 {}", describe(e))));
-    target.property_changed(|e| log(format!("handler2 {}", describe(e))));
+    target.property_changed(|e| log(format!("handler1 {}", describe(e)))).detach();
+    target.property_changed(|e| log(format!("handler2 {}", describe(e)))).detach();
 
     target.set_value(foo, s("a"));
 
@@ -208,7 +208,7 @@ fn change_of_a_base_value_is_raised_to_the_core_override_only() {
     let foo = NotifyOrderBase::foo_property();
 
     foo.changed().subscribe(|e| log(format!("property {}", describe(e)))).detach();
-    target.property_changed(|e| log(format!("handler {}", describe(e))));
+    target.property_changed(|e| log(format!("handler {}", describe(e)))).detach();
 
     target.set_value_with_priority(foo, s("animated"), BindingPriority::Animation);
     clear_log();
@@ -231,7 +231,7 @@ fn change_made_by_a_property_subscriber_is_raised_completely_before_the_next_sub
     }).detach();
     foo.changed().subscribe(|e| log(format!("property2 {}", describe(e)))).detach();
     bar.changed().subscribe(|e| log(format!("bar {}", describe(e)))).detach();
-    target.property_changed(|e| log(format!("handler {}", describe(e))));
+    target.property_changed(|e| log(format!("handler {}", describe(e)))).detach();
 
     target.set_value(foo, s("a"));
 
@@ -264,8 +264,8 @@ fn change_of_the_same_property_made_by_a_handler_reaches_later_handlers_first() 
         if new_string(e) == "a" {
             weak.upgrade().unwrap().set_value(NotifyOrderBase::foo_property(), s("b"));
         }
-    });
-    target.property_changed(|e| log(format!("handler2 {}", describe(e))));
+    }).detach();
+    target.property_changed(|e| log(format!("handler2 {}", describe(e)))).detach();
 
     target.set_value(foo, s("a"));
 
@@ -335,14 +335,14 @@ fn object_handlers_called_for_a_change_are_the_ones_there_were_when_it_began() {
         if !done.replace(true) {
             // Adds another handler and removes the next one.
             let late = late.clone();
-            weak.upgrade().unwrap().property_changed(move |_| late.increment());
+            weak.upgrade().unwrap().property_changed(move |_| late.increment()).detach();
             if let Some(subscription) = second_slot.borrow_mut().take() {
                 subscription.dispose();
             }
         }
-    });
+    }).detach();
     let calls = second_calls.clone();
-    *second.borrow_mut() = Some(target.property_changed(move |_| calls.increment()));
+    *second.borrow_mut() = Some(target.property_changed(move |_| calls.increment()).detach());
     assert_eq!(2, target.property_changed_subscriber_count());
 
     // The handler that was removed during the change is still called for it;
@@ -370,11 +370,11 @@ fn handler_added_inside_a_nested_change_is_called_for_neither_change() {
             "a" => target.set_value(NotifyOrderBase::foo_property(), s("b")),
             "b" => {
                 let late = late.clone();
-                target.property_changed(move |_| late.increment());
+                target.property_changed(move |_| late.increment()).detach();
             }
             _ => {}
         }
-    });
+    }).detach();
 
     target.set_value(foo, s("a"));
     assert_eq!(0, late_calls.get());
@@ -393,7 +393,7 @@ fn inherited_change_is_raised_completely_on_an_object_before_its_children() {
 
     baz.changed().subscribe(|e| log(format!("property {}", sender_name(e)))).detach();
     for object in [&parent, &child1, &grandchild, &child2] {
-        object.property_changed(|e| log(format!("handler {} {}", sender_name(e), describe(e))));
+        object.property_changed(|e| log(format!("handler {} {}", sender_name(e), describe(e)))).detach();
     }
     clear_log();
 

@@ -14,7 +14,7 @@ property and event, in two layers:
 
 Both share the namespace `ferroui`: the `extern fn` declarations, the ID constants, the
 enumerations as unions, the fingerprint check and the start of an application. This is the
-MVP of the Osprey bindings (#950): it works end to end and is extended later (section 7).
+MVP of the Osprey bindings (#950): it works end to end and is extended later (section 9).
 
 ## 1. The files and the selection of an application
 
@@ -34,6 +34,21 @@ property of those classes and their bases (`Width` of `Layoutable` for a `Button
 events; the enumerations those properties use; and the ID constants of all of it. Names are
 the names of the full bindings, so adding a class to the manifest changes no code.
 
+The selection declares the calls of the ABI a library built for it exports: the core calls and
+those of the groups the manifest names (`abi`, or the default groups without it; docs/c-abi.md,
+section 17), not the calls of an area the manifest leaves out. It also declares the entries of the
+classes it names (`ferro_type_button()`) and
+`registerTypes()`, which calls them; `run` calls it before the main loop, and a program that
+starts with `ferro_init` calls it itself. A library built by use knows only the classes
+registered this way and keeps only those when it is linked statically (docs/c-abi.md,
+section 16). The full bindings register nothing: the full library knows every class.
+
+A library built for the application from the same manifest (`scripts/capi/app_library.py`,
+docs/c-abi.md, section 17) exports only what the selection uses and returns the fingerprint of
+the selection; `checkApi()` compares it with `selectionFingerprint()` of `abi.osp` and accepts that
+library or the full one (which returns `0`). Build the application against it with
+`LIBRARY_PATH=<its directory>` and ship it beside the executable.
+
 | File | Namespace | What |
 | --- | --- | --- |
 | `<application>/ferroui/abi.osp` | `ferroui` | generated: the extern declarations, the ID constants (`buttonTypeId()`, `textPropertyId()`, `clickEventId()`), the fingerprint, the enumerations |
@@ -52,8 +67,12 @@ source_roots = ["src", "ferroui", "../../../../bindings/osprey/runtime"]
 entry = "src/main.osp"
 
 [modules]
-allow_wildcard_imports = true
+allow_wildcard_imports = true   # for `import ferroui::*` in the application only
 ```
+
+The bindings import by name (`import ferroui::{ferro_set_f64, orientationName}`, written by
+the generator from what each file uses), so they build with the default `[modules]` settings;
+an application that imports them by wildcard allows wildcard imports for its own files.
 
 Generate the bindings again after a change of the framework, the ABI or a manifest:
 
@@ -68,11 +87,20 @@ of a sample grows past 200 KB of Osprey. The full bindings are about 1.1 MB (507
 properties, 96 events); a selection of four controls is 60 to 130 KB, because the bases of a
 control (`Control`, `InputElement`, `Layoutable`, `Visual`) bring their properties.
 
+The bindings need Osprey 0.39 or later. `full/abi.osp` declares every function of
+`ferroui.h` (the generator fails, and `--check` with it, when one is missing): a C11 `bool` is
+an Osprey `bool`, which Osprey lowers as C compilers do, so setters and getters pass it with no
+conversion; a pointer, an out-parameter, UTF-16, bytes and a buffer are `Ptr`; a callback is
+the function type of its typedef (`fn(Ptr, int, int) -> int`); `ferro_get_cstr`, whose result
+can be `NULL`, returns a `Ptr` (the bindings read text with `ferro_get_cstr_or`). The full
+bindings also declare the entry of every class (`ferro_type_button()`).
+
 Generated functions carry no type annotations that inference derives: the signature is the
 first line of the comment above each one (`// fontSize(object: int, value: float) -> int:
 sets FontSize`). That is the style the lints of Osprey ask for, and it keeps the build fast:
 the check of redundant annotations of Osprey 0.29 is super-linear in the number of annotated
-functions of a file (section 5).
+functions of a file (section 5). The hand-written runtime follows the same style: it keeps
+only the annotations inference needs, with each signature in a comment.
 
 ## 2. Naming
 
@@ -141,7 +169,7 @@ fn main() = {
 - **Children.** `add(parent, child)` returns the parent: children of a panel, the content of a
   window or a button, the child of a border.
 - **Handles** are plain integers. The framework holds the tree; the bindings do not release
-  the handles they return (section 7).
+  the handles they return (section 9).
 
 ## 4. Layer 2: frames
 
@@ -317,9 +345,65 @@ without the desktop platform; the Rust columns from docs/c-abi.md, section 13):
   Osprey string). Memo elements save the writing of the 99 unchanged elements but not their
   building and not the walk of their attributes that finds the key and the version (48.3 us);
   they pay off for subtrees larger than one text block, and fully once Osprey can skip
-  building a subtree (section 7).
+  building a subtree (section 9).
 
-## 7. Limits of the MVP
+## 7. Signals
+
+Signals are slots of the signal table of the library (docs/c-abi.md, section 14), named by an
+`int` like a handle (`core.osp`): `signalsInit(capacity)`, `signalText(text)`,
+`signalNumber(value)`, `signalInteger(value)`, `signalBool(value)`; `signalSetText(signal,
+text)` and the others write one; `signalReadText(signal)` and the others read one;
+`signalVersion(signal)` moves on every change. `signalBind(object, property, signal)` binds a
+property to a signal (layer 1, for the pipe), `signalWatch(object, property, signal)` watches a
+property into one, and in a view `bound(text(""), signal)` binds the property of a value
+attribute. A bound property follows every write at the next apply, which the library makes at
+the end of every dispatch and at the start of every frame commit; a watched one is written into
+its signal by the library when it changes, so the dispatcher reads it with no call to the
+control.
+
+```osprey
+fn signalBox(signal: int, tag: int) -> int =
+    textBox() |> width(80.0) |> signalBind(textPropertyId(), signal) |> signalWatch(textPropertyId(), signal)
+        |> onTextChanged(tag)
+```
+
+`samples/CApi/osprey-bindings/temperature_signals` is the temperature converter this way: each
+box is bound to a text signal and watched into it, and the dispatcher reads the typed text from
+the signal and writes the converted text into the other signal. Osprey cannot read or write
+memory, so a read and a write are one small call each: a read of a watched value costs 6.7 ns
+against 11.9 ns for the getter of the control, 100 writes and one apply 3.91 us against 3.60 us
+for 100 setter calls (section 14.3 of docs/c-abi.md).
+
+## 8. Controls
+
+A control written in Osprey is a class registered with the library (docs/c-abi.md, section 15).
+`controlClass(name, base)` registers it (`baseControl()`, `basePanel()`, `baseDecorator()`,
+`baseContentControl()`), `numberProperty(classId, name, default, flags)` and `textProperty`
+register its properties (`affectsMeasure()`, `affectsArrange()`, `affectsRender()`), and the
+callbacks are named functions given to `ferro_class_on_measure`, `ferro_class_on_render`, ... at
+the call site, the rule of Osprey for callbacks. A callback receives a data pointer (unused: an
+Osprey control keeps its state in its registered properties), the handle of the instance and
+scalars, and returns a status; a measure or arrange callback gives its size with
+`layoutResult(width, height)`, and a render callback draws with the `ferro_draw_*` functions in
+the size `ferro_layout_bounds_width` and `_height` give.
+
+```osprey
+fn measure(data: Ptr, self: int, width: float, height: float, outWidth: Ptr, outHeight: Ptr) -> int32 =
+    layoutResult(smaller(width, 160.0), smaller(height, 16.0))
+
+fn registerGauge() -> Unit = {
+    let classId = controlClass("OspreyGauge", baseControl())
+    let level = numberProperty(classId, "Level", 0.5, affectsRender())
+    let _ = ferro_class_on_measure(classId: classId, callback: measure)
+    let _ = ferro_class_on_render(classId: classId, callback: render)
+    keepGauge(Gauge { gaugeClass: classId, gaugeLevel: level })
+}
+```
+
+`samples/CApi/osprey-bindings/gauge_control` is the whole control (measure, arrange, render and
+a pointer press that sets the level), the twin of the C control in `samples/CApi/gauge.h`.
+
+## 9. Limits of the MVP
 
 - **Handles are not released** by layer 1: a control removed from its parent lives while its
   handle does. Layer 2 releases what it removes.
@@ -333,12 +417,12 @@ without the desktop platform; the Rust columns from docs/c-abi.md, section 13):
   import what one layer needs by name (`import ferroobjects::{fontSize as setFontSize}`).
 - **The selection trims the bindings, not yet the library**: the library is still the full
   build (`type-tables`); trimming it with the same manifest is phase 2 of #636.
-- **Hand-written files keep their annotations** (`core.osp`, `runtime.osp`), so a build prints
-  their redundant-annotation lints (about 80); they are few and do not slow it down.
 - **Memo elements are built.** A memo element is skipped by the writer and the library, but
   the view builds it: Osprey 0.29 cannot call a function held in a value whose effects it
   does not track, so a lazy element (a function that builds the subtree only when the version
   changed) is left for a later version of the compiler.
 - **CI** checks that the generated files are up to date and runs the Rust and C tests of the
-  frame layer; the Osprey samples are built and run locally (the Osprey compiler is not
-  installed on the runners yet).
+  frame layer; on macOS the C ABI workflow builds every sample of
+  `samples/CApi/osprey-bindings` with the pinned Osprey release (0.40.1) against the debug
+  library and runs its scenario, and type-checks the full bindings with the runtime under
+  `--check --analyse --warnings-as-errors` with the default settings.

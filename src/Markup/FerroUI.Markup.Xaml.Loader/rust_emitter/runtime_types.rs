@@ -192,7 +192,7 @@ impl EmitMarkup for RuntimeMarkup {
     }
     fn enum_i32_factory(&self) -> Option<&str> { self.0.enum_i32_factory }
     fn flags_compose(&self, value: i64) -> bool {
-        self.0.enum_from_value.is_some_and(|from_value| from_value(value).is_some())
+        self.0.enum_from_value(value).is_some()
     }
     fn same(&self, other: &dyn EmitMarkup) -> bool {
         other.as_any().downcast_ref::<RuntimeMarkup>().is_some_and(|other| std::ptr::eq(self.0, other.0))
@@ -399,6 +399,13 @@ impl EmitTypes for RuntimeEmitTypes {
             return Some("::std::string::String");
         }
         table.iter().find(|(known, _)| *known == id).map(|(_, name)| *name)
+    }
+
+    fn value_type_name(&self, key: TypeKey<'_>) -> Option<String> {
+        if let Some(primitive) = self.primitive_type_name(key) {
+            return Some(primitive.to_string());
+        }
+        rust_path_of_type(id_of(key)?).map(|path| format!("::{}", path.trim_start_matches("::")))
     }
 
     fn is_assignable(&self, from: TypeKey<'_>, to: TypeKey<'_>) -> bool {

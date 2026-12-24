@@ -140,6 +140,10 @@ pub struct FerroXamlIlWellKnownTypes {
     pub i_theme_variant_provider: Rc<dyn IXamlType>,
     pub uri_kind: Rc<dyn IXamlType>,
     pub uri_constructor: Rc<dyn IXamlConstructor>,
+    /// Not upstream (#1906): `FerroUI.Media.IImage`, `FerroUI.Media.Imaging.BitmapImage` and its
+    /// constructor `BitmapImage(Uri)`, for the text of an `http:` or `https:` URL set to an image.
+    /// `None` in a type system without them (a reduced test model).
+    pub web_image: Option<(Rc<dyn IXamlType>, Rc<dyn IXamlType>, Rc<dyn IXamlConstructor>)>,
     pub style: Rc<dyn IXamlType>,
     pub container: Rc<dyn IXamlType>,
     pub styles: Rc<dyn IXamlType>,
@@ -457,6 +461,15 @@ impl FerroXamlIlWellKnownTypes {
         let uri_kind = get("System.UriKind")?;
         let uri_constructor =
             uri.get_constructor(Some(&[xaml_il_types.string.clone(), uri_kind.clone()]))?;
+        let web_image = match (
+            type_system.find_type("FerroUI.Media.IImage"),
+            type_system.find_type("FerroUI.Media.Imaging.BitmapImage"),
+        ) {
+            (Some(i_image), Some(bitmap_image)) => bitmap_image
+                .find_constructor(Some(std::slice::from_ref(&uri)))
+                .map(|constructor| (i_image, bitmap_image, constructor)),
+            _ => None,
+        };
         let style = get("FerroUI.Styling.Style")?;
         let container = get("FerroUI.Styling.ContainerQuery")?;
         let styles = get("FerroUI.Styling.Styles")?;
@@ -615,6 +628,7 @@ impl FerroXamlIlWellKnownTypes {
             i_theme_variant_provider,
             uri_kind,
             uri_constructor,
+            web_image,
             style,
             container,
             styles,

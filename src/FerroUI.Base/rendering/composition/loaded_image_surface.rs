@@ -1,7 +1,11 @@
 use super::server::{ServerLoadedImageSurface, ServerObjectId};
 use super::{CompositionObject, Compositor, ICompositionObject, ICompositionSurface};
 use crate::media::imaging::Bitmap;
+use crate::platform::{
+    ResourceDestination, WebResourceError, WebResourceFuture, WebResourceLoader, WebResourceRequest,
+};
 use crate::Size;
+use ferroui_system::threading::CancellationToken;
 use std::any::Any;
 use std::io::Read;
 use std::rc::Rc;
@@ -78,6 +82,48 @@ impl LoadedImageSurface {
                 Self::create(compositor, None, status)
             }
         }
+    }
+
+    /// Asynchronously fetches `request` through the universal [`WebResourceLoader`] and builds a
+    /// [`LoadedImageSurface`] from the decoded bitmap, releasing the raw payload lease immediately
+    /// after decoding.
+    ///
+    /// On fetch or decode failure, returns an empty surface whose [`Self::load_status`] reports
+    /// the error category (`NetworkError`, `InvalidFormat`, or `Other`).
+    pub fn start_load_from_uri_async(
+        compositor: &Rc<Compositor>,
+        mut request: WebResourceRequest,
+        cancellation_token: &CancellationToken,
+    ) -> WebResourceFuture<Rc<LoadedImageSurface>> {
+        let compositor = Rc::clone(compositor);
+        request.destination = ResourceDestination::Image;
+        let fut = WebResourceLoader::load(request, cancellation_token);
+        Box::pin(async move {
+            match fut.await {
+                Ok(lease) => {
+                    let mut stream = lease.to_stream();
+                    let surface = Self::start_load_from_stream(&compositor, &mut *stream);
+                    drop(stream);
+                    drop(lease);
+                    surface
+                }
+                Err(err) => {
+                    let status = match err {
+                        WebResourceError::NotFound(_)
+                        | WebResourceError::Forbidden(_)
+                        | WebResourceError::Timeout
+                        | WebResourceError::Network(_) => LoadedImageSourceLoadStatus::NetworkError,
+                        WebResourceError::InvalidUri(_) | WebResourceError::SizeLimitExceeded { .. } => {
+                            LoadedImageSourceLoadStatus::InvalidFormat
+                        }
+                        WebResourceError::UnsupportedScheme(_)
+                        | WebResourceError::Canceled
+                        | WebResourceError::Io(_) => LoadedImageSourceLoadStatus::Other,
+                    };
+                    Self::create(&compositor, None, status)
+                }
+            }
+        })
     }
 
     pub fn compositor(&self) -> &Rc<Compositor> {

@@ -245,7 +245,7 @@ impl PageNavigationHost {
                 if let Some(this) = weak.upgrade() {
                     this.content_presenter_property_changed(e);
                 }
-            });
+            }).detach();
             let previous = self.content_presenter_subscription.borrow_mut().replace(Subscription::new(subscription));
             if let Some(previous) = previous {
                 previous.dispose();

@@ -67,6 +67,11 @@ impl ResourceProviderImpl for SystemColors {
         Some(into_markup_value(color))
     }
 
+    fn resource_key_variance(_this: &Self, key: &ResourceKey) -> (bool, bool) {
+        let has = key.as_str().is_some_and(|name| name.starts_with("SystemColor") && Self::KEYS.contains(&name));
+        (has, has)
+    }
+
     fn on_add_owner(this: &Self, owner: &ResourceHostRef) {
         if let Some(platform_settings) = Self::get_from_owner(Some(owner)) {
             this.subscribe(&platform_settings);
@@ -211,9 +216,17 @@ impl SystemColors {
     /// resources).
     fn platform_settings_on_color_values_changed(&self, e: &PlatformColorValues) {
         let colors = Self::high_contrast_colors_of(Some(e));
-        if self.high_contrast.replace(Some(colors)) == Some(colors) {
+        let prev = self.high_contrast.get();
+        if prev == Some(colors) {
             return;
         }
+        // Only broadcast `ResourcesChanged` if HighContrast system colors were actually observed;
+        // standard Light/Dark mode never uses `high_contrast`, so toggling OS Light/Dark should not
+        // trigger a redundant global resource pass.
+        if prev.is_none() {
+            return;
+        }
+        self.high_contrast.set(Some(colors));
         if let Some(owner) = self.owner() {
             owner.notify_hosted_resources_changed(ResourcesChangedEventArgs::create());
         }

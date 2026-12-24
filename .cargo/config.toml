@@ -6,6 +6,10 @@
 # Skia needs the C++ runtime.
 linker = "em++"
 rustflags = [
+  # Baseline WebAssembly features supported by all modern browsers (Chrome 91+, Firefox 89+,
+  # Safari 15+): emit native memory.copy/memory.fill and saturating float-to-int conversions,
+  # both shrinking WASM code size and eliminating NaN/bounds-trap branches in hot layout/render loops.
+  "-Ctarget-feature=+bulk-memory,+mutable-globals,+sign-ext,+nontrapping-fptoint",
   # Let the linker run wasm-bindgen and merge its glue.
   "-Clink-arg=-sWASM_BINDGEN",
   # An ES module with a factory function as its default export.

@@ -7,7 +7,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ControlTheme x:Key="DefaultRadioButtonStyle" TargetType="RadioButton">
     <Setter Property="MinHeight" Value="48" />
@@ -33,9 +32,9 @@
             <Border x:Name="MaterialStateLayer" Width="40" Height="40" CornerRadius="20"
                     Background="{DynamicResource MaterialOnSurfaceBrush}" Opacity="0"
                     IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Border.Transitions><Transitions><material:MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
+              <Border.Transitions><Transitions><MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
             </Border>
-            <material:MaterialRipple x:Name="MaterialRipple" Fill="{DynamicResource MaterialOnSurfaceBrush}"
+            <MaterialRipple x:Name="MaterialRipple" Fill="{DynamicResource MaterialOnSurfaceBrush}"
                                      Width="40" Height="40" CornerRadius="20"
                                      HorizontalAlignment="Center" VerticalAlignment="Center"
                                      ReducedMotion="{DynamicResource MaterialReducedMotion}" />
@@ -86,7 +85,7 @@
     <Style Selector="^:disabled">
     <Setter Property="Foreground" Value="{DynamicResource MaterialDisabledContentBrush}" />
     </Style>
-    <Style Selector="^:checked /template/ material|MaterialRipple#MaterialRipple">
+    <Style Selector="^:checked /template/ MaterialRipple#MaterialRipple">
       <Setter Property="Fill" Value="{DynamicResource MaterialPrimaryBrush}" />
     </Style>
   </ControlTheme>

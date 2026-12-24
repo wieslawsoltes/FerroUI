@@ -7,7 +7,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ControlTheme x:Key="DefaultToggleSwitchStyle" TargetType="ToggleSwitch">
     <Setter Property="MinHeight" Value="48" /><Setter Property="MinWidth" Value="52" />
@@ -23,7 +22,7 @@
       </FocusAdornerTemplate>
     </Setter>
     <Setter Property="KnobTransitions"><Transitions>
-      <material:MaterialDoubleTransition Property="Canvas.Left" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
+      <MaterialDoubleTransition Property="Canvas.Left" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
     </Transitions></Setter>
     <Setter Property="Template">
       <ControlTemplate>
@@ -43,9 +42,9 @@
                 <Border x:Name="MaterialStateLayer" Width="40" Height="40" CornerRadius="20"
                         Margin="-4" Background="{DynamicResource MaterialOnSurfaceBrush}" Opacity="0"
                         HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                  <Border.Transitions><Transitions><material:MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
+                  <Border.Transitions><Transitions><MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
                 </Border>
-                <material:MaterialRipple x:Name="MaterialRipple" Fill="{DynamicResource MaterialOnSurfaceBrush}"
+                <MaterialRipple x:Name="MaterialRipple" Fill="{DynamicResource MaterialOnSurfaceBrush}"
                                          Width="40" Height="40" Margin="-4" CornerRadius="20"
                                          HorizontalAlignment="Center" VerticalAlignment="Center"
                                          ReducedMotion="{DynamicResource MaterialReducedMotion}" />
@@ -53,7 +52,7 @@
                         Background="{DynamicResource MaterialOutlineBrush}"
                         HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                   <Border.Transitions><Transitions>
-                    <material:MaterialDoubleTransition Property="Width" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" /><material:MaterialDoubleTransition Property="Height" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" /><BrushTransition Property="Background" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
+                    <MaterialDoubleTransition Property="Width" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" /><MaterialDoubleTransition Property="Height" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" /><BrushTransition Property="Background" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
                   </Transitions></Border.Transitions>
                 </Border>
               </Grid>
@@ -135,7 +134,7 @@
     <Style Selector="^:disabled">
     <Setter Property="Foreground" Value="{DynamicResource MaterialDisabledContentBrush}" />
     </Style>
-    <Style Selector="^:checked /template/ material|MaterialRipple#MaterialRipple">
+    <Style Selector="^:checked /template/ MaterialRipple#MaterialRipple">
       <Setter Property="Fill" Value="{DynamicResource MaterialPrimaryBrush}" />
     </Style>
   </ControlTheme>

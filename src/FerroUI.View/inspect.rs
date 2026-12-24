@@ -203,7 +203,7 @@ fn inspector_view() -> Element {
     let count = rows.len();
     let source = ItemsSource::from_items(rows.into_iter().map(|row| Some(Rc::new(row) as BoxedValue)));
     let item_template = use_hook(|| {
-        template_of(INSPECTOR_ORIGIN, |row: Row| {
+        template_of(INSPECTOR_ORIGIN, None, |row: Row| {
             crate::generated::builders::text_block()
                 .text(row.label)
                 .margin((row.depth as f64 * 14.0, 0.0, 0.0, 0.0))
@@ -236,7 +236,7 @@ fn inspector_view() -> Element {
 }
 
 /// Opens the inspector in a window of its own.
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 pub fn open_inspector() -> ferroui_base::Ref<ferroui_controls::Window> {
     use crate::prelude::*;
     open_window(|| window().title("Components").width(960.0).height(640.0).child(inspector()).into_element())
@@ -244,7 +244,7 @@ pub fn open_inspector() -> ferroui_base::Ref<ferroui_controls::Window> {
 
 /// Opens the inspector on Shift+F12 in `window` (`launch` does it in debug
 /// builds).
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 pub fn attach_inspector(window: &ferroui_base::Ref<ferroui_controls::Window>) {
     use ferroui_base::input::{InputElement, Key as KeyCode, KeyModifiers};
     window.add_handler(InputElement::key_down_event(), |_, e| {

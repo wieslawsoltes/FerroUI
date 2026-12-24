@@ -20,13 +20,13 @@ use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use zbus::object_server::SignalEmitter;
 use zbus::proxy::CacheProperties;
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 use zbus::Connection;
 
 /// `org.kde.StatusNotifierWatcher` (the proxy the reference generates from
 /// `DBusXml/org.kde.StatusNotifierWatcher.xml`), with the member that is
 /// called.
-#[zbus::proxy(interface = "org.kde.StatusNotifierWatcher", gen_blocking = false, assume_defaults = false)]
+#[zbus::proxy(interface = "org.kde.StatusNotifierWatcher", assume_defaults = false)]
 pub trait StatusNotifierWatcher {
     fn register_status_notifier_item(&self, service: &str) -> zbus::Result<()>;
 }
@@ -313,8 +313,8 @@ impl DBusTrayIconImpl {
 
                     let watcher = async {
                         StatusNotifierWatcherProxy::builder(&connection)
-                            .destination(WATCHER_NAME)?
-                            .path(WATCHER_PATH)?
+                            .destination(WATCHER_NAME)
+                            .path(WATCHER_PATH)
                             .cache_properties(CacheProperties::No)
                             .build()
                             .await
@@ -740,7 +740,7 @@ impl StatusNotifierItemDbusObjImpl {
 
     #[zbus(property)]
     fn tool_tip(&self) -> ToolTip {
-        (String::new(), Vec::new(), String::new(), String::new())
+        (String::new(), Vec::new(), self.state().title.clone(), String::new())
     }
 
     fn context_menu(&self, _x: i32, _y: i32) {}

@@ -26,8 +26,22 @@ use std::any::Any;
 use std::ffi::{c_void, CStr, CString};
 use std::rc::Rc;
 use std::sync::mpsc;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
+
+/// Serializes live Vulkan tests against software implementations (such as
+/// Mesa lavapipe on Linux CI) whose loader/ICD initialisation and LLVM JIT
+/// state are not safe under concurrent instance/device bring-up and teardown.
+static LIVE_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+/// Keeps one process-wide handle to the system Vulkan loader so tests never
+/// race `dlopen`/`dlclose` of `libvulkan` or unload the loader while live
+/// instances or driver worker threads remain active.
+static VULKAN_ENTRY: OnceLock<Result<Arc<ash::Entry>, String>> = OnceLock::new();
+
+fn lock_live_tests() -> MutexGuard<'static, ()> {
+    LIVE_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 fn required() -> bool {
     std::env::var("FERROUI_VULKAN_TEST_REQUIRE").is_ok_and(|value| value == "1")
@@ -42,10 +56,15 @@ fn skip(test: &str, reason: &str) {
 
 /// The lookup of the loader of the system, when there is one.
 fn loader() -> Result<VkGetInstanceProcAddressDelegate, String> {
-    // SAFETY: the library that is opened is the Vulkan loader, whose
-    // initialisation has no preconditions.
-    let entry = unsafe { ash::Entry::load() }.map_err(|error| format!("no Vulkan loader: {error}"))?;
-    let entry = Arc::new(entry);
+    let entry = VULKAN_ENTRY
+        .get_or_init(|| {
+            // SAFETY: the library that is opened is the Vulkan loader, whose
+            // initialisation has no preconditions.
+            unsafe { ash::Entry::load() }
+                .map(Arc::new)
+                .map_err(|error| format!("no Vulkan loader: {error}"))
+        })
+        .clone()?;
     Ok(Arc::new(move |instance: isize, name: &str| {
         let Ok(name) = CString::new(name) else { return 0 };
         // SAFETY: the name is a zero-terminated string and the instance is
@@ -99,6 +118,7 @@ fn vulkan_context(context: &Rc<dyn IPlatformGraphicsContext>) -> Rc<dyn IVulkanP
 
 #[test]
 fn an_instance_and_a_device_are_created_and_the_context_reads_them() {
+    let _guard = lock_live_tests();
     let Some(live) = live("instance and device", Default::default(), false) else { return };
     assert!(!live.graphics.uses_shared_context());
 
@@ -135,16 +155,20 @@ fn an_instance_and_a_device_are_created_and_the_context_reads_them() {
 
 #[test]
 fn the_queue_of_a_device_is_refused_without_the_lock() {
+    let _guard = lock_live_tests();
     let Some(live) = live("queue without the lock", Default::default(), false) else { return };
     let context = live.graphics.create_context();
     let device = vulkan_context(&context).device();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| device.main_queue_handle()));
     let message = result.err().and_then(|payload| payload.downcast_ref::<&str>().map(|s| s.to_string()));
     assert_eq!(message.as_deref(), Some("This class is only usable when locked"));
+    context.dispose();
+    device.dispose();
 }
 
 #[test]
 fn the_lock_of_a_device_is_reentrant_and_excludes_other_threads() {
+    let _guard = lock_live_tests();
     let Some(live) = live("device lock", Default::default(), false) else { return };
     let context = live.graphics.create_context();
     let device: Arc<dyn IVulkanDevice> = vulkan_context(&context).device();
@@ -170,10 +194,13 @@ fn the_lock_of_a_device_is_reentrant_and_excludes_other_threads() {
     outer.dispose();
     assert_ne!(has_locked.recv_timeout(Duration::from_secs(10)).expect("the other thread locks"), 0);
     other.join().unwrap();
+    context.dispose();
+    device.dispose();
 }
 
 #[test]
 fn commands_are_submitted_and_an_image_is_created_and_transitioned() {
+    let _guard = lock_live_tests();
     let Some(live) = live("commands and images", Default::default(), false) else { return };
     let context = live.graphics.create_context();
     let vulkan = vulkan_context(&context);
@@ -218,6 +245,7 @@ fn commands_are_submitted_and_an_image_is_created_and_transitioned() {
     pool.dispose();
     lock.dispose();
     context.dispose();
+    vulkan.device().dispose();
 }
 
 /// A surface of the tests: a size that can change.
@@ -307,6 +335,7 @@ fn has_instance_extension(name: &str) -> Result<bool, String> {
 
 #[test]
 fn frames_are_presented_through_a_swap_chain_and_the_swap_chain_follows_the_surface() {
+    let _guard = lock_live_tests();
     const TEST: &str = "swap chain on a headless surface";
     match has_instance_extension("VK_EXT_headless_surface") {
         Ok(true) => {}
@@ -336,7 +365,8 @@ fn frames_are_presented_through_a_swap_chain_and_the_swap_chain_follows_the_surf
     assert!(target.state().is_ready);
 
     let mut first_image = 0;
-    for frame in 0..3 {
+    // More frames than the display has slots for frames in flight, so that every slot is reused.
+    for frame in 0..5 {
         let session = target.begin_draw();
         // The device is locked for the time of the frame.
         assert_ne!(vk::Handle::as_raw(vulkan.main_queue_handle()), 0);
@@ -368,10 +398,58 @@ fn frames_are_presented_through_a_swap_chain_and_the_swap_chain_follows_the_surf
     let session = target.begin_draw();
     assert_eq!(session.size(), PixelSize::new(400, 240));
     assert_eq!(session.image_info().pixel_size, PixelSize::new(400, 240));
+    let usage = session.image_info().usage_flags;
+    session.dispose();
+
+    // A consumer asks for more usage flags (Graphite: input attachment): the next image has them, besides the
+    // default ones.
+    target.request_image_usage(vk::ImageUsageFlags::INPUT_ATTACHMENT.as_raw());
+    let session = target.begin_draw();
+    let flags = vk::ImageUsageFlags::from_raw(session.image_info().usage_flags);
+    assert!(flags.contains(vk::ImageUsageFlags::INPUT_ATTACHMENT));
+    assert!(flags.contains(vk::ImageUsageFlags::from_raw(usage)));
     session.dispose();
 
     target.dispose();
     context.dispose();
+    device.dispose();
+}
+
+#[test]
+fn an_offscreen_image_is_made_with_its_usage_without_a_command_and_released_on_another_thread() {
+    let _guard = lock_live_tests();
+    let Some(live) = live("offscreen image", Default::default(), false) else { return };
+    let context = live.graphics.create_context();
+    let vulkan = vulkan_context(&context);
+    let lock = context.ensure_current();
+
+    let input = vk::ImageUsageFlags::INPUT_ATTACHMENT;
+    let image = crate::VulkanOffscreenImage::new(
+        &*vulkan,
+        PixelSize::new(96, 40),
+        vk::Format::B8G8R8A8_UNORM.as_raw() as u32,
+        input.as_raw(),
+    )
+    .unwrap();
+    let info = image.image_info();
+    assert_ne!(info.handle, 0);
+    assert_ne!(info.memory_handle, 0);
+    assert_eq!(info.view_handle, 0);
+    assert!(info.memory_size >= 96 * 40 * 4);
+    assert_eq!(info.pixel_size, PixelSize::new(96, 40));
+    assert_eq!(info.format, vk::Format::B8G8R8A8_UNORM.as_raw() as u32);
+    assert_eq!(info.layout, vk::ImageLayout::UNDEFINED.as_raw() as u32);
+    assert_eq!(info.tiling, vk::ImageTiling::OPTIMAL.as_raw() as u32);
+    assert_eq!((info.level_count, info.sample_count), (1, 1));
+    let usage = vk::ImageUsageFlags::from_raw(info.usage_flags);
+    assert!(usage.contains(input | vk::ImageUsageFlags::from_raw(crate::VulkanOffscreenImage::DEFAULT_USAGE)));
+    assert!(crate::VulkanOffscreenImage::new(&*vulkan, PixelSize::new(0, 40), info.format, 0).is_err());
+
+    // Nothing used the image: it is released on another thread.
+    std::thread::spawn(move || drop(image)).join().unwrap();
+    lock.dispose();
+    context.dispose();
+    vulkan.device().dispose();
 }
 
 fn external_objects(
@@ -384,6 +462,8 @@ fn external_objects(
     let features: &dyn IOptionalFeatureProvider = &*context;
     let Some(feature) = features.try_get::<dyn IVulkanContextExternalObjectsFeature>() else {
         eprintln!("{test}: passed over: the device lacks the extensions of the external objects feature");
+        context.dispose();
+        vulkan.device().dispose();
         return None;
     };
     Some((context, vulkan, feature))
@@ -419,8 +499,9 @@ fn ash_instance(vulkan: &Rc<dyn IVulkanPlatformGraphicsContext>) -> ash::Instanc
 
 #[test]
 fn the_external_objects_feature_names_what_it_imports() {
+    let _guard = lock_live_tests();
     const TEST: &str = "external objects";
-    let Some((context, _vulkan, feature)) = external_objects(TEST) else { return };
+    let Some((context, vulkan, feature)) = external_objects(TEST) else { return };
     if cfg!(windows) {
         assert_eq!(feature.supported_image_handle_types(), ["VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle"]);
     } else {
@@ -452,12 +533,15 @@ fn the_external_objects_feature_names_what_it_imports() {
         let _ = feature.import_image(foreign.clone(), Default::default());
     }))
     .is_err());
+    drop(feature);
     context.dispose();
+    vulkan.device().dispose();
 }
 
 #[cfg(unix)]
 #[test]
 fn a_semaphore_exported_as_a_file_descriptor_is_imported_signalled_and_waited_for() {
+    let _guard = lock_live_tests();
     const TEST: &str = "semaphore import";
     let Some((context, vulkan, feature)) = external_objects(TEST) else { return };
     let instance = ash_instance(&vulkan);
@@ -477,7 +561,9 @@ fn a_semaphore_exported_as_a_file_descriptor_is_imported_signalled_and_waited_fo
     let needed = vk::ExternalSemaphoreFeatureFlags::EXPORTABLE | vk::ExternalSemaphoreFeatureFlags::IMPORTABLE;
     if !properties.external_semaphore_features.contains(needed) {
         eprintln!("{TEST}: passed over: the device neither exports nor imports opaque file descriptors of semaphores");
+        drop(feature);
         context.dispose();
+        vulkan.device().dispose();
         return;
     }
 
@@ -510,12 +596,15 @@ fn a_semaphore_exported_as_a_file_descriptor_is_imported_signalled_and_waited_fo
     // SAFETY: nothing uses the semaphore anymore.
     unsafe { device.destroy_semaphore(exported, None) };
     lock.dispose();
+    drop(feature);
     context.dispose();
+    vulkan.device().dispose();
 }
 
 #[cfg(unix)]
 #[test]
 fn the_memory_of_an_image_exported_as_a_file_descriptor_is_imported() {
+    let _guard = lock_live_tests();
     const TEST: &str = "image import";
     let Some((context, vulkan, feature)) = external_objects(TEST) else { return };
     let instance = ash_instance(&vulkan);
@@ -545,7 +634,9 @@ fn the_memory_of_an_image_exported_as_a_file_descriptor_is_imported() {
     let needed = vk::ExternalMemoryFeatureFlags::EXPORTABLE | vk::ExternalMemoryFeatureFlags::IMPORTABLE;
     if supported.is_err() || !external_properties.external_memory_properties.external_memory_features.contains(needed) {
         eprintln!("{TEST}: passed over: the device neither exports nor imports opaque file descriptors of image memory");
+        drop(feature);
         context.dispose();
+        vulkan.device().dispose();
         return;
     }
 
@@ -636,7 +727,9 @@ fn the_memory_of_an_image_exported_as_a_file_descriptor_is_imported() {
         device.free_memory(memory, None);
     }
     lock.dispose();
+    drop(feature);
     context.dispose();
+    vulkan.device().dispose();
 }
 
 #[cfg(unix)]

@@ -4,10 +4,10 @@ use crate::helpers::{path_helper, pen_helper};
 use crate::simple_geometry_impl::SimpleGeometryImpl;
 use crate::transformed_geometry_impl::TransformedGeometryImpl;
 use crate::vello_extensions::{closed_path, to_kurbo_point, to_point, to_rect};
-use ferroui_base::media::{FillRule, GeometryCombineMode, IPen, IntersectionResult};
+use ferroui_base::media::{FillRule, GeometryCombineMode, IPen, IntersectionResult, PenLineCap, PenLineJoin};
 use ferroui_base::platform::{IGeometryImpl, ITransformedGeometryImpl};
 use ferroui_base::{Matrix, Point, Rect};
-use kurbo::{BezPath, Shape};
+use kurbo::{BezPath, PathEl, Shape};
 use std::sync::{Arc, Mutex, Weak};
 
 /// A path of a geometry with the rule it is filled by.
@@ -288,8 +288,7 @@ pub(crate) fn intersect(geometry: &dyn GeometryImpl, other: &dyn IGeometryImpl) 
 
 pub(crate) fn get_render_bounds(geometry: &dyn GeometryImpl, pen: Option<&dyn IPen>) -> Rect {
     let mut cache = geometry.base().path_cache.lock().unwrap();
-    cache.update_if_needed(geometry.stroke_path().as_ref(), pen);
-    let mut bounds = cache.render_bounds();
+    let mut bounds = cache.render_bounds_for(geometry.stroke_path().as_ref(), pen);
 
     if let FillPath::Separate(fill_path) = geometry.fill() {
         bounds = bounds.union(fill_path.tight_bounds());
@@ -391,27 +390,266 @@ fn hit_test_path(path1: Option<&VelloPath>, path2: Option<&VelloPath>) -> Inters
     IntersectionResult::Empty
 }
 
+/// Exact analytical stroke bounding box for non-dashed straight-line `BezPath`s (`MoveTo`,
+/// `LineTo`, `ClosePath` with non-zero-length segments), avoiding full `kurbo::stroke` widening
+/// when computing render bounds for polylines such as sparklines.
+fn fast_bezpath_line_stroke_bounds(path: &BezPath, pen: &dyn IPen) -> Option<Rect> {
+    let thickness = pen.thickness();
+    if !(thickness > 0.0 && thickness.is_finite()) {
+        return None;
+    }
+    let has_dashes = pen.dash_style().and_then(|s| s.dashes()).is_some_and(|d| d.iter().any(|&v| v > 0.0));
+    if has_dashes {
+        return None;
+    }
+    let elems = path.elements();
+    if elems.is_empty() {
+        return None;
+    }
+    let h = thickness * 0.5;
+    let miter_limit = pen.miter_limit().max(1.0);
+    if !miter_limit.is_finite() {
+        return None;
+    }
+    let cap = pen.line_cap();
+    let join = pen.line_join();
+
+    struct BoundsAcc {
+        min_x: f64,
+        min_y: f64,
+        max_x: f64,
+        max_y: f64,
+        any: bool,
+    }
+    impl BoundsAcc {
+        #[inline]
+        fn include(&mut self, x: f64, y: f64) {
+            self.min_x = self.min_x.min(x);
+            self.min_y = self.min_y.min(y);
+            self.max_x = self.max_x.max(x);
+            self.max_y = self.max_y.max(y);
+            self.any = true;
+        }
+    }
+    let mut acc = BoundsAcc {
+        min_x: f64::INFINITY,
+        min_y: f64::INFINITY,
+        max_x: f64::NEG_INFINITY,
+        max_y: f64::NEG_INFINITY,
+        any: false,
+    };
+
+    let include_cap = |acc: &mut BoundsAcc, px: f64, py: f64, dx: f64, dy: f64, nx: f64, ny: f64| match cap {
+        PenLineCap::Flat => {}
+        PenLineCap::Square => {
+            let tip_x = px + h * dx;
+            let tip_y = py + h * dy;
+            acc.include(tip_x + h * nx, tip_y + h * ny);
+            acc.include(tip_x - h * nx, tip_y - h * ny);
+        }
+        PenLineCap::Round => {
+            if dx >= 0.0 { acc.include(px + h, py); }
+            if dx <= 0.0 { acc.include(px - h, py); }
+            if dy >= 0.0 { acc.include(px, py + h); }
+            if dy <= 0.0 { acc.include(px, py - h); }
+        }
+    };
+
+    let include_join = |acc: &mut BoundsAcc, vx: f64, vy: f64, t_in: (f64, f64), t_out: (f64, f64)| {
+        let cross = t_in.0 * t_out.1 - t_in.1 * t_out.0;
+        let dot = t_in.0 * t_out.0 + t_in.1 * t_out.1;
+        match join {
+            PenLineJoin::Bevel => {}
+            PenLineJoin::Round => {
+                if cross.abs() < 1e-9 && dot > 0.0 {
+                    return;
+                }
+                let s = if cross > 0.0 { -1.0 } else { 1.0 };
+                let o_in = (-s * t_in.1, s * t_in.0);
+                let o_out = (-s * t_out.1, s * t_out.0);
+                let o_cross = o_in.0 * o_out.1 - o_in.1 * o_out.0;
+                if o_cross.abs() < 1e-12 {
+                    if t_in.0 >= 0.0 { acc.include(vx + h, vy); }
+                    if t_in.0 <= 0.0 { acc.include(vx - h, vy); }
+                    if t_in.1 >= 0.0 { acc.include(vx, vy + h); }
+                    if t_in.1 <= 0.0 { acc.include(vx, vy - h); }
+                } else {
+                    let sign = o_cross.signum();
+                    for (ex, ey) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+                        let c1 = (o_in.0 * ey - o_in.1 * ex) * sign;
+                        let c2 = (ex * o_out.1 - ey * o_out.0) * sign;
+                        if c1 >= 0.0 && c2 >= 0.0 {
+                            acc.include(vx + h * ex, vy + h * ey);
+                        }
+                    }
+                }
+            }
+            PenLineJoin::Miter => {
+                if cross.abs() < 1e-9 {
+                    return;
+                }
+                let denom = 1.0 + dot;
+                if denom <= 1e-9 {
+                    return;
+                }
+                if 2.0 <= denom * miter_limit * miter_limit {
+                    let s = if cross > 0.0 { -1.0 } else { 1.0 };
+                    let o_in = (-s * t_in.1, s * t_in.0);
+                    let o_out = (-s * t_out.1, s * t_out.0);
+                    let scale = h / denom;
+                    acc.include(vx + scale * (o_in.0 + o_out.0), vy + scale * (o_in.1 + o_out.1));
+                }
+            }
+        }
+    };
+
+    let mut first_tangent: Option<(f64, f64, f64, f64)> = None;
+    let mut prev_tangent: Option<(f64, f64, f64, f64)> = None;
+    let mut start_pt: Option<(f64, f64)> = None;
+    let mut cur_pt: Option<(f64, f64)> = None;
+    let mut contour_open = false;
+
+    let push_segment = |acc: &mut BoundsAcc, ax: f64, ay: f64, bx: f64, by: f64, first_t: &mut Option<(f64, f64, f64, f64)>, prev_t: &mut Option<(f64, f64, f64, f64)>| -> bool {
+        if !(ax.is_finite() && ay.is_finite() && bx.is_finite() && by.is_finite()) {
+            return false;
+        }
+        let dx = bx - ax;
+        let dy = by - ay;
+        let len_sq = dx * dx + dy * dy;
+        if len_sq <= 1e-12 {
+            return false;
+        }
+        let inv_len = len_sq.sqrt().recip();
+        let tx = dx * inv_len;
+        let ty = dy * inv_len;
+        let nx = -ty;
+        let ny = tx;
+        acc.include(ax + h * nx, ay + h * ny);
+        acc.include(ax - h * nx, ay - h * ny);
+        acc.include(bx + h * nx, by + h * ny);
+        acc.include(bx - h * nx, by - h * ny);
+        if let Some((ptx, pty, _, _)) = *prev_t {
+            include_join(acc, ax, ay, (ptx, pty), (tx, ty));
+        } else {
+            *first_t = Some((tx, ty, nx, ny));
+        }
+        *prev_t = Some((tx, ty, nx, ny));
+        true
+    };
+
+    let finish_open = |acc: &mut BoundsAcc, first_t: &mut Option<(f64, f64, f64, f64)>, prev_t: &mut Option<(f64, f64, f64, f64)>, s_pt: &mut Option<(f64, f64)>, c_pt: &mut Option<(f64, f64)>| -> bool {
+        if let (Some((ftx, fty, fnx, fny)), Some((ltx, lty, lnx, lny)), Some((sx, sy)), Some((ex, ey))) =
+            (first_t.take(), prev_t.take(), s_pt.take(), c_pt.take())
+        {
+            include_cap(acc, sx, sy, -ftx, -fty, fnx, fny);
+            include_cap(acc, ex, ey, ltx, lty, lnx, lny);
+            true
+        } else {
+            false
+        }
+    };
+
+    for &el in elems {
+        match el {
+            PathEl::MoveTo(p) => {
+                if contour_open && !finish_open(&mut acc, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut cur_pt) {
+                    return None;
+                }
+                start_pt = Some((p.x, p.y));
+                cur_pt = Some((p.x, p.y));
+                contour_open = true;
+            }
+            PathEl::LineTo(p) => {
+                let (ax, ay) = cur_pt?;
+                if !push_segment(&mut acc, ax, ay, p.x, p.y, &mut first_tangent, &mut prev_tangent) {
+                    return None;
+                }
+                cur_pt = Some((p.x, p.y));
+            }
+            PathEl::ClosePath => {
+                let (sx, sy) = start_pt?;
+                let (ex, ey) = cur_pt?;
+                if (ex - sx).abs() > 1e-4 || (ey - sy).abs() > 1e-4 {
+                    if !push_segment(&mut acc, ex, ey, sx, sy, &mut first_tangent, &mut prev_tangent) {
+                        return None;
+                    }
+                }
+                if let (Some((ftx, fty, _, _)), Some((ltx, lty, _, _))) = (first_tangent.take(), prev_tangent.take()) {
+                    include_join(&mut acc, sx, sy, (ltx, lty), (ftx, fty));
+                } else {
+                    return None;
+                }
+                start_pt = None;
+                cur_pt = None;
+                contour_open = false;
+            }
+            _ => return None,
+        }
+    }
+    if contour_open && !finish_open(&mut acc, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut cur_pt) {
+        return None;
+    }
+
+    if !acc.any {
+        return None;
+    }
+    let width = acc.max_x - acc.min_x;
+    let height = acc.max_y - acc.min_y;
+    if acc.min_x.is_finite() && acc.min_y.is_finite() && width.is_finite() && height.is_finite() && width >= 0.0 && height >= 0.0 {
+        Some(Rect::new(acc.min_x, acc.min_y, width, height))
+    } else {
+        None
+    }
+}
+
 /// The stroke of a geometry expanded with a pen, kept for hit testing and
 /// render bounds until the pen or the stroke path changes.
 #[derive(Default)]
 struct PathCache {
     pen_hash: u64,
     path: Option<VelloPath>,
+    path_expanded: bool,
     /// The stroke path the cache was computed for.
     cached_for: Option<VelloPath>,
     render_bounds: Option<Rect>,
 }
 
 impl PathCache {
-    fn render_bounds(&mut self) -> Rect {
-        if let Some(bounds) = self.render_bounds {
-            return bounds;
+    fn render_bounds_for(&mut self, stroke_path: Option<&VelloPath>, pen: Option<&dyn IPen>) -> Rect {
+        let pen_hash = pen_helper::get_hash_code(pen, false);
+        let same_path = match (stroke_path, &self.cached_for) {
+            (Some(stroke_path), Some(cached_for)) => stroke_path.is_same(cached_for),
+            (None, None) => true,
+            _ => false,
+        };
+        if pen_hash == self.pen_hash && same_path {
+            if let Some(bounds) = self.render_bounds {
+                return bounds;
+            }
+        } else {
+            self.render_bounds = None;
+            self.path = None;
+            self.path_expanded = false;
+            self.cached_for = stroke_path.cloned();
+            self.pen_hash = pen_hash;
         }
 
-        let bounds = match (&self.path, &self.cached_for) {
-            (Some(path), _) => path.tight_bounds(),
-            (None, Some(cached_for)) => cached_for.tight_bounds(),
-            (None, None) => Rect::default(),
+        let bounds = match (stroke_path, pen) {
+            (Some(stroke_path), Some(pen)) => {
+                if let Some(fast) = fast_bezpath_line_stroke_bounds(stroke_path.path(), pen) {
+                    fast
+                } else {
+                    self.path = path_helper::create_stroked_path(stroke_path.path(), pen)
+                        .map(|path| VelloPath::new(path, FillRule::NonZero));
+                    self.path_expanded = true;
+                    match &self.path {
+                        Some(path) => path.tight_bounds(),
+                        None => stroke_path.tight_bounds(),
+                    }
+                }
+            }
+            (Some(stroke_path), None) => stroke_path.tight_bounds(),
+            (None, _) => Rect::default(),
         };
         self.render_bounds = Some(bounds);
         bounds
@@ -430,7 +668,7 @@ impl PathCache {
             _ => false,
         };
 
-        if pen_hash == self.pen_hash && same_path {
+        if pen_hash == self.pen_hash && same_path && self.path_expanded {
             // We are up to date.
             return;
         }
@@ -438,6 +676,7 @@ impl PathCache {
         self.render_bounds = None;
         self.cached_for = stroke_path.cloned();
         self.pen_hash = pen_hash;
+        self.path_expanded = true;
 
         self.path = match (stroke_path, pen) {
             (Some(stroke_path), Some(pen)) => path_helper::create_stroked_path(stroke_path.path(), pen)

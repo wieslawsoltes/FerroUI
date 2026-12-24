@@ -16,7 +16,10 @@
 //!   and the roots a build script adds ([`Roots::extend`]). `theme-roots = "all"` and a build with
 //!   `ferroui-base/full-themes` (`DEP_FERROUI_BASE_XAML_FULL_THEMES`: the run-time loader, hot
 //!   reload, the designer, DevTools, Inspect) keep every unit. What the compiled documents of the
-//!   dependencies name is a root too (the `references` of their `.xamlmeta`).
+//!   dependencies name is a root too (the `references` of their `.xamlmeta`), but what the
+//!   documents of an ordinary class of a dependency name only where the class is live
+//!   ([`live_class_references`], #1002). Where a file picker can fall back to the managed file
+//!   chooser, its control is a root ([`managed_file_chooser_roots`], #612).
 //! - **Live types.** A live type makes its base classes live, and the classes its code creates
 //!   (the creates edges of the type models, `TypeModel::creates`: `ListBox` creates
 //!   `ListBoxItem`), transitively ([`TypeGraph::live`]).
@@ -32,7 +35,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ferroui_build_scan::model::{AssemblyModel, TypeKind};
 use ferroui_build_scan::scanner::{InherentFunction, SourceReferences};
-use ferroui_build_scan::xaml_metadata::ThemeUnitsModel;
+use ferroui_build_scan::xaml_metadata::{ClassReferencesModel, ThemeUnitsModel};
 use ferroui_markup_xaml_loader::rust_emitter::{allocate_names, PARTS_CONSTRUCTOR};
 
 /// The key of the manifest table the trimming is read from.
@@ -178,7 +181,24 @@ impl TypeGraph {
     /// markup name of the base, found by its Rust path (else by its local Rust name, when only one
     /// type has it); for each type that creates classes, their full names.
     pub fn from_models<'m>(models: impl IntoIterator<Item = &'m AssemblyModel>) -> Self {
+        Self::from_models_for(models, None)
+    }
+
+    /// [`from_models`](Self::from_models) for a build for `target` (#1002): a creates edge into a
+    /// class that no code constructs on the target (`TypeModel::not_created_on`, the drawn
+    /// decorations of a window on macOS) does not hold. Without a target, every edge holds.
+    pub fn from_models_for<'m>(models: impl IntoIterator<Item = &'m AssemblyModel>, target: Option<&BuildTarget>) -> Self {
         let models: Vec<&AssemblyModel> = models.into_iter().collect();
+        // The classes that are not created on the target, by full name.
+        let not_created: BTreeSet<String> = match target {
+            Some(target) => models
+                .iter()
+                .flat_map(|model| model.types.iter())
+                .filter(|type_| type_.not_created_on.iter().any(|condition| target.matches(condition)))
+                .map(|type_| type_.full_name())
+                .collect(),
+            None => BTreeSet::new(),
+        };
         // The full markup name of each type, by its Rust path and by the paths other crates name
         // it by; and the full names of each local Rust name.
         let mut by_path: BTreeMap<String, String> = BTreeMap::new();
@@ -200,9 +220,10 @@ impl TypeGraph {
                 if type_.object_model && type_.kind == TypeKind::Class {
                     graph.classes.insert(full.clone());
                 }
-                if !type_.creates.is_empty() {
-                    let created = graph.creates.entry(full.clone()).or_default();
-                    created.extend(type_.creates.iter().filter(|created| **created != full).cloned());
+                let creates: Vec<&String> =
+                    type_.creates.iter().filter(|created| **created != full && !not_created.contains(*created)).collect();
+                if !creates.is_empty() {
+                    graph.creates.entry(full.clone()).or_default().extend(creates.into_iter().cloned());
                 }
                 let Some(base) = &type_.base else { continue };
                 let local = rust_local_name(&base.text);
@@ -316,12 +337,110 @@ impl TypeGraph {
     }
 }
 
+/// The ordinary classes of the dependencies that are live in an application (#1002), whose
+/// documents' references root its themes: a class is live when its local or full name is a name
+/// of the sources of the application (`AboutFerroDialog::new()`, the builder
+/// `about_ferro_dialog()`, which the scan records in the case of the type), or when the types
+/// that are live with the roots (the types and the names of `roots`, with their base classes and
+/// created classes, [`TypeGraph::live`]) include it; and what a live class's documents construct
+/// is live with it, so a class its document constructs is live too (a fixpoint). The result is in
+/// the order of `classes`.
+///
+/// A class that only the code of its own crate constructs, outside what the type models record,
+/// is not one of `classes`: its crate exports its references whole (`XamlGroup::constructed_by_its_crate`).
+pub fn live_class_references<'c>(
+    classes: &[&'c ClassReferencesModel],
+    roots: &Roots,
+    source_names: &BTreeSet<String>,
+    graph: &TypeGraph,
+) -> Vec<&'c ClassReferencesModel> {
+    let mut live: BTreeSet<String> = BTreeSet::new();
+    for type_ in roots.types.iter().chain(&roots.names) {
+        live.extend(graph.live(type_));
+    }
+    let mut found = vec![false; classes.len()];
+    loop {
+        let mut changed = false;
+        for (position, class) in classes.iter().enumerate() {
+            if found[position] {
+                continue;
+            }
+            let local = markup_local_name(&class.class);
+            let named = source_names.contains(local) || source_names.contains(&class.class);
+            if !(named || live.contains(local)) {
+                continue;
+            }
+            found[position] = true;
+            changed = true;
+            for type_ in &class.types {
+                live.extend(graph.live(type_));
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    classes.iter().zip(found).filter(|(_, found)| *found).map(|(class, _)| *class).collect()
+}
+
+/// The target a build compiles for (#1002), from the `cfg` of the build script of the application:
+/// what the conditions of `TypeModel::not_created_on` are evaluated against.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BuildTarget {
+    /// `target_os` (`macos`, `linux`, `windows`, ..).
+    pub os: String,
+    /// `target_arch` (`aarch64`, `x86_64`, `wasm32`, ..).
+    pub arch: String,
+}
+
+impl BuildTarget {
+    /// The target of the running build script (`CARGO_CFG_TARGET_OS`, `CARGO_CFG_TARGET_ARCH`);
+    /// none outside a build script, where every creates edge holds.
+    pub fn from_env() -> Option<Self> {
+        let os = std::env::var("CARGO_CFG_TARGET_OS").ok()?;
+        Some(Self { os, arch: std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default() })
+    }
+
+    /// Whether the condition `target_os = "macos"` or `target_arch = "wasm32"` holds for the
+    /// target. Any other condition does not, so an edge it states keeps holding.
+    pub fn matches(&self, condition: &str) -> bool {
+        let Some((key, value)) = condition.split_once('=') else { return false };
+        let value = value.trim().trim_matches('"');
+        match key.trim() {
+            "target_os" => self.os == value,
+            "target_arch" => self.arch == value,
+            _ => false,
+        }
+    }
+}
+
+/// The crate of the declarative layer, as a dependency names it.
+const VIEW_CRATE: &str = "ferroui_view";
+
+/// The controls of the inspector of the declarative layer (`ferroui_view::inspect`).
+const VIEW_INSPECTOR_CLASSES: [&str; 8] =
+    ["Button", "CheckBox", "Grid", "ListBox", "ScrollViewer", "StackPanel", "TextBlock", "Window"];
+
+/// The roots of the inspector of the declarative layer (#954): `launch` attaches it in a build with
+/// debug assertions (Shift+F12), and the sources of the application do not name its controls, so a
+/// trimmed theme could leave them without templates. No root in a build without debug assertions,
+/// where the inspector is not compiled, nor for an application that does not use the layer.
+pub fn view_inspector_roots<'c>(direct_crates: impl IntoIterator<Item = &'c str>, debug_assertions: bool) -> Roots {
+    if !debug_assertions || !direct_crates.into_iter().any(|name| name == VIEW_CRATE) {
+        return Roots::default();
+    }
+    Roots { types: VIEW_INSPECTOR_CLASSES.iter().map(|class| class.to_string()).collect(), ..Roots::default() }
+}
+
 /// The roots the Rust sources of an application state (#568, step 4): its names that are a type
 /// key of a unit of `themes` or a class of `graph` (`CalendarView::new()`, `Ref<ListBox>`, a
 /// `use` of `CalendarView`), and its string literals that are a key a unit of `themes` defines
-/// (`"AccentButtonStyle"`, `"TextFillColorPrimaryBrush"`). Conservative: a name or a string that
-/// matches roots its units whatever the code does with it. A name the code builds at run time
-/// matches nothing, and needs `theme-roots`.
+/// (`"AccentButtonStyle"`, `"TextFillColorPrimaryBrush"`), and the typed keys it names
+/// (`keys::ButtonBackground`, #1076), read exactly: an identifier elsewhere that happens to equal
+/// a key (`Default`, `Dark`) is no root, unless the code hides what it takes from a `keys` module
+/// (`keys::*`, `keys as k`). Conservative: a name or a string that matches roots its units
+/// whatever the code does with it. A name the code builds at run time matches nothing, and needs
+/// `theme-roots`.
 pub fn source_roots<'t>(references: &SourceReferences, themes: impl IntoIterator<Item = &'t ThemeUnitsModel>, graph: &TypeGraph) -> Roots {
     let mut type_keys: BTreeSet<&str> = BTreeSet::new();
     let mut keys: BTreeSet<&str> = BTreeSet::new();
@@ -333,8 +452,65 @@ pub fn source_roots<'t>(references: &SourceReferences, themes: impl IntoIterator
     }
     Roots {
         types: references.names.iter().filter(|name| type_keys.contains(name.as_str()) || graph.is_class(name)).cloned().collect(),
-        keys: references.strings.iter().filter(|text| keys.contains(text.as_str())).cloned().collect(),
+        keys: references
+            .strings
+            .iter()
+            .chain(&references.key_names)
+            .chain(references.names.iter().filter(|_| references.names_may_be_keys))
+            .filter(|text| keys.contains(text.as_str()))
+            .cloned()
+            .collect(),
         ..Roots::default()
+    }
+}
+
+/// The control the managed storage provider shows, whose theme is a root where a file picker can
+/// fall back to it ([`managed_file_chooser_roots`]).
+pub const MANAGED_FILE_CHOOSER: &str = "ManagedFileChooser";
+
+/// The names of the sources that install or construct the managed storage provider, on any target
+/// (`.use_managed_system_dialogs()`, as the scanner records a call, in the case of a type).
+const MANAGED_PROVIDER_NAMES: [&str; 3] =
+    ["ManagedStorageProvider", "UseManagedSystemDialogs", "UseManagedSystemDialogsWith"];
+
+/// `TopLevel.StorageProvider`, as sources (`.storage_provider()`) and documents name it.
+const STORAGE_PROVIDER: &str = "StorageProvider";
+
+/// The classes of the libraries whose code opens a picker of the storage provider of their window.
+const STORAGE_PROVIDER_CLASSES: [&str; 3] = ["PickerActionBase", "PickerBehaviorBase", "ScreenshotAction"];
+
+/// Whether the storage provider of a window on `target` ends in the managed file chooser: the X11
+/// and Wayland backends fall back to it without a portal or GTK. Without a target (outside a build
+/// script) it may.
+fn storage_provider_falls_back(target: Option<&BuildTarget>) -> bool {
+    target.is_none_or(|target| {
+        target.arch != "wasm32" && !matches!(target.os.as_str(), "macos" | "ios" | "android" | "windows")
+    })
+}
+
+/// The root of the theme of the managed file chooser, where the application can reach the control
+/// though nothing names it: it constructs or installs the managed storage provider, or, on a
+/// target whose backends fall back to it, it uses the storage provider of a window (`roots` are
+/// the roots found so far: the keys of its documents and its live classes). None otherwise, so an
+/// application without a file picker does not keep the theme.
+pub fn managed_file_chooser_roots(
+    references: &SourceReferences,
+    roots: &Roots,
+    graph: &TypeGraph,
+    target: Option<&BuildTarget>,
+) -> Roots {
+    let installs = MANAGED_PROVIDER_NAMES.iter().any(|name| references.names.contains(*name));
+    let reaches = || {
+        references.names.contains(STORAGE_PROVIDER)
+            || roots.keys.contains(STORAGE_PROVIDER)
+            || roots.types.iter().any(|type_| {
+                let live = graph.live(type_);
+                STORAGE_PROVIDER_CLASSES.iter().any(|class| live.contains(*class))
+            })
+    };
+    match installs || (storage_provider_falls_back(target) && reaches()) {
+        true => Roots { names: BTreeSet::from([MANAGED_FILE_CHOOSER.to_string()]), ..Roots::default() },
+        false => Roots::default(),
     }
 }
 
@@ -456,7 +632,14 @@ pub fn explain_kept_units(
     graph: &TypeGraph,
     full_themes: bool,
 ) -> Vec<KeptUnit> {
-    let conservative_source = |label: &str| matches!(label, "documents" | "sources" | "dependencies");
+    // A source of a live class (#1002) is labelled with its reason, `referenced by the document
+    // of the live class ..`: tokens of a document, as the documents are.
+    let conservative_source =
+        |label: &str| matches!(label, "documents" | "sources" | "dependencies") || label.starts_with("referenced by ");
+    let root_of = |label: &str| match label.starts_with("referenced by ") {
+        true => label.to_string(),
+        false => format!("a root of the {label}"),
+    };
     let all = full_themes || sources.iter().any(|(_, roots)| roots.all);
     let mut reasons: Vec<Option<(String, bool)>> = vec![None; theme.units.len()];
     // What made each key and type live, first reason first.
@@ -474,11 +657,11 @@ pub fn explain_kept_units(
     };
     for (label, roots) in sources {
         for type_ in &roots.types {
-            let why = format!("the type {type_}, a root of the {label}");
+            let why = format!("the type {type_}, {}", root_of(label));
             make_live(&mut live_types, type_, &why, conservative_source(label));
         }
         for key in &roots.keys {
-            let why = format!("the key {key}, a root of the {label}");
+            let why = format!("the key {key}, {}", root_of(label));
             live_keys.entry(key.clone()).or_insert((why, conservative_source(label)));
         }
         for name in &roots.names {
@@ -490,7 +673,7 @@ pub fn explain_kept_units(
                     }
                 }
                 None => {
-                    let why = format!("the name {name}, a root of the {label}");
+                    let why = format!("the name {name}, {}", root_of(label));
                     live_keys.entry(name.clone()).or_insert((why.clone(), false));
                     make_live(&mut live_types, name, &why, false);
                 }

@@ -5,15 +5,23 @@ import sys
 import re
 
 
+def strip_default_xmlns_prefixes(xaml: str, prefixes: tuple[str, ...]) -> str:
+    for prefix in prefixes:
+        xaml = re.sub(rf'^[ \t]*xmlns:{prefix}="[^"]*"\r?\n', '', xaml, flags=re.MULTILINE)
+        xaml = re.sub(rf'(?<![A-Za-z0-9_:.]){prefix}:(?=[A-Za-z_])', '', xaml)
+    return xaml
+
+
 def migrate_main_view(original: str) -> str:
     migrated = original.lstrip('\ufeff').replace('https://github.com/avaloniaui', 'https://github.com/ferroui')
-    migrated = migrated.replace('Dock.Avalonia.Diagnostics', 'FerroDock.Ferro.Diagnostics').replace('Dock.Avalonia.Converters', 'FerroDock.Ferro.Converters').replace('assembly=Dock.Avalonia', 'assembly=FerroDock.Ferro')
+    migrated = migrated.replace('Dock.Avalonia.Diagnostics', 'FerroDock.Ferro.Diagnostics').replace('Dock.Avalonia.Converters', 'FerroDock.Ferro.Converters').replace('assembly=Dock.Avalonia', 'assembly=FerroDock')
     for namespace in ['Core', 'Controls']:
-        migrated = migrated.replace(f'clr-namespace:Dock.Model.{namespace};assembly=Dock.Model', f'clr-namespace:FerroDock.Model.{namespace};assembly=FerroDock.Model')
+        migrated = migrated.replace(f'clr-namespace:Dock.Model.{namespace};assembly=Dock.Model', f'clr-namespace:FerroDock.Model.{namespace};assembly=FerroDock')
     migrated = migrated.replace('xmlns:diagnostics=', 'xmlns:behaviors="using:FerroDock.Ferro.Diagnostics.Behaviors"\n             behaviors:RootDockDebugBehavior.IsEnabled="True"\n             xmlns:diagnostics=')
     migrated = re.sub(r'<(TreeDataTemplate|DataTemplate) DataType="([^"]+)"', r'<\1 DataType="\2" x:DataType="\2"', migrated)
     migrated = migrated.replace('<DockPanel DataContext="{Binding #Root}">', '<DockPanel DataContext="{Binding #Root}" x:DataType="diagnostics:RootDockDebug">')
-    return migrated.replace('Click="OnClearEvents"', 'Command="{Binding ClearEventsCommand}"')
+    migrated = migrated.replace('Click="OnClearEvents"', 'Command="{Binding ClearEventsCommand}"')
+    return strip_default_xmlns_prefixes(migrated, ('controls', 'core', 'converters', 'behaviors', 'diagnostics'))
 
 def check_views(source: Path, target: Path) -> list[str]:
     errors = []
@@ -30,7 +38,8 @@ def check_views(source: Path, target: Path) -> list[str]:
         migrated = original.replace('https://github.com/avaloniaui', 'https://github.com/ferroui')
         migrated = migrated.replace('Dock.Avalonia.Diagnostics', 'FerroDock.Ferro.Diagnostics')
         for namespace in ['Core', 'Controls']:
-            migrated = migrated.replace(f'clr-namespace:Dock.Model.{namespace};assembly=Dock.Model', f'clr-namespace:FerroDock.Model.{namespace};assembly=FerroDock.Model')
+            migrated = migrated.replace(f'clr-namespace:Dock.Model.{namespace};assembly=Dock.Model', f'clr-namespace:FerroDock.Model.{namespace};assembly=FerroDock')
+        migrated = strip_default_xmlns_prefixes(migrated, ('controls', 'core'))
         if (target / (name + '.xaml')).read_text() != migrated:
             errors.append(f'original inspector markup differs: {name}')
     if (source / 'RootDockDebug.axaml').is_file():
@@ -43,7 +52,7 @@ def check_views(source: Path, target: Path) -> list[str]:
 def main() -> int:
     root = Path(__file__).resolve().parents[2]
     source = root.parent / 'Dock/src/Dock.Avalonia.Diagnostics/Controls'
-    errors = check_views(source, root / 'src/Dock/FerroDock.Ferro.Diagnostics/controls')
+    errors = check_views(source, root / 'src/Dock/FerroDock/diagnostics/controls')
     if len(list(source.glob('*DebugView.axaml'))) != 18:
         errors.append('the frozen source must contain all 18 original inspector views')
     for error in errors:

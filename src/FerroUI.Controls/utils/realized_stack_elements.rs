@@ -259,7 +259,6 @@ impl RealizedStackElements {
         // Get the removal start and end index within the realized elements
         // collection.
         let mut first = self.first_index();
-        let last = self.last_index();
         let start_index = index - first;
         let end_index = (index + count) - first;
 
@@ -292,11 +291,17 @@ impl RealizedStackElements {
             self.elements.borrow_mut().drain(start..end);
             self.sizes.borrow_mut().drain(start..end);
 
-            // If the remove started before and ended within our realized
-            // elements, then our new first index will be the index where the
-            // remove started. Mark the start position as unstable because we
-            // can't rely on it now to estimate element heights.
-            if start_index <= 0 && (end as i32) < last {
+            // If all realized elements were removed, reset to an empty state.
+            // Otherwise, if the remove started at or before our first realized
+            // element and ended within our realized elements, our new first
+            // index is the index where the remove started and `start_u` is
+            // unstable because the leading elements were removed.
+            if self.count() == 0 {
+                self.start_u.set(0.0);
+                self.first_index.set(0);
+                self.start_u_unstable.set(false);
+                return;
+            } else if start_index <= 0 {
                 self.first_index.set(index);
                 first = index;
                 self.start_u_unstable.set(true);
@@ -329,10 +334,11 @@ impl RealizedStackElements {
         }
 
         // Get the index within the realized elements collection.
-        let start_index = index - self.first_index();
-        let end_index = (start_index + count).min(self.count() as i32);
+        let raw_start = index - self.first_index();
+        let start_index = raw_start.max(0);
+        let end_index = (raw_start + count).min(self.count() as i32);
 
-        if start_index >= 0 && end_index > start_index {
+        if end_index > start_index {
             for i in start_index as usize..end_index as usize {
                 if let Some(element) = self.element_at(i) {
                     recycle_element(&element);
@@ -362,6 +368,7 @@ impl RealizedStackElements {
 
         self.start_u.set(0.0);
         self.first_index.set(0);
+        self.start_u_unstable.set(false);
         self.elements.borrow_mut().clear();
         self.sizes.borrow_mut().clear();
     }
@@ -436,6 +443,7 @@ impl RealizedStackElements {
 
         self.start_u.set(0.0);
         self.first_index.set(0);
+        self.start_u_unstable.set(false);
         self.elements.borrow_mut().clear();
         self.sizes.borrow_mut().clear();
     }
@@ -474,6 +482,24 @@ impl RealizedStackElements {
             };
 
             if size_u != sizes[i] {
+                self.start_u_unstable.set(true);
+                break;
+            }
+        }
+    }
+
+    /// [`validate_start_u`](Self::validate_start_u) for a panel that keeps space around its
+    /// elements: `size_u_of` gives what the element at an index takes along the stack.
+    pub fn validate_start_u_with(&self, size_u_of: &dyn Fn(i32, &Ref<Control>) -> f64) {
+        if self.start_u_unstable.get() {
+            return;
+        }
+        let first_index = self.first_index();
+        let elements = self.elements.borrow();
+        let sizes = self.sizes.borrow();
+        for (i, element) in elements.iter().enumerate() {
+            let Some(element) = element else { continue };
+            if size_u_of(first_index + i as i32, element) != sizes[i] {
                 self.start_u_unstable.set(true);
                 break;
             }

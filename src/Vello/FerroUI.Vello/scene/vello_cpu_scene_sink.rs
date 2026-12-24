@@ -1,12 +1,15 @@
+use crate::scene::image_textures::{release_retired_textures, rgba_bytes};
 use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneFilter, VelloSceneFilterCapabilities,
     VelloSceneGlyphRun, VelloScenePaint, VelloScenePixelRect,
 };
 use crate::vello_options::VelloRenderingMode;
+use ferroui_base::platform::MemoryTrimLevel;
 use glifo::{FontEmbolden, Glyph};
 use kurbo::{Affine, BezPath, Diagonal2, PathEl, Shape, Stroke, StrokeOpts};
 use peniko::color::{AlphaColor, Srgb};
 use peniko::{BlendMode, Fill, ImageBrush, ImageSampler};
+#[cfg(feature = "gpu")]
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -32,15 +35,41 @@ pub(super) const CURVE_TOLERANCE: f64 = 0.05;
 
 /// A path in the pixels of the target as lines only, or `None` for a path
 /// that has no curve: such a path is drawn as it is, with its transform.
+#[cfg(feature = "gpu")]
 fn flatten(path: &BezPath, transform: Affine) -> Option<BezPath> {
     if !path.elements().iter().any(|element| matches!(element, PathEl::QuadTo(..) | PathEl::CurveTo(..))) {
         return None;
     }
 
     let _perf = crate::perf::scope(crate::perf::Phase::Flatten, path.elements().len() as u64);
-    let mut flattened = BezPath::new();
+    let mut flattened = BezPath::with_capacity(path.elements().len().saturating_mul(4));
     kurbo::flatten(path.iter().map(|element| transform * element), CURVE_TOLERANCE, |element| flattened.push(element));
     Some(flattened)
+}
+
+ferroui_base::ferro_thread_local! {
+    static SCRATCH_FLATTEN: RefCell<BezPath> = RefCell::new(BezPath::with_capacity(128));
+}
+
+/// Flattens `path` into a reusable thread-local scratch buffer when it contains curves, avoiding
+/// per-draw `BezPath` heap allocations across CPU, Hybrid, and GPU sinks.
+pub(super) fn with_prepared<R>(path: &BezPath, transform: Affine, f: impl FnOnce(&BezPath, Affine) -> R) -> R {
+    if !path.elements().iter().any(|element| matches!(element, PathEl::QuadTo(..) | PathEl::CurveTo(..))) {
+        return f(path, transform);
+    }
+
+    let _perf = crate::perf::scope(crate::perf::Phase::Flatten, path.elements().len() as u64);
+    SCRATCH_FLATTEN.with(|scratch| {
+        if let Ok(mut buf) = scratch.try_borrow_mut() {
+            buf.truncate(0);
+            kurbo::flatten(path.iter().map(|element| transform * element), CURVE_TOLERANCE, |element| buf.push(element));
+            f(&buf, Affine::IDENTITY)
+        } else {
+            let mut flattened = BezPath::with_capacity(path.elements().len().saturating_mul(4));
+            kurbo::flatten(path.iter().map(|element| transform * element), CURVE_TOLERANCE, |element| flattened.push(element));
+            f(&flattened, Affine::IDENTITY)
+        }
+    })
 }
 
 /// The outline of a stroke in the space of its path, to the tolerance of
@@ -76,6 +105,7 @@ pub(super) fn axis_aligned_rect(rect: kurbo::Rect, transform: Affine, anti_alias
 }
 
 /// The path to hand to the renderer with the transform to draw it with.
+#[cfg(feature = "gpu")]
 pub(super) fn prepare(path: &BezPath, transform: Affine) -> (Cow<'_, BezPath>, Affine) {
     match flatten(path, transform) {
         Some(flattened) => (Cow::Owned(flattened), Affine::IDENTITY),
@@ -86,8 +116,8 @@ pub(super) fn prepare(path: &BezPath, transform: Affine) -> (Cow<'_, BezPath>, A
 /// The scene of the CPU mode: the render context of `vello_cpu`, the
 /// sparse-strips renderer on the processor.
 pub struct VelloCpuSceneSink {
-    context: RenderContext,
-    resources: Resources,
+    context: Option<RenderContext>,
+    resources: Option<Resources>,
     /// The images of the frame in the form the renderer samples, by the
     /// identity of their pixels: an image that is drawn many times (a
     /// tile) is converted once.
@@ -96,6 +126,14 @@ pub struct VelloCpuSceneSink {
     /// scene is composed over what the target holds, when it is
     /// ([`IVelloSceneSink::retain_target`]).
     retained: Option<Vec<VelloScenePixelRect>>,
+    /// The clip depth active when `retain_target` was first called (when all
+    /// preceding operations were clips).
+    retained_clip_depth: usize,
+    /// Whether `pop_clip` has popped below `retained_clip_depth`.
+    exited_retained_clip: bool,
+    /// Whether anything was recorded outside the retained clip(s), preventing
+    /// exact dirty-rect reporting.
+    drew_outside_retained: bool,
     /// The size of the target.
     target_size: (u16, u16),
     /// The workers of the render context of the whole target
@@ -123,9 +161,12 @@ pub struct VelloCpuSceneSink {
     /// rectangles were ended: what is recorded next goes to a render
     /// context of the whole target.
     unbounded: bool,
-    /// What the last render may have changed: the render context of the
-    /// cleared rectangles, or `None` for the whole target.
+    /// What the last render may have changed: the bounding rectangle of the
+    /// changed pixels, or `None` for the whole target.
     rendered: Option<VelloScenePixelRect>,
+    /// Exact rectangles of pixels changed by the last render, or `None` when
+    /// the whole target may have changed.
+    rendered_rects: Option<Vec<VelloScenePixelRect>>,
 }
 
 /// A clip opened before anything was drawn (see
@@ -134,6 +175,28 @@ pub struct VelloCpuSceneSink {
 enum FirstClip {
     Path { path: BezPath, fill_rule: Fill, transform: Affine, anti_alias: bool },
     Rect { rect: kurbo::Rect, transform: Affine, anti_alias: bool },
+}
+
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// The scenes of the CPU renderer this thread made: what the tests of the GPU modes count to
+    /// show that a route stayed on the device.
+    static CPU_SCENES_MADE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// What the closed form of a blurred rounded rectangle of every renderer is given for a Gaussian
+/// of `std_deviation`. The renderers evaluate `erf(distance / std_dev)` where the blur of an edge
+/// by a Gaussian of deviation s is `erf(distance / (s √2))`: what they call the standard deviation
+/// is √2 times the Gaussian's (measured against the blur filter of the CPU renderer: with the
+/// factor the two agree to 5 of 255 on a rectangle, without it they are 21 apart).
+pub(crate) fn closed_form_std_dev(std_deviation: f64) -> f64 {
+    std_deviation * std::f64::consts::SQRT_2
+}
+
+/// The scenes of the CPU renderer this thread has made so far.
+#[cfg(test)]
+pub(crate) fn cpu_scenes_made() -> usize {
+    CPU_SCENES_MADE.with(std::cell::Cell::get)
 }
 
 impl VelloCpuSceneSink {
@@ -152,13 +215,18 @@ impl VelloCpuSceneSink {
     }
 
     fn with_threads(width: u16, height: u16, threads: u16) -> Self {
+        #[cfg(test)]
+        CPU_SCENES_MADE.with(|made| made.set(made.get() + 1));
         let (context, resources) = RendererPool::take(width, height, threads);
 
         Self {
-            context,
-            resources,
+            context: Some(context),
+            resources: Some(resources),
             images: HashMap::new(),
             retained: None,
+            retained_clip_depth: 0,
+            exited_retained_clip: false,
+            drew_outside_retained: false,
             target_size: (width, height),
             threads,
             origin: (0, 0),
@@ -168,7 +236,23 @@ impl VelloCpuSceneSink {
             bounded: None,
             unbounded: false,
             rendered: None,
+            rendered_rects: None,
         }
+    }
+
+    #[inline]
+    fn ctx(&self) -> &RenderContext {
+        self.context.as_ref().expect("VelloCpuSceneSink context is present until Drop")
+    }
+
+    #[inline]
+    fn ctx_mut(&mut self) -> &mut RenderContext {
+        self.context.as_mut().expect("VelloCpuSceneSink context is present until Drop")
+    }
+
+    #[inline]
+    fn is_bounded_context(&self) -> bool {
+        !self.bounding_clips.is_empty()
     }
 
     /// A transform to the pixels of the target as a transform to the pixels
@@ -189,6 +273,9 @@ impl VelloCpuSceneSink {
     /// Something other than a clip is recorded: the scene keeps its size.
     fn drawing(&mut self) {
         self.first_clips = None;
+        if self.retained.is_some() && self.exited_retained_clip {
+            self.drew_outside_retained = true;
+        }
         self.recording();
     }
 
@@ -206,7 +293,9 @@ impl VelloCpuSceneSink {
         // A context of the size of the rectangle is made for it now and
         // again: on the thread that draws, without a thread pool to start.
         let context = RendererPool::take_context(size.0, size.1, 0);
-        RendererPool::give_back_context(std::mem::replace(&mut self.context, context));
+        if let Some(old) = self.context.replace(context) {
+            RendererPool::give_back_context(old);
+        }
         self.origin = origin;
 
         let clips = self.first_clips.take().unwrap_or_default();
@@ -233,7 +322,7 @@ impl VelloCpuSceneSink {
     /// rendered first.
     fn unbound(&mut self) {
         let context = RendererPool::take_context(self.target_size.0, self.target_size.1, self.threads);
-        let bounded = std::mem::replace(&mut self.context, context);
+        let bounded = self.context.replace(context).expect("VelloCpuSceneSink context is present");
         self.bounded = Some((bounded, self.origin));
         self.origin = (0, 0);
 
@@ -242,12 +331,14 @@ impl VelloCpuSceneSink {
     }
 
     fn open_clip(&mut self, path: &BezPath, fill_rule: Fill, transform: Affine, anti_alias: bool) {
-        let (path, path_transform) = prepare(path, self.placed(transform));
-
+        let placed = self.placed(transform);
         self.set_anti_alias(anti_alias);
-        self.context.set_transform(path_transform);
-        self.context.set_fill_rule(fill_rule);
-        self.context.push_clip_path(&path);
+        self.ctx_mut().set_fill_rule(fill_rule);
+        with_prepared(path, placed, |path, path_transform| {
+            let ctx = self.ctx_mut();
+            ctx.set_transform(path_transform);
+            ctx.push_clip_path(path);
+        });
     }
 
     fn open_clip_rect(&mut self, rect: kurbo::Rect, transform: Affine, anti_alias: bool) {
@@ -257,12 +348,13 @@ impl VelloCpuSceneSink {
         };
 
         self.set_anti_alias(true);
-        self.context.set_transform(rect_transform);
-        self.context.push_clip_rect(&rect);
+        let ctx = self.ctx_mut();
+        ctx.set_transform(rect_transform);
+        ctx.push_clip_rect(&rect);
     }
 
     fn set_anti_alias(&mut self, anti_alias: bool) {
-        self.context.set_aliasing_threshold(if anti_alias { None } else { Some(ALIASING_THRESHOLD) });
+        self.ctx_mut().set_aliasing_threshold(if anti_alias { None } else { Some(ALIASING_THRESHOLD) });
     }
 
     /// Sets the paint. `transform` is the transform of the shape as the
@@ -274,10 +366,11 @@ impl VelloCpuSceneSink {
             VelloSceneBrush::Solid(color) => PaintType::Solid(*color),
             VelloSceneBrush::Gradient(gradient) => PaintType::Gradient(gradient.clone()),
             VelloSceneBrush::Image(image) => {
+                let id = image.image.data.id();
                 let source = self
                     .images
-                    .entry(image.image.data.id())
-                    .or_insert_with(|| ImageSource::from_peniko_image_data(&image.image))
+                    .entry(id)
+                    .or_insert_with(|| RendererPool::cached_image(&image.image))
                     .clone();
 
                 PaintType::Image(ImageBrush {
@@ -303,8 +396,9 @@ impl VelloCpuSceneSink {
         let paint_transform =
             if path_transform == transform { paint.transform } else { transform * paint.transform };
 
-        self.context.set_paint(paint_type);
-        self.context.set_paint_transform(paint_transform);
+        let ctx = self.ctx_mut();
+        ctx.set_paint(paint_type);
+        ctx.set_paint_transform(paint_transform);
     }
 }
 
@@ -317,27 +411,139 @@ impl VelloCpuSceneSink {
 /// outlines and the hinting instances of the fonts, which run a program of
 /// the font to be made): a sink takes them from here and gives them back
 /// when it is dropped, so that neither is made again for every frame.
+struct CachedCpuImage {
+    source: ImageSource,
+    bytes: u64,
+    last_used: u64,
+    hits: u8,
+}
+
+#[cfg(target_family = "wasm")]
+const CPU_IMAGE_CACHE_MAX_BYTES: u64 = 6 * 1024 * 1024;
+#[cfg(all(not(target_family = "wasm"), any(target_os = "ios", target_os = "android")))]
+const CPU_IMAGE_CACHE_MAX_BYTES: u64 = 8 * 1024 * 1024;
+#[cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "android")))]
+const CPU_IMAGE_CACHE_MAX_BYTES: u64 = 16 * 1024 * 1024;
+
 struct RendererPool {
     /// Render contexts that were reset, the one used last at the end.
     contexts: Vec<RenderContext>,
-    /// The resources of the renderer, while no sink of the thread has them.
-    resources: Option<Resources>,
+    /// LIFO stack of renderer resources (glyph caches & hinting instances),
+    /// allowing nested CPU scenes (effects, shadows, bitmaps) to return without
+    /// evicting the primary frame's warm glyph cache.
+    resources: Vec<Resources>,
+    /// Bounded scan-resistant cache of `vello_cpu::ImageSource` keyed by `peniko::Blob::id()`,
+    /// drained on bitmap disposal/drop so visible images avoid per-frame pixel copies.
+    image_cache: HashMap<u64, CachedCpuImage>,
+    image_cache_bytes: u64,
+    image_clock: u64,
+    retired_seen: u64,
 }
 
 ferroui_base::ferro_thread_local! {
-    static RENDERER_POOL: RefCell<RendererPool> =
-        const { RefCell::new(RendererPool { contexts: Vec::new(), resources: None }) };
+    static RENDERER_POOL: RefCell<RendererPool> = RefCell::new(RendererPool {
+        contexts: Vec::new(),
+        resources: Vec::new(),
+        image_cache: HashMap::new(),
+        image_cache_bytes: 0,
+        image_clock: 0,
+        retired_seen: 0,
+    });
+}
+
+/// Trims thread-local CPU renderer pools and decoded image source caches.
+pub(crate) fn trim_cpu_renderer_pool(level: MemoryTrimLevel) {
+    let _ = RENDERER_POOL.try_with(|pool| {
+        let mut pool_guard = pool.borrow_mut();
+        let pool = &mut *pool_guard;
+        let bytes = &mut pool.image_cache_bytes;
+        release_retired_textures(&mut pool.image_cache, &mut pool.retired_seen, |entry| {
+            *bytes = bytes.saturating_sub(entry.bytes);
+        });
+        match level {
+            MemoryTrimLevel::Idle => {}
+            MemoryTrimLevel::Background => {
+                pool.image_cache.clear();
+                pool.image_cache_bytes = 0;
+                pool.contexts.clear();
+            }
+            MemoryTrimLevel::Critical => {
+                pool.image_cache.clear();
+                pool.image_cache_bytes = 0;
+                pool.contexts.clear();
+                pool.resources.clear();
+            }
+        }
+    });
 }
 
 impl RendererPool {
     /// The most render contexts a thread keeps: a window, its layers and
     /// the surfaces of its effects at their sizes.
     const CONTEXTS: usize = 4;
+    /// The most `Resources` instances kept per thread (LIFO stack).
+    const RESOURCES: usize = 4;
+
+    fn cached_image(image: &peniko::ImageData) -> ImageSource {
+        let id = image.data.id();
+        let bytes = rgba_bytes(image.width, image.height);
+        if let Ok(Some(source)) = RENDERER_POOL.try_with(|pool| {
+            let mut pool_guard = pool.borrow_mut();
+            let pool = &mut *pool_guard;
+            let cache_bytes = &mut pool.image_cache_bytes;
+            release_retired_textures(&mut pool.image_cache, &mut pool.retired_seen, |entry| {
+                *cache_bytes = cache_bytes.saturating_sub(entry.bytes);
+            });
+            pool.image_clock = pool.image_clock.wrapping_add(1);
+            let tick = pool.image_clock;
+            if let Some(entry) = pool.image_cache.get_mut(&id) {
+                entry.last_used = tick;
+                entry.hits = entry.hits.saturating_add(1).min(3);
+                return Some(entry.source.clone());
+            }
+            None
+        }) {
+            return source;
+        }
+        let source = ImageSource::from_peniko_image_data(image);
+        if bytes <= CPU_IMAGE_CACHE_MAX_BYTES {
+            let _ = RENDERER_POOL.try_with(|pool| {
+                let mut pool = pool.borrow_mut();
+                while pool.image_cache_bytes.saturating_add(bytes) > CPU_IMAGE_CACHE_MAX_BYTES
+                    && !pool.image_cache.is_empty()
+                {
+                    // Scan-resistant eviction: drop oldest 0-hit one-shot scan entry first.
+                    let victim = pool
+                        .image_cache
+                        .iter()
+                        .min_by_key(|(_, e)| (e.hits > 0, e.last_used))
+                        .map(|(&k, _)| k);
+                    if let Some(oldest_id) = victim {
+                        if let Some(evicted) = pool.image_cache.remove(&oldest_id) {
+                            pool.image_cache_bytes = pool.image_cache_bytes.saturating_sub(evicted.bytes);
+                        }
+                    } else {
+                        break;
+                    }
+                }
+                pool.image_clock = pool.image_clock.wrapping_add(1);
+                let tick = pool.image_clock;
+                if let Some(old) = pool.image_cache.insert(
+                    id,
+                    CachedCpuImage { source: source.clone(), bytes, last_used: tick, hits: 0 },
+                ) {
+                    pool.image_cache_bytes = pool.image_cache_bytes.saturating_sub(old.bytes);
+                }
+                pool.image_cache_bytes = pool.image_cache_bytes.saturating_add(bytes);
+            });
+        }
+        source
+    }
 
     /// A render context of the size and of `threads` workers, and the
     /// resources of the thread, or new ones.
     fn take(width: u16, height: u16, threads: u16) -> (RenderContext, Resources) {
-        let resources = RENDERER_POOL.try_with(|pool| pool.borrow_mut().resources.take()).ok().flatten();
+        let resources = RENDERER_POOL.try_with(|pool| pool.borrow_mut().resources.pop()).ok().flatten();
         (Self::take_context(width, height, threads), resources.unwrap_or_default())
     }
 
@@ -381,9 +587,10 @@ impl RendererPool {
         Self::give_back_context(context);
         let _ = RENDERER_POOL.try_with(|pool| {
             let mut pool = pool.borrow_mut();
-            if pool.resources.is_none() {
-                pool.resources = Some(resources);
+            if pool.resources.len() == Self::RESOURCES {
+                pool.resources.remove(0);
             }
+            pool.resources.push(resources);
         });
     }
 }
@@ -408,13 +615,12 @@ fn render_threads(width: u16, height: u16) -> u16 {
 
 impl Drop for VelloCpuSceneSink {
     fn drop(&mut self) {
-        // The context left in the sink is of one pixel: its storage is a
-        // few bytes.
         if let Some((bounded, _)) = self.bounded.take() {
             RendererPool::give_back_context(bounded);
         }
-        let context = std::mem::replace(&mut self.context, RendererPool::new_context(1, 1, 0));
-        RendererPool::give_back(context, std::mem::take(&mut self.resources));
+        if let (Some(context), Some(resources)) = (self.context.take(), self.resources.take()) {
+            RendererPool::give_back(context, resources);
+        }
     }
 }
 
@@ -442,10 +648,21 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         // place on the target. The renderer walks every tile of its
         // context, whatever the scene covers.
         // The clips that are open bound what is drawn while they are.
-        let first = self.retained.is_none()
-            && self.origin == (0, 0)
-            && self.bounded.is_none()
-            && self.first_clips.as_ref().is_some_and(|clips| !clips.is_empty() && clips.len() == self.open_clips);
+        let is_first_retain = self.retained.is_none();
+        let clips_only_so_far =
+            self.first_clips.as_ref().is_some_and(|clips| !clips.is_empty() && clips.len() == self.open_clips);
+        let first = is_first_retain && !self.is_bounded_context() && self.bounded.is_none() && clips_only_so_far;
+        if is_first_retain {
+            if clips_only_so_far {
+                self.retained_clip_depth = self.open_clips;
+                self.exited_retained_clip = false;
+                self.drew_outside_retained = false;
+            } else {
+                self.drew_outside_retained = true;
+            }
+        } else if self.exited_retained_clip {
+            self.drew_outside_retained = true;
+        }
         self.retained.get_or_insert_with(Vec::new).extend_from_slice(cleared);
         if !first || cleared.is_empty() {
             return;
@@ -459,6 +676,9 @@ impl IVelloSceneSink for VelloCpuSceneSink {
                 x1: rect.x1.min(width),
                 y1: rect.y1.min(height),
             };
+            if rect.x1 <= rect.x0 || rect.y1 <= rect.y0 {
+                return bounds;
+            }
             Some(match bounds {
                 None => rect,
                 Some(bounds) => VelloScenePixelRect {
@@ -484,6 +704,10 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         self.rendered
     }
 
+    fn rendered_rects(&self) -> Option<&[VelloScenePixelRect]> {
+        self.rendered_rects.as_deref()
+    }
+
     fn width(&self) -> u16 {
         self.target_size.0
     }
@@ -499,14 +723,21 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         self.open_clips = 0;
         self.unbounded = false;
         self.bounding_clips.clear();
-        if self.origin != (0, 0) || (self.context.width(), self.context.height()) != self.target_size {
+        if self.origin != (0, 0) || (self.ctx().width(), self.ctx().height()) != self.target_size {
             let context = RendererPool::take_context(self.target_size.0, self.target_size.1, self.threads);
-            RendererPool::give_back_context(std::mem::replace(&mut self.context, context));
+            if let Some(old) = self.context.replace(context) {
+                RendererPool::give_back_context(old);
+            }
             self.origin = (0, 0);
         }
-        self.context.reset();
+        self.ctx_mut().reset();
         self.images.clear();
         self.retained = None;
+        self.retained_clip_depth = 0;
+        self.exited_retained_clip = false;
+        self.drew_outside_retained = false;
+        self.rendered = None;
+        self.rendered_rects = None;
         self.first_clips = Some(Vec::new());
     }
 
@@ -532,15 +763,17 @@ impl IVelloSceneSink for VelloCpuSceneSink {
     ) {
         self.drawing();
         let transform = self.placed(transform);
-        let (path, path_transform) = prepare(path, transform);
 
         self.set_anti_alias(anti_alias);
-        self.set_paint(paint, transform, path_transform);
-        self.context.set_transform(path_transform);
-        self.context.set_fill_rule(fill_rule);
-        self.context.set_blend_mode(blend_mode);
-        self.context.fill_path(&path);
-        self.context.set_blend_mode(BlendMode::default());
+        self.ctx_mut().set_fill_rule(fill_rule);
+        with_prepared(path, transform, |path, path_transform| {
+            self.set_paint(paint, transform, path_transform);
+            let ctx = self.ctx_mut();
+            ctx.set_transform(path_transform);
+            ctx.set_blend_mode(blend_mode);
+            ctx.fill_path(path);
+            ctx.set_blend_mode(BlendMode::default());
+        });
     }
 
     fn fill_rect(
@@ -560,10 +793,11 @@ impl IVelloSceneSink for VelloCpuSceneSink {
 
         self.set_anti_alias(true);
         self.set_paint(paint, transform, rect_transform);
-        self.context.set_transform(rect_transform);
-        self.context.set_blend_mode(blend_mode);
-        self.context.fill_rect(&rect);
-        self.context.set_blend_mode(BlendMode::default());
+        let ctx = self.ctx_mut();
+        ctx.set_transform(rect_transform);
+        ctx.set_blend_mode(blend_mode);
+        ctx.fill_rect(&rect);
+        ctx.set_blend_mode(BlendMode::default());
     }
 
     fn stroke(&mut self, path: &BezPath, stroke: &Stroke, transform: Affine, paint: &VelloScenePaint, anti_alias: bool) {
@@ -596,8 +830,10 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         let transform = self.placed(transform);
         self.set_anti_alias(anti_alias);
         self.set_paint(paint, transform, transform);
-        self.context.set_transform(transform);
-        self.context.set_fill_rule(Fill::NonZero);
+        let ctx = self.context.as_mut().expect("VelloCpuSceneSink context is present");
+        let resources = self.resources.as_mut().expect("VelloCpuSceneSink resources are present");
+        ctx.set_transform(transform);
+        ctx.set_fill_rule(Fill::NonZero);
 
         // The renderer widens the outline it keeps of a glyph, which is in
         // the units of the font unless the glyph is hinted, when it is in
@@ -605,9 +841,8 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         // one unit.
         let emboldened = glyph_run.embolden > 0.0;
 
-        let mut builder = self
-            .context
-            .glyph_run(&mut self.resources, glyph_run.font)
+        let mut builder = ctx
+            .glyph_run(resources, glyph_run.font)
             .font_size(glyph_run.font_size)
             .normalized_coords(glyph_run.normalized_coords)
             .hint(glyph_run.hint && !emboldened);
@@ -647,20 +882,23 @@ impl IVelloSceneSink for VelloCpuSceneSink {
 
     fn pop_clip(&mut self) {
         self.first_clips = None;
-        self.context.pop_clip();
+        self.ctx_mut().pop_clip();
         self.open_clips = self.open_clips.saturating_sub(1);
-        if self.origin != (0, 0) && self.open_clips < self.bounding_clips.len() {
+        if self.retained.is_some() && self.open_clips < self.retained_clip_depth {
+            self.exited_retained_clip = true;
+        }
+        if self.is_bounded_context() && self.open_clips < self.bounding_clips.len() {
             self.unbounded = true;
         }
     }
 
     fn push_layer(&mut self, blend_mode: BlendMode, opacity: f32) {
         self.drawing();
-        self.context.push_layer(None, Some(blend_mode), Some(opacity), None, None);
+        self.ctx_mut().push_layer(None, Some(blend_mode), Some(opacity), None, None);
     }
 
     fn pop_layer(&mut self) {
-        self.context.pop_layer();
+        self.ctx_mut().pop_layer();
     }
 
     fn render_to_pixels(&mut self, pixels: &mut [u8]) {
@@ -673,17 +911,25 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         );
 
         // A target that is kept: its cleared rectangles are made transparent
-        // here, and the renderer composes the scene over the rest.
+        // here, and the renderer composes the scene over the rest. When the
+        // cleared area covers the entire target (and no bounded pass exists),
+        // let `vello_cpu` clear directly instead of zeroing + SrcOver unpacking.
         let target_init = match &self.retained {
             Some(cleared) => {
-                let row_bytes = width as usize * 4;
-                for rect in cleared {
-                    let (x0, x1) = (rect.x0.min(width) as usize * 4, rect.x1.min(width) as usize * 4);
-                    for row in rect.y0.min(height) as usize..rect.y1.min(height) as usize {
-                        pixels[row * row_bytes + x0..row * row_bytes + x1.max(x0)].fill(0);
+                let covers_all = self.bounded.is_none()
+                    && cleared.iter().any(|r| r.x0 == 0 && r.y0 == 0 && r.x1 >= width && r.y1 >= height);
+                if covers_all {
+                    TargetInit::Clear(AlphaColor::TRANSPARENT)
+                } else {
+                    let row_bytes = width as usize * 4;
+                    for rect in cleared {
+                        let (x0, x1) = (rect.x0.min(width) as usize * 4, rect.x1.min(width) as usize * 4);
+                        for row in rect.y0.min(height) as usize..rect.y1.min(height) as usize {
+                            pixels[row * row_bytes + x0..row * row_bytes + x1.max(x0)].fill(0);
+                        }
                     }
+                    TargetInit::SrcOver
                 }
-                TargetInit::SrcOver
             }
             None => TargetInit::Clear(AlphaColor::TRANSPARENT),
         };
@@ -691,22 +937,47 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         let settings = RasterizerSettings { target_init, offset: self.origin, ..RasterizerSettings::default() };
 
         let _perf = crate::perf::scope(crate::perf::Phase::CpuRender, pixels_len);
-        self.rendered = match (self.origin, &self.bounded) {
-            ((0, 0), _) | (_, Some(_)) => None,
-            ((x0, y0), None) => Some(VelloScenePixelRect {
-                x0,
-                y0,
-                x1: x0 + self.context.width(),
-                y1: y0 + self.context.height(),
-            }),
-        };
+        self.rendered = None;
+        self.rendered_rects = None;
+        if self.bounded.is_none() && !self.drew_outside_retained {
+            if let Some(cleared) = &self.retained {
+                let clamped: Vec<VelloScenePixelRect> = cleared
+                    .iter()
+                    .filter_map(|rect| {
+                        let r = VelloScenePixelRect {
+                            x0: rect.x0.min(width),
+                            y0: rect.y0.min(height),
+                            x1: rect.x1.min(width),
+                            y1: rect.y1.min(height),
+                        };
+                        (r.x1 > r.x0 && r.y1 > r.y0).then_some(r)
+                    })
+                    .collect();
+                if !clamped.is_empty() || self.first_clips.is_some() {
+                    self.rendered = clamped.iter().fold(None::<VelloScenePixelRect>, |bounds, rect| {
+                        Some(match bounds {
+                            None => *rect,
+                            Some(b) => VelloScenePixelRect {
+                                x0: b.x0.min(rect.x0),
+                                y0: b.y0.min(rect.y0),
+                                x1: b.x1.max(rect.x1),
+                                y1: b.y1.max(rect.y1),
+                            },
+                        })
+                    });
+                    self.rendered_rects = Some(clamped);
+                }
+            }
+        }
+        let resources = self.resources.as_mut().expect("VelloCpuSceneSink resources are present");
         if let Some((mut bounded, offset)) = self.bounded.take() {
             bounded.flush();
-            bounded.render_with(Self::pixmap(width, height, pixels), &mut self.resources, RasterizerSettings { offset, ..settings });
+            bounded.render_with(Self::pixmap(width, height, pixels), resources, RasterizerSettings { offset, ..settings });
             RendererPool::give_back_context(bounded);
         }
-        self.context.flush();
-        self.context.render_with(Self::pixmap(width, height, pixels), &mut self.resources, settings);
+        let ctx = self.context.as_mut().expect("VelloCpuSceneSink context is present");
+        ctx.flush();
+        ctx.render_with(Self::pixmap(width, height, pixels), resources, settings);
     }
 
     fn filter_capabilities(&self) -> VelloSceneFilterCapabilities {
@@ -731,8 +1002,9 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         // is current when its layer is pushed.
         self.drawing();
         let transform = self.placed(transform);
-        self.context.set_transform(transform);
-        self.context.push_layer(None, None, None, None, Some(Filter::from_primitive(primitive)));
+        let ctx = self.ctx_mut();
+        ctx.set_transform(transform);
+        ctx.push_layer(None, None, None, None, Some(Filter::from_primitive(primitive)));
     }
 
     fn fill_blurred_rounded_rect(
@@ -747,17 +1019,13 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         self.drawing();
         let transform = self.placed(transform);
         self.set_anti_alias(true);
-        self.context.set_paint(PaintType::Solid(color));
-        self.context.set_paint_transform(Affine::IDENTITY);
-        self.context.set_transform(transform);
-        self.context.set_fill_rule(Fill::NonZero);
-        // The renderer evaluates `erf(distance / std_dev)` where the blur of
-        // an edge by a Gaussian of deviation s is `erf(distance / (s √2))`:
-        // what it calls the standard deviation is √2 times the Gaussian's
-        // (measured against its own blur filter: with the factor the two
-        // agree to 5 of 255 on a rectangle, without it they are 21 apart).
-        let std_dev = std_deviation * std::f64::consts::SQRT_2;
-        self.context.fill_blurred_rounded_rect(&rect, radius as f32, std_dev as f32, invert);
+        let ctx = self.ctx_mut();
+        ctx.set_paint(PaintType::Solid(color));
+        ctx.set_paint_transform(Affine::IDENTITY);
+        ctx.set_transform(transform);
+        ctx.set_fill_rule(Fill::NonZero);
+        let std_dev = closed_form_std_dev(std_deviation);
+        ctx.fill_blurred_rounded_rect(&rect, radius as f32, std_dev as f32, invert);
     }
 }
 
@@ -858,5 +1126,67 @@ mod tests {
         });
         assert!(sizes.contains(&(SIZE, SIZE)), "{sizes:?}");
         assert!(sizes.len() <= RendererPool::CONTEXTS, "{sizes:?}");
+    }
+
+    /// A bounded retained scene whose cleared rectangle begins at `(0, 0)`
+    /// must still detect when its bounding clip ends and promote subsequent
+    /// draws outside `(0, 0)..(w, h)` to the whole target.
+    #[test]
+    fn a_bounded_scene_at_origin_zero_unbounds_when_its_clip_ends() {
+        let draw = |pixels: &mut [u8], bounded: bool| {
+            let dirty = [VelloScenePixelRect { x0: 0, y0: 0, x1: 40, y1: 40 }];
+            let mut sink = VelloCpuSceneSink::new(SIZE, SIZE);
+            if !bounded {
+                sink.fill_rect(kurbo::Rect::new(0.0, 0.0, 1.0, 1.0), Affine::IDENTITY, &solid(0, 0, 0, 0), BlendMode::default(), true);
+            }
+            sink.push_clip_rect(kurbo::Rect::new(0.0, 0.0, 40.0, 40.0), Affine::IDENTITY, false);
+            sink.retain_target(&dirty);
+            sink.fill_rect(kurbo::Rect::new(4.0, 4.0, 36.0, 36.0), Affine::IDENTITY, &solid(20, 180, 40, 255), BlendMode::default(), true);
+            sink.pop_clip();
+            // Draw well outside the initial (0, 0)..(40, 40) bounded dirty rect.
+            sink.fill_rect(kurbo::Rect::new(56.0, 56.0, 90.0, 90.0), Affine::IDENTITY, &solid(30, 80, 240, 255), BlendMode::default(), true);
+            sink.render_to_pixels(pixels);
+        };
+
+        let (mut bounded, mut whole) = (first_frame(), first_frame());
+        draw(&mut bounded, true);
+        draw(&mut whole, false);
+        assert_eq!(0, largest_difference(&bounded, &whole));
+    }
+
+    /// Disjoint cleared dirty rectangles report exact `rendered_rects` without
+    /// expanding into the untouched gap between them.
+    #[test]
+    fn disjoint_retained_rects_report_exact_rendered_rects_without_gap() {
+        let mut pixels = first_frame();
+        let before_gap = pixels[(48 * usize::from(SIZE) + 48) * 4..(48 * usize::from(SIZE) + 48) * 4 + 4].to_vec();
+        let dirty = [
+            VelloScenePixelRect { x0: 0, y0: 0, x1: 20, y1: 20 },
+            VelloScenePixelRect { x0: 70, y0: 70, x1: 90, y1: 90 },
+        ];
+        let mut sink = VelloCpuSceneSink::new(SIZE, SIZE);
+        sink.push_clip_rect(kurbo::Rect::new(0.0, 0.0, 90.0, 90.0), Affine::IDENTITY, false);
+        sink.retain_target(&dirty);
+        sink.fill_rect(kurbo::Rect::new(2.0, 2.0, 18.0, 18.0), Affine::IDENTITY, &solid(10, 220, 10, 255), BlendMode::default(), true);
+        sink.fill_rect(kurbo::Rect::new(72.0, 72.0, 88.0, 88.0), Affine::IDENTITY, &solid(10, 10, 220, 255), BlendMode::default(), true);
+        sink.pop_clip();
+        sink.render_to_pixels(&mut pixels);
+
+        assert_eq!(sink.rendered_rects(), Some(dirty.as_slice()));
+        let after_gap = &pixels[(48 * usize::from(SIZE) + 48) * 4..(48 * usize::from(SIZE) + 48) * 4 + 4];
+        assert_eq!(after_gap, before_gap.as_slice());
+    }
+
+    /// Nested CPU sinks (e.g., an intermediate layer or shadow raster created
+    /// while an outer frame sink is live) return their `Resources` to a LIFO
+    /// stack so neither destroys the other's warm glyph/image caches.
+    #[test]
+    fn nested_cpu_sinks_preserve_pooled_resources_in_lifo_stack() {
+        let outer = VelloCpuSceneSink::new(32, 32);
+        let inner = VelloCpuSceneSink::new(32, 32);
+        drop(inner);
+        drop(outer);
+        let pooled = RENDERER_POOL.with(|pool| pool.borrow().resources.len());
+        assert!(pooled >= 2 && pooled <= RendererPool::RESOURCES, "pooled resources = {pooled}");
     }
 }

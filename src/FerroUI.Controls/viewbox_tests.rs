@@ -287,7 +287,6 @@ fn content_presented_in_viewbox_should_be_reparented_when_template_changes() {
     use crate::templates::{FuncControlTemplate, IControlTemplate};
     use crate::test_support::{test_scope, TestRoot};
     use ferroui_base::data::TemplateBinding;
-    use ferroui_base::layout::ILayoutManager;
     use std::rc::Rc;
 
     // Issue #9551: a template containing Viewbox > ContentPresenter presenting a control

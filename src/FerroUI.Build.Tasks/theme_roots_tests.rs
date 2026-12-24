@@ -217,12 +217,128 @@ fn the_sources_root_type_keys_classes_and_keys() {
         names: set(&["CalendarView", "Canvas", "Orientation", "Vertical"]),
         // A key, and strings that are none.
         strings: set(&["CaptionTextBlockStyle", "Hello, World!", "CalendarView"]),
+        ..SourceReferences::default()
     };
     let theme = theme();
     let roots = source_roots(&references, [&theme], &graph);
     assert_eq!(roots, Roots { types: set(&["CalendarView", "Canvas"]), keys: set(&["CaptionTextBlockStyle"]), ..Roots::default() });
     // The calendar view and its buttons, the popup the canvas creates, the caption style.
     assert_eq!(kept_units(&theme, &roots, &graph, false), [0, 1, 2, 3, 4, 7, 8]);
+}
+
+/// A typed key is a root exactly (#1076): a name that merely equals a key is not, unless the code
+/// imports a `keys` module so that its names cannot be told.
+#[test]
+fn typed_keys_are_exact_roots() {
+    let graph = TypeGraph::from_models(&[]);
+    let theme = theme();
+    let by_name = SourceReferences { names: set(&["CaptionTextBlockStyle"]), ..SourceReferences::default() };
+    assert_eq!(source_roots(&by_name, [&theme], &graph).keys, set(&[]), "a name equal to a key is no root");
+    let typed = SourceReferences { key_names: set(&["CaptionTextBlockStyle", "NotAKey"]), ..SourceReferences::default() };
+    assert_eq!(source_roots(&typed, [&theme], &graph).keys, set(&["CaptionTextBlockStyle"]));
+    let glob = SourceReferences { names_may_be_keys: true, ..by_name };
+    assert_eq!(source_roots(&glob, [&theme], &graph).keys, set(&["CaptionTextBlockStyle"]));
+}
+
+/// A theme with the managed file chooser, whose template names a resource of its own unit's
+/// dependency, and a target of a build.
+fn chooser_theme() -> ThemeUnitsModel {
+    ThemeUnitsModel {
+        class: "Tests.Theme".to_string(),
+        table_path: "::tests::compiled_xaml::THEME_UNITS".to_string(),
+        units: vec![
+            unit(0, "ambient", &[], &["Window"], &[], &["Window"]),
+            unit(1, "Controls/ManagedFileChooser.xaml", &[], &[MANAGED_FILE_CHOOSER], &["DialogBackground"], &[]),
+            unit(2, "Resources/Dialog.xaml", &["DialogBackground"], &[], &[], &[]),
+        ],
+    }
+}
+
+fn target(os: &str, arch: &str) -> BuildTarget {
+    BuildTarget { os: os.to_string(), arch: arch.to_string() }
+}
+
+/// The units of [`chooser_theme`] an application with these source names and roots keeps.
+fn kept_with_chooser(names: &[&str], roots: &Roots, graph: &TypeGraph, on: &BuildTarget) -> Vec<u32> {
+    let references = SourceReferences { names: set(names), ..SourceReferences::default() };
+    let mut roots = roots.clone();
+    roots.extend(managed_file_chooser_roots(&references, &roots, graph, Some(on)));
+    kept_units(&chooser_theme(), &roots, graph, false)
+}
+
+/// Not from upstream (#612): a window on Linux falls back to the managed file chooser without a
+/// portal or GTK, so what uses its storage provider keeps the template of the chooser and what
+/// it references.
+#[test]
+fn a_storage_provider_keeps_the_chooser_where_the_backend_falls_back_to_it() {
+    let graph = TypeGraph::default();
+    let linux = target("linux", "x86_64");
+    let none = Roots::default();
+    assert_eq!(kept_with_chooser(&["StorageProvider"], &none, &graph, &linux), [0, 1, 2]);
+    // A document that binds `$parent[TopLevel].StorageProvider`.
+    let document = Roots { keys: set(&["StorageProvider"]), ..Roots::default() };
+    assert_eq!(kept_with_chooser(&[], &document, &graph, &linux), [0, 1, 2]);
+    // The other platforms have a system picker and no such fallback.
+    for (os, arch) in [("macos", "aarch64"), ("ios", "aarch64"), ("android", "aarch64"), ("windows", "x86_64")] {
+        assert_eq!(kept_with_chooser(&["StorageProvider"], &none, &graph, &target(os, arch)), [0], "{os}");
+    }
+    assert_eq!(kept_with_chooser(&["StorageProvider"], &none, &graph, &target("emscripten", "wasm32")), [0]);
+}
+
+/// Not from upstream (#612): a picker of the behaviors, through its base class.
+#[test]
+fn a_live_picker_class_keeps_the_chooser() {
+    let graph = TypeGraph::from_pairs(&[("OpenFilePickerAction", "PickerActionBase")]);
+    let linux = target("linux", "x86_64");
+    let picker = Roots { types: set(&["OpenFilePickerAction"]), ..Roots::default() };
+    assert_eq!(kept_with_chooser(&[], &picker, &graph, &linux), [0, 1, 2]);
+    assert_eq!(kept_with_chooser(&[], &picker, &graph, &target("macos", "aarch64")), [0]);
+    let other = Roots { types: set(&["Button"]), ..Roots::default() };
+    assert_eq!(kept_with_chooser(&[], &other, &graph, &linux), [0]);
+}
+
+/// Not from upstream (#612): the managed dialogs an application installs are shown on any target.
+#[test]
+fn installing_the_managed_dialogs_keeps_the_chooser_on_every_target() {
+    let graph = TypeGraph::default();
+    let none = Roots::default();
+    for name in ["UseManagedSystemDialogs", "UseManagedSystemDialogsWith", "ManagedStorageProvider"] {
+        for (os, arch) in [("macos", "aarch64"), ("windows", "x86_64"), ("linux", "x86_64")] {
+            assert_eq!(kept_with_chooser(&[name], &none, &graph, &target(os, arch)), [0, 1, 2], "{name} on {os}");
+        }
+    }
+}
+
+/// Not from upstream (#612): an application that cannot reach the chooser does not keep it.
+#[test]
+fn an_application_without_a_file_picker_does_not_keep_the_chooser() {
+    let roots = Roots { types: set(&["Button", "TextBlock"]), ..Roots::default() };
+    let linux = target("linux", "x86_64");
+    assert_eq!(kept_with_chooser(&["Button", "TextBlock"], &roots, &TypeGraph::default(), &linux), [0]);
+}
+
+/// Not from upstream (#954): a debug build of a declarative application keeps the controls of the
+/// inspector, which its sources do not name; a release build keeps nothing for it.
+#[test]
+fn the_inspector_of_the_declarative_layer_keeps_its_controls_in_a_debug_build() {
+    let debug = view_inspector_roots(["ferroui_controls", "ferroui_view"], true);
+    for class in ["CheckBox", "ListBox", "ScrollViewer"] {
+        assert!(debug.types.contains(class), "{class}");
+    }
+    assert_eq!(view_inspector_roots(["ferroui_view"], false), Roots::default());
+    assert_eq!(view_inspector_roots(["ferroui_controls"], true), Roots::default());
+
+    let theme = ThemeUnitsModel {
+        class: "Tests.Theme".to_string(),
+        table_path: "::tests::compiled_xaml::THEME_UNITS".to_string(),
+        units: vec![
+            unit(0, "ambient", &[], &[], &[], &[]),
+            unit(1, "Controls/CheckBox.xaml", &[], &["CheckBox"], &[], &[]),
+            unit(2, "Controls/Slider.xaml", &[], &["Slider"], &[], &[]),
+        ],
+    };
+    assert_eq!(kept_units(&theme, &debug, &TypeGraph::default(), false), [0, 1]);
+    assert_eq!(kept_units(&theme, &Roots::default(), &TypeGraph::default(), false), [0]);
 }
 
 /// Not from upstream (#603): compiled bindings are the default; the manifest turns them off for
@@ -556,4 +672,89 @@ fn every_kept_unit_has_a_reason() {
     let totals = "Tests.Explained: 6 of 7 units; 2 of 6 keys of the kept units are live\n";
     assert!(listing.starts_with(totals), "{listing}");
     assert!(listing.contains("Resources/Accent.xaml\t1 of 2 keys live\texact\tdefines AccentBrush"), "{listing}");
+}
+
+/// What the documents of an ordinary class of a dependency name (#1002): it roots nothing where
+/// nothing constructs the class, and roots the themes where the application names the class (by
+/// the type or its builder, which the scan records in the case of the type), where a live type
+/// creates it, or where the document of another live class constructs it.
+#[test]
+fn the_references_of_an_ordinary_class_root_only_where_the_class_is_live() {
+    use ferroui_build_scan::xaml_metadata::ClassReferencesModel;
+    let class = |class: &str, types: &[&str], keys: &[&str]| ClassReferencesModel {
+        class: class.to_string(),
+        types: strings(types),
+        keys: strings(keys),
+    };
+    let about = class("Lib.About", &["Button", "Window"], &["AboutTitle"]);
+    let credits = class("Lib.Credits", &["Expander"], &[]);
+    let host = class("Lib.Host", &["Credits"], &[]);
+    let classes = [&about, &credits, &host];
+    let graph = TypeGraph::from_pairs(&[("Lib.About", "Window"), ("Lib.Credits", "UserControl"), ("Lib.Host", "Window")])
+        .with_creates(&[("Lib.Shell", "Lib.Host")]);
+    let names = |classes: &[&ClassReferencesModel]| -> Vec<String> { classes.iter().map(|class| class.class.clone()).collect() };
+    let roots = Roots { types: set(&["Window", "TextBlock"]), ..Roots::default() };
+
+    // Nothing constructs a class: a base class of it being live does not make it live.
+    assert!(live_class_references(&classes, &roots, &BTreeSet::new(), &graph).is_empty());
+    // The application names the class (`About::new()`, or `about()`, recorded as `About`).
+    let named = live_class_references(&classes, &roots, &set(&["About"]), &graph);
+    assert_eq!(names(&named), ["Lib.About"]);
+    // A live type creates the class, and the document of the created class constructs another.
+    let with_shell = Roots { types: set(&["Shell"]), ..Roots::default() };
+    let created = live_class_references(&classes, &with_shell, &BTreeSet::new(), &graph);
+    assert_eq!(names(&created), ["Lib.Credits", "Lib.Host"]);
+    // A full name of the sources names the class too.
+    let full = live_class_references(&classes, &Roots::default(), &set(&["Lib.Credits"]), &graph);
+    assert_eq!(names(&full), ["Lib.Credits"]);
+}
+
+/// The reason a unit is kept for a live class names the class (#1002).
+#[test]
+fn a_unit_kept_for_a_live_class_says_which_class() {
+    let graph = TypeGraph::default();
+    let theme = ThemeUnitsModel {
+        class: "Tests.Theme".to_string(),
+        table_path: "::theme::compiled_xaml::THEME_UNITS".to_string(),
+        units: vec![unit(0, "ambient", &[], &[], &[], &[]), unit(1, "Controls/Button.xaml", &[], &["Button"], &[], &[])],
+    };
+    let class_roots = Roots { types: set(&["Button"]), ..Roots::default() };
+    let sources: [(&str, &Roots); 1] = [("referenced by the document of the live class Lib.About", &class_roots)];
+    let explained = explain_kept_units(&theme, &sources, &graph, false);
+    let button = explained.iter().find(|unit| unit.index == 1).expect("the unit of Button is kept");
+    assert_eq!(
+        button.reason,
+        "defines the theme of Button: the type Button, referenced by the document of the live class Lib.About"
+    );
+    assert!(button.conservative);
+}
+
+/// A creates edge into a class no code constructs on the target of the build does not hold there
+/// (#1002): the host of a window creates its drawn decorations, which no backend of macOS needs, so
+/// a window keeps them live everywhere but on macOS; named by the application, they are live on
+/// macOS too. Without a target every edge holds.
+#[test]
+fn a_class_not_created_on_the_target_is_not_live_through_its_creates_edges() {
+    let mut model = AssemblyModel::new("Tests", "tests");
+    let mut decorations = class("Decorations", Some("Control"), &["Tests.Controls.CaptionButton"]);
+    decorations.not_created_on = strings(&["target_os = \"macos\"", "target_arch = \"wasm32\""]);
+    model.types = vec![
+        class("Host", Some("Control"), &["Tests.Controls.Decorations", "Tests.Controls.Layer"]),
+        decorations,
+        class("Layer", Some("Control"), &["Tests.Controls.Decorations"]),
+        class("CaptionButton", Some("Control"), &[]),
+    ];
+    let target = |os: &str, arch: &str| BuildTarget { os: os.to_string(), arch: arch.to_string() };
+    let all = set(&["CaptionButton", "Control", "Decorations", "Host", "Layer"]);
+    assert_eq!(TypeGraph::from_models([&model]).live("Host"), all);
+    assert_eq!(TypeGraph::from_models_for([&model], Some(&target("linux", "x86_64"))).live("Host"), all);
+    assert_eq!(TypeGraph::from_models_for([&model], Some(&target("windows", "x86_64"))).live("Host"), all);
+    for (os, arch) in [("macos", "aarch64"), ("emscripten", "wasm32")] {
+        let graph = TypeGraph::from_models_for([&model], Some(&target(os, arch)));
+        assert_eq!(graph.live("Host"), set(&["Control", "Host", "Layer"]), "{os}");
+        assert_eq!(graph.live("Decorations"), set(&["CaptionButton", "Control", "Decorations"]), "{os}");
+    }
+    // A condition that is not one of the target holds for no target.
+    assert!(!target("macos", "aarch64").matches("feature = \"macos\""));
+    assert!(target("macos", "aarch64").matches("target_os=\"macos\""));
 }

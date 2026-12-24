@@ -1,7 +1,18 @@
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h> /* For the TIS functions used to classify the keyboard input source. */
+// The origin of committed text (keyboard or input method) for the editor: the `text-editor`
+// feature of ferroui-native (FRN_TEXT_EDITOR). Without it every commit is a text input event
+// as on main.
+#if FRN_TEXT_EDITOR
+#include "FrnTextInputDispatch.h"
+#endif
 #include "FrnView.h"
+// The context menu of a text view: the `text-menu` feature of ferroui-native (FRN_TEXT_MENU).
+#if FRN_TEXT_MENU
+#include "FrnTextMenu.h"
+#endif
 #include "automation.h"
+#include "FrnString.h"
 #import "WindowInterfaces.h"
 #import "WindowImpl.h"
 
@@ -18,6 +29,9 @@
     NSMutableAttributedString* _text;
     NSRange _selectedRange;
     NSRange _markedRange;
+#if FRN_TEXT_EDITOR
+    FrnTextInputDispatch _textInputDispatch;
+#endif
     NSMutableArray* _accessibilityChildren;
     NSString* _keyboardInputSourceId;
     bool _keyboardInputSourceComposes;
@@ -47,7 +61,8 @@
 - (void) resizeRenderTarget
 {
     FrnPixelSize size { MAX(_lastPixelSize.Width, 1), MAX(_lastPixelSize.Height, 1) };
-    [_currentRenderTarget resize:size withScale:static_cast<float>([[self window] backingScaleFactor])];
+    float scale = [self window] != nil ? static_cast<float>([[self window] backingScaleFactor]) : 1.0f;
+    [_currentRenderTarget resize:size withScale:scale];
 }
 
 - (void) requestDisplay
@@ -74,9 +89,14 @@
     _currentRenderTarget = target;
     auto layer = [target layer];
     [self setLayer: layer];
+    [self setLayerContentsPlacement: NSViewLayerContentsPlacementTopLeft];
     [layer setDelegate: self];
     layer.needsDisplayOnBoundsChange = YES;
     [self resizeRenderTarget];
+    if ([self inLiveResize])
+    {
+        [target setInLiveResize:true];
+    }
     if(_painting)
     {
         // A render target that a paint creates is drawn by that paint, at the
@@ -97,7 +117,7 @@
     [self updateLayer];
 }
 
--(FrnView*)  initWithParent: (TopLevelImpl*) parent
+-(FrnView*)  initWithParent: (const ComPtr<TopLevelImpl>&) parent
 {
     self = [super init];
     [self setWantsLayer:YES];
@@ -151,6 +171,22 @@
     return true;
 }
 
+#if FRN_TEXT_MENU
+// The Services of the selected text of an open text menu (FrnTextMenu, #1797): the menu is the
+// requestor, for the context menu and the application's Services menu alike.
+- (id)validRequestorForSendType:(NSPasteboardType)sendType returnType:(NSPasteboardType)returnType
+{
+    auto parent = _parent.tryGet();
+    if (parent != nullptr)
+    {
+        id requestor = [parent->TextMenu validRequestorForSendType:sendType returnType:returnType];
+        if (requestor != nil)
+            return requestor;
+    }
+    return [super validRequestorForSendType:sendType returnType:returnType];
+}
+#endif
+
 - (BOOL)acceptsFirstMouse:(NSEvent *)event
 {
     return true;
@@ -159,6 +195,24 @@
 - (BOOL)canBecomeKeyView
 {
     return true;
+}
+
+- (void)viewWillStartLiveResize
+{
+    [super viewWillStartLiveResize];
+    if (_currentRenderTarget)
+    {
+        [_currentRenderTarget setInLiveResize:true];
+    }
+}
+
+- (void)viewDidEndLiveResize
+{
+    [super viewDidEndLiveResize];
+    if (_currentRenderTarget)
+    {
+        [_currentRenderTarget setInLiveResize:false];
+    }
 }
 
 -(void)setFrameSize:(NSSize)newSize
@@ -174,11 +228,13 @@
     parent->UpdateCursor();
 
     auto fsize = [self convertSizeToBacking: [self frame].size];
+    int pixelWidth = static_cast<int>(ceil(fsize.width));
+    int pixelHeight = static_cast<int>(ceil(fsize.height));
 
-    if(_lastPixelSize.Width != (int)fsize.width || _lastPixelSize.Height != (int)fsize.height)
+    if(_lastPixelSize.Width != pixelWidth || _lastPixelSize.Height != pixelHeight)
     {
-        _lastPixelSize.Width = (int)fsize.width;
-        _lastPixelSize.Height = (int)fsize.height;
+        _lastPixelSize.Width = pixelWidth;
+        _lastPixelSize.Height = pixelHeight;
         [self updateRenderTarget];
 
         auto reason = [self inLiveResize] ? ResizeUser : _resizeReason;
@@ -191,14 +247,6 @@
 {
     FrnInsidePotentialDeadlock deadlock;
     auto parent = _parent.tryGet();
-    if (parent == nullptr)
-    {
-        return;
-    }
-
-    parent->TopLevelEvents->RunRenderPriorityJobs();
-
-    parent = _parent.tryGet();
     if (parent == nullptr)
     {
         return;
@@ -233,8 +281,8 @@
 - (void) viewDidChangeBackingProperties
 {
     auto fsize = [self convertSizeToBacking: [self frame].size];
-    _lastPixelSize.Width = (int)fsize.width;
-    _lastPixelSize.Height = (int)fsize.height;
+    _lastPixelSize.Width = static_cast<int>(ceil(fsize.width));
+    _lastPixelSize.Height = static_cast<int>(ceil(fsize.height));
     [self updateRenderTarget];
 
     auto parent = _parent.tryGet();
@@ -319,10 +367,22 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
         delta.X = [event scrollingDeltaX] / speed;
         delta.Y = [event scrollingDeltaY] / speed;
 
+#if FRN_TRACKPAD_SCROLL
+        // An event that ends the contact or the momentum of a trackpad gesture is sent even when
+        // it scrolls by nothing (#1842): it releases a scroll viewer pulled past its edge. The
+        // `trackpad-scroll` feature of ferroui-native (FRN_TRACKPAD_SCROLL).
+        const NSEventPhase ends = NSEventPhaseEnded | NSEventPhaseCancelled;
+        bool endsPhase = ([event phase] & ends) != 0 || ([event momentumPhase] & ends) != 0;
+        if(delta.X == 0 && delta.Y == 0 && !endsPhase)
+        {
+            return;
+        }
+#else
         if(delta.X == 0 && delta.Y == 0)
         {
             return;
         }
+#endif
     }
     else if (type == Magnify)
     {
@@ -429,7 +489,35 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
     auto parent = _parent.tryGet();
     if(parent != nullptr)
     {
-        parent->TopLevelEvents->RawMouseEvent(type, pointerType, timestamp, modifiers, point, delta, pressure, xTilt, yTilt);
+        ComPtr<IFrnTopLevelWheelEvents> wheelEvents;
+#if FRN_TRACKPAD_SCROLL
+        // The phases of a trackpad gesture (#1842), the `trackpad-scroll` feature.
+        ComPtr<IFrnTopLevelScrollPhaseEvents> scrollPhaseEvents;
+        if(type == Wheel && parent->TopLevelEvents->QueryInterface(
+            &IID_IFrnTopLevelScrollPhaseEvents, reinterpret_cast<void**>(scrollPhaseEvents._microcom_out())) == S_OK)
+        {
+            FrnVector platformDelta = { [event scrollingDeltaX], [event scrollingDeltaY] };
+            scrollPhaseEvents->RawScrollWheelEvent(timestamp, modifiers, point, delta,
+                platformDelta, [event hasPreciseScrollingDeltas],
+                static_cast<int>([event phase]), static_cast<int>([event momentumPhase]));
+        }
+        else if(type == Wheel && delta.X == 0 && delta.Y == 0)
+        {
+            // Only the scroll phase events take an end that scrolls by nothing.
+        }
+        else
+#endif
+        if(type == Wheel && parent->TopLevelEvents->QueryInterface(
+            &IID_IFrnTopLevelWheelEvents, reinterpret_cast<void**>(wheelEvents._microcom_out())) == S_OK)
+        {
+            FrnVector platformDelta = { [event scrollingDeltaX], [event scrollingDeltaY] };
+            wheelEvents->RawMouseWheelEvent(timestamp, modifiers, point, delta,
+                platformDelta, [event hasPreciseScrollingDeltas]);
+        }
+        else
+        {
+            parent->TopLevelEvents->RawMouseEvent(type, pointerType, timestamp, modifiers, point, delta, pressure, xTilt, yTilt);
+        }
     }
 
     // This handler is shared by all mouse event types. Only real mouse-moved
@@ -633,7 +721,14 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
     auto timestamp = static_cast<uint64_t>([event timestamp] * 1000);
     auto modifiers = [self getModifiers:[event modifierFlags]];
 
-    parent->TopLevelEvents->RawKeyEvent(type, timestamp, modifiers, key, physicalKey, keySymbolUtf8);
+    FrnKeyEventInfo info = {};
+    info.HasNativeKeyCode = true;
+    info.NativeKeyCode = [event keyCode];
+    info.NativeModifiers = [event modifierFlags];
+
+    // Also called from flagsChanged:, where reading the event's characters throws
+    parent->TopLevelEvents->RawKeyEvent(type, timestamp, modifiers, key, physicalKey, keySymbolUtf8,
+                                        nullptr, nullptr, info);
 }
 
 - (void)setModifiers:(NSEventModifierFlags)modifierFlags
@@ -834,7 +929,24 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
     // A KeyDown is always raised before the input context sees the event, otherwise the
     // input context silently consumes printable keys (space, letters, digits) and user code
     // never gets a chance to react to them.
-    auto handled = parent->TopLevelEvents->RawKeyEvent(KeyDown, timestamp, modifiers, key, physicalKey, keySymbolUtf8);
+    auto characters = [event characters];
+    ComPtr<IFrnString> keyText;
+    if ([characters length] != 0)
+        keyText = CreateFrnString(characters);
+    // Option counts as Alt here, so a terminal can use it as a Meta key
+    auto alternateSymbol = KeySymbolFromScanCode(scanCode, [event modifierFlags] & ~NSEventModifierFlagOption, true);
+    ComPtr<IFrnString> alternateKeyText;
+    if (alternateSymbol != nullptr)
+        alternateKeyText = CreateFrnString(alternateSymbol);
+
+    FrnKeyEventInfo info = {};
+    info.HasConsumedModifiers = ConsumedModifiersFromScanCode(scanCode, [event modifierFlags], &info.ConsumedModifiers);
+    info.HasNativeKeyCode = true;
+    info.NativeKeyCode = scanCode;
+    info.NativeModifiers = [event modifierFlags];
+
+    auto handled = parent->TopLevelEvents->RawKeyEvent(KeyDown, timestamp, modifiers, key, physicalKey, keySymbolUtf8,
+                                                       keyText, alternateKeyText, info);
 
     if(handled)
     {
@@ -845,6 +957,9 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
     if(parent->InputMethod->IsActive())
     {
         // Let the input context produce the text or drive the composition.
+#if FRN_TEXT_EDITOR
+        FrnTextInputDispatch::KeyEvent dispatch(_textInputDispatch, imeProcessed);
+#endif
         [[self inputContext] handleEvent:event];
     }
     else if(keySymbol != nullptr && key != FrnKeyEnter)
@@ -950,6 +1065,11 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
         markedText = @"";
     }
 
+#if FRN_TEXT_EDITOR
+    if ([markedText length] != 0)
+        _textInputDispatch.MarkComposition();
+#endif
+
     auto parent = _parent.tryGet();
 
     // Delete any replaced range
@@ -959,8 +1079,12 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
     {
         parent->InputMethod->Client->SelectInSurroundingText((int)finalReplacementRange.location, (int)(finalReplacementRange.location + finalReplacementRange.length));
         uint64_t timestamp = static_cast<uint64_t>([NSDate timeIntervalSinceReferenceDate] * 1000);
-        parent->TopLevelEvents->RawKeyEvent(KeyDown, timestamp, FrnInputModifiersNone, FrnKeyBack, FrnPhysicalKeyNone, "\b");
-        parent->TopLevelEvents->RawKeyEvent(KeyUp, timestamp, FrnInputModifiersNone, FrnKeyBack, FrnPhysicalKeyNone, "\b");
+        // Synthesized events: no native data
+        FrnKeyEventInfo info = {};
+        parent->TopLevelEvents->RawKeyEvent(KeyDown, timestamp, FrnInputModifiersNone, FrnKeyBack, FrnPhysicalKeyNone, "\b",
+                                            nullptr, nullptr, info);
+        parent->TopLevelEvents->RawKeyEvent(KeyUp, timestamp, FrnInputModifiersNone, FrnKeyBack, FrnPhysicalKeyNone, "\b",
+                                            nullptr, nullptr, info);
     }
 
     auto markedLocation = [self selectedRange].location;
@@ -1027,6 +1151,12 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
         return;
     }
 
+#if FRN_TEXT_EDITOR
+    auto hasMarkedText = [self hasMarkedText];
+    auto fromInputMethod = _textInputDispatch.IsInputMethodCommit(
+        hasMarkedText, replacementRange.location != NSNotFound);
+#endif
+
     NSString* text;
 
     if([string isKindOfClass:[NSAttributedString class]])
@@ -1046,7 +1176,11 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
     auto finalReplacementRange = [self clampRangeToText:replacementRange];
 
     if (finalReplacementRange.location != NSNotFound &&
+#if FRN_TEXT_EDITOR
+        !hasMarkedText &&
+#else
         ![self hasMarkedText] &&
+#endif
         parent->InputMethod->IsActive())
     {
         parent->InputMethod->Client->SelectInSurroundingText((int)finalReplacementRange.location, (int)(finalReplacementRange.location + finalReplacementRange.length));
@@ -1057,8 +1191,22 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
     uint64_t timestamp = static_cast<uint64_t>([NSDate timeIntervalSinceReferenceDate] * 1000);
 
     const char* utf8Text = [text UTF8String];
+#if FRN_TEXT_EDITOR
+    const char* inputText = utf8Text != nullptr ? utf8Text : "";
 
+    ComPtr<IFrnTextInputMethodEvents> methodEvents;
+    if (fromInputMethod && parent->TopLevelEvents->QueryInterface(
+        &IID_IFrnTextInputMethodEvents, reinterpret_cast<void**>(methodEvents._microcom_out())) == S_OK)
+    {
+        methodEvents->RawTextInputMethodCommit(timestamp, inputText);
+    }
+    else
+    {
+        parent->TopLevelEvents->RawTextInputEvent(timestamp, inputText);
+    }
+#else
     parent->TopLevelEvents->RawTextInputEvent(timestamp, utf8Text != nullptr ? utf8Text : "");
+#endif
 }
 
 - (NSUInteger)characterIndexForPoint:(NSPoint)point
@@ -1177,7 +1325,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
 
     auto clientPoint = [window convertPointFromScreen:point];
     auto localPoint = [self translateLocalPoint:ToFrnPoint(clientPoint)];
-    auto hit = peer->RootProvider_GetPeerFromPoint(localPoint);
+    ComPtr<IFrnAutomationPeer> hit = peer->RootProvider_GetPeerFromPoint(localPoint);
     return [FrnAccessibilityElement acquire:hit];
 }
 
@@ -1213,19 +1361,20 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
     {
         return;
     }
-    auto childPeers = peer->GetChildren();
+    ComPtr<IFrnAutomationPeerArray> childPeers = peer->GetChildren();
     auto childCount = childPeers != nullptr ? childPeers->GetCount() : 0;
 
     if (childCount > 0)
     {
         for (int i = 0; i < childCount; ++i)
         {
-            IFrnAutomationPeer* child;
+            ComPtr<IFrnAutomationPeer> child;
 
-            if (childPeers->Get(i, &child) == S_OK)
+            if (childPeers->Get(i, child) == S_OK)
             {
                 id element = [FrnAccessibilityElement acquire:child];
-                [_accessibilityChildren addObject:element];
+                if (element != nil)
+                    [_accessibilityChildren addObject:element];
             }
         }
     }
@@ -1261,7 +1410,35 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
 
 - (void)setInputContentType:(FrnTextInputContentType)contentType
 {
+    // A secure entry offers only Roman input sources, as NSSecureTextField does, so
+    // that no composing input method sees its keys. A password field of the autofill
+    // is one too (the `autofill` feature of ferroui-native, FRN_AUTOFILL).
+#if FRN_AUTOFILL
+    bool secure = contentType == FrnTextInputContentSecure || contentType == FrnTextInputContentPassword ||
+        contentType == FrnTextInputContentNewPassword;
+    [self inputContext].allowedInputSourceLocales =
+        secure ? @[ NSAllRomanInputSourcesLocaleIdentifier ] : nil;
+#else
+    [self inputContext].allowedInputSourceLocales =
+        contentType == FrnTextInputContentSecure ? @[ NSAllRomanInputSourcesLocaleIdentifier ] : nil;
+#endif
+
     NSTextContentType nativeType = nil;
+#if FRN_AUTOFILL
+    // The types of the password AutoFill came with macOS 11.
+    if (@available(macOS 11.0, *))
+    {
+        switch (contentType)
+        {
+            case FrnTextInputContentUsername: nativeType = NSTextContentTypeUsername; break;
+            case FrnTextInputContentPassword: nativeType = NSTextContentTypePassword; break;
+            case FrnTextInputContentOneTimeCode: nativeType = NSTextContentTypeOneTimeCode; break;
+            // Before macOS 14 a new password is offered the saved ones, as a password.
+            case FrnTextInputContentNewPassword: nativeType = NSTextContentTypePassword; break;
+            default: break;
+        }
+    }
+#endif
     // These public semantic types were added in macOS 14. Earlier supported
     // systems retain the default; no private string constants are invented.
     if (@available(macOS 14.0, *))
@@ -1272,6 +1449,19 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
             case FrnTextInputContentEmailAddress: nativeType = NSTextContentTypeEmailAddress; break;
             case FrnTextInputContentName: nativeType = NSTextContentTypeName; break;
             case FrnTextInputContentTelephoneNumber: nativeType = NSTextContentTypeTelephoneNumber; break;
+#if FRN_AUTOFILL
+            case FrnTextInputContentNewPassword: nativeType = NSTextContentTypeNewPassword; break;
+            case FrnTextInputContentGivenName: nativeType = NSTextContentTypeGivenName; break;
+            case FrnTextInputContentMiddleName: nativeType = NSTextContentTypeMiddleName; break;
+            case FrnTextInputContentFamilyName: nativeType = NSTextContentTypeFamilyName; break;
+            case FrnTextInputContentFullStreetAddress: nativeType = NSTextContentTypeFullStreetAddress; break;
+            case FrnTextInputContentStreetAddressLine1: nativeType = NSTextContentTypeStreetAddressLine1; break;
+            case FrnTextInputContentStreetAddressLine2: nativeType = NSTextContentTypeStreetAddressLine2; break;
+            case FrnTextInputContentAddressCity: nativeType = NSTextContentTypeAddressCity; break;
+            case FrnTextInputContentAddressState: nativeType = NSTextContentTypeAddressState; break;
+            case FrnTextInputContentPostalCode: nativeType = NSTextContentTypePostalCode; break;
+            case FrnTextInputContentCountryName: nativeType = NSTextContentTypeCountryName; break;
+#endif
             default: break;
         }
     }

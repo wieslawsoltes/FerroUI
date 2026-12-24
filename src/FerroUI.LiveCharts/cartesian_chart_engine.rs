@@ -132,6 +132,149 @@ impl CartesianChartEngine {
         }
         seed
     }
+    /// The scene the first draw of a Cartesian chart starts from, as the source's visuals enter
+    /// (the first-draw cases of the `*SeriesAnimationTests` and their `AnimationBaselines`): a
+    /// column grows from the pivot and a row from the pivot of its X axis; a range column or
+    /// row opens from the middle of its range; the lines, areas and markers of a line, step
+    /// line or area series rise from the pivot, the markers from a zero size; a scatter marker
+    /// grows from a zero size at its centre; the high and the low of a range line open from
+    /// their middle; a box opens from its median; a financial or OHLC bar from its open (as
+    /// [`Self::first_draw_seed`]). Stacked layers all start at the pivot, as in the source.
+    /// Everything else (axes, labels, sections, heat cells) is in place. `scene` is the
+    /// measured scene of `series` with the scales of its measurement.
+    pub fn first_draw(
+        scene: &Scene,
+        series: &[Series],
+        x_scales: &[AxisScale],
+        y_scales: &[AxisScale],
+    ) -> Scene {
+        let mut seed = Self::first_draw_seed(scene, series, y_scales);
+        // The two paths of a range line (the high, then the low) close on their middle.
+        let mut range_paths: Vec<(usize, Vec<usize>)> = Vec::new();
+        for (index, primitive) in seed.primitives.iter_mut().enumerate() {
+            let Some(id) = primitive.id else {
+                continue;
+            };
+            let Some(s) = series.get(id.series) else {
+                continue;
+            };
+            let (Some(&x), Some(&y)) = (x_scales.get(s.x_axis), y_scales.get(s.y_axis)) else {
+                continue;
+            };
+            let coordinate = s.values.get(id.point).copied();
+            match (s.kind, &mut primitive.geometry) {
+                (SeriesKind::Column | SeriesKind::StackedColumn, Geometry::Rectangle { rect, .. }) => {
+                    let pivot = baseline(y, s.pivot);
+                    if pivot.is_finite() {
+                        *rect = Rect::new(rect.x, pivot, rect.width, 0.0);
+                    }
+                }
+                (SeriesKind::Row | SeriesKind::StackedRow, Geometry::Rectangle { rect, .. }) => {
+                    let pivot = baseline(x, s.pivot);
+                    if pivot.is_finite() {
+                        *rect = Rect::new(pivot, rect.y, 0.0, rect.height);
+                    }
+                }
+                (SeriesKind::RangeColumn, Geometry::Rectangle { rect, .. }) => {
+                    *rect = Rect::new(rect.x, rect.y + rect.height * 0.5, rect.width, 0.0);
+                }
+                (SeriesKind::RangeRow, Geometry::Rectangle { rect, .. }) => {
+                    *rect = Rect::new(rect.x + rect.width * 0.5, rect.y, 0.0, rect.height);
+                }
+                (
+                    SeriesKind::Line
+                    | SeriesKind::StepLine
+                    | SeriesKind::Area
+                    | SeriesKind::StackedArea
+                    | SeriesKind::StackedStepArea,
+                    geometry,
+                ) => {
+                    let pivot = baseline(y, s.pivot);
+                    if !pivot.is_finite() {
+                        continue;
+                    }
+                    match geometry {
+                        Geometry::Path(commands) => {
+                            for command in commands.iter_mut() {
+                                for point in path_points(command) {
+                                    point.y = pivot;
+                                }
+                            }
+                        }
+                        Geometry::Ellipse(rect) => {
+                            *rect = Rect::new(rect.x + rect.width * 0.5, pivot, 0.0, 0.0);
+                        }
+                        _ => {}
+                    }
+                }
+                (SeriesKind::Scatter, Geometry::Ellipse(rect)) => {
+                    *rect = Rect::new(
+                        rect.x + rect.width * 0.5,
+                        rect.y + rect.height * 0.5,
+                        0.0,
+                        0.0,
+                    );
+                }
+                (SeriesKind::RangeLine, Geometry::Ellipse(rect)) => {
+                    if let Some(c) = coordinate {
+                        let middle = (y.to_pixels(c.primary_value) + baseline(y, c.tertiary_value)) * 0.5;
+                        if middle.is_finite() {
+                            *rect = Rect::new(rect.x + rect.width * 0.5, middle, 0.0, 0.0);
+                        }
+                    }
+                }
+                (SeriesKind::RangeLine, Geometry::Path(_)) => {
+                    match range_paths.iter_mut().find(|(series, _)| *series == id.series) {
+                        Some((_, paths)) => paths.push(index),
+                        None => range_paths.push((id.series, vec![index])),
+                    }
+                }
+                (SeriesKind::Box, geometry) => {
+                    let Some(median) = coordinate.map(|c| y.to_pixels(c.senary_value)) else {
+                        continue;
+                    };
+                    if !median.is_finite() {
+                        continue;
+                    }
+                    match geometry {
+                        Geometry::Rectangle { rect, .. } => {
+                            *rect = Rect::new(rect.x, median, rect.width, 0.0);
+                        }
+                        Geometry::Line { start, end } => {
+                            start.y = median;
+                            end.y = median;
+                        }
+                        _ => {}
+                    }
+                }
+                _ => {}
+            }
+        }
+        for (_, paths) in range_paths {
+            // Each run of a range line draws its high and then its low path.
+            for pair in paths.chunks(2) {
+                let &[high, low] = pair else {
+                    continue;
+                };
+                let (Geometry::Path(a), Geometry::Path(b)) =
+                    (&seed.primitives[high].geometry, &seed.primitives[low].geometry)
+                else {
+                    continue;
+                };
+                if a.len() != b.len() {
+                    continue;
+                }
+                let middle: Vec<PathCommand> = a
+                    .iter()
+                    .zip(b)
+                    .map(|(a, b)| middle_command(a, b).unwrap_or_else(|| a.clone()))
+                    .collect();
+                seed.primitives[high].geometry = Geometry::Path(middle.clone());
+                seed.primitives[low].geometry = Geometry::Path(middle);
+            }
+        }
+        seed
+    }
     pub fn measure(
         size: Size,
         series: &[Series],
@@ -633,6 +776,7 @@ impl CartesianChartEngine {
                 .filter(|part| !part.is_empty())
                 .collect::<Vec<_>>()
                 .join(": ");
+            hit.label_parts = crate::scene::TooltipLabelParts::of(&s.name, &header);
         }
         Ok(CartesianMeasurement {
             scene,
@@ -814,6 +958,44 @@ fn include_axis(bounds: &mut (f64, f64), value: f64, axis: &Axis) {
         bounds.0 = bounds.0.min(value);
         bounds.1 = bounds.1.max(value);
     }
+}
+/// The points of a path command, to move them.
+fn path_points(command: &mut PathCommand) -> Vec<&mut Point> {
+    match command {
+        PathCommand::MoveTo(point) | PathCommand::LineTo(point) => vec![point],
+        PathCommand::CubicTo {
+            control1,
+            control2,
+            end,
+        } => vec![control1, control2, end],
+        PathCommand::Close => Vec::new(),
+    }
+}
+/// The command half way between two commands of the same kind.
+fn middle_command(a: &PathCommand, b: &PathCommand) -> Option<PathCommand> {
+    let mid = |a: Point, b: Point| Point::new((a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
+    Some(match (a, b) {
+        (PathCommand::MoveTo(a), PathCommand::MoveTo(b)) => PathCommand::MoveTo(mid(*a, *b)),
+        (PathCommand::LineTo(a), PathCommand::LineTo(b)) => PathCommand::LineTo(mid(*a, *b)),
+        (
+            PathCommand::CubicTo {
+                control1: a1,
+                control2: a2,
+                end: a3,
+            },
+            PathCommand::CubicTo {
+                control1: b1,
+                control2: b2,
+                end: b3,
+            },
+        ) => PathCommand::CubicTo {
+            control1: mid(*a1, *b1),
+            control2: mid(*a2, *b2),
+            end: mid(*a3, *b3),
+        },
+        (PathCommand::Close, PathCommand::Close) => PathCommand::Close,
+        _ => return None,
+    })
 }
 fn baseline(scale: AxisScale, value: f64) -> f64 {
     scale.to_pixels(if scale.logarithmic_base.is_some() && value <= 0.0 {
@@ -1212,6 +1394,7 @@ fn append_hit(
             if s.name.is_empty() { "" } else { ": " },
             text
         ),
+        label_parts: crate::scene::TooltipLabelParts::of(&s.name, ""),
     });
     // A heat series places its labels in its cells (`draw_heat`).
     if s.data_labels && s.kind != SeriesKind::Heat {

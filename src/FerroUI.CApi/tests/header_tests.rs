@@ -1,6 +1,7 @@
 //! The C header is generated from the sources of the crate, never written by hand: this test
 //! writes it with cbindgen and compares it with `include/ferroui.h`. With
-//! `FERROUI_CAPI_WRITE_HEADER=1` it writes the file instead.
+//! `FERROUI_CAPI_WRITE_HEADER=1` it writes the file instead, and with `FERROUI_CAPI_HEADER_OUT=<path>`
+//! it also writes the generated header to `path`.
 
 use std::path::Path;
 
@@ -25,12 +26,35 @@ fn the_header_is_up_to_date() {
         std::fs::write(&path, &header).expect("the header is written");
         return;
     }
+    // A build machine that builds a commit for another writes the header where that one reads it.
+    if let Some(out) = std::env::var_os("FERROUI_CAPI_HEADER_OUT") {
+        std::fs::write(out, &header).expect("the header is written to FERROUI_CAPI_HEADER_OUT");
+    }
     let current = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
     assert!(
         current == header,
         "include/ferroui.h is not the header of the sources: write it again with \
-         FERROUI_CAPI_WRITE_HEADER=1 cargo test -p ferroui-capi --lib header"
+         FERROUI_CAPI_WRITE_HEADER=1 cargo test -p ferroui-capi --lib header\n{}",
+        changed_lines(&current, &header)
     );
+}
+
+/// The lines that differ between the file and the generated header, by line number (at most
+/// 200), so that a run without the write (CI) says what changed.
+fn changed_lines(current: &str, generated: &str) -> String {
+    use std::fmt::Write as _;
+    let (current, generated): (Vec<&str>, Vec<&str>) = (current.lines().collect(), generated.lines().collect());
+    let mut report = String::new();
+    for index in 0..current.len().max(generated.len()) {
+        let (was, now) = (current.get(index), generated.get(index));
+        if was != now {
+            let _ = writeln!(report, "line {}:\n  - {}\n  + {}", index + 1, was.unwrap_or(&""), now.unwrap_or(&""));
+            if report.lines().count() >= 600 {
+                break;
+            }
+        }
+    }
+    report
 }
 
 #[test]
@@ -71,10 +95,41 @@ fn the_header_declares_every_export() {
         "ferro_frame_commit",
         "ferro_frame_commit_bytes",
         "ferro_frame_dispatcher",
+        "ferro_app_init_hosted",
+        "ferro_app_pump",
+        "ferro_app_next_wake",
+        "ferro_app_set_wake",
+        "ferro_app_wait_handle",
+        "ferro_app_loop_kind",
+        "ferro_view_create",
+        "ferro_view_native_handle",
+        "ferro_view_set_bounds",
+        "ferro_view_close",
+        "ferro_operation_status",
+        "ferro_operation_on_complete",
+        "ferro_operation_release",
+        "ferro_set_values",
+        "ferro_get_values",
+        "ferro_subscribe_values",
+        "ferro_get_api",
+        "ferro_api_features",
+        "ferro_release_any",
+        "ferro_weak_new",
+        "ferro_wrapper_set",
+        "ferro_asset_scheme",
+        "ferro_app_frame",
+        "ferro_compiled_load",
     ] {
         assert!(header.contains(&format!("{name}(")), "the header declares {name}");
     }
-    for name in ["typedef uint64_t FerroHandle;", "typedef int32_t FerroStatus;", "#define FERRO_WRONG_THREAD -7"] {
+    for name in [
+        "typedef uint64_t FerroHandle;",
+        "typedef int32_t FerroStatus;",
+        "#define FERRO_WRONG_THREAD -7",
+        "#define FERRO_PENDING 1",
+        "} FerroValueData;",
+        "} FerroApi;",
+    ] {
         assert!(header.contains(name), "the header has {name}");
     }
 }

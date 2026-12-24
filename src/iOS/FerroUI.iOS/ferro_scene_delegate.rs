@@ -129,9 +129,19 @@ fn with_app_delegate(mtm: MainThreadMarker, action: impl FnOnce(&FerroAppDelegat
     }
 }
 
+/// What reads the options a scene is connected with for a service the
+/// application registered: the shortcut item of the jump list (#1276),
+/// set by the service when it is registered, so that an application
+/// without it reads nothing more.
+pub(crate) static CONNECTION_OPTIONS_OBSERVER: std::sync::OnceLock<fn(&UISceneConnectionOptions)> =
+    std::sync::OnceLock::new();
+
 /// The activations a scene is connected with: its user activities and
 /// the URLs it is to open.
 fn dispatch_connection_options(connection_options: &UISceneConnectionOptions, mtm: MainThreadMarker) {
+    if let Some(observer) = CONNECTION_OPTIONS_OBSERVER.get() {
+        observer(connection_options);
+    }
     with_app_delegate(mtm, |app_delegate| {
         // The headers declare the two sets as never null, and the
         // bindings fail on a null one; UIKit returns null for a scene

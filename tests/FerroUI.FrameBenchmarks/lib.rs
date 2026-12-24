@@ -6,8 +6,8 @@
 //! tiles at its densest, and a form of templated controls ([`STARTUP_SCENES`]).
 //!
 //! They are FerroUI's own regression benchmarks, kept apart from the ports of other frameworks'
-//! benchmarks (`samples/GauntletBenchmark` follows the Cranpose benchmark and is synced with it):
-//! a finding of a cross-framework comparison gets a scene or a micro-benchmark here or in
+//! benchmarks (`samples/GauntletBenchmark` follows the comparison's benchmark and is synced with
+//! it): a finding of a cross-framework comparison gets a scene or a micro-benchmark here or in
 //! `tests/FerroUI.Benchmarks` (category `trees`), so that the gate guards it.
 //!
 //! - `tests/frames.rs`: every scene in a headless window over the compositor, rendered into a raster
@@ -19,12 +19,17 @@
 //!   application ([`App`]) as the main view of an Android activity and of an iOS application, for
 //!   the window suite in an emulator and in a simulator (`gate.py --window-device`).
 //!
+//! With the feature `pdf`, the scenes of the PDF control's page textures (`pdf_scenes.rs`) are
+//! shown by name as well; no list of the harness runs them.
+//!
 //! Every frame advances a frame index ([`Clock`]); the scenes follow it, never wall time.
 
 mod application;
 mod clock;
 mod fonts;
 mod host;
+#[cfg(feature = "pdf")]
+mod pdf_scenes;
 mod report;
 mod residency;
 pub mod scenes;

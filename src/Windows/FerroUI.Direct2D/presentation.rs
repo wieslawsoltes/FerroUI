@@ -4,7 +4,7 @@ use crate::{
 };
 use ferroui_base::{
     platform::{surfaces::IPlatformRenderSurface, *},
-    PixelSize, Vector,
+    PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError, Vector,
 };
 use ferroui_controls::platform::INativePlatformHandleSurface;
 use std::{
@@ -61,6 +61,7 @@ impl IPlatformRenderInterfaceContext for Context {
         let window =
             unsafe { Owned::try_new(ffi::d2_window(surface.handle())) }.unwrap_or_default();
         Rc::new(Target {
+            surface,
             window: Rc::new(window),
             bitmap: RefCell::new(None),
         })
@@ -88,9 +89,30 @@ impl IPlatformRenderInterfaceContext for Context {
             s.is_ready() && handle(&**s).is_some_and(|s| s.size().width > 0 && s.size().height > 0)
         })
     }
-    fn dispose(&self) {}
+    fn trim_memory(&self, level: MemoryTrimLevel) {
+        if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
+            crate::drawing::trim_path_cache();
+            crate::fonts::trim_font_caches();
+        }
+        let native_level = match level {
+            MemoryTrimLevel::Idle => 0,
+            MemoryTrimLevel::Background => 1,
+            MemoryTrimLevel::Critical => 2,
+        };
+        unsafe { ffi::d2_trim_memory(native_level) };
+    }
+    fn dispose(&self) {
+        self.trim_memory(MemoryTrimLevel::Critical);
+    }
 }
+/// Whether a scene of `scene` pixels matches a window of `window` pixels up to one pixel of
+/// logical-to-physical rounding.
+fn scene_fits_window(scene: PixelSize, window: PixelSize) -> bool {
+    (scene.width - window.width).abs() <= 1 && (scene.height - window.height).abs() <= 1
+}
+
 struct Target {
+    surface: Rc<dyn INativePlatformHandleSurface>,
     window: Rc<Owned>,
     bitmap: RefCell<Option<Bitmap>>,
 }
@@ -107,7 +129,40 @@ impl IRenderTarget for Target {
         RenderTargetProperties {
             retains_previous_frame_contents: true,
             is_suitable_for_direct_rendering: true,
+            ..Default::default()
         }
+    }
+
+    /// Defers frames whose scene size does not match the current HWND client size (beyond one
+    /// pixel of rounding): `CreateSwapChainForComposition` requires `DXGI_SCALING_STRETCH`, so
+    /// presenting a stale-size buffer during live resize would stretch it across the resized
+    /// window (cooperative resize).
+    fn try_create_drawing_context(
+        &self,
+        scene: &RenderTargetSceneInfo,
+    ) -> Result<
+        (
+            Box<dyn IDrawingContextImpl>,
+            RenderTargetDrawingContextProperties,
+        ),
+        RenderTargetError,
+    > {
+        if self.window.0.is_null() {
+            return Err(RenderTargetCorruptedError::new().into());
+        }
+        match unsafe { ffi::d2_window_state(self.window.0) } {
+            -1 => return Err(RenderTargetCorruptedError::new().into()),
+            0 => return Err(RenderTargetNotReadyError::new().into()),
+            _ => {}
+        }
+        let window_size = self.surface.size();
+        if window_size.width <= 0
+            || window_size.height <= 0
+            || !scene_fits_window(scene.size, window_size)
+        {
+            return Err(RenderTargetNotReadyError::new().into());
+        }
+        Ok(self.create_drawing_context(scene))
     }
     fn create_drawing_context(
         &self,
@@ -170,5 +225,22 @@ impl IRenderTarget for Target {
         if !self.window.0.is_null() {
             unsafe { ffi::d2_window_dispose(self.window.0) };
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scene_fits_window;
+    use ferroui_base::PixelSize;
+
+    #[test]
+    fn scene_fits_window_allows_rounding_and_rejects_stale_resize_sizes() {
+        let window = PixelSize::new(1400, 1000);
+        assert!(scene_fits_window(PixelSize::new(1400, 1000), window));
+        assert!(scene_fits_window(PixelSize::new(1399, 1001), window));
+        assert!(scene_fits_window(PixelSize::new(1401, 999), window));
+        assert!(!scene_fits_window(PixelSize::new(1200, 1000), window));
+        assert!(!scene_fits_window(PixelSize::new(1400, 998), window));
+        assert!(!scene_fits_window(PixelSize::new(1600, 1100), window));
     }
 }

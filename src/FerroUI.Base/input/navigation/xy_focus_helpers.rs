@@ -17,6 +17,16 @@ impl XYFocusHelpers {
         }
     }
 
+    /// Returns whether `key_device_type` uses focus engagement on `visual`: true only for
+    /// gamepad and remote input when XY directional navigation is allowed for that device and
+    /// `XYFocus.IsFocusEngagementEnabled` is true. Keyboard input never requires engagement,
+    /// even inside containers such as `ItemsRepeater` that inherit `XYFocusNavigationModes::KEYBOARD`.
+    pub fn should_use_focus_engagement(visual: &InputElement, key_device_type: KeyDeviceType) -> bool {
+        matches!(key_device_type, KeyDeviceType::Gamepad | KeyDeviceType::Remote)
+            && XYFocus::get_is_focus_engagement_enabled(visual)
+            && Self::is_allowed_xy_navigation_mode(visual, Some(key_device_type))
+    }
+
     pub fn find_xy_search_root(visual: &Ref<InputElement>, key_device_type: Option<KeyDeviceType>) -> Ref<InputElement> {
         let mut candidate = visual.clone();
         let mut candidate_parent = visual.find_ancestor_of_type::<InputElement>(false);

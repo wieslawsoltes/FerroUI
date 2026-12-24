@@ -10,7 +10,10 @@ use ferroui_base::{
     BoxedValue, Ref, TypeInfo, Visual,
     data::core::ValueTypes,
     ferro_class_info,
-    metadata::{MarkupAssembly, MarkupDelegate, MarkupType, MarkupTyped, into_markup_value},
+    metadata::{
+        FERRO_XML_NAMESPACE, MarkupAssembly, MarkupDelegate, MarkupType, MarkupTyped,
+        XmlnsDefinition, into_markup_value,
+    },
     reactive::Disposable,
     utilities::EventArgs,
 };
@@ -27,7 +30,28 @@ const NAMESPACES: &[(&str, &str)] = &[
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroBoard.Controls",
     crate_name: "ferroboard_controls",
-    xmlns_definitions: &[],
+    xmlns_definitions: &[
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Controls",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Controls.Icons",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Controls.Primitives",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Controls.Themes",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Controls.Views",
+        },
+    ],
     xmlns_prefixes: &[],
     metadata: &[],
 };
@@ -175,14 +199,16 @@ impl MarkupTyped for KeyboardVisibilityMode {
                     rust_variant: Some("Manual"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v)
-                    .ok()
-                    .map(|v| Rc::new(KeyboardVisibilityMode(v)) as BoxedValue)
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<KeyboardVisibilityMode>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v)
+                        .ok()
+                        .map(|v| Rc::new(KeyboardVisibilityMode(v)) as BoxedValue)
+                },
+                to_value: |v| {
+                    v.downcast_ref::<KeyboardVisibilityMode>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };

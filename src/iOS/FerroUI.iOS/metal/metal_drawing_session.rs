@@ -56,9 +56,9 @@ pub struct MetalDrawingSession {
     scaling: f64,
     shared: Arc<SurfaceShared>,
     capturable: bool,
-    /// The layer, for a frame presented with the current Core Animation transaction
-    /// (`MetalRenderTarget::begin_rendering`); `None` for a frame presented asynchronously.
-    present_with_transaction: Option<Arc<SharedLayer>>,
+    /// The layer and transaction generation, for a frame presented with the current Core Animation
+    /// transaction (`MetalRenderTarget::begin_rendering`); `None` for asynchronous presentation.
+    present_with_transaction: Option<(Arc<SharedLayer>, u64)>,
 }
 
 impl MetalDrawingSession {
@@ -69,7 +69,7 @@ impl MetalDrawingSession {
         scaling: f64,
         shared: Arc<SurfaceShared>,
         capturable: bool,
-        present_with_transaction: Option<Arc<SharedLayer>>,
+        present_with_transaction: Option<(Arc<SharedLayer>, u64)>,
     ) -> Self {
         let texture = drawable.texture();
         Self {
@@ -200,18 +200,49 @@ impl IMetalPlatformSurfaceRenderingSession for MetalDrawingSession {
             panic!("The command queue of the Metal device gave no command buffer.");
         };
         let drawable: &ProtocolObject<dyn MTLDrawable> = ProtocolObject::from_ref(&*drawable);
-        if let Some(layer) = &self.present_with_transaction {
+        if let Some((layer, gen)) = &self.present_with_transaction {
             // Presented with the transaction: once the commands are scheduled, the drawable is
-            // presented by the transaction that is being built on this thread. Then the layer goes
-            // back to the asynchronous presentation of the render thread.
+            // presented by the transaction that is being built on this thread. Defer restoring
+            // `presentsWithTransaction = false` to the next turn of the main run loop so Core
+            // Animation commits the synchronous frame before async render-thread draws resume (#2325).
             buffer.commit();
             buffer.waitUntilScheduled();
             drawable.present();
-            layer.0.setPresentsWithTransaction(false);
+            let layer = layer.clone();
+            let shared = self.shared.clone();
+            let gen = *gen;
+            let block = block2::RcBlock::new(move || {
+                if shared.transaction_generation() == gen {
+                    layer.0.setPresentsWithTransaction(false);
+                }
+            });
+            // SAFETY: `CFRunLoopGetMain()` is valid for the lifetime of the process; the block
+            // runs on the main thread once the current Core Animation transaction completes.
+            unsafe {
+                let main_loop = crate::interop::CFRunLoopGetMain();
+                crate::interop::CFRunLoopPerformBlock(
+                    main_loop,
+                    crate::interop::kCFRunLoopCommonModes,
+                    &*block as *const block2::Block<dyn Fn()> as *const c_void,
+                );
+                crate::interop::CFRunLoopWakeUp(main_loop);
+            }
         } else {
             buffer.presentDrawable(drawable);
             buffer.commit();
         }
         self.shared.frame_presented();
+    }
+}
+
+impl Drop for MetalDrawingSession {
+    fn drop(&mut self) {
+        if self.drawable.get_mut().take().is_some() {
+            if let Some((layer, gen)) = &self.present_with_transaction {
+                if self.shared.transaction_generation() == *gen {
+                    layer.0.setPresentsWithTransaction(false);
+                }
+            }
+        }
     }
 }

@@ -31,5 +31,16 @@
     <Style Selector="^:selected:pressed /template/ Border#StateLayer"><Setter Property="Background" Value="{DynamicResource MaterialOnSecondaryContainerPressedBrush}"/></Style>
     <Style Selector="^:disabled /template/ Panel#PART_CellForegroundPresenter"><Setter Property="TextElement.Foreground" Value="{DynamicResource MaterialDisabledOnSurfaceBrush}"/></Style>
     <Style Selector="^:disabled /template/ Border#StateLayer"><Setter Property="Background" Value="Transparent"/></Style>
+    <!-- GridLinesVisibility and Density of the table (WinUI): the table gives the row its
+         pseudo-classes, as the styles of the control theme of the table do not reach it. -->
+    <Style Selector="^:nohorizontalgridlines">
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="^:compact">
+      <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightCompact}" />
+    </Style>
+    <Style Selector="^:comfortable">
+      <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightComfortable}" />
+    </Style>
   </ControlTheme>
 </ResourceDictionary>

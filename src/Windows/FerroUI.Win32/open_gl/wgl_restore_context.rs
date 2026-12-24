@@ -29,6 +29,7 @@ mod imp {
     pub(crate) struct WglRestoreContext {
         old_dc: isize,
         old_context: isize,
+        already_current: bool,
         restored: Cell<bool>,
     }
 
@@ -39,20 +40,24 @@ mod imp {
             let old_dc = wgl_get_current_dc();
             let old_context = wgl_get_current_context();
 
+            if old_dc == gc && old_context == context {
+                return Ok(WglRestoreContext { old_dc, old_context, already_current: true, restored: Cell::new(false) });
+            }
+
             if !wgl_make_current(gc, context) {
                 let last_error = get_last_error();
                 let caps = get_device_caps(gc, DEVICECAP::BITSPIXEL);
                 return Err(OpenGlError::new(make_current_error(last_error, caps != 0)));
             }
 
-            Ok(WglRestoreContext { old_dc, old_context, restored: Cell::new(false) })
+            Ok(WglRestoreContext { old_dc, old_context, already_current: false, restored: Cell::new(false) })
         }
     }
 
     impl IDisposable for WglRestoreContext {
         fn dispose(&self) {
             // What was current is restored once.
-            if self.restored.replace(true) {
+            if self.restored.replace(true) || self.already_current {
                 return;
             }
             if !wgl_make_current(self.old_dc, self.old_context) {

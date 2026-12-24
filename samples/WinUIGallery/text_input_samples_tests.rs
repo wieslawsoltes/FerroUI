@@ -8,7 +8,7 @@ use ferroui_base::media::{Color, Colors, FontStyle, IBrush, TextWrapping};
 use ferroui_base::Ref;
 use ferroui_controls::{
     Control, INumberBoxNumberFormatter, NumberBox, NumberBoxSpinButtonPlacementMode, RadioButtons,
-    RichTextBlock, TextBlock, TextBox, ToggleSwitch,
+    TextBlock, TextBox, ToggleSwitch,
 };
 use std::rc::Rc;
 
@@ -55,13 +55,10 @@ fn text_block_examples_keep_the_source_style_properties_and_inlines() {
 fn selectable_text_follows_the_selection_switch() {
     let _application = start();
     let root = page("TextBlock");
-    let text = root.get_control::<RichTextBlock>("SelectableTextBlock");
+    let text = root.get_control::<ferroui_controls::SelectableTextBlock>("SelectableTextBlock");
     // The source's OneWay x:Bind of the switch, off at first.
     assert!(!text.is_text_selection_enabled());
-    assert_eq!(
-        color(text.selection_highlight_color()),
-        Some(Colors::DARK_ORANGE)
-    );
+    assert_eq!(color(text.selection_brush()), Some(Colors::DARK_ORANGE));
     let switch = root.get_control::<ToggleSwitch>("SelectionEnabledSwitch");
     switch.set_is_checked(Some(true));
     assert!(text.is_text_selection_enabled());
@@ -91,6 +88,7 @@ fn text_box_examples_keep_the_source_properties() {
     assert_eq!(multi_line.text_wrapping(), TextWrapping::Wrap);
     assert_eq!(multi_line.min_width(), 400.0);
     assert_eq!(color(multi_line.selection_brush()), Some(Colors::GREEN));
+    assert!(multi_line.is_spell_check_enabled());
 }
 
 #[test]

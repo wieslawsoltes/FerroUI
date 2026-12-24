@@ -1,0 +1,10 @@
+# The stable IDs of the generated items of `ferroui_direct2d` (append-only; written by ferroui-capi-gen).
+1	function ferroui_direct2d::device_generation
+2	function ferroui_direct2d::statistics
+3	trait ferroui_direct2d::Direct2DApplicationExtensions
+4	trait_method ferroui_direct2d::Direct2DApplicationExtensions::use_direct2d
+5	struct ferroui_direct2d::Direct2DRenderInterface
+6	function ferroui_direct2d::device_luid
+7	struct ferroui_direct2d::D3D11Texture
+8	struct ferroui_direct2d::Direct2DFontManager
+9	struct ferroui_direct2d::DirectWriteTextShaper

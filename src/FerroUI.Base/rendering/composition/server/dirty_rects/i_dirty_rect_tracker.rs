@@ -1,4 +1,5 @@
 use crate::platform::{IDrawingContextImpl, LtrbPixelRect, LtrbRect};
+use crate::PixelRect;
 use smallvec::SmallVec;
 use std::cell::Cell;
 use std::hash::{BuildHasher, Hasher};
@@ -40,6 +41,28 @@ pub trait IDirtyRectTracker: IDirtyRectCollector {
     fn visualize(&self, context: &mut dyn IDrawingContextImpl);
 
     fn combined_rect(&self) -> LtrbRect;
+
+    /// The finalized rectangles of the frame in whole pixels, put into `rects` in place of
+    /// what it holds: what partial presentation declares to the platform (upstream
+    /// 070c3be990).
+    fn copy_rects(&self, rects: &mut Vec<PixelRect>);
+
+    /// The rectangles added since the tracker was initialized, before the inflation for
+    /// antialiasing, put into `rects` in place of what it holds: what partial presentation
+    /// replays through `add_rect` and `finalize_frame` for an older buffer, so a rectangle
+    /// is never inflated twice.
+    fn copy_uninflated_rects(&self, rects: &mut Vec<LtrbRect>);
+
+    /// Appends the finalized dirty rectangles of the frame (in world/target pixel space)
+    /// into `out`. Used by the render walk to cull children against individual disjoint
+    /// dirty rectangles rather than only their enclosing [`combined_rect`](Self::combined_rect).
+    fn collect_dirty_rects(&self, out: &mut SmallVec<[LtrbRect; 16]>) {
+        out.clear();
+        let all = self.combined_rect();
+        if !all.is_zero_size() {
+            out.push(all);
+        }
+    }
 
     /// The dirty area of the finalized frame as rectangles of whole pixels
     /// that do not overlap, put into `rects` in place of what it holds: the
@@ -89,10 +112,16 @@ pub(super) fn contains_rect(outer: &LtrbRect, rect: LtrbRect) -> bool {
     rect.left >= outer.left && rect.right <= outer.right && rect.top >= outer.top && rect.bottom <= outer.bottom
 }
 
-/// C# `LtrbPixelRect.FromRectUnscaled`: left/top are truncated towards zero,
-/// right/bottom are rounded up.
+/// Outward pixel snap: left/top are floored, right/bottom are ceiled, so the
+/// pixel rectangle always conservatively encloses `rect` (including negative
+/// coordinates).
 pub(super) fn pixel_rect_from_rect_unscaled(rect: LtrbRect) -> LtrbPixelRect {
-    LtrbPixelRect::new(rect.left as i32, rect.top as i32, rect.right.ceil() as i32, rect.bottom.ceil() as i32)
+    LtrbPixelRect::new(
+        rect.left.floor() as i32,
+        rect.top.floor() as i32,
+        rect.right.ceil() as i32,
+        rect.bottom.ceil() as i32,
+    )
 }
 
 /// C# `LtrbPixelRect.ToLtrbRectUnscaled`.
@@ -176,7 +205,7 @@ pub(super) fn simplify_dirty_rects(rects: &mut Vec<LtrbRect>, bounds: LtrbRect) 
 /// ([`IDirtyRectTracker::separate_rects`]). Every rectangle is a walk of
 /// the tree, and an area in more pieces than this is drawn as the one
 /// rectangle that holds it.
-pub(super) const SEPARATE_RECTS: usize = 8;
+pub(super) const SEPARATE_RECTS: usize = 16;
 
 /// The share of the rectangle that holds two dirty rectangles the two have
 /// to fill for it to be drawn in their place, where a frame is drawn one
@@ -185,6 +214,14 @@ pub(super) const SEPARATE_RECTS: usize = 8;
 /// neighbour (a background, the mask of a clip they are both under): worth
 /// it for what is far apart, and not for what is close.
 pub(super) const JOINED_SHARE: f64 = 0.25;
+
+/// Tightly packed dirty rectangles whose union wastes less than 20% clean pixels
+/// always merge regardless of absolute size; looser merges down to [`JOINED_SHARE`]
+/// are capped at [`MAX_JOINED_WASTED_AREA`] clean pixels so two large disjoint regions
+/// (e.g. animated patches on opposite sides of a dashboard or `patchwork/17`) never
+/// collapse across hundreds of thousands of static pixels (such as complex charts).
+const TIGHT_JOINED_SHARE: f64 = 0.80;
+const MAX_JOINED_WASTED_AREA: f64 = 200_000.0;
 
 /// Makes the dirty rectangles of a frame rectangles of whole pixels that
 /// do not overlap and cover their area: what a frame draws, one rectangle
@@ -252,8 +289,12 @@ fn join_dirty_rects(rects: &mut Vec<LtrbRect>) {
         for first in 0..rects.len() {
             for second in first + 1..rects.len() {
                 let both = area(rects[first].union(rects[second]));
-                let share = ((dirty[first] + dirty[second]) / both).min(1.0);
-                if share >= JOINED_SHARE && share > best_share {
+                let combined = (dirty[first] + dirty[second]).min(both);
+                let share = (combined / both).min(1.0);
+                let wasted = both - combined;
+                if (share >= TIGHT_JOINED_SHARE || (share >= JOINED_SHARE && wasted <= MAX_JOINED_WASTED_AREA))
+                    && share > best_share
+                {
                     best = Some((first, second));
                     best_share = share;
                 }
@@ -365,6 +406,10 @@ pub(crate) mod tests {
         }
         fn clear(&mut self, _color: Color) {
             self.log.push("clear".to_string());
+        }
+
+        fn draw_color(&mut self, _color: Color, _blend: crate::media::imaging::BitmapBlendingMode) {
+            self.log.push("color".to_string());
         }
         fn draw_bitmap(&mut self, _: &dyn IBitmapImpl, _: f64, _: Rect, _: Rect) {
             self.log.push("bitmap".to_string());
@@ -503,11 +548,9 @@ pub(crate) mod tests {
         }
     }
 
-    /// A stream geometry built by a [`MockStreamGeometryBuilder`], with the
-    /// log of the figure commands it was built from.
-    pub(crate) struct MockStreamGeometry {
-        pub log: Arc<std::sync::Mutex<Vec<String>>>,
-    }
+    /// A stream geometry built by a [`MockStreamGeometryBuilder`]; the builder keeps the log of
+    /// the figure commands.
+    pub(crate) struct MockStreamGeometry;
 
     /// A stream geometry builder that records the figure commands it
     /// receives.
@@ -544,7 +587,7 @@ pub(crate) mod tests {
 
     impl crate::platform::IStreamGeometryBuilder for MockStreamGeometryBuilder {
         fn to_geometry(&mut self) -> Arc<dyn IGeometryImpl> {
-            Arc::new(MockStreamGeometry { log: self.log.clone() })
+            Arc::new(MockStreamGeometry)
         }
     }
 
@@ -978,33 +1021,30 @@ pub(crate) mod tests {
             (0..count).map(|n| LtrbRect::new(n as f64 * 100.0, 0.0, n as f64 * 100.0 + 10.0, 10.0)).collect()
         };
 
-        // Nine rectangles apart.
-        let mut rects = row(9);
+        // One more rectangle apart than SEPARATE_RECTS collapses to their union.
+        let mut rects = row(SEPARATE_RECTS + 1);
         separate_dirty_rects(&mut rects);
-        assert_eq!(vec![LtrbRect::new(0.0, 0.0, 810.0, 10.0)], rects);
+        assert_eq!(vec![LtrbRect::new(0.0, 0.0, SEPARATE_RECTS as f64 * 100.0 + 10.0, 10.0)], rects);
 
-        // Eight are drawn each for itself.
-        let mut rects = row(8);
+        // SEPARATE_RECTS apart are drawn each for itself.
+        let mut rects = row(SEPARATE_RECTS);
         separate_dirty_rects(&mut rects);
         assert_eq!(SEPARATE_RECTS, rects.len());
 
-        // Six rectangles whose pieces are more than eight: four bars under
-        // a cross.
-        let mut rects = vec![
-            LtrbRect::new(0.0, 48.0, 400.0, 52.0),
-            LtrbRect::new(198.0, 0.0, 202.0, 100.0),
-            LtrbRect::new(20.0, 30.0, 24.0, 70.0),
-            LtrbRect::new(120.0, 30.0, 124.0, 70.0),
-            LtrbRect::new(260.0, 30.0, 264.0, 70.0),
-            LtrbRect::new(360.0, 30.0, 364.0, 70.0),
-        ];
+        // Cross plus enough widely spaced bars to split into more than SEPARATE_RECTS pieces.
+        let span = (SEPARATE_RECTS as f64 + 1.0) * 100.0;
+        let mut rects = vec![LtrbRect::new(0.0, 48.0, span, 52.0)];
+        for i in 0..SEPARATE_RECTS {
+            let x = 50.0 + i as f64 * 100.0;
+            rects.push(LtrbRect::new(x, 0.0, x + 4.0, 100.0));
+        }
         separate_dirty_rects(&mut rects);
-        assert_eq!(vec![LtrbRect::new(0.0, 0.0, 400.0, 100.0)], rects);
+        assert_eq!(vec![LtrbRect::new(0.0, 0.0, span, 100.0)], rects);
 
         // More rectangles than are looked at for what is close.
         let mut rects: Vec<LtrbRect> = row(4 * SEPARATE_RECTS + 1);
         separate_dirty_rects(&mut rects);
-        assert_eq!(vec![LtrbRect::new(0.0, 0.0, 3210.0, 10.0)], rects);
+        assert_eq!(vec![LtrbRect::new(0.0, 0.0, (4 * SEPARATE_RECTS) as f64 * 100.0 + 10.0, 10.0)], rects);
     }
 
     #[test]
@@ -1018,13 +1058,15 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn pixel_rect_conversion_truncates_left_top_and_ceils_right_bottom() {
+    fn pixel_rect_conversion_floors_left_top_and_ceils_right_bottom() {
         let px = pixel_rect_from_rect_unscaled(LtrbRect::new(1.7, 2.2, 3.1, 4.0));
         assert_eq!(LtrbPixelRect::new(1, 2, 4, 4), px);
-        // Truncation is towards zero, not a floor.
+        // Outward floor/ceil snap encloses negative coordinates without shrinkage
+        // (matching `LtrbPixelRect::from_rect_with_dpi(..., 1.0)` and
+        // `FerroLean.Src.FerroUIBase.CompositorDamageAndCulling.outward_pixel_snap_encloses_all_intervals`).
         let px = pixel_rect_from_rect_unscaled(LtrbRect::new(-1.7, -0.2, -0.5, 0.5));
-        assert_eq!(LtrbPixelRect::new(-1, 0, 0, 1), px);
-        assert_eq!(LtrbRect::new(-1.0, 0.0, 0.0, 1.0), pixel_rect_to_ltrb_rect_unscaled(px));
+        assert_eq!(LtrbPixelRect::new(-2, -1, 0, 1), px);
+        assert_eq!(LtrbRect::new(-2.0, -1.0, 0.0, 1.0), pixel_rect_to_ltrb_rect_unscaled(px));
     }
 
     #[test]

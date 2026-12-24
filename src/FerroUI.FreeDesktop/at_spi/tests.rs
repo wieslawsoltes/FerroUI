@@ -13,18 +13,22 @@ use super::at_spi_constants::*;
 use super::at_spi_server::AtSpiServer;
 use super::at_spi_state::AtSpiState;
 use crate::test_support::{expect_calls, log, peer_call, pump_until, show, Log, TestConnections};
+use ferroui_base::data::{BindingMode, IndexerBinding};
 use ferroui_base::layout::ILayoutManager;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::Ref;
 use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
-use ferroui_controls::{Button, CheckBox, Control, StackPanel, TextBox, Window};
+use ferroui_controls::presenters::ItemsPresenter;
+use ferroui_controls::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions};
+use ferroui_controls::{Button, CheckBox, Control, ItemsControl, ListBox, ListBoxItem, StackPanel, TextBox, Window};
+use futures_util::StreamExt;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 const REGISTRY_UNIQUE_NAME: &str = ":1.9";
 
@@ -80,7 +84,7 @@ impl Fixture {
         let (socket_calls, registry_listeners) = (calls.clone(), registered);
         let connections = TestConnections::new_with(ROOT_PATH, false, move |builder| {
             builder
-                .serve_at(ROOT_PATH, SocketDouble { calls: socket_calls })?
+                .serve_at(ROOT_PATH, SocketDouble { calls: socket_calls })
                 .serve_at(REGISTRY_PATH, RegistryDouble { listeners: registry_listeners })
         });
         connections.start(BUS_NAME_REGISTRY);
@@ -92,21 +96,22 @@ impl Fixture {
         let markers_seen = Arc::new(AtomicU64::new(0));
         let (collector, seen) = (signals.clone(), markers_seen.clone());
         let own_name = connections.client.unique_name().map(|name| name.to_string());
-        let iterator = match &own_name {
-            Some(sender) => zbus::blocking::MessageIterator::for_match_rule(
+        let mut stream = match &own_name {
+            Some(sender) => zbus::block_on(zbus::MessageStream::for_match_rule(
                 zbus::MatchRule::builder()
                     .msg_type(zbus::message::Type::Signal)
                     .sender(sender.as_str())
-                    .unwrap()
-                    .build(),
+                    .build()
+                    .unwrap(),
                 &connections.service,
                 None,
-            )
+            ))
             .unwrap(),
-            None => zbus::blocking::MessageIterator::from(&connections.service),
+            None => zbus::MessageStream::from(&connections.service),
         };
         std::thread::spawn(move || {
-            for message in iterator.flatten() {
+            while let Some(message) = zbus::block_on(stream.next()) {
+                let Ok(message) = message else { continue };
                 let header = message.header();
                 let interface = header.interface().map(|name| name.to_string()).unwrap_or_default();
                 if interface == MARKER_INTERFACE {
@@ -118,7 +123,7 @@ impl Fixture {
                     continue;
                 }
                 let Ok((detail, detail1, _detail2, value, _properties)) =
-                    message.body().deserialize::<(String, i32, i32, OwnedValue, HashMap<String, OwnedValue>)>()
+                    message.body().deserialize::<(String, i32, i32, OwnedVariant, HashMap<String, OwnedVariant>)>()
                 else {
                     continue;
                 };
@@ -138,14 +143,14 @@ impl Fixture {
 
     fn call<B>(&self, path: &str, interface: &str, method: &str, body: B) -> zbus::Result<zbus::Message>
     where
-        B: zbus::export::serde::ser::Serialize + zbus::zvariant::DynamicType + Send + 'static,
+        B: zbus::export::serde::ser::Serialize + zbus::DynamicType + Send + 'static,
     {
         peer_call(&self.connections, path, interface, method, body)
     }
 
     fn accessible<T>(&self, path: &str, method: &str) -> T
     where
-        T: for<'a> zbus::export::serde::Deserialize<'a> + zbus::zvariant::Type,
+        T: for<'a> zbus::export::serde::Deserialize<'a> + zbus::Type,
     {
         self.call(path, IFACE_ACCESSIBLE, method, ()).unwrap().body().deserialize::<T>().unwrap()
     }
@@ -157,6 +162,8 @@ impl Fixture {
     fn error(&self, path: &str, interface: &str, method: &str) -> String {
         match self.call(path, interface, method, ()) {
             Err(zbus::Error::MethodError(name, _, _)) => name.to_string(),
+            // A reply with a standard error name arrives as this variant.
+            Err(zbus::Error::FDO(error)) => zbus::DBusError::name(&*error).to_string(),
             other => format!("{other:?}"),
         }
     }
@@ -197,8 +204,8 @@ impl Fixture {
         self.connections.settle();
         let sent = self.markers.0.get() + 1;
         self.markers.0.set(sent);
-        let marker = zbus::Message::signal(MARKER_PATH, MARKER_INTERFACE, MARKER_MEMBER).unwrap().build(&()).unwrap();
-        zbus::blocking::Connection::from(self.connections.client.clone()).send(&marker).unwrap();
+        let marker = zbus::Message::signal(MARKER_PATH, MARKER_INTERFACE, MARKER_MEMBER).build(&()).unwrap();
+        zbus::block_on(self.connections.client.send(&marker)).unwrap();
         pump_until(|| self.markers.1.load(Ordering::SeqCst) >= sent);
         std::mem::take(&mut *self.signals.lock().unwrap())
     }
@@ -251,6 +258,86 @@ fn ui() -> Ui {
 }
 
 #[test]
+fn selection_items_without_a_container_belong_to_the_provider_they_are_under() {
+    use super::at_spi_node::AtSpiNode;
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let group = ControlAutomationPeer::create_peer_for_element(&Button::new());
+    let other = ControlAutomationPeer::create_peer_for_element(&Button::new());
+    assert!(AtSpiNode::selection_item_belongs(None, &group));
+    assert!(AtSpiNode::selection_item_belongs(Some(&group), &group));
+    assert!(!AtSpiNode::selection_item_belongs(Some(&other), &group));
+}
+
+#[test]
+fn dbus_selection_container_keeps_its_command_and_select_by_accessible_child_index() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let fixture = Fixture::new(&[]);
+    let list = ListBox::new();
+    list.set_template(Some(FuncControlTemplate::for_type::<ListBox>(|parent, scope| {
+        let presenter = ItemsPresenter::new();
+        presenter.set_name(Some("PART_ItemsPresenter".to_string()));
+        let property = ItemsControl::items_panel_property().as_property();
+        presenter.bind_binding(property, &IndexerBinding::new(parent.clone().upcast(), property, BindingMode::OneWay));
+
+        let command = Button::new();
+        command.set_content(Some(Rc::new("Open".to_string())));
+
+        let panel = StackPanel::new();
+        panel.children().add(command);
+        panel.children().add(presenter.register_in_name_scope(&**scope));
+        panel.upcast()
+    })));
+    for label in ["A", "B"] {
+        let item = ListBoxItem::new();
+        item.set_content(Some(Rc::new(label.to_string())));
+        list.items().add(Some(Control::boxed(&item)));
+    }
+    list.set_selected_index(0);
+
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&list)));
+    window.show();
+    window.layout_manager().execute_initial_layout_pass();
+    fixture.add_window(&window);
+
+    let path = fixture.find(ROOT_PATH, "list").expect("list");
+    let children = fixture.children(&path);
+    let roles: Vec<String> = children
+        .iter()
+        .map(|child| fixture.accessible(child, "GetRoleName"))
+        .collect();
+    assert_eq!(roles, ["push button", "list item", "list item"]);
+    assert_eq!(
+        fixture.property(&children[0], IFACE_ACCESSIBLE, "Name"),
+        "Open"
+    );
+    assert_eq!(
+        fixture.accessible::<i32>(&children[2], "GetIndexInParent"),
+        2
+    );
+
+    let select = |index: i32| {
+        fixture
+            .call(&path, IFACE_SELECTION, "SelectChild", index)
+            .unwrap()
+            .body()
+            .deserialize::<bool>()
+            .unwrap()
+    };
+    assert!(!select(0), "a command index cannot select the first item");
+    assert!(select(2), "the second item's accessible index selects it");
+    assert_eq!(list.selected_index(), 1);
+    assert!(fixture.has_state(&children[2], AtSpiState::Selected));
+    let (_, selected): (String, OwnedObjectPath) = fixture
+        .call(&path, IFACE_SELECTION, "GetSelectedChild", 0i32)
+        .unwrap()
+        .body()
+        .deserialize()
+        .unwrap();
+    assert_eq!(selected.as_str(), children[2]);
+}
+
+#[test]
 fn dbus_the_root_object_answers_before_any_window() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let fixture = Fixture::new(&[]);
@@ -272,7 +359,7 @@ fn dbus_the_root_object_answers_before_any_window() {
     assert_eq!(fixture.property(ROOT_PATH, IFACE_APPLICATION, "Id"), "0");
 
     // The registry sets the identifier of the application.
-    let set = (IFACE_APPLICATION.to_string(), "Id".to_string(), zbus::zvariant::Value::from(7i32));
+    let set = (IFACE_APPLICATION.to_string(), "Id".to_string(), zbus::Variant::from(7i32));
     fixture.call(ROOT_PATH, "org.freedesktop.DBus.Properties", "Set", set).unwrap();
     assert_eq!(fixture.property(ROOT_PATH, IFACE_APPLICATION, "Id"), "7");
 
@@ -533,6 +620,27 @@ fn dbus_a_listener_that_was_registered_before_the_start_is_heard() {
     ui.text_box.set_text(Some("changed"));
     let signals = fixture.received();
     assert_eq!(signals, vec![format!("{entry} PropertyChange accessible-value 0 changed")]);
+    fixture.server.dispose();
+}
+
+#[test]
+fn dbus_a_text_box_that_becomes_masked_tells_clients_and_has_no_text() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let fixture = Fixture::new(&["object:"]);
+    let ui = ui();
+    fixture.add_window(&ui.window);
+    fixture.connections.settle();
+    let window = fixture.children(ROOT_PATH)[0].clone();
+    let entry = fixture.find(&window, "entry").unwrap();
+    fixture.received();
+
+    ui.text_box.set_password_char('*');
+    let signals = fixture.received();
+    assert!(
+        signals.iter().any(|signal| signal.starts_with(&format!("{entry} PropertyChange accessible-value"))),
+        "{signals:?}"
+    );
+    assert!(!signals.iter().any(|signal| signal.contains("Hello world")), "{signals:?}");
     fixture.server.dispose();
 }
 

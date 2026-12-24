@@ -35,6 +35,13 @@ reason = "the three metadata classes share one file"
 
 [[map]]
 project = "Avalonia.Base"
+upstream = ["StyledProperty.cs"]
+kind = "renamed"
+rust = "styled_property.rs"
+types = { StyledProperty = ["StyledProperty", "StyledRoutes"] }
+reason = "the untyped routes of the property (`Route*`) are the `PropertyRoutes` implementation of `StyledRoutes`, the routes the property holds (#997)"
+[[map]]
+project = "Avalonia.Base"
 upstream = ["AttachedProperty.cs"]
 kind = "merged"
 rust = "styled_property.rs"

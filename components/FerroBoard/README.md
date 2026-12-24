@@ -17,7 +17,7 @@ its default WinUI theme.
 The full configuration sample remains independently runnable:
 
 ```sh
-cargo run --locked --manifest-path components/FerroBoard/Cargo.toml -p ferroboard-sample
+cargo run --locked -p ferroboard-sample
 ```
 
 For the private full sample without file persistence, append `--example memory_sample`.
@@ -25,17 +25,18 @@ On macOS the standard sample may request access to its chosen data directory.
 
 ## Use the library
 
-Applications use an ordinary path dependency on `src/FerroBoard.Controls` inside
-this directory. The Core and Core.Ferro crates remain separately available.
-ControlCatalog demonstrates these direct dependencies without adding keyboard
-packages to the global SDK dependency or release-version tables. Call `ferroboard_controls::register_types()` at the application
+Applications depend on the published `ferroboard-controls` crate, or on the
+facade crate `ferroui` with its feature `board`. The Core and Core.Ferro crates
+(`ferroboard-core`, `ferroboard-core-ferro`) are published as well.
+ControlCatalog demonstrates these direct dependencies. Call `ferroboard_controls::register_types()` at the application
 composition root before loading library XAML. See the independent
 [compiled/runtime XAML consumer](tests/FerroBoard.Native.Consumer) for input overrides,
 settings, custom themes/layouts, targets, providers and actions.
 
-This is a source-integrated component; publishing these crates to crates.io is
-separate. It is an independent Cargo workspace with its own Apache-2.0 license and
-version. It does not inherit the framework's MIT package license.
+The crates are members of the FerroUI workspace and are released with it, at the
+version of the framework (docs/release-components.md, section 3). They keep their
+own Apache-2.0 license: each package carries `LICENSE` (the Apache-2.0 text of this
+directory) and `NOTICE`, and none inherits the framework's MIT package license.
 
 ## Isolation
 
@@ -45,9 +46,10 @@ page/registration, CI coverage and documentation. No keyboard state machine or
 editor logic is placed in framework controls or catalog view models. There is no
 vendored/private SDK and no new CLR/BCL emulation.
 
-To separate the component later, move this directory and repoint its six shipping
-Cargo manifests to the selected SDK, then remove the catalog wiring and parent
-workspace exclude entry. [Integration details](docs/PORTING.md).
+To separate the component later, move this directory, give it a workspace of its
+own with the dependencies it takes from the root `[workspace.dependencies]`, then
+remove the catalog wiring, the facade feature and its members of the parent
+workspace. [Integration details](docs/PORTING.md).
 
 ## Validation and limits
 

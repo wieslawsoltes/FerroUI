@@ -7,7 +7,7 @@
   <p:ProportionalStackPanel.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="ferres://FerroDock.Controls.ProportionalStackPanel/ProportionalStackPanelSplitter.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/controls/proportional_stack_panel/ProportionalStackPanelSplitter.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <Border x:Key="FirstModel" p:ProportionalStackPanel.Proportion="0.25" />
       <Border x:Key="SecondModel" p:ProportionalStackPanel.Proportion="0.75" />

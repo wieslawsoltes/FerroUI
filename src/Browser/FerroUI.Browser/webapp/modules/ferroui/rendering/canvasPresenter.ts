@@ -18,6 +18,8 @@
 // The overlay is a 2D canvas: what the page draws into it is a copy on the GPU, made only while a
 // resize lasts.
 
+import { devicePixelRatioOf, ownerDocumentOf, ownerWindowOf } from "../realm";
+
 export interface PresentedFrame {
     bitmap: ImageBitmap;
     // The size of the frame in device pixels and the device pixel ratio it was rendered for.
@@ -62,7 +64,7 @@ export class CanvasPresenter {
             // No frame yet: there is nothing to show stretched.
             return;
         }
-        const overlay = document.createElement("canvas");
+        const overlay = ownerDocumentOf(canvas).createElement("canvas");
         overlay.classList.add("ferroui-resize-overlay");
         overlay.style.position = "absolute";
         overlay.style.left = "0px";
@@ -70,7 +72,7 @@ export class CanvasPresenter {
         overlay.style.pointerEvents = "none";
         const context = overlay.getContext("2d", { alpha: true, desynchronized: false });
         if (context == null) { return; }
-        this.show(overlay, context, canvas, canvas.width, canvas.height, devicePixelRatio);
+        this.show(overlay, context, canvas, canvas.width, canvas.height, devicePixelRatioOf(canvas));
         canvas.after(overlay);
         canvas.style.visibility = "hidden";
         this.overlay = overlay;
@@ -101,14 +103,21 @@ export class CanvasPresenter {
     private scheduleCheck(): void {
         if (this.checking) { return; }
         this.checking = true;
-        requestAnimationFrame(() => {
+        const win = ownerWindowOf(this.canvas);
+        const raf = typeof win.requestAnimationFrame === "function"
+            ? win.requestAnimationFrame.bind(win)
+            : requestAnimationFrame;
+        raf(() => {
             this.checking = false;
             if (this.overlay == null) { return; }
             this.quietFrames++;
             // The canvas has a frame of the size of the view: the size attributes of a canvas whose
-            // control went to a worker change with the frame that has that size.
-            const settled = this.quietFrames >= 2 &&
-                this.canvas.width === this.viewWidth && this.canvas.height === this.viewHeight;
+            // control went to a worker change with the frame that has that size. Also settle after
+            // 10 quiet frames in case the GPU clamped the canvas below the requested view size.
+            const settled = this.quietFrames >= 2 && (
+                (this.canvas.width === this.viewWidth && this.canvas.height === this.viewHeight) ||
+                this.quietFrames >= 10
+            );
             if (settled) { this.end(); } else { this.scheduleCheck(); }
         });
     }

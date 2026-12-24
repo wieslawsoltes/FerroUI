@@ -1,0 +1,30 @@
+# Portable ControlCatalog Smoke & Basic Interaction Script (.fauto)
+# Runnable with `ferroui-auto run` or directly inside `catalog_suite` on any platform.
+
+suite "ControlCatalog Portable Smoke (.fauto)"
+var target_page = "Buttons"
+
+step "Open Buttons page and verify click"
+  action catalog.navigate {"header":"${target_page}"}
+  wait visible #DemoButton timeout 5000
+  annotate #DemoButton "Clicking DemoButton" color=green
+  click #DemoButton
+  expect exists #ClickStatus
+  screenshot "fauto_buttons_clicked.png"
+
+step "Toggle CheckBox via automation pattern"
+  action catalog.navigate {"header":"CheckBox"}
+  wait visible #ReloadCheckBox timeout 5000
+  pattern toggle #ReloadCheckBox
+  expect checked true #ReloadCheckBox
+  pattern toggle #ReloadCheckBox
+  expect checked false #ReloadCheckBox
+  screenshot "fauto_checkbox_toggled.png"
+
+step "Slider range value verification"
+  action catalog.navigate {"header":"Slider"}
+  wait visible #CustomTickedSlider timeout 5000
+  pattern set_range_value "75" #CustomTickedSlider
+  annotate #CustomTickedSlider "RangeValue = 75" color=blue
+  screenshot "fauto_slider_set.png"
+  audit true

@@ -15,6 +15,7 @@ use ferroui_base::platform::surfaces::{
     IPlatformRenderSurfaceRenderTarget,
 };
 use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PlatformRenderTargetState, RenderTargetSceneInfo};
+use ferroui_base::utilities::ThreadBound;
 use ferroui_base::{PixelSize, Vector};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -27,6 +28,9 @@ use wayland_client::{Connection, Dispatch, QueueHandle};
 
 /// The name of the memory file of a frame.
 const FRAMEBUFFER_NAME: &std::ffi::CStr = c"ferroui-wayland-framebuffer";
+
+/// Maximum number of persistent `wl_shm` slots kept per software render target.
+const MAX_POOLED_SLOTS: usize = 3;
 
 /// A surface of the worker as a target of software rendering.
 ///
@@ -66,8 +70,14 @@ impl IPlatformRenderSurface for WaylandFramebuffer {
 
 impl IFramebufferPlatformSurface for WaylandFramebuffer {
     fn create_framebuffer_render_target(&self) -> Rc<dyn IFramebufferRenderTarget> {
-        let render_target =
-            Rc::new_cyclic(|this| RenderTarget { this: this.clone(), target: self.target, disposed: Cell::new(false) });
+        let render_target = Rc::new_cyclic(|this| RenderTarget {
+            this: this.clone(),
+            target: self.target,
+            disposed: Cell::new(false),
+            slots: RefCell::new(Vec::new()),
+            pending_destroy: RefCell::new(Vec::new()),
+            pooled_size: Cell::new(PixelSize::default()),
+        });
         let registered: Weak<dyn IWaylandSurfaceRenderTarget> = render_target.this.clone();
         with_worker_thread(|worker| {
             if let Some((_, surface)) = worker.state.framebuffer_surface(self.target) {
@@ -78,15 +88,118 @@ impl IFramebufferPlatformSurface for WaylandFramebuffer {
     }
 }
 
+/// A persistently mapped `memfd` + reusable `wl_buffer` slot for steady-state software frames.
+struct ShmSlot {
+    size: PixelSize,
+    stride: i32,
+    fd: OwnedFd,
+    mapping: RefCell<Option<MemoryMapping>>,
+    wl_buffer: RefCell<Option<WlBuffer>>,
+    busy: Cell<bool>,
+}
+
+impl ShmSlot {
+    fn new(size: PixelSize, stride: i32) -> Self {
+        let buffer_len = size.width as usize * size.height as usize * 4;
+        let allocated = memfd_of_length(FRAMEBUFFER_NAME, buffer_len)
+            .and_then(|fd| MemoryMapping::shared_read_write(fd.as_fd(), buffer_len).map(|mapping| (fd, mapping)));
+        let (fd, mapping) = match allocated {
+            Ok(allocated) => allocated,
+            Err(error) => panic!("Unable to allocate framebuffer: {error}"),
+        };
+        Self {
+            size,
+            stride,
+            fd,
+            mapping: RefCell::new(Some(mapping)),
+            wl_buffer: RefCell::new(None),
+            busy: Cell::new(false),
+        }
+    }
+
+    fn dispose(&self) {
+        if let Some(buffer) = self.wl_buffer.borrow_mut().take() {
+            buffer.destroy();
+        }
+        self.mapping.borrow_mut().take();
+    }
+}
+
+impl Drop for ShmSlot {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
+
 struct RenderTarget {
     this: Weak<RenderTarget>,
     target: WaylandRenderSurfaceTarget,
     disposed: Cell<bool>,
+    slots: RefCell<Vec<Rc<ShmSlot>>>,
+    pending_destroy: RefCell<Vec<Rc<ShmSlot>>>,
+    pooled_size: Cell<PixelSize>,
+}
+
+impl RenderTarget {
+    fn retire_slots(&self) {
+        let old_slots = std::mem::take(&mut *self.slots.borrow_mut());
+        let mut pending = self.pending_destroy.borrow_mut();
+        for slot in old_slots {
+            if slot.busy.get() {
+                pending.push(slot);
+            } else {
+                slot.dispose();
+            }
+        }
+    }
+
+    fn dispose_all_slots(&self) {
+        for slot in std::mem::take(&mut *self.slots.borrow_mut()) {
+            slot.dispose();
+        }
+        for slot in std::mem::take(&mut *self.pending_destroy.borrow_mut()) {
+            slot.dispose();
+        }
+        self.pooled_size.set(PixelSize::default());
+    }
+
+    fn acquire_slot(&self, size: PixelSize, stride: i32) -> (Rc<ShmSlot>, bool) {
+        if self.pooled_size.get() != size {
+            self.retire_slots();
+            self.pooled_size.set(size);
+        }
+        {
+            let slots = self.slots.borrow();
+            if let Some(slot) = slots.iter().find(|slot| !slot.busy.get() && slot.size == size) {
+                return (slot.clone(), true);
+            }
+        }
+        let slot = Rc::new(ShmSlot::new(size, stride));
+        let mut slots = self.slots.borrow_mut();
+        if slots.len() < MAX_POOLED_SLOTS {
+            slots.push(slot.clone());
+            (slot, true)
+        } else {
+            (slot, false)
+        }
+    }
+
+    fn on_slot_released(&self, slot: &Rc<ShmSlot>) {
+        slot.busy.set(false);
+        let removed = {
+            let mut pending = self.pending_destroy.borrow_mut();
+            pending.iter().position(|other| Rc::ptr_eq(other, slot)).map(|idx| pending.remove(idx))
+        };
+        if let Some(slot) = removed {
+            slot.dispose();
+        }
+    }
 }
 
 impl IWaylandSurfaceRenderTarget for RenderTarget {
     fn dispose_from_surface(&self) {
         self.disposed.set(true);
+        self.dispose_all_slots();
     }
 }
 
@@ -110,21 +223,13 @@ impl IFramebufferRenderTarget for RenderTarget {
         // first; a frame that is locked anyway is drawn and not presented.
         let size = scene_info.size;
         let size = PixelSize::new(size.width.max(1), size.height.max(1));
-        let buffer_len = size.width as usize * size.height as usize * 4;
         let stride = size.width * 4;
-
-        let allocated = memfd_of_length(FRAMEBUFFER_NAME, buffer_len)
-            .and_then(|fd| MemoryMapping::shared_read_write(fd.as_fd(), buffer_len).map(|mapping| (fd, mapping)));
-        let (fd, mapping) = match allocated {
-            Ok(allocated) => allocated,
-            Err(error) => panic!("Unable to allocate framebuffer: {error}"),
-        };
+        let (slot, pooled) = self.acquire_slot(size, stride);
 
         let framebuffer = Rc::new(LockedFramebuffer {
-            mapping: RefCell::new(Some(mapping)),
-            fd,
-            size,
-            stride,
+            slot,
+            pooled,
+            presented: Cell::new(false),
             dpi: Vector::new(96.0 * scene_info.scaling, 96.0 * scene_info.scaling),
             target: self.target,
             scene_info: scene_info.clone(),
@@ -141,6 +246,7 @@ impl IFramebufferRenderTarget for RenderTarget {
         if self.disposed.replace(true) {
             return;
         }
+        self.dispose_all_slots();
         let Some(this) = self.this.upgrade() else {
             return;
         };
@@ -155,10 +261,9 @@ impl IFramebufferRenderTarget for RenderTarget {
 
 /// A frame while it is drawn: the mapped memory file. Disposing it presents the frame.
 struct LockedFramebuffer {
-    mapping: RefCell<Option<MemoryMapping>>,
-    fd: OwnedFd,
-    size: PixelSize,
-    stride: i32,
+    slot: Rc<ShmSlot>,
+    pooled: bool,
+    presented: Cell<bool>,
     dpi: Vector,
     target: WaylandRenderSurfaceTarget,
     scene_info: RenderTargetSceneInfo,
@@ -167,21 +272,27 @@ struct LockedFramebuffer {
 
 impl ILockedFramebuffer for LockedFramebuffer {
     fn address(&self) -> *mut u8 {
-        self.mapping.borrow().as_ref().map_or(std::ptr::null_mut(), MemoryMapping::address)
+        if self.presented.get() {
+            return std::ptr::null_mut();
+        }
+        self.slot.mapping.borrow().as_ref().map_or(std::ptr::null_mut(), MemoryMapping::address)
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        if let Some(data) = self.mapping.borrow_mut().as_mut().and_then(MemoryMapping::as_mut_slice) {
+        if self.presented.get() {
+            return;
+        }
+        if let Some(data) = self.slot.mapping.borrow_mut().as_mut().and_then(MemoryMapping::as_mut_slice) {
             access(data);
         }
     }
 
     fn size(&self) -> PixelSize {
-        self.size
+        self.slot.size
     }
 
     fn row_bytes(&self) -> i32 {
-        self.stride
+        self.slot.stride
     }
 
     fn dpi(&self) -> Vector {
@@ -197,17 +308,126 @@ impl ILockedFramebuffer for LockedFramebuffer {
     }
 
     fn dispose(&self) {
-        // Unmapped first, as the reference: the compositor maps the file itself.
-        if self.mapping.borrow_mut().take().is_none() {
+        if self.presented.replace(true) {
             return;
         }
-        let disposed = self.render_target.upgrade().is_none_or(|render_target| render_target.disposed.get());
-        if disposed {
+        let Some(render_target) = self.render_target.upgrade() else {
+            self.slot.mapping.borrow_mut().take();
+            return;
+        };
+        if render_target.disposed.get() {
+            self.slot.mapping.borrow_mut().take();
             return;
         }
-        with_worker_thread(|worker| {
-            present_frame(worker, self.target, self.fd.as_fd(), self.size, self.stride, &self.scene_info);
-        });
+        if self.pooled {
+            let slot = self.slot.clone();
+            let target = self.target;
+            let scene_info = &self.scene_info;
+            let presented_on_worker = with_worker_thread(|worker| {
+                present_pooled_frame(worker, target, &render_target.this, &slot, scene_info);
+            });
+            if presented_on_worker.is_none() {
+                self.slot.mapping.borrow_mut().take();
+            }
+        } else {
+            // Transient overflow slot: unmap and hand fd to compositor via one-shot wl_buffer.
+            self.slot.mapping.borrow_mut().take();
+            with_worker_thread(|worker| {
+                present_frame(worker, self.target, self.slot.fd.as_fd(), self.slot.size, self.slot.stride, &self.scene_info);
+            });
+        }
+    }
+}
+
+/// Presents a frame from a persistently mapped pooled `ShmSlot`, reusing its `wl_buffer`
+/// across frames without per-frame `memfd_create`/`mmap`/`wl_shm.create_pool` round-trips.
+fn present_pooled_frame(
+    worker: &mut WaylandWorkerThread,
+    target: WaylandRenderSurfaceTarget,
+    render_target: &Weak<RenderTarget>,
+    slot: &Rc<ShmSlot>,
+    scene_info: &RenderTargetSceneInfo,
+) {
+    let created_new_buffer = {
+        let Some((globals, surface)) = worker.state.framebuffer_surface(target) else {
+            return;
+        };
+        if !surface.state().is_ready {
+            return;
+        }
+        if slot.wl_buffer.borrow().is_none() {
+            let queue_handle = globals.queue_handle();
+            let pool = globals.wl_shm.create_pool(slot.fd.as_fd(), slot.stride * slot.size.height, queue_handle, ());
+            let release_listener =
+                PooledShmBufferReleaseListener { target: ThreadBound::new((render_target.clone(), Rc::downgrade(slot))) };
+            let buffer = pool.create_buffer(
+                0,
+                slot.size.width,
+                slot.size.height,
+                slot.stride,
+                wl_shm::Format::Argb8888,
+                queue_handle,
+                release_listener,
+            );
+            pool.destroy();
+            *slot.wl_buffer.borrow_mut() = Some(buffer);
+            true
+        } else {
+            false
+        }
+    };
+
+    worker.state.on_before_new_buffer_attached(target, scene_info);
+
+    let enforce_roundtrip = {
+        let Some((_, surface)) = worker.state.framebuffer_surface(target) else {
+            return;
+        };
+        let Some(wl_surface) = surface.wl_surface() else {
+            return;
+        };
+        let buffer_ref = slot.wl_buffer.borrow();
+        let Some(buffer) = buffer_ref.as_ref() else {
+            return;
+        };
+        wl_surface.attach(Some(buffer), 0, 0);
+        wl_surface.damage_buffer(0, 0, slot.size.width, slot.size.height);
+        slot.busy.set(true);
+        wl_surface.commit();
+        created_new_buffer && surface.enforce_buffer_creation_roundtrip()
+    };
+
+    if enforce_roundtrip {
+        worker.roundtrip();
+    }
+}
+
+/// Release listener for pooled `wl_shm` buffers: returns the slot to the free pool or destroys
+/// a retired slot once the compositor finishes reading it.
+struct PooledShmBufferReleaseListener {
+    target: ThreadBound<(Weak<RenderTarget>, Weak<ShmSlot>)>,
+}
+
+impl Dispatch<WlBuffer, PooledShmBufferReleaseListener> for WaylandWorkerState {
+    fn event(
+        _: &mut Self,
+        proxy: &WlBuffer,
+        event: wl_buffer::Event,
+        listener: &PooledShmBufferReleaseListener,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_buffer::Event::Release = event {
+            if !listener.target.is_on_thread() {
+                return;
+            }
+            let (render_target, slot) = listener.target.get();
+            if let (Some(render_target), Some(slot)) = (render_target.upgrade(), slot.upgrade()) {
+                render_target.on_slot_released(&slot);
+            } else {
+                proxy.destroy();
+            }
+        }
     }
 }
 

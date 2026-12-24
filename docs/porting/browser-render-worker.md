@@ -1640,3 +1640,27 @@ Measured in Chrome 152, at a device pixel ratio of 2, with a WebGL 2 context on 
 Not measured: other browsers. A page that lacks `OffscreenCanvas` or `createImageBitmap` resizes as upstream does (`CanvasPresenter.isSupported`).
 
 Validated by the control catalog test in both builds (`scripts/browser/tests/control_catalog.test.mjs`, "the application starts, draws ... and is laid out again on resize"). It resizes the viewport in twenty steps, and every paint of the resized view shows a frame of the size it is shown at. On the Ferro Store (the thread of the page), every paint of a 40-frame resize showed the frame of the previous step stretched before the change, and none after it.
+
+## Growable shared memory and navigation retention (#2221)
+
+After gaps C321 to C332 removed the object-graph cycles that previously leaked 2.5 to 3 MB on every navigation, the threaded browser build (`--threads`, `--both`) was switched from a fixed 512 MB shared heap (`-sALLOW_MEMORY_GROWTH=0`) to growable shared memory (`-sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=512MB`, configurable via `FERROUI_BROWSER_THREAD_INITIAL_MEMORY_MB` and `FERROUI_BROWSER_THREAD_MEMORY_MB` in `scripts/build-browser.sh`).
+
+### Shared-memory view refresh and WebGL2 compatibility
+
+1. **`FerroExports.heapU8()`** (`src/Browser/FerroUI.Browser/webapp/modules/ferroui/ferroExports.ts`): reads the exported `wasmMemory` object directly and refreshes the cached `Uint8Array` whenever `wasmMemory.buffer` changes identity after a `memory.grow` on any thread (page or worker). All runtime callers (`softwareRenderTarget.ts`, `stream.ts`, `progpuWebGpu.ts`, and `storage_view.test.mjs`) use `heapU8()` or `wasmMemory.buffer.byteLength` rather than a cached `HEAPU8` reference.
+2. **Emscripten / wasm-bindgen glue patching** (`scripts/browser/patch-threads-memory.mjs`): run automatically by `scripts/build-browser.sh` for `--threads` builds.
+   - Replaces cached `HEAP_DATA_VIEW` reads in the merged wasm-bindgen glue with a buffer-identity helper (`__ferroDataView()`) that checks `cached.buffer !== memory.buffer` (a `SharedArrayBuffer` is never detached on growth, so `byteLength === 0` checks miss cross-thread growth).
+   - Guards `TextDecoder.decode` so views over a `SharedArrayBuffer` are copied via `.slice()` before decoding (as required by the Encoding Standard across Chrome, Firefox, and Safari).
+   - Leaves WebGL2 `glTexImage2D` / `glBufferData` typed-array uploads on Emscripten's non-resizable `SharedArrayBuffer` views (`wasmMemory.buffer` grows by replacing the `SharedArrayBuffer` object on growth rather than creating a resizable SAB, avoiding WebGL2's rejection of resizable `SharedArrayBuffer` views).
+3. **Start-up out-of-memory fallback** (`scripts/browser/tests/site_loader.test.mjs`): verified that when instantiating the threaded module throws an out-of-memory error (`RangeError` / `WebAssembly.RuntimeError`), the loader falls back to the single-threaded module and remembers the fallback.
+
+### Measurements
+
+| Check | Result |
+|---|---|
+| `scripts/browser/tests/site_loader.test.mjs` (`target/browser-both/themed_view`) | 11/11 passed, including threaded start-up OOM fallback |
+| `scripts/browser/tests/storage_view.test.mjs` (`target/browser-threads/storage_view`) | 22/22 passed, including cross-thread worker `memory.grow` |
+| `scripts/browser/tests/control_catalog.test.mjs` (`target/browser-threads/control-catalog-browser`) | 22/22 passed; 13-page tour peaked at **136.3 MB** (of 136.3 MB grown) vs 512 MB fixed |
+| 5-round `Container Queries` <-> `Border` round-trip (`target/browser-threads/control-catalog-browser`, WebGL2) | Start 54.1 MB (64 MB initial); rounds 1 to 5 flat at **123.0, 123.0, 123.0, 123.0, 123.0 MB** (+0.0 MB across all 5 rounds) |
+| `scripts/browser/catalog-memory.mjs --isolated --angle metal --all --passes 3` (162 pages x 3 passes = 486 visits, 0 errors) | Start 54.1 MB (64 MB initial); after passes 1, 2, 3: **153.1 MB, 205.0 MB, 237.7 MB** (grown to 275.4 MB, well below the 512 MB cap). 161 of 162 pages added **+0.0 MB** on passes 2 and 3; the remaining high-water steps on `Container Queries` (+51.9 MB on pass 2, +32.7 MB on pass 3, decelerating) reflect monotonic `sbrk(0)` free-list fragmentation when the three upstream sample pages that hold window-scoped objects (`Notifications`, `Clipboard`, `Screens`; `samples/ControlCatalog/GAPS.md`) allocate into the freed 70 MB chunk between full passes. |
+| `scripts/browser/catalog-pages.mjs` (`revisit`) | Fixed multi-pass drawer revisit so sections collapsed during pass 1 (when probing `excluded.txt` entries) are scrolled into view and re-opened cleanly across all passes. |

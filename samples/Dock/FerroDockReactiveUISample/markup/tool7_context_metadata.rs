@@ -6,5 +6,5 @@ pub(crate) fn register() {
         <Tool7 as ferroui_base::metadata::MarkupTyped>::MARKUP,
     );
     ferroui_base::data::core::ValueTypes::register_reference::<Tool7>();
-    ferrodock_controls_recycling::register_value_type::<Tool7>();
+    ferrodock::controls::recycling::register_value_type::<Tool7>();
 }

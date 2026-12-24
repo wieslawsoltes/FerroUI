@@ -1,6 +1,6 @@
 //! Port of `Converters/IconTypeConverter.cs`.
 
-use super::bitmap_type_converter::{asset_uri, local_file_path};
+use super::bitmap_type_converter::{asset_uri, is_decode_failure, local_file_path, log_undecoded};
 use super::type_converter::{service_provider_of, type_converter_markup};
 use super::{ITypeDescriptorContext, TypeConverter};
 use crate::{ServiceProviderExtensions, XamlLoadError};
@@ -22,19 +22,31 @@ fn io_error(e: std::io::Error) -> XamlLoadError {
 }
 
 impl IconTypeConverter {
+    /// The icon of `s`, or `None` (logged) when its bytes do not decode: a window or a tray
+    /// icon then has no icon, and the application starts.
     fn create_icon_from_path(
         context: Option<&Rc<dyn ITypeDescriptorContext>>,
         s: &str,
-    ) -> Result<Rc<WindowIcon>, XamlLoadError> {
+    ) -> Result<Option<Rc<WindowIcon>>, XamlLoadError> {
         let uri = asset_uri(s)?;
 
-        if let Some(path) = local_file_path(&uri) {
-            return WindowIcon::from_file(&path).map_err(io_error);
+        let loaded = match local_file_path(&uri) {
+            Some(path) => WindowIcon::from_file(&path),
+            None => {
+                let assets = FerroLocator::current().get_required_service::<dyn IAssetLoader>();
+                let base_uri = service_provider_of(context).and_then(|sp| sp.get_context_base_uri());
+                let mut stream = assets.open(&uri, base_uri.as_ref()).map_err(io_error)?;
+                WindowIcon::from_stream(&mut *stream)
+            }
+        };
+        match loaded {
+            Ok(icon) => Ok(Some(icon)),
+            Err(error) if is_decode_failure(&error) => {
+                log_undecoded("icon", s, &error);
+                Ok(None)
+            }
+            Err(error) => Err(io_error(error)),
         }
-        let assets = FerroLocator::current().get_required_service::<dyn IAssetLoader>();
-        let base_uri = service_provider_of(context).and_then(|sp| sp.get_context_base_uri());
-        let mut stream = assets.open(&uri, base_uri.as_ref()).map_err(io_error)?;
-        WindowIcon::from_stream(&mut *stream).map_err(io_error)
     }
 }
 
@@ -50,7 +62,7 @@ impl TypeConverter for IconTypeConverter {
         value: Option<&BoxedValue>,
     ) -> Result<Option<BoxedValue>, XamlLoadError> {
         if let Ok(path) = super::type_converter::text_of(value) {
-            return Ok(Some(Rc::new(Self::create_icon_from_path(context, path)?)));
+            return Ok(Self::create_icon_from_path(context, path)?.map(|icon| Rc::new(icon) as BoxedValue));
         }
 
         let image = value.and_then(|v| v.downcast_ref::<Rc<dyn IImage>>());

@@ -1,7 +1,7 @@
 //! Composition-root adapter to the original native docking theme manager.
 use super::DockTabThemeSelection;
 use crate::services::IThemeSelection;
-use ferrodock_ferro::themes::IDockThemeManager;
+use ferrodock::themes::IDockThemeManager;
 use std::rc::Rc;
 pub(crate) struct DockThemeSelectionService {
     manager: Rc<dyn IDockThemeManager>,

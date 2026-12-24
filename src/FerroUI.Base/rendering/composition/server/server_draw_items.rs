@@ -24,6 +24,8 @@ pub(crate) const DRAW_ITEM_REDRAWN: u8 = 2;
 pub(crate) const DRAW_ITEM_OFFSET: u8 = 4;
 /// What an update of an item carries: its clip is another one.
 pub(crate) const DRAW_ITEM_CLIP: u8 = 8;
+/// What an update of an item carries: its effective visibility changed.
+pub(crate) const DRAW_ITEM_VISIBLE: u8 = 16;
 
 /// The rectangles of removed items that are kept apart; the ones after them are united with
 /// the last.
@@ -87,6 +89,8 @@ pub struct ServerDrawItem {
     announced: Cell<Option<LtrbRect>>,
     /// Whether something of the item changed since.
     dirty: Cell<bool>,
+    /// Whether the item's visual is effectively visible.
+    visible: Cell<bool>,
     /// Where the item is among the items of its holder: the range it belongs to is told when
     /// its drawing changes.
     index: Cell<u32>,
@@ -109,12 +113,14 @@ impl ServerDrawItem {
             clip: Cell::new(None),
             announced: Cell::new(None),
             dirty: Cell::new(true),
+            visible: Cell::new(true),
             index: Cell::new(0),
             changed: super::unchanged_drawings::ChangedFrame::now(),
         });
         item.read_data(compositor, reader);
         item.read_offset(reader);
         item.read_clip(reader);
+        item.visible.set(reader.read::<u8>() != 0);
         item
     }
 
@@ -154,6 +160,9 @@ impl ServerDrawItem {
 
     /// The bounds of the item in the holder, as it is now.
     fn bounds(&self) -> Option<LtrbRect> {
+        if !self.visible.get() {
+            return None;
+        }
         let bounds = self.data.get()?.bounds()?;
         let (x, y) = self.offset.get();
         let bounds = LtrbRect::new(bounds.left + x, bounds.top + y, bounds.right + x, bounds.bottom + y);
@@ -286,6 +295,9 @@ impl ServerDrawItems {
             if bits & DRAW_ITEM_CLIP != 0 {
                 item.read_clip(reader);
             }
+            if bits & DRAW_ITEM_VISIBLE != 0 {
+                item.visible.set(reader.read::<u8>() != 0);
+            }
             item.dirty.set(true);
             item.changed.note();
             self.item_changed(index);
@@ -385,7 +397,7 @@ impl ServerDrawItems {
 
     /// Draws the items of `range` onto `canvas`, whose transform is `transform`, that of the
     /// holder: the ones that meet `clip` and the dirty region. Returns whether the transform of
-    /// the canvas is another one now.
+    /// the canvas is another one now and how many items were replayed.
     pub(super) fn render(
         &self,
         range: Range<usize>,
@@ -393,13 +405,14 @@ impl ServerDrawItems {
         transform: Matrix,
         clip: LtrbRect,
         dirty_rects: Option<&dyn IDirtyRectTracker>,
-    ) -> bool {
+    ) -> (bool, u32) {
         let items = self.items.borrow();
         let meets = |bounds: LtrbRect| {
             let world = bounds.transform_to_aabb(transform);
             clip.intersects(world) && dirty_rects.is_none_or(|dirty_rects| dirty_rects.intersects(world))
         };
         let mut moved = false;
+        let mut drawn = 0u32;
         let mut next = range.start.min(range.end);
         while next < range.end {
             // The items of `range` that are of one range of kept bounds: none of them is drawn
@@ -417,6 +430,7 @@ impl ServerDrawItems {
                 }
                 let Some(data) = item.data.get() else { continue };
                 crate::perf_count!(RenderItemsDrawn);
+                drawn = drawn.saturating_add(1);
                 let (x, y) = item.offset.get();
                 canvas.set_transform(Matrix::create_translation(x, y) * transform);
                 moved = true;
@@ -434,7 +448,13 @@ impl ServerDrawItems {
                 }
             }
         }
-        moved
+        (moved, drawn)
+    }
+
+    pub(super) fn clear_fragments(&self) {
+        for item in self.items.borrow().iter() {
+            item.fragment.set(None);
+        }
     }
 
     pub(super) fn clear(&self) {

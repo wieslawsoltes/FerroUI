@@ -31,7 +31,6 @@ pub struct PopupRoot {
     popup_size: Cell<Size>,
     child_margin: Cell<Thickness>,
     needs_update: Cell<bool>,
-    has_initial_position: Cell<bool>,
 }
 
 ferro_class!(PopupRoot: WindowBase);
@@ -187,17 +186,7 @@ impl WindowBaseImpl for PopupRoot {
             reposition = true;
         }
 
-        if this.has_initial_position.get()
-            && this.popup_position_request.borrow().as_ref().is_some_and(|request| request.placement() == PlacementMode::Pointer)
-        {
-            reposition = false;
-        }
-
         if reposition {
-            if this.popup_position_request.borrow().is_some() {
-                this.has_initial_position.set(true);
-            }
-
             this.needs_update.set(true);
             this.update_position();
         }
@@ -252,7 +241,6 @@ impl PopupRoot {
             popup_size: Cell::new(Size::default()),
             child_margin: Cell::new(Thickness::default()),
             needs_update: Cell::new(false),
-            has_initial_position: Cell::new(false),
         })
     }
 
@@ -293,7 +281,6 @@ impl PopupRoot {
         if let Some(platform_impl) = self.platform_impl() {
             platform_impl.dispose();
         }
-        self.has_initial_position.set(false);
         self.ensure_closed();
     }
 
@@ -319,6 +306,14 @@ impl PopupRoot {
     /// Configures the position of the popup according to a target control
     /// and a set of placement parameters.
     pub fn configure_position(&self, request: PopupPositionRequest) {
+        // Keep the opening pointer position while the native popup grows or shrinks.
+        // A tooltip can acquire its shadow margin after the window is shown.
+        let request = if request.placement() == PlacementMode::Pointer {
+            let position = self.parent_top_level().and_then(|parent| parent.last_pointer_position());
+            request.with_pointer_position(position.unwrap_or_default())
+        } else {
+            request
+        };
         *self.popup_position_request.borrow_mut() = Some(request);
         self.needs_update.set(true);
         self.update_position();

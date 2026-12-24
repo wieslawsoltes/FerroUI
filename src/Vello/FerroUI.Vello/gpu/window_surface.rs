@@ -54,7 +54,7 @@ const WINDOW_HANDLE_DESCRIPTOR: &str = "HWND";
 #[cfg(target_os = "linux")]
 pub const PRIMARY_BACKENDS: wgpu::Backends = wgpu::Backends::VULKAN;
 #[cfg(windows)]
-pub const PRIMARY_BACKENDS: wgpu::Backends = wgpu::Backends::DX12;
+pub const PRIMARY_BACKENDS: wgpu::Backends = wgpu::Backends::DX12.union(wgpu::Backends::VULKAN);
 
 fn unavailable(reason: impl Into<String>) -> VelloWgpuDeviceError {
     VelloWgpuDeviceError { reason: reason.into() }
@@ -154,6 +154,12 @@ pub struct VelloSurfaceGpu {
     retired: RefCell<Vec<WindowSwapChain>>,
     #[cfg(target_os = "linux")]
     x_connection: Arc<XConnection>,
+    /// The import of DMA-BUF frames, on a device made with it (#575).
+    #[cfg(target_os = "linux")]
+    external_objects: Option<Rc<crate::gpu::dma_buf_external_objects::VelloDmaBufExternalObjectsFeature>>,
+    /// The import of frames shared by an NT handle, when it is turned on (#575).
+    #[cfg(windows)]
+    external_objects: Option<Rc<crate::gpu::d3d12_external_objects::VelloD3d12ExternalObjectsFeature>>,
 }
 
 impl VelloSurfaceGpu {
@@ -198,17 +204,30 @@ impl VelloSurfaceGpu {
         let descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, ..descriptor });
 
-        // The adapter: hardware first, by the order of the graphics APIs;
-        // a software one only when the environment allows it.
+        // The adapter: hardware first (preferring discrete GPUs over integrated/virtual),
+        // then preferred graphics API; a software one only when the environment allows it.
         let adapters = block_on(instance.enumerate_adapters(backends));
         let rank = |adapter: &wgpu::Adapter| {
             let info = adapter.get_info();
-            let software = info.device_type == wgpu::DeviceType::Cpu;
-            let api = match info.backend {
-                wgpu::Backend::Vulkan | wgpu::Backend::Dx12 => 0,
-                _ => 1,
+            let device_rank = match info.device_type {
+                wgpu::DeviceType::DiscreteGpu => 0u8,
+                wgpu::DeviceType::IntegratedGpu => 1,
+                wgpu::DeviceType::VirtualGpu => 2,
+                wgpu::DeviceType::Other => 3,
+                wgpu::DeviceType::Cpu => 4,
             };
-            (software, api)
+            let api = match info.backend {
+                #[cfg(windows)]
+                wgpu::Backend::Dx12 => 0u8,
+                #[cfg(windows)]
+                wgpu::Backend::Vulkan => 1,
+                #[cfg(not(windows))]
+                wgpu::Backend::Vulkan => 0u8,
+                #[cfg(not(windows))]
+                wgpu::Backend::Dx12 => 1,
+                _ => 2,
+            };
+            (device_rank, api)
         };
         let names = adapters.iter().map(|adapter| adapter.get_info().name).collect::<Vec<_>>();
         let adapter = adapters
@@ -223,9 +242,30 @@ impl VelloSurfaceGpu {
             })?;
         let info = adapter.get_info();
 
-        let (device, queue) = block_on(adapter.request_device(&device_descriptor(&adapter)))
-            .map_err(|error| unavailable(format!("the adapter {} gave no device ({error})", info.name)))?;
+        let descriptor = device_descriptor(&adapter);
+        // The import of DMA-BUF frames is optional and off by default (#575): without it the device
+        // is made as it always is.
+        #[cfg(target_os = "linux")]
+        let with_import = crate::gpu::dma_buf_external_objects::request_device(&adapter, &descriptor);
+        #[cfg(not(target_os = "linux"))]
+        let with_import: Option<(wgpu::Device, wgpu::Queue)> = None;
+        #[cfg(target_os = "linux")]
+        let imports_frames = with_import.is_some();
+        let (device, queue) = match with_import {
+            Some(opened) => opened,
+            None => block_on(adapter.request_device(&descriptor))
+                .map_err(|error| unavailable(format!("the adapter {} gave no device ({error})", info.name)))?,
+        };
         let device = VelloWgpuDevice::new(&adapter, device, queue);
+        #[cfg(target_os = "linux")]
+        let external_objects = imports_frames
+            .then(|| crate::gpu::dma_buf_external_objects::VelloDmaBufExternalObjectsFeature::new(device.clone()))
+            .flatten()
+            .map(Rc::new);
+        // The import of shared frames is off by default, and the device is made the same way (#575).
+        #[cfg(windows)]
+        let external_objects =
+            crate::gpu::d3d12_external_objects::VelloD3d12ExternalObjectsFeature::new(device.clone()).map(Rc::new);
         // Layers and bitmaps of the GPU modes are drawn on this device too.
         device.prefer();
 
@@ -237,6 +277,7 @@ impl VelloSurfaceGpu {
             retired: RefCell::new(Vec::new()),
             #[cfg(target_os = "linux")]
             x_connection,
+            external_objects,
         }))
     }
 
@@ -291,6 +332,16 @@ impl IVelloGpu for VelloSurfaceGpu {
         &self.device
     }
 
+    /// The import of the frames of producers, on a device that has it (#575).
+    fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn std::any::Any>> {
+        use ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature;
+        if feature_type == TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>() {
+            let feature: Rc<dyn IExternalObjectsRenderInterfaceContextFeature> = self.external_objects.clone()?;
+            return Some(Rc::new(feature));
+        }
+        None
+    }
+
     fn platform_graphics_context(&self) -> Rc<dyn IPlatformGraphicsContext> {
         self.context.clone()
     }
@@ -314,58 +365,45 @@ impl IVelloGpu for VelloSurfaceGpu {
     }
 }
 
+/// Cached surface capabilities queried once per window swapchain so resizes avoid redundant
+/// driver `get_capabilities` round-trips.
+struct SurfaceCaps {
+    base_config: wgpu::SurfaceConfiguration,
+}
+
 /// The surface of `wgpu` of a window with the configuration of its swap
 /// chain.
 struct WindowSwapChain {
     surface: wgpu::Surface<'static>,
+    caps: Option<SurfaceCaps>,
     config: Option<wgpu::SurfaceConfiguration>,
 }
 
-/// The render target of a window of the Linux or Windows platform drawn
-/// through a surface of `wgpu`.
-///
-/// It keeps the frame of the window ([`WindowFrames`]) and says that it
-/// retains it and can be rendered to directly, as the render target of a
-/// Metal surface does: the compositor draws what changed straight into the
-/// frame, and the texture of the swap chain gets a copy of it before it is
-/// presented.
-pub struct VelloSurfaceRenderTarget {
+/// Shared swapchain state held by `VelloSurfaceRenderTarget` and captured by each frame's
+/// end-of-frame present closure so `get_current_texture()` is deferred until after scene
+/// recording instead of stalling before CPU encoding starts.
+struct SwapChainState {
     gpu: Rc<VelloSurfaceGpu>,
-    platform_surface: Arc<dyn IPlatformRenderSurface>,
     swap_chain: RefCell<Option<WindowSwapChain>>,
-    frames: WindowFrames,
     /// Whether the swap chain is to be configured again before the next
     /// frame: the last texture was suboptimal.
     reconfigure: Cell<bool>,
     disposed: Cell<bool>,
 }
 
-impl VelloSurfaceRenderTarget {
-    fn new(
-        gpu: Rc<VelloSurfaceGpu>,
-        platform_surface: Arc<dyn IPlatformRenderSurface>,
-        rendering_modes: Vec<VelloRenderingMode>,
-    ) -> Self {
-        let frames = WindowFrames::new(gpu.device.clone(), rendering_modes);
-        Self {
-            gpu,
-            platform_surface,
-            swap_chain: RefCell::new(None),
-            frames,
-            reconfigure: Cell::new(false),
-            disposed: Cell::new(false),
-        }
-    }
-
+impl SwapChainState {
     /// The texture of the swap chain the next frame is presented in, at
     /// `size`, or `None` when the window shows no frame now (it is hidden,
     /// or the surface could not be made or configured: the frame is still
     /// drawn into the frame of the window and shown with the next one).
     fn acquire(&self, handle: &dyn INativePlatformHandleSurface, size: PixelSize) -> Option<wgpu::SurfaceTexture> {
+        if self.disposed.get() {
+            return None;
+        }
         let mut swap_chain = self.swap_chain.borrow_mut();
         if swap_chain.is_none() {
             match self.gpu.create_surface(handle) {
-                Ok(surface) => *swap_chain = Some(WindowSwapChain { surface, config: None }),
+                Ok(surface) => *swap_chain = Some(WindowSwapChain { surface, caps: None, config: None }),
                 Err(error) => {
                     log_window_failure(&error);
                     return None;
@@ -377,7 +415,7 @@ impl VelloSurfaceRenderTarget {
         let (width, height) = (size.width.max(1) as u32, size.height.max(1) as u32);
         let fits = swap_chain.config.as_ref().is_some_and(|config| config.width == width && config.height == height);
         if !fits || self.reconfigure.replace(false) {
-            swap_chain.config = self.configure(&swap_chain.surface, width, height);
+            swap_chain.config = self.configure(swap_chain, width, height);
         }
         swap_chain.config.as_ref()?;
 
@@ -389,7 +427,8 @@ impl VelloSurfaceRenderTarget {
                     return Some(texture);
                 }
                 wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost if attempt == 0 => {
-                    swap_chain.config = self.configure(&swap_chain.surface, width, height);
+                    swap_chain.caps = None;
+                    swap_chain.config = self.configure(swap_chain, width, height);
                     swap_chain.config.as_ref()?;
                 }
                 wgpu::CurrentSurfaceTexture::Validation => {
@@ -405,30 +444,83 @@ impl VelloSurfaceRenderTarget {
     /// Configures the swap chain of a surface for `width` by `height`
     /// pixels: a format of four 8 bit channels that is not sRGB (the
     /// renderers write the encoded colors), opaque unless the surface has
-    /// no opaque mode, without waiting for the display when it can.
-    fn configure(&self, surface: &wgpu::Surface<'static>, width: u32, height: u32) -> Option<wgpu::SurfaceConfiguration> {
-        let capabilities = surface.get_capabilities(&self.gpu.adapter);
-        let format = [wgpu::TextureFormat::Bgra8Unorm, wgpu::TextureFormat::Rgba8Unorm]
-            .into_iter()
-            .find(|format| capabilities.formats.contains(format));
-        let Some(format) = format else {
-            log_window_failure(&format!("the surface has no format of four 8 bit channels: {:?}", capabilities.formats));
-            return None;
+    /// no opaque mode, with `COPY_DST` when supported so same-format frames
+    /// can present with a direct GPU texture copy instead of a render pass.
+    fn configure(&self, swap_chain: &mut WindowSwapChain, width: u32, height: u32) -> Option<wgpu::SurfaceConfiguration> {
+        let caps = match swap_chain.caps.as_ref() {
+            Some(caps) => caps,
+            None => {
+                let capabilities = swap_chain.surface.get_capabilities(&self.gpu.adapter);
+                // Prefer Rgba8Unorm when COPY_DST is supported so Vello's Rgba8Unorm frame texture
+                // can copy straight to the swapchain with zero channel-swizzle render pass.
+                let preferred_formats = if capabilities.usages.contains(wgpu::TextureUsages::COPY_DST) {
+                    [wgpu::TextureFormat::Rgba8Unorm, wgpu::TextureFormat::Bgra8Unorm]
+                } else {
+                    [wgpu::TextureFormat::Bgra8Unorm, wgpu::TextureFormat::Rgba8Unorm]
+                };
+                let format = preferred_formats
+                    .into_iter()
+                    .find(|format| capabilities.formats.contains(format));
+                let Some(format) = format else {
+                    log_window_failure(&format!(
+                        "the surface has no format of four 8 bit channels: {:?}",
+                        capabilities.formats
+                    ));
+                    return None;
+                };
+                let mut base_config = swap_chain.surface.get_default_config(&self.gpu.adapter, width, height)?;
+                base_config.format = format;
+                base_config.usage = wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | (capabilities.usages & wgpu::TextureUsages::COPY_DST);
+                base_config.present_mode = if capabilities.present_modes.contains(&wgpu::PresentMode::Mailbox) {
+                    wgpu::PresentMode::Mailbox
+                } else {
+                    wgpu::PresentMode::Fifo
+                };
+                if capabilities.alpha_modes.contains(&wgpu::CompositeAlphaMode::Opaque) {
+                    base_config.alpha_mode = wgpu::CompositeAlphaMode::Opaque;
+                }
+                base_config.view_formats = Vec::new();
+                swap_chain.caps = Some(SurfaceCaps { base_config });
+                swap_chain.caps.as_ref()?
+            }
         };
-        let mut config = surface.get_default_config(&self.gpu.adapter, width, height)?;
-        config.format = format;
-        config.usage = wgpu::TextureUsages::RENDER_ATTACHMENT;
-        config.present_mode = if capabilities.present_modes.contains(&wgpu::PresentMode::Mailbox) {
-            wgpu::PresentMode::Mailbox
-        } else {
-            wgpu::PresentMode::Fifo
-        };
-        if capabilities.alpha_modes.contains(&wgpu::CompositeAlphaMode::Opaque) {
-            config.alpha_mode = wgpu::CompositeAlphaMode::Opaque;
-        }
-        config.view_formats = Vec::new();
-        surface.configure(self.gpu.device.device(), &config);
+        let mut config = caps.base_config.clone();
+        config.width = width;
+        config.height = height;
+        swap_chain.surface.configure(self.gpu.device.device(), &config);
         Some(config)
+    }
+}
+
+/// The render target of a window of the Linux or Windows platform drawn
+/// through a surface of `wgpu`.
+///
+/// It keeps the frame of the window ([`WindowFrames`]) and says that it
+/// retains it and can be rendered to directly, as the render target of a
+/// Metal surface does: the compositor draws what changed straight into the
+/// frame, and the texture of the swap chain gets a copy of it before it is
+/// presented.
+pub struct VelloSurfaceRenderTarget {
+    state: Rc<SwapChainState>,
+    platform_surface: Arc<dyn IPlatformRenderSurface>,
+    frames: WindowFrames,
+}
+
+impl VelloSurfaceRenderTarget {
+    fn new(
+        gpu: Rc<VelloSurfaceGpu>,
+        platform_surface: Arc<dyn IPlatformRenderSurface>,
+        rendering_modes: Vec<VelloRenderingMode>,
+    ) -> Self {
+        let frames = WindowFrames::new(gpu.device.clone(), rendering_modes);
+        let state = Rc::new(SwapChainState {
+            gpu,
+            swap_chain: RefCell::new(None),
+            reconfigure: Cell::new(false),
+            disposed: Cell::new(false),
+        });
+        Self { state, platform_surface, frames }
     }
 }
 
@@ -450,7 +542,11 @@ impl IRenderTarget for VelloSurfaceRenderTarget {
         // The frame of the window is kept by the render target (a texture of
         // the swap chain holds nothing of the frame before), and the
         // compositor draws into it directly.
-        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
+        RenderTargetProperties {
+            retains_previous_frame_contents: true,
+            is_suitable_for_direct_rendering: true,
+            ..Default::default()
+        }
     }
 
     /// Not ready while the window has a size other than the one the scene was laid out for
@@ -463,7 +559,7 @@ impl IRenderTarget for VelloSurfaceRenderTarget {
         &self,
         scene_info: &RenderTargetSceneInfo,
     ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
-        if !self.disposed.get() {
+        if !self.state.disposed.get() {
             if let Some(handle) = native_handle(&*self.platform_surface) {
                 if !scene_fits_window(scene_info.size, handle.size()) {
                     return Err(RenderTargetNotReadyError::new().into());
@@ -477,25 +573,28 @@ impl IRenderTarget for VelloSurfaceRenderTarget {
         &self,
         _scene_info: &RenderTargetSceneInfo,
     ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
-        if self.disposed.get() {
+        if self.state.disposed.get() {
             panic!("VelloSurfaceRenderTarget has been disposed");
         }
         let frame_start = crate::perf::frame_start();
-        self.gpu.drop_retired();
+        self.state.gpu.drop_retired();
 
         let handle = native_handle(&*self.platform_surface)
             .unwrap_or_else(|| panic!("The surface of the window no longer has a handle"));
         let size = handle.size();
         let pixel_size = PixelSize::new(size.width.max(1), size.height.max(1));
-        let texture = self.acquire(&*handle, pixel_size);
 
         let frame = self.frames.frame_for(pixel_size, VelloPlatform::default_dpi() * handle.scaling());
         let properties = RenderTargetDrawingContextProperties { previous_frame_is_retained: frame.has_content() };
 
-        let (device, copied) = (self.gpu.device.clone(), frame.clone());
+        // Defer swapchain `get_current_texture()` until after scene recording finishes so CPU
+        // scene encoding overlaps with display/present pacing instead of blocking upfront.
+        let state = self.state.clone();
+        let device = self.state.gpu.device.clone();
+        let copied = frame.clone();
         let (width, height) = (pixel_size.width as u32, pixel_size.height as u32);
         let disposables: Vec<Box<dyn FnOnce()>> = vec![Box::new(move || {
-            if let Some(texture) = texture {
+            if let Some(texture) = state.acquire(&*handle, pixel_size) {
                 copied.copy_to(&device, &texture.texture);
                 let _perf = crate::perf::scope(crate::perf::Phase::Present, 0);
                 device.queue().present(texture);
@@ -507,17 +606,17 @@ impl IRenderTarget for VelloSurfaceRenderTarget {
     }
 
     fn platform_render_target_state(&self) -> PlatformRenderTargetState {
-        if self.disposed.get() {
+        if self.state.disposed.get() {
             return PlatformRenderTargetState::DISPOSED;
         }
-        if self.gpu.device.is_lost() {
+        if self.state.gpu.device.is_lost() {
             return PlatformRenderTargetState::CORRUPTED;
         }
         PlatformRenderTargetState::READY
     }
 
     fn dispose(&self) {
-        self.disposed.set(true);
+        self.state.disposed.set(true);
         self.frames.dispose();
         // The compositor disposes a render target with the graphics context
         // of the platform current (`ensure_current`): with a context of GLX
@@ -525,8 +624,8 @@ impl IRenderTarget for VelloSurfaceRenderTarget {
         // cannot make its own context current, which dropping the swap
         // chain does. It is dropped when the next frame of a window starts,
         // or with the GPU.
-        if let Some(swap_chain) = self.swap_chain.borrow_mut().take() {
-            self.gpu.retired.borrow_mut().push(swap_chain);
+        if let Some(swap_chain) = self.state.swap_chain.borrow_mut().take() {
+            self.state.gpu.retired.borrow_mut().push(swap_chain);
         }
     }
 }

@@ -32,8 +32,10 @@ pub struct WriteableBitmapImpl {
 }
 
 struct Pixels {
-    /// The pixels in the format of the bitmap, rows without padding.
-    data: Option<Vec<u8>>,
+    /// The pixels in the format of the bitmap, rows without padding. Stored in
+    /// an `Arc<Vec<u8>>` so `RGBA8888 + Premul` snapshots share the buffer
+    /// zero-copy via `peniko::Blob::new` and copy-on-write on mutation.
+    data: Option<Arc<Vec<u8>>>,
     /// The snapshot the bitmap is drawn from, until the pixels change.
     image: Option<ImageData>,
 }
@@ -42,7 +44,7 @@ impl WriteableBitmapImpl {
     fn from_data(data: Vec<u8>, pixel_size: PixelSize, dpi: Vector, format: PixelFormat, alpha_format: AlphaFormat) -> Arc<Self> {
         Arc::new_cyclic(|weak_self| Self {
             weak_self: weak_self.clone(),
-            pixels: Mutex::new(Pixels { data: Some(data), image: None }),
+            pixels: Mutex::new(Pixels { data: Some(Arc::new(data)), image: None }),
             dpi,
             pixel_size,
             format,
@@ -97,8 +99,9 @@ impl WriteableBitmapImpl {
     }
 
     fn with_data<R>(&self, f: impl FnOnce(&mut Vec<u8>) -> R) -> R {
-        let mut pixels = self.pixels.lock().unwrap();
-        f(pixels.data.as_mut().expect("WriteableBitmapImpl has been disposed"))
+        let mut pixels = self.pixels.lock().unwrap_or_else(|e| e.into_inner());
+        let data = pixels.data.as_mut().expect("WriteableBitmapImpl has been disposed");
+        f(Arc::make_mut(data))
     }
 
     fn row_bytes(&self) -> usize {
@@ -125,9 +128,15 @@ impl IBitmapImpl for WriteableBitmapImpl {
     }
 
     fn dispose(&self) {
-        let mut pixels = self.pixels.lock().unwrap();
-        pixels.image.take();
-        pixels.data.take();
+        let retired = {
+            let mut pixels = self.pixels.lock().unwrap_or_else(|e| e.into_inner());
+            let id = pixels.image.take().map(|img| img.data.id());
+            pixels.data.take();
+            id
+        };
+        if let Some(id) = retired {
+            crate::scene::image_textures::retire_bitmap_blob_id(id);
+        }
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -139,15 +148,31 @@ impl IBitmapImpl for WriteableBitmapImpl {
     }
 }
 
+impl Drop for WriteableBitmapImpl {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
+
 impl IDrawableBitmapImpl for WriteableBitmapImpl {
     fn image(&self) -> Option<ImageData> {
-        let mut pixels = self.pixels.lock().unwrap();
+        let mut pixels = self.pixels.lock().unwrap_or_else(|e| e.into_inner());
         if pixels.image.is_none() {
-            // NOTE: this does a snapshot of the bitmap, converted to the
-            // format the renderers draw.
             let data = pixels.data.as_ref()?;
-            let rgba = to_premul_rgba(data, self.row_bytes(), self.pixel_size, self.format, self.alpha_format);
-            pixels.image = Some(to_image(rgba, self.pixel_size));
+            let image = if self.format == PixelFormat::RGBA8888 && self.alpha_format == AlphaFormat::Premul {
+                let shared: Arc<Vec<u8>> = Arc::clone(data);
+                ImageData {
+                    data: peniko::Blob::new(shared),
+                    format: peniko::ImageFormat::Rgba8,
+                    alpha_type: peniko::ImageAlphaType::AlphaPremultiplied,
+                    width: self.pixel_size.width as u32,
+                    height: self.pixel_size.height as u32,
+                }
+            } else {
+                let rgba = to_premul_rgba(data, self.row_bytes(), self.pixel_size, self.format, self.alpha_format);
+                to_image(rgba, self.pixel_size)
+            };
+            pixels.image = Some(image);
         }
         pixels.image.clone()
     }
@@ -216,10 +241,21 @@ impl ILockedFramebuffer for BitmapFramebuffer {
 
     fn dispose(&self) {
         if let Some(parent) = self.parent.borrow_mut().take() {
-            let mut pixels = parent.pixels.lock().unwrap();
-            parent.version.fetch_add(1, Ordering::SeqCst);
-            // The image is taken again from the new pixels when drawn.
-            pixels.image = None;
+            let retired = {
+                let mut pixels = parent.pixels.lock().unwrap_or_else(|e| e.into_inner());
+                parent.version.fetch_add(1, Ordering::SeqCst);
+                // The image is taken again from the new pixels when drawn.
+                pixels.image.take().map(|img| img.data.id())
+            };
+            if let Some(id) = retired {
+                crate::scene::image_textures::retire_bitmap_blob_id(id);
+            }
         }
+    }
+}
+
+impl Drop for BitmapFramebuffer {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }

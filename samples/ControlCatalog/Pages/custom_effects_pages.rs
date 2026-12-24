@@ -24,9 +24,14 @@ use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::media::IImage;
 use ferroui_base::platform::AssetLoader;
 use ferroui_base::utilities::UriRef;
-use ferroui_base::{BoxedValue, Ref, Thickness};
+use ferroui_base::{ferro_thread_local, BoxedValue, Ref, Thickness};
 use ferroui_controls::{ContentPage, Control, ScrollViewer};
+use std::cell::RefCell;
 use std::rc::Rc;
+
+ferro_thread_local! {
+    static CACHED_PHOTOGRAPHS: RefCell<Option<TransitionImages>> = const { RefCell::new(None) };
+}
 
 /// The bitmap of the asset at `uri`, decoded; `None` when it does not load.
 fn asset_bitmap(uri: &str) -> Option<Bitmap> {
@@ -46,15 +51,25 @@ fn effect_image(bitmap: Option<&Bitmap>) -> EffectImage {
 /// a third one as the pattern of the dissolve and the mask of the reveal, and the first one,
 /// decoded once, as the picture the water ripple bends.
 pub(crate) fn photographs() -> TransitionImages {
+    if let Some(cached) = CACHED_PHOTOGRAPHS.with(|slot| slot.borrow().clone()) {
+        return cached;
+    }
     let arch = asset_bitmap("ferres://ControlCatalog/Assets/delicate-arch-896885_640.jpg");
     let deer = asset_bitmap("ferres://ControlCatalog/Assets/hirsch-899118_640.jpg");
     let leaf = asset_bitmap("ferres://ControlCatalog/Assets/maple-leaf-888807_640.jpg");
-    TransitionImages {
+    let all_loaded = arch.is_some() && deer.is_some() && leaf.is_some();
+    let images = TransitionImages {
         first_page: effect_image(arch.as_ref()),
         second_page: effect_image(deer.as_ref()),
         pattern: effect_image(leaf.as_ref()),
         picture: arch.map(|bitmap| Picture::new(Rc::new(bitmap) as Rc<dyn IImage>)).unwrap_or_default(),
+    };
+    if all_loaded {
+        CACHED_PHOTOGRAPHS.with(|slot| {
+            *slot.borrow_mut() = Some(images.clone());
+        });
     }
+    images
 }
 
 /// The page of `family`: its section (its title, its description and its tiles) in a scroll

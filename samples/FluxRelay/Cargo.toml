@@ -1,0 +1,69 @@
+[package]
+name = "flux-relay"
+default-run = "flux-relay"
+description = "A magnetic physics puzzle campaign built entirely from live FerroUI controls"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+build = "build.rs"
+autobins = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "flux-relay"
+path = "main.rs"
+test = false
+required-features = ["desktop"]
+
+[[bin]]
+name = "flux-relay-preview"
+path = "preview.rs"
+test = false
+required-features = ["preview"]
+
+[dependencies]
+ferroui-physics = { workspace = true, features = ["simd"] }
+ferroui-base = { workspace = true, optional = true }
+ferroui-controls = { workspace = true, optional = true }
+ferroui-view = { workspace = true, optional = true }
+ferroui-themes-winui = { workspace = true, optional = true }
+ferroui-markup-xaml = { workspace = true, optional = true }
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
+ferroui-headless = { workspace = true, optional = true }
+ferroui-skia = { workspace = true, optional = true }
+
+[features]
+default = ["skia"]
+ui = [
+    "dep:ferroui-base",
+    "dep:ferroui-controls",
+    "dep:ferroui-view",
+    "dep:ferroui-themes-winui",
+    "dep:ferroui-markup-xaml",
+    "dep:ferroui-build",
+    "ferroui-physics/ferroui",
+]
+desktop = ["ui", "dep:ferroui-desktop"]
+preview = ["ui", "dep:ferroui-headless", "dep:ferroui-skia"]
+skia = ["desktop", "ferroui-desktop/skia"]
+direct2d = ["desktop", "ferroui-desktop/direct2d-runtime-shaders", "dep:ferroui-direct2d"]
+quartz = ["desktop", "ferroui-desktop/quartz", "dep:ferroui-native"]
+quartz-metal = ["quartz", "ferroui-desktop/quartz-runtime-shaders", "dep:ferroui-quartz", "ferroui-quartz/metal", "ferroui-quartz/runtime-shaders"]
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-native = { workspace = true, optional = true }
+ferroui-quartz = { workspace = true, optional = true, features = ["metal", "runtime-shaders"] }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-direct2d = { workspace = true, optional = true }
+
+[build-dependencies]
+ferroui-build = { workspace = true, optional = true }

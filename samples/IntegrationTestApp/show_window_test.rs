@@ -223,7 +223,7 @@ impl ShowWindowTest {
                 if let Some(this) = weak.upgrade() {
                     this.timer_on_tick();
                 }
-            });
+            }).detach();
             timer.start();
             *this.timer.borrow_mut() = Some(timer);
         }

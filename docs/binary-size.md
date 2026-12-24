@@ -36,6 +36,9 @@ Everything here is measured unless a sentence says otherwise. Sizes are in MB of
 - **Direct3D 12 is not used.** On Windows Skia draws with OpenGL ES through ANGLE, which runs on
   Direct3D 11 (as upstream does), with software rendering as the fallback; ANGLE is linked into the
   executable instead of being shipped as a DLL beside it, and is about 4 % of it (section 7).
+- **A C program** linked statically against the C ABI is 36.7 MB with the full library and
+  20.4 MB with the library built by use, which links only the classes it registers (macOS,
+  release, the C hello world; section 3.7).
 
 No functionality was removed, no executable packer is used, and the panic strategy is unchanged.
 
@@ -252,6 +255,63 @@ What the numbers say:
   TreeDataGrid 5.0, ANGLE 6.6 (`libGLESv2` 4.6, `libmozangle` 2.0), the runtime library of
   markup 2.0, the dialogs 1.9, the Windows backend 1.4, HarfBuzz 0.8.
 
+### 3.7 The C ABI: the C samples
+
+A program in another language links `ferroui-capi` (docs/c-abi.md). Its size depends on the mode
+of the library and on the link: the full library (the default features) has the tables of types,
+so every class and the whole Fluent theme are reachable from it; the library built by use
+(`--no-default-features --features desktop`, docs/c-abi.md, section 16) links the classes the
+program registers with their entries and the theme units they need. Linked statically with dead
+stripping, a program keeps what it reaches; a dynamic library keeps every export.
+
+The workflow `Performance` measures `samples/CApi/hello_world.c` and `gauge.c` when it is
+dispatched with `capi` (and a `baseline` to compare with):
+`scripts/capi/size_report.py` builds the library of the tree with `cargo rustc --lib` (all its
+crate types, as `cargo build` writes them) in each mode, links each sample statically
+(`libferroui_capi.a`, the native libraries of `--print native-static-libs`, `-Wl,-dead_strip`, a
+link map) and dynamically, and records the sizes as written and stripped, `size -m` of the static
+program, the stripped dynamic library, and the static program by crate from the link map
+(`scripts/capi/size_by_crate.py`). A tree without the by-use mode is measured in the full mode.
+
+macOS arm64, release, stripped, MB (`size_report.py` on the branch of #978; a library built as a
+static library alone, as in docs/c-abi.md section 16.3, gives programs within 1.5 % of these):
+
+| Program | Static, full | Static, by use | `__TEXT`, full / by use | Dynamic program + library, full / by use |
+| --- | ---: | ---: | ---: | ---: |
+| `hello_world.c` | 36.69 | 20.35 | 31.39 / 17.65 | 36.04 / 31.75 |
+| `gauge.c` | 36.71 | 20.37 | 31.41 / 17.66 | 36.04 / 31.75 |
+| a Rust hello world on main (the range #976 targets) | 16.7 to 20.4 | | | |
+
+`hello_world.c` linked statically, by crate (MB of symbols), full against by use: `ferroui_base`
+14.70 / 8.11, `ferroui_controls` 5.87 / 1.58, native (Skia, HarfBuzz, codecs) 4.65 / 4.65, `core`
+3.74 / 1.79, `ferroui_themes_fluent` 2.01 / 0.38, `ferroui_markup_xaml` 0.54 / 0.27; total 34.44 /
+19.05.
+
+- **By use halves a static program**: the tables of types keep every class (with its metadata and
+  its markup support), and the whole theme keeps every control theme; without them the program
+  keeps the four classes of the hello world, the window, and the units of the theme they root.
+- **A dynamic library does not shrink with the program**: it exports every entry and every call,
+  so it keeps every class; the by-use library is smaller only by the tables (36.00 to 31.72 MB
+  stripped). An application that ships a dynamic library ships one built for it, with the exports
+  of its selection (#977).
+- **The static flags of each toolchain** (`-dead_strip`, `--gc-sections`, `/OPT:REF /OPT:ICF`,
+  SwiftPM, cgo) are in docs/c-abi-languages.md, section 7.
+
+**The size gate of the C ABI** (#2119; docs/c-abi.md, section 17.2) measures, with the same
+script and the same dispatch of `Performance`, the cases a change of the ABI must not grow, by
+the bytes of their sections (the file size, which moves in pages of 16 KiB on macOS arm64, is
+reported beside them):
+
+- the per-application libraries of the sample manifests (`hello_world`, `gauge`, Osprey `counter`
+  and `temperature_signals`): +0 against the baseline, unless the manifest uses the change
+  (`capi_growth`);
+- the static `hello_world.c` and `gauge.c` against the by-use library: +0 in the same way;
+- the full and the by-use library: growth reported, the full one by crate;
+- pay for use: the growth each area of the model adds to the hello world classes, within its
+  budget (`areas[].budget_bytes`);
+- the root check: each per-application library exports its selection exactly (`nm`) and links no
+  call of an unselected area (its link map).
+
 ## 4. The changes
 
 ### 4.1 The themes of the catalog
@@ -410,6 +470,11 @@ that looks types up by name itself enables the feature:
 ferroui-base = { workspace = true, features = ["type-tables"] }
 ```
 
+Since #1489 (section 4.34) `type-tables` is bounded reflection and registers no table of the
+framework; the tables are kept by `full-reflection`, which `full-themes` implies, so the run-time
+loader and the tools above keep them. An application that looks up by name types of the framework
+it neither registers nor uses enables `full-reflection` instead.
+
 | `samples/HelloWorld`, `dist`, macOS ARM64 | Size | Start-up (median of 9) |
 |---|---:|---:|
 | with the tables (before #566) | 50.78 MB | 214 ms |
@@ -487,6 +552,34 @@ workspace settings that `scripts/apps/sync-workspace.py` writes carry `panic = "
 `release` and `dist` profiles. An application that wants a report of a panic before the process ends installs a
 panic hook (`std::panic::set_hook`), which runs before the abort, as the Android and browser
 platforms do for their crash reports.
+
+What is left of the unwind sections after `panic = "abort"` (0.26 MB of hello world's `dist`
+build above) was checked against `-C force-unwind-tables=no` (#567, 2026-11-19), and the flag
+is left out:
+
+- rustc already leaves the `uwtable` attribute off every function of the workspace with
+  `panic = "abort"`, unless the target sets `default-uwtable` or `requires-uwtable`
+  (`rustc --print target-spec-json`). Without either: `aarch64-apple-darwin`,
+  `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`. The flag gives
+  these targets nothing they do not have already.
+- On macOS the code generator still writes the call frame information of every function. The
+  linker builds `__unwind_info` from it, and the system unwinder and the crash reporter read it.
+  A test program built for `aarch64-apple-darwin` with `panic = "abort"` had the same number of
+  `.cfi_startproc` in its assembly, the same section sizes (`__unwind_info` 4,992 bytes,
+  `__eh_frame` 27,044 bytes) and the same file size, with and without the flag.
+- `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc` require unwind tables
+  (`requires-uwtable`): the `.pdata` and `.xdata` records are what structured exception handling
+  and every stack walk on Windows use. rustc refuses `-C force-unwind-tables=no` there.
+- `aarch64-linux-android` sets `default-uwtable`: there the flag would remove the tables of the
+  workspace's code. The platform's crash dumps (`debuggerd`) use them to unwind, so they stay.
+- The unwind records that remain come from the precompiled standard library, which is built
+  with unwinding, and from the C and C++ libraries (Skia, HarfBuzz). Only `-Zbuild-std` (nightly)
+  rebuilds the standard library without them, and FerroUI builds on stable. The C++ libraries
+  are compiled by their own build scripts.
+- A profile cannot set rustflags on stable (`profile-rustflags` is unstable).
+  `[target.<triple>] rustflags` in `.cargo/config.toml` reach every profile, the tests and the
+  build scripts too, and an application in a workspace of its own does not read the
+  framework's configuration.
 
 ### 4.8 Class tables are constants (#569)
 
@@ -726,7 +819,7 @@ Code that names a class creates it statically:
 The constructor is not registered when a class is initialised: the initialisation is reachable from
 the `TypeInfo` too, and would link every constructor again. Reflection over a class that nothing
 registered fails with an error that names the fix: `NavigationError::MissingConstructor` names
-`PageType::of` and `type-tables`.
+`PageType::of` and `type-tables` (`full-reflection` since #1489, section 4.34).
 
 | `samples/HelloWorld`, macOS ARM64 | before | after | Change |
 |---|---:|---:|---:|
@@ -1159,6 +1252,962 @@ trimmed already (the kept units of eight samples, docs/porting/theme-trimming.md
 Tests: `source_references_are_the_names_and_strings_of_the_code` (the scanner),
 `a_theme_the_code_constructs_is_trimmed_by_what_the_sources_call` (`ferroui-build`).
 
+### 4.25 The initialisation of a class is reached through the class's own use (#612)
+
+A `TypeInfo` names the static initialisation of its class (`class_init`, which registers the
+properties of the class and runs its static constructor). #612 estimated in 2026-11 that this
+pointer kept about 1.5 MB in the bare window: every `TypeInfo` an application reaches would link
+the initialisation of its class. The estimate was measured again on main (`bf8e5e2f5`,
+`samples/HelloWorld`, release, macOS) before anything was changed.
+
+**What the pointer keeps today.** Hello world links the initialisation of 173 classes and types
+(`register_class::init` and `TYPE::class_init` in the symbol table); a smoke run
+(`FERROUI_SMOKE_EXIT_MS=1` under `lldb`, a breakpoint on each) runs 42 of them. On the
+whole-program module of section 2, `scripts/ircut.py --edges` with the references from every
+`TYPE` static to its initialiser removed loses 11.6 kB and no class: the initialisers themselves
+in their outer form. Every class whose initialisation never runs is reached by its own code
+(a property accessor, a constructor, a method) from a path that is linked but not taken. The
+gain the estimate described was taken by the earlier steps (sections 4.12, 4.13, 4.15 and 4.18
+to 4.21), which removed the references that reached a `TypeInfo` without its class.
+
+Taking the pointer out without the tables of types would not be free either: a compiled binding
+path to an attached property (`(local:Owner.Property)`) resolves the owner by its `TypeInfo` and
+looks the property up by name, which initialises an owner that nothing else initialised. That
+needs the generated code to initialise the owner itself, a change of the markup compiler, for
+about 12 kB. The pointer is left as it is.
+
+**What keeps the classes that never run.** Cutting the initialisers of the 130 classes that
+hello world links and its smoke run does not initialise loses at most 674 kB of the module (an
+initialiser inlined into its caller is not seen by the breakpoints, so the root class and the
+focus manager, which always run, are left out of the 130). One root kept most of it:
+
+- **The visual state mappers.** `TemplatedControl::apply_template` asks for the state mapper of
+  the control (the ports of WinUI's `ChangeVisualState`), which was found by downcasts to the six
+  families: button, toggle button, check box, radio button, list box item and text box. The
+  mappers name their classes' properties (`ListBoxItem::is_selected_property`,
+  `TextBox::text_property`), and an accessor initialises its class: every application with a
+  templated control linked the list box item and its selecting items control, the items
+  control, the text box and its presenter, the toggle button, and the panels their
+  initialisations name. Each class of a family now states its mapper from its static
+  constructor (`state_mappers::register`), and a control takes the mapper of its class or of its
+  nearest base class: the answers of the downcasts, as a control of a class exists only after
+  the class is initialised on its thread. `ircut.py` predicted 443 kB and 9 classes from the 5
+  references; the build gives:
+
+| `samples/HelloWorld`, release, macOS | main | after | Change |
+|---|---:|---:|---:|
+| Stripped file | 20,529,288 bytes | 19,949,824 bytes | -579,464 bytes (-2.8 %) |
+| `__TEXT,__text` | 16,257,332 bytes | 15,784,532 bytes | -472,800 bytes (-2.9 %) |
+| Class initialisers linked | 173 | 164 | -9 |
+| Fat LTO `__text` (the build of the trace) | 14,888,284 bytes | 14,477,240 bytes | -411,044 bytes |
+| `dist` file (stripped) | 17,446,112 bytes | 16,980,368 bytes | -465,744 bytes (-2.7 %) |
+| `dist` `__TEXT,__text` | 14,391,440 bytes | 13,975,444 bytes | -415,996 bytes (-2.9 %) |
+
+The catalog and the WinUI gallery use every family, so they link the same classes (built
+together in one invocation, section 2):
+
+| Stripped file / `__TEXT,__text`, macOS | main | after |
+|---|---:|---:|
+| `control-catalog-desktop`, release | 80,675,136 / 60,846,200 | 80,659,088 / 60,829,068 |
+| `control-catalog-desktop`, `dist` | 66,542,192 / 51,418,280 | 66,542,192 / 51,421,796 |
+| `winui-gallery`, release | 57,368,984 / 40,124,248 | 57,368,968 / 40,118,076 |
+| `winui-gallery`, `dist` | 47,339,720 / 33,483,900 | 47,339,712 / 33,484,580 |
+
+What is left after the change, by what each initialiser keeps alone (`ircut.py`, the
+candidate's module): 363 kB over 121 classes, none above 93 kB. The largest are real uses on
+paths hello world does not take: the key-frame animation (93 kB), the adorner layer of the focus
+adorner (34 kB), the visual state manager (33 kB; the button's mapper, which the class of the
+caption buttons states, names it), the data validation errors (24 kB) and the page (24 kB). Two roots of another kind, for later: the cast of
+`BorderGapMaskConverter` that `ferroui-controls` registers at start-up (section 4.16) keeps the
+grid it builds in its conversion (125 kB), and the tool tip service, created at start-up as
+upstream does, initialises the tool tip class to follow `ToolTip.Tip` (57 kB).
+
+Tests: `a_class_with_no_mapper_of_its_own_takes_the_one_of_its_family`,
+`a_family_has_its_mapper_once_its_class_is_initialised_on_the_thread`
+(`visual_state/state_mapper_tests.rs`), with the mapper tests of every family.
+
+### 4.26 An interface cast is registered by the construction of its implementation (#612, #566)
+
+Section 4.16 left some registrations at start-up: the casts of the types that members of markup
+types hold, because compiled markup casts such a value before it sets it
+(`rt::cast::<Option<Rc<dyn IValueConverter>>, _>`) and setting a member registers nothing. A
+cast of a concrete type to an interface names the interface table of the type, and through it
+everything its methods call. The dominator tree of the whole-program module of hello world
+(each symbol under the one every path from `main` to it passes through) put two of these
+families at the top of what hello world links and never runs:
+
+- **The page transitions of `ferroui-base`** (`CrossFade`, `PageSlide`, `Rotate3DTransition`,
+  `CompositePageTransition`, cast to `IPageTransition`): their `start` runs key-frame
+  animations, which bring the animation classes, an animator and an animation instance per
+  value type, and the 3D rotation transform. `ircut.py --edges` predicted 893 kB for the four
+  casts.
+- **The converters of `ferroui-controls`** (nine, cast to `IValueConverter` or
+  `IMultiValueConverter`): `BorderGapMaskConverter`, the gap in the border of a group box in the
+  Simple and Fluent themes, builds a grid in its conversion, which kept the grid's layout in an
+  application in the WinUI theme. Predicted 259 kB, 232 kB of it this one cast.
+
+Each of these types now registers its value conversions from its constructor, once per process
+(a `std::sync::Once` around `ValueTypes::register_used::<Self>()`), and its casts moved from the
+start-up list into its `ValueTypeRegistration`. Every value of the type is made there: the
+transitions have private fields, and the converters that were unit structs are
+`#[non_exhaustive]`, made with `new()`, `default()` or `instance()` outside their crate (a
+breaking change of 0.6). Compiled markup makes them through their markup constructors, which
+call these; with the tables of types every type registers at start-up as before. A converter
+or a transition that exists has its casts on every thread. The easings' casts to `Easing`
+stay at start-up: 1.2 kB together.
+
+| `samples/HelloWorld`, release, macOS | 4.25 | after | Change |
+|---|---:|---:|---:|
+| Stripped file | 19,949,824 bytes | 18,563,848 bytes | -1,385,976 bytes (-6.9 %) |
+| `__TEXT,__text` | 15,784,532 bytes | 14,551,128 bytes | -1,233,404 bytes (-7.8 %) |
+| Class initialisers linked | 164 | 150 | -14 |
+| `dist` file (stripped) | 16,980,368 bytes | 15,917,456 bytes | -1,062,912 bytes (-6.3 %) |
+| `dist` `__TEXT,__text` | 13,975,444 bytes | 13,007,668 bytes | -967,776 bytes (-6.9 %) |
+
+With section 4.25, hello world is 9.6 % smaller than on main in release (20,529,288 bytes)
+and 8.8 % in `dist` (17,446,112 bytes). The smoke run prints the same output.
+
+The catalog and the WinUI gallery make transitions and converters, so they keep the code;
+what changes is where the registrations are (one `Once` per constructor instead of one list):
+
+| Stripped file / `__TEXT,__text`, macOS | 4.25 | after |
+|---|---:|---:|
+| `control-catalog-desktop`, release | 80,659,088 / 60,829,068 | 80,591,664 / 60,758,972 |
+| `control-catalog-desktop`, `dist` | 66,542,192 / 51,421,796 | 66,542,272 / 51,431,696 |
+| `winui-gallery`, release | 57,368,968 / 40,118,076 | 57,351,336 / 40,089,864 |
+| `winui-gallery`, `dist` | 47,339,712 / 33,484,580 | 47,356,320 / 33,490,164 |
+
+Start-up of hello world (`FERROUI_SMOKE_EXIT_MS=1`, 11 launches of each build, alternating,
+release): main 159 ms, section 4.25 165 ms, this section 161 ms at the median, 147 ms at the
+minimum for all three; within the noise of a machine that was building at the same time.
+
+Tests: `a_page_transition_made_in_code_is_assignable_to_its_contract` (`ferroui-base`) and
+`a_converter_made_in_code_is_assignable_to_its_contract` (`ferroui-controls`), with the tests that
+create both through their markup constructors.
+
+### 4.27 A setter's markup extension describes `Setter.Value` alone (#612)
+
+A markup extension in the value of a setter (`<Setter Property=".." Value="{StaticResource
+..}" />`) asks for its target property; compiled markup gives it the description of
+`Setter.Value` (`rt::setter_value_property()`), which the runtime library built from the markup
+declaration of the setter. Naming the declaration keeps all of it: every member of the setter
+and what the members reach, the target property path of the setters of visual states and its
+typed bindings among them. `ircut.py` on the whole-program module after section 4.26: 93.6 kB
+reachable only through `setter_value_property`.
+
+`Setter.Value` is now also a `MarkupProperty` of its own in `ferroui-base`, built with the
+accessor forms of the declaration macros from the same functions and attributes as the member
+of the declaration (`Setter::__value_markup_property`), and the runtime library describes the
+target property from it, with the owner name the declaration gives for the messages of its
+accessors. The description is one per thread, as it was.
+
+| `samples/HelloWorld`, macOS | 4.26 | after | Change |
+|---|---:|---:|---:|
+| release, stripped | 18,563,848 bytes | 18,461,208 bytes | -102,640 bytes (-0.6 %) |
+| release, `__TEXT,__text` | 14,551,128 bytes | 14,473,576 bytes | -77,552 bytes (-0.5 %) |
+| `dist`, file | 15,917,456 bytes | 15,834,272 bytes | -83,184 bytes (-0.5 %) |
+| `dist`, `__TEXT,__text` | 13,007,668 bytes | 12,933,984 bytes | -73,684 bytes (-0.6 %) |
+
+Test: `the_setter_value_target_property_is_the_declared_member`
+(`ferroui-markup-xaml`, `xaml_il/runtime/compiled.rs`).
+
+### 4.28 The state mappers reach the visual state manager through what it states (#612)
+
+The state mappers of section 4.25 named `VisualStateManager::implementation_root` and
+`go_to_state`, so an application with a button linked the visual state manager and everything a
+change of state can run: the storyboards, the key-frame animations of its transitions, the
+easing functions, the adaptive and state triggers, and the content page and page classes that
+the root of the visual states is looked up through. An element has groups of visual states only
+once the manager is initialised on its thread (the groups are its attached property, whose
+accessor initialises the class), and hello world's templates have none.
+
+The manager's static constructor now states the two functions the mappers call
+(`state_mappers::states_in_use`); before that no mapper is installed, which is what happened
+anyway, as no element can have groups. The mappers name nothing of the manager. `ircut.py
+--edges` predicted 74 kB; the classes behind the manager made it more:
+
+| `samples/HelloWorld`, macOS | 4.27 | after | Change |
+|---|---:|---:|---:|
+| release, stripped | 18,461,208 bytes | 17,897,688 bytes | -563,520 bytes (-3.1 %) |
+| release, `__TEXT,__text` | 14,473,576 bytes | 14,017,584 bytes | -455,992 bytes (-3.2 %) |
+| Class initialisers linked | 150 | 123 | -27 |
+| `dist`, file | 15,834,272 bytes | 15,368,416 bytes | -465,856 bytes (-2.9 %) |
+| `dist`, `__TEXT,__text` | 12,933,984 bytes | 12,535,144 bytes | -398,840 bytes (-3.1 %) |
+
+The classes that left: the visual state manager, the storyboard and timeline, the double,
+color, point and object animations and their key frames (plain, easing and spline), the
+easing functions, the adaptive and state triggers, the content page and the page.
+
+Test: `the_manager_is_named_by_the_mappers_once_an_element_has_groups`
+(`visual_state/state_mapper_tests.rs`, on a thread of its own).
+
+### 4.29 The tool tips are followed from the initialisation of their class (#612)
+
+The tool tip service, which the application creates at start-up as upstream does, subscribed to
+`ToolTip.ServiceEnabled` and `ToolTip.Tip`; the static constructor of the top-level subscribed to
+`ToolTip.ServiceEnabled`; and the help text of an automation peer read `ToolTip.Tip`. An accessor
+of an attached property initialises its owner, so every application initialised the tool tip
+class at start-up and linked it, the popup it opens and the automation peers of both. A control
+has a tip only once the class is initialised on its thread: the tip is the class's attached
+property.
+
+The class's static constructor now subscribes the services made before it and the top-level (in
+the order of before: the services, then the top-level), and states what the service does with
+tool tips on raw input and on an update for the control under the pointer, and how others read
+a tip (`tool_tip::tip_if_any`). Before that the service has no tip control and nothing to do; a
+service made later subscribes at once.
+
+| `samples/HelloWorld`, macOS | 4.28 | after | Change |
+|---|---:|---:|---:|
+| release, stripped | 17,897,688 bytes | 17,758,584 bytes | -139,104 bytes (-0.8 %) |
+| release, `__TEXT,__text` | 14,017,584 bytes | 13,895,200 bytes | -122,384 bytes (-0.9 %) |
+| Class initialisers linked | 123 | 120 | -3 (the tool tip and the automation peers of the tool tip and the popup) |
+| `dist`, file | 15,368,416 bytes | 15,268,688 bytes | -99,728 bytes (-0.6 %) |
+| `dist`, `__TEXT,__text` | 12,535,144 bytes | 12,438,468 bytes | -96,676 bytes (-0.8 %) |
+
+Without the automation peer's read, the first step alone gave 17 kB: one reader of the property
+is enough to keep the class. With sections 4.25 to 4.28, hello world is 13.5 % smaller than main
+in release (20,529,288 bytes) and 12.5 % in `dist` (17,446,112 bytes).
+
+Tests: the 395 tool tip, top-level and automation tests of `ferroui-controls`, each on a thread of
+its own, so each goes through the service made before the class's initialisation.
+
+The catalog and the WinUI gallery show tool tips and keep the class; they grow by the stated
+functions (release: the catalog +15.8 kB, the gallery -0.9 kB).
+
+### 4.30 The declarative applications (#612, #570)
+
+The same trace on the applications of the declarative layer, at section 4.29 (release, macOS):
+
+- **`hello-world-builders` against the XAML hello world.** 17,856,464 against 17,758,584 bytes
+  stripped (+97,880 bytes), 118 against 120 class initialisers (the XAML application has its
+  `App` and `MainWindow` classes). The difference is the declarative layer itself: `ferroui_view`
+  80 kB (the reactive runtime, mounting and the builders) and the generic code it instantiates
+  in `alloc`, `std` and `hashbrown`, about 40 kB. The builders link no class, no unit of the
+  theme and no part of the framework that the XAML version does not: there is nothing of the
+  framework to cut there.
+- **`samples/TodoMvc`.** 22,221,960 bytes stripped, 18,598,960 in `dist`, 189
+  class initialisers. Most of what it links beyond hello world are its controls and their units
+  of the theme (the text box with the menu flyout of its context menu, the check box, the grid,
+  the scroll bars) and units of the WinUI theme (reveal and acrylic brushes, theme shadows, the
+  lights); those belong to theme trimming. One root is outside the theme:
+
+**The automation peer of an items control read `ListBox.Scroll`.** `ItemsControlAutomationPeer`
+looked for the element that scrolls the items with `get_direct_value(ListBox::scroll_property())`;
+the accessor initialises the list box class, so every application with an items control linked
+the list box and its virtualizing panel. In TodoMvc the items control is the presenter of the
+menu flyout of the text box's context menu. The peer now reads the element from the list box
+itself (`downcast_ref::<ListBox>().and_then(ListBox::scroll)`, the getter the property is
+registered with); for an items control of another class the property is not registered, and the
+read panicked (`Property 'ListBox.Scroll' not registered on 'ItemsControl'`, the new test run on
+the code before the change): the peer now finds no element to scroll.
+
+| `samples/TodoMvc`, macOS | 4.29 | after | Change |
+|---|---:|---:|---:|
+| release, stripped | 22,221,960 bytes | 22,133,560 bytes | -88,400 bytes (-0.4 %) |
+| release, `__TEXT,__text` | 17,549,496 bytes | 17,458,504 bytes | -90,992 bytes (-0.5 %) |
+| Class initialisers linked | 189 | 187 | -2 (the list box, the virtualizing stack panel) |
+| `dist`, file | 18,598,960 bytes | 18,499,472 bytes | -99,488 bytes (-0.5 %) |
+| `dist`, `__TEXT,__text` | 15,232,428 bytes | 15,154,576 bytes | -77,852 bytes (-0.5 %) |
+
+Hello world, the catalog and the WinUI gallery are unchanged (they have no items control, or
+use the list box).
+
+Test: `the_peer_of_an_items_control_scrolls_with_the_element_of_a_list_box_only`
+(`automation/peers/items_automation_peer_tests.rs`).
+
+### 4.31 One property store per storage type (#986)
+
+The property store was compiled once for every value type of a styled property:
+`EffectiveValue<T>` (its write, `set_and_raise_core`, 1.2 to 2.8 kB a copy), the typed paths of
+`ValueStore`, the immediate value entries, about 6 kB for each of the 157 value types of the
+builders hello world (section 5.6).
+
+**The change.** `StyledValue` (declared in `ferroui-system`, re-exported by `ferroui-base`) names
+the type the store keeps a value type as, its storage type, and the two conversions:
+
+- every enumeration declared with `ferro_markup_enum!` (or `styled_enum!`) is kept as one
+  `EnumValue`, its numeric value; the macro lists the members, and the conversions are a `match`
+  each way, which does not compile when a variant is missing;
+- an `Option<T>` is kept as an `Option` of the storage type of `T`;
+- every other type (handles `Ref<T>`, sets of flags, `ElementRef<T>`, `Rc<dyn ..>`, the other
+  structures) is its own storage type (`styled_value!(Type)` where the type is declared).
+
+Two forms were measured and left out after their gates: handles kept as `Ref<FerroObject>` (the
+checked downcast of every read of a handle, +45 % instructions for the read of a handle, and the
+conversion of a change notification; it saved 0.11 MB, 19 handle types in one store) and points,
+sizes, vectors, thicknesses, rectangles and corner radii kept as `[f64; 2]` and `[f64; 4]` (13.5
+kB for +2.7 to 3.7 % instructions in the reads of inherited values, the moves of a line and the
+start of the tiles).
+
+The store is compiled per storage type: a read is `T::from_storage` of the stored value, a write
+`T::into_storage` and the store's write. What a property hands out still holds its value type: a
+boxed value, a binding value, a setter value and a change notification (a storage type that
+other types share converts the two values back through the routes of the property, one call
+where a value changed; a member of an enumeration is handed out as the static member the macro
+lists, `StyledValue::MEMBERS`, with no call). The metadata the store reads is the typed metadata
+itself for a type that is its own storage type; for the others a copy made once, with the
+default converted and a coercion callback wrapped. The typed API of `StyledProperty<T>` and its
+routes stay per value type.
+
+The first part alone, on the `main` of that time:
+
+| Release, macOS ARM64 | Before | After |
+|---|---:|---:|
+| `hello-world-builders` stripped | 20,610,240 B | 20,463,376 B (-0.71 %) |
+| `hello-world-builders` `__TEXT,__text` | 16,336,672 B | 16,213,900 B |
+| `hello-world-builders` Rust code in families of two or more instances | 7.00 of 11.60 MB (60.3 %) | 6.84 of 11.49 MB (59.6 %) |
+| `hello-world` (XAML) stripped | 20,529,096 B | 20,381,928 B (-0.72 %) |
+| `hello-world` (XAML) `__TEXT,__text` | 16,256,708 B | 16,134,144 B |
+
+The first form (handles shared too, `try_set_value_typed` through the untyped route) was
+20,310,896 B: the handles, 0.11 MB, and the typed route of `try_set_value_typed`
+(`route_take_value`, 40.7 kB, which moves the value instead of copying it) are the difference.
+
+`scripts/generic_instances.py`, the families of the store in the builders hello world (instances,
+kB, measured with handles shared; with handles their own storage type the engine families have
+116 instances instead of 97):
+
+| Family | Before | After |
+|---|---:|---:|
+| `EffectiveValue<T>::set_and_raise_core` | 202, 318.3 | 125, 206.1 |
+| `ValueStore::set_value` | 201, 114.9 | 115, 59.2 |
+| `ValueStore::get_base_value` | 169, 99.8 | 99, 56.7 |
+| `EffectiveValue<T>::new` | 157, 78.6 | 97, 45.5 |
+| `raise_unset`, `apply_entry`, `notify_value_changed`, `notify_base_value_changed` | 157 each, 252.0 | 97 each, 163.3 |
+| `ValueStore::create_effective_value` | 157, 38.8 | 89, 27.5 |
+| `ImmediateValueEntry<T>::try_get_value` | 201, 34.6 | 126, 23.1 |
+| New: `route_with_values`, the storage metadata (`storage_copy`) | | 76, 30.8; 137, 24.9 |
+
+157 value types reach the store through 116 storage types. What stays per value type is what
+handles a `T` itself: the routes of `StyledProperty<T>` (about 3.6 kB a type), the typed
+`ValueStore::get_value` and `inherited_or_default` (their default value comes from the typed
+metadata), the class registrations of handles. A storage-typed default (the cache of the single
+default and the metadata of the store kept beside the typed metadata) would move the reads of a
+default to the storage type as well: the next step, about 1.2 kB for each value type that shares
+a storage type.
+
+Breaking: the value type of a styled or attached property implements `StyledValue`
+(`styled_value!(Type)` for a type of an application, `styled_enum!` for an enumeration without
+markup metadata); `StyledProperty<T>` and `AttachedProperty<T>` read and write values only where
+`T: StyledValue`, and so does `FerroObject::try_set_value_typed`, which is inlined into its caller.
+
+Tests: the conversions (`styled_value` tests of `ferroui-system` and `ferroui-base`), and every
+test of the property store, which now runs on the shared storage type for its enumerations.
+
+**The parts that follow** (one stack, each a pull request of its own):
+
+- *The routes shared, a codec per value type* (#997): one implementation of the routes of a
+  styled and an attached property for every value type (`StyledRoutes`), with what depends on the
+  value type in `StyledCodec`, implemented by `StyledProperty<T>` (the effective value, the coerced
+  default, the default boxed, the metadata, validation, the copy into the storage type, boxing, the
+  values of a notification, data validation, binding values). The untyped paths (markup, bindings,
+  setters, resources, the C ABI) read and write the store through its untyped interface; the typed
+  paths are unchanged. The routes of `StyledProperty<T>` (157 copies of about 3.6 kB in the
+  builders hello world) are one, but for the untyped write and read of a value (below).
+- *Why the untyped write and read stay typed*: the first form of #997 also shared the untyped
+  write, read and binding write. Its gate (base b5e58185d) found the untyped set of a number
+  +36 %, of an enumeration +41 %, of a structure +36 %, the read of an enumeration +19 % and the
+  binding write +14 to 21 % (instructions). Three forms were measured against the base
+  (`property_subsystem::UntypedRoutes`, own binaries, instructions of an operation), the first
+  two kept on the branch `size/property-routes-shared`:
+
+  | Form | Set: enumeration, structure, others | Read: enumeration, others | Binding write: enumeration, structure | Builders hello world |
+  |---|---|---|---|---:|
+  | Shared, with fixes (the type asked once, no marker check for a typed property, the value given to the effective value directly, the read boxed in place) | +14.2, +7.8, +0.1 to 0.9 % | +16.5, +1.7 to 2.9 % | +9.3, +1.9 % | about +50 kB |
+  | Shared, the write and read of an enumeration typed | +7.8, +8.4, +0.5 to 1.4 % | +7.4, +2.1 to 3.3 % | +8.1, +2.3 % | +115 kB |
+  | Typed in the codec (`StyledCodec::set_value`, `set_current_value`, `get_value_boxed`, `set_local_boxed`), reached in one call | +2.7, +0.5, -0.04 to +0.6 % | +1.6, -1.3 to +0.6 % | -1.2, +0.6 % | the routes of main, in the codec |
+
+  The rest of an untyped write of a shared route (a call into the codec, the downcast it
+  repeats, the static members of the notification) is 40 to 50 instructions on an operation of
+  about 600, over the tolerance of the gate (2 %). The write and read of a value of the value
+  type are therefore what the typed routes were, in the codec, and `FerroObject::get_value_untyped`,
+  `set_value_untyped` and the write of an untyped binding call the codec directly; the markers,
+  the conversion of a value of another type and the other routes stay shared. Part of the +2.7 %
+  of the set of an enumeration is the shared storage of the enumeration (its typed write,
+  `ControlWrite.enum_changed`, is +1.5 %).
+- *The conversion of an untyped value shared*: a value of another type is converted, copied into
+  a box of its own through the codec and the temporary released before the write, as the typed
+  routes did (`StyledCodec::set_converted`, 157 instances, 54 kB, is gone).
+- *The failures compiled once*: the panics of the direct accessors, of the registry look-up of a
+  direct property and of the registration of a styled property are cold functions compiled once,
+  and the setter of a direct property is called from one place.
+
+Two lines of the gate of the first part were fixed in it: the read of an inherited value converts
+the stored value where it reads it (as main did), `TextBlock::set_font_size` is pinned as a call
+of its own (inlined into a caller, the caller copied the text block it had just made,
+`trees::Text.create_and_measure`), and the storage metadata of an enumeration is held as what it
+is, so that the store reads it without a call through a vtable. The rest of
+`ControlWrite.enum_style_priority_set_and_dispose` (+1.7 % instructions) is the static member
+looked up for the two values of a change and of an unset, and the storage metadata of a new
+effective value.
+
+The whole stack as merged (#989, #1010, #1013, #1015), from one run of `perf.yml` (44991194138):
+`2f22d5a22` against the commit before it, `938fccd18`, on macOS ARM64. The sizes are in MB
+(10^6 bytes) with two decimals, as the run prints them, so a difference can be off by 0.01. A
+`dist` executable is already stripped.
+
+| Release, MB | Stripped, before | After | Change | `__text`, before | After | Change |
+|---|---:|---:|---:|---:|---:|---:|
+| `hello_window` | 14.99 | 14.71 | -0.28 (-1.9 %) | 11.83 | 11.60 | -0.23 (-1.9 %) |
+| `hello-world` | 16.71 | 16.43 | -0.28 (-1.7 %) | 13.10 | 12.84 | -0.26 (-2.0 %) |
+| `hello-world-component-host` | 17.45 | 17.12 | -0.33 (-1.9 %) | 13.68 | 13.41 | -0.27 (-2.0 %) |
+| `hello-world-builders` | 17.36 | 17.04 | -0.32 (-1.8 %) | 13.62 | 13.34 | -0.28 (-2.1 %) |
+| `hello-world-macros` | 17.36 | 17.04 | -0.32 (-1.8 %) | 13.62 | 13.34 | -0.28 (-2.1 %) |
+| `hello-world-hooks` | 17.34 | 17.04 | -0.30 (-1.7 %) | 13.61 | 13.34 | -0.27 (-2.0 %) |
+| `winui-theme-gallery` | 33.08 | 32.24 | -0.84 (-2.5 %) | 26.00 | 25.26 | -0.74 (-2.8 %) |
+| `control-catalog-desktop` | 73.99 | 72.63 | -1.36 (-1.8 %) | 54.93 | 53.77 | -1.16 (-2.1 %) |
+
+| Dist, MB | Stripped, before | After | Change | `__text`, before | After | Change |
+|---|---:|---:|---:|---:|---:|---:|
+| `hello_window` | 13.10 | 12.89 | -0.21 (-1.6 %) | 10.80 | 10.59 | -0.21 (-1.9 %) |
+| `hello-world` | 14.35 | 14.12 | -0.23 (-1.6 %) | 11.77 | 11.55 | -0.22 (-1.9 %) |
+| `hello-world-component-host` | 14.88 | 14.64 | -0.24 (-1.6 %) | 12.23 | 12.00 | -0.23 (-1.9 %) |
+| `hello-world-builders` | 14.82 | 14.57 | -0.25 (-1.7 %) | 12.17 | 11.94 | -0.23 (-1.9 %) |
+| `hello-world-macros` | 14.82 | 14.57 | -0.25 (-1.7 %) | 12.17 | 11.94 | -0.23 (-1.9 %) |
+| `hello-world-hooks` | 14.80 | 14.57 | -0.23 (-1.6 %) | 12.17 | 11.94 | -0.23 (-1.9 %) |
+| `winui-theme-gallery` | 26.12 | 25.56 | -0.56 (-2.1 %) | 21.30 | 20.74 | -0.56 (-2.6 %) |
+| `control-catalog-desktop` | 60.04 | 59.14 | -0.90 (-1.5 %) | 46.14 | 45.29 | -0.85 (-1.8 %) |
+
+### 4.32 The rows of the theme tables, by kind (#855)
+
+Counted on `fcac7548c` from the checked-in generated themes. The rows an application keeps are
+those reachable in the generated code from the runs of the units in its `theme_parts.txt`, so they
+are a count of the source and not of the linked file. The gallery keeps the whole WinUI theme.
+
+**The WinUI theme, by kind.**
+
+| Kind | Rows | Packed | Bytes a row | Bytes |
+|---|---:|---|---:|---:|
+| Resource alias | 3,865 | all | 18 | 69,570 |
+| Literal brush | 766 | all | 14 | 10,724 |
+| Dynamic brush | 761 | all | 18 | 13,698 |
+| Static brush | 338 | all | 18 | 6,084 |
+| Value, `f64` | 496 | none | 32 | 15,872 |
+| Value, `[f64; 4]` | 508 | none | 56 | 28,448 |
+| Value, `u32` | 435 | none | 32 | 13,920 |
+| Value, text | 69 | none | 40 | 2,760 |
+| Style member, setter | 3,581 | none | 56 | 200,536 |
+| Style member, nested style | 1,579 | none | 56 | 88,424 |
+| Style member, target type | 301 | none | 56 | 16,856 |
+| Style member, based on | 138 | none | 56 | 7,728 |
+| Selector step | 3,268 | none | 24 | 78,432 |
+| Resource choice | 615 | none | 72 | 44,280 |
+| Template binding | 1,351 | none | 24 | 32,424 |
+| Dynamic resource binding | 438 | none | 32 | 14,016 |
+
+The four packed kinds are 5,730 rows: 100,076 bytes of records, 23,280 of table headers and
+102,833 of string pools. The twelve kinds that are not packed are 12,779 rows and 543,696 bytes.
+The other themes have 1,417 packed and 5,216 other rows (Fluent, 211,576 bytes), 5,681 and 11,953
+(macOS, 499,136 bytes), and 70 and 3,878 (Simple, 146,880 bytes). The sizes of the rows that are
+not packed are those measured when this work was proposed, except `ValueRow<u32>`, `ValueRow<&str>`,
+`DynamicResourceRow` and `ResourceChoice`, which follow from their fields.
+
+**The most a packed form could save.** A ceiling, not an estimate of a result: every field fits 16
+bits, every string is already in a pool at no cost, one pool of values, functions and types for the
+whole set (a trimmed application needs one per unit, which costs more), no code to read the
+records, and 1.45 bytes of rebase information saved for each pointer (the ratio measured on the
+entry tables of #852). Bytes, and the share of the `dist` file:
+
+| Kind | Hello world | TodoMvc | Gallery | Catalog |
+|---|---:|---:|---:|---:|
+| Value rows | 13,069 (0.091 %) | 20,423 (0.113 %) | 41,844 (0.091 %) | 41,844 (0.069 %) |
+| Style members | 1,246 (0.009 %) | 44,808 (0.249 %) | 266,005 (0.581 %) | 266,005 (0.441 %) |
+| Selector steps | 41 (0.000 %) | 12,805 (0.071 %) | 67,868 (0.148 %) | 67,868 (0.112 %) |
+| Resource choices | 707 (0.005 %) | 17,662 (0.098 %) | 36,850 (0.080 %) | 36,850 (0.061 %) |
+| Template bindings | 57 (0.000 %) | 3,118 (0.017 %) | 23,394 (0.051 %) | 23,394 (0.039 %) |
+| Dynamic bindings | 81 (0.001 %) | 1,903 (0.011 %) | 10,517 (0.023 %) | 10,517 (0.017 %) |
+| All | 15,201 (0.106 %) | 100,718 (0.559 %) | 446,478 (0.975 %) | 446,478 (0.740 %) |
+
+A packed table of value rows also has a header of 48 bytes where a slice has none, which takes the
+ceiling of the value rows to 11,629 bytes in hello world, 16,391 in TodoMvc and 29,844 in the
+gallery and the catalog.
+
+**Each kind.**
+
+- Resource aliases and the three brushes: packed.
+- Value rows: worth an experiment first. They are most of what a small application could save,
+  need no pool of functions, and can follow the form of the packed tables.
+- Style members: worth an experiment only after the value rows. They have the largest ceiling in
+  large applications, but need a tagged record, pools of functions and types for each unit so that
+  trimming still works, and a reader on the path of theme construction.
+- Selector steps: left as they are, unless the style members are packed, since they are read with
+  them.
+- Resource choices, template bindings and dynamic bindings: left as they are. Their ceilings are
+  at most 0.1 % of any of the four files before the cost of a reader.
+
+**What a decision needs.** The stripped file and its sections for each pair, on one toolchain, in
+hello world and one larger application, since a form that shrinks one section can grow the file;
+the code of the reader; and the time of theme construction and first templates. Timed start-up
+lines can move with the amount of static data alone (#1069), so a change of this kind needs its
+timing read against a base measured in the same batch.
+
+### 4.33 The platform support of the code editor is linked with the editor (PR 1057)
+
+The first part of the code editor stack extends the macOS backend for the editor: VoiceOver reads
+and selects the characters, lines and styles of the editor's text, and the clipboard exchanges the
+editor's application formats with browsers through Chromium's web custom format map. Both were
+compiled into every application. The vtable of `IFrnAutomationPeer` keeps the 18
+`TextProvider_*` methods whatever the application uses, and the Objective-C classes of
+`ferro_native_osx` are linked whole (`+whole-archive`), so a provider hook alone could not drop
+them.
+
+- **The `text-editor` feature of `ferroui-native`.** With it, `build.rs` defines `FRN_TEXT_EDITOR`
+  for the Objective-C sources, which compiles the text range methods of `FrnAccessibilityElement`
+  (`accessibilityStringForRange:` and the others, the text area role of a multi-line editor, the
+  value of a text with ranges and the selected text notification), and `frn_automation_peer.rs`
+  compiles the `TextProvider_*` methods behind them, with their span arrays and styled runs.
+  Without it the element answers as it did before PR 1057 (no text ranges), and the
+  `TextProvider_*` methods of the peer answer with nothing; native code never calls them. The IDL,
+  the vtable order and the C ABI header are the same in both modes. `ferroui-edit` depends on
+  `ferroui-native` (macOS) with the feature, so cargo turns it on for every application that links
+  the editor; `ferroui-desktop` forwards it as `text-editor` for an application with span
+  operations of its own. Since #430 the caret part is outside the feature, in every macOS
+  application: `accessibilityNumberOfCharacters`, `accessibilitySelectedTextRange`, the selected
+  text, `accessibilityStringForRange:` and the selected text notification. Only their dispatch is
+  in every application: the four Objective-C methods and the case of the notification (the class is
+  linked whole), and in the peer `TextProvider_GetDocumentSpan`, `TextProvider_GetSelectionSpan`
+  and `TextProvider_GetString` and the subscription to the selection changes, each a query of
+  `text_caret_ops()` of `ferroui-controls` that answers nothing until a text control has created
+  its automation peer. The reads behind it (`TextCaretOps`: the document span, the selected span,
+  the text of a span and the selection changes, through the text pattern and the offsets of its
+  ranges) are installed by the peers of TextBox, RichEditBox and RichTextBlock
+  (`install_text_caret_ops`), so an application without a text control links none of them; the
+  span array of a multiple selection (`TextProvider_GetSelection`, `IFrnTextSpanArray`) stays with
+  the feature. What stays in every application (the Objective-C methods, 708 bytes of code, and
+  the dispatch) is paid for in the automation peer of the backend: the three notifications the
+  wrapper of a peer subscribes to (children, focus, selection) share one handler (`notify_node`),
+  and the 21 yes-or-no queries of the peer one guarded body (`live_bool`, as the texts have
+  `live_text`). Measured with the link maps of the `dist` builds on macOS arm64 (`__text`),
+  `hello-world` and `hello_window` are each 1,256 bytes smaller than main with the caret part,
+  where the first form of #430 (the reads compiled into the peer) added 7,520.
+- **The Chromium map on macOS.** The feature `chromium-clipboard-map` of `ferroui-native` (which
+  forwards to the feature of `ferroui-base`; `ferroui-edit` turns it on) compiles the code that
+  publishes and reads the map, the item cache it needs, and in `clipboard.mm`
+  (`FRN_WEB_CUSTOM_FORMATS`) the web custom pasteboard types and the checks of a pasteboard that
+  changes while it is read. Without it the clipboard is main's code.
+- **The origin of committed text on macOS.** The tag of an input method's commit (`FrnView.mm`,
+  `FrnTextInputDispatch.h`, `IFrnTextInputMethodEvents`) is part of the `text-editor` feature;
+  without it every commit is a text input event, as on main (964 bytes of `dist` `__text`).
+- **No new virtual on `Control`.** The automation target of the editor's text area is a resolver the
+  editor registers (`ControlAutomationPeer::register_automation_target`), not a method of the
+  vtable of every control class (0 bytes; the virtual was part of the +3,580 bytes below).
+- **Text sinks.** Only the drawing context implements `draw_rounded_rectangle` of
+  `ITextDrawingSink`; the geometry sink and the selection sink of rich text take its square default.
+- **`IStorageFile::write_with_async`** is a method of `dyn IStorageFile`, not a default method of
+  the trait: the default body was in the vtable of every storage file. A provider that commits a
+  write itself (the browser) implements `write_committed_async`.
+- **Routed events.** The out-of-line construction of a routed event (`create_inner_core`, an
+  `#[inline(never)]` registration) made the `dist` hello world 9.8 kB larger and is not kept; the
+  registration is the one of main.
+
+Measured on macOS (arm64), hello world, `__text` in bytes, against the base of PR 1057:
+
+| Build | Base (`336498e69`) | PR 1057 before (`abe39736e`) | PR 1057 with these changes |
+|---|---:|---:|---:|
+| `release` | 12,929,012 | 12,966,476 (+37,464) | 12,942,008 (+12,996) |
+| `dist` | 11,754,192 | +34,624 in the size run of CI | 11,757,772 (+3,580) |
+
+Against main `8af335b50` (macOS arm64, 2026-11-27), after the review of the stack:
+
+| Build | main | PR 1057 | Change |
+|---|---:|---:|---:|
+| `release` `__text` | 11,777,428 | 11,765,844 | -11,584 |
+| `dist` `__text` | 10,896,084 | 10,896,888 | +804 |
+| `dist` file | 13,267,936 | 13,267,952 | +16 |
+
+Of the +804 bytes, 288 are the minimum line height of the text formatter
+(`TextParagraphProperties::minimum_line_height`, its key in the layout cache and the padding of a
+line) and 292 the rounded rectangle of `ITextDrawingSink`. The clipboard (1,744 bytes before it
+became a feature), the input method tag (964 bytes before), the automation resolver and the popup
+opt-in add nothing.
+
+In `dist` the rest is code PR 1057 adds to paths every application runs: the value of a value
+provider as bytes and a length, the bounds checks of the pasteboard, the tag of input method
+commits and the rounded labels of the text drawing sink. In `release` (thin link-time
+optimisation over 16 code generation units) most of the remaining difference is in functions
+whose source PR 1057 does not change (`simplify_dirty_rects`, the pixel loops of the effect
+brush, the generic sort and hash helpers): the partition of the code moved, which `dist` (one
+unit, fat link-time optimisation) does not show.
+
+### 4.34 Bounded reflection is the default of the tables of types (#1489, #851)
+
+The tables of types (section 4.6) register every class, markup type, markup assembly and value
+type of every crate of the framework at start-up, and with them every default constructor
+(section 4.15). A live descriptor points at constructors, accessors, converters and other
+descriptors, so the tables keep every control: 12.56 MB of hello world in the review of #858.
+Only what loads arbitrary markup needs all of them. #851 counted who turns them on and why, and
+#890 measured a switch that leaves them out (`--cfg ferroui_bounded_reflection`): the themed
+windows of the start-up gate, which link the tables through a dev-dependency without using them,
+went from 40.49 to 37.89 MB in `release` (-2.60 MB, -6.4 %) with start-up within the noise.
+#1489 makes that the default of `type-tables`.
+
+**Three modes.**
+
+| Mode | Built with | Found by name | Created by reflection |
+|---|---|---|---|
+| Compiled only | neither feature (hello world, todo-mvc, the WinUI gallery, the catalog) | what the application registered or used | what code registered (`TypeInfo::register_constructor`) |
+| Bounded reflection, the default | `ferroui-base/type-tables` | the same | the same |
+| Full reflection, the opt-out | `ferroui-base/full-reflection` (implied by `full-themes`) | every type of every crate the application registers | every class with a parameterless `new` |
+
+In the bounded mode `TypeInfo::register_table`, `MarkupType::register_table`,
+`MarkupAssembly::register_table` and `ValueTypes::register_table` do nothing, a `TypeInfo` keeps
+no default constructor, and value types register on first use (#566), exactly as without the
+feature. `type-tables` states that a crate looks types up by name; it no longer decides what the
+binary keeps. A type is in the bounded set when:
+- the application registered it: `TypeInfo::register_all`, `MarkupType::register_all`,
+  `MarkupAssembly::register`, and `TypeInfo::register_constructor` for a class it creates by
+  reflection; the `register_types()` of an application registers its own types this way, in
+  every mode;
+- the application used it: a class registers itself by name when it is initialised (its first
+  instance, its first property, a type check that initialises it), with its markup metadata.
+
+**What an application may still look up by name.**
+- **Markup.** Compiled markup resolves every type at build time against the type models of its
+  dependencies, the default XML namespace included, so a built-in type needs no xmlns prefix and
+  no table. The classes a reflection-binding path names (`$parent[TextBox]`,
+  `(DataValidationErrors.HasErrors)`) are carried by the namespace table of the document (section
+  4.6). The run-time XAML loader parses documents nobody compiled and finds any type by name: it
+  enables `full-themes`, and with it full reflection. So does everything that links it (hot
+  reload, the designer, `ferroui-view` with `xaml`, the catalog with `runtime-markup`).
+- **Bindings.** A path finds its members on the markup metadata of the value's own type
+  (`TypeInfo::markup` of the class and its bases), which comes with the class: no table. An
+  attached segment `(Owner.Property)` of a compiled document is resolved by the compiler; written
+  as text at run time, its owner must be in the bounded set.
+- **x:Bind.** Compiled to typed accessors; nothing is looked up by name.
+- **Behaviors.** Plain properties, methods and events by name on a value come from the metadata
+  of the value's type, routed events from the registry of the owner class: no table. The owner of
+  an attached property named by text (`ChangePropertyAction.PropertyName="(Grid.Row)"`) must be in
+  the bounded set; it nearly always is, as the target sits in a panel of that class.
+- **Storyboards.** The owner of `Storyboard.TargetProperty="(Grid.Row)"`, the same.
+- **Reflection of the catalog and the designer.** The catalog registers its own pages, view models
+  and converters with `register_all` in every mode; its run-time markup, hot reload and F12 tools
+  are features that bring full reflection. The designer, designer support, DevTools, Inspect,
+  Diagnostics and hot reload enable `full-themes`.
+- **The C ABI.** Its full mode (the feature `type-tables` of `ferroui-capi`) enables
+  `full-reflection`; its by-use mode (docs/c-abi.md, section 16) is unchanged.
+
+**How a type outside the bounded set is reported.** Never as a silent miss:
+- `ferroui_base::TypeNotFound` is the error of a lookup by name that found nothing. Its message
+  names the type and, in the bounded mode, says that the build uses bounded reflection, how to
+  register the type (`TypeInfo::register_all`) and that `full-reflection` opts out, with this
+  section; with full reflection it says that no registered crate declares the type.
+  `TypeInfo::FULL_REFLECTION` tells code which mode it is in.
+- The behaviors (`PropertyHelper`): reading, writing or animating `(Owner.Name)` whose owner is
+  not a known type fails with `TypeNotFound` in the bounded mode, where the reference returns
+  false for a property it cannot find. With full reflection the result is the reference's.
+- Storyboards: a property path whose owner is not a known type fails with `TypeNotFound` (and the
+  path), not with "no property".
+- A class created by reflection without a constructor: `TypeInfo::create_instance` returns
+  `None`, and the frame's `NavigationError::MissingConstructor` names `PageType::of` and
+  `full-reflection`.
+- `TypeInfo::find` and `TypeInfo::find_by_name` keep their `Option`, as the API of the 0.x
+  releases; the callers above turn a miss into the error.
+
+**The opt-out.** An application that finds by name types of the framework it neither registers
+nor uses (a plug-in host, a scripting bridge, its own loader of documents) enables full
+reflection:
+
+```toml
+ferroui-base = { version = "0.7", features = ["full-reflection"] }
+```
+
+`--cfg ferroui_bounded_reflection` (in `RUSTFLAGS`) still forces the bounded mode where a crate
+enables `full-reflection`: for measuring what the tables cost an application that links a tool
+without using it, and for running a test suite in the bounded mode.
+
+**The gates that decide the default.**
+1. Size: hello world, todo-mvc, the WinUI theme gallery and the catalog, `dist` and `release`,
+   `__text` and the stripped file, with Vello (no Skia), before and after; no growth. Then the
+   applications the change reaches: the behaviors gallery (bounded through the behaviors) and
+   the themed window under the cfg.
+2. Start-up: paired, `dist`, judged on the first frame drawn (the median and its 95 % interval
+   within +2 %), with "Window opened" reported: hello_window, Simple, Fluent and the catalog, 20
+   rounds and 60 more where needed. Start-up must not get slower.
+3. Tests: `ferroui-base`, `ferroui-markup-xaml`, `ferroui-controls`, the run-time XAML loader and
+   the behaviors' interactivity, each in the default mode and in the bounded mode (the cfg).
+   Under the cfg a suite may fail only where it looks types of the framework up by name by design
+   (the run-time loader); every such failure is listed.
+4. Behaviour: every built-in feature works in XAML without an xmlns prefix: compiled markup does
+   not depend on the mode, and the run-time loader keeps full reflection.
+
+**Results** (macOS arm64, main `0562a0be4` against this change, same toolchain and flags on each
+side). The applications of the first gate enable neither feature; the few bytes are the error
+path of property paths and the message of `MissingConstructor`:
+
+| Vello, no Skia | `dist` `__text` | `dist` file | `release` `__text` | `release` file, stripped |
+|---|---:|---:|---:|---:|
+| hello world | 12,850,964 -> 12,850,976 (+12) | 16,039,680 (0) | 15,130,324 (0) | 18,945,064 (0) |
+| todo-mvc | 15,683,752 -> 15,683,780 (+28) | 19,504,304 (0) | 18,904,732 -> 18,904,716 (-16) | 23,456,600 (0) |
+| WinUI theme gallery | 22,091,868 -> 22,091,896 (+28) | 27,613,328 (0) | 27,755,024 (0) | 34,304,648 (0) |
+| control catalog | 51,939,496 -> 51,939,804 (+308) | 69,277,520 -> 69,277,536 (+16) | 62,338,156 -> 62,335,084 (-3,072) | 82,479,416 (0) |
+
+Where the change acts, through the behaviors (`ferroui-xaml-interactivity` enables `type-tables`),
+the tables of the framework go:
+
+| Behaviors gallery, `dist`, Skia | main | bounded reflection | Change |
+|---|---:|---:|---:|
+| `__text` | 34,590,728 | 26,698,348 | -7,892,380 (-22.8 %) |
+| file | 44,399,888 | 34,632,608 | -9,767,280 (-22.0 %) |
+
+The gallery starts, draws and exits with the same log on both sides.
+
+Tests, in the default mode and with `--cfg ferroui_bounded_reflection` (which forces the bounded
+mode where `full-themes` turns full reflection on):
+
+| Suite | Default | Bounded (forced) |
+|---|---:|---:|
+| `ferroui-base` (`type-tables` / `full-reflection`) | 5,598 / 5,598 passed | 5,598 passed |
+| `ferroui-xaml-interactivity` | 123 passed | 121 passed, 2 failed |
+| `ferroui-controls` | 6,086 passed | 6,068 passed, 18 failed |
+| `ferroui-markup-xaml` | 319 passed | 310 passed, 9 failed |
+| run-time XAML loader | 527 passed | 480 passed, 47 failed |
+
+Every failure under the forced cfg is a test that looks types of the framework up by name or creates
+a class by reflection by design, which is what full reflection is for:
+- the tables themselves: a crate's types and assembly found by namespace and name after its
+  `register_types()`, or a name the compiler did not resolve that falls back to them (interactivity 2,
+  controls 13, markup 7);
+- creation by reflection: four frame tests navigate to a page from its runtime type and get
+  `MissingConstructor`, whose message names `full-reflection`;
+- value-type forms the tables register at start-up and a compiled application registers on first
+  use (#566): the property-defaults snapshot prints value types by their registered names, and two
+  markup tests box a nullable brush no property of the test uses (the same as in an application
+  without the tables today);
+- the run-time XAML loader and the emitter (47): they find every type by name, and keep full
+  reflection through `full-themes`.
+
+The new tests of the bounded mode (an unknown owner reported as `TypeNotFound` in the behaviors and
+in a storyboard path, a used owner found) pass in both modes.
+
+Start-up (gate 2) is still to be measured.
+
+### 4.35 Compiler-driven OOP generics and roots trimming
+
+Even after fat-LTO (`MergeFunctions`, `GlobalDCE`) and bounded reflection, profiling `hello-world`
+(`--no-default-features --features quartz`, macOS ARM64 `dist`, stripped baseline `9.67 MB`,
+`__text = 7.67 MB`) showed two dominant remaining OOP costs:
+- **Generics monomorphization**: 53.6 % of Rust code (`3.79 MB` across `26,105` functions in
+  `7,702` families) remained in multi-instance generic families — mostly `EffectiveValue<S>` /
+  `StyledCodec` / `ValueStore` per handle type, `DirectProperty<TOwner, T>` per-owner accessors,
+  and thousands of functions whose LLVM IR differs only in 1–8 constant operands (`TypeId` `i128`s,
+  `&'static TypeInfo`, statics) that standard LLVM `MergeFunctions` cannot fold.
+- **Unreachable OOP reflection roots**: `TypeInfo::markup` and `MarkupTyped::MARKUP` alone kept
+  `754 kB` (`4,279` symbols) live in compiled-only apps, `ValueTypes::register_object` kept
+  `94 kB`, and `ferroui-dialogs::register_types()` unconditionally pulled `FilterViewModelList` /
+  `ItemViewModelList` markup metadata into every WinUI-themed application.
+
+Two complementary layers were added, prioritising Rust language/compiler features and an LLVM LTO
+toolchain plugin over invasive per-control boilerplate:
+
+1. **Stable Rust language and type-system reductions (on by default)**:
+   - **Zero-cost trusted handle storage collapse (`StyledValue`)**: `Ref<T>` now shares storage via
+     `#[repr(transparent)] StoredRef` and `ElementRef<T>` / `WeakRef<T>` share `StoredWeakRef`
+     (`SHARED_STORAGE = true`). Unlike the #986 prototype that paid a checked downcast on every read,
+     `StyledValue::from_storage_trusted` / `with_storage_trusted` (`#[doc(hidden)] unsafe`) reuse the
+     property store's existing per-property type invariant for zero extra instructions on reads while
+     keeping public `from_storage()` memory-safe. Whole-program `EffectiveValue` functions in IR
+     dropped from `1,321` to `1,150`.
+   - **`DirectProperty<TOwner, T>` vtable elimination**: replaced the `DirectPropertyAccessor<T>`
+     trait object and per-`(TOwner, T)` vtable/`OnceCell` with typed `unsafe fn(&FerroObject)` getter
+     and setter pointers validated by one shared `check_owner` helper exploiting `#[repr(C)]`
+     offset-0 `FerroObject` inheritance (`DirectPropertyBase as PropertyRoutes` IR functions dropped
+     from `740` to `322`).
+   - **`both_not_a_number<T>` compile-time folding**: replaced `(&dyn Any, &dyn Any)` + 8
+     `downcast_ref` checks with `TypeId::of::<T>()` so LLVM folds the check to `false` for all
+     non-float types; removed unused `PropertyRoutes::create_effective_value`.
+   - **Cold first-use outlining & lazy dialogs metadata**: outlined `ferro_routed_event!`
+     registration through `#[cold] #[inline(never)] __property_first_use`, outlined
+     `ValueTypes::init_registry_and_apply_globals` out of generic `with_registry<R>`, and made
+     `ferroui-dialogs` file-chooser metadata lazy (registered under `ValueTypes::TYPE_TABLES` or on
+     `ManagedFileChooser` construction).
+2. **Opt-in compiled-only reflection stripping (`--cfg ferroui_no_reflection`)**:
+   - Mirrors `--cfg ferroui_bounded_reflection` in `ferroui-base`: omits `TypeInfo::markup`,
+     `TypeInfo::handle_registration`, `MarkupType::register_used`, and `ValueTypes::register_used`
+     at compile time for pure compiled-markup / `ferroui-view` apps that never use runtime string
+     reflection.
+3. **LLVM New Pass Manager LTO plugin (`tools/ferroui-llvm-pass/`) + wrapper (`scripts/ferroui-llvm-trim.py`)**:
+   - `ferroui-merge-similar`: parameterizes 1–8 differing constant operands (`ConstantInt`,
+     `GlobalVariable`, `GlobalAlias`, and optionally identical-ABI direct callees in a second stage)
+     across structurally identical functions into shared `internal fastcc` cores (`__ferroui_merged_N`)
+     with tail-call thunks. Default mode introduces zero indirect calls.
+   - `ferroui-oop-trim`: whole-program dead OOP root trimmer for `TypeInfo::markup`,
+     `TypeInfo::handle_registration`, `MarkupType::register_used`, and uncalled
+     `PropertyRoutes::route_unregister` / `StyledCodec::unregister` slots.
+   - `scripts/ferroui-llvm-trim.py`: stable-Rust linker wrapper (no `-Z llvm-plugins` ABI lock)
+     that intercepts fat-LTO `.rcgu.o`, runs `opt --load-pass-plugin` + `llc` (optionally with
+     `-enable-machine-outliner=always`), and links via `cc`.
+
+**Measured on `hello-world` (`--no-default-features --features quartz`, macOS ARM64, stripped fat-LTO, all 8 binaries live smoke-tested with `FERROUI_SMOKE_EXIT_MS=800` and `smoke_rc = 0`):**
+
+| Configuration | File size | Delta vs baseline | `__text` | `__const` | Start-up med (150 ms smoke) | Max RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline (`main` `f5866a722`, `dist`) | 9.67 MB | — | 7.67 MB | 1.45 MB | — | — |
+| Default `dist` (Rust OOP optimizations) | 9.59 MB | -0.08 MB (-0.9 %) | 7.59 MB | 1.44 MB | 611.2 ms | 92.32 MB |
+| + LLVM plugin (`auto`, 0 new indirect calls) | 9.16 MB | -0.51 MB (-5.3 %) | 7.15 MB | 1.45 MB | 653.2 ms | 102.30 MB |
+| + LLVM plugin (`2-stage auto`) | 9.06 MB | -0.61 MB (-6.3 %) | 7.06 MB | 1.45 MB | 610.7 ms | 97.85 MB |
+| + `--cfg ferroui_no_reflection` (stable Rust, no plugin) | 8.90 MB | -0.77 MB (-8.0 %) | 7.10 MB | 1.27 MB | 656.8 ms | 97.55 MB |
+| + `-C llvm-args=-enable-machine-outliner=always` (stable Rust, no plugin) | 7.79 MB | -1.88 MB (-19.5 %) | 5.79 MB | 1.44 MB | 626.2 ms | 91.16 MB |
+| + `--cfg ferroui_no_reflection` + Machine Outliner (stable Rust, no plugin) | 7.23 MB | -2.44 MB (-25.2 %) | 5.44 MB | 1.27 MB | 611.1 ms | 90.72 MB |
+| + LLVM plugin (`2-stage` + `--oop-trim=force` + Machine Outliner, no cfg) | 6.87 MB | -2.80 MB (-29.0 %) | 5.03 MB | 1.30 MB | 617.5 ms | 96.01 MB |
+| + `--cfg ferroui_no_reflection` + LLVM plugin (`2-stage` + Machine Outliner) | **6.77 MB** | **-2.90 MB (-30.0 %)** | **4.98 MB** | **1.27 MB** | **612.2 ms** | **90.10 MB** |
+
+### 4.36 Enumerations are tables (#2036)
+
+An enumeration declared with `ferro_markup_enum!` cost code of its own in every crate that used
+it: the two closures of its markup metadata (`enum_from_value`, a chain of comparisons and a box
+of the member, and `enum_to_value`, a downcast), the instance of `AnyValue` that boxed a member
+(`any_value_eq`, `type_id`, `type_name`), the operation of its nullable form
+(`nullable_operation::<T>`, about 360 bytes, with the instances of `AnyValue` of `T` and
+`Option<T>`), and a copy of the list of its members (`StyledValue::MEMBERS`, an associated
+constant) in each crate with a styled property of the type. A crate built for speed compiled
+these for speed, a theme crate for size, and a dist build compiled a generic in the crate that
+used it, so the same enumeration had several copies (#1330: +224 bytes for one enumeration moved
+from a theme to `ferroui-controls`).
+
+**The change.** An enumeration is a table of data, and the code that reads it is shared:
+
+- `EnumMembers` (`ferroui-system`) holds the members as static values of the type, an array in
+  the order of the declaration, with the size of the type and the name of the Rust type.
+  `styled_enum!` (and so `ferro_markup_enum!`) declares it once, as a static of the crate that
+  declares the type; `StyledValue::MEMBERS` refers to that static, so a crate with a property of
+  the type names it and has no copy. The representation of a member is its numeric value, which
+  `EnumMembers::new` checks at compile time, so the numeric value of a value is read from the
+  value, and the member of a number is found by its place or by a scan of the array.
+- The markup metadata states the table (`MarkupEnumValues::Members`) in place of the two
+  closures; `MarkupType::enum_from_value` and `enum_to_value` are methods that read it. A member
+  made from its number is a box of the static member (`EnumMemberValue`), whose `AnyValue` is one
+  implementation for every enumeration: `as_any` is the static member, so a downcast, a type
+  check and `value_type_id` see the type of the enumeration, and equality is the numeric value
+  of the same type, as the property store compares members. A set of flags, whose values combine
+  members, and a declaration written by hand keep their two functions
+  (`MarkupEnumValues::Functions`).
+- The nullable form has a table of its own, `None` and `Some` of each member
+  (`StyledValue::NULLABLE_MEMBERS`, for a form no wider than the enumeration), and
+  `ValueTypes::register_nullable_enum` registers a stub that reads the two tables in place of
+  `nullable_operation::<T>`. The markup types generator emits it for every plain enumeration.
+
+Another crate reaches the tables through two functions of the declaring crate
+(`StyledValue::members`, `nullable_members`), not through the constants that name the statics:
+in the browser build a static of one crate that only another crate names can lose its definition
+at the link (#2036 broke the link of the browser editor that way, for `FillBehavior`). The
+functions are out of line on `wasm`, and inlined elsewhere, where they are the reference the
+constant was.
+
+The typed paths of properties are unchanged: a styled property of an enumeration keeps its value
+as an `EnumValue`, a direct property as its type, and their routes box a value of their type with
+`Rc::new`. A typed write that takes a value out of its box (the two boxed binding observers) gets
+a box of the value type: their untyped resolution copies a member held elsewhere into one, after
+one pointer comparison.
+
+Measured on the M1 (`dist`, macOS ARM64, link maps of `samples/HelloWorld` and of the
+`hello_window` example of `ferroui-desktop`), against the `main` the change is made on:
+
+| Executable | `__TEXT,__text` | All sections |
+|---|---:|---:|
+| hello world | -25,828 B | -28,108 B |
+| hello_window | -24,676 B | -27,524 B |
+
+By function, in hello world: the operations of the nullable forms (`nullable_operation`,
+-12,760 B) and the two closures of each enumeration's metadata (`FnOnce::call_once`, -11,072 B)
+are gone; the instances of `AnyValue` of the enumerations and their nullable forms that only those
+made shrink by 5.4 kB (`any_value_eq` -4,096 B); the stubs of the nullable forms (+1,752 B, one
+of about 40 bytes for each enumeration) and the type names of the tables (+1,408 B, 16 bytes for
+each table) are what is added per type, and the shared code of the tables is about 1.4 kB. The
+data shrinks too: each `MarkupType` is 8 bytes smaller and an associated list of members is no
+longer copied into each crate that reads it (`__DATA_CONST,__const` -4,480 B), against the
+tables and their arrays (`__TEXT,__const` +2,688 B). A property is 8 bytes smaller (its members
+are one pointer).
+
+### 4.37 LLVM IRPGO and hybrid thin-LTO + PGO release builds (#2235)
+
+An `llvm-profdata` cold-function census on `ferroui-gui-bench` (`quartz` raster, `rustc 1.90.0` /
+LLVM 20.1.8) showed that **86.1 %** (`113,303 / 131,563`) of functions are never executed during
+startup (`app:30`), and **69.1 %** (`141,569 / 204,933`) remain cold even across the full
+`app:30+300+3000+list:1M` corpus. Because LLVM IRPGO (`-C profile-use`) automatically shifts
+zero-count cold functions toward size optimization while keeping hot layout, text-shaping, and
+rendering loops aggressively inlined, thin-LTO + IRPGO matches `fat_lto_dist` `__text` density at a
+fraction of the build time:
+
+| Build profile (`ferroui-gui-bench`, `quartz` raster, macOS arm64) | Stripped size | `__text` | `__text` vs baseline | Build time |
+|---|---:|---:|---:|---:|
+| `baseline_thin_lto` (`release`, thin-LTO) | 19.56 MB | 15.18 MB | — | ~154 s |
+| `pgo_thin_lto` (`release` + `-C profile-use`) | 18.23 MB | 13.56 MB | **-10.7 %** | ~154 s (stage 3) |
+| `hybrid_pgo_order` (thin-LTO + PGO + cold theme crates `opt-level="z"`) | 17.85 MB | **13.15 MB** | **-13.4 %** | **3.0×–7.8× faster** than `dist` |
+| `fat_lto_dist` (`dist`, fat-LTO, `codegen-units=1`) | 17.61 MB | 13.15 MB | -13.4 % | 1,204 s |
+
+Run the 3-stage pipeline locally (supporting `fcargo` via `--cargo` and automatic `.profraw` /
+Stage 1 cleanup):
+
+```sh
+python3 scripts/perf/pgo_build.py \
+  --package ferroui-gui-bench --bin ferroui-gui-bench \
+  --no-default-features --features quartz \
+  --lto thin --hybrid-cold-crates default \
+  --startup-cmd '{bin} --backend quartz --surface raster --only app:30' \
+  --train-cmd '{bin} --backend quartz --surface raster --only app:300'
+```
+
+
+### 4.38 Bitmap images are linked with the first image that loads one (#1906, #1908)
+
+`BitmapImage` brings a loader (the load task, the fetch channel, the worker pool of the files and
+of the decoding, the shared cache of decoded images) and the platform parts it uses (the fetcher of
+`http:` and `https:` images of each platform). Before the review of the images stack all of it was
+in every application: hello world's `dist` build grew by 125,824 bytes of `__text`, and the window
+example by 9,936. These reached it from start-up:
+
+- **The bitmap converter of the XAML runtime library.** Every application with markup links
+  `BitmapTypeConverter::convert_from` (its conversion is registered with the types of the library),
+  and its branch for web URLs created a `BitmapImage`. The converter is back to the one of main:
+  the markup compiler makes the text of a web URL set to an image `new BitmapImage(new Uri(..))`
+  (the markup constructor `BitmapImage(Uri)`), so only code made from markup with such a URL names
+  a bitmap image. A branch that converted through the registered conversion of text to an `IImage`
+  instead still cost 448 bytes in every application, the code of the branch itself.
+- **The platform's fetcher, bound at start-up.** Each platform bound its `IImageFetcher` in the
+  locator with `to_lazy`, so the fetcher, its native session and its callbacks were linked by the
+  start of the platform even though they were created on first use. A platform now hands the
+  function that makes it to `set_platform_image_fetcher`, an inlined write of a constant into a
+  hook that only the loading of a bitmap image reads. In an application that loads no image the
+  hook is written and never read: the fat link-time optimisation of `dist` removes the write, the
+  hook and the function, and with them everything only the fetcher reaches (`release`, whose thin
+  link-time optimisation works on parts of the program, may keep them). The native side keeps
+  to the same rule: what the fetcher calls is a function of its own, not a member of an object the
+  platform creates, and it defines no Objective-C class at build time (the classes of the native
+  library are always linked). The browser hands over its decoder of images in a web worker
+  (`IAsyncBitmapDecoder`, #1908) the same way, with `set_platform_bitmap_decoder`.
+- **The decoders of the backends, members of the render interface (#1908).** Skia and Vello gave
+  a decoder object of their own from `IPlatformRenderInterface::bitmap_decoder`, a member of an
+  object every application creates, so the decoder and what it called were linked everywhere; a
+  second member, `load_bitmap_from_decoded`, had a default body in every vtable. The member now
+  gives `BitmapDecoder::RenderInterface`, a render interface of the backend that lives as long as
+  the process: the decoding on the workers calls its `load_bitmap`, `load_bitmap_to_width`,
+  `load_bitmap_to_height` and `resize_bitmap`, the loading every application already links, and
+  the dispatch to them is code of `ferroui-base` that only the decoding reaches. The member itself
+  is a few instructions that give a static (`&'static BitmapDecoder`). `load_bitmap_from_decoded`
+  is gone: `Bitmap::from_decoded` copies through `load_bitmap_from_pixels`. Direct2D and Quartz
+  still give a decoder of their own (`BitmapDecoder::Decoder`: WIC with an imaging factory per
+  thread, and ImageIO thumbnails at the decode size), linked with those backends, because their
+  loading decodes another way (under the lock of the backend, or drawn into the surface); folding
+  the decoding into their loading needs a run of their start-up and of their threads on Windows and
+  on macOS.
+
+The rule of section 10, item 10, applies to each: what few applications use is not reached from
+what every application runs.
+
+Measured on macOS (arm64), Skia, `dist`, `__text` of the link map, the top of the images stack
+against main:
+
+| Build | Before the review (against `655933e33`) | After (`dbeac7a1b` against `ef5a56e4e`) |
+|---|---:|---:|
+| hello world | +125,824 | +12 |
+| `hello_window` | +9,936 | +12 |
+
+The 12 bytes are `bitmap_decoder` of the render interface of Skia, the query of section 10, item
+10 (three instructions that give the static decoder); nothing of the loader, the cache, the
+workers, the fetcher or its native session is linked. A `release` build was not measured: its
+thin link-time optimisation works on parts of the program and may keep the hooks.
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)
@@ -1293,6 +2342,119 @@ needs either fewer value types reaching an application, which is what the trimmi
 to 4.16 does, or one untyped core under the typed surface, which is a redesign of the property
 store and not a step.
 
+### 5.6 Generic instances by family (#986, 2026-11-20)
+
+`scripts/generic_instances.py` reads a link map or an unstripped binary and groups the symbols of
+one generic function (one path, different instance hashes in the legacy mangling) into a family;
+a family of two or more instances is generic code. Counted on the builders hello world (release,
+unstripped, a build of 2026-11-18) and on the statically linked C hello world over the whole
+framework (`samples/CApi/gauge.c`, release, `-Wl,-dead_strip`, the tables of every type, #976):
+
+| | Rust code | In families of 2+ instances | Share |
+|---|---:|---:|---:|
+| `hello-world-builders` | 10.61 MB | 6.31 MB | 59.5 % |
+| `gauge.c`, static, every type | 24.95 MB | 14.57 MB | 58.4 % |
+
+By crate (hello world): `ferroui_base` 3.97 of 6.14 MB generic, `core` 1.28 of 1.55, `alloc` 0.38
+of 0.39, `hashbrown` 0.17 of 0.17, `ferroui_controls` 0.05 of 0.76 (its classes are not generic).
+
+The largest families of the hello world:
+
+| Family | Instances | Size |
+|---|---:|---:|
+| Closures: `FnOnce::call_once` and its vtable shims | 4,449 + 1,334 | 0.61 MB |
+| Property code per value type (`set_and_raise_core`, `ValueStore::set_value`/`get_value`/`get_base_value`/`inherited_or_default`, the `StyledProperty<T>` routes, `EffectiveValue<T>` entries), 129 to 175 value types | about 2,000 | about 1.5 MB |
+| `AnyValue::any_value_eq` and `Any::type_id` per type | 1,113 + 3,223 | 0.26 MB |
+| `nullable_operation` per value type | 380 | 0.16 MB |
+| `Rc::drop_slow` | 554 | 0.13 MB |
+| Value conversions (`TypedConvert` conversion and cast adapters) | 455 + 218 | 0.13 MB |
+| Animation per animator type (`AnimationInstance<A>`, its observer and interpolation) | 28 each | about 0.17 MB |
+| `hashbrown::RawTable::reserve_rehash` | 85 | 0.12 MB |
+| Stable sorts (`quicksort`, `drift::sort`) | 37 each | 0.11 MB |
+| `LocalKey::with` | 109 | 0.05 MB |
+
+With every type registered (the C program) the same families grow with the number of types:
+closures 25,107 instances (1.80 MB), the property code about 297 value types (more than 3 MB),
+`any_value_eq` 2,855 instances (0.51 MB), `nullable_operation` 1,110 (0.47 MB), typed binding
+expressions 120 instances of about ten functions (0.6 MB).
+
+The candidates of #986, in the order of the count: the property code per value type (the untyped
+core of section 5.5), closures (generic over a closure only on hot paths), the per-type
+`AnyValue`/`nullable_operation`/conversion functions (made only for the types that need them),
+animation per animator type, and the `core`/`alloc` generics (one sort and one table per element
+size). Each step is measured by size and by the local gate (section 8.4); the shared setter and
+handler functions of the builders (#956) are the example of a step left out: 40 to 50 kB for
++3.9 % instructions on a re-run.
+
+**Generic code in `release` and `dist` (#1001).** From `perf.yml` run 45004519904, the property
+store stack as merged (`2f22d5a22`) against the commit before it (`938fccd18`), macOS ARM64. Sizes
+are of the symbols, in MiB (2^20 bytes); the `dist` executables were linked again with symbols.
+
+| | Profile | Rust before | After | In families of 2+, before | After |
+|---|---|---:|---:|---:|---:|
+| `hello-world-builders` | `release` | 9.06 | 8.80 | 5.16 (56.9 %) | 4.90 (55.7 %) |
+| `hello-world-builders` | `dist` | 7.66 | 7.44 | 4.09 (53.3 %) | 3.85 (51.8 %) |
+| `control-catalog-desktop` | `release` | 48.43 | 47.32 | 28.16 (58.2 %) | 27.00 (57.1 %) |
+| `control-catalog-desktop` | `dist` | 39.95 | 39.14 | 21.71 (54.4 %) | 20.84 (53.3 %) |
+
+The runners' toolchain mangles with v0, so these counts use the reader of v0 names added in #1033.
+They agree with the binary: Rust and other code add up to the symbols, and the symbols of the
+`dist` executables cover their `__text`. Between 1.4 and 3.6 % of the Rust functions have a v0 name
+the reader does not parse. Those count as families of one, so the shares are lower bounds.
+
+Of the size the stack saves in `release`, 66 to 82 % ships in `dist` (section 4.31, the same two
+commits). Why the rest does not has not been measured.
+
+**LLVM IR lines per family (#1001).** Unoptimised IR (`-C no-prepopulate-passes`), `release`, one
+codegen unit per crate, of `ferroui-base`, `ferroui-controls`, `ferroui-markup-xaml` and
+`ferroui-themes-winui` on `ae7462b47`, before the stack: 16.52 million lines in 372,978 functions.
+
+| Family | Instances | Lines | Share |
+|---|---:|---:|---:|
+| `ferro_property::both_not_a_number` | 2,825 | 1,192,150 | 7.2 % |
+| `drop` (the largest group) | 5,440 | 502,940 | 3.0 % |
+| `call_once` | 27,012 | 282,898 | 1.7 % |
+| `new` | 11,140 | 242,635 | 1.5 % |
+| `set_and_raise_core` | 395 | 219,693 | 1.3 % |
+| `nullable_operation` | 1,099 | 196,483 | 1.2 % |
+
+How much of `both_not_a_number` survives optimisation, and what it costs in compile time, has not
+been measured.
+
+**Identical code folding by platform (#1001).** No default was changed.
+
+| Platform | Folding today | Measured | Run, commit |
+|---|---|---|---|
+| Windows x86-64 | On: rustc passes `/OPT:REF,ICF` | What it saves in `dist`: hello world 1.57 MB (5.7 %), catalog 3.29 MB (4.5 %) | 44889928913, `707791323` |
+| Linux x86-64, lld | None | `dist`: `--icf=safe` -0.6 % (hello world), -0.2 % (catalog); `--icf=all` -2.7 %, -2.1 % | 44889928913, `707791323` |
+| Android arm64, lld | None | `dist`, catalog library: `--icf=safe` 0 bytes; `--icf=all` -1,711,872 bytes (-2.26 %), `.text` -2.67 % | 45004519904, `2f22d5a22` |
+| macOS ARM64, ld64 | Its default deduplication | `dist` with `-no_deduplicate` has the same size | 44859088556, 44889928913 |
+| iOS simulator | As macOS: the two `dist` link lines have the same options for folding | Not measured, since those options match. The device target was not read | 45004519904, `2f22d5a22` |
+| Browser | Already on: `duplicate-function-elimination` runs in both `wasm-opt` commands of the link | Catalog as linked: 38.60 MB, 13.86 MB gzip, 9.29 MB brotli | 45004519904, `2f22d5a22` |
+
+`hb_font_t::has_func_set` of HarfBuzz compares callback addresses, so a folded default callback
+could change a code path. Run 44907900542 on `ae7462b47` checked eight links (hello world and the
+catalog; Windows `release` and `dist`, Linux `--icf=safe` and `--icf=all`): no default callback is
+folded with anything. This holds for those builds, not for another compiler version.
+
+A read of the Rust code for what compares function addresses found one explicit comparison:
+`install_current_culture_provider` in FerroBoard (`fn_addr_eq`), where two identical providers
+folded together would be accepted as one, with the same behaviour. No function is a map key and no
+callback is removed by its address, and the compiler's lint on function pointer comparisons has no
+hit in the log of the Linux workspace build.
+
+`--icf=all` is not on, on Linux or on Android. On Linux, Skia and the other C++ code have not been
+reviewed for comparisons of addresses, and start-up with it has not been measured.
+
+Not measured or not established:
+
+- start-up with `--icf=all` on Linux and Android;
+- the C++ code other than the HarfBuzz check above, Skia included, for comparisons of addresses;
+- ld64's deduplication output, which is still not shown: `-verbose_deduplicate` reaches the link
+  line of `ld-1167.5`, but the log has no line about it; `ld64.lld --icf` was not tried;
+- the link line of the iOS device target;
+- why `--icf=safe` folds nothing on Android.
+
 ## 6. The settings applications should use
 
 - `cargo run --profile fast-release -p <application>` to try an application with optimised code:
@@ -1336,6 +2498,14 @@ store and not a step.
   symbolised backtraces from the field (on Windows keep the PDB). The mobile packages take the
   profile as an option: `scripts/android/apk.sh --profile dist` and `scripts/ios/bundle.sh
   --profile dist`.
+- To leave Skia out, use the Vello backend: depend on `ferroui-desktop` with
+  `default-features = false, features = ["vello"]` (its CPU mode; `vello-hybrid` and `vello-gpu`
+  add the GPU modes), and take the rest from `ferroui` with `default-features = false`, since its
+  `desktop` feature means Skia. `use_platform_detect()` then selects Vello and HarfBuzz (#306).
+  An application on `ferroui-view` takes its features `vello`, `vello-hybrid` or `vello-gpu`
+  instead of `desktop`. The ten applications of the size measurements have the same features
+  (`--no-default-features --features vello-gpu`; `winui-gallery` takes `--features vello-gpu`),
+  and the `backend` input of `perf.yml` (`vello-gpu`) measures them in that build.
 - Depend only on the themes the application uses. A theme declared in a document, or registered in
   `register_types()`, is linked; a theme that is not named is not.
 - Keep theme trimming on (the default, section 4.11), leave the developer tools and the run-time
@@ -1417,3 +2587,159 @@ FERROUI_SMOKE_EXIT_MS=6000 FERROUI_SMOKE_RENDERING=software /usr/bin/time -l <di
 # The catalog with the themes of the original
 cargo run -p control-catalog-desktop --features classic-themes
 ```
+
+## 10. Hard rules for binary size and browser modules
+
+These rules come from the audit of a production browser application (#1549: the WinUI theme,
+FerroRibbon, FerroDock, the TreeDataGrid, the colour picker, `ferroui-view` and the Inter fonts;
+a module of 68.45 MB, 26.86 MB with gzip). Each is written as what to do, why, and the case it was
+measured on. They hold for every crate of `src/` and `components/` and for the samples that
+applications copy. `scripts/conventions/size-rules.py` checks rules 1 and 5 in CI (the conventions
+job); its list of known cases, each with its reason, is `scripts/conventions/size-rules-allowlist.txt`.
+
+1. **Do not embed a file of 256 kB or more in a library unless it is behind a Cargo feature, and
+   give it a way to be a file of the browser site.** Embedded data is in every build of every
+   application that links the item, and in the module every visitor downloads and compiles. A
+   crate's build writes such files to `$OUT_DIR/browser-site/assets/<assembly>/` with an asset list
+   that says `"loader": true`; the loader registers them before the application starts
+   (docs/apps.md, section 5). Case: the six Inter faces were 1.88 MB of the module, 0.93 MB with
+   gzip (#1549, item 1); the ICU data of the ribbon platform 28.57 MB (#1547).
+2. **Give each theme of a library a typed constructor that builds that theme's compiled document,
+   and do not load a library's theme by URI after its `register_types()`.** The loader table that
+   `register_types()` registers names the build function of every public document of the crate,
+   so it links every theme the crate has. Case: `ColorPickerFluentTheme` and
+   `TreeDataGridFluentTheme`; the Simple styles of the colour picker were 0.14 MB of code in an
+   application that used the Fluent ones (#1549, item 3).
+3. **A library must not need a global framework feature (`ferroui-base/type-tables`,
+   `full-themes`) for its bindings or its behaviour.** A global feature turns on the tables of
+   every crate of the framework, megabytes for one library's needs. Register the metadata the
+   library's own bindings read with `MarkupType::register_all`, bounded to the library, or bind
+   through typed accessors. Case: FerroDock's tab switching and pinned flyouts stopped updating
+   without the tables, so every dock application turned them on (#1549, item 2).
+4. **Put a heavy optional capability behind a feature, and never enable a system or native
+   feature on `wasm32`.** A browser has no system fonts, no fontconfig and no memory-mapped files;
+   such a feature only adds code and data there. Case: `usvg` with `system-fonts` in FerroRibbon,
+   with HarfRust, read-fonts and fontdb, 0.77 MB of code, and a second roxmltree (#1549, item 4).
+5. **Do not add a second version of a crate to the browser or desktop graph without recording
+   why.** Two versions are two copies of the code. Align the versions, or record the reason in
+   the allow list. Case: roxmltree 0.20 and 0.21 in the ribbon (#1549, item 4).
+6. **Give a generic function that is instantiated per call site (mounting, builders, bindings) a
+   non-generic core.** The generic part converts its arguments to a trait object or a plain value
+   and calls the core; mark the core `#[inline(never)]` where the optimiser would copy it back.
+   Case: `control_flow::dynamic` had 63 instances, 0.45 MB of code, and `ComponentHost::set_view`
+   54.9 kB at one call site (#1549, item 6). The same holds for the cold branch of an inlined function: a
+   property accessor (`ferro_property!`) was inlined with the registration its first call makes,
+   and moving that branch to one out-of-line function per property (`__property_first_use`) took
+   117,632 bytes of code out of the macOS dist hello world (2026-12-05).
+   A generic instance is also compiled once per crate that uses it (`dist` shares no generics), and
+   with the optimisation level of that crate: a theme crate is built for size (`opt-level = "z"`)
+   and `ferroui-controls` for speed. A value type of one crate whose property is declared in another
+   keeps the code of the property (its routes, the boxing of its values, the raising of its
+   changes, its nullable form) in the crate of the property, where it was before the type moved,
+   and the crate of the type compiles only its markup. Case: the `DensityStyle` of the four themes,
+   one enum in `ferroui-controls` whose property each theme declares and whose nullable form each
+   theme registers (#1279). Measured on the macOS dist hello world (WinUI theme): this form adds 224
+   bytes (the markup of the enum, compiled in `ferroui-controls` for speed, boxes the enum with a
+   second copy of its `AnyValue` code); the code of the property compiled in `ferroui-controls`
+   instead (a non-generic registration there) added 2,148, and one attached styled property of
+   `ferroui-controls` added 3,676.
+7. **Do not build per-type descriptors with code that is instantiated per type when the
+   entries are shared; keep no single function above about 50 kB in the size report.** Make the
+   shared entries once, type-erased, and adapt them to each type (or use a static table). Case:
+   the dock JSON serializer instantiated 804 getter/setter pairs for 14 classes; `create_serializer`
+   was the largest function of the module at 175 kB, and sharing the lists halved the code of the
+   crate (#1549, item 5).
+8. **State, next to each per-package `opt-level` of `[profile.browser]` and `[profile.dist]`,
+   the code it speeds up, and check it again when that changes.** The profiles reach applications
+   through `scripts/apps/sync-workspace.py` and apply to every version of the package in the
+   graph. Case: `roxmltree` at `opt-level = 3` is for the run-time XAML loader, and also applied to
+   usvg's copy (#1549, item 7).
+9. **Record the size before and after in every pull request that changes it.** Browser modules
+   with `scripts/browser/module-sizes.mjs` and `scripts/browser/wasm-size-report.py --map` (the
+   input `size-report` of the Browser workflow), executables with the input `samples` of the
+   Performance workflow; the hello world `dist` does not grow without the owner's approval, and
+   start-up, gated on the first frame, does not get slower (docs/porting/desktop-performance.md).
+
+10. **Do not add a member that few applications call to the trait of an object the platform
+    creates at start-up; reach it through one accessor, and keep the platform's part to a query.**
+    Every member of a trait object's vtable is in every application that creates the object,
+    called or not, with all the code it reaches: Rust removes no unused vtable entry. Declare
+    the member on the extension trait (`ClipboardExtensions`), reach the framework's object
+    through an accessor of the trait that returns it (`IClipboard::as_clipboard`), and give the
+    platform a query the framework's on-demand code builds on (`IClipboardImpl::change_count`)
+    rather than the behaviour. Keep the common path free of the feature: no hook in its
+    operations and no field in the start-up object; the feature's state lives beside it (the
+    listeners of `content_changed` in a table of the thread), and a platform that needs extra work
+    for it does it in its own implementation (`OwnClipboardChanges` on Android and headless). Where
+    the common path must call optional code, it goes through a function stored when the feature is
+    first used (`CONTEXT_MENU_OPENER` of `Control`). Case: `Clipboard.ContentChanged` declared on
+    `IClipboard`, with the polling timer of macOS behind `IClipboardImpl`, added 8,384 bytes of code
+    to the hello world `dist` of macOS, which never listens (#1264); with a hook in its operations
+    and two fields in `Clipboard` it still added 272.
+
+    Where the optional part belongs to the platform (an implementation in a backend crate), the
+    call that asks for it is a method of a builder extension of a crate that knows the backend
+    (`AppBuilderDesktopExtensions` of `ferroui-desktop`, `BrowserAppBuilder` of `ferroui-browser`,
+    re-exported by the `ferroui` prelude), not an inherent method of `AppBuilder`: the extension
+    registers the platform's service once the platform is set up and then turns on the part of
+    the controls, which knows no platform. The platform's implementation is then named only from
+    that call, so an application links it when it makes the call and not otherwise, with no Cargo
+    feature. Name each such call for what it does, and let a broader call include the narrower
+    one rather than make one stand for the other. Case: `IPlatformAccessibilitySettings` (#1829,
+    #1832), registered by `with_accessibility_settings()` (the system contrast and scroll bar
+    style) and by `with_text_scaling()`, which calls it and then turns on the text scaling of the
+    controls: a member of `IPlatformSettings` added 24 bytes and the registration of the service at
+    the start of the macOS platform 940 bytes to the hello world `dist` of macOS.
+
+11. **Prefer compiler/language features and toolchain passes over invasive manual boilerplate for
+    OOP generics and root trimming.** Share identical-layout handle storage via
+    `#[repr(transparent)]` wrappers (`StoredRef`, `StoredWeakRef`) with zero-cost trusted property
+    reads (`StyledValue::from_storage_trusted` / `with_storage_trusted`), replace per-`(TOwner, T)`
+    trait-object vtables with typed `unsafe fn(&FerroObject)` function pointers + shared owner
+    checks (`DirectPropertyBase`), constant-fold type predicates with `TypeId::of::<T>()` instead
+    of `&dyn Any` downcast chains (`both_not_a_number<T>`), outline cold first-use registration
+    (`#[cold] #[inline(never)]`), keep optional dialog/subsystem metadata lazy, and keep
+    `--cfg ferroui_no_reflection` compiling cleanly for compiled-only builds (section 4.35).
+
+12. **Document and propagate every binary-size, startup, and compiler/toolchain optimization across
+    all three repositories.** A pull request that adds or changes an optimization technique, build
+    flag, Cargo profile, or toolchain pass must update:
+    - `wieslawsoltes/FerroUI`: `docs/binary-size.md` (or the relevant guide under `docs/porting/`),
+      `docs/apps.md`, and `CONTRIBUTING.md`;
+    - `FerroUI/docs`: `docs/content/next/performance/size.md`, `build-profiles.md`, and
+      `measure.md` (plus the active release directory when applicable);
+    - `FerroUI/templates`: template manifests (`Cargo.toml`), build profiles/flags, `README.md`,
+      and `CONTRIBUTING.md`.
+
+### 10.1 The audit of #1549
+
+Each pattern was searched for in the whole repository. What was fixed is in the pull requests of
+#1549; the rest is recorded with the reason.
+
+| Pattern | Where | Size | What was done |
+|---|---|---:|---|
+| Embedded data | `ferroui-fonts-inter`, six faces | 1.88 MB | `all-weights` (default) and `separate-assets` (item 1) |
+| Embedded data | `ferroribbon-platform`, ICU data | 28.57 MB | #1547 |
+| Embedded data | FerroRibbon, its icon font | 0.77 MB | kept: every ribbon template draws with it; a file of the site in the browser is a follow-up |
+| Embedded data | `ferroui-themes-material`, three Roboto faces | 0.48 MB | kept: linked only with the Material theme; a candidate for a file of the site |
+| Embedded data | `ferroui-dialogs`, the About font | 0.17 MB | kept: linked only with the About dialog (section 4.18) |
+| Embedded data | `ferroui-livecharts`, the world map | 0.18 MB | kept: linked only with the geographic map |
+| Embedded data | `FerroUI.Designer.Language`, its schema | 0.93 MB | kept: tooling of the designer, not linked into applications |
+| Embedded data | the WinUI Gallery and LiveCharts samples | 2.2 MB | kept: samples |
+| All themes rooted | colour picker (Fluent, Simple), TreeDataGrid (Fluent, Generic) | 0.14 MB and more | typed constructors (item 3) |
+| All themes rooted | FlipView, Inking, ItemsView, TeachingTip, FerroRibbon, the dock themes | | nothing to do: one theme per crate, or a class per theme |
+| Global feature | FerroDock bindings needing `type-tables` | the tables of every crate | bounded registration of the dock model metadata (item 2) |
+| Global feature | `ferroui-xaml-interactivity` turns on `type-tables` | the tables of every crate | kept for now: its behaviors look members up by name; bounded reflection (#1489) |
+| Global feature | `ferroui-view/xaml`, `ferroui-capi` (default) | | kept: opt-in run-time markup, and the C ABI's reflection by design |
+| System feature on wasm32 | `usvg` `system-fonts` in FerroRibbon | 0.77 MB of code | `svg-icons` feature, no `system-fonts` on wasm32 (item 4, PR 1567) |
+| Duplicate versions | roxmltree 0.20 / 0.21 (FerroRibbon) | | gone from the browser graph (item 4, PR 1567) |
+| Duplicate versions | miniz_oxide 0.8 / 0.9 (ControlCatalog sample only) | | kept: `png` of the sample's `image` needs 0.8 |
+| Duplicate versions | windows-link 0.1 / 0.2 (desktop, Windows) | | kept: link attributes, no code |
+| Generic per call site | `dynamic`, `ComponentHost::set_view` | 0.45 MB, 54.9 kB | non-generic cores (item 6) |
+| Generic per call site | `<Application as Subclassable<App>>` | 140 kB | kept: the application's own overrides, once per application |
+| Monolithic builder | dock JSON serializer `create_serializer` | 175 kB | shared property lists (item 5) |
+| Monolithic builder | `ferroui-controls-livecharts`, `Chart::scene` | 111 kB | recorded: the largest framework function of the browser catalog (size report of this stack); a follow-up |
+| Monolithic builder | compiled markup `build_themes_*_deferred` (colour picker) | 65 to 67 kB each | the Simple ones go with item 3 in applications that use the typed constructor; the compiler's deferred groups are the theme work of docs/xaml-themes.md |
+| Opt-level override | `roxmltree = 3` (browser) | | kept: for the run-time loader; without `usvg` the ribbon has no other roxmltree (item 7) |
+| Opt-level override | `xamlx`, the run-time loader, `ferroui-markup` at 3 | | kept: linked only with the run-time loader |
+| Opt-level override | `ferroui-markup-xaml` at 3, `ferroui-base` and `ferroui-controls` at `s` | | kept: start-up of compiled markup and 20 % less processor time scrolling (measured, docs/porting/browser-platform.md, section 18) |

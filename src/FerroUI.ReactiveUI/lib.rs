@@ -77,16 +77,12 @@ pub use interfaces::*;
 pub use mixins::*;
 pub use reactive_command::*;
 pub use internal::PanicError;
-#[allow(deprecated)]
-pub use internal::PanicException;
 pub use reactive_object::*;
 pub use rx_cache_size::RxCacheSize;
 pub use rx_schedulers::RxSchedulers;
 pub use rx_state::RxState;
 pub use scheduler::*;
 pub use unhandled_error_exception::UnhandledError;
-#[allow(deprecated)]
-pub use unhandled_error_exception::UnhandledErrorException;
 
 /// What the macros of the crate expand to, so that a crate that uses them needs no other
 /// dependency.
@@ -97,7 +93,7 @@ pub mod __private {
     pub use ferroui_system::events::Event;
     pub use ferroui_system::{IObservable, ObservableError};
     pub use ferroui_system::prop;
-    pub use paste::paste;
+    pub use ferroui_ident_macros::ferro_idents;
 }
 pub use primitives::IThreadAffineSequencer;
 pub use binding::view::*;

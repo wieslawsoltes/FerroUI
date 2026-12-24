@@ -17,6 +17,12 @@ impl IEasing for ExponentialEaseInOut {
 
     fn ease(&self, progress: f64) -> f64 {
         let p = progress;
+        if p <= 0.0 {
+            return 0.0;
+        }
+        if p >= 1.0 {
+            return 1.0;
+        }
 
         if p < 0.5 {
             0.5 * 2.0_f64.powf(20.0 * p - 10.0)

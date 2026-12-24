@@ -145,6 +145,12 @@ impl IGlExternalImageTexture for AngleExternalMemoryD3D11Texture2D {
     }
 }
 
+impl Drop for AngleExternalMemoryD3D11Texture2D {
+    fn drop(&mut self) {
+        IGlExternalImageTexture::dispose(self);
+    }
+}
+
 pub(crate) struct AngleExternalMemoryD3D11ExportedTexture2D {
     base: AngleExternalMemoryD3D11Texture2D,
     handle: Rc<dyn IPlatformHandle>,

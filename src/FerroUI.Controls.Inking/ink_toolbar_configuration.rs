@@ -175,15 +175,24 @@ impl InputElementImpl for InkToolbarPenConfigurationControl {
             Key::End => children.len().checked_sub(1),
             _ => return,
         };
+        let using_gamepad_xy = matches!(
+            event.key_device_type,
+            ferroui_base::input::KeyDeviceType::Gamepad | ferroui_base::input::KeyDeviceType::Remote
+        ) && ferroui_base::input::navigation::XYFocusHelpers::is_allowed_xy_navigation_mode(
+            this,
+            Some(event.key_device_type),
+        );
         if let Some(destination) = destination.filter(|&index| index < children.len()) {
             let child = &children[destination];
             if child.focus_with(NavigationMethod::Directional, event.key_modifiers) {
                 if let Some(pen) = this.pen_button() {
                     pen.set_selected_brush_index(destination as i32);
                 }
+                event.set_handled(true);
             }
+        } else if !using_gamepad_xy || matches!(event.key, Key::Home | Key::End) {
+            event.set_handled(true);
         }
-        event.set_handled(true);
     }
 }
 impl FerroObjectImpl for InkToolbarPenConfigurationControl {
@@ -231,7 +240,7 @@ impl FerroObjectImpl for InkToolbarPenConfigurationControl {
                     }
                 }
             }
-        });
+        }).detach();
         this.children().add(colors_title);
         this.children().add(palette.clone());
         this.children().add(size_title);
@@ -463,7 +472,7 @@ impl InkToolbarPenConfigurationControl {
                     }
                     config.synchronize();
                 }
-            });
+            }).detach();
             *self.pen_subscription.borrow_mut() = Some(Subscription::new(subscription));
         }
         self.bind_palette();

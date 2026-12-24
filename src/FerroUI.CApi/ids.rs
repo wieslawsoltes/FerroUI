@@ -30,6 +30,10 @@ use std::collections::HashMap;
 use std::ffi::c_char;
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
+mod event_selection {
+    include!(concat!(env!("OUT_DIR"), "/api_event_selection.rs"));
+}
+
 /// Interned names: an ID is the index of the name plus one.
 #[derive(Default)]
 struct Names {
@@ -48,6 +52,35 @@ impl Names {
         table
     }
 
+    /// The table with newline-separated packed model names (`api_ids::EVENT_NAMES_PACKED`, #2242).
+    #[allow(dead_code)]
+    fn of_packed(count: usize, packed: &'static str) -> Self {
+        let mut table = Names { list: Vec::with_capacity(count), map: HashMap::with_capacity(count) };
+        if !packed.is_empty() {
+            for name in packed.split('\n') {
+                table.list.push(name);
+                table.map.insert(name, table.list.len() as u32);
+            }
+        }
+        table
+    }
+
+    /// The table with only the selected `(id, name)` entries (`FERROUI_CAPI_EVENTS`, #2242),
+    /// reserving `1..=count` with empty placeholders so dynamic names never collide with model IDs.
+    #[allow(dead_code)]
+    fn of_selected(count: usize, ids: &[u16], packed: &'static str) -> Self {
+        let mut table = Names { list: vec![""; count], map: HashMap::with_capacity(ids.len()) };
+        if !ids.is_empty() {
+            for (&id, name) in ids.iter().zip(packed.split('\n')) {
+                if let Some(slot) = usize::from(id).checked_sub(1).and_then(|index| table.list.get_mut(index)) {
+                    *slot = name;
+                    table.map.insert(name, u32::from(id));
+                }
+            }
+        }
+        table
+    }
+
     fn intern(&mut self, name: &str) -> Result<i64> {
         if let Some(&id) = self.map.get(name) {
             return Ok(i64::from(id));
@@ -62,7 +95,7 @@ impl Names {
 
     fn name(&self, id: i64) -> Option<&'static str> {
         let index = usize::try_from(id).ok()?.checked_sub(1)?;
-        self.list.get(index).copied()
+        self.list.get(index).copied().filter(|name| !name.is_empty())
     }
 }
 
@@ -91,7 +124,12 @@ impl Types {
 }
 
 static PROPERTY_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_model(&api_ids::PROPERTY_NAMES)));
-static EVENT_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_model(&api_ids::EVENT_NAMES)));
+static EVENT_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| {
+    Mutex::new(match event_selection::SELECTED_EVENTS {
+        Some((ids, packed)) => Names::of_selected(api_ids::EVENT_COUNT, ids, packed),
+        None => Names::of_packed(api_ids::EVENT_COUNT, api_ids::EVENT_NAMES_PACKED),
+    })
+});
 static TYPES: LazyLock<Mutex<Types>> = LazyLock::new(|| Mutex::new(Types::of_model()));
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -136,6 +174,16 @@ pub(crate) fn intern_type(type_: &'static TypeInfo) -> Option<i64> {
     Some(i64::from(id))
 }
 
+/// Makes `type_` the class of the model ID `id` (a class entry of `api_types.rs`): the ID
+/// resolves with no lookup by name, also without the tables of types.
+pub(crate) fn register_model_type(id: i64, type_: &'static TypeInfo) {
+    if let Ok(id) = u32::try_from(id) {
+        if id > 0 {
+            lock(&TYPES).fill(id, type_);
+        }
+    }
+}
+
 /// The class of a type ID.
 pub(crate) fn type_info(id: i64) -> Result<&'static TypeInfo> {
     let not_found = || Error::new(FERRO_NOT_FOUND, format!("{id} is not a type ID"));
@@ -160,11 +208,48 @@ pub(crate) fn type_info(id: i64) -> Result<&'static TypeInfo> {
 
 /// The fingerprint of the stable IDs of this library: the one of the API model it was built with
 /// (`bindings/model/ferroui-api.json`). A binding generated from the model compares it with its
-/// own at start; a different value means its ID constants are not the IDs of this library. Any
-/// thread.
+/// own at start; a different value means its ID constants are not the IDs of this library. Never
+/// fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_api_fingerprint() -> i64 {
     api_ids::API_FINGERPRINT
+}
+
+/// The fingerprint of the selection of classes and calls the library was built for
+/// (`scripts/capi/app_library.py`, docs/c-abi.md, section 17): `0` for a library of every class
+/// and call (the full and the by-use builds of the crate). A binding generated from the same
+/// selection has the same value (`selectionFingerprint()` of the Osprey bindings,
+/// `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a
+/// library whose value is `0` or its own. Never fails. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_selection_fingerprint() -> i64 {
+    SELECTION_FINGERPRINT
+}
+
+/// The value of `FERROUI_CAPI_SELECTION` when the crate was compiled (the generator of a
+/// per-application library sets it), else `0`.
+const SELECTION_FINGERPRINT: i64 = match option_env!("FERROUI_CAPI_SELECTION") {
+    Some(text) => parse_i64(text.as_bytes()),
+    None => 0,
+};
+
+/// A decimal `i64` at compile time; an invalid text fails the build.
+pub(crate) const fn parse_i64(text: &[u8]) -> i64 {
+    let (negative, mut index) = if !text.is_empty() && text[0] == b'-' { (true, 1) } else { (false, 0) };
+    assert!(index < text.len(), "FERROUI_CAPI_SELECTION is not a number");
+    let mut value: i64 = 0;
+    while index < text.len() {
+        let digit = text[index];
+        assert!(digit.is_ascii_digit(), "FERROUI_CAPI_SELECTION is not a number");
+        // Accumulated negatively, so that i64::MIN parses.
+        value = value * 10 - (digit - b'0') as i64;
+        index += 1;
+    }
+    if negative {
+        value
+    } else {
+        -value
+    }
 }
 
 /// Finds a class by its name (`Button`) or by its namespace and name (`FerroUI.Controls.Button`).
@@ -178,10 +263,15 @@ pub(crate) fn find_type(name: &str) -> Result<&'static TypeInfo> {
             return Ok(found);
         }
     }
-    Err(Error::new(
-        FERRO_NOT_FOUND,
-        format!("no type is named {name}, or more than one is (give its namespace: FerroUI.Controls.{name})"),
-    ))
+    // Without the tables of types a class is known once it is registered (docs/c-abi.md, section 16).
+    #[cfg(not(feature = "type-tables"))]
+    let message = format!(
+        "no registered type is named {name}: this library knows a class once its entry is called \
+         (ferro_type_<class>(), which the generated bindings call) or the framework creates one"
+    );
+    #[cfg(feature = "type-tables")]
+    let message = format!("no type is named {name}, or more than one is (give its namespace: FerroUI.Controls.{name})");
+    Err(Error::new(FERRO_NOT_FOUND, message))
 }
 
 /// The type ID of the class named `name` (`Button`, or `FerroUI.Controls.Button` where two
@@ -213,7 +303,8 @@ pub unsafe extern "C" fn ferro_property_id(name: *const c_char, length: i64) -> 
 /// The event ID of the name `name` (`Click`): a routed event of the class of the object or of a
 /// base class, or an event its metadata declares; `Button.Click` is the routed event a class owns,
 /// for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the
-/// name, checked when it is first used with a class. Any thread.
+/// name, checked when it is first used with a class. A negative status for a name that is `NULL`
+/// or not UTF-8. Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_id(name: *const c_char, length: i64) -> i64 {
     status_or_value(|| {
@@ -279,7 +370,7 @@ pub(crate) fn property(type_: &'static TypeInfo, id: i64) -> Result<Property> {
     found.ok_or_else(|| not_found_on("property", property_name(id).unwrap_or("?"), type_))
 }
 
-fn property_name(id: i64) -> Result<&'static str> {
+pub(crate) fn property_name(id: i64) -> Result<&'static str> {
     lock(&PROPERTY_NAMES).name(id).ok_or_else(|| Error::new(FERRO_NOT_FOUND, format!("{id} is not a property ID")))
 }
 

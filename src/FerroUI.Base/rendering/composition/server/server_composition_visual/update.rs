@@ -99,7 +99,13 @@ impl UpdateContext {
             return;
         }
 
-        let transformed = bounds.transform_to_aabb(self.context.transform).intersect_or_empty(self.context.clip);
+        let transformed_raw = bounds.transform_to_aabb(self.context.transform);
+        if !transformed_raw.is_well_ordered() {
+            crate::perf_count!(RenderDirtyRectsAdded);
+            self.dirty_region.add_rect(transformed_raw);
+            return;
+        }
+        let transformed = transformed_raw.intersect_or_empty(self.context.clip);
         if transformed.is_zero_size() {
             return;
         }
@@ -141,6 +147,17 @@ impl IServerTreeVisitor for UpdateContext {
             crate::perf_count!(RenderVisualsDirty);
         }
         let visit_children = node.is_dirty_for_render_in_subgraph.get() || node.needs_bounding_box_update.get();
+
+        // Any inner subtree or content change invalidates an automatic kept GPU surface (#821);
+        // own-transform/offset/opacity/clip changes leave these flags false so the surface stays hot.
+        if node.is_kept_surface_tracked()
+            && (node.is_dirty_for_render_in_subgraph.get()
+                || node.content_changed.get()
+                || node.draw_items_dirty()
+                || node.needs_to_add_extra_dirty_rect_to_dirty_region.get())
+        {
+            node.invalidate_kept_surface();
+        }
 
         // If this node has an alpha mask an we caused its inner bounds to change
         // then treat the node as if _isDirtyForRender was set.
@@ -252,7 +269,8 @@ impl IServerTreeVisitor for UpdateContext {
         // render has its bounds in the region already; its items only forget their changes.
         if node.take_draw_items_dirty() {
             if let Some(items) = node.content.draw_items() {
-                let add = node.needs_to_add_extra_dirty_rect_to_dirty_region.get();
+                let add = node.needs_to_add_extra_dirty_rect_to_dirty_region.get()
+                    && !self.are_dirty_regions_disabled();
                 items.drain_dirty_rects(&mut |rect| {
                     if add {
                         self.add_to_dirty_region(Some(rect));

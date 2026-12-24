@@ -1,6 +1,6 @@
 # Independent Android library consumer
 
-This separate workspace depends on public FerroBoard crates and the independent
+This crate (a member of the FerroUI workspace) depends on public FerroBoard crates and the independent
 compiled-XAML consumer. It has no sample dependency. Its activity uses the SDK's
 native Java bootstrap and loads the consumer's Hosted.xaml.
 

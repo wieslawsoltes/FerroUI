@@ -12,7 +12,7 @@ use std::rc::{Rc, Weak};
 /// A reactive grid dock splitter model.
 pub struct GridDockSplitter {
     base: DockableBase,
-    resize_direction: RefCell<GridResizeDirection>,
+    resize_direction: RefCell<DockGridResizeDirection>,
 }
 reactive_object!(GridDockSplitter, base);
 impl DockableBaseImpl for GridDockSplitter {}
@@ -36,15 +36,15 @@ impl GridDockSplitter {
         let runtime: Weak<dyn DockableBaseImpl> = runtime;
         Self {
             base: DockableBase::construct(runtime),
-            resize_direction: RefCell::new(GridResizeDirection::Columns),
+            resize_direction: RefCell::new(DockGridResizeDirection::Columns),
         }
     }
     /// Gets `ResizeDirection`.
-    pub fn resize_direction(&self) -> GridResizeDirection {
+    pub fn resize_direction(&self) -> DockGridResizeDirection {
         *self.resize_direction.borrow()
     }
     /// Sets `ResizeDirection`, notifying only when changed.
-    pub fn set_resize_direction(&self, value: GridResizeDirection) {
+    pub fn set_resize_direction(&self, value: DockGridResizeDirection) {
         self.base.runtime().raise_and_set_if_changed(
             &self.resize_direction,
             value,
@@ -53,10 +53,10 @@ impl GridDockSplitter {
     }
 }
 impl IGridDockSplitter for GridDockSplitter {
-    fn resize_direction(&self) -> GridResizeDirection {
+    fn resize_direction(&self) -> DockGridResizeDirection {
         self.resize_direction()
     }
-    fn set_resize_direction(&self, value: GridResizeDirection) {
+    fn set_resize_direction(&self, value: DockGridResizeDirection) {
         self.set_resize_direction(value);
     }
 }

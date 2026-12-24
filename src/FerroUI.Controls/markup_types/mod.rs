@@ -46,6 +46,7 @@ pub(crate) fn register() {
     MarkupType::register_table(crate::navigation::MARKUP_TYPES);
     // The enumerations and the event arguments of WinUI's NavigationView, declared next to them.
     MarkupType::register_table(crate::navigation_view_events::MARKUP_TYPES);
+    MarkupType::register_table(crate::image::MARKUP_TYPES);
     // A binding a property holds as its value is a binding: the wrapper is one more handle of
     // the binding type, so that a property of that type is a property of binding type.
     let binding = <dyn ferroui_base::data::BindingBase as ferroui_base::metadata::MarkupTyped>::MARKUP;
@@ -67,11 +68,13 @@ pub(crate) fn register() {
 /// thread, when the thread next converts an untyped value ([`ValueTypes::register_global`]).
 /// These are:
 /// - the casts and nullable forms that compiled markup performs for the members of markup types
-///   (a converter of a binding, a data template), which register nothing when they are set;
+///   (a data template), which register nothing when they are set; the converters of
+///   [`converters`](crate::converters) register their casts when the first converter of a type
+///   is made instead;
 /// - the registrations of instantiations of the generic types of `ferroui-base` with a type of
 ///   this crate (`RoutedEvent<SpinEventArgs>`, `FerroList<Ref<KeyBinding>>`) and the casts to the
-///   types of `ferroui-base` (a converter to `IValueConverter`, a typed routed event to
-///   `RoutedEvent`): no type of this crate is the type a first use names, and the orphan rule
+///   types of `ferroui-base` (a typed routed event to `RoutedEvent`): no type of this crate is
+///   the type a first use names, and the orphan rule
 ///   leaves a `ValueTypeRegistration` of a type of another crate to that crate.
 ///
 /// Every other type registers when it is first used: with the first property of the type, and
@@ -81,7 +84,6 @@ fn register_value_types() {
     contracts::register_value_types();
     plain::register_value_types();
     classes::register_value_types();
-    converters::register_value_types();
     crate::navigation::register_value_types();
     crate::documents::register_value_types();
     crate::context_menu_event_args::register_value_types();
@@ -94,12 +96,13 @@ fn register_value_types() {
 
 /// Registers every type of this crate that registers when it is first used: what the tables of
 /// types register at start-up ([`ValueTypes::register_table`], the `ferroui-base` feature
-/// `type-tables`), for what looks types up by name.
+/// `full-reflection`), for what looks types up by name.
 pub(crate) fn register_value_type_table() {
     enums::register_value_type_table();
     values::register_value_type_table();
     contracts::register_value_type_table();
     plain::register_value_type_table();
+    classes::register_value_type_table();
     converters::register_value_type_table();
     crate::navigation::register_value_type_table();
     crate::navigation_view_events::register_value_type_table();

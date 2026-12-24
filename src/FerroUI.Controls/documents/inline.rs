@@ -1,5 +1,6 @@
 use super::{TextElement, TextElementImpl, Typography};
 use crate::Control;
+use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::media::text_formatting::{GenericTextRunProperties, TextRun, TextRunProperties};
 use ferroui_base::media::{
     subscribe_invalidated, BaselineAlignment, IBrush, TextDecorationCollection, Typeface,
@@ -133,12 +134,12 @@ impl Inline {
         }));
         for decoration in decorations.iter() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(decoration.property_changed(move |_| {
+            subscriptions.push(decoration.property_changed(move |_| {
                 if let Some(inline) = weak.upgrade() {
                     inline.refresh_decoration_subscriptions();
                     inline.invalidate_decoration_change();
                 }
-            })));
+            }));
             if let Some(dashes) = decoration.stroke_dash_array() {
                 let weak = self.to_ref().downgrade();
                 subscriptions.push(dashes.collection_changed(move |_| {
@@ -204,16 +205,19 @@ impl Inline {
     pub fn create_text_run_properties(&self) -> Rc<dyn TextRunProperties> {
         let parent_or_self_background = self.background().or_else(|| self.find_parent_background());
 
-        let typeface = Typeface::with_style(
-            self.font_family(),
-            self.font_style(),
+        // The scale of a design preview first, then the text size and bold text settings of the
+        // system (#1829).
+        let (font_size, font_weight) = crate::text_scaling::apply(
+            self,
+            DesignTextEnvironment::font_size(self, self.font_size()),
             self.font_weight(),
-            self.font_stretch(),
         );
+        let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
+        let typeface = super::TextElement::with_font_variations_of(typeface, self);
 
         Rc::new(GenericTextRunProperties::with_all(
             typeface,
-            self.font_size(),
+            font_size,
             self.text_decorations(),
             self.foreground(),
             parent_or_self_background,

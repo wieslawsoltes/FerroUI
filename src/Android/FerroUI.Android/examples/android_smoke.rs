@@ -48,7 +48,6 @@ mod app {
     };
     use ferroui_base::input::platform::ClipboardExtensions;
     use ferroui_base::platform::storage::WellKnownFolder;
-    use ferroui_base::reactive::IDisposable;
     use ferroui_controls::platform::{
         FeedbackAction, FeedbackType, INativeControlHostControlTopLevelAttachment,
         INativeControlHostDestroyableControlHandle, INativeControlHostImpl, IPlatformFeedback, IPlatformHandle,
@@ -233,6 +232,7 @@ mod app {
             } else {
                 AndroidPlatformOptions::default().rendering_mode
             },
+            ..AndroidPlatformOptions::default()
         };
         note(format!(
             "The library is loaded. Rendering modes asked for: {:?}; touch checks: {}",
@@ -850,7 +850,7 @@ mod app {
                         timer.stop();
                     }
                 }
-            });
+            }).detach();
             timer.start();
             // The timer lives as long as the application.
             std::mem::forget(timer);

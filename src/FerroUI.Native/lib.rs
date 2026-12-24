@@ -10,7 +10,8 @@
 //! [`FerroNativePlatformExtensions::use_ferro_native`] on its application
 //! builder; a host without one calls [`FerroNativePlatform::initialize`].
 //!
-//! The crate is empty on every other target.
+//! The crate is empty on every other target, but for the parts of the notification service that
+//! are not calls into the system, which build and are tested there too.
 
 #[cfg(target_os = "macos")]
 mod callback_base;
@@ -26,6 +27,8 @@ mod clipboard_impl;
 mod clipboard_read_session;
 #[cfg(target_os = "macos")]
 mod cursor;
+#[cfg(feature = "dawn")]
+pub mod dawn;
 #[cfg(target_os = "macos")]
 mod data_transfer_item_to_frn_clipboard_data_item_wrapper;
 #[cfg(target_os = "macos")]
@@ -72,12 +75,36 @@ mod helpers;
 #[cfg(target_os = "macos")]
 mod icon_loader;
 #[cfg(target_os = "macos")]
+mod mac_os_accessibility_settings;
+#[cfg(target_os = "macos")]
 mod mac_os_activatable_lifetime;
+#[cfg(all(target_os = "macos", feature = "passkeys"))]
+mod mac_os_credentials;
+#[cfg(all(target_os = "macos", feature = "image-fetcher"))]
+mod mac_os_image_fetcher;
 
 #[cfg(target_os = "macos")]
 mod mac_os_mounted_volume_info_provider;
 #[cfg(target_os = "macos")]
 mod mac_os_native_menu_commands;
+#[cfg(all(target_os = "macos", feature = "alerts"))]
+mod mac_os_platform_dialog;
+// Printing through the print panel of AppKit (#1888), with the feature `printing`.
+#[cfg(all(target_os = "macos", feature = "printing"))]
+mod mac_os_print_provider;
+#[cfg(all(target_os = "macos", feature = "haptics"))]
+mod mac_os_platform_feedback;
+#[cfg(all(target_os = "macos", feature = "share"))]
+mod mac_os_share;
+#[cfg(all(target_os = "macos", feature = "system-pickers"))]
+mod mac_os_platform_pickers;
+// The context menu of a text view (#1797): the `text-menu` feature.
+#[cfg(all(target_os = "macos", feature = "platform-menu"))]
+mod mac_os_platform_menu;
+#[cfg(all(target_os = "macos", feature = "text-menu"))]
+mod mac_os_text_menu;
+#[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
+mod mac_os_scroll_phase;
 #[cfg(target_os = "macos")]
 mod menu_action_callback;
 #[cfg(target_os = "macos")]
@@ -97,6 +124,16 @@ mod popup_impl;
 mod predicate_callback;
 #[cfg(target_os = "macos")]
 mod screen_impl;
+// The notification service: what is not a call into the system builds and is tested on every
+// system, and is used on macOS.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod app_notification_manager;
+#[cfg(target_os = "macos")]
+mod badge_notification_manager;
+#[cfg(target_os = "macos")]
+mod jump_list;
+#[cfg(target_os = "macos")]
+mod spell_checker;
 #[cfg(target_os = "macos")]
 mod storage_item;
 
@@ -115,10 +152,22 @@ mod window_impl;
 #[cfg(target_os = "macos")]
 mod window_impl_base;
 
-pub use ferro_native_platform_extensions::{FerroNativePlatformOptions, FerroNativeRenderingMode, MacOSPlatformOptions};
+pub use ferro_native_platform_extensions::{
+    FerroNativePlatformOptions, FerroNativeRenderingMode, MacOSPlatformOptions, OsxRenderingMode,
+};
+#[cfg(feature = "dawn")]
+pub use dawn::{
+    prepare_macos_dawn_options, resolve_macos_dawn_backends, MacOSDawnAppleFeatures, MacOSDawnColorSpace,
+    MacOSDawnFrameMode, MacOSDawnLayerConfig, MacOSDawnPlatformGraphics, MacOSDawnSupport, MacOSDawnSurface,
+    MacOSDawnSurfaceFactory, MacOSDawnSurfaceHooks, MacOSLiveResizeCoordinator, MACOS_DAWN_DISABLED_TOGGLES,
+};
 
 #[cfg(target_os = "macos")]
 pub use self::{
+    mac_os_accessibility_settings::register_accessibility_settings,
+    app_notification_manager::MacOSAppNotificationManager,
+    badge_notification_manager::MacOSBadgeNotificationManager,
+    jump_list::MacOSJumpList,
     clipboard_impl::ClipboardImpl,
     cursor::{CursorFactory, FerroNativeCursor},
     dispatcher_impl::DispatcherImpl,
@@ -143,6 +192,7 @@ pub use self::{
     platform_behavior_inhibition::PlatformBehaviorInhibition,
     popup_impl::PopupImpl,
     screen_impl::{NativeScreen, ScreenImpl},
+    spell_checker::MacOSSpellChecker,
     top_level_impl::{MacOSTopLevelHandle, TopLevelFramebufferSurface, TopLevelImpl},
     tray_icon_impl::TrayIconImpl,
     window_impl::WindowImpl,
@@ -215,7 +265,7 @@ mod tests {
         assert_eq!(size_of::<IFrnWindowBaseVtbl>(), (3 + 16 + 17) * PTR);
         assert_eq!(size_of::<IFrnPopupVtbl>(), (3 + 16 + 17 + 1) * PTR);
         assert_eq!(size_of::<IFrnWindowVtbl>(), (3 + 16 + 17 + 14) * PTR);
-        assert_eq!(size_of::<IFrnWindowEventsVtbl>(), (3 + 11 + 3 + 3) * PTR);
+        assert_eq!(size_of::<IFrnWindowEventsVtbl>(), (3 + 10 + 3 + 3) * PTR);
         // The content hints are an interface of their own (R12 of winui-rich-text.md): the
         // vtable of the text input method is upstream's.
         assert_eq!(size_of::<IFrnTextInputMethodVtbl>(), (3 + 5) * PTR);
@@ -233,6 +283,8 @@ mod tests {
         assert_eq!(size_of::<FrnKey>(), 4);
         assert_eq!(FrnLandmarkType::LandmarkNone.0, -1);
         assert_eq!(FrnLandmarkType::LandmarkBanner.0, 0);
+        // The values are the ones of `AutomationLandmarkType`, which the peer casts.
+        assert_eq!(FrnLandmarkType::LandmarkCustom.0, ferroui_controls::automation::peers::AutomationLandmarkType::Custom as i32);
         assert_eq!(FrnKey::FrnKeyEnter, FrnKey::FrnKeyReturn);
         assert_eq!(format!("{:?}", FrnWindowState(99)), "FrnWindowState(99)");
     }

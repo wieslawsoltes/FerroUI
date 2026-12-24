@@ -61,7 +61,7 @@ fn register_value_types() {
 
 /// Registers every type of this module that registers when it is first used: what the
 /// tables of types register at start-up ([`ValueTypes::register_table`], the feature
-/// `type-tables`), for what looks types up by name.
+/// `full-reflection`), for what looks types up by name.
 pub(crate) fn register_value_type_table() {
     enums::register_value_type_table();
     values::register_value_type_table();

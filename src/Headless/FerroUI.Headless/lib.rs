@@ -17,6 +17,7 @@
 //! [`FerroHeadlessPlatformExtensions::use_headless`] on its builder.
 
 mod ferro_headless_platform;
+mod headless_clock;
 mod ferro_test_application_attribute;
 mod headless_platform_render_interface;
 mod headless_platform_stubs;
@@ -29,10 +30,17 @@ mod headless_window_surface;
 mod i_headless_touch_pointer;
 
 pub use ferro_headless_platform::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+#[cfg(feature = "vulkan")]
+pub use ferro_headless_platform::FerroHeadlessVulkanExtensions;
+#[cfg(feature = "vulkan")]
+pub use ferroui_vulkan::offscreen::{
+    OffscreenFramePresentation, OffscreenVulkanGraphics, OffscreenVulkanOptions, OffscreenVulkanSurface,
+};
 pub use ferro_test_application_attribute::FerroTestApplicationAttribute;
 pub use headless_unit_test_isolation_attribute::{FerroTestIsolationAttribute, FerroTestIsolationLevel};
 pub use headless_unit_test_session::{FerroTestAssembly, HeadlessUnitTestSession, HeadlessUnitTestTask};
-pub use headless_window_extensions::HeadlessWindowExtensions;
+pub use headless_window_extensions::{is_headless_window, key_event, last_frame, HeadlessWindowExtensions};
+pub use headless_window_surface::HeadlessFrame;
 pub use i_headless_touch_pointer::IHeadlessTouchPointer;
 
 #[cfg(feature = "testing")]

@@ -6,9 +6,19 @@
 
 use crate::interop::ndk::{looper_loop, looper_prepare, Choreographer, IFrameCallback};
 use ferroui_base::rendering::{IRenderTimer, RenderTimerTick};
-use std::sync::{Condvar, Mutex, PoisonError};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
+
+/// Held by a render tick and by the creation, the change and the destruction of a surface, so
+/// that the surface of a view never goes away while a frame draws into it: once
+/// `surfaceDestroyed` returns, the surface must no longer be used.
+static SHARED_RENDER_LOCK: Mutex<()> = Mutex::new(());
+
+/// Takes the lock of rendering and of the surfaces (`SharedRenderLock` of the reference).
+pub(crate) fn shared_render_lock() -> MutexGuard<'static, ()> {
+    SHARED_RENDER_LOCK.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// What the reference guards with its lock.
 #[derive(Default)]
@@ -47,7 +57,6 @@ struct Shared {
     state: Mutex<State>,
     /// The choreographer of the looper thread, once that thread has it.
     choreographer: Mutex<Option<Choreographer>>,
-    choreographer_ready: Condvar,
     event: AutoResetEvent,
 }
 
@@ -77,30 +86,35 @@ impl ChoreographerTimer {
 }
 
 impl Shared {
+    fn elevate_display_priority() {
+        // Android `Process.THREAD_PRIORITY_DISPLAY` (-4) prioritizes VSync wakeup and render ticks
+        // over background threads without requiring root privileges.
+        #[cfg(target_os = "android")]
+        unsafe {
+            let _ = libc::setpriority(libc::PRIO_PROCESS, 0, -4);
+        }
+    }
+
     fn looper_thread(&'static self) {
+        Self::elevate_display_priority();
         looper_prepare();
         let choreographer = Choreographer::instance();
         *self.choreographer.lock().unwrap_or_else(PoisonError::into_inner) = choreographer;
-        self.choreographer_ready.notify_all();
         if choreographer.is_none() {
             crate::log::error("The choreographer of the system is not available: nothing will be rendered.");
             return;
         }
+
+        // A tick set before the choreographer existed gets its first callback here.
+        {
+            let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            self.post_frame_callback_if_needed(&mut state);
+        }
         looper_loop();
     }
 
-    /// The choreographer, waiting for the looper thread to have it.
-    fn choreographer(&self) -> Choreographer {
-        let mut choreographer = self.choreographer.lock().unwrap_or_else(PoisonError::into_inner);
-        loop {
-            if let Some(choreographer) = *choreographer {
-                return choreographer;
-            }
-            choreographer = self.choreographer_ready.wait(choreographer).unwrap_or_else(PoisonError::into_inner);
-        }
-    }
-
     fn render_loop(&self) {
+        Self::elevate_display_priority();
         loop {
             self.event.wait_one();
             let (time, tick) = {
@@ -108,6 +122,7 @@ impl Shared {
                 (state.last_time, state.tick.clone())
             };
             if let Some(tick) = tick {
+                let _render = shared_render_lock();
                 tick(Duration::from_nanos(time.max(0) as u64));
             }
         }
@@ -123,9 +138,15 @@ impl Shared {
             return;
         }
 
+        // Start-up never waits for the looper thread: it posts the first callback once it has the
+        // choreographer.
+        let Some(choreographer) = *self.choreographer.lock().unwrap_or_else(PoisonError::into_inner) else {
+            return;
+        };
+
         state.pending_callback = true;
 
-        self.choreographer().post_frame_callback(self);
+        choreographer.post_frame_callback(self);
     }
 }
 

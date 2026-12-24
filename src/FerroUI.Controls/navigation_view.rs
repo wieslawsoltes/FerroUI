@@ -5,21 +5,29 @@
 use crate::automation::peers::{AutomationPeer, ControlAutomationPeer, NavigationViewAutomationPeer};
 use crate::automation::{AutomationProperties, SelectionPatternIdentifiers};
 use crate::items_source::{reference_equals, ItemsSource};
+use crate::modal_surfaces;
+use crate::navigation::NavigationTransitionInfo;
 use crate::navigation_view_events::*;
+use crate::navigation_view_pane_shadow::{PaneShadow, PANE_OVERLAY_SHADOW_DEPTH};
+use crate::navigation_view_top_overflow::primary_top_items;
 use crate::selection_indicator_animation::SelectionIndicatorAnimation;
 use crate::primitives::{
-    NavigationViewTemplateSettings, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl,
+    NavigationViewTemplateSettings, Popup, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl,
     TemplatedControlImplExt,
 };
-use crate::templates::{IControlTemplate, IDataTemplate};
+use crate::templates::{selector_template, IControlTemplate, IDataTemplate, IDataTemplateSelector};
 use crate::{
     AutoSuggestBox, Button, ContentControl, ContentControlImpl, Control, ControlImpl, ItemCollection, ItemsSourceView,
     NavigationViewItem, NavigationViewItemBase, SplitView, SplitViewDisplayMode, StackPanel, Symbol, SymbolIcon,
-    ToolTip,
+    ToolTip, TopLevel, Window, WindowState,
 };
+use ferroui_base::controls::ResourceKey;
+use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::BindingPriority;
+use ferroui_base::input::navigation::{XYFocus, XYFocusHelpers};
 use ferroui_base::input::{
-    InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers, NavigationMethod,
+    FocusChangedEventArgs, FocusManager, InputElement, InputElementImpl, InputElementImplExt, Key, KeyDeviceType,
+    KeyEventArgs, KeyModifiers, NavigationDirection, NavigationMethod,
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken};
 use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt};
@@ -31,8 +39,9 @@ use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, DirectProperty,
-    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, Size,
-    StyledElement, StyledElementImpl, StyledProperty, StyledPropertyOptions, Thickness, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
+    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref,
+    Size, StyledElement, StyledElementImpl, StyledProperty, StyledPropertyOptions, Thickness, VisualImpl,
+    VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -64,6 +73,8 @@ struct AppliedTheme {
 #[derive(Clone, Default)]
 struct Parts {
     split: Option<Ref<SplitView>>,
+    pane_content_grid: Option<Ref<InputElement>>,
+    content_grid: Option<Ref<InputElement>>,
     toggle: Option<Ref<Button>>,
     back: Option<Ref<Button>>,
     close: Option<Ref<Button>>,
@@ -76,6 +87,10 @@ struct Parts {
     left_footer: Option<Ref<StackPanel>>,
     top_menu: Option<Ref<StackPanel>>,
     top_footer: Option<Ref<StackPanel>>,
+    top_grid: Option<Ref<Control>>,
+    top_overflow_button: Option<Ref<Button>>,
+    top_overflow_popup: Option<Ref<Popup>>,
+    top_overflow: Option<Ref<StackPanel>>,
     left_pane_header: Option<Ref<ContentControl>>,
     top_pane_header: Option<Ref<ContentControl>>,
     left_pane_custom: Option<Ref<ContentControl>>,
@@ -85,6 +100,7 @@ struct Parts {
     left_search: Option<Ref<ContentControl>>,
     top_search: Option<Ref<ContentControl>>,
     content_left_padding: Option<Ref<Control>>,
+    shadow_caster: Option<Ref<Control>>,
     buttons: Vec<(WeakRef<Button>, RoutedEventHandlerToken)>,
     subscriptions: Vec<Rc<dyn IDisposable>>,
 }
@@ -100,7 +116,10 @@ impl Parts {
             subscription.dispose();
         }
         // The content of the application leaves the old parts before a new template takes it.
-        for host in [&self.left_menu, &self.left_footer, &self.top_menu, &self.top_footer].into_iter().flatten() {
+        for host in [&self.left_menu, &self.left_footer, &self.top_menu, &self.top_footer, &self.top_overflow]
+            .into_iter()
+            .flatten()
+        {
             host.children().clear();
         }
         for presenter in [
@@ -146,17 +165,26 @@ impl Parts {
 /// `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI
 /// sizes in code). The Fluent and Simple themes have no template.
 ///
+/// The top-level items that do not fit in the top pane move to the overflow menu of
+/// `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host
+/// `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order,
+/// the selected item stays in the pane, and an item selected in the menu moves into the pane.
+///
 /// The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical
-/// `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the
-/// overflow of the top pane, the animations of the pane, the
-/// shadow of the pane, the padding of the title bar, the shoulder navigation and the selectors of
-/// templates and styles.
+/// `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its
+/// theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`,
+/// `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a
+/// window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a
+/// gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing
+/// (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.
 #[repr(C)]
 pub struct NavigationView {
     base: ContentControl,
     menu_items: ItemCollection,
     footer_items: ItemCollection,
     menu_view: RefCell<Option<(Rc<ItemsSourceView>, u64)>>,
+    /// The template that asks `MenuItemTemplateSelector`, made once per selector.
+    selector_template: RefCell<Option<(Rc<dyn IDataTemplateSelector>, Rc<dyn IDataTemplate>)>>,
     footer_view: RefCell<Option<(Rc<ItemsSourceView>, u64)>>,
     roots: RefCell<Vec<Entry>>,
     known_entries: RefCell<Vec<Entry>>,
@@ -173,6 +201,12 @@ pub struct NavigationView {
     syncing_selection: Cell<bool>,
     indicator_animation: SelectionIndicatorAnimation,
     indicator_layout: RefCell<Option<Subscription>>,
+    pane_shadow: PaneShadow,
+    /// The changes of the window's title bar (`OnTitleBarMetricsChanged`, `OnTitleBarIsVisibleChanged`).
+    title_bar: RefCell<Option<Subscription>>,
+    /// Last focused element inside the content region, used when gamepad/remote focus enters the
+    /// page from the pane and nothing in the page is horizontally level with the pane item (#2447).
+    last_content_focus: RefCell<Option<WeakRef<InputElement>>>,
     pending_invocation: RefCell<Option<Ref<NavigationViewItemBase>>>,
     pending_selection: Cell<bool>,
     pending_selection_revision: Cell<u64>,
@@ -182,11 +216,19 @@ pub struct NavigationView {
     initial_nonforced_layout: Cell<bool>,
     is_closed_compact: Cell<bool>,
     list_size_compact: Cell<bool>,
-    initial_list_size_state_set: Cell<bool>,
     is_left_pane_title_empty: Cell<bool>,
     updating_parts: Cell<bool>,
     update_pending: Cell<bool>,
     last_width: Cell<f64>,
+    /// For each top-level menu item, whether it is in the top pane rather than its overflow menu.
+    top_primary: RefCell<Vec<bool>>,
+    /// The widths of the top-level menu items, measured while they were in the top pane.
+    top_widths: RefCell<Vec<f64>>,
+    /// The recommended transitions of the next `SelectionChanged` and `ItemInvoked`.
+    selection_transition: Cell<NavigationTransitionInfo>,
+    invoke_transition: Cell<NavigationTransitionInfo>,
+    /// Whether the selection comes from an item of the overflow menu (`m_selectionChangeFromOverflowMenu`).
+    selection_from_overflow: Cell<bool>,
     selection_changed: HandlerList<dyn Fn(&NavigationViewSelectionChangedEventArgs)>,
     item_invoked: HandlerList<dyn Fn(&NavigationViewItemInvokedEventArgs)>,
     display_mode_changed: HandlerList<dyn Fn(&NavigationViewDisplayModeChangedEventArgs)>,
@@ -219,6 +261,10 @@ ferro_class_info!(NavigationView {
             TemplatePart("FooterMenuItemsHost", type(Ref<StackPanel>)),
             TemplatePart("TopNavMenuItemsHost", type(Ref<StackPanel>)),
             TemplatePart("TopFooterMenuItemsHost", type(Ref<StackPanel>)),
+            TemplatePart("TopNavGrid", type(Ref<Control>)),
+            TemplatePart("TopNavOverflowButton", type(Ref<Button>)),
+            TemplatePart("TopNavOverflowFlyout", type(Ref<Popup>)),
+            TemplatePart("TopNavMenuItemsOverflowHost", type(Ref<StackPanel>)),
             TemplatePart("PaneHeaderContentBorder", type(Ref<ContentControl>)),
             TemplatePart("PaneHeaderOnTopPane", type(Ref<ContentControl>)),
             TemplatePart("PaneCustomContentBorder", type(Ref<ContentControl>)),
@@ -228,6 +274,7 @@ ferro_class_info!(NavigationView {
             TemplatePart("PaneAutoSuggestBoxPresenter", type(Ref<ContentControl>)),
             TemplatePart("TopPaneAutoSuggestBoxPresenter", type(Ref<ContentControl>)),
             TemplatePart("ContentLeftPadding", type(Ref<Control>)),
+            TemplatePart("ShadowCaster", type(Ref<Control>)),
             PseudoClasses(":compact", ":expanded", ":minimal", ":top-navigation-minimal", ":minimal-with-back-button",
                 ":toggle-pane-button-visible", ":header-collapsed", ":auto-suggest-box-collapsed", ":closed-compact",
                 ":list-size-compact", ":pane-not-overlaying", ":back-button-collapsed", ":pane-collapsed",
@@ -366,6 +413,20 @@ ferro_properties! { impl NavigationView {
     pub fn selection_follows_focus_property() -> StyledProperty<NavigationViewSelectionFollowsFocus> {
         FerroProperty::register::<NavigationView, _>("SelectionFollowsFocus", NavigationViewSelectionFollowsFocus::Disabled)
     }
+    /// Defines the `ShoulderNavigationEnabled` property: when the shoulder buttons of a gamepad move
+    /// the selection in the top pane. `WhenSelectionFollowsFocus` by default.
+    pub fn shoulder_navigation_enabled_property() -> StyledProperty<NavigationViewShoulderNavigationEnabled> {
+        FerroProperty::register::<NavigationView, _>(
+            "ShoulderNavigationEnabled",
+            NavigationViewShoulderNavigationEnabled::WhenSelectionFollowsFocus,
+        )
+    }
+    /// Defines the `IsTitleBarAutoPaddingEnabled` property: whether the panes keep clear of the
+    /// title bar of a window extended into its decorations (`TemplateSettings.TopPadding`). `true`
+    /// by default.
+    pub fn is_title_bar_auto_padding_enabled_property() -> StyledProperty<bool> {
+        FerroProperty::register::<NavigationView, _>("IsTitleBarAutoPaddingEnabled", true)
+    }
     /// Defines the `PaneTitle` property: the title of the pane.
     pub fn pane_title_property() -> StyledProperty<String> {
         FerroProperty::register::<NavigationView, _>("PaneTitle", String::new())
@@ -415,6 +476,11 @@ ferro_properties! { impl NavigationView {
     pub fn menu_item_template_property() -> StyledProperty<Option<Rc<dyn IDataTemplate>>> {
         FerroProperty::register::<NavigationView, _>("MenuItemTemplate", None)
     }
+    /// Defines the `MenuItemTemplateSelector` property: WinUI's selector of the template of a data
+    /// item, consulted when there is no [`MenuItemTemplate`](Self::menu_item_template_property).
+    pub fn menu_item_template_selector_property() -> StyledProperty<Option<Rc<dyn IDataTemplateSelector>>> {
+        FerroProperty::register::<NavigationView, _>("MenuItemTemplateSelector", None)
+    }
     /// Defines the `PaneToggleButtonStyle` property: the control theme of the pane toggle button
     /// (WinUI's style; the WinUI theme sets `PaneToggleButtonStyle`).
     pub fn pane_toggle_button_style_property() -> StyledProperty<Option<Ref<ControlTheme>>> {
@@ -460,6 +526,7 @@ impl NavigationView {
             menu_items: ItemCollection::new(),
             footer_items: ItemCollection::new(),
             menu_view: RefCell::new(None),
+            selector_template: RefCell::new(None),
             footer_view: RefCell::new(None),
             roots: RefCell::new(Vec::new()),
             known_entries: RefCell::new(Vec::new()),
@@ -476,6 +543,9 @@ impl NavigationView {
             syncing_selection: Cell::new(false),
             indicator_animation: SelectionIndicatorAnimation::default(),
             indicator_layout: RefCell::new(None),
+            pane_shadow: PaneShadow::default(),
+            title_bar: RefCell::new(None),
+            last_content_focus: RefCell::new(None),
             pending_invocation: RefCell::new(None),
             pending_selection: Cell::new(false),
             pending_selection_revision: Cell::new(0),
@@ -485,11 +555,15 @@ impl NavigationView {
             initial_nonforced_layout: Cell::new(true),
             is_closed_compact: Cell::new(false),
             list_size_compact: Cell::new(false),
-            initial_list_size_state_set: Cell::new(false),
             is_left_pane_title_empty: Cell::new(true),
             updating_parts: Cell::new(false),
             update_pending: Cell::new(false),
             last_width: Cell::new(0.0),
+            top_primary: RefCell::new(Vec::new()),
+            top_widths: RefCell::new(Vec::new()),
+            selection_transition: Cell::new(NavigationTransitionInfo::Entrance),
+            invoke_transition: Cell::new(NavigationTransitionInfo::Entrance),
+            selection_from_overflow: Cell::new(false),
             selection_changed: HandlerList::new(),
             item_invoked: HandlerList::new(),
             display_mode_changed: HandlerList::new(),
@@ -611,6 +685,18 @@ impl NavigationView {
     pub fn set_selection_follows_focus(&self, value: NavigationViewSelectionFollowsFocus) {
         self.set_value(Self::selection_follows_focus_property(), value);
     }
+    pub fn shoulder_navigation_enabled(&self) -> NavigationViewShoulderNavigationEnabled {
+        self.get_value(Self::shoulder_navigation_enabled_property())
+    }
+    pub fn set_shoulder_navigation_enabled(&self, value: NavigationViewShoulderNavigationEnabled) {
+        self.set_value(Self::shoulder_navigation_enabled_property(), value);
+    }
+    pub fn is_title_bar_auto_padding_enabled(&self) -> bool {
+        self.get_value(Self::is_title_bar_auto_padding_enabled_property())
+    }
+    pub fn set_is_title_bar_auto_padding_enabled(&self, value: bool) {
+        self.set_value(Self::is_title_bar_auto_padding_enabled_property(), value);
+    }
     pub fn pane_title(&self) -> String {
         self.get_value(Self::pane_title_property())
     }
@@ -682,6 +768,31 @@ impl NavigationView {
     }
     pub fn set_menu_item_template(&self, value: Option<Rc<dyn IDataTemplate>>) {
         self.set_value(Self::menu_item_template_property(), value);
+    }
+    pub fn menu_item_template_selector(&self) -> Option<Rc<dyn IDataTemplateSelector>> {
+        self.get_value(Self::menu_item_template_selector_property())
+    }
+    pub fn set_menu_item_template_selector(&self, value: Option<Rc<dyn IDataTemplateSelector>>) {
+        self.set_value(Self::menu_item_template_selector_property(), value);
+    }
+    /// The template of the data items: the menu item template, else the selector's choice per
+    /// item, which WinUI's items factory asks for the item, then for the item without a
+    /// container.
+    fn effective_menu_item_template(&self) -> Option<Rc<dyn IDataTemplate>> {
+        if let Some(template) = self.menu_item_template() {
+            return Some(template);
+        }
+        let mut cached = self.selector_template.borrow_mut();
+        let selector = self.menu_item_template_selector();
+        match selector {
+            None => *cached = None,
+            Some(selector) => {
+                if !cached.as_ref().is_some_and(|(known, _)| **known == *selector) {
+                    *cached = Some((selector.clone(), selector_template(selector)));
+                }
+            }
+        }
+        cached.as_ref().map(|(_, template)| template.clone())
     }
     pub fn pane_toggle_button_style(&self) -> Option<Ref<ControlTheme>> {
         self.get_value(Self::pane_toggle_button_style_property())
@@ -825,11 +936,17 @@ impl FerroObjectImpl for NavigationView {
             this.reset_source(false);
         } else if property == Self::footer_menu_items_source_property().as_property() {
             this.reset_source(true);
-        } else if property == Self::menu_item_template_property().as_property() {
+        } else if property == Self::menu_item_template_property().as_property()
+            || property == Self::menu_item_template_selector_property().as_property()
+        {
             this.rebuild_items(true);
         } else if property == Self::selected_item_property().as_property() {
             let (old, next) = change.get_old_and_new_value::<Option<BoxedValue>>();
             this.selection_property_changed(old, next);
+            // SelectOverflowItem: a selected item of the overflow menu moves into the top pane.
+            if this.top_primary.borrow().contains(&false) {
+                this.invalidate_measure();
+            }
         } else if property == Self::is_pane_open_property().as_property() {
             this.pane_open_changed();
         } else if property == Self::pane_display_mode_property().as_property() {
@@ -873,6 +990,7 @@ impl FerroObjectImpl for NavigationView {
             || property == Self::compact_pane_length_property().as_property()
             || property == Self::menu_item_container_style_property().as_property()
             || property == Self::selection_follows_focus_property().as_property()
+            || property == Self::is_title_bar_auto_padding_enabled_property().as_property()
         {
             this.update_parts();
         }
@@ -894,6 +1012,7 @@ impl LayoutableImpl for NavigationView {
             // for no template: the old parts are revoked first, so that a retained button or split
             // view cannot act on the control afterwards.
             this.indicator_animation.clear();
+            this.pane_shadow.set_caster(None);
             this.parts.take().detach();
             Self::parent_apply_template(this);
             *this.applied_template.borrow_mut() = template;
@@ -909,6 +1028,7 @@ impl LayoutableImpl for NavigationView {
         {
             this.update_adaptive_layout(available_size.width, false);
         }
+        this.update_top_overflow(available_size);
         Self::parent_measure_override(this, available_size)
     }
 
@@ -921,9 +1041,34 @@ impl LayoutableImpl for NavigationView {
 }
 
 impl InputElementImpl for NavigationView {
+    fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
+        Self::parent_on_got_focus(this, e);
+        let Some(source) = e.source().and_then(|s| s.cast::<InputElement>()) else {
+            return;
+        };
+        if let Some(content_root) = this.content_region_root() {
+            if content_root.ptr_eq(&source) || content_root.is_visual_ancestor_of(&source) {
+                *this.last_content_focus.borrow_mut() = Some(source.downgrade());
+            }
+        }
+    }
+
     fn on_key_down(this: &Self, args: &KeyEventArgs) {
         Self::parent_on_key_down(this, args);
         if args.handled() {
+            return;
+        }
+        // OnKeyDown: the shoulder buttons of a gamepad move the selection in the top pane
+        // (BumperNavigation).
+        let offset = match args.key {
+            Key::GamepadLeftShoulder => -1,
+            Key::GamepadRightShoulder => 1,
+            _ => 0,
+        };
+        if offset != 0 {
+            if this.bumper_navigation(offset) {
+                args.set_handled(true);
+            }
             return;
         }
         // OnKeyDown: Escape closes a pane that is not inline.
@@ -933,6 +1078,17 @@ impl InputElementImpl for NavigationView {
             && this.try_close_pane()
         {
             args.set_handled(true);
+            return;
+        }
+        // Gamepad/remote regional XYFocus between the pane and page content (#2447).
+        if matches!(args.key_device_type, KeyDeviceType::Gamepad | KeyDeviceType::Remote)
+            && args.key_modifiers.is_empty()
+        {
+            if let Some(direction) = args.key.to_navigation_direction(KeyModifiers::NONE) {
+                if !direction.is_tab() && this.handle_gamepad_directional_navigation(direction, args) {
+                    args.set_handled(true);
+                }
+            }
         }
     }
 }
@@ -945,6 +1101,8 @@ impl TemplatedControlImpl for NavigationView {
         let scope = args.name_scope();
         let mut parts = Parts {
             split: scope.find_as("RootSplitView"),
+            pane_content_grid: scope.find_as("PaneContentGrid"),
+            content_grid: scope.find_as("ContentGrid"),
             toggle: scope.find_as("TogglePaneButton"),
             back: scope.find_as("NavigationViewBackButton"),
             close: scope.find_as("NavigationViewCloseButton"),
@@ -957,6 +1115,10 @@ impl TemplatedControlImpl for NavigationView {
             left_footer: scope.find_as("FooterMenuItemsHost"),
             top_menu: scope.find_as("TopNavMenuItemsHost"),
             top_footer: scope.find_as("TopFooterMenuItemsHost"),
+            top_grid: scope.find_as("TopNavGrid"),
+            top_overflow_button: scope.find_as("TopNavOverflowButton"),
+            top_overflow_popup: scope.find_as("TopNavOverflowFlyout"),
+            top_overflow: scope.find_as("TopNavMenuItemsOverflowHost"),
             left_pane_header: scope.find_as("PaneHeaderContentBorder"),
             top_pane_header: scope.find_as("PaneHeaderOnTopPane"),
             left_pane_custom: scope.find_as("PaneCustomContentBorder"),
@@ -966,8 +1128,10 @@ impl TemplatedControlImpl for NavigationView {
             left_search: scope.find_as("PaneAutoSuggestBoxPresenter"),
             top_search: scope.find_as("TopPaneAutoSuggestBoxPresenter"),
             content_left_padding: scope.find_as("ContentLeftPadding"),
+            shadow_caster: scope.find_as("ShadowCaster"),
             ..Parts::default()
         };
+        this.pane_shadow.set_caster(parts.shadow_caster.clone());
         // OnPaneToggleButtonClick, also of the close button.
         for button in [&parts.toggle, &parts.close].into_iter().flatten() {
             let weak = this.to_ref().downgrade();
@@ -983,14 +1147,22 @@ impl TemplatedControlImpl for NavigationView {
             });
             parts.buttons.push((button.downgrade(), token));
         }
+        // The Flyout of TopNavOverflowButton: a click opens the overflow menu, a second click closes it.
+        if let (Some(button), Some(popup)) = (&parts.top_overflow_button, &parts.top_overflow_popup) {
+            let weak = popup.downgrade();
+            let token = button.click(move |_, _| {
+                if let Some(popup) = weak.upgrade() {
+                    popup.set_is_open(!popup.is_open());
+                }
+            });
+            parts.buttons.push((button.downgrade(), token));
+        }
         // OnBackButtonClicked.
         if let Some(back) = &parts.back {
             let weak = this.to_ref().downgrade();
             let token = back.click(move |_, _| {
                 if let Some(owner) = weak.upgrade().filter(|owner| owner.is_back_enabled()) {
-                    for (_, handler) in owner.back_requested.snapshot().iter() {
-                        handler(&NavigationViewBackRequestedEventArgs);
-                    }
+                    owner.raise_back_requested();
                 }
             });
             parts.buttons.push((back.downgrade(), token));
@@ -1048,7 +1220,7 @@ impl TemplatedControlImpl for NavigationView {
                         }
                     }
                 }
-            }));
+            }).detach());
         }
         *this.parts.borrow_mut() = parts;
         this.rebuild_items(false);
@@ -1100,6 +1272,17 @@ impl NavigationView {
             self.list_size_compact.set(true);
         }
         self.update_parts();
+        // OnIsPaneOpenChanged: SetDropShadow or UnsetDropShadow, with a split view.
+        if self.parts.borrow().split.is_some() {
+            if open {
+                let mode = self.display_mode();
+                if matches!(mode, NavigationViewDisplayMode::Compact | NavigationViewDisplayMode::Minimal) {
+                    self.pane_shadow.set_drop_shadow(self.pane_overlay_shadow_depth());
+                }
+            } else {
+                self.pane_shadow.unset_drop_shadow();
+            }
+        }
         let handlers = if open { &self.pane_opened } else { &self.pane_closed };
         for (_, handler) in handlers.snapshot().iter() {
             handler();
@@ -1281,6 +1464,111 @@ impl NavigationView {
         self.template_settings.set(NavigationViewTemplateSettings::open_pane_length_property(), length);
     }
 
+    /// `HandleTopNavigationMeasureOverride`: which top-level menu items fit in the top pane of
+    /// `available`, from their widths in the pane.
+    fn update_top_overflow(&self, available: Size) {
+        let parts = self.parts.borrow().clone();
+        let count = self.roots.borrow().iter().filter(|entry| !entry.footer).count();
+        let (Some(grid), Some(host), Some(_)) = (&parts.top_grid, &parts.top_menu, &parts.top_overflow) else {
+            return;
+        };
+        if !self.is_top_navigation_view() || !available.width.is_finite() || !grid.is_visible() {
+            self.set_top_primary(vec![true; count]);
+            return;
+        }
+        let primary = self.top_primary.borrow().clone();
+        if primary.len() != count {
+            // New items: all of them are measured in the pane first.
+            self.set_top_primary(vec![true; count]);
+        }
+        let primary = self.top_primary.borrow().clone();
+        grid.measure(Size::new(f64::INFINITY, available.height));
+        let widths = {
+            let mut widths = self.top_widths.borrow_mut();
+            widths.resize(count, f64::NAN);
+            let roots = self.roots.borrow();
+            for (index, entry) in roots.iter().filter(|entry| !entry.footer).enumerate() {
+                if primary[index] {
+                    widths[index] = entry.container.desired_size().width;
+                }
+            }
+            widths.clone()
+        };
+        if widths.iter().any(|width| width.is_nan()) {
+            return;
+        }
+        let overflowing = primary.contains(&false);
+        let button_width = parts.top_overflow_button.as_ref().map_or(0.0, |button| {
+            let margin = button.margin();
+            finite_length(button.width()) + margin.left + margin.right
+        });
+        // The width of the rest of the pane: its header, custom content, search box and footer.
+        let others = grid.desired_size().width
+            - host.desired_size().width
+            - if overflowing { button_width } else { 0.0 };
+        let next = primary_top_items(
+            &widths,
+            available.width - others.max(0.0),
+            button_width,
+            self.selected_top_index(),
+            overflowing,
+        );
+        self.set_top_primary(next);
+    }
+
+    fn set_top_primary(&self, value: Vec<bool>) {
+        if *self.top_primary.borrow() != value {
+            *self.top_primary.borrow_mut() = value;
+            self.update_parts();
+        }
+    }
+
+    /// The index among the top-level menu items of the selected item or of its top-level ancestor.
+    fn selected_top_index(&self) -> Option<usize> {
+        let selected = self.container_from_menu_item(&self.selected_item())?;
+        let entry = self.entries().into_iter().find(|entry| entry.container == selected)?;
+        let root = entry.ancestors.first().cloned().unwrap_or(entry.container);
+        self.roots.borrow().iter().filter(|entry| !entry.footer).position(|entry| entry.container == root)
+    }
+
+    /// Whether the top-level menu item `container` is in the overflow menu of the top pane.
+    pub(crate) fn is_in_top_overflow(&self, container: &Ref<NavigationViewItemBase>) -> bool {
+        let primary = self.top_primary.borrow();
+        self.roots
+            .borrow()
+            .iter()
+            .filter(|entry| !entry.footer)
+            .position(|entry| entry.container == *container)
+            .is_some_and(|index| primary.get(index) == Some(&false))
+    }
+
+    /// `GetRecommendedTransitionDirection` and `CreateNavigationTransitionInfo`: in the top pane, a
+    /// slide from the right to an item after the previous one (or from the overflow menu), from the
+    /// left to an item before it; otherwise, and for the settings item, `Entrance`.
+    fn recommended_transition(
+        &self,
+        previous: &Option<BoxedValue>,
+        next: &Option<BoxedValue>,
+        from_overflow: bool,
+    ) -> NavigationTransitionInfo {
+        if !self.is_top_navigation_view() {
+            return NavigationTransitionInfo::Entrance;
+        }
+        if from_overflow {
+            return NavigationTransitionInfo::SlideFromRight;
+        }
+        let entries = self.entries();
+        let position = |item: &Option<BoxedValue>| {
+            let container = self.container_from_menu_item(item)?;
+            entries.iter().position(|entry| entry.container == container)
+        };
+        match (position(previous), position(next)) {
+            (Some(previous), Some(next)) if previous < next => NavigationTransitionInfo::SlideFromRight,
+            (Some(previous), Some(next)) if previous > next => NavigationTransitionInfo::SlideFromLeft,
+            _ => NavigationTransitionInfo::Entrance,
+        }
+    }
+
     fn update_parts(&self) {
         if self.updating_parts.replace(true) {
             self.update_pending.set(true);
@@ -1310,13 +1598,9 @@ impl NavigationView {
         // UpdateIsClosedCompact.
         let closed_compact = !self.is_pane_open() && !top && self.is_compact_split_mode();
         self.is_closed_compact.set(closed_compact);
-        if !self.initial_list_size_state_set.get() && parts.split.is_some() {
-            self.initial_list_size_state_set.set(true);
-            self.list_size_compact.set(closed_compact);
-        }
-        if self.is_pane_open() {
-            self.list_size_compact.set(false);
-        }
+        // A closed pane can change between minimal and compact modes without an
+        // IsPaneOpen change. Keep its list width in sync even when no close event runs.
+        self.list_size_compact.set(closed_compact);
 
         // UpdatePaneVisibility, UpdatePaneToggleButtonVisibility, UpdatePaneButtonsWidths.
         settings.set(NavigationViewTemplateSettings::top_pane_visibility_property(), pane_visible && top);
@@ -1354,28 +1638,53 @@ impl NavigationView {
 
         // UpdateRepeaterItemsSource and UpdateFooterRepeaterItemsSource: the containers in the hosts
         // of the pane in use; the settings item is the last footer item.
+        // The top-level menu items that do not fit in the top pane are in its overflow menu.
         let roots = self.roots.borrow().clone();
+        let primary = self.top_primary.borrow().clone();
+        let menu_count = roots.iter().filter(|entry| !entry.footer).count();
+        let overflowing = top && primary.len() == menu_count && primary.contains(&false);
+        let in_overflow = |index: usize| overflowing && !primary[index];
+        let mut hosts: Vec<(&Option<Ref<StackPanel>>, Vec<Ref<Control>>)> = Vec::new();
         for (left_host, top_host, footer) in
             [(&parts.left_menu, &parts.top_menu, false), (&parts.left_footer, &parts.top_footer, true)]
         {
-            let mut controls: Vec<Ref<Control>> =
-                roots.iter().filter(|entry| entry.footer == footer).map(|entry| entry.container.clone().upcast()).collect();
+            let mut controls = Vec::new();
+            let mut overflow = Vec::new();
+            for (index, entry) in roots.iter().filter(|entry| entry.footer == footer).enumerate() {
+                let control: Ref<Control> = entry.container.clone().upcast();
+                if !footer && in_overflow(index) {
+                    overflow.push(control);
+                } else {
+                    controls.push(control);
+                }
+            }
             if footer {
                 controls.push(self.settings_item().upcast());
+            } else {
+                hosts.push((&parts.top_overflow, overflow));
             }
             let (active, inactive) = if top { (top_host, left_host) } else { (left_host, top_host) };
-            if let Some(inactive) = inactive {
-                if inactive.children().count() > 0 {
-                    inactive.children().clear();
-                }
+            hosts.push((inactive, Vec::new()));
+            hosts.push((active, controls));
+        }
+        // A container leaves the host that holds it before another host takes it.
+        let changed: Vec<(&Ref<StackPanel>, Vec<Ref<Control>>)> = hosts
+            .into_iter()
+            .filter_map(|(host, controls)| host.as_ref().map(|host| (host, controls)))
+            .filter(|(host, controls)| host.children().snapshot().as_ref() != controls)
+            .collect();
+        for (host, _) in &changed {
+            host.children().clear();
+        }
+        for (host, controls) in changed {
+            for control in controls {
+                host.children().add(control);
             }
-            if let Some(active) = active {
-                if active.children().snapshot().as_ref() != &controls {
-                    active.children().clear();
-                    for control in controls {
-                        active.children().add(control);
-                    }
-                }
+        }
+        settings.set(NavigationViewTemplateSettings::overflow_button_visibility_property(), overflowing);
+        if !overflowing {
+            if let Some(popup) = parts.top_overflow_popup.as_ref().filter(|popup| popup.is_open()) {
+                popup.set_is_open(false);
             }
         }
 
@@ -1395,8 +1704,18 @@ impl NavigationView {
 
         // The state of the items in the pane.
         let mut themes = Vec::new();
+        let overflow_roots: Vec<Ref<NavigationViewItemBase>> = roots
+            .iter()
+            .filter(|entry| !entry.footer)
+            .enumerate()
+            .filter(|(index, _)| in_overflow(*index))
+            .map(|(_, entry)| entry.container.clone())
+            .collect();
         for entry in self.entries() {
-            entry.container.set_top_navigation(top && entry.ancestors.is_empty());
+            // The items of the overflow menu look like the items of a menu, not of the top pane.
+            let in_menu = overflow_roots.contains(&entry.container);
+            entry.container.set_top_navigation(top && entry.ancestors.is_empty() && !in_menu);
+            entry.container.set_top_overflow(in_menu);
             if entry.ancestors.is_empty() {
                 entry.container.set_navigation_context(compact_length, closed_compact, 0);
                 entry.container.set_pane_open(self.is_pane_open() && !top);
@@ -1439,8 +1758,9 @@ impl NavigationView {
             header.set_margin(Thickness::new(offset, old.top, old.right, old.bottom));
         }
 
-        // UpdateTitleBarPadding: the toggle button (or the pane title holder) below the back button,
-        // or beside it in the overlay mode.
+        // UpdateTitleBarPadding: TopPadding, then the toggle button (or the pane title holder) below
+        // the back button, or beside it in the overlay mode.
+        self.update_title_bar_padding();
         let title_holder_visible = !self.update_pane_title_parents(&parts, top);
         // In the overlay mode the themes of the port place the toggle button (and the pane title
         // holder) in the second column of ButtonHolderGrid, beside the back or close button whatever
@@ -1498,6 +1818,13 @@ impl NavigationView {
         let overlaying = self.is_pane_open()
             && matches!(self.split_display_mode(), SplitViewDisplayMode::CompactOverlay | SplitViewDisplayMode::Overlay);
         classes.set(":pane-not-overlaying", !overlaying);
+        // The transitions of PaneOverlayGroup: ShadowCaster slides by the split view's
+        // NegativeOpenPaneLengthMinusCompactLength and fades.
+        let (open_length, closed_length) = match &parts.split {
+            Some(split) => (split.open_pane_length(), split.compact_pane_length()),
+            None => (settings.open_pane_length(), compact_length),
+        };
+        self.pane_shadow.update(overlaying, -(open_length - closed_length), self.is_loaded());
         classes.set(":back-button-collapsed", !show_back);
         classes.set(":pane-collapsed", !pane_visible);
         // The row of the back button of PaneContentGrid (c_backButtonRowDefinition): its height when
@@ -1631,7 +1958,7 @@ impl NavigationView {
         {
             return container;
         }
-        let built = self.menu_item_template().and_then(|template| template.build(data));
+        let built = self.effective_menu_item_template().and_then(|template| template.build(data));
         if let Some(container) = built.as_ref().and_then(|control| control.cast::<NavigationViewItemBase>()) {
             if data.as_ref().and_then(Control::from_boxed).is_none() {
                 container.set_data_context(data.clone());
@@ -1675,12 +2002,15 @@ impl NavigationView {
                     let container =
                         if let Some(index) = reuse { available.remove(index).container } else { self.build_container(&item) };
                     if let Some(nvi) = container.cast::<NavigationViewItem>() {
-                        nvi.set_menu_item_template(self.menu_item_template());
+                        nvi.set_menu_item_template(self.effective_menu_item_template());
                     }
                     roots.push(Entry { data: item, container, ancestors: Vec::new(), footer });
                 }
             }
             *self.roots.borrow_mut() = roots;
+            // New items are measured in the top pane before any of them moves to the overflow menu.
+            self.top_primary.borrow_mut().clear();
+            self.top_widths.borrow_mut().clear();
             let entries = self.entries();
             *self.known_entries.borrow_mut() = entries.clone();
             let was_syncing = self.syncing_selection.replace(true);
@@ -1781,7 +2111,7 @@ impl NavigationView {
                     owner.item_expansion_changed(&item);
                 }
             }
-        });
+        }).detach();
         self.item_subscriptions.borrow_mut().push(Subscription::new(property));
         if let Some(item) = entry.container.cast::<NavigationViewItem>() {
             // Each realized container is observed itself: the children in a popup have a route of
@@ -1941,6 +2271,338 @@ impl NavigationView {
         }
     }
 
+    fn pane_region_root(&self) -> Option<Ref<InputElement>> {
+        let parts = self.parts.borrow();
+        if self.is_top_navigation_view() {
+            return parts.top_grid.clone().map(|g| g.upcast());
+        }
+        parts.pane_content_grid.clone().or_else(|| {
+            parts
+                .split
+                .as_ref()
+                .and_then(|split| split.pane())
+                .and_then(|pane| ValueTypes::as_object(&*pane).and_then(|obj| obj.cast::<InputElement>()))
+        })
+    }
+
+    fn content_region_root(&self) -> Option<Ref<InputElement>> {
+        let parts = self.parts.borrow();
+        parts.content_grid.clone().or_else(|| {
+            parts
+                .split
+                .as_ref()
+                .and_then(|split| split.content())
+                .and_then(|content| ValueTypes::as_object(&*content).and_then(|obj| obj.cast::<InputElement>()))
+        })
+    }
+
+    fn region_bounds(&self, region: &Ref<InputElement>) -> Rect {
+        let Some(root) = region.visual_root() else {
+            return Rect::default();
+        };
+        let Some(origin) = region.translate_point(Point::new(0.0, 0.0), &root) else {
+            return Rect::default();
+        };
+        let size = region.bounds().size();
+        Rect::new(origin.x, origin.y, size.width, size.height)
+    }
+
+    fn find_first_xy_focusable_in(
+        root: &Ref<InputElement>,
+        device: KeyDeviceType,
+    ) -> Option<Ref<InputElement>> {
+        fn walk(node: &InputElement, device: KeyDeviceType) -> Option<Ref<InputElement>> {
+            if !node.is_visible() || !node.is_enabled() {
+                return None;
+            }
+            if node.focusable()
+                && node.is_effectively_visible()
+                && node.is_effectively_enabled()
+                && XYFocusHelpers::is_allowed_xy_navigation_mode(node, Some(device))
+            {
+                return Some(node.to_ref());
+            }
+            let children = node.visual_children_snapshot()?;
+            for child in children.iter() {
+                if let Some(child_el) = child.cast::<InputElement>() {
+                    if let Some(found) = walk(&child_el, device) {
+                        return Some(found);
+                    }
+                }
+            }
+            None
+        }
+
+        let children = root.visual_children_snapshot()?;
+        for child in children.iter() {
+            if let Some(child_el) = child.cast::<InputElement>() {
+                if let Some(found) = walk(&child_el, device) {
+                    return Some(found);
+                }
+            }
+        }
+        None
+    }
+
+    fn valid_last_content_focus(
+        &self,
+        content_root: &Ref<InputElement>,
+        device: KeyDeviceType,
+    ) -> Option<Ref<InputElement>> {
+        let candidate = self.last_content_focus.borrow().as_ref().and_then(WeakRef::upgrade)?;
+        if (content_root.ptr_eq(&candidate) || content_root.is_visual_ancestor_of(&candidate))
+            && FocusManager::can_focus(&candidate)
+            && XYFocusHelpers::is_allowed_xy_navigation_mode(&candidate, Some(device))
+        {
+            Some(candidate)
+        } else {
+            None
+        }
+    }
+
+    fn selected_pane_item_in(
+        &self,
+        pane_root: &Ref<InputElement>,
+        device: KeyDeviceType,
+    ) -> Option<Ref<InputElement>> {
+        let container = self.container_from_menu_item(&self.selected_item())?;
+        let element: Ref<InputElement> = container.upcast();
+        if (pane_root.ptr_eq(&element) || pane_root.is_visual_ancestor_of(&element))
+            && FocusManager::can_focus(&element)
+            && XYFocusHelpers::is_allowed_xy_navigation_mode(&element, Some(device))
+        {
+            Some(element)
+        } else {
+            None
+        }
+    }
+
+    fn find_content_entry_target(
+        &self,
+        direction: NavigationDirection,
+        focused: &Ref<InputElement>,
+        content_root: &Ref<InputElement>,
+        device: KeyDeviceType,
+    ) -> Option<Ref<InputElement>> {
+        XYFocus::find_directional_focus_in(direction, focused, Some(content_root), Rect::default(), false, Some(device))
+            .or_else(|| self.valid_last_content_focus(content_root, device))
+            .or_else(|| {
+                XYFocus::find_directional_focus_in(
+                    direction,
+                    focused,
+                    Some(content_root),
+                    Rect::default(),
+                    true,
+                    Some(device),
+                )
+            })
+            .or_else(|| Self::find_first_xy_focusable_in(content_root, device))
+    }
+
+    fn find_pane_entry_target(
+        &self,
+        direction: NavigationDirection,
+        focused: &Ref<InputElement>,
+        pane_root: &Ref<InputElement>,
+        device: KeyDeviceType,
+    ) -> Option<Ref<InputElement>> {
+        XYFocus::find_directional_focus_in(direction, focused, Some(pane_root), Rect::default(), false, Some(device))
+            .or_else(|| self.selected_pane_item_in(pane_root, device))
+            .or_else(|| {
+                XYFocus::find_directional_focus_in(
+                    direction,
+                    focused,
+                    Some(pane_root),
+                    Rect::default(),
+                    true,
+                    Some(device),
+                )
+            })
+            .or_else(|| Self::find_first_xy_focusable_in(pane_root, device))
+    }
+
+    /// Region-aware gamepad/remote XYFocus between the pane and page content (#2447):
+    /// - Entering the page from the pane succeeds even when nothing in the page is aligned with
+    ///   the pane item (using spatial alignment, last page focus, cone-free nearest, or first focusable).
+    /// - Up/Down stay inside the active region (page or pane) and never jump sideways into the other
+    ///   region or up into the title bar while the page has a target in that direction; at the bottom
+    ///   of a region, Down stays put.
+    fn handle_gamepad_directional_navigation(
+        &self,
+        direction: NavigationDirection,
+        args: &KeyEventArgs,
+    ) -> bool {
+        let Some(focus) = FocusManager::get_focus_manager(self) else {
+            return false;
+        };
+        let Some(focused) = focus.get_focused_element() else {
+            return false;
+        };
+        let device = args.key_device_type;
+        if !XYFocusHelpers::is_allowed_xy_navigation_mode(&focused, Some(device))
+            || modal_surfaces::has_open_surface_for(&focused)
+            || XYFocus::find_engaged_control(&focused).is_some()
+        {
+            return false;
+        }
+
+        let Some(pane_root) = self.pane_region_root() else {
+            return false;
+        };
+        let Some(content_root) = self.content_region_root() else {
+            return false;
+        };
+
+        let in_pane = pane_root.ptr_eq(&focused) || pane_root.is_visual_ancestor_of(&focused);
+        let in_content = !in_pane && (content_root.ptr_eq(&focused) || content_root.is_visual_ancestor_of(&focused));
+        if !in_pane && !in_content {
+            return false;
+        }
+
+        let focus_target = |target: Option<Ref<InputElement>>| -> bool {
+            target.is_some_and(|next| next.focus_with(NavigationMethod::Directional, args.key_modifiers))
+        };
+
+        if self.is_top_navigation_view() {
+            if in_pane && direction == NavigationDirection::Down {
+                if let Some(next) = XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    Some(&pane_root),
+                    Rect::default(),
+                    false,
+                    Some(device),
+                ) {
+                    return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+                }
+                return focus_target(self.find_content_entry_target(direction, &focused, &content_root, device));
+            }
+            if in_content {
+                if let Some(next) = XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    Some(&content_root),
+                    Rect::default(),
+                    false,
+                    Some(device),
+                ) {
+                    return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+                }
+                return match direction {
+                    NavigationDirection::Up => {
+                        focus_target(self.find_pane_entry_target(direction, &focused, &pane_root, device))
+                    }
+                    NavigationDirection::Down | NavigationDirection::Left | NavigationDirection::Right => true,
+                    _ => false,
+                };
+            }
+            return false;
+        }
+
+        let rtl = self.flow_direction() == FlowDirection::RightToLeft;
+        let to_content = if rtl { NavigationDirection::Left } else { NavigationDirection::Right };
+        let to_pane = if rtl { NavigationDirection::Right } else { NavigationDirection::Left };
+
+        if in_pane {
+            if direction == to_content {
+                if let Some(next) = XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    Some(&pane_root),
+                    Rect::default(),
+                    false,
+                    Some(device),
+                ) {
+                    return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+                }
+                return focus_target(self.find_content_entry_target(direction, &focused, &content_root, device));
+            }
+            if direction == NavigationDirection::Down {
+                if let Some(next) = XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    Some(&pane_root),
+                    Rect::default(),
+                    false,
+                    Some(device),
+                ) {
+                    return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+                }
+                // At the bottom of the pane, stay put rather than jumping sideways into the page.
+                return true;
+            }
+            if direction == NavigationDirection::Up {
+                if let Some(next) = XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    Some(&pane_root),
+                    Rect::default(),
+                    false,
+                    Some(device),
+                ) {
+                    return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+                }
+                // At the top of the pane, allow moving up to controls above the pane (e.g. TitleBar)
+                // while excluding the content region to the side.
+                let content_bounds = self.region_bounds(&content_root);
+                let _ = focus_target(XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    None,
+                    content_bounds,
+                    false,
+                    Some(device),
+                ));
+                return true;
+            }
+            return false;
+        }
+
+        // Focus is inside `content_root`.
+        if let Some(next) = XYFocus::find_directional_focus_in(
+            direction,
+            &focused,
+            Some(&content_root),
+            Rect::default(),
+            false,
+            Some(device),
+        ) {
+            return next.focus_with(NavigationMethod::Directional, args.key_modifiers);
+        }
+
+        match direction {
+            NavigationDirection::Down => {
+                // With no target below in the page, Down stays put; Left is the way to the pane.
+                true
+            }
+            NavigationDirection::Up => {
+                // At the top of the page, allow moving up to chrome above the page (e.g. TitleBar / SearchBox)
+                // while excluding the left pane so Up never jumps sideways into pane items.
+                let pane_bounds = self.region_bounds(&pane_root);
+                let _ = focus_target(XYFocus::find_directional_focus_in(
+                    direction,
+                    &focused,
+                    None,
+                    pane_bounds,
+                    false,
+                    Some(device),
+                ));
+                true
+            }
+            d if d == to_pane => {
+                if self.is_pane_visible()
+                    && (self.is_pane_open() || self.display_mode() == NavigationViewDisplayMode::Compact)
+                {
+                    focus_target(self.find_pane_entry_target(direction, &focused, &pane_root, device))
+                } else {
+                    true
+                }
+            }
+            d if d == to_content => true,
+            _ => false,
+        }
+    }
+
     /// Gets the realized container of a menu item, a footer item or a nested item
     /// (`ContainerFromMenuItem`).
     pub fn container_from_menu_item(&self, item: &Option<BoxedValue>) -> Option<Ref<NavigationViewItemBase>> {
@@ -2012,6 +2674,8 @@ impl NavigationView {
 
     /// `OnSelectedItemPropertyChanged`.
     fn selection_property_changed(&self, old: Option<BoxedValue>, next: Option<BoxedValue>) {
+        let from_overflow = self.selection_from_overflow.replace(false);
+        self.selection_transition.set(self.recommended_transition(&old, &next, from_overflow));
         let was_pending = self.pending_selection.replace(false);
         self.pending_selection_revision.set(self.pending_selection_revision.get().wrapping_add(1));
         if self.syncing_selection.get() {
@@ -2086,6 +2750,7 @@ impl NavigationView {
         let args = NavigationViewSelectionChangedEventArgs {
             selected_item_container: self.container_from_menu_item(&selected),
             is_settings_selected: self.is_settings_item(&selected),
+            recommended_navigation_transition_info: self.selection_transition.get(),
             selected_item: selected,
             identity: Rc::new(()),
         };
@@ -2109,6 +2774,7 @@ impl NavigationView {
             invoked_item: container.content(),
             invoked_item_container: Some(container.clone()),
             is_settings_invoked: self.is_settings_item(&data),
+            recommended_navigation_transition_info: self.invoke_transition.replace(NavigationTransitionInfo::Entrance),
             identity: Rc::new(()),
         };
         for (_, handler) in self.item_invoked.snapshot().iter() {
@@ -2128,7 +2794,14 @@ impl NavigationView {
             return;
         };
         let data = entry.data;
+        // The recommended transition: only an item that selects has one other than Entrance.
+        let root = entry.ancestors.first().cloned().unwrap_or_else(|| container.clone());
+        let from_overflow = self.is_top_navigation_view() && self.is_in_top_overflow(&root);
+        if item.selects_on_invoked() {
+            self.invoke_transition.set(self.recommended_transition(&self.selected_item(), &data, from_overflow));
+        }
         if item.selects_on_invoked() && !reference_equals(&self.selected_item(), &data) {
+            self.selection_from_overflow.set(from_overflow);
             *self.pending_invocation.borrow_mut() = Some(container.clone());
             self.set_current_value(Self::selected_item_property(), data);
             self.pending_invocation.borrow_mut().take();
@@ -2139,6 +2812,12 @@ impl NavigationView {
             item.set_is_expanded(!item.is_expanded());
         }
         self.close_after_item(item);
+        // CloseTopNavigationViewFlyout: an item invoked in the overflow menu closes it.
+        if !item.has_children_for_navigation() {
+            if let Some(popup) = self.parts.borrow().top_overflow_popup.clone().filter(|popup| popup.is_open()) {
+                popup.set_is_open(false);
+            }
+        }
         if item.selects_on_invoked() && !item.has_children_for_navigation() {
             if let Some(entry) = self.entries().into_iter().find(|entry| entry.container.ptr_eq(&item.to_ref())) {
                 if let Some(root) = entry.ancestors.first().and_then(|ancestor| ancestor.cast::<NavigationViewItem>()) {
@@ -2188,22 +2867,177 @@ impl NavigationView {
 impl VisualImpl for NavigationView {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
+        crate::back_navigation::BackNavigation::register(this, &NavigationViewBackNavigation);
         let weak = this.to_ref().downgrade();
         *this.indicator_layout.borrow_mut() = Some(this.layout_updated(move || {
             if let Some(owner) = weak.upgrade() {
                 owner.update_selection_indicator();
+                // OnSizeChanged's UpdateTitleBarPadding: the padding depends on the position.
+                owner.update_title_bar_padding();
             }
         }));
+        // OnTitleBarMetricsChanged and OnTitleBarIsVisibleChanged: the title bar of the window.
+        if let Some(window) = TopLevel::get_top_level(Some(this)).and_then(|top| top.cast::<Window>()) {
+            let weak = this.to_ref().downgrade();
+            let subscription = window.property_changed(move |change| {
+                let property = change.property();
+                if property == Window::is_extended_into_window_decorations_property().as_property()
+                    || property == Window::window_decoration_margin_property().as_property()
+                    || property == Window::window_state_property().as_property()
+                {
+                    if let Some(owner) = weak.upgrade() {
+                        owner.update_title_bar_padding();
+                    }
+                }
+            });
+            this.title_bar.replace(Some(subscription));
+        }
     }
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         this.indicator_layout.take();
         this.indicator_animation.clear();
+        this.pane_shadow.clear();
+        this.title_bar.take();
         Self::parent_on_detached_from_visual_tree(this, e);
     }
 }
 
+/// The back of a navigation view for its top level (back_navigation.rs, #1824): with
+/// `IsBackEnabled` the system back is a click of its back button, also for the frame inside it.
+struct NavigationViewBackNavigation;
+
+impl crate::back_navigation::BackNavigationHandler for NavigationViewBackNavigation {
+    fn is_container(&self) -> bool {
+        true
+    }
+
+    fn can_go_back(&self, element: &Control) -> bool {
+        element
+            .downcast_ref::<NavigationView>()
+            .is_some_and(|view| view.is_back_enabled() && !view.back_requested.is_empty())
+    }
+
+    fn go_back(&self, element: &Control) -> bool {
+        element.downcast_ref::<NavigationView>().is_some_and(|view| view.raise_back_requested())
+    }
+}
+
 impl NavigationView {
+    /// Raises `BackRequested` (`OnBackButtonClicked`); whether it has a handler.
+    fn raise_back_requested(&self) -> bool {
+        let handlers = self.back_requested.snapshot();
+        let any = !self.back_requested.is_empty();
+        for (_, handler) in handlers.iter() {
+            handler(&NavigationViewBackRequestedEventArgs);
+        }
+        any
+    }
+
+    /// `BumperNavigation`: in the top pane, selects the next (`offset` 1) or the previous (-1) item
+    /// of the selected item's list that selects on invocation, skipping separators, headers and the
+    /// items of the overflow menu; past the end of the primary list it continues in the footer, and
+    /// before the start of the footer in the primary list. Whether it acts follows
+    /// `ShoulderNavigationEnabled` and `SelectionFollowsFocus`. Returns whether an item was selected.
+    fn bumper_navigation(&self, offset: i32) -> bool {
+        let enabled = match self.shoulder_navigation_enabled() {
+            NavigationViewShoulderNavigationEnabled::Always => true,
+            NavigationViewShoulderNavigationEnabled::Never => false,
+            NavigationViewShoulderNavigationEnabled::WhenSelectionFollowsFocus => {
+                self.selection_follows_focus() == NavigationViewSelectionFollowsFocus::Enabled
+            }
+        };
+        if !enabled || !self.is_top_navigation_view() {
+            return false;
+        }
+        let Some(selected) = self.container_from_menu_item(&self.selected_item()) else { return false };
+        let parts = self.parts.borrow().clone();
+        let list = |host: &Option<Ref<StackPanel>>| -> Vec<Ref<Control>> {
+            host.as_ref()
+                .map(|host| {
+                    host.children()
+                        .to_vec()
+                        .into_iter()
+                        .filter(|child| !child.ptr_eq(&self.settings_item) || self.is_settings_visible())
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let primary = list(&parts.top_menu);
+        let footer = list(&parts.top_footer);
+        let selected: Ref<Control> = selected.upcast();
+        let select = |items: &[Ref<Control>], start: i32| -> bool {
+            let mut index = start + offset;
+            while index >= 0 && (index as usize) < items.len() {
+                // SelectSelectableItemWithOffset: separators and headers are skipped.
+                if let Some(item) = items[index as usize].clone().cast::<NavigationViewItem>() {
+                    if item.selects_on_invoked() {
+                        item.set_is_selected(true);
+                        return true;
+                    }
+                }
+                index += offset;
+            }
+            false
+        };
+        if let Some(index) = primary.iter().position(|item| *item == selected) {
+            return select(&primary, index as i32) || offset > 0 && select(&footer, -1);
+        }
+        if let Some(index) = footer.iter().position(|item| *item == selected) {
+            return select(&footer, index as i32) || offset < 0 && select(&primary, primary.len() as i32);
+        }
+        false
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pane_shadow_is_running(&self) -> bool {
+        self.pane_shadow.is_running()
+    }
+
+    /// `UpdateTitleBarPadding`'s `TemplateSettings.TopPadding`: the height of the title bar of a
+    /// window extended into its decorations (`ExtendViewIntoTitleBar` and a visible title bar),
+    /// not in full screen, when the navigation view is at the top of the window and
+    /// `IsTitleBarAutoPaddingEnabled` is set; 0 otherwise. Changes below 0.1 are ignored, as in
+    /// WinUI.
+    fn update_title_bar_padding(&self) {
+        let padding = self.title_bar_top_padding();
+        let settings = &self.template_settings;
+        if (settings.top_padding() - padding).abs() > 0.1 {
+            settings.set(NavigationViewTemplateSettings::top_padding_property(), padding);
+        }
+    }
+
+    fn title_bar_top_padding(&self) -> f64 {
+        if !self.is_title_bar_auto_padding_enabled() {
+            return 0.0;
+        }
+        let Some(window) = TopLevel::get_top_level(Some(self)).and_then(|top| top.cast::<Window>()) else {
+            return 0.0;
+        };
+        if !window.is_extended_into_window_decorations() || window.window_state() == WindowState::FullScreen {
+            return 0.0;
+        }
+        let at_top = self
+            .transform_to_visual(&window)
+            .is_some_and(|transform| transform.transform(Point::new(0.0, 0.0)).y.abs() < 0.001);
+        if at_top {
+            window.window_decoration_margin().top.max(0.0)
+        } else {
+            0.0
+        }
+    }
+
+    /// `PaneOverlayShadowDepth` of the resources, `c_paneOverlayShadowDepth` without it.
+    fn pane_overlay_shadow_depth(&self) -> f64 {
+        let key = ResourceKey::from("PaneOverlayShadowDepth");
+        self.try_find_resource(&key, self.actual_theme_variant().as_ref())
+            .flatten()
+            .and_then(|value| ValueTypes::try_cast(&value, ValueType::of::<f64>()))
+            .and_then(|value| value.downcast_ref::<f64>().copied())
+            .filter(|depth| depth.is_finite())
+            .unwrap_or(PANE_OVERLAY_SHADOW_DEPTH)
+    }
+
     fn update_selection_indicator(&self) {
         let selected = self.container_from_menu_item(&self.selected_item());
         let entry = self.entries().into_iter().find(|entry| Some(&entry.container) == selected.as_ref());

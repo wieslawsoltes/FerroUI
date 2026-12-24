@@ -41,6 +41,14 @@ pub trait TextLine: 'static {
     /// Gets the height of a line of text.
     fn height(&self) -> f64;
 
+    /// Gets the space a minimum line height
+    /// ([`TextParagraphProperties::minimum_line_height`](crate::media::text_formatting::TextParagraphProperties::minimum_line_height))
+    /// added above the runs of the line, and as much below them: 0 for a line
+    /// at its natural height, which is every line without the property.
+    fn vertical_padding(&self) -> f64 {
+        0.0
+    }
+
     /// Gets the number of newline characters at the end of a line.
     fn new_line_length(&self) -> i32;
 
@@ -68,6 +76,19 @@ pub trait TextLine: 'static {
 
     /// Draws the text line onto the drawing context at the given origin.
     fn draw(&self, drawing_context: &mut dyn ITextDrawingSink, line_origin: Point);
+
+    /// Draws the text line using `foreground` in place of each run's foreground brush, allowing
+    /// color-only theme switches to repaint without re-shaping or re-measuring text.
+    #[doc(hidden)]
+    fn draw_with_foreground(
+        &self,
+        drawing_context: &mut dyn ITextDrawingSink,
+        line_origin: Point,
+        foreground: (Option<&Rc<dyn crate::media::IBrush>>,),
+    ) {
+        let _ = foreground;
+        self.draw(drawing_context, line_origin);
+    }
 
     /// Create a collapsed line based on collapsed text properties. Returns
     /// the line itself when nothing has to be collapsed.

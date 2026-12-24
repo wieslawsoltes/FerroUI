@@ -76,7 +76,7 @@ fn bind_raises_property_changed() {
         assert_eq!("newvalue", new_string(e));
         assert_eq!(BindingPriority::LocalValue, e.priority());
         r.increment();
-    });
+    }).detach();
 
     target.bind_value(Class1::foo_property(), source.observable(), LOCAL);
     source.on_next(bv("newvalue"));
@@ -91,7 +91,7 @@ fn property_changed_not_raised_when_value_unchanged() {
     let raised = Counter::new();
 
     let r = raised.clone();
-    target.property_changed(move |_| r.increment());
+    target.property_changed(move |_| r.increment()).detach();
     target.bind_value(Class1::foo_property(), source.observable(), LOCAL);
     source.on_next(bv("newvalue"));
     source.on_next(bv("newvalue"));
@@ -246,7 +246,7 @@ fn completing_local_value_binding_raises_property_changed() {
         assert_eq!(Some(s("foo")), old_string(e));
         assert_eq!("foodefault", new_string(e));
         r.increment();
-    });
+    }).detach();
 
     source.on_completed();
 
@@ -271,7 +271,7 @@ fn completing_style_binding_raises_property_changed() {
         assert_eq!(Some(s("foo")), old_string(e));
         assert_eq!("foodefault", new_string(e));
         r.increment();
-    });
+    }).detach();
 
     source.on_completed();
 
@@ -297,7 +297,7 @@ fn completing_local_value_binding_with_style_binding_raises_property_changed() {
         assert_eq!(Some(s("foo")), old_string(e));
         assert_eq!("bar", new_string(e));
         r.increment();
-    });
+    }).detach();
 
     source.on_completed();
 
@@ -322,7 +322,7 @@ fn disposing_local_value_binding_raises_property_changed() {
         assert_eq!(Some(s("foo")), old_string(e));
         assert_eq!("foodefault", new_string(e));
         r.increment();
-    });
+    }).detach();
 
     sub.dispose();
 
@@ -1019,7 +1019,7 @@ fn boxed_frame_disposes_the_subscription_returned_after_synchronous_completion_o
         let disposed = Counter::new();
         let changes = Recorder::new();
         let log = changes.clone();
-        target.property_changed(move |change| log.push(change.get_new_value::<f64>()));
+        target.property_changed(move |change| log.push(change.get_new_value::<f64>())).detach();
         let count = disposed.clone();
         let source = Observable::create(move |observer| {
             observer.on_next(boxed(12.5));
@@ -1069,6 +1069,8 @@ fn boxed_bindings_snapshot_values_instead_of_retaining_the_incoming_box() {
     #[derive(PartialEq)]
     struct Snapshot(Cell<i32>);
 
+    crate::styled_value!(Snapshot);
+
     impl Clone for Snapshot {
         fn clone(&self) -> Self {
             Self(Cell::new(self.0.get()))
@@ -1095,6 +1097,8 @@ fn boxed_bindings_snapshot_values_instead_of_retaining_the_incoming_box() {
 fn retained_boxed_source_observer_does_not_keep_a_disposed_bindings_values_alive() {
     #[derive(Clone, PartialEq)]
     struct Payload(Option<Rc<()>>);
+
+    crate::styled_value!(Payload);
 
     for priority in [BindingPriority::LocalValue, BindingPriority::Style] {
         let target = Class1::new();
@@ -1176,6 +1180,8 @@ fn boxed_notification_keeps_snapshots_and_drops_them_after_payload_clone() {
         on_clone: Option<Rc<dyn Fn()>>,
         on_drop: Option<Rc<dyn Fn()>>,
     }
+
+    crate::styled_value!(Payload);
     impl Clone for Payload {
         fn clone(&self) -> Self {
             if let Some(on_clone) = &self.on_clone {
@@ -1274,6 +1280,8 @@ fn boxed_binding_conversion_releases_its_temporary_before_delivery_or_clone_unwi
         panic_on_clone: bool,
         dropped: Rc<Cell<bool>>,
     }
+
+    crate::styled_value!(Output);
     impl Clone for Output {
         fn clone(&self) -> Self {
             assert!(!self.panic_on_clone, "converted value clone failed");

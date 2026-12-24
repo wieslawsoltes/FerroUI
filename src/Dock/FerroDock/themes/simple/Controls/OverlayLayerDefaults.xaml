@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="https://github.com/ferroui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:CompileBindings="True" x:DataType="IHostOverlayServices">
+  <OverlayLayerCollection x:Key="DockDefaultOverlayLayers" x:Shared="False">
+    <DockOverlayLayer ZIndex="10"
+                           StyleKey="{x:Static OverlayLayerStyleKeys.DialogLayerThemeKey}">
+      <DialogOverlayControl DialogService="{Binding Dialogs}"
+                            GlobalDialogService="{Binding GlobalDialogService}" />
+    </DockOverlayLayer>
+    <DockOverlayLayer ZIndex="20"
+                           StyleKey="{x:Static OverlayLayerStyleKeys.ConfirmationLayerThemeKey}">
+      <ConfirmationOverlayControl ConfirmationService="{Binding Confirmations}"
+                                  GlobalConfirmationService="{Binding GlobalConfirmationService}" />
+    </DockOverlayLayer>
+    <DockOverlayLayer ZIndex="30"
+                           StyleKey="{x:Static OverlayLayerStyleKeys.BusyLayerThemeKey}">
+      <BusyOverlayControl BusyService="{Binding Busy}"
+                          GlobalBusyService="{Binding GlobalBusyService}" />
+    </DockOverlayLayer>
+  </OverlayLayerCollection>
+
+  <ControlTheme x:Key="{x:Type OverlayHost}" TargetType="OverlayHost" x:DataType="IHostOverlayServices">
+    <Setter Property="OverlayLayers" Value="{DynamicResource DockDefaultOverlayLayers}" />
+  </ControlTheme>
+</ResourceDictionary>

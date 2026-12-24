@@ -25,6 +25,13 @@ autoexamples = false
 path = "lib.rs"
 
 [features]
+default = ["dialogs", "media-controls"]
+# Control themes for managed file dialogs (`ManagedFileChooser`, `ferroui-dialogs`).
+# Disable with `default-features = false` in applications that do not use managed dialogs.
+dialogs = ["dep:ferroui-dialogs"]
+# Control themes for video and camera media controls (`MediaTransportControls`, `CameraCaptureUI`).
+# Disable with `default-features = false` in 2D applications that do not use media controls.
+media-controls = ["dep:ferroui-media-video-controls", "dep:ferroui-media-camera-controls"]
 # Original control-theme documents for opt-in designer definition libraries.
 # Normal applications continue to ship only compiled markup.
 designer-sources = []
@@ -43,10 +50,10 @@ rust-theme-compiled = ["ferroui-build/rust-theme"]
 # members, which exist with this feature (docs/porting/xaml-compiler/HANDOVER.md, section 7, "Cost").
 ferroui-base = { workspace = true, features = ["markup-functions"] }
 ferroui-controls = { workspace = true }
-ferroui-media-video-controls.workspace = true
-ferroui-media-camera-controls.workspace = true
+ferroui-media-video-controls = { workspace = true, optional = true }
+ferroui-media-camera-controls = { workspace = true, optional = true }
 # The managed dialogs, whose control themes are part of the theme (as for the Fluent theme).
-ferroui-dialogs = { workspace = true }
+ferroui-dialogs = { workspace = true, optional = true }
 ferroui-markup-xaml = { workspace = true }
 
 [build-dependencies]

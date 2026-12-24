@@ -57,7 +57,6 @@ pub struct ShapedBuffer {
     /// and [`Self::UNSAFE_TO_CONCAT`]. Only the buffer the shaper made has them, not the buffers
     /// split from it.
     concat_flags: RefCell<Option<Rc<[u8]>>>,
-    disposed: Cell<bool>,
 }
 
 /// What the buffers over one glyph storage the shaper filled share.
@@ -211,7 +210,7 @@ use crate::media::text_formatting::unicode::LineBreak;
 /// The break opportunities of a run's text, from the shared table of the text it was split from
 /// or found again from its start.
 pub(crate) enum RunLineBreaks<'a> {
-    Table { table: Rc<BreakTable>, index: usize, shift: usize },
+    Table { table: Rc<BreakTable>, index: usize, shift: usize, limit: usize, limit_reached: bool },
     Enumerator(crate::media::text_formatting::unicode::LineBreakEnumerator<'a>),
 }
 
@@ -220,8 +219,13 @@ impl RunLineBreaks<'_> {
     pub(crate) fn move_next(&mut self) -> Option<crate::media::text_formatting::unicode::LineBreak> {
         use crate::media::text_formatting::unicode::LineBreak;
         match self {
-            RunLineBreaks::Table { table, index, shift } => {
+            RunLineBreaks::Table { table, index, shift, limit, limit_reached } => {
                 let line_break = *table.breaks.get(*index)?;
+                // As the enumerator: a word that reaches past the limit has no opportunity in reach.
+                if line_break.position_measure() - *shift > *limit {
+                    *limit_reached = true;
+                    return None;
+                }
                 *index += 1;
                 Some(LineBreak::new(
                     line_break.position_measure() - *shift,
@@ -232,7 +236,21 @@ impl RunLineBreaks<'_> {
             RunLineBreaks::Enumerator(enumerator) => enumerator.move_next(),
         }
     }
+
+    /// Whether the search stopped at its limit: no opportunity is in reach of the line.
+    pub(crate) fn limit_reached(&self) -> bool {
+        match self {
+            RunLineBreaks::Table { limit_reached, .. } => *limit_reached,
+            RunLineBreaks::Enumerator(enumerator) => enumerator.limit_reached(),
+        }
+    }
 }
+
+/// How many characters past the fitting length are searched for a break opportunity. A word that
+/// overflows the line by more than this is broken at the fitting length, as a word that does not
+/// fit with `TextWrapping::Wrap`. Without it, each line of a long unbroken run split at a
+/// position that is not a break would scan all the text that remains.
+const MAX_BREAK_LOOKAHEAD: usize = 4096;
 
 #[cfg(test)]
 crate::ferro_thread_local! {
@@ -261,7 +279,6 @@ impl ShapedBuffer {
             cache: RefCell::new(ClusterCache::default()),
             breaks: RefCell::new(None),
             concat_flags: RefCell::new(None),
-            disposed: Cell::new(false),
         })
     }
 
@@ -323,7 +340,6 @@ impl ShapedBuffer {
             cache: RefCell::new(ClusterCache::default()),
             breaks: RefCell::new(None),
             concat_flags: RefCell::new(None),
-            disposed: Cell::new(false),
         })
     }
 
@@ -347,7 +363,6 @@ impl ShapedBuffer {
             cache: RefCell::new(ClusterCache::default()),
             breaks: RefCell::new(None),
             concat_flags: RefCell::new(None),
-            disposed: Cell::new(false),
         })
     }
 
@@ -389,7 +404,6 @@ impl ShapedBuffer {
             cache: RefCell::new(cache),
             breaks: RefCell::new(source.breaks.borrow().clone()),
             concat_flags: RefCell::new(None),
-            disposed: Cell::new(false),
         })
     }
 
@@ -462,12 +476,14 @@ impl ShapedBuffer {
     /// and starts at one of its break opportunities (a line starts after the white space of the
     /// line before it, and no rule of UAX #14 looks back across it), found again from its start
     /// otherwise, as upstream finds them for every line.
-    pub(crate) fn line_breaks(&self) -> RunLineBreaks<'_> {
+    pub(crate) fn line_breaks(&self, measured_length: i32) -> RunLineBreaks<'_> {
         use crate::media::text_formatting::unicode::LineBreakEnumerator;
         #[cfg(test)]
         if !BREAK_TABLES.with(Cell::get) {
             return RunLineBreaks::Enumerator(LineBreakEnumerator::new(self.text.span()));
         }
+        let limit = (measured_length.max(0) as usize).saturating_add(MAX_BREAK_LOOKAHEAD);
+        let limit = if limit < self.text.len() { limit } else { usize::MAX };
         let start = self.text.offset_in_owner();
         let end = start + self.text.len();
         let table = self
@@ -485,20 +501,16 @@ impl ShapedBuffer {
         if table.end == end && table.start <= start {
             let shift = start - table.start;
             if shift == 0 {
-                return RunLineBreaks::Table { table, index: 0, shift: 0 };
+                return RunLineBreaks::Table { table, index: 0, shift: 0, limit, limit_reached: false };
             }
             if let Ok(found) = table.breaks.binary_search_by(|line_break| line_break.position_wrap().cmp(&shift)) {
-                return RunLineBreaks::Table { table, index: found + 1, shift };
+                return RunLineBreaks::Table { table, index: found + 1, shift, limit, limit_reached: false };
             }
         }
-        RunLineBreaks::Enumerator(LineBreakEnumerator::new(self.text.span()))
+        RunLineBreaks::Enumerator(LineBreakEnumerator::with_limit(self.text.span(), limit))
     }
 
     pub fn length(&self) -> usize {
-        if self.disposed.get() {
-            return 0;
-        }
-
         self.glyph_infos.length()
     }
 
@@ -512,19 +524,14 @@ impl ShapedBuffer {
     /// Borrows the glyphs. Do not hold the borrow across a call to [`ShapedBuffer::set`].
     #[inline]
     pub fn glyph_infos(&self) -> Ref<'_, [GlyphInfo]> {
-        let disposed = self.disposed.get();
-
-        // A disposed buffer has no glyphs (upstream resets its views).
-        Ref::map(self.glyph_infos.span(), |glyph_infos| if disposed { &glyph_infos[..0] } else { glyph_infos })
+        self.glyph_infos.span()
     }
 
     /// The glyph ids of the buffer in glyph order — a contiguous view that
     /// mirrors `glyph_infos()[i].glyph_index`, kept in sync by the setter.
     #[inline]
     pub fn glyph_indices(&self) -> Ref<'_, [u16]> {
-        let disposed = self.disposed.get();
-
-        Ref::map(self.glyph_indices.span(), |glyph_indices| if disposed { &glyph_indices[..0] } else { glyph_indices })
+        self.glyph_indices.span()
     }
 
     /// The buffer's glyph typeface.
@@ -555,17 +562,6 @@ impl ShapedBuffer {
     #[inline]
     pub fn text(&self) -> &ReadOnlyMemory<u16> {
         &self.text
-    }
-
-    /// Releases the buffer. Idempotent. Afterwards the buffer has no glyphs
-    /// (`length()` is zero); the glyph storage itself is freed when the last
-    /// buffer sharing it is dropped.
-    pub fn dispose(&self) {
-        if self.disposed.replace(true) {
-            return;
-        }
-
-        *self.cache.borrow_mut() = ClusterCache::default();
     }
 
     /// Reads the glyph at `index`.
@@ -793,6 +789,26 @@ impl ShapedBuffer {
         )
     }
 
+    /// Another buffer over the same glyphs, with an owner of its own: disposing either leaves the
+    /// other as it is. Nothing is copied.
+    pub(crate) fn shared_view(self: &Rc<Self>) -> Rc<ShapedBuffer> {
+        let (start_idx, count) = {
+            let cache = self.cache.borrow();
+            (cache.start_idx, cache.count)
+        };
+
+        Self::from_source(
+            self,
+            self.text.clone(),
+            self.glyph_infos.clone(),
+            self.glyph_indices.clone(),
+            self.bidi_level,
+            true,
+            start_idx,
+            count,
+        )
+    }
+
     /// Creates a writable copy of this buffer backed by freshly allocated
     /// storage. Use this when the caller needs to mutate glyph advances (e.g.
     /// justification, letter spacing) without affecting other buffers that
@@ -864,6 +880,21 @@ impl ShapedBuffer {
     fn split_ascending(self: &Rc<Self>, text_length: i32) -> SplitResult<Rc<ShapedBuffer>> {
         let slice_start = self.glyph_infos.start();
         let glyph_infos_length = self.glyph_infos.length();
+
+        if glyph_infos_length == 0 {
+            // FerroLean: zero_glyph_split_conserves_len
+            let split_chars = (text_length.max(0) as usize).min(self.text.len());
+            let first_text = self.text.slice(0, split_chars);
+            let second_text = self.text.slice_from(split_chars);
+            let empty_glyphs = self.glyph_infos.slice(slice_start, 0);
+            let empty_indices = self.glyph_indices.slice(slice_start, 0);
+            let leading = Self::from_source(self, first_text, empty_glyphs.clone(), empty_indices.clone(), self.bidi_level, true, 0, 0);
+            if second_text.is_empty() {
+                return SplitResult::new(Some(leading), None);
+            }
+            let trailing = Self::from_source(self, second_text, empty_glyphs, empty_indices, self.bidi_level, true, 0, 0);
+            return SplitResult::new(Some(leading), Some(trailing));
+        }
 
         let (split_glyph_index, split_char_count) = {
             let glyph_infos = self.glyph_infos.span();
@@ -943,6 +974,21 @@ impl ShapedBuffer {
     fn split_descending(self: &Rc<Self>, text_length: i32) -> SplitResult<Rc<ShapedBuffer>> {
         let slice_start = self.glyph_infos.start();
         let glyph_infos_length = self.glyph_infos.length();
+
+        if glyph_infos_length == 0 {
+            // FerroLean: zero_glyph_split_conserves_len
+            let split_chars = (text_length.max(0) as usize).min(self.text.len());
+            let first_text = self.text.slice(0, split_chars);
+            let second_text = self.text.slice_from(split_chars);
+            let empty_glyphs = self.glyph_infos.slice(slice_start, 0);
+            let empty_indices = self.glyph_indices.slice(slice_start, 0);
+            let leading = Self::from_source(self, first_text, empty_glyphs.clone(), empty_indices.clone(), self.bidi_level, true, 0, 0);
+            if second_text.is_empty() {
+                return SplitResult::new(Some(leading), None);
+            }
+            let trailing = Self::from_source(self, second_text, empty_glyphs, empty_indices, self.bidi_level, true, 0, 0);
+            return SplitResult::new(Some(leading), Some(trailing));
+        }
 
         // Boundary between "second" (head / leading-visual) and "first" (tail / trailing-visual).
         let (split_glyph_index, split_char_count) = {

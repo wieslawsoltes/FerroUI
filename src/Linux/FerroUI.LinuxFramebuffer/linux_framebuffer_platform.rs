@@ -18,7 +18,7 @@ use ferroui_base::input::{IKeyboardDevice, InputElement, KeyModifiers, KeyboardD
 use ferroui_base::platform::{
     DefaultPlatformSettings, ICursorFactory, IPlatformGraphics, IPlatformSettings, PixelFormat, SharedBitmapImpl,
 };
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer, UiThreadRenderTimer};
 use ferroui_base::threading::{CancellationToken, Dispatcher};
@@ -101,7 +101,7 @@ impl LinuxFramebufferPlatform {
 
     fn initialize_platform(&self) {
         let locator = FerroLocator::current_mutable();
-        let graphics = self.fb.as_gl_output_backend().map(|gl| gl.platform_graphics());
+        let graphics = self.fb.as_platform_graphics();
         if let Some(graphics) = &graphics {
             locator.bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(graphics.clone()));
         }
@@ -288,12 +288,12 @@ impl IApplicationLifetime for LinuxFramebufferLifetime {
 }
 
 impl IControlledApplicationLifetime for LinuxFramebufferLifetime {
-    fn startup(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Rc<dyn IDisposable> {
-        self.subscribe(|this| &this.startup, handler)
+    fn startup(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Subscription {
+        Subscription::new(self.subscribe(|this| &this.startup, handler))
     }
 
-    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Rc<dyn IDisposable> {
-        self.subscribe(|this| &this.exit, handler)
+    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Subscription {
+        Subscription::new(self.subscribe(|this| &this.exit, handler))
     }
 
     fn shutdown(&self, exit_code: i32) {
@@ -481,5 +481,107 @@ impl LinuxFramebufferPlatformExtensions for AppBuilder {
         input_backend: Option<Rc<dyn IInputBackend>>,
     ) -> Rc<LinuxFramebufferLifetime> {
         LinuxFramebufferPlatform::initialize(self, output_backend, input_backend)
+    }
+}
+
+/// Optional Vulkan DRM/KMS extensions for [`AppBuilder`] (enabled via the `vulkan` feature, #2408).
+#[cfg(feature = "vulkan")]
+pub trait LinuxFramebufferVulkanExtensions {
+    /// Starts the application on a Vulkan DRM/KMS output (`VK_KHR_display` or DRM/KMS DMA-BUF
+    /// scanout) and runs it until it shuts down.
+    fn start_linux_drm_vulkan(
+        &self,
+        args: &[String],
+        card: Option<&str>,
+        connectors_force_probe: bool,
+        options: Option<crate::output::VulkanDrmOutputOptions>,
+        input_backend: Option<Rc<dyn IInputBackend>>,
+    ) -> io::Result<i32>;
+
+    /// Starts the application preferring Vulkan DRM/KMS when supported by the render interface,
+    /// falling back cleanly to EGL/GBM (`DrmOutput`) and then `/dev/fb0` (`FbdevOutput`).
+    fn start_linux_drm_with_fallback(
+        &self,
+        args: &[String],
+        card: Option<&str>,
+        connectors_force_probe: bool,
+        options: Option<crate::output::VulkanDrmOutputOptions>,
+        input_backend: Option<Rc<dyn IInputBackend>>,
+    ) -> io::Result<i32>;
+}
+
+#[cfg(feature = "vulkan")]
+impl LinuxFramebufferVulkanExtensions for AppBuilder {
+    fn start_linux_drm_vulkan(
+        &self,
+        args: &[String],
+        card: Option<&str>,
+        connectors_force_probe: bool,
+        options: Option<crate::output::VulkanDrmOutputOptions>,
+        input_backend: Option<Rc<dyn IInputBackend>>,
+    ) -> io::Result<i32> {
+        let mut options = options.unwrap_or_default();
+        if options.vulkan_options.is_none() {
+            options.vulkan_options = FerroLocator::current()
+                .get_service::<ferroui_vulkan::VulkanOptions>()
+                .map(|vulkan_options| (*vulkan_options).clone());
+        }
+        let output = crate::output::VulkanDrmOutput::new(card, connectors_force_probe, Some(options))?;
+        Ok(self.start_linux_direct(args, output, input_backend))
+    }
+
+    fn start_linux_drm_with_fallback(
+        &self,
+        args: &[String],
+        card: Option<&str>,
+        connectors_force_probe: bool,
+        options: Option<crate::output::VulkanDrmOutputOptions>,
+        input_backend: Option<Rc<dyn IInputBackend>>,
+    ) -> io::Result<i32> {
+        use crate::output::output_backend_selection::{
+            resolve_output_backend_order, select_output_backend, DrmOutputBackendPreference, OutputBackendKind,
+            VulkanDrmPresentationMode,
+        };
+
+        let mut vulkan_options = options.unwrap_or_default();
+        if vulkan_options.vulkan_options.is_none() {
+            vulkan_options.vulkan_options = FerroLocator::current()
+                .get_service::<ferroui_vulkan::VulkanOptions>()
+                .map(|opts| (*opts).clone());
+        }
+        let supports_open_gl = ferroui_base::platform::render_interface_supports_open_gl();
+        let supports_vulkan = ferroui_base::platform::render_interface_supports_vulkan();
+        let candidates = resolve_output_backend_order(
+            DrmOutputBackendPreference::VulkanFirst,
+            vulkan_options.presentation_mode,
+            supports_vulkan,
+            supports_open_gl,
+        );
+
+        let (_kind, output): (OutputBackendKind, Arc<dyn IOutputBackend>) =
+            select_output_backend(&candidates, |kind| match kind {
+                OutputBackendKind::VulkanDisplayKhr => {
+                    let mut opts = vulkan_options.clone();
+                    opts.presentation_mode = VulkanDrmPresentationMode::DisplayKhr;
+                    crate::output::VulkanDrmOutput::new(card, connectors_force_probe, Some(opts))
+                        .map(|out| out as Arc<dyn IOutputBackend>)
+                }
+                OutputBackendKind::VulkanDrmDmaBuf => {
+                    let mut opts = vulkan_options.clone();
+                    opts.presentation_mode = VulkanDrmPresentationMode::DrmKmsDmaBuf;
+                    crate::output::VulkanDrmOutput::new(card, connectors_force_probe, Some(opts))
+                        .map(|out| out as Arc<dyn IOutputBackend>)
+                }
+                OutputBackendKind::DrmEglGbm => {
+                    DrmOutput::new(card, connectors_force_probe, Some(vulkan_options.drm_options.clone()))
+                        .map(|out| out as Arc<dyn IOutputBackend>)
+                }
+                OutputBackendKind::Fbdev => {
+                    let fb = FbdevOutput::with_format(None, None)?;
+                    fb.set_scaling(vulkan_options.drm_options.scaling);
+                    Ok(fb as Arc<dyn IOutputBackend>)
+                }
+            })?;
+        Ok(self.start_linux_direct(args, output, input_backend))
     }
 }

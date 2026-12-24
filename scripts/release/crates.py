@@ -35,6 +35,24 @@ README = os.path.join(ROOT, "README.md")
 LICENSE_FILE = "LICENSE"
 PROJECT_NOTICE_FILE = "NOTICE-PROJECT.md"
 
+# The `license` a published crate may state (docs/release.md, "Licence and notices"). MIT for every
+# crate. A crate that holds code, fonts or data under another licence states it with MIT, and a
+# component keeps the licence of the code it derives from (docs/release-components.md, section
+# 3.3). A key is the name of a crate, or a prefix of names when it ends in "-".
+LICENSES = {
+    "": {"MIT"},
+    # The Apache-2.0 Material Design sources and icons, and the OFL-1.1 Roboto fonts (its NOTICE.md).
+    "ferroui-themes-material": {"MIT AND Apache-2.0 AND OFL-1.1"},
+    # The Apache-2.0 portions named in its NOTICE.md (LICENSE-APACHE-2.0.md).
+    "ferroribbon": {"MIT AND Apache-2.0"},
+    # FerroBoard, Apache-2.0 as the keyboard it derives from.
+    "ferroboard-": {"Apache-2.0"},
+}
+
+# A crate under Apache-2.0 alone carries the NOTICE file of its project (section 4 (d) of the
+# licence), beside its LICENSE.
+APACHE_NOTICE_FILE = "NOTICE"
+
 # crates.io refuses a package above this size (compressed).
 SIZE_LIMIT = 10 * 1024 * 1024
 
@@ -134,6 +152,14 @@ def publish_order(packages):
     return [published[name] for name in order]
 
 
+def allowed_licenses(name):
+    allowed = set(LICENSES[""])
+    for key, licenses in LICENSES.items():
+        if key and (name == key or (key.endswith("-") and name.startswith(key))):
+            allowed |= licenses
+    return allowed
+
+
 def check(packages):
     problems = []
     names = {package["name"] for package in packages}
@@ -172,6 +198,17 @@ def check(packages):
                 f"{name}: `[package.metadata.release] group` is {group!r}; one of "
                 f"{', '.join(key for key, _ in GROUPS)} is expected (the table of the README)"
             )
+        license = package.get("license")
+        if license and license not in allowed_licenses(name):
+            problems.append(
+                f"{name}: the licence is {license!r}; {' or '.join(repr(l) for l in sorted(allowed_licenses(name)))} "
+                "is expected (`LICENSES` of scripts/release/crates.py; docs/release.md, \"Licence and notices\")"
+            )
+        if license == "Apache-2.0" and not os.path.isfile(os.path.join(directory, APACHE_NOTICE_FILE)):
+            problems.append(
+                f"{name}: no {APACHE_NOTICE_FILE} in {os.path.relpath(directory, ROOT)} (an Apache-2.0 crate "
+                "carries the NOTICE of its project, a symbolic link to it)"
+            )
         for file in (LICENSE_FILE, PROJECT_NOTICE_FILE):
             if not os.path.isfile(os.path.join(directory, file)):
                 problems.append(
@@ -198,9 +235,8 @@ def check(packages):
                     "dependency that is left out of the package)"
                 )
 
-    # A crate that is not published has no package, but a version requirement on a crate of the
-    # workspace still has to match: a pin of its own (`version = "=0.4.0"` beside the path) is not
-    # moved by set-version, and the workspace does not resolve after it.
+    # A crate that is not published has no package, but each of its workspace pins still has
+    # to match for Cargo to resolve the workspace.
     for package in packages:
         if is_published(package):
             continue
@@ -216,9 +252,50 @@ def check(packages):
     return problems
 
 
+def update_member_pins(packages, old_version, version):
+    """Move explicit inline path pins used for member-specific dependency options."""
+    directories = {os.path.dirname(package["manifest_path"]) for package in packages}
+    inline_table = re.compile(r'^([ \t]*([A-Za-z0-9_-]+)[ \t]*=[ \t]*\{)([^}\n]*)(\})', re.MULTILINE)
+    path_key = re.compile(r'\bpath\s*=\s*"([^"]+)"')
+    old_pin = re.compile(r'(\bversion\s*=\s*")=' + re.escape(old_version) + r'(")')
+    pins = 0
+    for package in packages:
+        manifest = package["manifest_path"]
+        if manifest == MANIFEST:
+            continue
+        paths = {
+            (dependency["rename"] or dependency["name"], dependency["path"])
+            for dependency in package["dependencies"]
+            if dependency.get("path") in directories and dependency["req"] == f"={old_version}"
+        }
+        if not paths:
+            continue
+        directory = os.path.dirname(manifest)
+
+        def replace_pin(match):
+            nonlocal pins
+            body = match[3]
+            path = path_key.search(body)
+            if path is None or (match[2], os.path.normpath(os.path.join(directory, path[1]))) not in paths:
+                return match[0]
+            body, count = old_pin.subn(lambda pin: f"{pin[1]}={version}{pin[2]}", body)
+            pins += count
+            return match[1] + body + match[4]
+
+        with open(manifest, encoding="utf-8") as file:
+            original = file.read()
+        updated = inline_table.sub(replace_pin, original)
+        if updated != original:
+            with open(manifest, "w", encoding="utf-8") as file:
+                file.write(updated)
+    return pins
+
+
 def set_version(version):
     if not VERSION.match(version):
         fail(f"{version!r} is not a semantic version (for example 0.1.0-preview.2 or 0.1.0)")
+    packages = metadata()["packages"]
+    old_version = workspace_version(packages)
     with open(MANIFEST, encoding="utf-8") as file:
         lines = file.read().split("\n")
 
@@ -247,8 +324,8 @@ def set_version(version):
         fail(f"found no path dependency in [workspace.dependencies] of {MANIFEST}")
     with open(MANIFEST, "w", encoding="utf-8") as file:
         file.write("\n".join(lines))
+    pins += update_member_pins(packages, old_version, version)
 
-    # `cargo metadata` resolves the workspace again, which also writes the new versions to Cargo.lock.
     packages = metadata()["packages"]
     wrong = sorted(package["name"] for package in packages if package["version"] != version)
     if wrong:
@@ -259,6 +336,7 @@ def set_version(version):
     problems = [problem for problem in check(packages) if "requirement" in problem or "semantic" in problem]
     if problems:
         fail("the workspace is not consistent after the change:\n  " + "\n  ".join(problems))
+    subprocess.run(["cargo", "update", "--workspace"], cwd=ROOT, check=True)
     print(f"{len(packages)} crates at {version}; {pins} dependency pins at ={version}")
 
 

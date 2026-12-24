@@ -1,0 +1,819 @@
+//! The windows of the Linux and Windows platforms: a surface of the WebGPU implementation made
+//! from the handle of the window, which the platform hands out as a render surface
+//! (`INativePlatformHandleSurface`: an `XID` on X11, an `HWND` on Windows). The device is the
+//! backend's own, on Vulkan or on Direct3D 12 (`ProGpuDevice::new`); on X11 the surface is made
+//! with a connection to the X server of the backend's own, as an `XID` names the window on every
+//! connection.
+//!
+//! A texture of the swap chain holds nothing of the frame before and the target keeps no copy,
+//! so every frame draws the whole scene, as on a Metal surface.
+//!
+//! **Resizing.** A frame is drawn for the size of the window when it starts, and is not presented
+//! if the window has another size by the time it is done: a swap chain of the old size would be
+//! stretched to the window. While the sizes differ the target is not ready, the compositor skips
+//! the frame and the platform renders the scene of the new size itself when it resizes.
+//!
+//! This file has `unsafe` for the handles of the window and the calls of the WebGPU C ABI.
+
+use crate::device::{thread_is_ending, ProGpuEngine, TargetFormat};
+use crate::drawing_context::ProGpuDrawingContext;
+use crate::gpu::{Gpu, PresentBlit};
+use crate::groups::GroupTree;
+use crate::notes;
+use crate::scene::SceneBuilder;
+use ferroui_base::platform::surfaces::IPlatformRenderSurface;
+use ferroui_base::platform::{
+    IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetError,
+    RenderTargetProperties, RenderTargetSceneInfo,
+};
+use ferroui_base::rendering::composition::effects::{
+    effect_prewarm_all_effects_since, effect_prewarm_generation,
+};
+use ferroui_base::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
+use ferroui_controls::platform::INativePlatformHandleSurface;
+use progpu_native_sys::webgpu::*;
+use std::any::TypeId;
+use std::cell::{Cell, RefCell};
+use std::ptr;
+use std::rc::Rc;
+use std::sync::Arc;
+
+/// The kind of window handle a surface is made from on this platform.
+#[cfg(target_os = "linux")]
+const WINDOW_HANDLE_DESCRIPTOR: &str = "XID";
+#[cfg(windows)]
+const WINDOW_HANDLE_DESCRIPTOR: &str = "HWND";
+#[cfg(target_os = "android")]
+const WINDOW_HANDLE_DESCRIPTOR: &str = "SurfaceView";
+
+/// The handle of the window a render surface is, when it is one of the kind of this platform.
+fn native_handle(surface: &dyn IPlatformRenderSurface) -> Option<Rc<dyn INativePlatformHandleSurface>> {
+    let kind = surface.try_get_surface_kind(TypeId::of::<dyn INativePlatformHandleSurface>())?;
+    let handle = kind.downcast_ref::<Rc<dyn INativePlatformHandleSurface>>()?.clone();
+    (handle.handle_descriptor() == Some(WINDOW_HANDLE_DESCRIPTOR) && handle.handle() != 0).then_some(handle)
+}
+
+/// Whether one of the surfaces is a window this module draws.
+pub(crate) fn has_window(surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> bool {
+    surfaces.iter().any(|surface| native_handle(&**surface).is_some())
+}
+
+/// Whether a scene of `scene` pixels is the one for a window of `window` pixels: the same size, or
+/// one pixel off in either direction, the rounding between the logical size of the scene and the
+/// pixels of the window.
+fn scene_fits_window(scene: PixelSize, window: PixelSize) -> bool {
+    (scene.width - window.width).abs() <= 1 && (scene.height - window.height).abs() <= 1
+}
+
+/// What the surfaces of a context are made with: the connection to the X server on X11.
+#[cfg(target_os = "linux")]
+pub(crate) struct WindowDisplay {
+    xlib: x11_dl::xlib::Xlib,
+    display: ptr::NonNull<x11_dl::xlib::Display>,
+}
+
+#[cfg(target_os = "linux")]
+impl WindowDisplay {
+    /// Opens a connection to the display of the environment (`DISPLAY`), the one the X11 platform
+    /// connects to, or `None` without one.
+    pub(crate) fn open() -> Option<Rc<Self>> {
+        let xlib = match x11_dl::xlib::Xlib::open() {
+            Ok(xlib) => xlib,
+            Err(error) => {
+                notes::note_once("no-x11", &format!("libX11 was not loaded, windows are read back: {error}"));
+                return None;
+            }
+        };
+        // SAFETY: a null name opens the display of the environment; the connection is closed when
+        // this value is dropped, after the surfaces made with it (their targets hold it).
+        let display = ptr::NonNull::new(unsafe { (xlib.XOpenDisplay)(ptr::null()) });
+        match display {
+            Some(display) => Some(Rc::new(Self { xlib, display })),
+            None => {
+                notes::note_once("no-x11", "the X server refused a connection, windows are read back");
+                None
+            }
+        }
+    }
+
+    fn source(&self, handle: &dyn INativePlatformHandleSurface) -> WGPUSurfaceSourceXlibWindow {
+        WGPUSurfaceSourceXlibWindow {
+            chain: WGPUChainedStruct { next: ptr::null_mut(), sType: WGPUSType_SurfaceSourceXlibWindow },
+            display: self.display.as_ptr().cast(),
+            window: handle.handle() as u64,
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for WindowDisplay {
+    fn drop(&mut self) {
+        // SAFETY: the display was opened by `open` and is closed once.
+        unsafe { (self.xlib.XCloseDisplay)(self.display.as_ptr()) };
+    }
+}
+
+/// What the surfaces of a context are made with: nothing on Windows.
+#[cfg(windows)]
+pub(crate) struct WindowDisplay;
+
+#[cfg(windows)]
+impl WindowDisplay {
+    pub(crate) fn open() -> Option<Rc<Self>> {
+        Some(Rc::new(Self))
+    }
+
+    fn source(&self, handle: &dyn INativePlatformHandleSurface) -> WGPUSurfaceSourceWindowsHWND {
+        WGPUSurfaceSourceWindowsHWND {
+            chain: WGPUChainedStruct { next: ptr::null_mut(), sType: WGPUSType_SurfaceSourceWindowsHWND },
+            hinstance: ptr::null_mut(),
+            hwnd: handle.handle() as *mut _,
+        }
+    }
+}
+
+/// What the surfaces of a context are made with: nothing on Android (`ANativeWindow*`).
+#[cfg(target_os = "android")]
+pub(crate) struct WindowDisplay;
+
+#[cfg(target_os = "android")]
+impl WindowDisplay {
+    pub(crate) fn open() -> Option<Rc<Self>> {
+        Some(Rc::new(Self))
+    }
+
+    fn source(&self, handle: &dyn INativePlatformHandleSurface) -> WGPUSurfaceSourceAndroidNativeWindow {
+        WGPUSurfaceSourceAndroidNativeWindow {
+            chain: WGPUChainedStruct { next: ptr::null_mut(), sType: WGPUSType_SurfaceSourceAndroidNativeWindow },
+            window: handle.handle() as *mut _,
+        }
+    }
+}
+
+#[cfg(target_os = "android")]
+mod android_native_window {
+    use std::ffi::c_void;
+
+    #[link(name = "android")]
+    unsafe extern "C" {
+        fn ANativeWindow_acquire(window: *mut c_void);
+        fn ANativeWindow_release(window: *mut c_void);
+    }
+
+    pub(super) struct RetainedNativeWindow(*mut c_void);
+
+    impl RetainedNativeWindow {
+        pub(super) fn acquire(raw: isize) -> Option<Self> {
+            let ptr = raw as *mut c_void;
+            if ptr.is_null() {
+                return None;
+            }
+            // SAFETY: caller passes a live `ANativeWindow*` from `SurfaceViewHandle::handle()`.
+            // Acquiring a strong reference keeps the native window alive until `SwapChain::drop`
+            // finishes releasing `WGPUSurface` (`VkSurfaceKHR`) even if Android's UI thread
+            // concurrently runs `surfaceDestroyed()`.
+            unsafe { ANativeWindow_acquire(ptr) };
+            Some(Self(ptr))
+        }
+    }
+
+    impl Drop for RetainedNativeWindow {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                // SAFETY: matches `ANativeWindow_acquire` in `acquire`.
+                unsafe { ANativeWindow_release(self.0) };
+            }
+        }
+    }
+}
+
+/// Whether frames of windows are sent as groups: with `FERROUI_PROGPU_GROUPS=1`.
+fn groups_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FERROUI_PROGPU_GROUPS").is_ok_and(|value| value.trim() == "1"))
+}
+
+fn custom_effect_prewarm_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FERROUI_PROGPU_PREWARM").as_deref() != Ok("0"))
+}
+
+/// What a surface is configured with.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Configuration {
+    format: WGPUTextureFormat,
+    present_mode: WGPUPresentMode,
+    alpha_mode: WGPUCompositeAlphaMode,
+}
+
+/// Cached capabilities queried once per `WGPUSurface`.
+#[derive(Clone, Copy)]
+struct SurfaceCaps {
+    configuration: Configuration,
+    target_format: TargetFormat,
+    usage: WGPUTextureUsage,
+    supports_copy_dst: bool,
+}
+
+/// The format, the presentation and the alpha of a swap chain out of what a surface offers: four
+/// 8 bit channels that are not sRGB (the engine writes the encoded colors), without waiting for
+/// the display when it can, opaque unless the surface has no opaque mode.
+fn choose_configuration(
+    formats: &[WGPUTextureFormat],
+    present_modes: &[WGPUPresentMode],
+    alpha_modes: &[WGPUCompositeAlphaMode],
+) -> Option<Configuration> {
+    let format = [WGPUTextureFormat_BGRA8Unorm, WGPUTextureFormat_RGBA8Unorm]
+        .into_iter()
+        .find(|format| formats.contains(format))?;
+    let present_mode = if present_modes.contains(&WGPUPresentMode_Mailbox) {
+        WGPUPresentMode_Mailbox
+    } else if present_modes.contains(&WGPUPresentMode_FifoRelaxed) {
+        WGPUPresentMode_FifoRelaxed
+    } else {
+        WGPUPresentMode_Fifo
+    };
+    let alpha_mode = if alpha_modes.contains(&WGPUCompositeAlphaMode_Opaque) {
+        WGPUCompositeAlphaMode_Opaque
+    } else {
+        alpha_modes.first().copied().unwrap_or(WGPUCompositeAlphaMode_Auto)
+    };
+    Some(Configuration { format, present_mode, alpha_mode })
+}
+
+/// What to do with the status of a texture asked of a swap chain.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Acquired {
+    /// Draw into it.
+    Texture,
+    /// Draw into it, and configure the swap chain again before the next frame.
+    Suboptimal,
+    /// Configure the swap chain again and ask once more.
+    Reconfigure,
+    /// The window shows no frame now (it is hidden, or the wait timed out).
+    Skip,
+    /// Something failed, which is logged.
+    Failed,
+}
+
+fn acquired(status: WGPUSurfaceGetCurrentTextureStatus) -> Acquired {
+    // The constants of the C header under upper-case names, as constants in patterns are named.
+    use progpu_native_sys::webgpu::{
+        WGPUSurfaceGetCurrentTextureStatus_Lost as LOST,
+        WGPUSurfaceGetCurrentTextureStatus_Occluded as OCCLUDED,
+        WGPUSurfaceGetCurrentTextureStatus_Outdated as OUTDATED,
+        WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal as SUCCESS_OPTIMAL,
+        WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal as SUCCESS_SUBOPTIMAL,
+        WGPUSurfaceGetCurrentTextureStatus_Timeout as TIMEOUT,
+    };
+    match status {
+        SUCCESS_OPTIMAL => Acquired::Texture,
+        SUCCESS_SUBOPTIMAL => Acquired::Suboptimal,
+        OUTDATED | LOST => Acquired::Reconfigure,
+        TIMEOUT | OCCLUDED => Acquired::Skip,
+        _ => Acquired::Failed,
+    }
+}
+
+/// The surface of a window with the configuration of its swap chain and the engine for its format.
+struct SwapChain {
+    surface: WGPUSurface,
+    #[cfg(target_os = "android")]
+    _native_window: android_native_window::RetainedNativeWindow,
+    window_handle: isize,
+    caps: SurfaceCaps,
+    configured: bool,
+    size: (u32, u32),
+    engine: Option<(WGPUTextureFormat, Rc<ProGpuEngine>)>,
+    reconfigure: bool,
+}
+
+impl Drop for SwapChain {
+    fn drop(&mut self) {
+        if thread_is_ending() {
+            return;
+        }
+        // SAFETY: the surface is owned here; `_native_window` (on Android) and `WindowDisplay`
+        // (on Linux) drop AFTER this `Drop::drop` body finishes.
+        unsafe { wgpuSurfaceRelease(self.surface) };
+    }
+}
+
+/// A texture of the swap chain, for one frame.
+struct WindowFrame {
+    texture: WGPUTexture,
+    engine: Rc<ProGpuEngine>,
+    supports_copy_dst: bool,
+}
+
+/// What a target and the frames it has begun share.
+struct WindowState {
+    gpu: Rc<Gpu>,
+    display: Rc<WindowDisplay>,
+    swap_chain: RefCell<Option<SwapChain>>,
+    tree: RefCell<GroupTree>,
+    seen_effect_generation: Cell<u64>,
+    disposed: Cell<bool>,
+}
+
+impl WindowState {
+    fn create_swap_chain(
+        &self,
+        handle: &dyn INativePlatformHandleSurface,
+        raw_handle: isize,
+    ) -> Option<SwapChain> {
+        #[cfg(target_os = "android")]
+        let native_window = android_native_window::RetainedNativeWindow::acquire(raw_handle)?;
+        let source = self.display.source(handle);
+        let descriptor = WGPUSurfaceDescriptor {
+            nextInChain: &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct,
+            label: WGPUStringView { data: ptr::null(), length: 0 },
+        };
+        // SAFETY: the handle is the window of a top-level of the platform (and retained on Android
+        // by `native_window`), and the target releases the surface when it is disposed; the
+        // connection is held by the target; the descriptor and its chain are borrowed for the call.
+        let surface = unsafe { wgpuInstanceCreateSurface(self.gpu.device().instance(), &descriptor) };
+        if surface.is_null() {
+            notes::failure("the WebGPU implementation made no surface for the window");
+            return None;
+        }
+        // SAFETY: an all-zero value is the empty capabilities the call fills in.
+        let mut capabilities: WGPUSurfaceCapabilities = unsafe { std::mem::zeroed() };
+        // SAFETY: the surface and the adapter are alive; the capabilities are written by the call
+        // and their members freed below.
+        let status = unsafe { wgpuSurfaceGetCapabilities(surface, self.gpu.device().adapter(), &mut capabilities) };
+        if status != WGPUStatus_Success {
+            unsafe { wgpuSurfaceRelease(surface) };
+            notes::failure("the surface of the window reports no capabilities");
+            return None;
+        }
+        let usages = capabilities.usages;
+        // SAFETY: the call succeeded, so each array holds its count of values until it is freed.
+        let chosen = unsafe {
+            choose_configuration(
+                raw_slice(capabilities.formats, capabilities.formatCount),
+                raw_slice(capabilities.presentModes, capabilities.presentModeCount),
+                raw_slice(capabilities.alphaModes, capabilities.alphaModeCount),
+            )
+        };
+        // SAFETY: the members were allocated by the call above.
+        unsafe { wgpuSurfaceCapabilitiesFreeMembers(capabilities) };
+        let Some(configuration) = chosen else {
+            unsafe { wgpuSurfaceRelease(surface) };
+            notes::failure("the surface of the window has no format of four 8 bit channels");
+            return None;
+        };
+        let target_format = if configuration.format == WGPUTextureFormat_BGRA8Unorm {
+            TargetFormat::Bgra8
+        } else {
+            TargetFormat::Rgba8
+        };
+        let supports_copy_dst = (usages & WGPUTextureUsage_CopyDst) != 0;
+        let mut usage = WGPUTextureUsage_RenderAttachment;
+        if supports_copy_dst {
+            usage |= WGPUTextureUsage_CopyDst;
+        }
+        if (usages & WGPUTextureUsage_CopySrc) != 0 {
+            usage |= WGPUTextureUsage_CopySrc;
+        }
+        Some(SwapChain {
+            surface,
+            #[cfg(target_os = "android")]
+            _native_window: native_window,
+            window_handle: raw_handle,
+            caps: SurfaceCaps { configuration, target_format, usage, supports_copy_dst },
+            configured: false,
+            size: (0, 0),
+            engine: None,
+            reconfigure: false,
+        })
+    }
+
+    /// Ensures the swap chain surface exists and returns its cached `(TargetFormat, supports_copy_dst)`.
+    fn ensure_surface_caps(&self, handle: &dyn INativePlatformHandleSurface) -> Option<(TargetFormat, bool)> {
+        let raw_handle = handle.handle();
+        if raw_handle == 0 {
+            *self.swap_chain.borrow_mut() = None;
+            return None;
+        }
+        let mut slot = self.swap_chain.borrow_mut();
+        if slot.as_ref().is_some_and(|sc| sc.window_handle != raw_handle) {
+            *slot = None;
+        }
+        if slot.is_none() {
+            *slot = self.create_swap_chain(handle, raw_handle);
+        }
+        slot.as_ref().map(|sc| (sc.caps.target_format, sc.caps.supports_copy_dst))
+    }
+
+    /// Configures the swap chain for `width` by `height` pixels using cached `SurfaceCaps`.
+    fn configure(&self, swap_chain: &mut SwapChain, width: u32, height: u32) -> bool {
+        swap_chain.configured = false;
+        let configuration = swap_chain.caps.configuration;
+        let format = swap_chain.caps.target_format;
+        if swap_chain.engine.as_ref().is_none_or(|(engine_format, _)| *engine_format != configuration.format) {
+            let engine = if format == TargetFormat::Bgra8 {
+                if groups_on() {
+                    self.gpu.engine(TargetFormat::Bgra8)
+                } else {
+                    self.gpu.bgra_layer().cloned()
+                }
+            } else if groups_on() {
+                self.gpu.engine(TargetFormat::Rgba8)
+            } else {
+                self.gpu.offscreen().cloned()
+            };
+            let Some(engine) = engine else { return false };
+            swap_chain.engine = Some((configuration.format, engine));
+        }
+
+        let config = WGPUSurfaceConfiguration {
+            nextInChain: ptr::null_mut(),
+            device: self.gpu.device().device(),
+            format: configuration.format,
+            usage: swap_chain.caps.usage,
+            width,
+            height,
+            viewFormatCount: 0,
+            viewFormats: ptr::null(),
+            alphaMode: configuration.alpha_mode,
+            presentMode: configuration.present_mode,
+        };
+        // SAFETY: the surface and the device are alive; the configuration is borrowed. A failure
+        // leaves the surface unconfigured, which the next texture asked of it reports.
+        unsafe { wgpuSurfaceConfigure(swap_chain.surface, &config) };
+        swap_chain.configured = true;
+        swap_chain.size = (width, height);
+        true
+    }
+
+    /// The texture of the swap chain the frame is drawn into, at `width` by `height`, or `None`
+    /// when the window shows no frame now.
+    fn acquire(&self, handle: &dyn INativePlatformHandleSurface, width: u32, height: u32) -> Option<WindowFrame> {
+        let mut slot = self.swap_chain.borrow_mut();
+        let raw_handle = handle.handle();
+        if raw_handle == 0 {
+            *slot = None;
+            return None;
+        }
+        if slot.as_ref().is_some_and(|sc| sc.window_handle != raw_handle) {
+            *slot = None;
+        }
+        if slot.is_none() {
+            *slot = self.create_swap_chain(handle, raw_handle);
+        }
+        let swap_chain = slot.as_mut()?;
+        let stale = !swap_chain.configured || swap_chain.size != (width, height) || swap_chain.reconfigure;
+        if stale {
+            swap_chain.reconfigure = false;
+            if !self.configure(swap_chain, width, height) {
+                return None;
+            }
+        }
+        for attempt in 0..2 {
+            // SAFETY: an all-zero value is the empty result the call fills in.
+            let mut result: WGPUSurfaceTexture = unsafe { std::mem::zeroed() };
+            // SAFETY: the surface is alive and configured; the result is written by the call.
+            unsafe { wgpuSurfaceGetCurrentTexture(swap_chain.surface, &mut result) };
+            let action = if result.texture.is_null() && matches!(acquired(result.status), Acquired::Texture | Acquired::Suboptimal) {
+                Acquired::Failed
+            } else {
+                acquired(result.status)
+            };
+            // A texture that comes with a status that is not drawn to is given back.
+            if !result.texture.is_null() && !matches!(action, Acquired::Texture | Acquired::Suboptimal) {
+                // SAFETY: the reference of the result is owned here.
+                unsafe { wgpuTextureRelease(result.texture) };
+            }
+            match action {
+                Acquired::Texture | Acquired::Suboptimal => {
+                    // On Android Vulkan, SurfaceFlinger / emulator frequently returns `Suboptimal`
+                    // on every frame when `preTransform != currentTransform`; reconfiguring every
+                    // frame triggers `vkDeviceWaitIdle` + full swapchain rebuild.
+                    #[cfg(not(target_os = "android"))]
+                    {
+                        swap_chain.reconfigure = action == Acquired::Suboptimal;
+                    }
+                    let engine = swap_chain.engine.as_ref()?.1.clone();
+                    return Some(WindowFrame {
+                        texture: result.texture,
+                        engine,
+                        supports_copy_dst: swap_chain.caps.supports_copy_dst,
+                    });
+                }
+                Acquired::Reconfigure if attempt == 0 => {
+                    if !self.configure(swap_chain, width, height) {
+                        return None;
+                    }
+                }
+                Acquired::Failed => {
+                    // A configuration that failed reports here: the next frame configures again.
+                    swap_chain.configured = false;
+                    notes::failure("the swap chain of the window gave no texture");
+                    return None;
+                }
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    /// Draws what was recorded into the swap chain and presents it, unless the window has another
+    /// size by now.
+    fn present(&self, handle: &dyn INativePlatformHandleSurface, size: PixelSize, recording: &mut crate::gpu::Recording) {
+        if self.disposed.get() || !scene_fits_window(size, handle.size()) {
+            return;
+        }
+        let (width, height) = (size.width.max(1) as u32, size.height.max(1) as u32);
+        let Some(frame) = self.acquire(handle, width, height) else { return };
+        let use_groups = groups_on();
+        let mut on_present_done: Option<Box<dyn FnOnce()>> = None;
+        let mut drawn: Result<(), String> = Ok(());
+        let post_blit = if let Some(present_blit) =
+            recording.present_blit.take().filter(|_| frame.supports_copy_dst)
+        {
+            let has_overlay = recording.scene.command_count() > 0;
+            match present_blit {
+                PresentBlit::Copy(src_texture, post_blit, copy_done) => {
+                    let copy_w = width.min(src_texture.width());
+                    let copy_h = height.min(src_texture.height());
+                    let needs_clear = width > src_texture.width() || height > src_texture.height();
+                    if !has_overlay && !needs_clear {
+                        self.gpu.device().copy_texture(src_texture.raw(), frame.texture, copy_w, copy_h);
+                    } else {
+                        // SAFETY: `frame.texture` is the current swapchain texture for this frame.
+                        let view = unsafe { wgpuTextureCreateView(frame.texture, ptr::null()) };
+                        if needs_clear {
+                            self.gpu.device().copy_texture_cleared(
+                                src_texture.raw(),
+                                frame.texture,
+                                view,
+                                copy_w,
+                                copy_h,
+                            );
+                        } else {
+                            self.gpu.device().copy_texture(src_texture.raw(), frame.texture, copy_w, copy_h);
+                        }
+                        if has_overlay {
+                            drawn = recording.render(&frame.engine, view, width, height, true);
+                        }
+                        unsafe { wgpuTextureViewRelease(view) };
+                    }
+                    on_present_done = Some(copy_done);
+                    Some(post_blit)
+                }
+                PresentBlit::RenderAndCopy(src_w, src_h, render_and_copy) => {
+                    let needs_clear = width > src_w || height > src_h;
+                    if !has_overlay && !needs_clear {
+                        on_present_done = Some(render_and_copy(frame.texture, None, width, height));
+                    } else {
+                        // SAFETY: `frame.texture` is the current swapchain texture for this frame.
+                        let view = unsafe { wgpuTextureCreateView(frame.texture, ptr::null()) };
+                        on_present_done = Some(render_and_copy(frame.texture, Some(view), width, height));
+                        if has_overlay {
+                            drawn = recording.render(&frame.engine, view, width, height, true);
+                        }
+                        unsafe { wgpuTextureViewRelease(view) };
+                    }
+                    None
+                }
+            }
+        } else {
+            // SAFETY: `frame.texture` is the current swapchain texture for this frame.
+            let view = unsafe { wgpuTextureCreateView(frame.texture, ptr::null()) };
+            drawn = if use_groups {
+                recording.render_whole(&frame.engine, view, width, height, &mut self.tree.borrow_mut())
+            } else {
+                recording.render(&frame.engine, view, width, height, false)
+            };
+            unsafe { wgpuTextureViewRelease(view) };
+            None
+        };
+        if let Some(post_blit) = post_blit {
+            post_blit();
+        }
+        if let Err(error) = &drawn {
+            notes::failure(&format!("a frame of a window was not drawn: {error}"));
+        } else if let Some(swap_chain) = self.swap_chain.borrow().as_ref() {
+            // SAFETY: the texture is the current one of this surface and was rendered to.
+            if unsafe { wgpuSurfacePresent(swap_chain.surface) } != WGPUStatus_Success {
+                notes::failure("the frame of a window was not presented");
+            }
+        }
+        // SAFETY: the reference of the texture is owned here; the swap chain keeps the texture.
+        unsafe { wgpuTextureRelease(frame.texture) };
+        if let Some(done) = on_present_done {
+            done();
+        }
+        if custom_effect_prewarm_enabled() {
+            let gen = effect_prewarm_generation();
+            let seen = self.seen_effect_generation.get();
+            if gen > seen {
+                self.seen_effect_generation.set(gen);
+                let effects = effect_prewarm_all_effects_since(seen);
+                if !effects.is_empty() {
+                    if let Some(layer_effects) = self.gpu.effects() {
+                        for effect in &effects {
+                            let _ = layer_effects.prewarm_custom_effect(effect);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A slice of what a C call returned.
+///
+/// # Safety
+/// With a count that is not zero, `data` points at that many values, alive for `'a`.
+unsafe fn raw_slice<'a, T>(data: *const T, count: usize) -> &'a [T] {
+    if count == 0 || data.is_null() {
+        &[]
+    } else {
+        // SAFETY: the contract of this function.
+        unsafe { std::slice::from_raw_parts(data, count) }
+    }
+}
+
+/// The render target of a window of the Linux, Windows, or Android platform, drawn through a
+/// surface of the WebGPU implementation.
+pub(crate) struct WindowRenderTarget {
+    state: Rc<WindowState>,
+    platform_surface: Arc<dyn IPlatformRenderSurface>,
+    scene: Rc<RefCell<Option<SceneBuilder>>>,
+    frame_target_scaling: Rc<Cell<f64>>,
+}
+
+impl WindowRenderTarget {
+    /// The target of the first surface that is a window, if one is.
+    pub(crate) fn try_new(
+        gpu: &Rc<Gpu>,
+        display: &Rc<WindowDisplay>,
+        surfaces: &[Arc<dyn IPlatformRenderSurface>],
+    ) -> Option<Self> {
+        let surface = surfaces.iter().find(|surface| native_handle(&***surface).is_some())?;
+        Some(Self {
+            state: Rc::new(WindowState {
+                gpu: gpu.clone(),
+                display: display.clone(),
+                swap_chain: RefCell::new(None),
+                tree: RefCell::new(GroupTree::new()),
+                seen_effect_generation: Cell::new(0),
+                disposed: Cell::new(false),
+            }),
+            platform_surface: surface.clone(),
+            scene: Rc::new(RefCell::new(None)),
+            frame_target_scaling: Rc::new(Cell::new(1.0)),
+        })
+    }
+}
+
+impl IRenderTarget for WindowRenderTarget {
+    fn properties(&self) -> RenderTargetProperties {
+        RenderTargetProperties {
+            retains_previous_frame_contents: false,
+            is_suitable_for_direct_rendering: true,
+            ..Default::default()
+        }
+    }
+
+    fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
+        if _scene_info.scaling.is_finite() && _scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(_scene_info.scaling);
+        }
+        !groups_on()
+    }
+
+    fn clips_regions_per_draw(&self) -> bool {
+        false
+    }
+
+    fn create_drawing_context(&self, scene_info: &RenderTargetSceneInfo) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+        match self.try_create_drawing_context(scene_info) {
+            Ok(context) => context,
+            Err(error) => {
+                notes::failure(&format!("a frame of a window was not begun: {error}"));
+                (Box::new(ProGpuDrawingContext::new(SceneBuilder::new(), None)), RenderTargetDrawingContextProperties::default())
+            }
+        }
+    }
+
+    fn try_create_drawing_context(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
+        if self.state.disposed.get() {
+            return Err(RenderTargetCorruptedError::new_with_message("The render target of the window was disposed.").into());
+        }
+        let Some(handle) = native_handle(&*self.platform_surface) else {
+            return Err(RenderTargetNotReadyError::new_with_message("The surface of the window has no handle.").into());
+        };
+        let size = handle.size();
+        if size.width <= 0 || size.height <= 0 || !scene_fits_window(scene_info.size, size) {
+            return Err(RenderTargetNotReadyError::new().into());
+        }
+        if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(scene_info.scaling);
+        }
+
+        let use_groups = groups_on();
+        let surface_caps = self.state.ensure_surface_caps(&*handle);
+        let scene = self.scene.borrow_mut().take().unwrap_or_default();
+        let (state, slot) = (self.state.clone(), self.scene.clone());
+        let mut context = ProGpuDrawingContext::with_gpu(
+            scene,
+            Some(self.state.gpu.clone()),
+            Some(Box::new(move |mut recording| {
+                state.present(&*handle, size, &mut recording);
+                crate::perf::window_frame();
+                *slot.borrow_mut() = Some(recording.scene);
+            })),
+        )
+        .with_target_size(size.width as u32, size.height as u32)
+        .with_scene_info(scene_info)
+        .with_frame_target_scaling(self.frame_target_scaling.clone());
+        if use_groups {
+            context = context.with_groups();
+        } else if let Some((target_format, true)) = surface_caps {
+            context = context.with_pipelined_target(target_format);
+        }
+        Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
+    }
+
+    fn platform_render_target_state(&self) -> PlatformRenderTargetState {
+        if self.state.disposed.get() {
+            PlatformRenderTargetState::DISPOSED
+        } else if native_handle(&*self.platform_surface).is_none() {
+            PlatformRenderTargetState::NOT_READY_TRY_LATER
+        } else {
+            PlatformRenderTargetState::READY
+        }
+    }
+
+    fn dispose(&self) {
+        self.state.disposed.set(true);
+        *self.scene.borrow_mut() = None;
+        *self.state.swap_chain.borrow_mut() = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_scene_fits_a_window_of_its_size_up_to_a_pixel_of_rounding() {
+        let window = PixelSize::new(1400, 1000);
+        assert!(scene_fits_window(PixelSize::new(1400, 1000), window));
+        assert!(scene_fits_window(PixelSize::new(1399, 1001), window));
+        assert!(!scene_fits_window(PixelSize::new(1026, 671), window));
+        assert!(!scene_fits_window(PixelSize::new(1400, 1002), window));
+    }
+
+    #[test]
+    fn a_swap_chain_prefers_bgra_without_waiting_and_opaque() {
+        let chosen = choose_configuration(
+            &[WGPUTextureFormat_RGBA8UnormSrgb, WGPUTextureFormat_RGBA8Unorm, WGPUTextureFormat_BGRA8Unorm],
+            &[WGPUPresentMode_Fifo, WGPUPresentMode_Mailbox],
+            &[WGPUCompositeAlphaMode_Premultiplied, WGPUCompositeAlphaMode_Opaque],
+        );
+        assert_eq!(
+            Some(Configuration {
+                format: WGPUTextureFormat_BGRA8Unorm,
+                present_mode: WGPUPresentMode_Mailbox,
+                alpha_mode: WGPUCompositeAlphaMode_Opaque,
+            }),
+            chosen
+        );
+    }
+
+    #[test]
+    fn a_swap_chain_takes_what_a_surface_has() {
+        let chosen = choose_configuration(
+            &[WGPUTextureFormat_RGBA8Unorm],
+            &[WGPUPresentMode_Fifo],
+            &[WGPUCompositeAlphaMode_Premultiplied],
+        );
+        assert_eq!(
+            Some(Configuration {
+                format: WGPUTextureFormat_RGBA8Unorm,
+                present_mode: WGPUPresentMode_Fifo,
+                alpha_mode: WGPUCompositeAlphaMode_Premultiplied,
+            }),
+            chosen
+        );
+        assert_eq!(None, choose_configuration(&[WGPUTextureFormat_RGBA8UnormSrgb], &[WGPUPresentMode_Fifo], &[]));
+    }
+
+    #[test]
+    fn the_status_of_a_texture_says_what_to_do() {
+        assert_eq!(Acquired::Texture, acquired(WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal));
+        assert_eq!(Acquired::Suboptimal, acquired(WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal));
+        assert_eq!(Acquired::Reconfigure, acquired(WGPUSurfaceGetCurrentTextureStatus_Outdated));
+        assert_eq!(Acquired::Reconfigure, acquired(WGPUSurfaceGetCurrentTextureStatus_Lost));
+        assert_eq!(Acquired::Skip, acquired(WGPUSurfaceGetCurrentTextureStatus_Timeout));
+        assert_eq!(Acquired::Skip, acquired(WGPUSurfaceGetCurrentTextureStatus_Occluded));
+        assert_eq!(Acquired::Failed, acquired(WGPUSurfaceGetCurrentTextureStatus_Error));
+    }
+}

@@ -1,11 +1,27 @@
-use super::web_render_target::{get_render_target, BrowserRenderTarget};
-use super::BrowserSurfaceShared;
-use ferroui_base::platform::surfaces::{IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface};
+use super::web_render_target::{get_render_target, present, update_size, BrowserRenderTarget};
+use super::{BrowserSurfaceShared, RenderStatistics};
+use crate::interop::canvas_helper::RENDER_TARGET_KIND_WEB_GPU;
+use crate::interop::thread_proxy;
+use ferroui_base::platform::surfaces::{
+    IBrowserWebGpuPlatformSurface, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
+    PlatformTextRenderingParameters, SubpixelGeometry,
+};
+use ferroui_dawn::{
+    IDawnPlatformGraphicsContext, IDawnRenderTarget, IDawnRenderTargetPlatformSurface,
+};
 use ferroui_opengl::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget};
 use ferroui_opengl::IGlContext;
 use std::any::{Any, TypeId};
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// The text contrast Chromium applies to FreeType masks: matches native browser greyscale text
+/// instead of Skia's uncalibrated `(0.5, sRGB)` default, which with `SK_GAMMA_APPLY_TO_A8` active
+/// in Skia's FreeType build thins dark-on-light text and bloats light-on-dark text.
+pub const BROWSER_TEXT_CONTRAST: f32 = 0.2;
+
+/// The text gamma Chromium applies to FreeType masks (docs/porting/text-rendering.md).
+pub const BROWSER_TEXT_GAMMA: f32 = 1.2;
 
 /// The render surface of a canvas, as it is handed to the compositor.
 ///
@@ -83,7 +99,31 @@ impl IPlatformRenderSurface for BrowserRenderSurface {
                 return Some(Rc::new(this));
             }
         }
+        if kind == TypeId::of::<dyn IBrowserWebGpuPlatformSurface>() {
+            if let Some(BrowserRenderTarget::WebGpu(_)) = self.target() {
+                let this: Rc<dyn IBrowserWebGpuPlatformSurface> =
+                    Rc::new(Self { shared: self.shared.clone() });
+                return Some(Rc::new(this));
+            }
+        }
+        if kind == TypeId::of::<dyn IDawnRenderTargetPlatformSurface>() {
+            if let Some(BrowserRenderTarget::DawnWebGpu(_)) = self.target() {
+                let this: Rc<dyn IDawnRenderTargetPlatformSurface> =
+                    Rc::new(Self { shared: self.shared.clone() });
+                return Some(Rc::new(this));
+            }
+        }
         None
+    }
+
+    fn text_rendering_parameters(&self) -> Option<PlatformTextRenderingParameters> {
+        Some(PlatformTextRenderingParameters {
+            subpixel_antialiasing: false,
+            subpixel_geometry: SubpixelGeometry::Unknown,
+            composited: true,
+            text_contrast: Some(BROWSER_TEXT_CONTRAST),
+            text_gamma: Some(BROWSER_TEXT_GAMMA),
+        })
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -110,6 +150,58 @@ impl IGlPlatformSurface for BrowserRenderSurface {
             Some(BrowserRenderTarget::WebGl(target)) => target.create_gl_render_target(self.shared.clone()),
             _ => panic!("the thread has no WebGL render target of the canvas"),
         }
+    }
+}
+
+impl IDawnRenderTargetPlatformSurface for BrowserRenderSurface {
+    /// # Panics
+    /// Panics on a thread that has no Skia Dawn WebGPU render target of the canvas.
+    fn create_render_target(
+        &self,
+        _context: &Rc<dyn IDawnPlatformGraphicsContext>,
+    ) -> Rc<dyn IDawnRenderTarget> {
+        match self.target() {
+            Some(BrowserRenderTarget::DawnWebGpu(target)) => {
+                target.create_dawn_render_target(self.shared.clone())
+            }
+            _ => panic!("the thread has no Skia Dawn WebGPU render target of the canvas"),
+        }
+    }
+}
+
+impl IBrowserWebGpuPlatformSurface for BrowserRenderSurface {
+    fn target_id(&self) -> u32 {
+        self.shared.target_id().max(0) as u32
+    }
+
+    fn current_size(&self) -> (ferroui_base::PixelSize, f64) {
+        self.shared.size()
+    }
+
+    fn is_webgpu_ready(&self) -> bool {
+        self.shared.is_ready()
+    }
+
+    fn update_canvas_size(&self, size: ferroui_base::PixelSize) {
+        if let Some(BrowserRenderTarget::WebGpu(target)) = self.target() {
+            update_size(target.js(), size);
+        }
+    }
+
+    fn on_frame_presented(&self, size: ferroui_base::PixelSize, scaling: f64) {
+        if super::BrowserSharedRenderLoop::renders_on_render_thread() {
+            if let Some(BrowserRenderTarget::WebGpu(target)) = self.target() {
+                present(target.js(), size, scaling);
+            }
+        }
+        RenderStatistics::frame_presented(
+            thread_proxy::current_thread(),
+            RENDER_TARGET_KIND_WEB_GPU,
+            0,
+            size.width,
+            size.height,
+        );
+        self.shared.frame_presented();
     }
 }
 
@@ -231,5 +323,66 @@ mod tests {
         // Nothing was locked: there is nothing to release, and no call into
         // the page.
         render_target.dispose();
+    }
+
+    #[test]
+    fn surface_reports_calibrated_greyscale_text_rendering_parameters() {
+        let surface = surface(8);
+        let params = surface.text_rendering_parameters().expect("browser text rendering parameters");
+        assert!(!params.subpixel_antialiasing);
+        assert_eq!(SubpixelGeometry::Unknown, params.subpixel_geometry);
+        assert!(params.composited);
+        assert_eq!(Some(BROWSER_TEXT_CONTRAST), params.text_contrast);
+        assert_eq!(Some(BROWSER_TEXT_GAMMA), params.text_gamma);
+    }
+
+    #[test]
+    fn a_dawn_webgpu_target_exposes_dawn_render_target_surface_and_not_progpu_bridge() {
+        use crate::interop::canvas_helper::RENDER_TARGET_KIND_DAWN_WEB_GPU;
+        use crate::rendering::{SkiaWebGpuHandles, SkiaWebGpuRenderTarget, SkiaWebGpuRuntimeBridge};
+        use ferroui_base::PixelSize;
+        use ferroui_dawn::{try_get_dawn_render_target_surface, DawnError, DawnTextureFormat};
+
+        struct StubBridge;
+        impl SkiaWebGpuRuntimeBridge for StubBridge {
+            fn handles(&self) -> SkiaWebGpuHandles {
+                SkiaWebGpuHandles::new(0x100, 0x200, 0x300, DawnTextureFormat::Bgra8Unorm)
+            }
+            fn is_device_lost(&self) -> bool { false }
+            fn device_loss_reason(&self) -> Option<String> { None }
+            fn configure_size(&self, _size: PixelSize) -> Result<(), DawnError> { Ok(()) }
+            fn acquire_current_texture(&self, _size: PixelSize) -> Result<usize, DawnError> { Ok(0x400) }
+            fn release_current_texture(&self, _texture_handle: usize) {}
+            fn present_frame(&self, _size: PixelSize, _scaling: f64) {}
+        }
+
+        fn dawn_script(_id: i32) -> Option<BrowserRenderTarget> {
+            Some(BrowserRenderTarget::DawnWebGpu(
+                SkiaWebGpuRenderTarget::with_bridge(Rc::new(StubBridge)).expect("stub dawn target"),
+            ))
+        }
+
+        set_script_render_targets_for_unit_tests(dawn_script);
+        let surf = surface(901);
+        surf.shared().set_target_kind(RENDER_TARGET_KIND_DAWN_WEB_GPU);
+        surf.shared().on_size_changed(400.0, 300.0, 1.0);
+
+        assert!(surf.is_ready());
+        assert!(try_get_dawn_render_target_surface(&*surf).is_some());
+        assert!(surf.try_get_surface_kind(TypeId::of::<dyn IBrowserWebGpuPlatformSurface>()).is_none());
+        assert!(try_get_gl_surface(&*surf).is_none());
+
+        let target = get_render_target(901).expect("dawn target");
+        assert_eq!(RENDER_TARGET_KIND_DAWN_WEB_GPU, target.kind());
+        let ctx = target.platform_graphics_context().expect("dawn target provides graphics context");
+        let dawn_ctx = ctx
+            .try_get_feature(TypeId::of::<dyn IDawnPlatformGraphicsContext>())
+            .and_then(|any| any.downcast_ref::<Rc<dyn IDawnPlatformGraphicsContext>>().cloned())
+            .expect("context implements IDawnPlatformGraphicsContext");
+        let rt = dawn_ctx.create_render_target(&[surf.clone()]);
+        let session = rt.try_begin_draw().expect("begin dawn frame");
+        assert_eq!(PixelSize::new(400, 300), session.size());
+        session.dispose();
+        assert_eq!(1, surf.shared().frames());
     }
 }

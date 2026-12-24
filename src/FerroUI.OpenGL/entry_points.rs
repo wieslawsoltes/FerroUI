@@ -117,8 +117,11 @@ macro_rules! gl_entry_points {
     (@method optional $safety:tt [$(#[$attr:meta])*] $vis:vis $field:ident $name:ident ($($arg:ident : $ty:ty),*) $(-> $ret:ty)?) => {
         gl_entry_points!(@call $safety [$(#[$attr])*] $vis $field $name ($($arg : $ty),*) $(-> $ret)?);
 
-        ::paste::paste! {
+        ::ferroui_base::__paste! {
             #[doc = concat!("Whether the context has the entry point behind `", stringify!($name), "`.")]
+            // Generated for every optional entry point: a table whose caller knows from an
+            // extension that the entry point is there never asks, so the check may be unused.
+            #[allow(dead_code)]
             $vis fn [<is_ $name _available>](&self) -> bool {
                 self.$field.$name.is_some()
             }

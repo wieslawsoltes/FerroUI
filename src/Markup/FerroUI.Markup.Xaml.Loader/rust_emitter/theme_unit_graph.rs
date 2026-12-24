@@ -41,11 +41,12 @@ use xamlx::XamlNamespaces;
 pub(crate) const AMBIENT: &str = "ambient";
 
 /// The local names of the types whose instances the framework creates itself (the hosts of
-/// windows, popups, adorners and embedding, and the scope of a theme variant): a document that
-/// defines the theme of one of them belongs to the ambient unit, since no application has to
-/// name them to need them.
-pub(crate) const FRAMEWORK_HOSTS: &[&str] =
-    &["Window", "PopupRoot", "OverlayPopupHost", "AdornerLayer", "EmbeddableControlRoot", "ThemeVariantScope"];
+/// windows, adorners and embedding, and the scope of a theme variant): a document that defines
+/// the theme of one of them belongs to the ambient unit, since no application has to name them to
+/// need them. The hosts of popups (`PopupRoot`, `OverlayPopupHost`) are not among them (#994):
+/// only a `Popup` creates them, an edge its crate states (`Export::creates`), so their themes are
+/// units of their own, kept where something constructs a popup.
+pub(crate) const FRAMEWORK_HOSTS: &[&str] = &["Window", "AdornerLayer", "EmbeddableControlRoot", "ThemeVariantScope"];
 
 /// The attached properties whose value makes the framework construct an instance of their owner:
 /// `ToolTip.Tip` on any element shows a `ToolTip`, which no element of the document is. A document
@@ -146,7 +147,15 @@ fn registers_outer_name(entry: Node<'_, '_>) -> bool {
             return true;
         }
         if tag.namespace() == Some(FERRO_XML_NAMESPACE)
-            && matches!(tag.name(), "ControlTemplate" | "DataTemplate" | "TreeDataTemplate" | "ItemsPanelTemplate" | "FocusAdornerTemplate")
+            && matches!(
+                tag.name(),
+                "ControlTemplate"
+                    | "DataTemplate"
+                    | "TreeDataTemplate"
+                    | "ItemsPanelTemplate"
+                    | "FocusAdornerTemplate"
+                    | "WindowDrawnDecorationsTemplate"
+            )
         {
             template_end = node.range().end;
         }
@@ -162,12 +171,12 @@ fn selector_types(selector: &str) -> Vec<&str> {
     let mut found = Vec::new();
     let bytes = selector.as_bytes();
     let mut index = 0;
-    let mut brackets = 0;
+    let mut brackets: usize = 0;
     while index < bytes.len() {
         let byte = bytes[index];
         match byte {
             b'[' => brackets += 1,
-            b']' => brackets -= 1,
+            b']' => brackets = brackets.saturating_sub(1),
             _ => {}
         }
         if !(byte.is_ascii_alphanumeric() || byte == b'_') {
@@ -205,6 +214,12 @@ fn extension_keys(value: &str, found: &mut BTreeSet<String>) {
         let argument = argument.trim();
         let argument = argument.strip_prefix("ResourceKey=").unwrap_or(argument).trim();
         let argument = argument.split(',').next().unwrap_or(argument).trim();
+        let argument = argument
+            .strip_prefix('\'')
+            .and_then(|s| s.strip_suffix('\''))
+            .or_else(|| argument.strip_prefix('"').and_then(|s| s.strip_suffix('"')))
+            .unwrap_or(argument)
+            .trim();
         if !argument.is_empty() {
             found.insert(argument.to_string());
         }
@@ -317,8 +332,12 @@ fn facts_of(xml: &Document<'_>) -> DocumentFacts {
                 }
                 rest = &candidate[1..];
             }
-            if attribute.namespace().is_none() && attribute.name() == "ResourceKey" && !value.starts_with('{') {
-                facts.extension_keys.insert(value.trim().to_string());
+            if attribute.namespace().is_none() && attribute.name() == "ResourceKey" {
+                if let Some(escaped) = value.strip_prefix("{}") {
+                    facts.extension_keys.insert(escaped.trim().to_string());
+                } else if !value.starts_with('{') {
+                    facts.extension_keys.insert(value.trim().to_string());
+                }
             }
             extension_keys(value, &mut facts.extension_keys);
             facts.tokens.extend(tokens(value).map(str::to_string));

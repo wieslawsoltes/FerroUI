@@ -259,6 +259,7 @@ impl<T: ?Sized + 'static> WeakHashList<T> {
                 dic.remove(k);
             }
         }
+        self.need_compact.set(false);
     }
 
     /// Clears `list` and keeps it for a later [`get_alive`](Self::get_alive).

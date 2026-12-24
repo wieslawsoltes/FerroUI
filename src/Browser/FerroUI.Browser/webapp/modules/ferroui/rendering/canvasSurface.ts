@@ -4,11 +4,13 @@ import { FerroDOM } from "../dom";
 import { BrowserRenderingMode } from "./renderingMode";
 import { FerroExports } from "../ferroExports";
 import { clearViewCanvas, setViewCanvas } from "../pointerPosition";
+import { getComputedStyleOf } from "../realm";
 
 export class CanvasSurface {
     public targetId: number;
     private sizeParams: [number, number, number];
     private readonly container: HTMLElement;
+    private readonly stopObservingSize: () => void;
 
     constructor(public canvas: HTMLCanvasElement, container: HTMLElement, modes: BrowserRenderingMode[], topLevelId: number, threadId: number) {
         this.container = container;
@@ -19,7 +21,7 @@ export class CanvasSurface {
             // in an overlay at their own size (`CanvasPresenter`). The container is the region of
             // the view, which the overlay is positioned in and never drawn outside of (the frame of
             // a view that shrank is larger than the view until the frame of the new size).
-            if (getComputedStyle(container).position === "static") { container.style.position = "relative"; }
+            if (getComputedStyleOf(container).position === "static") { container.style.position = "relative"; }
             container.style.overflow = "hidden";
             canvas.style.left = "0px";
             canvas.style.top = "0px";
@@ -28,7 +30,7 @@ export class CanvasSurface {
         // first ResizeObserver delivery. Start with the CSS content size and the real scale, so
         // initial layout and composition do not use a 1x1 surface at scale 1 on a Retina display.
         this.sizeParams = ResizeHandler.getInitialSize(canvas);
-        ResizeHandler.observeSize(canvas, (width, height, dpr) => {
+        this.stopObservingSize = ResizeHandler.observeSize(canvas, (width, height, dpr) => {
             const changed = this.sizeParams[0] !== width || this.sizeParams[1] !== height;
             this.sizeParams = [width, height, dpr];
             if (changed) { presenter?.resized(width, height); }
@@ -53,7 +55,13 @@ export class CanvasSurface {
     }
 
     public destroy(): void {
+        this.stopObservingSize();
         clearViewCanvas(this.container, this);
+        try {
+            FerroDOM.detachCanvas(this.container, this.canvas);
+        } catch {
+            // Ignore detached or cross-realm dead-object errors during popup teardown.
+        }
     }
 
     public static create(container: HTMLElement, modes: BrowserRenderingMode[] | Int32Array, topLevelId: number, threadId: number): CanvasSurface {

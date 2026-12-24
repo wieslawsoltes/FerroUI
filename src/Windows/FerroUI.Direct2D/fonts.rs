@@ -7,7 +7,15 @@ use ferroui_base::media::{
 use ferroui_base::platform::{IFontManagerImpl, ITextShaperImpl};
 use ferroui_base::utilities::{Locale, ReadOnlyMemory};
 use ferroui_base::Vector;
-use std::{any::Any, cell::RefCell, ffi::CString, io::Read, rc::Rc, sync::Arc};
+use std::{
+    any::Any,
+    cell::RefCell,
+    collections::{HashMap, VecDeque},
+    ffi::CString,
+    io::Read,
+    rc::{Rc, Weak},
+    sync::{Arc, OnceLock},
+};
 
 pub struct NativeFont {
     handle: Owned,
@@ -30,13 +38,29 @@ impl NativeFont {
         self.handle.0
     }
 }
+/// A native font that reads `data` and keeps a reference to it, with no copy.
+///
+/// # Safety
+/// The result is a font the caller owns, or null.
+unsafe fn shared_native_font(data: &Arc<[u8]>) -> ffi::Ptr {
+    extern "C" fn release(context: *mut std::ffi::c_void) {
+        // SAFETY: `context` is the box made below, and the owner object releases it once.
+        drop(unsafe { Box::from_raw(context.cast::<Arc<[u8]>>()) });
+    }
+    let context = Box::into_raw(Box::new(data.clone())).cast::<std::ffi::c_void>();
+    // SAFETY: the bytes stay alive until `release`, as `context` holds a reference to them.
+    unsafe { ffi::d2_font_data(data.as_ptr(), data.len(), context, release) }
+}
+
 pub struct Typeface {
     pub font: Arc<NativeFont>,
     weight: FontWeight,
     style: FontStyle,
     stretch: FontStretch,
     simulations: FontSimulations,
-    data: Option<Vec<u8>>,
+    /// The simulations DirectWrite applies inside the face: reported, not applied again.
+    platform_simulations: FontSimulations,
+    data: Option<Arc<[u8]>>,
 }
 impl Typeface {
     fn new(
@@ -51,8 +75,70 @@ impl Typeface {
             style,
             stretch,
             simulations: FontSimulations::None,
+            platform_simulations: FontSimulations::None,
             data: None,
         }
+    }
+}
+impl Typeface {
+    /// A face the system matched to a request (upstream 80659c4c3e): it reports the
+    /// simulations DirectWrite applies inside it, which DirectWrite draws itself, with the
+    /// attributes of the request, as before.
+    fn matched(font: Arc<NativeFont>, weight: FontWeight, style: FontStyle, stretch: FontStretch) -> Self {
+        let simulations = FontSimulations::from_bits_truncate(unsafe { ffi::d2_font_simulations(font.raw()) } as _);
+        let mut face = Self::new(font, weight, style, stretch);
+        // Reported, not applied again: the face is drawn as DirectWrite simulates it.
+        face.platform_simulations = simulations;
+        face
+    }
+
+    /// The simulations applied when the face is drawn.
+    pub fn applied_simulations(&self) -> FontSimulations {
+        self.simulations
+    }
+}
+/// One axis of a variable face, as DirectWrite reports it.
+struct Axis {
+    tag: OpenTypeTag,
+    value: f64,
+    min: f64,
+    default: f64,
+    max: f64,
+    hidden: bool,
+}
+impl Typeface {
+    /// The axes of the face, with the values of this instance: empty for a face without
+    /// variations.
+    fn axes(&self) -> Vec<Axis> {
+        // More axes than any font in use has (the registered ones are five).
+        const CAPACITY: usize = 64;
+        let (mut tags, mut values, mut mins) =
+            ([0u32; CAPACITY], [0f64; CAPACITY], [0f64; CAPACITY]);
+        let (mut defaults, mut maxes, mut hidden) =
+            ([0f64; CAPACITY], [0f64; CAPACITY], [0u8; CAPACITY]);
+        // SAFETY: each array holds `CAPACITY` values, and the call writes at most that many.
+        let count = unsafe {
+            ffi::d2_font_axes(
+                self.font.raw(),
+                tags.as_mut_ptr(),
+                values.as_mut_ptr(),
+                mins.as_mut_ptr(),
+                defaults.as_mut_ptr(),
+                maxes.as_mut_ptr(),
+                hidden.as_mut_ptr(),
+                CAPACITY,
+            )
+        };
+        (0..count.min(CAPACITY))
+            .map(|i| Axis {
+                tag: OpenTypeTag::new(tags[i]),
+                value: values[i],
+                min: mins[i],
+                default: defaults[i],
+                max: maxes[i],
+                hidden: hidden[i] != 0,
+            })
+            .collect()
     }
 }
 impl IFontMemory for Typeface {
@@ -64,6 +150,38 @@ impl IFontMemory for Typeface {
     }
     fn dispose(&self) {}
 }
+
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface.as_any().downcast_ref::<Typeface>().map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
+/// The simulations of a typeface are applied by the drawing of this backend, not by DirectWrite, so
+/// every variant can be made; it shares the native font and its data.
+impl IPlatformTypefaceSimulator for Typeface {
+    fn try_create_simulated_typeface(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Option<Rc<dyn IPlatformTypeface>> {
+        let typeface: Rc<dyn IPlatformTypeface> = Rc::new(Self {
+            font: self.font.clone(),
+            weight,
+            style,
+            stretch,
+            simulations: font_simulations,
+            // The face is the same: DirectWrite still simulates what it did inside it.
+            platform_simulations: self.platform_simulations,
+            data: self.data.clone(),
+        });
+        Some(typeface)
+    }
+}
+
 impl IPlatformTypeface for Typeface {
     fn family_name(&self) -> String {
         self.font.name.clone()
@@ -78,7 +196,93 @@ impl IPlatformTypeface for Typeface {
         self.stretch
     }
     fn font_simulations(&self) -> FontSimulations {
-        self.simulations
+        self.simulations | self.platform_simulations
+    }
+    fn variation_settings(&self) -> FontVariationSettings {
+        let axes = self.axes();
+        if axes.is_empty() {
+            return FontVariationSettings::empty();
+        }
+        FontVariationSettings::new(
+            axes.iter()
+                .map(|axis| FontVariation::new(axis.tag, axis.value)),
+        )
+    }
+    /// The axes DirectWrite reports (`IDWriteFontResource`). Their names and the named
+    /// instances are not read: those are empty here, as on Skia.
+    fn variation_design(&self) -> FontVariationDesign {
+        FontVariationDesign {
+            axes: self
+                .axes()
+                .into_iter()
+                .map(|axis| FontVariationAxis {
+                    tag: axis.tag,
+                    name: None,
+                    min_value: axis.min,
+                    default_value: axis.default,
+                    max_value: axis.max,
+                    is_hidden: axis.hidden,
+                })
+                .collect(),
+            named_instances: Vec::new(),
+        }
+    }
+    /// The face at another position of its variation space, for any variable face: one loaded
+    /// from data or one of the system. The axes of `settings` take their values, clamped to the
+    /// ranges of the face; an axis the face does not have is left out, and the other axes keep
+    /// the values of this face. `None` for a face without variations.
+    fn with_variation_settings(
+        &self,
+        settings: &FontVariationSettings,
+    ) -> Option<Rc<dyn IPlatformTypeface>> {
+        let axes = self.axes();
+        let (tags, values): (Vec<u32>, Vec<f64>) = settings
+            .variations()
+            .iter()
+            .filter_map(|variation| {
+                let axis = axes
+                    .iter()
+                    .find(|axis| axis.tag.value() == variation.tag.value())?;
+                variation.value.is_finite().then(|| {
+                    (
+                        variation.tag.value(),
+                        variation.value.clamp(axis.min, axis.max),
+                    )
+                })
+            })
+            .unzip();
+        if tags.is_empty() {
+            return None;
+        }
+        // SAFETY: `tags` and `values` have the same length; the result is a font this side owns.
+        let font = unsafe {
+            let raw = ffi::d2_font_variations(
+                self.font.raw(),
+                tags.as_ptr(),
+                values.as_ptr(),
+                tags.len(),
+            );
+            if raw.is_null() {
+                return None;
+            }
+            NativeFont::from_raw(raw)
+        };
+        // The weight of the instance is the value of its weight axis.
+        let weight = tags
+            .iter()
+            .position(|tag| *tag == u32::from_be_bytes(*b"wght"))
+            .map_or(self.weight, |i| {
+                FontWeight((values[i].round() as i32).clamp(1, 1000))
+            });
+        Some(Rc::new(Typeface {
+            font,
+            weight,
+            style: self.style,
+            stretch: self.stretch,
+            simulations: self.simulations,
+            platform_simulations: self.platform_simulations,
+            data: self.data.clone(),
+        }))
     }
     fn try_get_stream(&self) -> Option<Box<dyn Read>> {
         self.data
@@ -151,9 +355,18 @@ fn style_cost(desired: FontStyle, actual: FontStyle) -> i32 {
         _ => 1, // Italic and oblique stand in for each other.
     }
 }
+const SYSTEM_FONT_CACHE_MAX: usize = 256;
+const CHAR_MATCH_CACHE_MAX: usize = 512;
+
+type SystemFontKey = (String, i32, i32, i32);
+type CharMatchKey = (i32, i32, i32, i32, Option<String>, Option<String>);
+
 #[derive(Default)]
 pub struct FontManager {
     embedded: RefCell<Vec<EmbeddedFont>>,
+    default_family: OnceLock<String>,
+    system_cache: RefCell<HashMap<SystemFontKey, Option<Arc<NativeFont>>>>,
+    char_match_cache: RefCell<HashMap<CharMatchKey, Option<Arc<NativeFont>>>>,
 }
 impl FontManager {
     /// Loads a variable font using public DirectWrite axis identifiers (OpenType tags).
@@ -166,10 +379,12 @@ impl FontManager {
     ) -> Option<Rc<dyn IPlatformTypeface>> {
         let mut data = Vec::new();
         stream.read_to_end(&mut data).ok()?;
+        // The one long-lived copy of the bytes: DirectWrite reads this buffer.
+        let data: Arc<[u8]> = data.into();
         let tags: Vec<_> = variations.iter().map(|(t, _)| t.value()).collect();
         let values: Vec<_> = variations.iter().map(|(_, v)| *v).collect();
         unsafe {
-            let raw = ffi::d2_font_data(data.as_ptr(), data.len());
+            let raw = shared_native_font(&data);
             if raw.is_null() {
                 return None;
             }
@@ -223,17 +438,41 @@ impl FontManager {
             (!p.is_null()).then(|| NativeFont::from_raw(p))
         }
     }
+
+    fn system_cached(
+        &self,
+        name: &str,
+        weight: FontWeight,
+        style: FontStyle,
+        stretch: FontStretch,
+    ) -> Option<Arc<NativeFont>> {
+        let key = (name.to_owned(), weight.0, style as i32, stretch as i32);
+        if let Some(hit) = self.system_cache.borrow().get(&key) {
+            return hit.clone();
+        }
+        let resolved = Self::system(name, weight, style, stretch);
+        let mut cache = self.system_cache.borrow_mut();
+        if cache.len() >= SYSTEM_FONT_CACHE_MAX {
+            cache.clear();
+        }
+        cache.insert(key, resolved.clone());
+        resolved
+    }
 }
 impl IFontManagerImpl for FontManager {
     fn get_default_font_family_name(&self) -> String {
-        // The name of the interface font of the system stands in when the font cannot be created.
-        Self::system(
-            "",
-            FontWeight::Normal,
-            FontStyle::Normal,
-            FontStretch::Normal,
-        )
-        .map_or_else(|| "Segoe UI".to_owned(), |font| font.name.clone())
+        self.default_family
+            .get_or_init(|| {
+                // The name of the interface font of the system stands in when the font cannot be created.
+                self.system_cached(
+                    "",
+                    FontWeight::Normal,
+                    FontStyle::Normal,
+                    FontStretch::Normal,
+                )
+                .map_or_else(|| "Segoe UI".to_owned(), |font| font.name.clone())
+            })
+            .clone()
     }
     fn get_installed_font_family_names(&self, _: bool) -> Vec<String> {
         unsafe {
@@ -268,10 +507,10 @@ impl IFontManagerImpl for FontManager {
         if let Some(f) = embedded {
             return Some(Rc::new(Typeface::new(f.font, f.weight, f.style, f.stretch)));
         }
-        let font = Self::system(name, weight, style, stretch)?;
+        let font = self.system_cached(name, weight, style, stretch)?;
         // The native lookup rejects absent families. Do not compare the returned
         // English display name with a valid localized name accepted by DirectWrite.
-        Some(Rc::new(Typeface::new(font, weight, style, stretch)))
+        Some(Rc::new(Typeface::matched(font, weight, style, stretch)))
     }
     fn try_match_character(
         &self,
@@ -283,26 +522,39 @@ impl IFontManagerImpl for FontManager {
         culture: Option<&Locale>,
     ) -> Option<Rc<dyn IPlatformTypeface>> {
         let ch = char::from_u32(codepoint as u32)?;
+        let culture_str = culture.map(ToString::to_string);
+        let key: CharMatchKey = (
+            codepoint,
+            style as i32,
+            weight.0,
+            stretch as i32,
+            name.map(str::to_owned),
+            culture_str.clone(),
+        );
+        if let Some(hit) = self.char_match_cache.borrow().get(&key) {
+            return hit
+                .as_ref()
+                .map(|font| Rc::new(Typeface::matched(font.clone(), weight, style, stretch)) as Rc<dyn IPlatformTypeface>);
+        }
         let mut buf = [0; 2];
         let text = ch.encode_utf16(&mut buf);
         // The fallback lookup takes only the family name and the face attributes from its
         // base font. A family the system does not have, such as an embedded one, starts
         // from the default system font.
-        let font = Self::system(name.unwrap_or(""), weight, style, stretch)
-            .or_else(|| Self::system("", weight, style, stretch))?;
-        let language = CString::new(culture.map(ToString::to_string).unwrap_or_default()).ok()?;
-        unsafe {
+        let font = self
+            .system_cached(name.unwrap_or(""), weight, style, stretch)
+            .or_else(|| self.system_cached("", weight, style, stretch))?;
+        let language = CString::new(culture_str.unwrap_or_default()).ok()?;
+        let matched = unsafe {
             let p = ffi::d2_font_match(font.raw(), text.as_ptr(), text.len(), language.as_ptr());
-            if p.is_null() {
-                return None;
-            }
-            Some(Rc::new(Typeface::new(
-                NativeFont::from_raw(p),
-                weight,
-                style,
-                stretch,
-            )))
+            (!p.is_null()).then(|| NativeFont::from_raw(p))
+        };
+        let mut cache = self.char_match_cache.borrow_mut();
+        if cache.len() >= CHAR_MATCH_CACHE_MAX {
+            cache.clear();
         }
+        cache.insert(key, matched.clone());
+        matched.map(|matched| Rc::new(Typeface::matched(matched, weight, style, stretch)) as Rc<dyn IPlatformTypeface>)
     }
     fn try_create_glyph_typeface_from_stream(
         &self,
@@ -343,6 +595,70 @@ impl ITextShaperTypeface for ShaperTypeface {
         self
     }
 }
+
+struct ShapeAnalysisEntry {
+    owner: Weak<[u16]>,
+    language: CString,
+    rtl: bool,
+    analysis: Option<Rc<Owned>>,
+}
+
+ferroui_base::ferro_thread_local! {
+    static SHAPE_ANALYSES: RefCell<VecDeque<ShapeAnalysisEntry>> = const { RefCell::new(VecDeque::new()) };
+}
+
+pub(crate) fn trim_font_caches() {
+    SHAPE_ANALYSES.with(|entries| entries.borrow_mut().clear());
+}
+
+pub(super) fn shape_analysis(
+    text: &ReadOnlyMemory<u16>,
+    language: &CString,
+    rtl: bool,
+) -> Option<Rc<Owned>> {
+    const MAX_CACHED_ANALYSES: usize = 4;
+    let owner = text.owner().filter(|owner| {
+        (257..=128 * 1024).contains(&owner.len()) && !text.is_empty() && text.len() < owner.len()
+    })?;
+    // Short runs backed by independent buffers, such as tab padding, leave
+    // the paragraph analysis for their neighboring text in the cache.
+    SHAPE_ANALYSES.with(|entries| {
+        let mut entries = entries.borrow_mut();
+        // A weak owner keeps the allocation of its text: entries of dropped text leave first.
+        entries.retain(|entry| entry.owner.strong_count() > 0);
+        if let Some(index) = entries.iter().position(|entry| {
+            std::ptr::eq(entry.owner.as_ptr(), Rc::as_ptr(owner))
+                && entry.language == *language
+                && entry.rtl == rtl
+        }) {
+            let entry = entries.remove(index).expect("entry found by index");
+            let analysis = entry.analysis.clone();
+            entries.push_front(entry);
+            return analysis;
+        }
+        let analysis = unsafe {
+            Owned::try_new(ffi::d2_analyze_shape_owner(
+                owner.as_ptr(),
+                owner.len(),
+                language.as_ptr(),
+                i32::from(rtl),
+            ))
+        }
+        .map(Rc::new);
+        if entries.len() == MAX_CACHED_ANALYSES {
+            entries.pop_back();
+        }
+        // Cache declined owners too, so a multiline owner is checked once.
+        entries.push_front(ShapeAnalysisEntry {
+            owner: Rc::downgrade(owner),
+            language: language.clone(),
+            rtl,
+            analysis: analysis.clone(),
+        });
+        analysis
+    })
+}
+
 pub struct TextShaper;
 impl ITextShaperImpl for TextShaper {
     fn create_typeface(&self, _: &GlyphTypeface) -> Rc<dyn ITextShaperTypeface> {
@@ -387,6 +703,7 @@ impl ITextShaperImpl for TextShaper {
         )
         .unwrap();
         let right_to_left = options.bidi_level() & 1 != 0;
+        let analysis = shape_analysis(text, &language, right_to_left);
         let result = unsafe {
             ffi::d2_shape(
                 native.font.raw(),
@@ -402,6 +719,7 @@ impl ITextShaperImpl for TextShaper {
                 feature_starts.as_ptr(),
                 feature_ends.as_ptr(),
                 tags.len(),
+                analysis.as_ref().map_or(std::ptr::null_mut(), |analysis| analysis.0),
                 &mut glyphs as *mut _ as ffi::Ptr,
                 emit,
             )

@@ -26,7 +26,7 @@ use crate::element::{Attach, ControlElement, Handler, Element, ElementClass, Int
 use crate::reactive::{Memo, Signal, TwoWay};
 use ferroui_base::data::BindingBase;
 use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent};
-use ferroui_base::{AttachedProperty, BoxedValue, DirectProperty, FerroObject, FerroProperty, ObjectType, PropertyValue, Ref, StyledProperty, Upcast};
+use ferroui_base::{AttachedProperty, BoxedValue, DirectProperty, FerroObject, FerroProperty, ObjectType, PropertyValue, Ref, StyledProperty, StyledValue, Upcast};
 use ferroui_controls::Control;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
@@ -47,6 +47,11 @@ pub trait Builder {
     type Output;
     /// Starts an element.
     fn builder() -> Self::Output;
+
+    #[doc(hidden)]
+    fn with_editor_source(output: Self::Output, _location: crate::RsxSourceInfo) -> Self::Output {
+        output
+    }
 }
 
 impl<T: ViewClass> Builder for T {
@@ -54,25 +59,34 @@ impl<T: ViewClass> Builder for T {
     fn builder() -> El<T> {
         El::new()
     }
+
+    #[inline]
+    fn with_editor_source(output: El<T>, location: crate::RsxSourceInfo) -> El<T> {
+        if crate::hot::record_source_locations() {
+            let location = location.with_resolver(crate::hot::source_location);
+            return output.prop(crate::RsxSourceInfo::location_property(), Some(location));
+        }
+        output
+    }
 }
 
 /// A property of a type known to the compiler: what the setters of an
 /// element take.
 pub trait TypedProperty: 'static {
     /// The type of the value of the property.
-    type Value: PropertyValue;
+    type Value: StyledValue;
     /// The property, untyped.
     fn untyped(&'static self) -> &'static FerroProperty;
 }
 
-impl<T: PropertyValue> TypedProperty for StyledProperty<T> {
+impl<T: StyledValue> TypedProperty for StyledProperty<T> {
     type Value = T;
     fn untyped(&'static self) -> &'static FerroProperty {
         self.as_property()
     }
 }
 
-impl<T: PropertyValue> TypedProperty for AttachedProperty<T> {
+impl<T: StyledValue> TypedProperty for AttachedProperty<T> {
     type Value = T;
     fn untyped(&'static self) -> &'static FerroProperty {
         let styled: &'static StyledProperty<T> = self;
@@ -80,7 +94,7 @@ impl<T: PropertyValue> TypedProperty for AttachedProperty<T> {
     }
 }
 
-impl<O: ObjectType, T: PropertyValue> TypedProperty for DirectProperty<O, T> {
+impl<O: ObjectType, T: StyledValue> TypedProperty for DirectProperty<O, T> {
     type Value = T;
     fn untyped(&'static self) -> &'static FerroProperty {
         let base: &'static ferroui_base::DirectPropertyBase<T> = self;
@@ -134,10 +148,18 @@ pub mod markers {
     pub struct FromControlElement;
     /// A binding.
     pub struct FromBinding;
+    /// A typed binding to a property of a view model, of value type `V`.
+    pub struct FromModel<V>(std::marker::PhantomData<V>);
 }
 
 /// What a setter of a property whose value is `T` takes. `M` tells the
 /// conversions apart and is inferred.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a value for a property of type `{T}`",
+    label = "this cannot set the property",
+    note = "a setter takes the value, what converts to it, a signal, a closure, a two-way signal or a binding",
+    note = "the short typed forms are rgb(0x1E293B), ctrl(KeyCode::S), translate(x, y), shadow(..), blur(r) and path!(\"..\")"
+)]
 pub trait IntoProp<T, M> {
     /// The value of the element.
     fn into_prop(self) -> PropValue;
@@ -284,7 +306,7 @@ pub(crate) fn compute_into(
 /// The closure of a reactive property of type `T`, from what computes its value: run by the
 /// effect of the property ([`compute_into`]) it sets the property with the value as it is; run
 /// anywhere else it returns the value in the box of the run before ([`KeptBox`]).
-fn typed_compute<T: PropertyValue>(value: impl Fn() -> T + 'static) -> Rc<dyn Fn() -> BoxedValue> {
+fn typed_compute<T: StyledValue>(value: impl Fn() -> T + 'static) -> Rc<dyn Fn() -> BoxedValue> {
     let kept = KeptBox::<T>::new();
     Rc::new(move || {
         // Taken before the value is computed, so that a closure the computation runs (one of a
@@ -307,31 +329,31 @@ fn typed_compute<T: PropertyValue>(value: impl Fn() -> T + 'static) -> Rc<dyn Fn
     })
 }
 
-impl<T: PropertyValue, V: IntoValue<T>> IntoProp<T, markers::Value> for V {
+impl<T: StyledValue, V: IntoValue<T>> IntoProp<T, markers::Value> for V {
     fn into_prop(self) -> PropValue {
         PropValue::Value(boxed(self.into_value()))
     }
 }
 
-impl<T: PropertyValue, V: IntoValue<T> + Clone + 'static> IntoProp<T, markers::FromSignal<V>> for Signal<V> {
+impl<T: StyledValue, V: IntoValue<T> + Clone + 'static> IntoProp<T, markers::FromSignal<V>> for Signal<V> {
     fn into_prop(self) -> PropValue {
         PropValue::Follows { source: self.source_id(), compute: typed_compute::<T>(move || self.get().into_value()) }
     }
 }
 
-impl<T: PropertyValue, V: IntoValue<T> + Clone + 'static> IntoProp<T, markers::FromMemo<V>> for Memo<V> {
+impl<T: StyledValue, V: IntoValue<T> + Clone + 'static> IntoProp<T, markers::FromMemo<V>> for Memo<V> {
     fn into_prop(self) -> PropValue {
         PropValue::Follows { source: self.source_id(), compute: typed_compute::<T>(move || self.get().into_value()) }
     }
 }
 
-impl<T: PropertyValue, V: IntoValue<T>, F: Fn() -> V + 'static> IntoProp<T, markers::FromClosure<V>> for F {
+impl<T: StyledValue, V: IntoValue<T>, F: Fn() -> V + 'static> IntoProp<T, markers::FromClosure<V>> for F {
     fn into_prop(self) -> PropValue {
         PropValue::Dynamic(typed_compute::<T>(move || self().into_value()))
     }
 }
 
-impl<T: PropertyValue, V: IntoValue<T> + FromValue<T> + Clone + PartialEq + 'static> IntoProp<T, markers::FromTwoWay<V>>
+impl<T: StyledValue, V: IntoValue<T> + FromValue<T> + Clone + PartialEq + 'static> IntoProp<T, markers::FromTwoWay<V>>
     for TwoWay<V>
 {
     fn into_prop(self) -> PropValue {
@@ -369,7 +391,7 @@ impl<T: ObjectType + Upcast<Control>, E: IntoElement> IntoProp<Option<Ref<T>>, m
 /// (`.text(Bind(binding))`).
 pub struct Bind<B: BindingBase + 'static>(pub B);
 
-impl<T: PropertyValue, B: BindingBase + 'static> IntoProp<T, markers::FromBinding> for Bind<B> {
+impl<T: StyledValue, B: BindingBase + 'static> IntoProp<T, markers::FromBinding> for Bind<B> {
     fn into_prop(self) -> PropValue {
         PropValue::Binding(Rc::new(self.0))
     }
@@ -510,6 +532,54 @@ impl<T> El<T> {
         self
     }
 
+    /// Makes a property follow a resource, as `{DynamicResource}` does: through a change of the
+    /// resource or of the theme variant, with no component running again. `key` is a typed key
+    /// of a theme (`keys::ButtonBackground`), whose value must convert to the property, or text.
+    pub fn dynamic_resource<P, K>(mut self, property: &'static P, key: K) -> Self
+    where
+        P: TypedProperty + ?Sized,
+        K: crate::resources::ResourceKeyFor<P::Value>,
+    {
+        let value = PropValue::Resource {
+            key: key.resource_key(),
+            dynamic: true,
+            convert: K::converter(),
+            priority: ferroui_base::data::BindingPriority::LocalValue,
+        };
+        set_prop(&mut self.element, property.untyped(), value);
+        self
+    }
+
+    /// Gives a property the value of a resource once, as `{StaticResource}` does: the first
+    /// value the control finds, which later changes do not replace. `key` is a typed key of a
+    /// theme or text.
+    pub fn static_resource<P, K>(mut self, property: &'static P, key: K) -> Self
+    where
+        P: TypedProperty + ?Sized,
+        K: crate::resources::ResourceKeyFor<P::Value>,
+    {
+        let value = PropValue::Resource {
+            key: key.resource_key(),
+            dynamic: false,
+            convert: K::converter(),
+            priority: ferroui_base::data::BindingPriority::LocalValue,
+        };
+        set_prop(&mut self.element, property.untyped(), value);
+        self
+    }
+
+    /// Binds a property of an element of a control template to a property of the control the
+    /// template is applied to (`{TemplateBinding}`). The two have the same value type.
+    pub fn template_bind<P, Q>(mut self, property: &'static P, source: &'static Q) -> Self
+    where
+        P: TypedProperty + ?Sized,
+        Q: TypedProperty<Value = P::Value> + ?Sized,
+    {
+        let binding = ferroui_base::data::TemplateBinding::new(source.untyped());
+        set_prop(&mut self.element, property.untyped(), PropValue::Binding(binding));
+        self
+    }
+
     /// Handles a routed event with the control that handles it.
     pub fn on<A: IRoutedEventArgs + 'static>(
         self,
@@ -541,7 +611,7 @@ impl<T> El<T> {
                         closure(value);
                     }
                 }
-            });
+            }).detach();
             crate::reactive::on_cleanup(move || subscription.dispose());
         });
         let identity = untyped as *const FerroProperty as usize;
@@ -577,6 +647,24 @@ impl<T> El<T> {
             }
         });
         self.element.on_mount.push(attach);
+        self
+    }
+
+    /// Installs locally scoped visual state groups when this control is mounted.
+    pub fn visual_states(mut self, groups: impl IntoIterator<Item = crate::ViewStateGroup>) -> Self {
+        let groups: Vec<_> = groups.into_iter().collect();
+        crate::visual_states::validate(&groups);
+        self.element.on_mount.push(Rc::new(move |control| crate::visual_states::install(control, &groups)));
+        self
+    }
+
+    /// Enter a state in the nearest enclosing visual state group when a
+    /// registered routed event is raised on this control.
+    pub fn state_trigger(mut self, event: &str, group: &str, state: &str) -> Self {
+        let (event, group, state) = (event.to_owned(), group.to_owned(), state.to_owned());
+        self.element.on_mount.push(Rc::new(move |control| {
+            crate::visual_states::attach_state_trigger(control, &event, &group, &state);
+        }));
         self
     }
 
@@ -619,6 +707,12 @@ impl<T> From<El<T>> for Element {
     fn from(builder: El<T>) -> Self {
         builder.build()
     }
+}
+
+/// Gives a property of an element a value, in place of one it has.
+fn set_prop(element: &mut ControlElement, property: &'static FerroProperty, value: PropValue) {
+    element.props.retain(|entry| !std::ptr::eq(entry.property, property));
+    element.props.push(PropEntry { property, value });
 }
 
 /// The object a property is set on, for the generated code.

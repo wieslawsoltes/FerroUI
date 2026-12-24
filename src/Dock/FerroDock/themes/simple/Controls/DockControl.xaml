@@ -1,0 +1,41 @@
+<ResourceDictionary xmlns="https://github.com/ferroui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:DataType="IDock"
+                    x:CompileBindings="True">
+  <Design.PreviewWith>
+    <DockControl Width="600" Height="400" />
+  </Design.PreviewWith>
+
+  <ControlTheme x:Key="{x:Type DockControl}" TargetType="DockControl" x:DataType="IDock">
+
+    <Setter Property="(AutomationProperties.AutomationId)" Value="{Binding $self.Layout.Id, FallbackValue={x:Null}}" />
+    <Setter Property="(AutomationProperties.Name)" Value="{Binding $self.Layout.Title, FallbackValue={x:Null}}" />
+
+    <Setter Property="(DockProperties.IsDragEnabled)" Value="{Binding $self.Layout.CanDrag, FallbackValue={x:True}}" />
+    <Setter Property="(DockProperties.IsDropEnabled)" Value="{Binding $self.Layout.CanDrop, FallbackValue={x:True}}"  />
+    <Setter Property="(DockProperties.DockGroup)" Value="{Binding $self.Layout.DockGroup, FallbackValue={x:Null}}" />
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid RowDefinitions="Auto,*">
+          <DockCommandBarHost x:Name="PART_CommandBarHost"
+                                       Grid.Row="0" />
+          <!-- Models derived from StyledElement must not become logical template children. -->
+          <DeferredContentPresenter x:Name="PART_ContentControl"
+                                    Grid.Row="1"
+                                    Content="{TemplateBinding Layout}" />
+          <ManagedWindowLayer x:Name="PART_ManagedWindowLayer"
+                                       Grid.Row="1"
+                                       IsVisible="False" />
+          <DockSelectorOverlay x:Name="PART_SelectorOverlay"
+                                        Grid.Row="0"
+                                        Grid.RowSpan="2"
+                                        HorizontalAlignment="Stretch"
+                                        VerticalAlignment="Stretch" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+</ResourceDictionary>

@@ -49,6 +49,10 @@ if (marker === null) {
     process.exit(2);
 }
 const modules = JSON.parse(marker[1]);
+// A site packaged with brotli (scripts/build-browser.sh --both --brotli): each module is a .wasm.br file,
+// which the loader downloads itself (no preload) and decodes.
+const brotli = hostPage.includes("name=\"ferroui-wasm-encoding\"");
+const moduleFile = `${modules.wasm}${brotli ? ".br" : ""}`;
 const threadsDirectory = modules.threads.replace(/^\.\//, "");
 const script = fs.readdirSync(site).find((name) => name.endsWith(".js") && fs.existsSync(path.join(site, threadsDirectory, name)) && name !== "ferroui.js");
 
@@ -83,6 +87,18 @@ const NO_PROBE_ANSWER = `(() => {
 const NO_SERVICE_WORKERS = "delete Navigator.prototype.serviceWorker;";
 // A page that never becomes isolated, whatever the headers of its responses say.
 const NEVER_ISOLATED = "Object.defineProperty(globalThis, 'crossOriginIsolated', { get: () => false, configurable: true });";
+// Simulates a browser/device that refuses the threaded module's shared WebAssembly.Memory allocation
+// at start-up (while still allowing the 1-page probe in `hasSharedMemory()`).
+const REFUSE_THREADED_MEMORY = `(() => {
+    const OriginalMemory = WebAssembly.Memory;
+    WebAssembly.Memory = function (descriptor) {
+        if (descriptor && descriptor.shared && Number(descriptor.initial) > 1) {
+            throw new RangeError("WebAssembly.Memory(): could not allocate shared memory (simulated OOM)");
+        }
+        return new OriginalMemory(descriptor);
+    };
+    WebAssembly.Memory.prototype = OriginalMemory.prototype;
+})();`;
 
 /** Waits until the application has started and a frame was drawn; resolves to where the frames are drawn. */
 async function started(page) {
@@ -123,15 +139,24 @@ async function expectModule(page, threads) {
     const chosen = threads ? threadsDirectory : "";
     const other = threads ? "" : threadsDirectory;
     const files = requested(page);
-    for (const name of [script, modules.wasm]) {
+    for (const name of [script, moduleFile]) {
         assert(files.includes(chosen + name), `${chosen + name} was not requested; requested: ${files.join(", ")}`);
         assert(!files.includes(other + name), `${other + name}, a file of the module that was not chosen, was requested`);
     }
     if (!threads) { assert(!files.some((name) => name.startsWith(threadsDirectory)), `files of ${threadsDirectory} were requested: ${files.filter((name) => name.startsWith(threadsDirectory)).join(", ")}`); }
     // A preload that does not match the request of the script of the module would download the file twice.
     const downloads = JSON.parse(await page.evaluate(`JSON.stringify(performance.getEntriesByType("resource")
-        .filter((e) => new URL(e.name).pathname.endsWith(${JSON.stringify("/" + chosen + modules.wasm)})).map((e) => e.initiatorType))`));
-    assert(downloads.length === 1 && downloads[0] === "link", `${chosen + modules.wasm} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected once by the preload of the loader`);
+        .filter((e) => new URL(e.name).pathname.endsWith(${JSON.stringify("/" + chosen + moduleFile)})).map((e) => e.initiatorType))`));
+    if (brotli) {
+        // Downloaded and decoded, or at a later visit compiled from the module kept in Cache Storage (#1555).
+        const wasm = JSON.parse(await page.evaluate("JSON.stringify(ferrouiModule.wasm)"));
+        assert(wasm.module === chosen + modules.wasm && wasm.encoding === "br", `the loader did not load ${chosen + modules.wasm} from its .wasm.br file: ${JSON.stringify(wasm)}`);
+        const expected = wasm.source === "cache" ? 0 : 1;
+        assert(downloads.length === expected && downloads.every((initiator) => initiator === "fetch"),
+            `${chosen + moduleFile} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected ${expected} by the fetch of the loader (${JSON.stringify(wasm)})`);
+    } else {
+        assert(downloads.length === 1 && downloads[0] === "link", `${chosen + moduleFile} was downloaded ${downloads.length} times (${downloads.join(", ")}), expected once by the preload of the loader`);
+    }
     if (threads) {
         assert(await page.evaluate("self.crossOriginIsolated") === true, "the page is not cross-origin isolated");
         assert(rendering.on_render_thread === "true" && rendering.other_thread === "true" && rendering.frame_thread === rendering.render_thread
@@ -159,7 +184,7 @@ const check = (name, body, options = {}) => checks.push([name, async () => {
 }]);
 
 checks.push(["the site has the module with threads in its own directory and its page preloads neither module", async () => {
-    for (const name of [script, modules.wasm]) {
+    for (const name of [script, moduleFile]) {
         assert(fs.existsSync(path.join(site, name)), `the site has no ${name}`);
         assert(fs.existsSync(path.join(site, threadsDirectory, name)), `the site has no ${threadsDirectory}${name}`);
         assert(!new RegExp(`<link\\b[^>]*href=["'](?:\\./)?${name.replace(/[.]/g, "\\.")}["']`).test(hostPage), `the host page has a preload element for ${name}`);
@@ -183,6 +208,11 @@ check("without the headers the service worker isolates the page after one reload
     loads(page, 2);
     assert(await page.evaluate("navigator.serviceWorker.controller?.scriptURL.endsWith('/ferroui-sw.js?coi=1')") === true, "the page is not controlled by ferroui-sw.js?coi=1");
     assert(await page.evaluate(SERVICE_WORKERS) === 1, "the site does not have one service worker");
+    if (brotli) {
+        // The first visit keeps the decoded module in Cache Storage; the write ends after the compile.
+        await page.waitFor("ferrouiModule.wasm.kept !== undefined", START_TIMEOUT);
+        assert(await page.evaluate("ferrouiModule.wasm.kept") === true, "the first visit did not keep the decoded module in Cache Storage");
+    }
     // The second visit: the same session, the worker in place. (Chrome can answer this reload with
     // the first document of the page, kept by its back/forward cache, unless the loader keeps that
     // document out of it: "B2.8" of the document, "The reload that brought back the first document".)
@@ -192,6 +222,11 @@ check("without the headers the service worker isolates the page after one reload
     await expectModule(page, true);
     loads(page, 3);
     assert(await page.evaluate(SERVICE_WORKERS) === 1, "the site does not have one service worker after the second visit");
+    if (brotli) {
+        // The module kept at the first visit, answered by the service worker from Cache Storage (#1555).
+        const wasm = JSON.parse(await page.evaluate("JSON.stringify(ferrouiModule.wasm)"));
+        assert(wasm.source === "cache" && wasm.via === "service worker", `the second visit did not compile the kept module through the service worker: ${JSON.stringify(wasm)}`);
+    }
 });
 
 check("Threads=false loads the module without threads in an isolated page", async (page) => {
@@ -246,5 +281,27 @@ check("a page that is still not isolated after the reload is not reloaded again 
     assert(/earlier in this session/.test(again.reason), `the reason of the next load is: ${again.reason}`);
     loads(page, 3);
 }, { initScript: NEVER_ISOLATED });
+
+check("when creating the threaded module fails with out-of-memory, the loader falls back to the single-threaded module and remembers it", async (page) => {
+    const rendering = await started(page);
+    const loaded = await page.evaluate("({ threads: ferrouiModule.threads, reason: ferrouiModule.reason, site: ferrouiModule.site })");
+    assert(loaded.site === "both", `the loader took the site for one with ${loaded.site} module`);
+    assert(loaded.threads === false, `expected fallback to non-threaded module, got threads=${loaded.threads} (${loaded.reason})`);
+    assert(/could not be created/.test(loaded.reason), `unexpected fallback reason: ${loaded.reason}`);
+    assert(rendering.on_render_thread === "false" && rendering.other_thread === "false" && rendering.render_thread === "0",
+        `the fallback module did not draw on the page thread: ${JSON.stringify(rendering)}`);
+    assert(await page.evaluate("sessionStorage.getItem('ferroui-loader-threads-failed')") === "1", "the failure was not recorded for the session");
+    assert(page.errors.length === 0, `errors were logged during fallback:\n${page.errors.join("\n")}`);
+    loads(page, 1);
+    // On a reload in the same session, the loader skips the threaded module immediately without requesting it.
+    await page.evaluate(`globalThis.${application.global} = undefined`);
+    await page.send("Page.reload");
+    await sleep(500);
+    const again = await started(page);
+    const reloaded = await page.evaluate("({ threads: ferrouiModule.threads, reason: ferrouiModule.reason })");
+    assert(reloaded.threads === false && /earlier in this session/.test(reloaded.reason), `unexpected reload decision: ${JSON.stringify(reloaded)}`);
+    assert(again.on_render_thread === "false" && again.render_thread === "0", `reloaded fallback rendering: ${JSON.stringify(again)}`);
+    loads(page, 2);
+}, { isolated: true, initScript: REFUSE_THREADED_MEMORY });
 
 await run(checks);
