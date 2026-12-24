@@ -29,6 +29,9 @@ ferroui-render3d = { workspace = true, optional = true }
 ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
 
+[build-dependencies]
+cc.workspace = true
+
 [[test]]
 name = "vulkan_frames"
 path = "vulkan/frames_test.rs"

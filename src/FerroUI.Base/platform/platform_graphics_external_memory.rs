@@ -73,6 +73,9 @@ impl KnownPlatformGraphicsExternalImageHandleTypes {
     /// A borrowed GL_TEXTURE_2D name, usable only with its owning immutable
     /// frame lease and admitted context/share-group identity and generation.
     pub const SHARED_GL_TEXTURE: &'static str = "SharedFrameGlTexture2D";
+    /// A borrowed ID3D11Texture2D on the native Direct2D device, usable only with its owning
+    /// immutable frame lease and admitted device identity and generation.
+    pub const SHARED_D3D11_TEXTURE: &'static str = "SharedFrameD3D11Texture2D";
     /// A browser media frame (a WebCodecs `VideoFrame`) transferred from the page's thread to the
     /// render worker of a module with threads; the handle is the number of the transfer. The
     /// compositor uploads it into a texture of its own context when it imports the image, and
@@ -94,6 +97,9 @@ impl KnownPlatformGraphicsExternalImageHandleTypes {
     pub const IO_SURFACE_REF: &'static str = "IOSurfaceRef";
     /// A Linux dma-buf file descriptor, imported via EGL_LINUX_DMA_BUF_EXT or VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT.
     pub const DMA_BUF_FILE_DESCRIPTOR: &'static str = "DmaBufFileDescriptor";
+    /// An Android `AHardwareBuffer*`, imported via `VK_ANDROID_external_memory_android_hardware_buffer`,
+    /// `EGL_ANDROID_image_native_buffer`, or Dawn's `SharedTextureMemoryAHardwareBufferDescriptor`.
+    pub const ANDROID_HARDWARE_BUFFER: &'static str = "AndroidHardwareBuffer";
 }
 
 /// Describes various GPU semaphore handle types that are currently supported by the graphics backends

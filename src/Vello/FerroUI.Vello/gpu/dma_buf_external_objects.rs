@@ -48,8 +48,12 @@ use wgpu::hal;
 /// The largest frame the backend imports, in pixels on a side (as on the other routes).
 const MAX_FRAME_SIDE: u32 = 8192;
 
+/// `DRM_FORMAT_ARGB8888`: B, G, R, A in memory.
+const DRM_AR24: u32 = 0x3432_5241;
 /// `DRM_FORMAT_XRGB8888`: B, G, R, X in memory.
 const DRM_XR24: u32 = 0x3432_5258;
+/// `DRM_FORMAT_ABGR8888`: R, G, B, A in memory.
+const DRM_AB24: u32 = 0x3432_4241;
 /// `DRM_FORMAT_XBGR8888`: R, G, B, X in memory.
 const DRM_XB24: u32 = 0x3432_4258;
 
@@ -152,9 +156,13 @@ impl VelloDmaBufExternalObjectsFeature {
                 instance.get_physical_device_properties2(physical, &mut properties);
                 let uuid = id.device_uuid.to_vec();
                 let mut formats = Vec::new();
-                for (drm, format) in [(DRM_XR24, vk::Format::B8G8R8A8_UNORM), (DRM_XB24, vk::Format::R8G8B8A8_UNORM)] {
+                for (drm_opaque, drm_alpha, format) in [
+                    (DRM_XR24, DRM_AR24, vk::Format::B8G8R8A8_UNORM),
+                    (DRM_XB24, DRM_AB24, vk::Format::R8G8B8A8_UNORM),
+                ] {
                     for modifier in sampled_modifiers(instance, physical, format) {
-                        formats.push(PlatformGraphicsDrmFormat::new(drm, modifier));
+                        formats.push(PlatformGraphicsDrmFormat::new(drm_opaque, modifier));
+                        formats.push(PlatformGraphicsDrmFormat::new(drm_alpha, modifier));
                     }
                 }
                 let chroma = sampled_modifiers(instance, physical, vk::Format::R8G8_UNORM);
@@ -279,8 +287,8 @@ impl VelloDmaBufExternalObjectsFeature {
         plane: (u32, u32),
     ) -> Result<Arc<VelloDeviceTexture>, String> {
         let (format, wgpu_format) = match drm_format {
-            DRM_XR24 => (vk::Format::B8G8R8A8_UNORM, wgpu::TextureFormat::Bgra8Unorm),
-            DRM_XB24 => (vk::Format::R8G8B8A8_UNORM, wgpu::TextureFormat::Rgba8Unorm),
+            DRM_XR24 | DRM_AR24 => (vk::Format::B8G8R8A8_UNORM, wgpu::TextureFormat::Bgra8Unorm),
+            DRM_XB24 | DRM_AB24 => (vk::Format::R8G8B8A8_UNORM, wgpu::TextureFormat::Rgba8Unorm),
             other => return Err(format!("the DRM format {other:#x} is not imported")),
         };
         if !self.formats.contains(&PlatformGraphicsDrmFormat::new(drm_format, modifier)) {

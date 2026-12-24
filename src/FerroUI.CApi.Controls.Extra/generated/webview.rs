@@ -601,6 +601,22 @@ pub unsafe extern "C" fn ferro_i_web_view_frame_producer_importer(this: FerroHan
     })
 }
 
+/// Calls `ferroui_controls_webview::IWebViewFrameProducer::configure_interop` (generated; see `include/ferroui_webview.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_web_view_frame_producer_configure_interop(this: FerroHandle, interop: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewFrameProducer, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::ICompositionGpuInterop, _>(interop, |interop| {
+                ::ferroui_controls_webview::IWebViewFrameProducer::configure_interop(receiver, interop);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_webview::IWebViewFrameProducer::resize` (generated; see `include/ferroui_webview.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_web_view_frame_producer_resize(this: FerroHandle, viewport: crate::webview::FerroWebviewWebViewViewport) -> FerroStatus {

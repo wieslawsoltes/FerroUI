@@ -10,14 +10,14 @@
 
 mod device_surface_render_target;
 pub(crate) mod effect_passes;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub mod external_objects;
 mod i_vello_gpu;
 pub(crate) mod shared_frame;
 pub(crate) mod shadow_blur;
 #[cfg(feature = "media3d")]
 pub mod scene3d_passes;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub mod metal;
 #[cfg(target_os = "macos")]
 pub mod metal_offscreen;
@@ -59,7 +59,7 @@ use std::rc::Rc;
 /// Panics on macOS when `wgpu` does not take the Metal device of the
 /// platform.
 pub fn create_gpu(graphics_context: &Rc<dyn IPlatformGraphicsContext>) -> Option<Rc<dyn IVelloGpu>> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     if let Some(metal) = (&**graphics_context as &dyn ferroui_base::platform::IOptionalFeatureProvider)
         .try_get::<dyn ferroui_metal::IMetalDevice>()
     {
@@ -352,11 +352,11 @@ impl VelloDeviceTexture {
 /// thread of the render loop, which has no pool: without one those objects
 /// would never be released.
 pub(crate) fn with_autorelease_pool<R>(f: impl FnOnce() -> R) -> R {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     {
         objc2::rc::autoreleasepool(|_| f())
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     {
         f()
     }
