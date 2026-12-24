@@ -133,36 +133,36 @@ impl OwnEntry {
     }
 }
 
-/// The frame of the entries of a rule that have a source. It is not among the frames of the element: its rule stands for it.
+/// The frame of the entries of a rule that have a source: what they tell their values to. It is not among the frames of the element, its rule stands for
+/// it, and it lists no entries: the element has them.
 pub(super) struct EntryFrame {
     base: ValueFrameBase,
-    /// The bits of the properties whose entries were given to it ([`bloom_bit`]).
+    /// The bits of the properties it has or had an entry for ([`bloom_bit`]). A bit is given once: an entry for another property with the same one, or one
+    /// that comes in the place of another, gets another frame.
     given: Cell<u64>,
-    /// The source of one of its entries ended.
-    has_lost_one: Cell<bool>,
+    /// The bits of those whose source ended.
+    lost: Cell<u64>,
 }
 
 impl EntryFrame {
-    fn add(&self, entry: Rc<dyn IValueEntry>) {
-        self.given.set(self.given.get() | bloom_bit(entry.property().id()));
-        self.base.add(entry);
-    }
-
-    /// Whether an entry for the property is in the frame.
+    /// Takes an entry for the property, where it can.
     #[inline]
-    fn has_one_for(&self, property: &FerroProperty) -> bool {
-        self.given.get() & bloom_bit(property.id()) != 0 && self.base.contains(property)
+    fn takes(&self, property: &FerroProperty) -> bool {
+        let given = self.given.get();
+        self.given.set(given | bloom_bit(property.id()));
+        given & bloom_bit(property.id()) == 0
     }
 
-    /// The source of an entry ended: the entry was taken from the frame.
-    pub(super) fn lost_one(&self) {
-        self.has_lost_one.set(true);
+    /// The source of the entry for the property ended.
+    pub(super) fn lose(&self, property: &FerroProperty) {
+        debug_assert!(self.given.get() & bloom_bit(property.id()) != 0, "the frame has an entry for it");
+        self.lost.set(self.lost.get() | bloom_bit(property.id()));
     }
 
-    /// Whether the source of an entry that was given to the frame ended.
+    /// Whether the source of an entry that the frame took ended.
     #[inline]
     fn has_lost(&self, entry: &Rc<dyn IValueEntry>) -> bool {
-        self.has_lost_one.get() && !self.base.has(entry)
+        self.lost.get() != 0 && self.lost.get() & bloom_bit(entry.property().id()) != 0
     }
 }
 
@@ -189,10 +189,10 @@ impl StyleExtra {
         self.entries.iter().find(|own| own.place as usize == place)
     }
 
-    /// The frame that the sources of `rule` have, where it can take one for `property`: an entry that was replaced may still be in it.
-    fn frame_of(&self, rule: u32, property: &FerroProperty) -> Option<&Rc<EntryFrame>> {
-        let mut of_rule = self.entries.iter().rev().filter(|own| own.frame.is_some() && self.set.own_entries[own.place as usize].0 == rule);
-        of_rule.next()?.frame.as_ref().filter(|frame| !frame.has_one_for(property))
+    /// The frame that the source made last for `rule` has.
+    #[inline]
+    fn frame_of(&self, rule: u32) -> Option<&Rc<EntryFrame>> {
+        self.entries.iter().rev().filter(|own| self.set.own_entries[own.place as usize].0 == rule).find_map(|own| own.frame.as_ref())
     }
 
     /// Has the entries fit another set: those of rules that it has too get their places there, and the others end (`ended`, with the places they had), as
@@ -880,7 +880,6 @@ impl ValueStore {
                 let of_rule = self.frame_of_rule(owner, state, rule, entry.property);
                 let for_values: Weak<dyn ValueFrame> = Rc::downgrade(&of_rule) as Weak<dyn ValueFrame>;
                 let made = BoxedBindingEntry::new(owner, for_values, entry.property, source);
-                of_rule.add(made.clone());
                 frame = Some(of_rule);
                 made
             }
@@ -922,16 +921,12 @@ impl ValueStore {
         if let Some(rare) = self.rare.get() {
             let extra = rare.style_extra.borrow();
             let extra = extra.as_ref().filter(|extra| std::ptr::eq(&*extra.set, set.layout()));
-            if let Some(frame) = extra.and_then(|extra| extra.frame_of(rule, property)) {
-                // A frame of one entry holds it without a list.
-                if frame.base.entry_count() == 1 {
-                    frame.base.reserve(set.own_count(rule) - 1);
-                }
+            if let Some(frame) = extra.and_then(|extra| extra.frame_of(rule)).filter(|frame| frame.takes(property)) {
                 return frame.clone();
             }
         }
         let of = &set.rules[rule as usize];
-        let frame = Rc::new(EntryFrame { base: ValueFrameBase::new(of.priority, of.type_), given: Cell::new(0), has_lost_one: Cell::new(false) });
+        let frame = Rc::new(EntryFrame { base: ValueFrameBase::new(of.priority, of.type_), given: Cell::new(bloom_bit(property.id())), lost: Cell::new(0) });
         frame.base.set_owner(Some(owner.to_weak()));
         frame
     }
@@ -2052,7 +2047,7 @@ impl ValueStore {
         }
         let is_in = || self.style_now().is_some_and(|now| std::ptr::eq(now, &**state));
         let is_bare = !self.has_frames() && self.inline_len() == 0 && !self.has_template_part();
-        if !is_bare || !is_in() || self.with_rare_effective_value(change.property, |_| ()).is_some() {
+        if !is_bare || !is_in() || self.has_rare_effective_value(change.property) {
             return false;
         }
         // Asking the setter runs code that may change the element: its frames, its values and its state are what they were where these are.

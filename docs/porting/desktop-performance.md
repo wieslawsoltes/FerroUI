@@ -8534,8 +8534,10 @@ it was asked for, whether a change reaches anything in an object of that class: 
 question to ask the object (three questions at most; more are a yes). It is found the first
 time an object of the class is reached (the handlers of the property for the class, then the
 layers of the class up to the root) and dropped when a handler of the property comes or goes. A
-walk finds it in a table of eight places, at the place of the class or the next one, and in a
-map past eight classes. The place is the top bits of the address of the class times a
+walk finds it in a table of sixteen places, at the place of the class or the next one: twelve
+classes are always found there, and past these some come from a map. (There were eight places at
+first, for eight classes. A place has the answer in the bits of a word that the address of the class
+leaves, so sixteen take 64 bytes more for a property that inherits.) The place is the top bits of the address of the class times a
 multiplier of the table: when a new class finds both of its places taken, the table chooses
 another multiplier that gives every class it holds a place of its own two (#1736), so which
 classes share a place no longer depends on where the link puts their type information. The two walks raise the change where the answer is yes or the object has
@@ -10656,8 +10658,8 @@ list of their depth without a search.
 ### 9.164 The sources of a rule have one frame at an element
 
 A setter whose value is an observable gives each element a subscription of its own, which tells its values to a frame. Each of them had a frame for itself. Those of one rule share it now
-(`ValueStore::frame_of_rule`), as an instance of a style has one frame for all its setters. The frame knows whether the source of one of its entries has ended, so nobody
-looks for an entry in it while none has.
+(`ValueStore::frame_of_rule`), as an instance of a style has one frame for all its setters. The element has the entries already, so the frame lists none: it has a bit for each property it was given an entry
+for, and one for each whose source ended. A property whose bit is there already gets another frame.
 
 Test: `a_source_that_ends_leaves_the_others_of_its_rule`.
 

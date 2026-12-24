@@ -455,12 +455,6 @@ impl StyleSet {
         self.clone()
     }
 
-    /// How many entries of a rule the element makes for itself.
-    pub fn own_count(&self, rule: u32) -> usize {
-        let end = self.own_starts.get(rule as usize + 1).map_or(self.own_entries.len(), |next| *next as usize);
-        end - self.own_starts[rule as usize] as usize
-    }
-
     /// The place of an entry among those the element makes for itself.
     #[inline]
     pub fn own_entry(&self, rule: u32, place: u32) -> Option<usize> {

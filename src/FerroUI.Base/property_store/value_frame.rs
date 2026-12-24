@@ -1,4 +1,3 @@
-use super::value_entry::entry_ptr_eq;
 use super::{FramePriority, FrameType, IValueEntry};
 use crate::data::BindingPriority;
 use crate::utilities::OptionCell;
@@ -166,13 +165,6 @@ impl ValueFrameBase {
 
     pub fn contains(&self, property: &FerroProperty) -> bool {
         self.entries.borrow().find(property).is_some()
-    }
-
-    /// Whether `entry` itself is one of the entries of the frame.
-    pub fn has(&self, entry: &Rc<dyn IValueEntry>) -> bool {
-        let entries = self.entries.borrow();
-        let (first, second) = entries.parts();
-        first.iter().chain(second).any(|known| entry_ptr_eq(known, entry))
     }
 
     pub fn get_entry(&self, index: usize) -> Rc<dyn IValueEntry> {

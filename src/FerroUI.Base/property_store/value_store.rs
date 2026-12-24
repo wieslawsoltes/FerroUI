@@ -2384,7 +2384,7 @@ impl ValueStore {
         property: &'static FerroProperty,
     ) {
         if let Some(frame) = frame.as_any().downcast_ref::<style_part::EntryFrame>() {
-            frame.lost_one();
+            frame.lose(property);
             // The entry of a rule: a look that asked it begins anew, as with the frame of a style.
             self.frames_did_change();
         } else if frame.base().entry_count() == 0 {
@@ -2661,7 +2661,9 @@ impl ValueStore {
                 // Most have one or two; for more of them from a style there is room already (`reserve_effective_values`).
                 values.reserve_exact(2);
             }
-            let index = values.partition_point(|(id, _)| *id < property.id());
+            // Those of a style mostly come in the order of the properties.
+            let is_last = values.last().is_none_or(|(id, _)| *id < property.id());
+            let index = if is_last { values.len() } else { values.partition_point(|(id, _)| *id < property.id()) };
             debug_assert!(values.get(index).is_none_or(|(id, _)| *id != property.id()));
             values.insert(index, (property.id(), value));
         }
@@ -3121,6 +3123,15 @@ impl ValueStore {
     #[inline]
     fn is_held(&self, property: &FerroProperty, value: &EffectiveValueRef) -> bool {
         self.with_rare_effective_value(property, |held| std::ptr::addr_eq(Rc::as_ptr(held), Rc::as_ptr(value))).unwrap_or(false)
+    }
+
+    /// Whether the store has an effective value for the property. Asked where it mostly has none, and mostly has those of the properties before it.
+    #[inline]
+    fn has_rare_effective_value(&self, property: &FerroProperty) -> bool {
+        self.has_rare_values() && self.rare.get().is_some_and(|rare| {
+            let values = rare.effective_values.borrow();
+            values.last().is_some_and(|(last, _)| *last >= property.id()) && Self::find(&values, property.id()).is_some()
+        })
     }
 
     /// What `read` says of the effective value of a property, where it has one: without a count more. `read` runs nothing that could change the values.

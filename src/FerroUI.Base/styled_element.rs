@@ -264,7 +264,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
                 // SAFETY: the question of the class is only asked for its objects
                 // (`InheritedReaction::While`), which have a `StyledElement` at offset zero.
                 let element = unsafe { crate::cast_this::<FerroObject, StyledElement>(object) };
-                !element.actual_theme_variant_changed.is_empty() || element.values().style_hears_resources()
+                // One whose styles hear is marked ([`StyledElement::hear_resources`]).
+                !element.actual_theme_variant_changed.is_empty() || element.hears_resources() && element.values().style_hears_resources()
             })
         } else {
             property.has_change_handler(PropertyChangeHandler::StyledElement).into()
