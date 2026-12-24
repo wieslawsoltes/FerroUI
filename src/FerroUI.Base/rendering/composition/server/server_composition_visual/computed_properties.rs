@@ -172,19 +172,23 @@ impl ServerCompositionVisual {
             }
         }
 
+        let mut has_moved = false;
         if self.combined_transform_dirty.get() {
             // With the WinUI members (the relative adjustments, the rotation
             // axis, pixel snapping) applied; a visual with a
             // `ParentForTransform` is completed by the adorner pass.
             let transform = self.compute_own_transform_from_properties(self.transform_matrix());
-            let is_same = self.transform_dirty_by_size.replace(false) && self.own_transform.get() == transform;
+            let before = self.own_transform.get();
+            let is_same = self.transform_dirty_by_size.replace(false) && before == transform;
             self.set_own_transform(transform);
             if self.parent_for_transform().is_some() {
                 self.adorner_helper_enqueue_for_adorner_update();
             }
 
             if !is_same {
-                set_dirty_for_render = true;
+                // Not upstream: what it shows may be moved in the layer (section 9.149).
+                has_moved = self.transform_changed(before, set_dirty_for_render || self.composition_fields_dirty.get());
+                set_dirty_for_render |= !has_moved;
                 set_dirty_bounds = true;
             }
 
@@ -198,6 +202,9 @@ impl ServerCompositionVisual {
         self.clip_size_dirty.set(false);
         self.combined_transform_dirty.set(false);
         self.composition_fields_dirty.set(false);
+        if has_moved {
+            return self.propagate_move(set_has_extra_dirty_rect);
+        }
         self.propagate_flags(set_dirty_bounds, set_dirty_for_render, set_has_extra_dirty_rect);
     }
 }

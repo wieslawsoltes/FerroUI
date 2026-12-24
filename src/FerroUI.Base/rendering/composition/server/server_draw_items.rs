@@ -111,6 +111,17 @@ struct ServerItemClip {
     stamp: Cell<u32>,
 }
 
+/// An item as [`ServerDrawItems::visit_in`] tells it.
+pub(super) struct ItemInHolder<'a> {
+    pub(super) data: &'a ServerCompositionRenderData,
+    /// Where the drawing is in the holder.
+    pub(super) at: (f64, f64),
+    /// What the clip of the item and those around it leave, in the holder.
+    pub(super) clip: Option<LtrbRect>,
+    /// Whether one of these clips has corners.
+    pub(super) has_corners: bool,
+}
+
 /// The drawing of a visual without a composition visual, in the composition visual that
 /// shows it.
 pub struct ServerDrawItem {
@@ -829,6 +840,40 @@ impl ServerDrawItems {
         }
         old.into_iter().chain(new).for_each(add);
         true
+    }
+
+    /// Tells `visit` each item of `range` whose bounds meet `rect`, in the space of the holder, until it says that it saw enough.
+    pub(super) fn visit_in(&self, range: Range<usize>, rect: LtrbRect, visit: &mut dyn FnMut(ItemInHolder<'_>) -> bool) {
+        let items = self.items.borrow();
+        let meets = |bounds: Option<LtrbRect>| bounds.is_some_and(|bounds| bounds.intersects(rect));
+        let (mut next, end) = (range.start, range.end.min(items.len()));
+        while next < end {
+            if next % (RANGE * BLOCK) == 0 && !meets(self.block_bounds(&items, next / (RANGE * BLOCK))) {
+                next += RANGE * BLOCK;
+                continue;
+            }
+            let part = next..((next / RANGE + 1) * RANGE).min(end);
+            next = part.end;
+            if !meets(self.range_bounds(&items, part.start / RANGE)) {
+                continue;
+            }
+            for item in items[part].iter().filter(|item| meets(item.bounds(&items))) {
+                let Some(data) = item.data.get() else { continue };
+                // The clip of the item is cut by those around it.
+                let has_clip = item.clip.with(|clip| clip.is_some());
+                let around = if has_clip { Some(item) } else { items.get(item.scope.get() as usize) };
+                let clip = around.and_then(|around| around.clip.with(|clip| clip?.inner.get()));
+                let mut has_corners = false;
+                let mut around = around;
+                while let Some(clips) = around {
+                    has_corners |= clips.clip.with(|clip| clip.is_some_and(|clip| clip.clip.corners != CornerRadius::default()));
+                    around = items.get(clips.scope.get() as usize);
+                }
+                if !visit(ItemInHolder { data: &data, at: item.at(&items), clip, has_corners }) {
+                    return;
+                }
+            }
+        }
     }
 
     fn position(&self, child: usize, count: usize) -> usize {

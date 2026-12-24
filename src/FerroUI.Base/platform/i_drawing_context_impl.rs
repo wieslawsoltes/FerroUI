@@ -1,6 +1,6 @@
 use super::{
     IBitmapImpl, IDrawingContextImplWithEffects, IDrawingContextImplWithFragments, IDrawingContextImplWithLayerEffects, IDrawingContextImplWithScene3D, IDrawingContextWithAcrylicLikeSupport, IGeometryImpl, IGlyphRunImpl,
-    IPlatformRenderInterfaceRegion,
+    IPlatformRenderInterfaceRegion, LtrbPixelRect,
 };
 use crate::media::{BoxShadows, Color, IBrush, IPen, RenderOptions};
 use crate::media::imaging::BitmapBlendingMode;
@@ -247,6 +247,28 @@ pub trait IDrawingContextImpl {
     fn dispose(&mut self);
 }
 
+/// A rectangle of a layer in which the pixels move ([`IDrawingContextLayerImpl::move_pixels`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MovedPixels {
+    pub area: LtrbPixelRect,
+    /// How far they move, to the right and down.
+    pub by: (i32, i32),
+}
+
+impl MovedPixels {
+    /// The part of the rectangle that has its pixels from inside of the rectangle.
+    pub fn kept(&self) -> Option<LtrbPixelRect> {
+        let (area, (x, y)) = (self.area, self.by);
+        let kept = LtrbPixelRect::new(
+            area.left.max(area.left.saturating_add(x)),
+            area.top.max(area.top.saturating_add(y)),
+            area.right.min(area.right.saturating_add(x)),
+            area.bottom.min(area.bottom.saturating_add(y)),
+        );
+        (kept.left < kept.right && kept.top < kept.bottom).then_some(kept)
+    }
+}
+
 /// An offscreen surface that can be drawn into and blitted onto a compatible
 /// drawing context.
 pub trait IDrawingContextLayerImpl: IBitmapImpl {
@@ -292,6 +314,20 @@ pub trait IDrawingContextLayerImpl: IBitmapImpl {
         draw_band: &mut dyn FnMut(crate::platform::LtrbRect, &mut dyn IDrawingContextImpl),
     ) -> bool {
         let _ = (dirty_rows, draw_band);
+        false
+    }
+
+    /// Moves pixels of the layer to another place in it, before the next frame is drawn into it.
+    /// The rectangles of `moves` do not overlap. What of a rectangle has no pixels from inside of
+    /// it afterwards is up to the layer: the frame draws it. Returns `false`, having moved nothing,
+    /// when the layer cannot; `move_pixels(&[])` asks whether it can.
+    ///
+    /// The pixels stay on the GPU where the layer is there: a layer that would have to read them
+    /// back says `false`. By default a layer moves none (desktop-performance.md, section 9.149).
+    ///
+    /// Not from upstream, which draws what moved again.
+    fn move_pixels(&self, moves: &[MovedPixels]) -> bool {
+        let _ = moves;
         false
     }
 

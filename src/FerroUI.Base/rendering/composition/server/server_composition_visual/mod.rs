@@ -12,6 +12,7 @@ mod adorners;
 mod composition_clip;
 mod computed_properties;
 mod dirty_inputs;
+mod moves;
 mod opacity_mask;
 mod readback;
 #[cfg(test)]
@@ -22,6 +23,9 @@ mod update;
 mod walker;
 mod winui_members;
 
+#[cfg(test)]
+pub(crate) use moves::move_all_visuals;
+pub(crate) use moves::Moves;
 pub use readback::{ReadbackData, VisualReadback};
 pub use server_composition_visual_cache::{KeptSurfacePool, ServerCompositionVisualCache};
 #[cfg(test)]

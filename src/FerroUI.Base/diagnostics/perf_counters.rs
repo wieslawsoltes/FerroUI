@@ -304,6 +304,8 @@ perf_counters! {
     RenderWalks => "render: walks of the scene",
     /// `ServerCompositionTarget`: the pixels of the rectangles of these walks.
     RenderWalkPixels => "render: pixels of the rectangles drawn",
+    /// `ServerCompositionTarget::begin_scene`: the pixels the layer moved to where they are now.
+    RenderPixelsMoved => "render: pixels moved in the layer",
     /// `ServerCompositionTarget::render_frame`: the pixels of the target.
     RenderTargetPixels => "render: pixels of the target",
     /// The update pass (`UpdateContext::pre_subgraph`): a visual was visited.
