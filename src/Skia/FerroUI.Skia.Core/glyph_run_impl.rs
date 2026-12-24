@@ -678,8 +678,10 @@ pub(crate) mod blob_draws {
         DRAWN.with_borrow_mut(|drawn| drawn.push((blob.unique_id(), entry)));
     }
 
-    /// How many blobs `draw` draws, and how many entries Skia makes for them.
+    /// How many blobs `draw` draws, and how many entries Skia makes for them, where no text was drawn before: a run may
+    /// get the address of one that is gone, and would be known at the places of that one.
     pub(crate) fn of(draw: impl FnOnce()) -> (usize, usize) {
+        super::DRAWN_TEXTS.with(|drawn| *drawn.borrow_mut() = super::DrawnTexts::default());
         DRAWN.with_borrow_mut(Vec::clear);
         draw();
         DRAWN.with_borrow(|drawn| {
